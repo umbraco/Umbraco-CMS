@@ -180,6 +180,9 @@ umbConfirmModal(this, {
 });
 ```
 
+**`<ufm-localize>` (UFM's `{#key}` token)**: renders its resolved term via `unsafeHTML`, matching `<umb-localize>`. Safe
+because a term is always developer-authored, never database content, and no arguments are passed to `term()`.
+
 **Attribute Binding**:
 
 ```typescript
