@@ -14,13 +14,12 @@ export class UmbExtensionCollectionContext extends UmbDefaultCollectionContext<
 	}
 
 	protected override async _getFilterArgs(): Promise<Record<string, any>> {
-		const filterValues = await this.filtering.getActiveFilterValues();
 		const args: Record<string, any> = {};
 
-		const extensionTypeFilters = filterValues.filter(
-			(f) => f.alias === UMB_EXTENSION_COLLECTION_EXTENSION_TYPE_FILTER_ALIAS,
+		const extensionTypes = await this.filtering.getActiveFilterValuesByAlias<string>(
+			UMB_EXTENSION_COLLECTION_EXTENSION_TYPE_FILTER_ALIAS,
 		);
-		if (extensionTypeFilters.length) args.extensionTypes = extensionTypeFilters.map((f) => f.value);
+		if (extensionTypes.length) args.extensionTypes = extensionTypes;
 
 		return args;
 	}

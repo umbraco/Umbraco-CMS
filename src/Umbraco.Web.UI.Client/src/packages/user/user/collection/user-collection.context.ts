@@ -93,14 +93,17 @@ export class UmbUserCollectionContext extends UmbDefaultCollectionContext<
 	}
 
 	protected override async _getFilterArgs(): Promise<Record<string, any>> {
-		const filterValues = await this.filtering.getActiveFilterValues();
 		const args: Record<string, any> = {};
 
-		const userStateFilters = filterValues.filter((f) => f.alias === UMB_USER_COLLECTION_USER_STATE_FILTER_ALIAS);
-		if (userStateFilters.length) args.userStates = userStateFilters.map((f) => f.value);
+		const userStates = await this.filtering.getActiveFilterValuesByAlias<string>(
+			UMB_USER_COLLECTION_USER_STATE_FILTER_ALIAS,
+		);
+		if (userStates.length) args.userStates = userStates;
 
-		const userGroupFilters = filterValues.filter((f) => f.alias === UMB_USER_COLLECTION_USER_GROUP_FILTER_ALIAS);
-		if (userGroupFilters.length) args.userGroupIds = userGroupFilters.map((f) => f.value);
+		const userGroupIds = await this.filtering.getActiveFilterValuesByAlias<string>(
+			UMB_USER_COLLECTION_USER_GROUP_FILTER_ALIAS,
+		);
+		if (userGroupIds.length) args.userGroupIds = userGroupIds;
 
 		return args;
 	}

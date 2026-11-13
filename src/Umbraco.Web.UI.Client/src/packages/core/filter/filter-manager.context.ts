@@ -94,6 +94,19 @@ export class UmbFilterManagerContext extends UmbContextBase {
 	}
 
 	/**
+	 * Get the values of one filter's active entries. A filter can have several, so this is always an array.
+	 * @template T - The type of the filter's values. Values are stored as `unknown`, so this is not checked.
+	 * @param {string} alias - The alias of the filter.
+	 * @returns {Promise<Array<T>>} The filter's active values, empty when it has none.
+	 */
+	public async getActiveFilterValuesByAlias<T = unknown>(alias: string): Promise<Array<T>> {
+		return this.#activeFilters
+			.getValue()
+			.filter((filter) => filter.alias === alias)
+			.map((filter) => filter.value as T);
+	}
+
+	/**
 	 * Replace all faceted results. Filters without a result in `results` no longer have one.
 	 * @param {Array<UmbFacetedResultModel>} results - The faceted result of each filter, keyed by filter alias.
 	 */

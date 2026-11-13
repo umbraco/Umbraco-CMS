@@ -32,4 +32,15 @@ describe('UmbFilterManagerContext', () => {
 		manager.totalActiveValues.subscribe((value) => (total = value)).unsubscribe();
 		expect(total).to.equal(3);
 	});
+
+	it('returns the values of one filter by its alias', async () => {
+		manager.setFilterValues('color', [
+			{ unique: 'black', value: 'black' },
+			{ unique: 'white', value: 'white' },
+		]);
+		manager.setFilterValues('size', [{ unique: 'large', value: 'large' }]);
+
+		expect(await manager.getActiveFilterValuesByAlias<string>('color')).to.deep.equal(['black', 'white']);
+		expect(await manager.getActiveFilterValuesByAlias<string>('price')).to.deep.equal([]);
+	});
 });

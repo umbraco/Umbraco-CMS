@@ -15,14 +15,17 @@ export class UmbMemberCollectionContext extends UmbDefaultCollectionContext<
 	}
 
 	protected override async _getFilterArgs(): Promise<Record<string, any>> {
-		const filterValues = await this.filtering.getActiveFilterValues();
 		const args: Record<string, any> = {};
 
-		const memberTypeFilters = filterValues.filter((f) => f.alias === UMB_MEMBER_COLLECTION_MEMBER_TYPE_FILTER_ALIAS);
-		if (memberTypeFilters.length) args.memberTypeId = memberTypeFilters.map((f) => f.value);
+		const memberTypeIds = await this.filtering.getActiveFilterValuesByAlias<string>(
+			UMB_MEMBER_COLLECTION_MEMBER_TYPE_FILTER_ALIAS,
+		);
+		if (memberTypeIds.length) args.memberTypeId = memberTypeIds;
 
-		const memberGroupFilters = filterValues.filter((f) => f.alias === UMB_MEMBER_COLLECTION_MEMBER_GROUP_FILTER_ALIAS);
-		if (memberGroupFilters.length) args.memberGroupName = memberGroupFilters.map((f) => f.value);
+		const memberGroupNames = await this.filtering.getActiveFilterValuesByAlias<string>(
+			UMB_MEMBER_COLLECTION_MEMBER_GROUP_FILTER_ALIAS,
+		);
+		if (memberGroupNames.length) args.memberGroupName = memberGroupNames;
 
 		return args;
 	}

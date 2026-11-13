@@ -27,22 +27,26 @@ export class ExampleProductCollectionContext extends UmbDefaultCollectionContext
 	}
 
 	protected override async _getFilterArgs(): Promise<Partial<ExampleProductCollectionFilterModel>> {
-		const filterValues = await this.filtering.getActiveFilterValues();
-		const valuesOf = (alias: string) => filterValues.filter((f) => f.alias === alias).map((f) => f.value);
 		const args: Partial<ExampleProductCollectionFilterModel> = {};
 
-		const categories = valuesOf(EXAMPLE_PRODUCT_COLLECTION_PRODUCT_CATEGORY_FILTER_ALIAS) as Array<string>;
+		const categories = await this.filtering.getActiveFilterValuesByAlias<string>(
+			EXAMPLE_PRODUCT_COLLECTION_PRODUCT_CATEGORY_FILTER_ALIAS,
+		);
 		if (categories.length) args.categories = categories;
 
-		const sizes = valuesOf(EXAMPLE_PRODUCT_COLLECTION_PRODUCT_SIZE_FILTER_ALIAS) as Array<string>;
+		const sizes = await this.filtering.getActiveFilterValuesByAlias<string>(
+			EXAMPLE_PRODUCT_COLLECTION_PRODUCT_SIZE_FILTER_ALIAS,
+		);
 		if (sizes.length) args.sizes = sizes;
 
-		const colors = valuesOf(EXAMPLE_PRODUCT_COLLECTION_PRODUCT_COLOR_FILTER_ALIAS) as Array<string>;
+		const colors = await this.filtering.getActiveFilterValuesByAlias<string>(
+			EXAMPLE_PRODUCT_COLLECTION_PRODUCT_COLOR_FILTER_ALIAS,
+		);
 		if (colors.length) args.colors = colors;
 
-		const priceLimits = valuesOf(
+		const priceLimits = await this.filtering.getActiveFilterValuesByAlias<ExampleProductPriceFilterValueModel>(
 			EXAMPLE_PRODUCT_COLLECTION_PRODUCT_PRICE_FILTER_ALIAS,
-		) as Array<ExampleProductPriceFilterValueModel>;
+		);
 		if (priceLimits.length) {
 			args.priceRange = {
 				min: priceLimits.find((limit) => limit.key === 'min')?.amount ?? 0,
