@@ -29,12 +29,14 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     where TNotificationHandler : INotificationHandler
 {
     private static readonly ConcurrentDictionary<Type, bool> _publishScopedNotificationsIsOverriddenByType = new();
+    private static readonly ConcurrentDictionary<Type, bool> _publishCancelableNotificationIsOverriddenByType = new();
 
     private readonly IEventAggregator _eventAggregator;
     private readonly List<INotification> _notificationOnScopeCompleted = new List<INotification>();
     private readonly bool _publishCancelableNotificationOnScopeExit;
     private readonly Lock _locker = new();
     private readonly bool _publishScopedNotificationsIsOverridden;
+    private readonly bool _publishCancelableNotificationIsOverridden;
     private bool _isSuppressed;
 
     /// <summary>
@@ -50,6 +52,9 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
         // A subclass that customizes the synchronous publishing keeps getting called when the scope exits asynchronously.
         _publishScopedNotificationsIsOverridden = _publishScopedNotificationsIsOverriddenByType.GetOrAdd(GetType(), static type => type
             .GetMethod(nameof(PublishScopedNotifications), BindingFlags.Instance | BindingFlags.NonPublic, [typeof(IList<INotification>)])?
+            .DeclaringType != typeof(ScopedNotificationPublisher<TNotificationHandler>));
+        _publishCancelableNotificationIsOverridden = _publishCancelableNotificationIsOverriddenByType.GetOrAdd(GetType(), static type => type
+            .GetMethod(nameof(PublishCancelableNotification), BindingFlags.Instance | BindingFlags.NonPublic, [typeof(ICancelableNotification)])?
             .DeclaringType != typeof(ScopedNotificationPublisher<TNotificationHandler>));
     }
 
@@ -70,7 +75,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
         }
         else
         {
-            _eventAggregator.Publish(notification);
+            PublishCancelableNotification(notification);
         }
 
         return notification.Cancel;
@@ -92,11 +97,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
         }
         else
         {
-            Task task = _eventAggregator.PublishAsync(notification);
-            if (task is not null)
-            {
-                await task;
-            }
+            await PublishCancelableNotificationAsync(notification);
         }
 
         return notification.Cancel;
@@ -197,6 +198,43 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
         }
 
         return _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notifications, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Publishes a cancelable notification immediately.
+    /// </summary>
+    /// <param name="notification">The cancelable notification to publish.</param>
+    /// <remarks>
+    ///     Called when a cancelable notification is published synchronously and cancelable notifications aren't published
+    ///     on scope exit. A subclass that customizes publishing should also override <see cref="PublishCancelableNotificationAsync" />;
+    ///     while only this method is overridden, it is also used when the notification is published asynchronously.
+    /// </remarks>
+    [Obsolete("Override PublishCancelableNotificationAsync as well, and keep this override for cancelable notifications that are still published synchronously. Scheduled for removal in Umbraco 21.")]
+    protected virtual void PublishCancelableNotification(ICancelableNotification notification)
+        => _eventAggregator.Publish<INotification, TNotificationHandler>(notification);
+
+    /// <summary>
+    ///     Publishes a cancelable notification immediately and asynchronously.
+    /// </summary>
+    /// <param name="notification">The cancelable notification to publish.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     Called when a cancelable notification is published asynchronously and cancelable notifications aren't published
+    ///     on scope exit. When a subclass overrides <see cref="PublishCancelableNotification" /> but not this method, the
+    ///     default implementation calls that override instead of publishing asynchronously, so the customization is kept.
+    ///     Override both methods to customize publishing and keep it asynchronous.
+    /// </remarks>
+    protected virtual Task PublishCancelableNotificationAsync(ICancelableNotification notification)
+    {
+        if (_publishCancelableNotificationIsOverridden)
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            PublishCancelableNotification(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
+            return Task.CompletedTask;
+        }
+
+        return _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notification);
     }
 
     /// <summary>
