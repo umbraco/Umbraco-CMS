@@ -110,14 +110,6 @@ cd src/Umbraco.Web.UI.Client && npm install && npm run dev
 
 All build, test, lint and validation commands, including the checks to run before a PR, are in **[Commands](./docs/commands.md)**.
 
------------------------ | --------------------------------------------------------- |
-| Development             | `npm run dev`                                             |
-| Testing (all)           | `npm test`                                                |
-| Testing (specific file) | `npm test -- --files "src/packages/path/to/file.test.ts"` |
-| Build                   | `npm run build`                                           |
-| Lint                    | `npm run lint:fix`                                        |
-| Circular dep check      | `npm run check:circular`                                  |
-
 ---
 
 ## Quick Reference
