@@ -1,5 +1,7 @@
 # Context API
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 DOM-event-based dependency injection. A provider exposes a context to its descendants; a consumer requests it with a typed `UmbContextToken`. For the element methods (`consumeContext`, `getContext`, `provideContext`), see [Core Primitives](./core-primitives.md#retrieve-a-context).
 
 ---

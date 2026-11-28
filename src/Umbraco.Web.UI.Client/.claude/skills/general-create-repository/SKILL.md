@@ -14,6 +14,7 @@ Read these before creating a repository — they define the conventions this ski
 
 - **[Repositories](../../../docs/repositories.md)** — Repository categories, file structure, naming, extension registration, when to use which type
 - **[Data Flow](../../../docs/data-flow.md)** — Full data flow chain, tryExecute, model mapping, store direction
+- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — Every layer of a detail entity, from domain model to manifests
 - **[Package Development](../../../docs/package-development.md)** — Folder conventions, vertical slices, public API rules
 
 ## What you need from the user
@@ -27,6 +28,21 @@ Read these before creating a repository — they define the conventions this ski
 ## Choosing the right type
 
 See [Repositories — When to Create Which](../../../docs/repositories.md#when-to-create-which-repository-type) for the decision matrix.
+
+## Templates
+
+Each option below lists the files and steps; the file templates live in a reference file per repository type. Read the reference for your type before writing any file, and follow it step by step:
+
+| Repository type | Templates |
+|---|---|
+| Detail | [references/detail-repository.md](references/detail-repository.md) |
+| Item | [references/item-repository.md](references/item-repository.md) |
+| Collection | [references/collection-repository.md](references/collection-repository.md) |
+| Action-specific | [references/action-repository.md](references/action-repository.md) |
+
+In the templates, `{entity}` is kebab-case, `{EntityName}` is PascalCase and `{ENTITY}` is UPPER_SNAKE_CASE.
+
+**Important:** Find the actual generated API service name and method names by checking `@umbraco-cms/backoffice/external/backend-api`. The names in the templates are illustrative — the real generated service may differ.
 
 ---
 
@@ -52,198 +68,17 @@ The most common repository type. Handles full CRUD lifecycle with store caching.
 └── manifests.ts
 ```
 
-### Step 1: Create store context token
+### Steps
 
-File: `{entity}-detail.store.context-token.ts`
+Templates: [references/detail-repository.md](references/detail-repository.md).
 
-```typescript
-import type { UmbDetailStoreBase } from '@umbraco-cms/backoffice/store';
-import type { Umb{EntityName}DetailModel } from '../../types.js';
-import { UmbContextToken } from '@umbraco-cms/backoffice/context-api';
-
-export const UMB_{ENTITY}_DETAIL_STORE_CONTEXT = new UmbContextToken<UmbDetailStoreBase<Umb{EntityName}DetailModel>>(
-	'Umb{EntityName}DetailStore',
-);
-```
-
-### Step 2: Create store
-
-File: `{entity}-detail.store.ts`
-
-```typescript
-import type { Umb{EntityName}DetailModel } from '../../types.js';
-import { UMB_{ENTITY}_DETAIL_STORE_CONTEXT } from './{entity}-detail.store.context-token.js';
-import { UmbDetailStoreBase } from '@umbraco-cms/backoffice/store';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-
-export class Umb{EntityName}DetailStore extends UmbDetailStoreBase<Umb{EntityName}DetailModel> {
-	constructor(host: UmbControllerHost) {
-		super(host, UMB_{ENTITY}_DETAIL_STORE_CONTEXT);
-	}
-}
-
-export { Umb{EntityName}DetailStore as api };
-```
-
-### Step 3: Create server data source
-
-File: `{entity}-detail.server.data-source.ts`
-
-The data source maps between server API types and domain models. See [Data Flow](../../../docs/data-flow.md) for context on how this fits in the chain.
-
-```typescript
-import type { Umb{EntityName}DetailModel } from '../../types.js';
-import { UMB_{ENTITY}_ENTITY_TYPE } from '../../entity.js';
-import { UmbId } from '@umbraco-cms/backoffice/id';
-import type { UmbDetailDataSource } from '@umbraco-cms/backoffice/repository';
-import { {EntityName}Service } from '@umbraco-cms/backoffice/external/backend-api';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { tryExecute } from '@umbraco-cms/backoffice/resources';
-
-export class Umb{EntityName}DetailServerDataSource implements UmbDetailDataSource<Umb{EntityName}DetailModel> {
-	#host: UmbControllerHost;
-
-	constructor(host: UmbControllerHost) {
-		this.#host = host;
-	}
-
-	async createScaffold(preset: Partial<Umb{EntityName}DetailModel> = {}) {
-		const data: Umb{EntityName}DetailModel = {
-			entityType: UMB_{ENTITY}_ENTITY_TYPE,
-			unique: UmbId.new(),
-			name: '',
-			// ... defaults for domain-specific properties
-			...preset,
-		};
-		return { data };
-	}
-
-	async read(unique: string) {
-		if (!unique) throw new Error('Unique is missing');
-
-		const { data, error } = await tryExecute(
-			this.#host,
-			{EntityName}Service.get{EntityName}ById({ path: { id: unique } }),
-		);
-
-		if (error || !data) {
-			return { error };
-		}
-
-		const model: Umb{EntityName}DetailModel = {
-			entityType: UMB_{ENTITY}_ENTITY_TYPE,
-			unique: data.id,
-			name: data.name ?? '',
-			// ... map domain-specific properties from server response
-		};
-
-		return { data: model };
-	}
-
-	async create(model: Umb{EntityName}DetailModel, parentUnique: string | null) {
-		if (!model) throw new Error('Model is missing');
-
-		const body = {
-			id: model.unique,
-			name: model.name,
-			// ... map domain-specific properties to server request
-		};
-
-		const { data, error } = await tryExecute(
-			this.#host,
-			{EntityName}Service.post{EntityName}({ body }),
-		);
-
-		if (data) {
-			return this.read(data as never);
-		}
-		return { error };
-	}
-
-	async update(model: Umb{EntityName}DetailModel) {
-		if (!model.unique) throw new Error('Unique is missing');
-
-		const body = {
-			name: model.name,
-			// ... map domain-specific properties to server request
-		};
-
-		const { error } = await tryExecute(
-			this.#host,
-			{EntityName}Service.put{EntityName}ById({ path: { id: model.unique }, body }),
-		);
-
-		if (!error) {
-			return this.read(model.unique);
-		}
-		return { error };
-	}
-
-	async delete(unique: string) {
-		if (!unique) throw new Error('Unique is missing');
-
-		return tryExecute(
-			this.#host,
-			{EntityName}Service.delete{EntityName}ById({ path: { id: unique } }),
-		);
-	}
-}
-```
-
-**Important:** Find the actual generated API service name and method names by checking `@umbraco-cms/backoffice/external/backend-api`. The names above are illustrative — the real generated service may differ.
-
-### Step 4: Create repository
-
-File: `{entity}-detail.repository.ts`
-
-```typescript
-import type { Umb{EntityName}DetailModel } from '../../types.js';
-import { Umb{EntityName}DetailServerDataSource } from './{entity}-detail.server.data-source.js';
-import { UMB_{ENTITY}_DETAIL_STORE_CONTEXT } from './{entity}-detail.store.context-token.js';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { UmbDetailRepositoryBase } from '@umbraco-cms/backoffice/repository';
-
-export class Umb{EntityName}DetailRepository extends UmbDetailRepositoryBase<Umb{EntityName}DetailModel> {
-	constructor(host: UmbControllerHost) {
-		super(host, Umb{EntityName}DetailServerDataSource, UMB_{ENTITY}_DETAIL_STORE_CONTEXT);
-	}
-}
-
-export { Umb{EntityName}DetailRepository as api };
-```
-
-### Step 5: Create constants
-
-File: `constants.ts`
-
-```typescript
-export const UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS = 'Umb.Repository.{EntityName}.Detail';
-export const UMB_{ENTITY}_DETAIL_STORE_ALIAS = 'Umb.Store.{EntityName}.Detail';
-```
-
-### Step 6: Create manifests
-
-File: `manifests.ts`
-
-```typescript
-import { UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS, UMB_{ENTITY}_DETAIL_STORE_ALIAS } from './constants.js';
-import { Umb{EntityName}DetailStore } from './{entity}-detail.store.js';
-
-export const manifests: Array<UmbExtensionManifest> = [
-	{
-		type: 'repository',
-		alias: UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS,
-		name: '{EntityName} Detail Repository',
-		api: () => import('./{entity}-detail.repository.js'),
-	},
-	{
-		type: 'store',
-		alias: UMB_{ENTITY}_DETAIL_STORE_ALIAS,
-		name: '{EntityName} Detail Store',
-		api: Umb{EntityName}DetailStore,
-	},
-];
-```
+1. Create store context token — `{entity}-detail.store.context-token.ts`
+2. Create store — `{entity}-detail.store.ts`
+3. Create server data source — `{entity}-detail.server.data-source.ts`
+4. Create repository — `{entity}-detail.repository.ts`
+5. Create constants — `constants.ts`
+6. Create manifests — `manifests.ts`
+7. Wire manifests into parent (below)
 
 ### Step 7: Wire manifests into parent
 
@@ -296,92 +131,16 @@ For batch-fetching lightweight display info (name, icon, entity type) by unique 
 └── manifests.ts
 ```
 
-### Step 1: Create item store context token
+### Steps
 
-File: `{entity}-item.store.context-token.ts`
+Templates: [references/item-repository.md](references/item-repository.md).
 
-```typescript
-import type { UmbItemStore } from '@umbraco-cms/backoffice/store';
-import type { Umb{EntityName}ItemModel } from '../../types.js';
-import { UmbContextToken } from '@umbraco-cms/backoffice/context-api';
-
-export const UMB_{ENTITY}_ITEM_STORE_CONTEXT = new UmbContextToken<UmbItemStore<Umb{EntityName}ItemModel>>(
-	'Umb{EntityName}ItemStore',
-);
-```
-
-### Step 2: Create item store
-
-File: `{entity}-item.store.ts`
-
-```typescript
-import type { Umb{EntityName}ItemModel } from '../../types.js';
-import { UMB_{ENTITY}_ITEM_STORE_CONTEXT } from './{entity}-item.store.context-token.js';
-import { UmbItemStoreBase } from '@umbraco-cms/backoffice/store';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-
-export class Umb{EntityName}ItemStore extends UmbItemStoreBase<Umb{EntityName}ItemModel> {
-	constructor(host: UmbControllerHost) {
-		super(host, UMB_{ENTITY}_ITEM_STORE_CONTEXT);
-	}
-}
-
-export { Umb{EntityName}ItemStore as api };
-```
-
-### Step 3: Create item server data source
-
-File: `{entity}-item.server.data-source.ts`
-
-```typescript
-import type { Umb{EntityName}ItemModel } from '../../types.js';
-import { UMB_{ENTITY}_ENTITY_TYPE } from '../../entity.js';
-import { UmbItemServerDataSourceBase } from '@umbraco-cms/backoffice/repository';
-import type { {EntityName}ItemResponseModel } from '@umbraco-cms/backoffice/external/backend-api';
-import { {EntityName}Service } from '@umbraco-cms/backoffice/external/backend-api';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-
-export class Umb{EntityName}ItemServerDataSource extends UmbItemServerDataSourceBase<
-	{EntityName}ItemResponseModel,
-	Umb{EntityName}ItemModel
-> {
-	constructor(host: UmbControllerHost) {
-		super(host, {
-			getItems: (uniques) => {EntityName}Service.getItem{EntityName}({ query: { id: uniques } }),
-			mapper: (item) => ({
-				entityType: UMB_{ENTITY}_ENTITY_TYPE,
-				unique: item.id,
-				name: item.name ?? '',
-				// ... map domain-specific item properties
-			}),
-		});
-	}
-}
-```
-
-### Step 4: Create item repository
-
-File: `{entity}-item.repository.ts`
-
-```typescript
-import type { Umb{EntityName}ItemModel } from '../../types.js';
-import { Umb{EntityName}ItemServerDataSource } from './{entity}-item.server.data-source.js';
-import { UMB_{ENTITY}_ITEM_STORE_CONTEXT } from './{entity}-item.store.context-token.js';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { UmbItemRepositoryBase } from '@umbraco-cms/backoffice/repository';
-
-export class Umb{EntityName}ItemRepository extends UmbItemRepositoryBase<Umb{EntityName}ItemModel> {
-	constructor(host: UmbControllerHost) {
-		super(host, Umb{EntityName}ItemServerDataSource, UMB_{ENTITY}_ITEM_STORE_CONTEXT);
-	}
-}
-
-export { Umb{EntityName}ItemRepository as api };
-```
-
-### Step 5: Create constants and manifests
-
-Follow the same pattern as detail (Step 5–6), using `Item` instead of `Detail` in aliases.
+1. Create item store context token — `{entity}-item.store.context-token.ts`
+2. Create item store — `{entity}-item.store.ts`
+3. Create item server data source — `{entity}-item.server.data-source.ts`
+4. Create item repository — `{entity}-item.repository.ts`
+5. Create constants and manifests — `constants.ts`, `manifests.ts`
+6. Wire manifests into parent, as in [Option A Step 7](#step-7-wire-manifests-into-parent)
 
 ### Item repository checklist
 
@@ -406,68 +165,14 @@ For paginated/filtered listings. No base class — implement the `UmbCollectionR
 └── manifests.ts
 ```
 
-### Step 1: Create collection server data source
+### Steps
 
-File: `{entity}-collection.server.data-source.ts`
+Templates: [references/collection-repository.md](references/collection-repository.md).
 
-```typescript
-import type { Umb{EntityName}CollectionFilterModel } from '../types.js';
-import { {EntityName}Service } from '@umbraco-cms/backoffice/external/backend-api';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { tryExecute } from '@umbraco-cms/backoffice/resources';
-
-export class Umb{EntityName}CollectionServerDataSource {
-	#host: UmbControllerHost;
-
-	constructor(host: UmbControllerHost) {
-		this.#host = host;
-	}
-
-	async getCollection(filter: Umb{EntityName}CollectionFilterModel) {
-		const { data, error } = await tryExecute(
-			this.#host,
-			{EntityName}Service.get{EntityName}({ query: { skip: filter.skip, take: filter.take } }),
-		);
-
-		if (error || !data) {
-			return { error };
-		}
-
-		return {
-			data: {
-				items: data.items.map((item) => ({
-					// ... map to collection item model
-				})),
-				total: data.total,
-			},
-		};
-	}
-}
-```
-
-### Step 2: Create collection repository
-
-File: `{entity}-collection.repository.ts`
-
-```typescript
-import { Umb{EntityName}CollectionServerDataSource } from './{entity}-collection.server.data-source.js';
-import type { Umb{EntityName}CollectionFilterModel } from '../types.js';
-import { UmbRepositoryBase } from '@umbraco-cms/backoffice/repository';
-import type { UmbCollectionRepository } from '@umbraco-cms/backoffice/collection';
-
-export class Umb{EntityName}CollectionRepository
-	extends UmbRepositoryBase
-	implements UmbCollectionRepository
-{
-	#collectionSource = new Umb{EntityName}CollectionServerDataSource(this);
-
-	async requestCollection(filter: Umb{EntityName}CollectionFilterModel) {
-		return this.#collectionSource.getCollection(filter);
-	}
-}
-
-export { Umb{EntityName}CollectionRepository as api };
-```
+1. Create collection server data source — `{entity}-collection.server.data-source.ts`
+2. Create collection repository — `{entity}-collection.repository.ts`
+3. Create manifests — `manifests.ts` (same shape as the detail repository manifest, without a store)
+4. Wire manifests into parent, as in [Option A Step 7](#step-7-wire-manifests-into-parent)
 
 ### Collection repository checklist
 
@@ -503,93 +208,15 @@ For domain operations that don't fit CRUD — publish, duplicate, move, sort, re
 - Bulk actions: `entity-bulk-actions/{action-name}/repository/`
 - Domain sub-features: `{feature-name}/repository/` (e.g., `publishing/repository/`)
 
-### Step 1: Create types (if needed)
+### Steps
 
-File: `types.ts`
+Templates: [references/action-repository.md](references/action-repository.md).
 
-```typescript
-export interface Umb{Action}{EntityName}RequestArgs {
-	unique: string;
-	// ... action-specific arguments
-}
-```
-
-### Step 2: Create server data source
-
-File: `{entity}-{action}.server.data-source.ts`
-
-```typescript
-import type { Umb{Action}{EntityName}RequestArgs } from './types.js';
-import { {EntityName}Service } from '@umbraco-cms/backoffice/external/backend-api';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { tryExecute } from '@umbraco-cms/backoffice/resources';
-
-export class Umb{Action}{EntityName}ServerDataSource {
-	#host: UmbControllerHost;
-
-	constructor(host: UmbControllerHost) {
-		this.#host = host;
-	}
-
-	async {actionMethod}(args: Umb{Action}{EntityName}RequestArgs) {
-		if (!args.unique) throw new Error('Unique is missing');
-
-		return tryExecute(
-			this.#host,
-			{EntityName}Service.{apiMethod}({
-				path: { id: args.unique },
-				body: {
-					// ... map args to server request
-				},
-			}),
-		);
-	}
-}
-```
-
-### Step 3: Create repository
-
-File: `{entity}-{action}.repository.ts`
-
-```typescript
-import { Umb{Action}{EntityName}ServerDataSource } from './{entity}-{action}.server.data-source.js';
-import type { Umb{Action}{EntityName}RequestArgs } from './types.js';
-import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-import { UmbRepositoryBase } from '@umbraco-cms/backoffice/repository';
-
-export class Umb{Action}{EntityName}Repository extends UmbRepositoryBase {
-	#{action}Source = new Umb{Action}{EntityName}ServerDataSource(this);
-
-	async request{Action}(args: Umb{Action}{EntityName}RequestArgs) {
-		const { data, error } = await this.#{action}Source.{actionMethod}(args);
-
-		if (!error) {
-			const notificationContext = await this.getContext(UMB_NOTIFICATION_CONTEXT);
-			const notification = { data: { message: `{Action} completed` } };
-			notificationContext.peek('positive', notification);
-		}
-
-		return { data, error };
-	}
-}
-
-export { Umb{Action}{EntityName}Repository as api };
-```
-
-### Step 4: Create manifests
-
-File: `manifests.ts`
-
-```typescript
-export const manifests: Array<UmbExtensionManifest> = [
-	{
-		type: 'repository',
-		alias: 'Umb.Repository.{EntityName}.{Action}',
-		name: '{EntityName} {Action} Repository',
-		api: () => import('./{entity}-{action}.repository.js'),
-	},
-];
-```
+1. Create types (if needed) — `types.ts`
+2. Create server data source — `{entity}-{action}.server.data-source.ts`
+3. Create repository — `{entity}-{action}.repository.ts`
+4. Create manifests — `manifests.ts`
+5. Wire manifests into parent, as in [Option A Step 7](#step-7-wire-manifests-into-parent)
 
 ### Action-specific repository checklist
 

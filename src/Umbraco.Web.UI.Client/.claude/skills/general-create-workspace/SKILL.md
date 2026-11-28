@@ -11,6 +11,14 @@ Create a workspace in the Umbraco backoffice. Two workspace types are available:
 - **Default workspace** — manifest-only, no custom code. For root pages, listing pages, settings.
 - **Routable workspace** — custom context class with create/edit URL routing. For entity detail editing with full CRUD lifecycle.
 
+## Foundational documentation
+
+Read these before creating a workspace — they define the concepts this skill builds on:
+
+- **[Workspaces](../../../docs/workspaces.md)** — Workspace kinds, base classes, extension types, save flow, route patterns, context token pattern, data management
+- **[Entities](../../../docs/entities.md)** — Entity types and how `entityType` connects workspaces, trees and actions
+- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — How the workspace context and elements sit on top of the detail repository
+
 ## What you need from the user
 
 1. **Workspace type** — `default` (root/listing) or `routable` (entity detail editing)
@@ -94,7 +102,7 @@ Before creating a routable workspace, the entity must already have:
 
 - Entity type constants in `entity.ts` (constant + root entity type + workspace alias)
 - Detail model type (e.g., `UmbWebhookDetailModel`) in `types.ts`
-- Detail repository + data source + store (see [Data Flow](../../../docs/data-flow.md))
+- Detail repository + data source + store (see [Data Flow](../../../docs/data-flow.md); create them with the `general-create-repository` skill)
 - Repository manifest registered
 
 Verify these exist before proceeding. If the package doesn't exist yet, use the `general-create-package` skill first.
@@ -112,309 +120,19 @@ Verify these exist before proceeding. If the package doesn't exist yet, use the 
     └── {entity}-details-workspace-view.element.ts  # Main detail view
 ```
 
-## Step 1: Create context token
+### Steps
 
-File: `{entity}-workspace.context-token.ts`
+Templates: [references/routable-workspace.md](references/routable-workspace.md). Read it before writing any file, and follow it step by step.
 
-```typescript
-import type { Umb{EntityName}WorkspaceContext } from './{entity}-workspace.context.js';
-import { UmbContextToken } from '@umbraco-cms/backoffice/context-api';
-import type { UmbSubmittableWorkspaceContext } from '@umbraco-cms/backoffice/workspace';
+1. Create context token — `{entity}-workspace.context-token.ts` (see [Workspaces — Context Token Pattern](../../../docs/workspaces.md#context-token-pattern))
+2. Create `constants.ts` — re-exports the context token
+3. Create workspace context — `{entity}-workspace.context.ts`. Use Variant A (simple `create` route) for flat entities, Variant B (`create/parent/:entityType/:parentUnique`) when creation needs a parent (see [Workspaces — Route Patterns](../../../docs/workspaces.md#route-patterns))
+4. Create editor element — `{entity}-workspace-editor.element.ts`
+5. Create detail view element — `views/{entity}-details-workspace-view.element.ts`
+6. Create manifests — `manifests.ts` (`workspace`, `workspaceView`, `workspaceAction`)
+7. Wire manifests into parent module (below)
 
-export const UMB_{ENTITY}_WORKSPACE_CONTEXT = new UmbContextToken<
-	UmbSubmittableWorkspaceContext,
-	Umb{EntityName}WorkspaceContext
->(
-	'UmbWorkspaceContext',
-	undefined,
-	(context): context is Umb{EntityName}WorkspaceContext => context.getEntityType?.() === '{entity-type}',
-);
-```
-
-## Step 2: Create constants.ts
-
-File: `constants.ts`
-
-```typescript
-export { UMB_{ENTITY}_WORKSPACE_CONTEXT } from './{entity}-workspace.context-token.js';
-```
-
-## Step 3: Create workspace context
-
-File: `{entity}-workspace.context.ts`
-
-### Variant A: Simple (no parent hierarchy, like webhook)
-
-```typescript
-import type { Umb{EntityName}DetailRepository } from '../repository/index.js';
-import { UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS } from '../repository/index.js';
-import { UMB_{ENTITY}_ENTITY_TYPE, UMB_{ENTITY}_ROOT_ENTITY_TYPE, UMB_{ENTITY}_WORKSPACE_ALIAS } from '../../entity.js';
-import type { Umb{EntityName}DetailModel } from '../types.js';
-import { Umb{EntityName}WorkspaceEditorElement } from './{entity}-workspace-editor.element.js';
-import {
-	UmbEntityNamedDetailWorkspaceContextBase,
-	UmbWorkspaceIsNewRedirectController,
-	UmbWorkspaceIsNewRedirectControllerAlias,
-} from '@umbraco-cms/backoffice/workspace';
-import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import type { UmbSubmittableWorkspaceContext, UmbRoutableWorkspaceContext } from '@umbraco-cms/backoffice/workspace';
-
-export class Umb{EntityName}WorkspaceContext
-	extends UmbEntityNamedDetailWorkspaceContextBase<Umb{EntityName}DetailModel, Umb{EntityName}DetailRepository>
-	implements UmbSubmittableWorkspaceContext, UmbRoutableWorkspaceContext
-{
-	// Observable properties — add one per entity property
-	// readonly myProp = this._data.createObservablePartOfCurrent((data) => data?.myProp);
-
-	constructor(host: UmbControllerHost) {
-		super(host, {
-			workspaceAlias: UMB_{ENTITY}_WORKSPACE_ALIAS,
-			entityType: UMB_{ENTITY}_ENTITY_TYPE,
-			detailRepositoryAlias: UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS,
-		});
-
-		this.routes.setRoutes([
-			{
-				path: 'create',
-				component: Umb{EntityName}WorkspaceEditorElement,
-				setup: async () => {
-					await this.createScaffold({ parent: { entityType: UMB_{ENTITY}_ROOT_ENTITY_TYPE, unique: null } });
-
-					new UmbWorkspaceIsNewRedirectController(
-						this,
-						this,
-						this.getHostElement().shadowRoot!.querySelector('umb-router-slot')!,
-					);
-				},
-			},
-			{
-				path: 'edit/:unique',
-				component: Umb{EntityName}WorkspaceEditorElement,
-				setup: (_component, info) => {
-					this.removeUmbControllerByAlias(UmbWorkspaceIsNewRedirectControllerAlias);
-					this.load(info.match.params.unique);
-				},
-			},
-		]);
-	}
-
-	// Getter/setter methods — add one pair per entity property
-	// getMyProp(): string | undefined {
-	// 	return this._data.getCurrent()?.myProp;
-	// }
-	// setMyProp(value: string) {
-	// 	this._data.updateCurrent({ myProp: value });
-	// }
-}
-
-export { Umb{EntityName}WorkspaceContext as api };
-```
-
-### Variant B: Parent-aware (tree entities, like data-type)
-
-Replace the `create` route with:
-
-```typescript
-{
-	path: 'create/parent/:entityType/:parentUnique',
-	component: Umb{EntityName}WorkspaceEditorElement,
-	setup: async (_component, info) => {
-		const parentEntityType = info.match.params.entityType;
-		const parentUnique = info.match.params.parentUnique === 'null' ? null : info.match.params.parentUnique;
-		await this.createScaffold({ parent: { entityType: parentEntityType, unique: parentUnique } });
-
-		new UmbWorkspaceIsNewRedirectController(
-			this,
-			this,
-			this.getHostElement().shadowRoot!.querySelector('umb-router-slot')!,
-		);
-	},
-},
-```
-
-## Step 4: Create editor element
-
-File: `{entity}-workspace-editor.element.ts`
-
-Uses `<umb-workspace-header-name-editable>` — a built-in element that auto-consumes the workspace context for name binding, validation, write guard permissions, and auto-focus. No manual name wiring needed.
-
-```typescript
-import { css, html, customElement } from '@umbraco-cms/backoffice/external/lit';
-import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-
-// Back path: find or create a constant like UMB_{ENTITY}_SECTION_PATH in the entity's section-path constants.
-// Grep for 'SECTION_PATH' or 'WORKSPACE_PATH' in the entity's package to find the correct import.
-const BACK_PATH = 'FIXME: replace with section path constant';
-
-@customElement('umb-{entity}-workspace-editor')
-export class Umb{EntityName}WorkspaceEditorElement extends UmbLitElement {
-	override render() {
-		return html`
-			<umb-entity-detail-workspace-editor back-path=${BACK_PATH}>
-				<umb-workspace-header-name-editable slot="header"></umb-workspace-header-name-editable>
-			</umb-entity-detail-workspace-editor>
-		`;
-	}
-
-	static override styles = [
-		css`
-			:host {
-				display: block;
-				width: 100%;
-				height: 100%;
-			}
-		`,
-	];
-}
-
-export { Umb{EntityName}WorkspaceEditorElement as element };
-
-declare global {
-	interface HTMLElementTagNameMap {
-		'umb-{entity}-workspace-editor': Umb{EntityName}WorkspaceEditorElement;
-	}
-}
-```
-
-## Step 5: Create detail view element
-
-File: `views/{entity}-details-workspace-view.element.ts`
-
-```typescript
-import { UMB_{ENTITY}_WORKSPACE_CONTEXT } from '../{entity}-workspace.context-token.js';
-import type { Umb{EntityName}DetailModel } from '../../types.js';
-import { css, customElement, html, state, nothing } from '@umbraco-cms/backoffice/external/lit';
-import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import type { UmbWorkspaceViewElement } from '@umbraco-cms/backoffice/workspace';
-
-@customElement('umb-{entity}-details-workspace-view')
-export class Umb{EntityName}DetailsWorkspaceViewElement extends UmbLitElement implements UmbWorkspaceViewElement {
-	@state()
-	private _data?: Umb{EntityName}DetailModel;
-
-	#workspaceContext?: typeof UMB_{ENTITY}_WORKSPACE_CONTEXT.TYPE;
-
-	constructor() {
-		super();
-
-		this.consumeContext(UMB_{ENTITY}_WORKSPACE_CONTEXT, (context) => {
-			this.#workspaceContext = context;
-			this.observe(this.#workspaceContext?.data, (data) => {
-				this._data = data;
-			});
-		});
-	}
-
-	override render() {
-		if (!this._data) return nothing;
-
-		return html`
-			<uui-box>
-				<!-- Add umb-property-layout elements for each property -->
-				<!-- Example:
-				<umb-property-layout label="My Property">
-					<uui-input
-						slot="editor"
-						.value=${this._data.myProp ?? ''}
-						@input=${(e: InputEvent) => this.#workspaceContext?.setMyProp((e.target as HTMLInputElement).value)}>
-					</uui-input>
-				</umb-property-layout>
-				-->
-			</uui-box>
-		`;
-	}
-
-	static override styles = [
-		UmbTextStyles,
-		css`
-			:host {
-				display: block;
-				padding: var(--uui-size-space-6);
-			}
-
-			uui-input {
-				width: 100%;
-			}
-
-			umb-property-layout:first-child {
-				padding-top: 0;
-			}
-			umb-property-layout:last-child {
-				padding-bottom: 0;
-			}
-		`,
-	];
-}
-
-export { Umb{EntityName}DetailsWorkspaceViewElement as element };
-
-declare global {
-	interface HTMLElementTagNameMap {
-		'umb-{entity}-details-workspace-view': Umb{EntityName}DetailsWorkspaceViewElement;
-	}
-}
-```
-
-## Step 6: Create manifests
-
-File: `manifests.ts`
-
-```typescript
-import { UMB_{ENTITY}_ENTITY_TYPE, UMB_{ENTITY}_WORKSPACE_ALIAS } from '../../entity.js';
-import { UMB_WORKSPACE_CONDITION_ALIAS, UmbSubmitWorkspaceAction } from '@umbraco-cms/backoffice/workspace';
-
-export const manifests: Array<UmbExtensionManifest> = [
-	{
-		type: 'workspace',
-		kind: 'routable',
-		alias: UMB_{ENTITY}_WORKSPACE_ALIAS,
-		name: '{EntityName} Workspace',
-		api: () => import('./{entity}-workspace.context.js'),
-		meta: {
-			entityType: UMB_{ENTITY}_ENTITY_TYPE,
-		},
-	},
-	{
-		type: 'workspaceView',
-		alias: 'Umb.WorkspaceView.{EntityName}.Details',
-		name: '{EntityName} Workspace Details View',
-		element: () => import('./views/{entity}-details-workspace-view.element.js'),
-		weight: 90,
-		meta: {
-			label: '#general_details',
-			pathname: 'details',
-			icon: 'edit',
-		},
-		conditions: [
-			{
-				alias: UMB_WORKSPACE_CONDITION_ALIAS,
-				match: UMB_{ENTITY}_WORKSPACE_ALIAS,
-			},
-		],
-	},
-	{
-		type: 'workspaceAction',
-		kind: 'default',
-		alias: 'Umb.WorkspaceAction.{EntityName}.Save',
-		name: 'Save {EntityName} Workspace Action',
-		api: UmbSubmitWorkspaceAction,
-		meta: {
-			label: '#buttons_save',
-			look: 'primary',
-			color: 'positive',
-		},
-		conditions: [
-			{
-				alias: UMB_WORKSPACE_CONDITION_ALIAS,
-				match: UMB_{ENTITY}_WORKSPACE_ALIAS,
-			},
-		],
-	},
-];
-```
-
-## Step 7: Wire manifests into parent module
+### Step 7: Wire manifests into parent module
 
 Import and spread the workspace manifests in the parent module's `manifests.ts`:
 
@@ -427,7 +145,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 ];
 ```
 
-## Routable workspace checklist
+### Routable workspace checklist
 
 - [ ] Context token file with correct discriminator (`getEntityType()` check)
 - [ ] `constants.ts` re-exports context token
