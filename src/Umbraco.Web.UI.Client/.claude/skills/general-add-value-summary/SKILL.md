@@ -165,10 +165,7 @@ export class Umb{Feature}ValueSummaryResolver
 export { Umb{Feature}ValueSummaryResolver as valueResolver };
 ```
 
-Critical rules:
-- `data` must have the **same length** as `values` and be **positionally aligned**.
-- Export the class as `valueResolver` (named export) — the loader checks for this name.
-- Provide `asObservable` only when the resolved data can change after initial load.
+Follow the resolver rules (4–6) in [Value Summary — Rules](../../../docs/value-summary.md#rules).
 
 ### Step 3: Create the manifest
 
@@ -210,7 +207,9 @@ Same as Option A, Step 3.
 
 ## Collection wiring
 
-**Property editors**: no extra step needed. The document collection reads `editorAlias` from the server and matches it to your `forValueType`.
+How each collection view finds the summary is described in [Value Summary — Collection integration](../../../docs/value-summary.md#collection-integration).
+
+**Property editors**: no extra step needed.
 
 **Generic table collection kind**: set `valueType` in the collection manifest column:
 

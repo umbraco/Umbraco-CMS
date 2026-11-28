@@ -1,5 +1,7 @@
 # Entities & Entity Types
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 The entity system is the **primary discriminator** that ties together workspaces, trees, actions, pickers, and routing. Most extension types in the backoffice are scoped to one or more entity types.
 
 ---

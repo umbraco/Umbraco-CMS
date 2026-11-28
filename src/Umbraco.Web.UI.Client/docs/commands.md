@@ -110,6 +110,30 @@ npm run compile
 npm run check
 ```
 
+### Pre-PR Quality Checks
+
+Run these in order before review (Phase 3 of the [Agentic Workflow](./agentic-workflow.md#phase-3-review--refinement)):
+
+```bash
+# 1. Run all tests
+npm test
+
+# 2. Run lint
+npm run lint:errors
+
+# 3. Type check
+npm run compile
+
+# 4. Build
+npm run build
+
+# 5. Check circular dependencies
+npm run check:circular
+
+# 6. Validate package exports
+npm run package:validate
+```
+
 ### Code Generation Commands
 
 ```bash

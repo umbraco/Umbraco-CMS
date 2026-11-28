@@ -18,9 +18,7 @@ Read before proceeding:
 
 1. **Feature name** — kebab-case (e.g., `color-picker`, `user-group`)
 2. **Package path** — where the feature lives (e.g., `src/packages/property-editors/color-picker/`)
-3. **Value type key** — the string alias:
-   - For a property editor: use the schema alias (e.g., `'Umbraco.ColorPicker'`)
-   - For a domain type: use `Umb.ValueType.{Entity}.{Shape}` (e.g., `'Umb.ValueType.UserGroup.References'`)
+3. **Value type key** — the string alias, following the [naming convention](../../../docs/value-type.md#naming-convention) (schema alias for a property editor, e.g. `'Umbraco.ColorPicker'`; `Umb.ValueType.{Entity}.{Shape}` for a domain type, e.g. `'Umb.ValueType.UserGroup.References'`)
 4. **TypeScript type** — the type of the raw value (e.g., `string`, `boolean`, `UmbReferenceByUnique[]`)
 
 ---
@@ -39,10 +37,7 @@ declare global {
 }
 ```
 
-Rules:
-- The string value is always `as const`.
-- The `declare global` block is in the **same file** as the constant.
-- One constant per file — do not group multiple value types.
+Follow the [Value Type rules](../../../docs/value-type.md#rules).
 
 ### Property editor example
 

@@ -1,5 +1,7 @@
 # Architecture
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 ---
 
 ### Technology Stack
@@ -125,6 +127,14 @@ export const manifest: UmbExtensionManifestKind = {
 };
 ```
 
+**Kind manifest fields:**
+
+- **`type`**: Always `'kind'`
+- **`alias`**: Unique identifier. Convention: `Umb.Kind.{ExtensionType}.{KindName}`
+- **`matchType`**: The extension type this kind applies to
+- **`matchKind`**: The kind name that extensions reference
+- **`manifest`**: Partial manifest with defaults — any property here becomes the base for extensions using this kind
+
 **Using a kind** — the extension only specifies what differs:
 
 ```typescript
@@ -148,6 +158,8 @@ export const manifest: UmbExtensionManifestKind = {
 - Kinds can extend other kinds by spreading their manifest: `manifest: { ...UMB_ENTITY_ACTION_DEFAULT_KIND_MANIFEST.manifest, kind: 'delete', ... }`.
 - **Changing a kind affects all extensions that use it.** Treat kind implementations (element, api, meta shape) as a shared contract — changes have a wide blast radius across packages.
 
+To create a kind, use the `general-create-kind` skill.
+
 ### Context API, Observable State & Controllers
 
 These core primitives are documented in detail in **[Core Primitives](./core-primitives.md)** (the Context API and Observable State go deeper in **[Context API](./context-api.md)** and **[State System](./state-system.md)**). In brief:
@@ -164,7 +176,7 @@ No element or context should call the Management API directly. All data flows th
 
 `Element` → observes → `Context` → calls → `Repository` → delegates to → `Data Source` → calls → `Generated API Client`
 
-See **[Data Flow](./data-flow.md)** for the complete implementation pattern with base classes, `tryExecute()`, and a worked example.
+See **[Data Flow](./data-flow.md)** for the complete implementation pattern with base classes and `tryExecute()`, and **[Detail Data Flow Example](./data-flow-example.md)** for a worked example.
 
 ### Separation of Concerns Between Web Components
 
