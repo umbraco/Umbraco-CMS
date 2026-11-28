@@ -31,6 +31,7 @@ This project builds the login single-page application:
 | Import from `@umbraco-cms/backoffice`, or change the Client's `exports` map | [Type resolution against the sibling Umbraco.Web.UI.Client](#type-resolution-against-the-sibling-umbracowebuiclient) |
 | Change the login form markup | [Shadow DOM Limitation](#shadow-dom-limitation) |
 | Change authentication flows or the return URL handling | [docs/architecture.md](docs/architecture.md#umbauthcontext-srccontextsauthcontextts) |
+| Change OAuth popups, token handling or cross-tab logout | [Backoffice: auth and cross-tab coordination](../Umbraco.Web.UI.Client/docs/edge-cases.md#auth--cross-tab-coordination), [Backoffice: security](../Umbraco.Web.UI.Client/docs/security.md#authentication--authorization) and [Api.Common: OpenIddict authentication](../Umbraco.Cms.Api.Common/docs/openiddict-authentication.md) |
 | Change how the built output is picked up by the CMS | [Umbraco.Cms.StaticAssets build system](../Umbraco.Cms.StaticAssets/docs/build-system.md) |
 
 ---
