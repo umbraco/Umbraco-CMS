@@ -1,18 +1,10 @@
 # Umbraco.Cms.Persistence.SqlServer
 
-SQL Server database provider for Umbraco CMS using NPoco ORM. Provides SQL Server-specific SQL syntax, bulk copy operations, distributed locking, and Azure SQL transient fault handling.
+[← Repository root](../../CLAUDE.md)
 
-**Project Type**: Class Library (NuGet package)
-**Target Framework**: net10.0
-**Dependencies**: Umbraco.Infrastructure, NPoco.SqlServer, Microsoft.Data.SqlClient
+SQL Server database provider for Umbraco CMS using NPoco ORM. Provides SQL Server-specific SQL syntax, bulk copy operations, distributed locking, and Azure SQL transient fault handling. It is a class library (NuGet package) that depends on Umbraco.Infrastructure, NPoco.SqlServer and Microsoft.Data.SqlClient.
 
-**Note**: This is the **legacy NPoco-based** SQL Server provider. For EF Core SQL Server support, see `Umbraco.Cms.Persistence.EFCore.SqlServer`.
-
----
-
-## 1. Architecture
-
-### Project Purpose
+**Note**: This is the **legacy NPoco-based** SQL Server provider. For EF Core SQL Server support, see [Umbraco.Cms.Persistence.EFCore.SqlServer](../Umbraco.Cms.Persistence.EFCore.SqlServer/CLAUDE.md).
 
 This project provides complete SQL Server support for Umbraco's NPoco-based persistence layer:
 
@@ -22,7 +14,16 @@ This project provides complete SQL Server support for Umbraco's NPoco-based pers
 4. **Fault Handling** - Azure SQL and network transient error retry policies
 5. **LocalDB Support** - SQL Server LocalDB for development
 
-### Folder Structure
+## Related Guides
+
+| Project | Guide |
+|---------|-------|
+| Sibling: SQLite NPoco provider | [Umbraco.Cms.Persistence.Sqlite](../Umbraco.Cms.Persistence.Sqlite/CLAUDE.md) |
+| EF Core SQL Server provider | [Umbraco.Cms.Persistence.EFCore.SqlServer](../Umbraco.Cms.Persistence.EFCore.SqlServer/CLAUDE.md) |
+| EF Core base: scopes nested in NPoco scopes, EF Core locking | [Umbraco.Cms.Persistence.EFCore](../Umbraco.Cms.Persistence.EFCore/CLAUDE.md#scoping) |
+| NPoco persistence layer (repositories, scopes, 2100-parameter limit) | [Umbraco.Infrastructure](../Umbraco.Infrastructure/CLAUDE.md) |
+
+## Folder Structure
 
 ```
 Umbraco.Cms.Persistence.SqlServer/
@@ -61,9 +62,27 @@ Umbraco.Cms.Persistence.SqlServer/
 └── UmbracoBuilderExtensions.cs           # AddUmbracoSqlServerSupport()
 ```
 
-### Auto-Registration
+## Registration
 
 When this assembly is referenced, `SqlServerComposer` automatically registers all SQL Server services via `AddUmbracoSqlServerSupport()`.
+
+Provider name: `Constants.ProviderName` = `"Microsoft.Data.SqlClient"`
+
+All registered via `TryAddEnumerable`:
+- `ISqlSyntaxProvider` → `SqlServerSyntaxProvider`
+- `IBulkSqlInsertProvider` → `SqlServerBulkSqlInsertProvider`
+- `IDatabaseCreator` → `SqlServerDatabaseCreator`
+- `IProviderSpecificMapperFactory` → `SqlServerSpecificMapperFactory`
+- `IDatabaseProviderMetadata` → Three variants (SqlServer, LocalDb, Azure)
+- `IDistributedLockingMechanism` → `SqlServerDistributedLockingMechanism`
+- `IProviderSpecificInterceptor` → MiniProfiler and RetryPolicy interceptors
+
+### Three Provider Metadata Types
+
+Different metadata for different SQL Server variants:
+- `SqlServerDatabaseProviderMetadata` - Standard SQL Server
+- `SqlLocalDbDatabaseProviderMetadata` - LocalDB
+- `SqlAzureDatabaseProviderMetadata` - Azure SQL
 
 ### Provider Name Migration
 
@@ -77,19 +96,23 @@ if (options.ProviderName == "System.Data.SqlClient")
 }
 ```
 
----
+### NPoco Bulk Extensions
 
-## 2. Commands
+`NPocoSqlServerDatabaseExtensions.ConfigureNPocoBulkExtensions()` is called during registration (line 50) to configure NPoco's SQL Server bulk operations.
 
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
+## SqlServerSyntaxProvider (Services/SqlServerSyntaxProvider.cs)
 
----
+SQL Server version detection and syntax generation:
 
-## 3. Key Components
+- **Engine editions**: Desktop, Standard, Enterprise, Express, Azure (lines 23-31)
+- **SQL Server versions**: V7 through V2025, plus Azure (lines 33-49)
+- **Default isolation**: `ReadCommitted` (line 86)
+- **Azure detection**: `ServerVersion?.IsAzure` determines `DbProvider` (line 84)
+- **Version detection**: Populated via `GetDbProviderManifest()` by querying SQL Server metadata
 
-### SqlServerDistributedLockingMechanism (Services/SqlServerDistributedLockingMechanism.cs)
+## Distributed Locking
 
-Row-level locking using `REPEATABLEREAD` table hints:
+`SqlServerDistributedLockingMechanism` (Services/SqlServerDistributedLockingMechanism.cs) does row-level locking using `REPEATABLEREAD` table hints:
 
 - **Read locks** (line 147): `SELECT value FROM umbracoLock WITH (REPEATABLEREAD) WHERE id=@id`
 - **Write locks** (line 182-183): `UPDATE umbracoLock WITH (REPEATABLEREAD) SET value = ... WHERE id=@id`
@@ -97,9 +120,11 @@ Row-level locking using `REPEATABLEREAD` table hints:
 - **Error handling**: Catches SQL error 1222 (lock timeout) → throws `DistributedReadLockTimeoutException` or `DistributedWriteLockTimeoutException`
 - **Minimum isolation**: Requires `ReadCommitted` or higher (lines 141-145, 176-180)
 
-### SqlServerBulkSqlInsertProvider (Services/SqlServerBulkSqlInsertProvider.cs)
+The EF Core equivalent is in [Distributed Locking](../Umbraco.Cms.Persistence.EFCore/CLAUDE.md#distributed-locking) in the EF Core guide.
 
-True bulk insert using `SqlBulkCopy`:
+## Bulk Insert
+
+`SqlServerBulkSqlInsertProvider` (Services/SqlServerBulkSqlInsertProvider.cs) does true bulk insert using `SqlBulkCopy`:
 
 ```csharp
 // Line 61-68: SqlBulkCopy configuration
@@ -116,9 +141,9 @@ new SqlBulkCopy(tConnection, SqlBulkCopyOptions.Default, tTransaction)
 - Explicit column mappings by name (lines 74-77) - prevents column order mismatches
 - Returns actual count inserted (line 80) - NPoco's `InsertBulk` doesn't provide this
 
-### SqlAzureTransientErrorDetectionStrategy (FaultHandling/Strategies/)
+## Transient Fault Handling
 
-Detects transient Azure SQL errors for retry:
+`SqlAzureTransientErrorDetectionStrategy` (FaultHandling/Strategies/) detects transient Azure SQL errors for retry:
 
 | Error Code | Description |
 |------------|-------------|
@@ -131,19 +156,7 @@ Detects transient Azure SQL errors for retry:
 | 233 | Connection initialization error |
 | 64 | Login process error |
 
-### SqlServerSyntaxProvider (Services/SqlServerSyntaxProvider.cs)
-
-SQL Server version detection and syntax generation:
-
-- **Engine editions**: Desktop, Standard, Enterprise, Express, Azure (lines 23-31)
-- **SQL Server versions**: V7 through V2025, plus Azure (lines 33-49)
-- **Default isolation**: `ReadCommitted` (line 86)
-- **Azure detection**: `ServerVersion?.IsAzure` determines `DbProvider` (line 84)
-- **Version detection**: Populated via `GetDbProviderManifest()` by querying SQL Server metadata
-
----
-
-## 4. LocalDB Support
+## LocalDB Support
 
 `LocalDb.cs` (~1,100 lines) provides comprehensive SQL Server LocalDB management:
 
@@ -152,13 +165,7 @@ SQL Server version detection and syntax generation:
 - File path handling
 - Connection string generation
 
-**Known issues** (from TODO comments):
-- Line 359: Stale database handling not implemented
-- Line 360: File name assumptions may not always be correct
-
----
-
-## 5. Differences from SQLite Provider
+## Differences from SQLite Provider
 
 | Feature | SQL Server | SQLite |
 |---------|-----------|--------|
@@ -168,19 +175,9 @@ SQL Server version detection and syntax generation:
 | **Transient Retry** | Azure SQL error codes + network errors | BUSY/LOCKED retry only |
 | **LocalDB** | Full support (~1,100 lines) | N/A |
 
----
+## Known Technical Debt
 
-## 6. Project-Specific Notes
-
-### InternalsVisibleTo
-
-Test projects have access to internal types:
-```xml
-<InternalsVisibleTo>Umbraco.Tests.Integration</InternalsVisibleTo>
-<InternalsVisibleTo>Umbraco.Tests.UnitTests</InternalsVisibleTo>
-```
-
-### Known Technical Debt
+**InternalsVisibleTo**: `Umbraco.Tests.Integration` and `Umbraco.Tests.UnitTests` have access to internal types.
 
 1. **Warning Suppressions** (`.csproj:8-22`): Multiple analyzer warnings suppressed
    - StyleCop: SA1405, SA1121, SA1117
@@ -189,47 +186,4 @@ Test projects have access to internal types:
 
 2. **BulkInsert TODO** (`SqlServerBulkSqlInsertProvider.cs:44-46`): Custom `SqlBulkCopy` implementation used because NPoco's `InsertBulk` doesn't return record count. Performance comparison vs NPoco's DataTable approach pending.
 
-3. **LocalDB TODOs** (`LocalDb.cs:359-360`): Stale database cleanup and file name assumption handling incomplete.
-
-### NPoco Bulk Extensions
-
-`NPocoSqlServerDatabaseExtensions.ConfigureNPocoBulkExtensions()` is called during registration (line 50) to configure NPoco's SQL Server bulk operations.
-
-### Three Provider Metadata Types
-
-Different metadata for different SQL Server variants:
-- `SqlServerDatabaseProviderMetadata` - Standard SQL Server
-- `SqlLocalDbDatabaseProviderMetadata` - LocalDB
-- `SqlAzureDatabaseProviderMetadata` - Azure SQL
-
----
-
-## Quick Reference
-
-### Essential Files
-
-| File | Purpose |
-|------|---------|
-| `SqlServerSyntaxProvider.cs` | Core SQL syntax provider |
-| `SqlServerDistributedLockingMechanism.cs` | Row-level locking |
-| `SqlServerBulkSqlInsertProvider.cs` | SqlBulkCopy wrapper |
-| `SqlAzureTransientErrorDetectionStrategy.cs` | Azure retry logic |
-| `LocalDb.cs` | LocalDB management |
-
-### Provider Name
-`Constants.ProviderName` = `"Microsoft.Data.SqlClient"`
-
-### Registered Services
-
-All registered via `TryAddEnumerable`:
-- `ISqlSyntaxProvider` → `SqlServerSyntaxProvider`
-- `IBulkSqlInsertProvider` → `SqlServerBulkSqlInsertProvider`
-- `IDatabaseCreator` → `SqlServerDatabaseCreator`
-- `IProviderSpecificMapperFactory` → `SqlServerSpecificMapperFactory`
-- `IDatabaseProviderMetadata` → Three variants (SqlServer, LocalDb, Azure)
-- `IDistributedLockingMechanism` → `SqlServerDistributedLockingMechanism`
-- `IProviderSpecificInterceptor` → MiniProfiler and RetryPolicy interceptors
-
-### Related Projects
-- **Sibling**: `Umbraco.Cms.Persistence.Sqlite` - SQLite NPoco provider
-- **EF Core**: `Umbraco.Cms.Persistence.EFCore.SqlServer` - EF Core SQL Server provider
+3. **LocalDB TODOs** (`LocalDb.cs:359-360`): Stale database cleanup (line 359) not implemented; file name assumptions (line 360) may not always be correct.
