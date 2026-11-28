@@ -2,8 +2,8 @@ import { UMB_DOCUMENT_RECYCLE_BIN_REPOSITORY_ALIAS, UMB_DOCUMENT_RECYCLE_BIN_ROO
 import {
 	UMB_DOCUMENT_ENTITY_TYPE,
 	UMB_DOCUMENT_PICKER_MODAL,
-	UMB_USER_PERMISSION_DOCUMENT_DELETE,
-	UMB_USER_PERMISSION_DOCUMENT_MOVE,
+	UMB_DOCUMENT_PERMISSION_DELETE,
+	UMB_DOCUMENT_PERMISSION_MOVE,
 } from '../../constants.js';
 import { UMB_DOCUMENT_REFERENCE_REPOSITORY_ALIAS } from '../../reference/constants.js';
 import { UMB_DOCUMENT_ITEM_REPOSITORY_ALIAS } from '../../item/constants.js';
@@ -32,7 +32,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		conditions: [
 			{
 				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE],
+				allOf: [UMB_DOCUMENT_PERMISSION_DELETE],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,
@@ -54,7 +54,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		conditions: [
 			{
 				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_MOVE],
+				allOf: [UMB_DOCUMENT_PERMISSION_MOVE],
 			},
 			{
 				alias: UMB_ENTITY_IS_TRASHED_CONDITION_ALIAS,
@@ -73,7 +73,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		conditions: [
 			{
 				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE],
+				allOf: [UMB_DOCUMENT_PERMISSION_DELETE],
 			},
 			{
 				alias: UMB_ENTITY_HAS_CHILDREN_CONDITION_ALIAS,

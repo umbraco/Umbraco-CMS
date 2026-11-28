@@ -1,7 +1,7 @@
 import {
 	UMB_DOCUMENT_ENTITY_TYPE,
 	UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_DOCUMENT_ROLLBACK,
+	UMB_DOCUMENT_PERMISSION_ROLLBACK,
 } from '../../constants.js';
 import { UMB_DOCUMENT_ROLLBACK_REPOSITORY_ALIAS } from '../repository/constants.js';
 import { UMB_DOCUMENT_DETAIL_REPOSITORY_ALIAS } from '../../repository/detail/constants.js';
@@ -22,7 +22,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		conditions: [
 			{
 				alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_ROLLBACK],
+				allOf: [UMB_DOCUMENT_PERMISSION_ROLLBACK],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,

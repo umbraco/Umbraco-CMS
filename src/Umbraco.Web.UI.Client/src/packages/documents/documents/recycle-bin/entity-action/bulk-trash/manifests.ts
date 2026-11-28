@@ -1,4 +1,4 @@
-import { UMB_USER_PERMISSION_DOCUMENT_DELETE } from '../../../user-permissions/document/constants.js';
+import { UMB_DOCUMENT_PERMISSION_DELETE } from '../../../permissions/constants.js';
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../../entity.js';
 import { UMB_DOCUMENT_ITEM_REPOSITORY_ALIAS } from '../../../item/constants.js';
 import { UMB_DOCUMENT_RECYCLE_BIN_REPOSITORY_ALIAS } from '../../repository/constants.js';
@@ -29,7 +29,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 			},
 			{
 				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE],
+				allOf: [UMB_DOCUMENT_PERMISSION_DELETE],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,

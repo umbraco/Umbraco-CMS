@@ -3,7 +3,7 @@ import { UMB_DOCUMENT_RECYCLE_BIN_TREE_ALIAS } from '../constants.js';
 import {
 	UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
 	UMB_DOCUMENT_WORKSPACE_ALIAS,
-	UMB_USER_PERMISSION_DOCUMENT_READ,
+	UMB_DOCUMENT_PERMISSION_READ,
 } from '../../constants.js';
 import { UMB_DOCUMENT_RECYCLE_BIN_MENU_ITEM_ALIAS } from './constants.js';
 import { UMB_ENTITY_IS_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
@@ -28,7 +28,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 			},
 			{
 				alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+				allOf: [UMB_DOCUMENT_PERMISSION_READ],
 			},
 		],
 	},

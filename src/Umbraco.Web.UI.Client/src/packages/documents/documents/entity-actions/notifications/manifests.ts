@@ -1,5 +1,5 @@
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../entity.js';
-import { UMB_USER_PERMISSION_DOCUMENT_NOTIFICATIONS } from '../../user-permissions/document/constants.js';
+import { UMB_DOCUMENT_PERMISSION_NOTIFICATIONS } from '../../permissions/constants.js';
 import { manifests as repositoryManifests } from './repository/manifests.js';
 import { manifests as modalManifests } from './modal/manifests.js';
 import type { ManifestEntityAction } from '@umbraco-cms/backoffice/entity-action';
@@ -22,7 +22,7 @@ const actionManifests: Array<ManifestEntityAction> = [
 		conditions: [
 			{
 				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_NOTIFICATIONS],
+				allOf: [UMB_DOCUMENT_PERMISSION_NOTIFICATIONS],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,

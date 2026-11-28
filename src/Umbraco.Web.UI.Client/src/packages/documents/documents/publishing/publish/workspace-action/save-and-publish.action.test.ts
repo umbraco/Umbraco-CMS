@@ -1,9 +1,6 @@
 import { UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS } from '../../../user-permissions/document/conditions/constants.js';
 import type { UmbDocumentUserPermissionConditionConfig } from '../../../user-permissions/document/conditions/types.js';
-import {
-	UMB_USER_PERMISSION_DOCUMENT_PUBLISH,
-	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
-} from '../../../user-permissions/document/constants.js';
+import { UMB_DOCUMENT_PERMISSION_PUBLISH, UMB_DOCUMENT_PERMISSION_UPDATE } from '../../../permissions/constants.js';
 import { UmbDocumentSaveAndPublishWorkspaceAction } from './save-and-publish.action.js';
 import { expect, waitUntil } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -79,8 +76,8 @@ describe('UmbDocumentSaveAndPublishWorkspaceAction', () => {
 		const condition = await getCondition();
 
 		expect(condition.config.allOf).to.deep.equal([
-			UMB_USER_PERMISSION_DOCUMENT_UPDATE,
-			UMB_USER_PERMISSION_DOCUMENT_PUBLISH,
+			UMB_DOCUMENT_PERMISSION_UPDATE,
+			UMB_DOCUMENT_PERMISSION_PUBLISH,
 		]);
 	});
 
