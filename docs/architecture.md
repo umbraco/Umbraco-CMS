@@ -133,13 +133,13 @@ The dependency flow between layers is a rule for every change, so it lives in th
    - Enables testing, polymorphism, extensibility
 
 3. **Notification Pattern** (not C# events)
-   - See [Core: Notification System](../src/Umbraco.Core/CLAUDE.md#2-notification-system-event-handling)
+   - See [Core: Notification System](../src/Umbraco.Core/docs/patterns.md#notification-system-event-handling)
 
 4. **Composer Pattern** (DI registration)
-   - See [Core: Composer Pattern](../src/Umbraco.Core/CLAUDE.md#3-composer-pattern-di-registration)
+   - See [Core: Composer Pattern](../src/Umbraco.Core/docs/patterns.md#composer-pattern-di-registration)
 
 5. **Scoping Pattern** (Unit of Work)
-   - See [Core: Scoping Pattern](../src/Umbraco.Core/CLAUDE.md#5-scoping-pattern-unit-of-work)
+   - See [Core: Scoping Pattern](../src/Umbraco.Core/docs/patterns.md#scoping-pattern-unit-of-work)
 
 6. **Attempt Pattern** (operation results)
    - `Attempt<TResult, TStatus>` instead of exceptions
