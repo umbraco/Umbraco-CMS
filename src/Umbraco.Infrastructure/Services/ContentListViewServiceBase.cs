@@ -105,13 +105,7 @@ internal abstract class ContentListViewServiceBase<TContent, TContentType, TCont
             .WhereNotNull()
             .ToArray();
 
-        // Configurations saved by earlier versions may hold the alias in another case, or "owner" for the "creator" column (#24545).
         var configuredAlias = listViewPropertyAliases.FirstOrDefault(alias => alias.InvariantEquals(orderBy));
-        if (configuredAlias is null && orderBy.InvariantEquals("owner"))
-        {
-            configuredAlias = listViewPropertyAliases.FirstOrDefault(alias => alias.InvariantEquals("creator"));
-        }
-
         if (configuredAlias is null && orderBy.InvariantEquals("name") is false)
         {
             return Attempt.FailWithStatus<Ordering?, ContentCollectionOperationStatus>(ContentCollectionOperationStatus.OrderByNotPartOfCollectionConfiguration, null);
