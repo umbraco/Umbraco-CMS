@@ -1,5 +1,7 @@
 # State System
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 Reactive state containers built on RxJS `BehaviorSubject`. The canonical way to hold and expose mutable data in contexts, controllers, and elements.
 
 For the broader observable lifecycle (`this.observe(...)`, controller cleanup, `observeMultiple`), see [core-primitives.md](./core-primitives.md).

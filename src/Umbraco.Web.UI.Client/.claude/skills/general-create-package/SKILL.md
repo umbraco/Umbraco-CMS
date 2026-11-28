@@ -14,7 +14,8 @@ Read these docs before creating a package — they define the conventions this s
 
 - **[Package Development](../../../docs/package-development.md)** — Package & module structure, folder conventions, manifest bubbling, public API rules
 - **[Entities](../../../docs/entities.md)** — Entity types, entity context, how entityType connects workspaces/trees/actions/routing
-- **[Data Flow](../../../docs/data-flow.md)** — Repository pattern, data sources, stores, worked examples
+- **[Data Flow](../../../docs/data-flow.md)** — Repository pattern, data sources, stores
+- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — Worked example of every layer for a detail entity
 
 ## Naming conventions
 
