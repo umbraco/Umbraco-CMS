@@ -12,8 +12,8 @@ import {
 	UMB_DOCUMENT_SAVE_MODAL,
 	UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
 	UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN,
-	UMB_USER_PERMISSION_DOCUMENT_CREATE,
-	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
+	UMB_DOCUMENT_PERMISSION_CREATE,
+	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from '../../constants.js';
 import { UmbDocumentValidationRepository } from '../../repository/validation/index.js';
 import { UMB_DOCUMENT_CONFIGURATION_CONTEXT } from '../../index.js';
@@ -126,12 +126,12 @@ export class UmbDocumentWorkspaceContext
 				if (isNew === undefined) return;
 				if (isNew) {
 					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_DOCUMENT_CREATE,
+						UMB_DOCUMENT_PERMISSION_CREATE,
 						'You do not have permission to create documents.',
 					);
 				} else {
 					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_DOCUMENT_UPDATE,
+						UMB_DOCUMENT_PERMISSION_UPDATE,
 						'You do not have permission to update documents.',
 					);
 				}
