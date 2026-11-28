@@ -133,7 +133,7 @@ Create `.claude/settings.local.json` to override permissions for your environmen
 
 ### MCP server not starting
 
-- Ensure Node.js is installed (v22+ recommended, matching .nvmrc)
+- Ensure Node.js is installed (v24+, matching .nvmrc)
 - Run `npx @umbraco-cms/mcp-dev@17 --help` to verify the package works
 
 ## Further Reading
