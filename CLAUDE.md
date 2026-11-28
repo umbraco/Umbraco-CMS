@@ -160,7 +160,7 @@ Agent knowledge is organized as a graph: this file routes to topic docs and proj
 - **One home per fact.** Before adding a rule, search for where it already lives and link to it. A one-line summary beside the link is fine; a second copy of the rule is not.
 - **Routers stay short.** A `CLAUDE.md` holds what the folder is, the rules that must always be in context, and a table of what to read before acting. Detail goes in a `docs/` file beside it.
 - **Link, don't describe a path.** Use relative Markdown links with heading anchors (`[Scoping](docs/patterns.md#scoping)`), not bare paths or section numbers. Name skills by their exact `name`.
-- **Check before you push.** `node build/check-markdown-links.mjs` reports broken links, anchors, paths, skill names and unclosed code fences. It also runs in CI.
+- **Check before you push.** `node build/check-markdown-links.mjs --fail-on-unreachable` reports broken links, anchors, paths, skill names, unclosed code fences, and files no link reaches from this one. It also runs in CI.
 
 ---
 
