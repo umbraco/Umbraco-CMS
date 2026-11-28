@@ -9,7 +9,7 @@
 // routers over 200 lines, other files over 400 lines.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROUTER_LINE_LIMIT = 200;
@@ -19,9 +19,13 @@ const ROOT_ROUTER = 'CLAUDE.md';
 const failOnUnreachable = process.argv.includes('--fail-on-unreachable');
 const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
-const trackedFiles = execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+const trackedFiles = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+	cwd: repoRoot,
+	encoding: 'utf8',
+	maxBuffer: 256 * 1024 * 1024,
+})
 	.split('\0')
-	.filter(Boolean);
+	.filter((file) => file && existsSync(path.join(repoRoot, file)));
 const trackedSet = new Set(trackedFiles);
 const trackedDirs = new Set();
 for (const file of trackedFiles) {
@@ -184,17 +188,18 @@ for (const file of scopeFiles) {
 
 	for (const [lineNumber, rawText] of proseLines) {
 		const text = rawText.replace(/``[^`]+``/g, '');
+		const textWithoutCode = text.replace(/`[^`]*`/g, '');
 
-		for (const m of text.matchAll(/!?\[(?:[^\][]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g)) {
+		for (const m of textWithoutCode.matchAll(/!?\[(?:[^\][]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g)) {
 			if (!isExternal(m[1])) checkTarget(file, lineNumber, m[1], 'link');
 		}
 
-		const reference = text.match(/^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/);
+		const reference = textWithoutCode.match(/^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/);
 		if (reference && !isExternal(reference[1])) checkTarget(file, lineNumber, reference[1], 'reference link');
 
 		for (const m of text.matchAll(/`([^`\s]+\.md)(#[^`\s]*)?`/g)) {
 			const candidate = m[1];
-			if (/[*{}<>~]/.test(candidate) || !candidate.includes('/')) continue;
+			if (/[*{}<>~()[\]]/.test(candidate) || !candidate.includes('/')) continue;
 			if (candidate.startsWith('/') && !existsExact(candidate.split('/')[1])) continue;
 			const fromFile = resolveLink(file, candidate);
 			const fromRoot = path.posix.normalize(candidate.replace(/^\//, ''));
