@@ -8,6 +8,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Services.Querying.RecycleBin;
 
 namespace Umbraco.Cms.Api.Management.Controllers.RecycleBin;
@@ -91,10 +92,10 @@ public abstract class RecycleBinControllerBase<TItem> : ContentControllerBase
         return Task.FromResult(viewModel);
     }
 
-    protected IActionResult OperationStatusResult(OperationResult result) =>
-        OperationStatusResult(result.Result, problemDetailsBuilder => result.Result switch
+    protected IActionResult ContentEmptyRecycleBinOperationStatusResult(ContentEmptyRecycleBinOperationStatus status) =>
+        OperationStatusResult(status, problemDetailsBuilder => status switch
         {
-            OperationResultType.FailedCancelledByEvent => BadRequest(problemDetailsBuilder
+            ContentEmptyRecycleBinOperationStatus.CancelledByNotification => BadRequest(problemDetailsBuilder
                 .WithTitle("Cancelled by notification")
                 .WithDetail("A notification handler prevented the operation.")
                 .Build()),

@@ -54,13 +54,13 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
         await MediaTypeService.CreateAsync(_imageType, Constants.Security.SuperUserKey);
 
         _testFolder = MediaBuilder.CreateMediaFolder(_folderType, Constants.System.Root);
-        Assert.That(MediaService.Save(_testFolder).Success, Is.True);
+        Assert.That((await MediaService.SaveAsync(_testFolder, Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
 
         _testImage = MediaBuilder.CreateMediaImage(_imageType, _testFolder.Id);
-        Assert.That(MediaService.Save(_testImage).Success, Is.True);
+        Assert.That((await MediaService.SaveAsync(_testImage, Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
 
         _testFile = MediaBuilder.CreateMediaFile(_imageType, _testFolder.Id);
-        Assert.That(MediaService.Save(_testFile).Success, Is.True);
+        Assert.That((await MediaService.SaveAsync(_testFile, Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
     }
 
     protected override void ConfigureTestServices(IServiceCollection services)
@@ -311,6 +311,9 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
         await repository.SaveAsync(file, CancellationToken.None);
 
         IMedia? reloaded = await repository.GetAsync(_testFile.Key, CancellationToken.None);
+        (string? nodeText, string? versionText) = await ScopeAccessor.AmbientScope!.ExecuteWithContextAsync(async db => (
+            await db.Nodes.Where(node => node.NodeId == file.Id).Select(node => node.Text).SingleAsync(),
+            await db.ContentVersions.Where(contentVersion => contentVersion.Id == file.VersionId).Select(contentVersion => contentVersion.Text).SingleAsync()));
         scope.Complete();
 
         Assert.Multiple(() =>
@@ -319,6 +322,8 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
             Assert.That(reloaded!.Id, Is.EqualTo(file.Id));
             Assert.That(reloaded.Name, Is.EqualTo("Test File Updated"));
             Assert.That(reloaded.VersionId, Is.EqualTo(_testFile.VersionId), "media keeps its single version on save");
+            Assert.That(nodeText, Is.EqualTo("Test File Updated"), "the node row carries the name too");
+            Assert.That(versionText, Is.EqualTo("Test File Updated"), "the name is read from the version row");
         });
     }
 

@@ -10,6 +10,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Packaging;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Migrations;
 using Umbraco.Extensions;
@@ -155,7 +156,11 @@ internal sealed class ImportPackageBuilderExpression : MigrationExpressionBase
                                         mediaStream);
                                 }
 
-                                _mediaService.Save(media);
+                                Attempt<ContentSaveOperationStatus> saveResult = _mediaService.SaveAsync(media, Constants.Security.SuperUserKey, CancellationToken.None).GetAwaiter().GetResult();
+                                if (saveResult.Result is ContentSaveOperationStatus.InvalidName or ContentSaveOperationStatus.InvalidKey or ContentSaveOperationStatus.DuplicateKey)
+                                {
+                                    throw new InvalidOperationException($"The package media item '{media.Name}' could not be saved: {saveResult.Result}.");
+                                }
                             }
                         }
                     }

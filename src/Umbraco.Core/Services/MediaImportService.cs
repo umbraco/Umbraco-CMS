@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Extensions;
 
@@ -67,22 +68,32 @@ internal sealed class MediaImportService : IMediaImportService
         var safeFileName = fileName.ToSafeFileName(_shortStringHelper);
         var mediaItemName = safeFileName.ToFriendlyName();
 
-        IMedia mediaFile;
-
-        if (parentId is null)
+        Guid? parentKey = parentId;
+        if (parentKey is null)
         {
             int[]? userStartNodes = user.CalculateMediaStartNodeIds(_entityService, _appCaches);
+            int startNodeId = userStartNodes is { Length: > 0 } ? userStartNodes[0] : Constants.System.Root;
+            if (startNodeId != Constants.System.Root)
+            {
+                Attempt<Guid> startNodeKey = _entityService.GetKey(startNodeId, UmbracoObjectTypes.Media);
+                if (startNodeKey.Success is false)
+                {
+                    throw new InvalidOperationException($"The media start node {startNodeId} of the user does not exist.");
+                }
 
-            mediaFile = _mediaService.CreateMedia(mediaItemName, userStartNodes != null && userStartNodes.Any() ? userStartNodes[0] : Constants.System.Root, mediaTypeAlias ?? Constants.Conventions.MediaTypes.File, user.Id);
+                parentKey = startNodeKey.Result;
+            }
         }
-        else
-        {
-            mediaFile = _mediaService.CreateMedia(mediaItemName, parentId.Value, mediaTypeAlias ?? Constants.Conventions.MediaTypes.File, user.Id);
-        }
+
+        IMedia mediaFile = await _mediaService.CreateAsync(mediaItemName, parentKey, mediaTypeAlias ?? Constants.Conventions.MediaTypes.File, userKey, CancellationToken.None);
 
         mediaFile.SetValue(_mediaFileManager, _mediaUrlGenerators, _shortStringHelper, _contentTypeBaseServiceProvider, Constants.Conventions.Media.File, safeFileName, fileStream);
 
-        _mediaService.Save(mediaFile, user.Id);
+        Attempt<ContentSaveOperationStatus> saveResult = await _mediaService.SaveAsync(mediaFile, userKey, CancellationToken.None);
+        if (saveResult.Result is ContentSaveOperationStatus.InvalidName or ContentSaveOperationStatus.InvalidKey or ContentSaveOperationStatus.DuplicateKey)
+        {
+            throw new InvalidOperationException($"The imported media item '{mediaItemName}' could not be saved: {saveResult.Result}.");
+        }
 
         return mediaFile;
     }
