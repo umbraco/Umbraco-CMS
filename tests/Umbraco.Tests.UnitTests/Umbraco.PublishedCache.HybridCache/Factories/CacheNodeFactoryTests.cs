@@ -38,7 +38,7 @@ public class CacheNodeFactoryTests
         });
     }
 
-    private static IContent CreatePublishedVariantContent()
+    private static Content CreatePublishedVariantContent()
     {
         IContentType contentType = new ContentTypeBuilder()
             .WithAlias("page")
