@@ -6,6 +6,7 @@ import { createExtensionElement } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
 
 const manifest: UmbExtensionManifestKind = {
@@ -38,6 +39,9 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 	@state()
 	private _initialLoadDone = false;
 
+	@state()
+	private _error?: Error;
+
 	constructor() {
 		super();
 		this.consumeContext(UMB_COLLECTION_CONTEXT, async (context) => {
@@ -45,6 +49,7 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 			this.#observeIsLoading();
 			this.#observeCurrentView();
 			this.#observeTotalItems();
+			this.#observeError();
 			this.#getEmptyStateLabel();
 			this.#collectionContext?.loadCollection();
 		});
@@ -109,6 +114,10 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 		);
 	}
 
+	#observeError() {
+		this.observe(this.#collectionContext?.error, (error) => (this._error = error), 'umbCollectionErrorObserver');
+	}
+
 	#getEmptyStateLabel() {
 		this._emptyLabel = this.#collectionContext?.getEmptyLabel();
 	}
@@ -126,7 +135,8 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 
 		return html`
 			<div id="view">${this._viewElement}</div>
-			${this.renderToolbar()} ${this._hasItems ? this.#renderContent() : this._renderEmptyState()}
+			${this.renderToolbar()}
+			${this._hasItems ? this.#renderContent() : this._error ? this.#renderError() : this._renderEmptyState()}
 		`;
 	}
 
@@ -144,6 +154,15 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 
 	#renderContent() {
 		return html`${this.renderPagination()} ${this.renderSelectionActions()}`;
+	}
+
+	#renderError() {
+		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
+		return html`
+			<div id="empty-state" class="uui-text">
+				<h4>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</h4>
+			</div>
+		`;
 	}
 
 	protected _renderEmptyState() {

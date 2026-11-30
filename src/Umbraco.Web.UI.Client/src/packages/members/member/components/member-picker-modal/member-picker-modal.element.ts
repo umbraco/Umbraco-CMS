@@ -8,6 +8,7 @@ import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbCollectionItemPickerContext } from '@umbraco-cms/backoffice/collection';
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 @customElement('umb-member-picker-modal')
 export class UmbMemberPickerModalElement extends UmbModalBaseElement<
@@ -19,6 +20,9 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 
 	@state()
 	private _searchQuery?: string;
+
+	@state()
+	private _loadError?: Error;
 
 	@state()
 	private _selectableFilter: (item: UmbMemberDetailModel) => boolean = () => true;
@@ -89,8 +93,9 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 	}
 
 	override async firstUpdated() {
-		const { data } = await this.#collectionRepository.requestCollection({});
+		const { data, error } = await this.#collectionRepository.requestCollection({});
 		this._members = data?.items ?? [];
+		this._loadError = UmbCancelError.isUmbCancelError(error) ? undefined : error;
 	}
 
 	get #filteredMembers() {
@@ -119,6 +124,11 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 	#renderItems() {
 		if (this._searchQuery) {
 			return nothing;
+		}
+
+		if (this._loadError) {
+			const forbidden = UmbApiError.isUmbApiError(this._loadError) && this._loadError.status === 403;
+			return html`<p>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</p>`;
 		}
 
 		return html`

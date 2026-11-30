@@ -2136,6 +2136,8 @@ export default {
 		browseTab: 'Browse',
 		searchTab: 'Search',
 		selectedCount: (count: number) => `${count} ${count === 1 ? 'item' : 'items'} selected`,
+		loadForbiddenMessage: "You don't have access to these items",
+		loadErrorMessage: 'The items could not be loaded',
 	},
 	update: {
 		updateAvailable: 'New update ready',
