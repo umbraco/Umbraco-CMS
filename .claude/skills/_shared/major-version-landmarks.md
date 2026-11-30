@@ -60,12 +60,14 @@ Clean-merged code from an older line can still use these older names. Obsolete n
 |---|---|---|
 | `IDatabaseCacheRepository.GetContentSource*` / `RefreshContent*` etc. | `GetDocumentSource*` / `RefreshDocument*` (alongside the element equivalents) | 18 |
 | `IPublishStatusQueryService.IsDocumentPublished*` | `IDocumentPublishStatusQueryService.IsPublished*` | 18 |
+| `IPublishStatusQueryService` / `IPublishStatusManagementService` (obsolete on 18) | `IDocumentPublishStatusQueryService` / `IDocumentPublishStatusManagementService`; the old interfaces and `IsDocumentPublished*` are removed (#24015) | 19 |
 | Tree controllers' sync `MapTreeItemViewModels` | `MapTreeItemViewModelsAsync` | 18 |
 | `UserStartNodeTreeControllerBase` (documents, media) | Also `UserStartNodeFolderTreeControllerBase` (element tree): mirror start-node changes there | 18 |
 | `IFileService` template members | `ITemplateService` | 18 |
 | `IPreviewService.IsInPreview()` | `IPreviewSessionService.IsActive()` | 19 |
 | Picker value converters with configuration-dependent model types | `*ValueConverterBase` and the split single/multiple converters | 19 |
 | Block exposes keyed by culture and segment | Culture only (#23060) | 19 |
+| Client `block/block/workspace/block-workspace.context*.ts` | `block/block/workspace/context/` (#23060): fix the relative imports of files merged in from older lines | 19 |
 
 ## Files each line keeps its own copy of
 
