@@ -54,10 +54,11 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 
 	static override styles = [
 		css`
-			/* Long names wrap instead of taking the width of the other columns. */
+			/* The cap keeps long names from taking the other columns' width; the minimum, which column sizing ignores, fills the column. */
 			:host {
 				display: block;
 				max-inline-size: 300px;
+				min-inline-size: 100%;
 			}
 
 			uui-button {
