@@ -27,7 +27,7 @@ public class TelemetryReportData
     ///         Payloads from versions of Umbraco that do not send a schema version have the same shape as version 1.
     ///     </para>
     /// </remarks>
-    public const int CurrentSchemaVersion = 1;
+    public static readonly int CurrentSchemaVersion = 1;
 
     /// <summary>
     ///     Gets or sets the version of the payload shape.
