@@ -69,7 +69,11 @@ git push origin --delete {merge-branch} 2>/dev/null
 git log --no-merges --format='%h %s' origin/{dest}..origin/{source}
 ```
 
-Squash-merged PRs appear as `Title (#NNNNN)`. Collect them for the PR description, and leave out commits that are themselves merges or merge-ups (`Merge ...`, `Merge-up: ...`). If a commit has no PR number, list it by subject. For each PR, skim what it changes (`gh pr view <n> --json title,files`): the files tell you which landmarks it may cross.
+Squash-merged PRs appear as `Title (#NNNNN)`. Collect them for the PR description, and leave out commits that are themselves merges or merge-ups (`Merge ...`, `Merge-up: ...`). If a commit has no PR number, list it by subject. For each PR, skim what it changes (`gh pr view <n> --json title,files,body`): the files tell you which landmarks it may cross.
+
+**Merge-up notes.** Authors record what to watch for when a PR merges up, in a `Merge-up notes` section of the PR description (a `##` or `###` heading, sometimes qualified, e.g. `### Merge-up notes (v18 / v19)`, and sometimes split into a sub-section per hop, e.g. **17 → 18**). Read that section in every PR's body. If a PR was retargeted from another PR (its body says "Retargeted to … from #NNNNN"), read the original PR's description too.
+
+Note down, per PR, the guidance that applies to this hop. Ignore sub-sections for other hops. The notes are a starting point, not a verdict: they were written when the PR was opened, against the destination as it was then, often without building it. Check each point against the destination as it is now. Follow it where it still holds. Where it doesn't (the code has moved, or a later PR already changed it), work out the right resolution and record the deviation and why.
 
 ### 3. Merge
 
@@ -88,7 +92,7 @@ git diff $(git merge-base HEAD MERGE_HEAD) MERGE_HEAD -- <file>   # what the sou
 git diff $(git merge-base HEAD MERGE_HEAD) HEAD -- <file>         # what the destination changed
 ```
 
-Resolve by **applying the source's intent to the destination's code**, never by picking a side wholesale. Check the landmarks file for where the code now lives (for example, a v17 `ContentService` change may belong in v18's `PublishableContentServiceBase`).
+Resolve by **applying the source's intent to the destination's code**, never by picking a side wholesale. Check the landmarks file for where the code now lives (for example, a v17 `ContentService` change may belong in v18's `PublishableContentServiceBase`). Where the PR that made the change has merge-up notes (step 2), apply them here.
 
 Recurring patterns:
 
@@ -105,11 +109,12 @@ Recurring patterns:
 
 Do all of these, even when there were no conflicts:
 
-1. **Completeness.** List files the source changed (`git diff --name-only $(git merge-base HEAD MERGE_HEAD) MERGE_HEAD`). For each one the destination also changed, compare the staged result with both sides. Pay attention to renames and file splits: git records the new file as an add, so the destination's edits to the original file can vanish without a conflict.
-2. **Renamed and deleted APIs in clean-merged additions.** Grep the merged diff (`git diff --cached HEAD`) for the "older line" names in the landmarks file's renames table, and for any type the destination deleted. Pay particular attention to tests: an obsolete method still compiles, but a Moq setup on it never matches.
-3. **Package and project files.** Check `git diff --cached HEAD --stat | grep -iE 'csproj|props|package.json'`. Look for duplicate `PackageReference`s, resurrected pins, and versions moving backwards. Keep the higher version of any package both sides changed.
-4. **Files each line keeps its own copy of.** Confirm every one in the landmarks list is the destination's copy, or has been regenerated.
-5. **Generated artefacts.** If the merged changes touch Management API controllers or models, regenerate `OpenApi.json` and the client on this branch (`umb-update-openapi`). If localization keys were added, regenerate the known-keys files.
+1. **Merge-up notes.** Go through every note collected in step 2 and confirm it has been dealt with, including notes for files that merged cleanly. Notes often describe exactly that case, e.g. an element counterpart that needs the same change, or a member to obsolete on the destination.
+2. **Completeness.** List files the source changed (`git diff --name-only $(git merge-base HEAD MERGE_HEAD) MERGE_HEAD`). For each one the destination also changed, compare the staged result with both sides. Pay attention to renames and file splits: git records the new file as an add, so the destination's edits to the original file can vanish without a conflict.
+3. **Renamed and deleted APIs in clean-merged additions.** Grep the merged diff (`git diff --cached HEAD`) for the "older line" names in the landmarks file's renames table, and for any type the destination deleted. Pay particular attention to tests: an obsolete method still compiles, but a Moq setup on it never matches.
+4. **Package and project files.** Check `git diff --cached HEAD --stat | grep -iE 'csproj|props|package.json'`. Look for duplicate `PackageReference`s, resurrected pins, and versions moving backwards. Keep the higher version of any package both sides changed.
+5. **Files each line keeps its own copy of.** Confirm every one in the landmarks list is the destination's copy, or has been regenerated.
+6. **Generated artefacts.** If the merged changes touch Management API controllers or models, regenerate `OpenApi.json` and the client on this branch (`umb-update-openapi`). If localization keys were added, regenerate the known-keys files.
 
 ### 6. Verify
 
@@ -144,6 +149,7 @@ Merges `{source}` into `{dest}`.
 
 **<Area or PR>**
 - What differed on `{dest}`, and what was done (ported to X, mirrored to elements, kept destination's signature, dropped because…).
+- Where the PR had merge-up notes: say they were followed, or what was done differently and why.
 
 **Other**
 - Smaller items, regenerated files, follow-ups for the user (e.g. a bug that needs its own fix on this line).
@@ -163,6 +169,7 @@ Tell the user:
 - the PR link and the branch;
 - the PRs merged up (count, plus any notable ones);
 - the reconciliations made, and any decisions they guided;
+- the PRs with merge-up notes, and any note that wasn't followed as written, with the reason;
 - verification results, including what wasn't run;
 - anything they should check: areas worth testing on a running site, follow-up fixes needed on this line.
 
