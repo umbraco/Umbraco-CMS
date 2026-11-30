@@ -105,6 +105,20 @@ internal sealed class MediaEditingService
     /// <inheritdoc />
     public async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateAsync(MediaCreateModel createModel, Guid userKey)
     {
+        // A single scope around mapping and saving keeps an uploaded temporary file until the save completes, so the same
+        // file can be stored for several cultures of the media.
+        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await CreateInScopeAsync(createModel, userKey);
+        if (result.Success)
+        {
+            scope.Complete();
+        }
+
+        return result;
+    }
+
+    private async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateInScopeAsync(MediaCreateModel createModel, Guid userKey)
+    {
         Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel);
         if (result.Success == false)
         {
@@ -138,6 +152,20 @@ internal sealed class MediaEditingService
 
     /// <inheritdoc />
     public async Task<Attempt<MediaUpdateResult, ContentEditingOperationStatus>> UpdateAsync(Guid key, MediaUpdateModel updateModel, Guid userKey)
+    {
+        // A single scope around mapping and saving keeps an uploaded temporary file until the save completes, so the same
+        // file can be stored for several cultures of the media.
+        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await UpdateInScopeAsync(key, updateModel, userKey);
+        if (result.Success)
+        {
+            scope.Complete();
+        }
+
+        return result;
+    }
+
+    private async Task<Attempt<MediaUpdateResult, ContentEditingOperationStatus>> UpdateInScopeAsync(Guid key, MediaUpdateModel updateModel, Guid userKey)
     {
         IMedia? media = ContentService.GetById(key);
         if (media is null)

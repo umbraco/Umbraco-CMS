@@ -51,8 +51,12 @@ export class UmbSortChildrenOfMediaServerDataSource implements UmbSortChildrenOf
 	 * @param {UmbSortChildrenOfByFieldArgs} args - The sort request arguments
 	 * @memberof UmbSortChildrenOfMediaServerDataSource
 	 */
-	async sortChildrenOfByField(args: UmbSortChildrenOfByFieldArgs) {
-		const body = { field: args.field as ContentSortFieldModel, direction: args.direction as DirectionModel };
+	async sortChildrenOfByField(args: UmbSortChildrenOfByFieldArgs & { culture?: string }) {
+		const body = {
+			field: args.field as ContentSortFieldModel,
+			direction: args.direction as DirectionModel,
+			culture: args.culture ?? null,
+		};
 
 		return args.unique
 			? tryExecute(this.#host, MediaService.putMediaByIdSortChildren({ path: { id: args.unique }, body }))

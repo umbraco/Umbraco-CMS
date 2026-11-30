@@ -3,6 +3,7 @@ import type { UmbMediaDetailModel, UmbMediaItemVariantModel } from '../../../typ
 import { UmbMediaDetailRepository } from '../../../repository/index.js';
 import { UmbMediaTreeRepository } from '../../../tree/index.js';
 import { UMB_MEDIA_ROOT_ENTITY_TYPE } from '../../../entity.js';
+import { UmbMediaScaffoldCulturesManager } from '../../../utils/media-scaffold-cultures.manager.js';
 import {
 	css,
 	html,
@@ -15,11 +16,7 @@ import {
 } from '@umbraco-cms/backoffice/external/lit';
 import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
 import { UmbId } from '@umbraco-cms/backoffice/id';
-import {
-	UmbMediaTypeDetailRepository,
-	UmbMediaTypeStructureRepository,
-	type UmbAllowedMediaTypeModel,
-} from '@umbraco-cms/backoffice/media-type';
+import { UmbMediaTypeStructureRepository, type UmbAllowedMediaTypeModel } from '@umbraco-cms/backoffice/media-type';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
@@ -31,7 +28,7 @@ export class UmbMediaPickerFolderPathElement extends UmbLitElement {
 	#mediaTreeRepository = new UmbMediaTreeRepository(this); // used to get file structure
 	#mediaDetailRepository = new UmbMediaDetailRepository(this); // used to create folders
 	#mediaTypeStructureRepository = new UmbMediaTypeStructureRepository(this);
-	#mediaTypeDetailRepository = new UmbMediaTypeDetailRepository(this);
+	#scaffoldCultures = new UmbMediaScaffoldCulturesManager(this);
 
 	@property({ attribute: false })
 	startNode?: UmbMediaPathModel = root;
@@ -70,7 +67,6 @@ export class UmbMediaPickerFolderPathElement extends UmbLitElement {
 
 	#displayCulture?: string | null;
 	#fallbackCulture?: string | null;
-	#activeCulture?: string | null;
 
 	constructor() {
 		super();
@@ -80,9 +76,6 @@ export class UmbMediaPickerFolderPathElement extends UmbLitElement {
 			});
 			this.observe(context?.fallbackCulture, (fallbackCulture) => {
 				this.#fallbackCulture = fallbackCulture;
-			});
-			this.observe(context?.culture, (culture) => {
-				this.#activeCulture = culture;
 			});
 		});
 	}
@@ -205,11 +198,7 @@ export class UmbMediaPickerFolderPathElement extends UmbLitElement {
 		const parentUnique = this._paths[this._paths.length - 1].unique;
 		const folderTypeUnique = this.#selectedFolderType.unique;
 
-		// A culture-variant folder type has no invariant variant — create the variant for the culture the user is
-		// currently working in, rather than an invalid invariant (culture: null) variant.
-		const { data: folderTypeData } = await this.#mediaTypeDetailRepository.requestByUniques([folderTypeUnique]);
-		const variesByCulture = folderTypeData?.[0]?.variesByCulture ?? false;
-		const culture = variesByCulture ? (this.#activeCulture ?? null) : null;
+		const { variantCultures } = await this.#scaffoldCultures.getCultures(folderTypeUnique);
 
 		const preset: Partial<UmbMediaDetailModel> = {
 			unique: newUnique,
@@ -217,15 +206,13 @@ export class UmbMediaPickerFolderPathElement extends UmbLitElement {
 				unique: folderTypeUnique,
 				collection: null,
 			},
-			variants: [
-				{
-					culture,
-					name: newName,
-					createDate: null,
-					updateDate: null,
-					flags: [],
-				},
-			],
+			variants: variantCultures.map((culture) => ({
+				culture,
+				name: newName,
+				createDate: null,
+				updateDate: null,
+				flags: [],
+			})),
 		};
 		const { data: scaffold } = await this.#mediaDetailRepository.createScaffold(preset);
 		if (!scaffold) return;
