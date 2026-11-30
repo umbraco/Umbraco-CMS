@@ -71,36 +71,10 @@ public class MediaUrlFactory : IMediaUrlFactory
     /// <c>Culture</c> is <c>null</c>. If the media is trashed, the URLs are generated accordingly.
     /// </returns>
     public IEnumerable<MediaUrlInfo> CreateUrls(IMedia media)
-    {
-        var urls = new List<MediaUrlInfo>();
-        string? defaultCulture = null;
-
-        foreach (ImagingAutoFillUploadField field in _contentSettings.Imaging.AutoFillImageProperties)
-        {
-            if (media.Properties.TryGetValue(field.Alias, out IProperty? property) is false)
-            {
-                continue;
-            }
-
-            IEnumerable<string?> cultures = [null];
-            if (property.PropertyType.VariesByCulture())
-            {
-                defaultCulture ??= _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
-                cultures = media.AvailableCultures.OrderBy(culture => culture.InvariantEquals(defaultCulture) ? 0 : 1);
-            }
-
-            foreach (var culture in cultures)
-            {
-                if (media.TryGetMediaPath(field.Alias, _mediaUrlGenerators, out var mediaPath, culture)
-                    && string.IsNullOrWhiteSpace(mediaPath) is false)
-                {
-                    urls.Add(new MediaUrlInfo { Culture = culture, Url = CreateMediaUrl(mediaPath, media.Trashed) });
-                }
-            }
-        }
-
-        return urls;
-    }
+        => media
+            .GetCultureUrls(_contentSettings, _mediaUrlGenerators, _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult())
+            .Select(url => new MediaUrlInfo { Culture = url.Culture, Url = CreateMediaUrl(url.Url, media.Trashed) })
+            .ToArray();
 
     private string CreateMediaUrl(string mediaUrl, bool isTrashed)
     {
