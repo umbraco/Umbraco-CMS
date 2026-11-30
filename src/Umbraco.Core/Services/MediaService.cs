@@ -826,9 +826,11 @@ namespace Umbraco.Cms.Core.Services
                 }
 
                 // poor man's validation?
-                // For culture-variant media, the invariant name may not be set explicitly
-                // (names are per-culture). Only validate name for invariant media.
-                if (string.IsNullOrWhiteSpace(media.Name) && media.ContentType.VariesByCulture() == false)
+                // culture variant media needs a name in at least one culture, from which its invariant name is set when saved
+                var hasName = media.ContentType.VariesByCulture()
+                    ? media.CultureInfos?.Values.Any(cultureInfo => string.IsNullOrWhiteSpace(cultureInfo.Name) is false) is true
+                    : string.IsNullOrWhiteSpace(media.Name) is false;
+                if (hasName is false)
                 {
                     throw new ArgumentException("Media has no name.", nameof(media));
                 }

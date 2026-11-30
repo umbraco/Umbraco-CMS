@@ -157,7 +157,7 @@ public class SearchApiController : SearchControllerBase
     private string? GetCultureNameForEntity(IEntitySlim? entity) =>
         entity switch
         {
-            IPublishableContentEntitySlim publishableContentEntitySlim when publishableContentEntitySlim.CultureNames.TryGetValue(
+            IContentEntitySlim contentEntitySlim when contentEntitySlim.CultureNames.TryGetValue(
                 _variationContextAccessor.VariationContext!.Culture,
                 out var name) => name,
             _ => entity?.Name,

@@ -130,4 +130,9 @@ public enum ContentEditingOperationStatus
     ///     The content was modified by another operation, so the attempted operation was abandoned.
     /// </summary>
     ConcurrencyViolation,
+
+    /// <summary>
+    ///     The content varies by culture, but does not have a variant for every mandatory language.
+    /// </summary>
+    MandatoryCultureMissing,
 }

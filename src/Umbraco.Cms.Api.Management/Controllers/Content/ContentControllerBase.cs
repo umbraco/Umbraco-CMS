@@ -90,6 +90,10 @@ public abstract class ContentControllerBase : ManagementApiControllerBase
                 .WithTitle("Invalid culture")
                 .WithDetail("One or more of the supplied culture codes did not match the configured languages.")
                 .Build()),
+            ContentEditingOperationStatus.MandatoryCultureMissing => BadRequest(problemDetailsBuilder
+                .WithTitle("Mandatory culture missing")
+                .WithDetail("The content varies by culture, so it must have a variant for every mandatory language.")
+                .Build()),
             ContentEditingOperationStatus.DuplicateKey => BadRequest(problemDetailsBuilder
                 .WithTitle("Invalid Id")
                 .WithDetail("The supplied id is already in use.")

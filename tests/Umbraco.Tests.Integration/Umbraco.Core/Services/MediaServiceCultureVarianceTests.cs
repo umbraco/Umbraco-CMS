@@ -127,6 +127,41 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Cannot_Save_Culture_Variant_Media_Without_A_Culture_Name()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAync();
+
+        var media = MediaService.CreateMedia("Invariant name only", Constants.System.Root, mediaType.Alias);
+
+        Assert.Throws<ArgumentException>(() => MediaService.Save(media));
+    }
+
+    [TestCase("en-US", "Apple", "Apple")]
+    [TestCase("da-DK", "Abe", "Zebra")]
+    public async Task Can_Filter_Paged_Children_By_Name_In_Ordering_Culture(string culture, string filter, string expectedEnglishName)
+    {
+        // The invariant name follows the default culture (English), so filtering on it cannot find the Danish names.
+        var mediaType = await CreateCultureVariantMediaTypeAync();
+        foreach ((string English, string Danish) names in new[] { ("Apple", "Ørn"), ("Zebra", "Abe") })
+        {
+            var media = MediaService.CreateMedia("ignored", Constants.System.Root, mediaType.Alias);
+            media.SetCultureName(names.English, "en-US");
+            media.SetCultureName(names.Danish, "da-DK");
+            MediaService.Save(media);
+        }
+
+        IEnumerable<IMedia> result = MediaService.GetPagedChildren(
+            Constants.System.Root,
+            0,
+            10,
+            out _,
+            ScopeProvider.CreateQuery<IMedia>().Where(x => x.Name!.Contains(filter)),
+            Ordering.By("name", culture: culture));
+
+        Assert.That(result.Select(x => x.GetCultureName("en-US")), Is.EqualTo(new[] { expectedEnglishName }));
+    }
+
+    [Test]
     public async Task Invariant_Media_Still_Works_With_No_Culture()
     {
         // Use a standard invariant media type
