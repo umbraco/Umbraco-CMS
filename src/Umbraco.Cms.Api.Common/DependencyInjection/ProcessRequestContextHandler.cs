@@ -27,7 +27,7 @@ public class ProcessRequestContextHandler
     ///     Initializes a new instance of the <see cref="ProcessRequestContextHandler"/> class.
     /// </summary>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
-    [Obsolete("Please use the constructor that accepts all parameters. Scheduled for removal in Umbraco 19.")]
+    [Obsolete("Please use the constructor that accepts all parameters. Scheduled for removal in Umbraco 20.")]
     public ProcessRequestContextHandler(IHttpContextAccessor httpContextAccessor)
         : this(
               httpContextAccessor,
