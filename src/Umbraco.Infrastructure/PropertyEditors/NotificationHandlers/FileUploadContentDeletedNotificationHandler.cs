@@ -186,7 +186,7 @@ internal sealed class FileUploadContentDeletedNotificationHandler : FileUploadNo
             if (propertyValue.PublishedValue is string publishedUrl && !string.IsNullOrWhiteSpace(publishedUrl))
             {
                 var publishedPath = MediaFileManager.FileSystem.GetRelativePath(publishedUrl);
-                if (IsOwnedFile(publishedPath, contentKey, property.PropertyType.Key))
+                if (IsOwnedFile(publishedPath, contentKey, property.PropertyType.Key, propertyValue.Culture, propertyValue.Segment))
                 {
                     yield return publishedPath;
                 }
@@ -195,7 +195,7 @@ internal sealed class FileUploadContentDeletedNotificationHandler : FileUploadNo
             if (propertyValue.EditedValue is string editedUrl && !string.IsNullOrWhiteSpace(editedUrl))
             {
                 var editedPath = MediaFileManager.FileSystem.GetRelativePath(editedUrl);
-                if (IsOwnedFile(editedPath, contentKey, property.PropertyType.Key))
+                if (IsOwnedFile(editedPath, contentKey, property.PropertyType.Key, propertyValue.Culture, propertyValue.Segment))
                 {
                     yield return editedPath;
                 }
@@ -203,9 +203,9 @@ internal sealed class FileUploadContentDeletedNotificationHandler : FileUploadNo
         }
     }
 
-    private bool IsOwnedFile(string relativePath, Guid contentKey, Guid propertyTypeKey)
+    private bool IsOwnedFile(string relativePath, Guid contentKey, Guid propertyTypeKey, string? culture = null, string? segment = null)
     {
-        if (MediaFileManager.IsFileOwnedBy(relativePath, contentKey, propertyTypeKey))
+        if (MediaFileManager.IsFileOwnedBy(relativePath, contentKey, propertyTypeKey, culture, segment))
         {
             return true;
         }

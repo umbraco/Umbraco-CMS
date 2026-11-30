@@ -407,7 +407,7 @@ public static class ContentExtensions
             oldpath = mediaFileManager.FileSystem.GetRelativePath(mediaFilePath!);
         }
 
-        var filepath = mediaFileManager.StoreFile(content, property.PropertyType, filename, filestream, oldpath);
+        var filepath = mediaFileManager.StoreFile(content, property.PropertyType, filename, filestream, oldpath, culture, segment);
 
         // NOTE: Here we are just setting the value to a string which means that any file based editor
         // will need to handle the raw string value and save it to it's correct (i.e. JSON)

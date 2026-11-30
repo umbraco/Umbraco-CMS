@@ -145,7 +145,7 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
         {
             // clear the value of this property, deleting the current file - but only if the stored path actually
             // belongs to this property, as it could reference another item's file (see MediaFileManager.IsFileOwnedBy)
-            DeleteFileIfOwned(currentPath, editorValue.ContentKey, editorValue.PropertyTypeKey);
+            DeleteFileIfOwned(currentPath, editorValue);
             return null;
         }
 
@@ -177,12 +177,12 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
         }
 
         // process the file
-        var filepath = ProcessFile(file, editorValue.DataTypeConfiguration, contentKey, propertyTypeKey);
+        var filepath = ProcessFile(file, editorValue);
 
         // remove current file if replaced
         if (currentPath != filepath && currentPath.IsNullOrWhiteSpace() is false)
         {
-            DeleteFileIfOwned(currentPath, contentKey, propertyTypeKey);
+            DeleteFileIfOwned(currentPath, editorValue);
         }
 
         scope.Complete();
@@ -190,9 +190,9 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
         return filepath is null ? null : _mediaFileManager.FileSystem.GetUrl(filepath);
     }
 
-    private void DeleteFileIfOwned(string path, Guid contentKey, Guid propertyTypeKey)
+    private void DeleteFileIfOwned(string path, ContentPropertyData editorValue)
     {
-        if (_mediaFileManager.IsFileOwnedBy(path, contentKey, propertyTypeKey) is false)
+        if (_mediaFileManager.IsFileOwnedBy(path, editorValue.ContentKey, editorValue.PropertyTypeKey, editorValue.Culture, editorValue.Segment) is false)
         {
             // The stored path does not resolve to one this content and property type could own, so it references
             // another item's file. Refuse to delete it - the value may have been tampered with to target a file
@@ -200,8 +200,8 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
             _logger.LogWarning(
                 "Refused to delete media file at path '{Path}' while editing content {ContentKey}: the path does not belong to property type {PropertyTypeKey}.",
                 path,
-                contentKey,
-                propertyTypeKey);
+                editorValue.ContentKey,
+                editorValue.PropertyTypeKey);
             return;
         }
 
@@ -239,7 +239,7 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
         return false;
     }
 
-    private string? ProcessFile(TemporaryFileModel file, object? dataTypeConfiguration, Guid contentKey, Guid propertyTypeKey)
+    private string? ProcessFile(TemporaryFileModel file, ContentPropertyData editorValue)
     {
         // process the file
         // no file, invalid file, reject change
@@ -247,13 +247,13 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
         // but we'll retain it here as a last measure in case someone accidentally breaks the validator
         var extension = Path.GetExtension(file.FileName).TrimStart('.');
         if (_contentSettings.IsFileAllowedForUpload(extension) is false ||
-            IsAllowedInDataTypeConfiguration(extension, dataTypeConfiguration) is false)
+            IsAllowedInDataTypeConfiguration(extension, editorValue.DataTypeConfiguration) is false)
         {
             return null;
         }
 
         // get the filepath
-        string filepath = GetMediaPath(file, dataTypeConfiguration, contentKey, propertyTypeKey);
+        string filepath = _mediaFileManager.GetMediaPath(file.FileName, editorValue.ContentKey, editorValue.PropertyTypeKey, editorValue.Culture, editorValue.Segment);
 
         using (Stream filestream = file.OpenReadStream())
         {
@@ -268,16 +268,6 @@ internal sealed class FileUploadPropertyValueEditor : DataValueEditor, IDisposab
         }
 
         return filepath;
-    }
-
-    /// <summary>
-    /// Provides media path.
-    /// </summary>
-    /// <returns>File system relative path</returns>
-    private string GetMediaPath(TemporaryFileModel file, object? dataTypeConfiguration, Guid contentKey, Guid propertyTypeKey)
-    {
-        // in case we are using the old path scheme, try to re-use numbers (bah...)
-        return _mediaFileManager.GetMediaPath(file.FileName, contentKey, propertyTypeKey);
     }
 
     /// <summary>
