@@ -41,6 +41,8 @@ Campaigns so far:
 - **Bulk edits.** Git Bash `sed -i` rewrites CRLF files as LF; use a script that preserves line endings and the BOM. After any scripted rename, diff the whole file and grep a `--no-incremental` build for `CS1574`.
 - **EF Core code that needs logic from a repository not yet migrated.** Keep it in EF Core where it is used and mark both ends with a `TODO` naming the move, plus a decision row. Do not route it through the NPoco repository or add new `IQuery` use.
 
+- **Parity tests without a coverage table.** PR 6's plan listed 18 behaviours to keep or change; after two review passes four still had no test and one test passed under both the old and the new rule. Before calling a parity suite done, map every plan item to a test name, and name each test for the rule it proves, not the scenario that prompted it.
+
 ## Working agreements that held throughout
 
 - Never commit, push or open a PR without being asked in that moment. Never commit this folder on a PR branch.
