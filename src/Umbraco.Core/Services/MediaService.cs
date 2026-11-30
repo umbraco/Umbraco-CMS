@@ -600,11 +600,12 @@ public class MediaService : RepositoryService, IMediaService
 
     // Deletes a media item and its descendants, deepest first, publishing one deleted notification per item so
     // the handlers that remove media files see every file.
-    private async Task DeleteLockedAsync(ICoreScope scope, IMedia media, EventMessages evtMsgs, CancellationToken cancellationToken)
+    private async Task DeleteLockedAsync(ICoreScope scope, IMedia media, EventMessages evtMsgs, CancellationToken cancellationToken, ICollection<Guid>? deletedKeys = null)
     {
         async Task DoDeleteAsync(IMedia m)
         {
             await _mediaRepository.DeleteAsync(m, cancellationToken);
+            deletedKeys?.Add(m.Key);
             scope.Notifications.Publish(new MediaDeletedNotification(m, evtMsgs));
         }
 
@@ -1129,17 +1130,25 @@ public class MediaService : RepositoryService, IMediaService
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         HashSet<Guid> deletedTypeKeys = [.. mediaTypeKeysArray];
+        var deletedKeys = new HashSet<Guid>();
 
         // deepest first (by parent id), so that we cannot move a media of the deleted type to the recycle bin
         // and then delete it
         foreach (IMedia media in medias.OrderByDescending(x => x.ParentId))
         {
+            // The parent-id order is a heuristic: an ancestor of a deleted type that was moved under a newer node
+            // than one of its deleted-type descendants is processed first and its cascade has already deleted the
+            // descendant, which must then not be deleted (and announced) a second time.
+            if (deletedKeys.Contains(media.Key))
+            {
+                continue;
+            }
+
             // Every descendant of a surviving type ends up in the recycle bin, at any depth: one directly under a
             // deleted item is moved on its own and carries its subtree along, so a survivor deeper down rides with
-            // its surviving ancestor instead of being moved a second time. The ordering above keeps that true
-            // except when an ancestor of a deleted type has been moved under a newer node than one of its
-            // deleted-type descendants; the end state is still right, the moved notification then lists a
-            // survivor twice.
+            // its surviving ancestor instead of being moved a second time. In the ordering edge above a survivor
+            // that rode along with its ancestor can be moved again when its own deleted-type parent is processed
+            // later; the end state is still right, the moved notification then lists it twice.
             List<IMedia> descendants = await GetAllDescendantsAsync(media, cancellationToken);
             var typeKeyById = descendants.ToDictionary(descendant => descendant.Id, descendant => descendant.ContentType.Key);
             typeKeyById[media.Id] = media.ContentType.Key;
@@ -1159,7 +1168,7 @@ public class MediaService : RepositoryService, IMediaService
 
             // delete media
             // triggers the deleted event (and handles the files)
-            await DeleteLockedAsync(scope, media, eventMessages, cancellationToken);
+            await DeleteLockedAsync(scope, media, eventMessages, cancellationToken, deletedKeys);
             changes.Add(new TreeChange<IMedia>(media, TreeChangeTypes.Remove));
         }
 

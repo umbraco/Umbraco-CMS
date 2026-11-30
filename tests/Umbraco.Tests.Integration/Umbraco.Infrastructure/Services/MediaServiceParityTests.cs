@@ -198,6 +198,28 @@ internal sealed class MediaServiceParityTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task DeleteOfTypesAsync_DeletesAnItemOnce_WhenItsAncestorOfTheSameTypeIsProcessedFirst()
+    {
+        IMediaType survivingFolderType = MediaTypeBuilder.CreateSimpleMediaType("survivingFolder", "Surviving Folder");
+        await MediaTypeService.CreateAsync(survivingFolderType, Constants.Security.SuperUserKey);
+
+        IMedia ancestor = await CreateFolderAsync("Ancestor", null);
+        IMedia descendant = await CreateFolderAsync("Descendant", ancestor.Key);
+        IMedia newerParent = await MediaService.CreateAndSaveAsync("Newer parent", (Guid?)null, survivingFolderType.Alias, Constants.Security.SuperUserKey, CancellationToken.None);
+        await MediaService.MoveAsync(ancestor, newerParent.Key, true, Constants.Security.SuperUserKey, CancellationToken.None);
+        MediaNotificationRecorder.Reset();
+
+        Attempt<ContentDeleteOfTypesOperationStatus> result = await MediaService.DeleteOfTypesAsync([_folderType.Key], Constants.Security.SuperUserKey, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True);
+        Guid[] deleted = [.. MediaNotificationRecorder.Notifications.OfType<MediaDeletedNotification>().Select(x => x.DeletedEntities.Single().Key)];
+        Assert.That(deleted, Is.EqualTo(new[] { descendant.Key, ancestor.Key }));
+        Assert.That(await MediaService.GetByIdAsync(ancestor.Key, CancellationToken.None), Is.Null);
+        Assert.That(await MediaService.GetByIdAsync(descendant.Key, CancellationToken.None), Is.Null);
+        Assert.That(await MediaService.GetByIdAsync(newerParent.Key, CancellationToken.None), Is.Not.Null);
+    }
+
+    [Test]
     public async Task DeleteOfTypesAsync_ReportsAnUnknownType()
     {
         Attempt<ContentDeleteOfTypesOperationStatus> result = await MediaService.DeleteOfTypesAsync([Guid.NewGuid()], Constants.Security.SuperUserKey, CancellationToken.None);

@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Extensions;
 
@@ -88,7 +89,11 @@ internal sealed class MediaImportService : IMediaImportService
 
         mediaFile.SetValue(_mediaFileManager, _mediaUrlGenerators, _shortStringHelper, _contentTypeBaseServiceProvider, Constants.Conventions.Media.File, safeFileName, fileStream);
 
-        await _mediaService.SaveAsync(mediaFile, userKey, CancellationToken.None);
+        Attempt<ContentSaveOperationStatus> saveResult = await _mediaService.SaveAsync(mediaFile, userKey, CancellationToken.None);
+        if (saveResult.Result is ContentSaveOperationStatus.InvalidName or ContentSaveOperationStatus.InvalidKey or ContentSaveOperationStatus.DuplicateKey)
+        {
+            throw new InvalidOperationException($"The imported media item '{mediaItemName}' could not be saved: {saveResult.Result}.");
+        }
 
         return mediaFile;
     }
