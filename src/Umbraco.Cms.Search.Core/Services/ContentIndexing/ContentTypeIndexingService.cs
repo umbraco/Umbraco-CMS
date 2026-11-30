@@ -91,7 +91,9 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
 
     private async Task<Guid[]> GetDocumentKeysByContentTypesAsync(Guid[] contentTypeKeys, CancellationToken cancellationToken)
     {
-        int[] directContentTypeIds = (await _contentTypeService.GetManyAsync(contentTypeKeys))
+        IContentType[] allContentTypes = (await _contentTypeService.GetAllAsync()).ToArray();
+        int[] directContentTypeIds = allContentTypes
+            .Where(ct => contentTypeKeys.Contains(ct.Key))
             .Select(ct => ct.Id)
             .ToArray();
 
@@ -100,8 +102,9 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
             return [];
         }
 
-        int[] allContentTypeIds = await ExpandWithDependentContentTypesAsync(directContentTypeIds);
-        Guid[] allContentTypeKeys = (await _contentTypeService.GetManyAsync(allContentTypeIds))
+        int[] allContentTypeIds = ExpandWithDependentContentTypes(allContentTypes, directContentTypeIds);
+        Guid[] allContentTypeKeys = allContentTypes
+            .Where(ct => allContentTypeIds.Contains(ct.Id))
             .Select(ct => ct.Key)
             .ToArray();
 
@@ -164,7 +167,9 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
 
     private async Task<Guid[]> GetMediaKeysByMediaTypesAsync(Guid[] mediaTypeKeys, CancellationToken cancellationToken)
     {
-        int[] directMediaTypeIds = (await _mediaTypeService.GetManyAsync(mediaTypeKeys))
+        IMediaType[] allMediaTypes = (await _mediaTypeService.GetAllAsync()).ToArray();
+        int[] directMediaTypeIds = allMediaTypes
+            .Where(mt => mediaTypeKeys.Contains(mt.Key))
             .Select(mt => mt.Id)
             .ToArray();
 
@@ -173,8 +178,9 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
             return [];
         }
 
-        int[] allMediaTypeIds = await ExpandWithDependentMediaTypesAsync(directMediaTypeIds);
-        Guid[] allMediaTypeKeys = (await _mediaTypeService.GetManyAsync(allMediaTypeIds))
+        int[] allMediaTypeIds = ExpandWithDependentContentTypes(allMediaTypes, directMediaTypeIds);
+        Guid[] allMediaTypeKeys = allMediaTypes
+            .Where(mt => allMediaTypeIds.Contains(mt.Id))
             .Select(mt => mt.Key)
             .ToArray();
 
@@ -220,18 +226,6 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
         }
 
         return keys.ToArray();
-    }
-
-    private async Task<int[]> ExpandWithDependentContentTypesAsync(int[] contentTypeIds)
-    {
-        IContentType[] allTypes = (await _contentTypeService.GetAllAsync()).ToArray();
-        return ExpandWithDependentContentTypes(allTypes, contentTypeIds);
-    }
-
-    private async Task<int[]> ExpandWithDependentMediaTypesAsync(int[] contentTypeIds)
-    {
-        IMediaType[] allTypes = (await _mediaTypeService.GetAllAsync()).ToArray();
-        return ExpandWithDependentContentTypes(allTypes, contentTypeIds);
     }
 
     private async Task<int[]> ExpandWithDependentMemberTypesAsync(int[] contentTypeIds)

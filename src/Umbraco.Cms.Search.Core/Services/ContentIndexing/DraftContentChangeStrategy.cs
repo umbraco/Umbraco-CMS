@@ -27,7 +27,6 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
     private readonly IElementService _elementService;
     private readonly IEntityService _entityService;
     private readonly IEventAggregator _eventAggregator;
-    private readonly ILogger<DraftContentChangeStrategy> _logger;
 
     /// <inheritdoc />
     protected override bool SupportsTrashedContent => true;
@@ -61,7 +60,6 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
         _elementService = elementService;
         _entityService = entityService;
         _eventAggregator = eventAggregator;
-        _logger = logger;
     }
 
     /// <inheritdoc />

@@ -311,6 +311,9 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
         await repository.SaveAsync(file, CancellationToken.None);
 
         IMedia? reloaded = await repository.GetAsync(_testFile.Key, CancellationToken.None);
+        (string? nodeText, string? versionText) = await ScopeAccessor.AmbientScope!.ExecuteWithContextAsync(async db => (
+            await db.Nodes.Where(node => node.NodeId == file.Id).Select(node => node.Text).SingleAsync(),
+            await db.ContentVersions.Where(contentVersion => contentVersion.Id == file.VersionId).Select(contentVersion => contentVersion.Text).SingleAsync()));
         scope.Complete();
 
         Assert.Multiple(() =>
@@ -319,6 +322,8 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
             Assert.That(reloaded!.Id, Is.EqualTo(file.Id));
             Assert.That(reloaded.Name, Is.EqualTo("Test File Updated"));
             Assert.That(reloaded.VersionId, Is.EqualTo(_testFile.VersionId), "media keeps its single version on save");
+            Assert.That(nodeText, Is.EqualTo("Test File Updated"), "the node row carries the name too");
+            Assert.That(versionText, Is.EqualTo("Test File Updated"), "the name is read from the version row");
         });
     }
 

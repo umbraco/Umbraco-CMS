@@ -108,7 +108,7 @@ public class MediaTypeService : AsyncContentTypeServiceBase<IMediaTypeRepository
             if (result.Success is false)
             {
                 _logger.LogWarning(
-                    "The media of the media types {MediaTypeKeys} was not deleted ({Status}); deleting the types fails while media of them remains.",
+                    "Media of media types {MediaTypeKeys} was not deleted: {Status}.",
                     typeKeys,
                     result.Result);
             }

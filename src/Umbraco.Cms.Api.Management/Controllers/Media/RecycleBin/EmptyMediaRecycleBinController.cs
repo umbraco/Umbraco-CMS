@@ -72,15 +72,6 @@ public class EmptyMediaRecycleBinController : MediaRecycleBinControllerBase
         Attempt<ContentEmptyRecycleBinOperationStatus> result = await _mediaService.EmptyRecycleBinAsync(CurrentUserKey(_backOfficeSecurityAccessor), cancellationToken);
         return result.Success
             ? Ok()
-            : OperationStatusResult(result.Result, problemDetailsBuilder => result.Result switch
-            {
-                ContentEmptyRecycleBinOperationStatus.CancelledByNotification => BadRequest(problemDetailsBuilder
-                    .WithTitle("Cancelled by notification")
-                    .WithDetail("A notification handler prevented the operation.")
-                    .Build()),
-                _ => StatusCode(StatusCodes.Status500InternalServerError, problemDetailsBuilder
-                    .WithTitle("Unknown operation status.")
-                    .Build()),
-            });
+            : ContentEmptyRecycleBinOperationStatusResult(result.Result);
     }
 }

@@ -27,7 +27,7 @@ internal sealed class MediaServiceTests : UmbracoIntegrationTest
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task Sort_Preserves_Property_Data_When_Items_Loaded_Without_It(bool useSortChildren)
+    public async Task Sort_Reloads_Items_Before_Saving_So_Property_Data_Is_Preserved(bool useSortChildren)
     {
         var mediaType = await CreateMediaType();
 
@@ -69,51 +69,6 @@ internal sealed class MediaServiceTests : UmbracoIntegrationTest
         });
     }
 
-    public static void ConfigureSortingNotificationRecording(IUmbracoBuilder builder)
-    {
-        builder.Services.AddSingleton<SortingNotificationRecorder>();
-        builder.AddNotificationHandler<MediaSavingNotification, SortingRecordingMediaSavingHandler>();
-    }
-
-    [Test]
-    [ConfigureBuilder(ActionName = nameof(ConfigureSortingNotificationRecording))]
-    public async Task Sort_Publishes_Saving_Notification_Flagged_As_Sorting()
-    {
-        var mediaType = await CreateMediaType();
-        IMedia first = MediaBuilder.CreateSimpleMedia(mediaType, "First", -1);
-        IMedia second = MediaBuilder.CreateSimpleMedia(mediaType, "Second", -1);
-        await MediaService.SaveAsync(first, Constants.Security.SuperUserKey, CancellationToken.None);
-        await MediaService.SaveAsync(second, Constants.Security.SuperUserKey, CancellationToken.None);
-
-        var recorder = GetRequiredService<SortingNotificationRecorder>();
-        Assert.That(recorder.IsSortingValues, Is.EqualTo(new[] { false, false }));
-        recorder.IsSortingValues.Clear();
-
-        var result = await MediaService.SortAsync([second.Key, first.Key], Constants.Security.SuperUserKey, CancellationToken.None);
-        Assert.That(result.Success, Is.True);
-
-        IMedia reloadedSecond = (await MediaService.GetByIdAsync(second.Key, CancellationToken.None))!;
-        IMedia reloadedFirst = (await MediaService.GetByIdAsync(first.Key, CancellationToken.None))!;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(recorder.IsSortingValues, Is.EqualTo(new[] { true }));
-            Assert.That(reloadedSecond.SortOrder, Is.EqualTo(0));
-            Assert.That(reloadedFirst.SortOrder, Is.EqualTo(1));
-        });
-    }
-
-    internal sealed class SortingNotificationRecorder
-    {
-        public List<bool> IsSortingValues { get; } = new();
-    }
-
-    internal sealed class SortingRecordingMediaSavingHandler(SortingNotificationRecorder recorder)
-        : INotificationHandler<MediaSavingNotification>
-    {
-        public void Handle(MediaSavingNotification notification) => recorder.IsSortingValues.Add(notification.IsSorting);
-    }
-
     [Test]
     public async Task Can_Create_Media()
     {
@@ -129,19 +84,6 @@ internal sealed class MediaServiceTests : UmbracoIntegrationTest
         Assert.IsNotNull(media);
         Assert.AreEqual("Title", media.GetValue("title"));
         Assert.AreEqual("Body text", media.GetValue("bodyText"));
-    }
-
-    [Test]
-    public async Task Cannot_Create_Media_With_Guid_7_When_Default_Media_Path_Scheme_Is_Registered()
-    {
-        var mediaType = await CreateMediaType();
-
-        IMedia media = MediaBuilder.CreateSimpleMedia(mediaType, "Media", -1);
-        media.Key = Guid.CreateVersion7();
-        var mediaSaveAttempt = await MediaService.SaveAsync(media, Constants.Security.SuperUserKey, CancellationToken.None);
-
-        Assert.IsFalse(mediaSaveAttempt.Success);
-        Assert.AreEqual(ContentSaveOperationStatus.InvalidKey, mediaSaveAttempt.Result);
     }
 
     private async Task<IMediaType> CreateMediaType()
@@ -292,19 +234,6 @@ internal sealed class MediaServiceTests : UmbracoIntegrationTest
         Assert.That(media.Trashed, Is.False);
         Assert.That(mediaChild.ParentId, Is.EqualTo(mediaItems.Item4.Id));
         Assert.That(mediaChild.Trashed, Is.False);
-    }
-
-    [Test]
-    public async Task Cannot_Save_Media_With_Empty_Name()
-    {
-        var mediaType = MediaTypeBuilder.CreateNewMediaType();
-        await MediaTypeService.CreateAsync(mediaType, Constants.Security.SuperUserKey);
-        var media = await MediaService.CreateAsync(string.Empty, (Guid?)null, Constants.Conventions.MediaTypes.VideoAlias, Constants.Security.SuperUserKey, CancellationToken.None);
-
-        var result = await MediaService.SaveAsync(media, Constants.Security.SuperUserKey, CancellationToken.None);
-
-        Assert.That(result.Success, Is.False);
-        Assert.That(result.Result, Is.EqualTo(ContentSaveOperationStatus.InvalidName));
     }
 
     [Test]

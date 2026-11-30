@@ -24,7 +24,7 @@ internal sealed class MediaTypeServiceTests : UmbracoIntegrationTest
     private IMediaTypeService MediaTypeService => GetRequiredService<IMediaTypeService>();
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
-        .AddNotificationHandler<MediaMovedToRecycleBinNotification, ContentNotificationHandler>();
+        .AddNotificationAsyncHandler<MediaMovedToRecycleBinNotification, ContentNotificationHandler>();
 
     [Test]
     public void Get_With_Missing_Guid()
@@ -133,12 +133,12 @@ internal sealed class MediaTypeServiceTests : UmbracoIntegrationTest
         }
     }
 
-    private void MovedMediaToRecycleBin(MediaMovedToRecycleBinNotification notification)
+    private async Task MovedMediaToRecycleBin(MediaMovedToRecycleBinNotification notification)
     {
         foreach (var item in notification.MoveInfoCollection)
         {
             // if this item doesn't exist then Fail!
-            var exists = MediaService.GetByIdAsync(item.Entity.Key, CancellationToken.None).GetAwaiter().GetResult();
+            var exists = await MediaService.GetByIdAsync(item.Entity.Key, CancellationToken.None);
             if (exists == null)
             {
                 Assert.Fail("The item doesn't exist");
@@ -346,12 +346,12 @@ internal sealed class MediaTypeServiceTests : UmbracoIntegrationTest
     }
 
     internal sealed class ContentNotificationHandler :
-        INotificationHandler<MediaMovedToRecycleBinNotification>
+        INotificationAsyncHandler<MediaMovedToRecycleBinNotification>
     {
-        public static Action<MediaMovedToRecycleBinNotification> MovedMediaToRecycleBin { get; set; }
+        public static Func<MediaMovedToRecycleBinNotification, Task> MovedMediaToRecycleBin { get; set; }
 
-        public void Handle(MediaMovedToRecycleBinNotification notification) =>
-            MovedMediaToRecycleBin?.Invoke(notification);
+        public Task HandleAsync(MediaMovedToRecycleBinNotification notification, CancellationToken cancellationToken) =>
+            MovedMediaToRecycleBin?.Invoke(notification) ?? Task.CompletedTask;
     }
 
     [Test]

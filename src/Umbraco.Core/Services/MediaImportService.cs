@@ -70,7 +70,6 @@ internal sealed class MediaImportService : IMediaImportService
         Guid? parentKey = parentId;
         if (parentKey is null)
         {
-            // without an explicit parent the file lands under the user's first media start node, or at the root
             int[]? userStartNodes = user.CalculateMediaStartNodeIds(_entityService, _appCaches);
             int startNodeId = userStartNodes is { Length: > 0 } ? userStartNodes[0] : Constants.System.Root;
             if (startNodeId != Constants.System.Root)
