@@ -130,14 +130,16 @@ internal sealed partial class AsyncMediaRepository
     /// <inheritdoc />
     public Task<IMedia?> GetMediaByPathAsync(string mediaPath, CancellationToken cancellationToken)
     {
-        // A resized rendition such as "/media/1024/koala_403x328.jpg" is stored as "/media/1024/koala.jpg".
+        // A resized rendition such as "/media/1024/koala_403x328.jpg" is stored as "/media/1024/koala.jpg", but a
+        // file can also be stored under a path that only looks like one, so the path as given wins when it exists.
         var storedPath = ResizeSuffixRegex().Replace(mediaPath, string.Empty, 1);
 
         return AmbientScope.ExecuteWithContextAsync(async db =>
         {
             ContentRow<MediaVersionDto>? row = await BuildBaseQuery(db, db.Nodes.Where(node => node.NodeObjectType == NodeObjectTypeKey))
-                .Where(joined => joined.EntityVersion.Path == storedPath)
-                .OrderBy(joined => joined.Node.NodeId)
+                .Where(joined => joined.EntityVersion.Path == mediaPath || joined.EntityVersion.Path == storedPath)
+                .OrderBy(joined => joined.EntityVersion.Path == mediaPath ? 0 : 1)
+                .ThenBy(joined => joined.Node.NodeId)
                 .Select(ToContentRow)
                 .FirstOrDefaultAsync(cancellationToken);
 

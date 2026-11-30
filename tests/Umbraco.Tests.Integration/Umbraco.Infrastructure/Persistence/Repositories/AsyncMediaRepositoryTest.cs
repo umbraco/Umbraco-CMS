@@ -667,6 +667,29 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task GetMediaByPathAsync_FindsAnItemStoredUnderAPathThatLooksLikeARendition()
+    {
+        using var scope = NewScopeProvider.CreateScope();
+        var repository = CreateRepository();
+
+        Media storedWithSuffix = MediaBuilder.CreateMediaImage(_imageType, Constants.System.Root);
+        storedWithSuffix.SetValue(Constants.Conventions.Media.File, "/media/test-image_403x328.png");
+        await repository.SaveAsync(storedWithSuffix, CancellationToken.None);
+
+        IMedia? exact = await repository.GetMediaByPathAsync("/media/test-image_403x328.png", CancellationToken.None);
+        IMedia? rendition = await repository.GetMediaByPathAsync("/media/test-image_403x328_100x100.png", CancellationToken.None);
+        IMedia? other = await repository.GetMediaByPathAsync("/media/test-image_100x100.png", CancellationToken.None);
+        scope.Complete();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exact?.Key, Is.EqualTo(storedWithSuffix.Key), "an item stored under the given path wins over the rendition reading of that path");
+            Assert.That(rendition?.Key, Is.EqualTo(storedWithSuffix.Key));
+            Assert.That(other?.Key, Is.EqualTo(_testImage.Key), "a path stored by nobody is read as a rendition");
+        });
+    }
+
+    [Test]
     public async Task DeleteAsync_ClearsTheMediaStartNodeOfUserGroupsPointingAtIt()
     {
         using var scope = NewScopeProvider.CreateScope();
