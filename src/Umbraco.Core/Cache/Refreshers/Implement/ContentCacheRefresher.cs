@@ -264,8 +264,9 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
                 HandleRouting(payload);
             }
 
-            // Publish status is read from the database, not from navigation, so it can come first. A branch restored
-            // from the recycle bin must not pass the published-ancestor check against the status its root had there.
+            // Update publish status before navigation: once navigation places a node under new ancestors, the
+            // published-ancestor check reads their status, so it must already be current. Publish status is read
+            // from the database, so it doesn't depend on navigation having run.
             HandlePublished(payload);
             HandleNavigation(payload);
 
@@ -547,8 +548,8 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         (payload.PublishedCultures is not null && payload.PublishedCultures.Length > 0) ||
         (payload.UnpublishedCultures is not null && payload.UnpublishedCultures.Length > 0);
 
-    // Restoring a root that was already unpublished reports an empty set of unpublished cultures, where a move or
-    // a trash reports none: no culture is unpublished, but the publish status held for the root can be stale.
+    // An empty, rather than null, set of unpublished cultures on a branch refresh marks the restore of a root that
+    // was already unpublished: no culture changed, but the publish status held for the branch can be stale.
     private static bool IsRestoreOfUnpublishedRoot(JsonPayload payload) =>
         payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) &&
         payload.PublishedCultures is null &&

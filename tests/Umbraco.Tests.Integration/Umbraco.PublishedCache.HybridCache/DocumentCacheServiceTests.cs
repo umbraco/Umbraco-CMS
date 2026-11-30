@@ -626,8 +626,8 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1), "The draft record should stay");
     }
 
-    // Marks the content as trashed in memory only. The records are then the ones that the publish wrote,
-    // whatever a move to the recycle bin does with them.
+    // Sets Trashed in memory instead of moving to the recycle bin, so the test starts from the records the
+    // publish wrote, independent of what the real move does to them.
     private IContent GetPublishedTextpageMarkedAsTrashed()
     {
         Assert.That(ContentService.Publish(Textpage, ["*"]).Success, Is.True);

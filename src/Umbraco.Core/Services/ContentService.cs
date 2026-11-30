@@ -2998,12 +2998,10 @@ public class ContentService : RepositoryService, IContentService
         }
     }
 
-    // If the content was trashed under another content, and so has a published version,
-    // it cannot move back as published but has to be unpublished first - that's for the
-    // root content, everything underneath will retain its published status. Unpublish all
-    // cultures and report them on the tree change so publish status and memory cache update.
-    // A restored root that is already unpublished reports an empty set instead of null: no culture
-    // is unpublished here, but saving the root rewrites its culture flags, so publish status must be read again.
+    // A root restored from the recycle bin can't come back published; its descendants keep their status.
+    // Report the cultures unpublished here so publish status and caches update. A root that was already
+    // unpublished reports an empty set rather than null: saving it rewrites its culture flags, so its
+    // publish status still has to be read again.
     private static string[]? UnpublishRestoredRoot(IContent content)
     {
         if (content.Trashed is false)
