@@ -21,7 +21,7 @@ public interface IScopedNotificationPublisher
     /// </summary>
     /// <param name="notification"></param>
     /// <returns>True if the notification was cancelled by a subscriber, false otherwise</returns>
-    [Obsolete("Use PublishCancelableAsync instead. Scheduled for removal in Umbraco 21.")]
+    [Obsolete("Use PublishCancelableAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on PublishCancelableAsync. Scheduled for removal in Umbraco 21.")]
     bool PublishCancelable(ICancelableNotification notification);
 
     /// <summary>
