@@ -12,25 +12,9 @@ These are the coding preferences and code review standards used by the review sk
   - **Integration tests** for application services/use cases
   - **E2E tests** for API endpoints
 
-### Test Class Naming
+### Test Naming
 
-- Test classes must be postfixed with `Tests` (e.g., `OrderServiceTests`)
-- One test class per class under test
-
-### Test Method Naming
-
-**C# tests**: Use the `Can_`/`Cannot_` pattern with PascalCase underscore-separated words:
-
-- `Can_Schedule_Publish_Invariant`
-- `Cannot_Delete_Non_Existing`
-- `Can_Schedule_Publish_Single_Culture`
-
-Large test classes are split into partial files by method: `ContentServiceTests.Delete.cs`, `ContentServiceTests.Publish.cs`.
-
-**TypeScript tests**: Use BDD-style `it()` with natural language descriptions:
-
-- `it('should not allow the returned value to be lower than min')`
-- `it('converts string to camelCase')`
+C# test class and method naming is in [docs/testing.md](../../../../docs/testing.md#test-naming-c); TypeScript in [Backoffice: testing](../../../../src/Umbraco.Web.UI.Client/docs/testing.md#test-naming-convention).
 
 ### Unit Tests
 
@@ -44,8 +28,7 @@ Large test classes are split into partial files by method: `ContentServiceTests.
 
 ### E2E Tests
 
-- Every API endpoint must have E2E tests
-- Test realistic scenarios including error cases
+- See [Management API: build and test](../../../../src/Umbraco.Cms.Api.Management/docs/build-and-test.md#testing-focus) for the endpoint E2E rule
 
 ---
 
@@ -94,10 +77,8 @@ When making decisions, prioritize:
 
 ## Security
 
-- **Always check for security issues** using OWASP Top 10 as baseline
-- Flag potential vulnerabilities immediately
-- Suggest secure alternatives when spotting risky patterns
-- Apply principle of least privilege
+- Follow the [Security Baseline](../../../../docs/architecture.md#security-baseline)
+- Flag potential vulnerabilities immediately and suggest secure alternatives
 
 ---
 
@@ -110,14 +91,7 @@ When making decisions, prioritize:
 
 ## Nullability
 
-- **TypeScript / JavaScript**
-  - Prefer `undefined` for optional/omitted values (e.g., optional parameters, props, and fields)
-  - Use `null` only when the domain model explicitly encodes "no value" or "not set" (e.g., `string | null` from APIs/DB), and be consistent with existing types
-  - Avoid mixing `null` and `undefined` for the same concept within the same model or API surface
-  
-- **C#**  
-  - use nullable types (e.g., `string?`, `int?`) where absence is valid
-  - Prefer domain modeling (value objects, options/results, empty collections) over `null` where appropriate, but respect existing conventions in the codebase
+- C#: [Nullability](../../../../docs/architecture.md#nullability-c); TypeScript: [Null versus undefined](../../../../src/Umbraco.Web.UI.Client/docs/typescript-patterns.md#null-versus-undefined)
 
 ---
 
@@ -138,15 +112,7 @@ When making decisions, prioritize:
 
 ### Type Hierarchy Consistency
 
-When parallel model types have inconsistent relationships to a shared base type:
-
-**TypeScript**: manipulations via `Omit`, `Pick`, intersection overrides, or workarounds like `as unknown as` / double-casts to bridge type mismatches.
-
-**C#**: hiding base members with `new` to change types, explicit interface implementations to mask mismatches, or downcasting base return types in derived classes.
-
-- **Do NOT suggest** the PR code should deviate from its base type to match a sibling that already deviates. Copying the deviation spreads the problem.
-- **Do flag** the architectural inconsistency: parallel models should share a compatible base contract. The model that manipulates or deviates from the base type is the one that needs attention — not the one that extends it correctly.
-- **Frame the suggestion** as: "These related models have inconsistent type hierarchies. `{deviating type}` manipulates the base contract of `{base type}`, which forces shared consumers like `{shared utility}` to require a shape that conforming subtypes can't satisfy."
+The rule is in [docs/architecture.md](../../../../docs/architecture.md#type-hierarchy-consistency). When flagging it, frame the suggestion as: "These related models have inconsistent type hierarchies. `{deviating type}` manipulates the base contract of `{base type}`, which forces shared consumers like `{shared utility}` to require a shape that conforming subtypes can't satisfy."
 
 ---
 
