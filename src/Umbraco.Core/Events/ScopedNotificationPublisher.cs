@@ -44,7 +44,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     }
 
     /// <inheritdoc />
-    [Obsolete("Use PublishCancelableAsync instead. Scheduled for removal in Umbraco 21.")]
+    [Obsolete("Use PublishCancelableAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on PublishCancelableAsync. Scheduled for removal in Umbraco 21.")]
     public bool PublishCancelable(ICancelableNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
