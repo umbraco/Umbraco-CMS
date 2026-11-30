@@ -363,7 +363,9 @@ public class DomainService : RepositoryService, IDomainService
         }
 
         var deletingNotification = new DomainDeletingNotification(domainsToDelete, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return false;
         }
@@ -413,7 +415,9 @@ public class DomainService : RepositoryService, IDomainService
         }
 
         var savingNotification = new DomainSavingNotification(domainsToSave, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return false;
         }
