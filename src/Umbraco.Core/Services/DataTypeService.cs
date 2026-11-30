@@ -182,7 +182,9 @@ namespace Umbraco.Cms.Core.Services.Implement
 
                 var moveEventInfo = new MoveEventInfo<IDataType>(toMove, toMove.Path, containerKey);
                 var movingDataTypeNotification = new DataTypeMovingNotification(moveEventInfo, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(movingDataTypeNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return Attempt.FailWithStatus(DataTypeOperationStatus.CancelledByNotification, toMove);

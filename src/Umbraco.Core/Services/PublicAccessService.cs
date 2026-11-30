@@ -451,7 +451,9 @@ internal sealed class PublicAccessService : RepositoryService, IPublicAccessServ
 
 
             var deletingNotification = new PublicAccessEntryDeletingNotification(attempt.Result!, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return Attempt.Fail(PublicAccessOperationStatus.CancelledByNotification);

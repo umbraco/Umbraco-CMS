@@ -438,7 +438,9 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Install
                 var upgrader = new Upgrader(plan);
                 ExecutedMigrationPlan result = await upgrader.ExecuteAsync(_migrationPlanExecutor, _scopeProvider, _keyValueService).ConfigureAwait(false);
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 _aggregator.Publish(new UmbracoPlanExecutedNotification { ExecutedPlan = result });
+#pragma warning restore CS0618 // Type or member is obsolete
 
                 // The migration may have failed, it this is the case, we throw the exception now that we've taken care of business.
                 if (result.Successful is false && result.Exception is not null)

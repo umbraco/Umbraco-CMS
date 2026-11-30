@@ -143,7 +143,9 @@ public class PackageMigrationRunner
         }
 
         var executedPlansNotification = new MigrationPlansExecutedNotification(results);
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(executedPlansNotification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         return results;
     }

@@ -1008,7 +1008,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             .ToArray();
 
         // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
         scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
         DeletedNotification<TItem> deletedNotification = GetDeletedNotification(descendantsAndSelf.DistinctBy(x => x.Id), eventMessages);
@@ -1154,7 +1156,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
                 copy.ParentId = containerId.Value;
 
                 SavingNotification<TItem> savingNotification = GetSavingNotification(copy, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return MapStatusTypeToAttempt(copy, MoveOperationStatusType.FailedCancelledByEvent);
@@ -1164,7 +1168,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
 
                 ContentTypeChange<TItem>[] changes = ComposeContentTypeChanges(copy).ToArray();
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
                 scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
                 SavedNotification<TItem> savedNotification = GetSavedNotification(copy, eventMessages);
@@ -1245,7 +1251,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             var moveEventInfo = new MoveEventInfo<TItem>(toMove, toMove.Path, containerKey);
             MovingNotification<TItem> movingNotification = GetMovingNotification(moveEventInfo, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(movingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return MapStatusTypeToAttempt(toMove, MoveOperationStatusType.FailedCancelledByEvent);

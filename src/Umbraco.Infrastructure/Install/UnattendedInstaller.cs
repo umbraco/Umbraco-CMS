@@ -143,7 +143,9 @@ public class UnattendedInstaller : INotificationAsyncHandler<RuntimeUnattendedIn
 
                 // Emit an event with EventAggregator that unattended install completed
                 // Then this event can be listened for and create an unattended user
+#pragma warning disable CS0618 // Type or member is obsolete
                 _eventAggregator.Publish(new UnattendedInstallNotification());
+#pragma warning restore CS0618 // Type or member is obsolete
             }
         }
         catch (Exception ex)

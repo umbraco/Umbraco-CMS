@@ -92,7 +92,9 @@ internal class HealthCheckNotifierJob : IDistributedBackgroundJob
             HealthCheckResults results = await HealthCheckResults.Create(checks);
             results.LogResults();
 
+#pragma warning disable CS0618 // Type or member is obsolete
             _eventAggregator.Publish(new HealthCheckCompletedNotification(results));
+#pragma warning restore CS0618 // Type or member is obsolete
 
             // Send using registered notification methods that are enabled.
             foreach (IHealthCheckNotificationMethod notificationMethod in _notifications.Where(x => x.Enabled))

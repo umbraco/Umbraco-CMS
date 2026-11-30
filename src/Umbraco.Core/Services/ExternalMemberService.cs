@@ -120,7 +120,9 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
         // Publish cancelable saving notification.
         var savingNotification = new ExternalMemberSavingNotification(member, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return Attempt.FailWithStatus(ExternalMemberOperationStatus.CancelledByNotification, member);
@@ -188,7 +190,9 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
         // Publish cancelable saving notification.
         var savingNotification = new ExternalMemberSavingNotification(member, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return Attempt.FailWithStatus(ExternalMemberOperationStatus.CancelledByNotification, member);
@@ -234,7 +238,9 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         savingNotification.State.Add(Constants.Conventions.Member.LoginPropertiesOnlyStateKey, true);
         savingNotification.State.Add(Constants.Conventions.Member.IndexableFieldsChangedStateKey, false);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return Attempt.FailWithStatus(ExternalMemberOperationStatus.CancelledByNotification, member);
@@ -265,7 +271,9 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
         // Publish cancelable deleting notification.
         var deletingNotification = new ExternalMemberDeletingNotification(member, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return Attempt.FailWithStatus<ExternalMemberIdentity?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.CancelledByNotification, member);
