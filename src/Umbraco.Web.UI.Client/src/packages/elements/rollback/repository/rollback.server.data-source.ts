@@ -22,11 +22,16 @@ export class UmbElementRollbackServerDataSource {
 	 * Get a list of versions for an element.
 	 * @param {string} id - The unique ID of the element
 	 * @param {string} [culture] - Optional culture to filter versions by
+	 * @param {number} [skip] - The number of versions to skip
+	 * @param {number} [take] - The number of versions to return
 	 * @returns {*} The list of versions
 	 * @memberof UmbElementRollbackServerDataSource
 	 */
-	getVersionsByElementId(id: string, culture?: string) {
-		return tryExecute(this.#host, ElementVersionService.getElementVersion({ query: { elementId: id, culture } }));
+	getVersionsByElementId(id: string, culture?: string, skip?: number, take?: number) {
+		return tryExecute(
+			this.#host,
+			ElementVersionService.getElementVersion({ query: { elementId: id, culture, skip, take } }),
+		);
 	}
 
 	/**
