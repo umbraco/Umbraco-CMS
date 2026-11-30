@@ -31,7 +31,7 @@ test('can create a document blueprint from the settings menu', {tag: '@smoke'}, 
 
   // Assert
   expect(await umbracoApi.documentBlueprint.doesNameExist(documentBlueprintName)).toBeTruthy();
-  await umbracoUi.documentBlueprint.isDocumentBlueprintRootTreeItemVisible(documentBlueprintName, true);
+  await umbracoUi.documentBlueprint.isDocumentBlueprintRootTreeItemVisible(documentBlueprintName, true, false);
 });
 
 test('can rename a document blueprint', async ({umbracoApi, umbracoUi}) => {
@@ -114,7 +114,7 @@ test('can create a variant document blueprint', {tag: '@release'}, async ({umbra
 
   // Assert
   expect(await umbracoApi.documentBlueprint.doesNameExist(documentBlueprintName)).toBeTruthy();
-  await umbracoUi.documentBlueprint.isDocumentBlueprintRootTreeItemVisible(documentBlueprintName, true);
+  await umbracoUi.documentBlueprint.isDocumentBlueprintRootTreeItemVisible(documentBlueprintName, true, false);
   await umbracoUi.documentBlueprint.page.on('console', message => {
     expect(message.type()).not.toBe('error');
   });
