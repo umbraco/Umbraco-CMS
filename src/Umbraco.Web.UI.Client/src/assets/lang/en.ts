@@ -962,6 +962,7 @@ export default {
 		next: 'Next',
 		no: 'No',
 		nodeName: 'Node Name',
+		none: 'None',
 		notFound: 'Not found',
 		noResults: 'No results',
 		noResultsFor: (query: string) => `No result for "${query}".`,
@@ -1384,10 +1385,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Colours',
-		colorsDescription: 'Add, remove or sort colours (and labels).',
-		showLabelTitle: 'Include labels?',
-		showLabelDescription:
-			'Displays coloured field and a label for each colour in the colour picker, rather than just a coloured field.',
+		colorsDescription:
+			'Add, remove or sort colours. Give each colour a label so assistive technology can identify it, even when labels are not shown.',
+		showLabelTitle: 'Show labels?',
+		showLabelDescription: 'Shows the label of each colour in the colour picker, rather than just the colour.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'You can only select items of type(s): %0%',
@@ -1447,7 +1448,7 @@ export default {
 		pickedTrashedItems: 'You have picked media items currently deleted or in the recycle bin',
 		trashed: 'Trashed',
 		openMedia: 'Open in Media Library',
-		changeMedia: 'Change Media Item',
+		changeMedia: 'Replace Media Item',
 		editMediaEntryLabel: 'Edit %0% on %1%',
 		confirmCancelMediaEntryCreationHeadline: 'Discard creation?',
 		confirmCancelMediaEntryCreationMessage: 'Are you sure you want to cancel the creation.',
@@ -2810,6 +2811,7 @@ export default {
 		addSettingsElementType: 'Add settings',
 		confirmDeleteBlockTitle: 'Delete %0%?',
 		confirmDeleteBlockMessage: 'Are you sure you want to delete this %0%?',
+		setUnexpose: 'Make draft',
 		confirmDeleteBlockTypeTitle: 'Delete block configuration?',
 		confirmDeleteBlockTypeMessage: 'Are you sure you want to delete the block configuration <strong>%0%</strong>?',
 		confirmDeleteBlockTypeNotice:
