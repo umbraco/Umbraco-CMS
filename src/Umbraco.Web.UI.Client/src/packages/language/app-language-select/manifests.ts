@@ -1,7 +1,7 @@
 import { UMB_CONTENT_SECTION_ALIAS } from '@umbraco-cms/backoffice/content';
 import { UMB_SECTION_ALIAS_CONDITION_ALIAS } from '@umbraco-cms/backoffice/section';
 
-// The media package does not expose its section alias as a public constant, so it's inlined here.
+// Inlined rather than imported from the media package, which depends on this package.
 const UMB_MEDIA_SECTION_ALIAS = 'Umb.Section.Media';
 
 export const manifests: Array<UmbExtensionManifest> = [

@@ -1,5 +1,4 @@
 import { UMB_MEDIA_PLACEHOLDER_ENTITY_TYPE } from '../../entity.js';
-import { resolveVariantName } from '../../item/index.js';
 import type { UmbMediaCollectionItemModel } from './types.js';
 import { css, customElement, html, ifDefined, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
@@ -8,7 +7,7 @@ import type { UmbEntityCollectionItemElement } from '@umbraco-cms/backoffice/col
 import { UmbFileDropzoneItemStatus } from '@umbraco-cms/backoffice/dropzone';
 import { UMB_MEDIA_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/media-type';
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 
 import '@umbraco-cms/backoffice/imaging';
 
@@ -57,7 +56,7 @@ export class UmbMediaCollectionItemCardElement extends UmbLitElement implements 
 			this._name = this.#item.name ?? '';
 			return;
 		}
-		this._name = resolveVariantName(this.#item?.variants, this.#displayCulture, this.#fallbackCulture);
+		this._name = umbResolveVariantName(this.#item?.variants, this.#displayCulture, this.#fallbackCulture);
 	}
 
 	@property({ type: Boolean })

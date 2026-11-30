@@ -1,72 +1,12 @@
-import type { UmbMediaItemModel, UmbMediaItemVariantModel } from '../types.js';
+import type { UmbMediaItemModel } from '../types.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbObjectState, UmbStringState } from '@umbraco-cms/backoffice/observable-api';
-import { type UmbVariantContext, UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { type UmbVariantContext, UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 import type { UmbItemDataResolver } from '@umbraco-cms/backoffice/entity-item';
 
 type UmbMediaItemDataResolverModel = Omit<UmbMediaItemModel, 'parent' | 'hasChildren'>;
 
-/**
- *
- * @param {Array<UmbMediaItemVariantModel>} variants - An array of variants to check
- * @returns {boolean} Returns true if the variants are invariant, false otherwise
- */
-function isVariantsInvariant(variants: Array<UmbMediaItemVariantModel>): boolean {
-	return variants?.[0]?.culture === null;
-}
-
-/**
- *
- * @param {Array<UmbMediaItemVariantModel>} variants - An array of variants to search
- * @param {string} culture - The culture to find
- * @returns {T | undefined} Returns the variant that matches the culture, or undefined if not found
- */
-function findVariant<T extends UmbMediaItemVariantModel>(variants: Array<T>, culture: string): T | undefined {
-	return variants.find((x) => x.culture === culture);
-}
-
-/**
- * Resolves the display name of a media item for a given culture, falling back to the fallback culture, then to any
- * named variant, then to a placeholder name.
- * @param {Array<UmbMediaItemVariantModel>} [variants] - The variants of the media item
- * @param {string | null} [displayCulture] - The culture to resolve the name for
- * @param {string | null} [fallbackCulture] - The culture to fall back to if the display culture has no name
- * @returns {string} The resolved name
- */
-export function resolveVariantName(
-	variants: Array<UmbMediaItemVariantModel> | undefined,
-	displayCulture?: string | null,
-	fallbackCulture?: string | null,
-): string {
-	if (!variants) return '(Untitled)';
-
-	const currentVariant = isVariantsInvariant(variants)
-		? variants[0]
-		: displayCulture
-			? findVariant(variants, displayCulture)
-			: undefined;
-
-	if (currentVariant?.name) {
-		return currentVariant.name;
-	}
-
-	const fallbackName =
-		(fallbackCulture ? findVariant(variants, fallbackCulture)?.name : undefined) ?? variants.find((x) => x.name)?.name;
-
-	if (fallbackName) {
-		return `(${fallbackName})`;
-	}
-
-	return '(Untitled)';
-}
-
-/**
- * A controller for resolving data for a media item
- * @exports
- * @class UmbMediaItemDataResolver
- * @augments {UmbControllerBase}
- */
 export class UmbMediaItemDataResolver<MediaItemModel extends UmbMediaItemDataResolverModel>
 	extends UmbControllerBase
 	implements UmbItemDataResolver
@@ -179,6 +119,6 @@ export class UmbMediaItemDataResolver<MediaItemModel extends UmbMediaItemDataRes
 	}
 
 	#setName() {
-		this.#name.setValue(resolveVariantName(this.getData()?.variants, this.#displayCulture, this.#fallbackCulture));
+		this.#name.setValue(umbResolveVariantName(this.getData()?.variants, this.#displayCulture, this.#fallbackCulture));
 	}
 }
