@@ -420,8 +420,10 @@ stages:
           matrix:
             Linux:
               vmImage: "ubuntu-latest"
-            macOS:
-              vmImage: "macOS-latest"
+            # macOS is the slowest Search job, so it only runs in the nightly build to keep PR builds short
+            ${{ if eq(parameters.isNightly, true) }}:
+              macOS:
+                vmImage: "macOS-latest"
         pool:
           vmImage: $(vmImage)
         variables:
