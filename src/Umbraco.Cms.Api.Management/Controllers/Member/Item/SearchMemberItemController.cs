@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Factories;
@@ -6,13 +7,19 @@ using Umbraco.Cms.Api.Management.ViewModels.Member.Item;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Web.Common.Authorization;
 
 namespace Umbraco.Cms.Api.Management.Controllers.Member.Item;
 
 /// <summary>
 /// Provides API endpoints for searching member items within the management interface.
 /// </summary>
+/// <remarks>
+/// Unlike the other member item endpoints, which resolve members the caller already holds a reference to,
+/// search enumerates members and therefore requires access to the Members section, like the member collection.
+/// </remarks>
 [ApiVersion("1.0")]
+[Authorize(Policy = AuthorizationPolicies.SectionAccessMembers)]
 public class SearchMemberItemController : MemberItemControllerBase
 {
     private readonly IIndexedEntitySearchService _indexedEntitySearchService;
