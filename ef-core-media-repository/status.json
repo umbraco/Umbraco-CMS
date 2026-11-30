@@ -2,7 +2,7 @@
   "campaign": "Media Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-media-repository/CAMPAIGN.md",
-  "updated": "27-11-2026",
+  "updated": "30-11-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/5rY17CDCK6o6AiY7q62bVd",
     "title": "Media Repository Campaign"
@@ -303,6 +303,7 @@
     }
   ],
   "log": [
+    { "date": "30-11-2026", "text": "PR 4 (#24808) approved by a maintainer; the one comment applied as 79286550c29: GetMediaByPathAsync matches the path as given or suffix-stripped and prefers the exact match (NPoco missed a file stored under a rendition-like path too); red-proven test, media fixture 41 green on both providers. PR 6 (#24824) stacks on PR 4 and will take the commit when it is rebased after the squash." },
     {
       "date": "27-11-2026",
       "text": "PR 6 committed (eab17d4827a) and opened as draft #24824, stacked on PR 4's branch. Retarget after #24808 merges."
