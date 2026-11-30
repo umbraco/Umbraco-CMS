@@ -70,9 +70,19 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 	}
 
 	function getTextRects(columnElement: HTMLElement) {
-		const range = document.createRange();
-		range.selectNodeContents(columnElement.shadowRoot!);
-		return Array.from(range.getClientRects()).filter((rect) => rect.width > 0);
+		const rects: Array<DOMRect> = [];
+		const visit = (node: Node) => {
+			if (node.nodeType === Node.TEXT_NODE) {
+				const range = document.createRange();
+				range.selectNodeContents(node);
+				rects.push(...Array.from(range.getClientRects()).filter((rect) => rect.width > 0));
+				return;
+			}
+			if (node instanceof Element && node.shadowRoot) node.shadowRoot.childNodes.forEach(visit);
+			node.childNodes.forEach(visit);
+		};
+		visit(columnElement);
+		return rects;
 	}
 
 	it('gives a property value the width it needs when the table has room, even next to a long name', async () => {
@@ -87,11 +97,18 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		expect(Math.max(...rects.map((rect) => rect.right))).to.be.at.most(Math.ceil(cell.right));
 	});
 
-	it('wraps a long name rather than letting it take the width of the other columns', async () => {
+	it('wraps a long name across the whole width of its column', async () => {
 		await render([makeItem('1', LONG_NAME, 'Quarterly results 2026')]);
 
 		const [name] = getCells('umb-document-table-column-name');
-		expect(name.getBoundingClientRect().width).to.be.at.most(300);
+		const cell = name.closest('uui-table-cell')!;
+		const contentRight = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
+		const rects = getTextRects(name);
+		const lineTops = new Set(rects.map((rect) => Math.round(rect.top)));
+		const textRight = Math.max(...rects.map((rect) => rect.right));
+		expect(lineTops.size, 'lines').to.be.greaterThan(1);
+		expect(textRight).to.be.at.most(Math.ceil(contentRight));
+		expect(contentRight - textRight, 'space after the widest line, about one word').to.be.lessThan(100);
 	});
 
 	it('keeps a long property value to a single line', async () => {
