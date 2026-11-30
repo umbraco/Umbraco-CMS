@@ -354,27 +354,27 @@ stages:
             LinuxPart1Of3:
               vmImage: "ubuntu-latest"
               # Filter tests that are not part of any of the namespaces the other parts run (ManagementApi and Umbraco.Search run elsewhere)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             LinuxPart2Of3:
               vmImage: "ubuntu-latest"
               # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
               testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
             LinuxPart3Of3:
               vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Core.Services namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Core.Services)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
             macOSPart1Of3:
               vmImage: "macOS-latest"
               # Filter tests that are not part of any of the namespaces the other parts run (ManagementApi and Umbraco.Search run elsewhere)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             macOSPart2Of3:
               vmImage: "macOS-latest"
               # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
               testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
             macOSPart3Of3:
               vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Core.Services namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Core.Services)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
         pool:
           vmImage: $(vmImage)
         variables:
@@ -462,7 +462,7 @@ stages:
               Tests__Database__DatabaseType: LocalDb
               Tests__Database__SQLServerMasterConnectionString: N/A
               # Filter tests that are not part of any of the namespaces the other parts run (ManagementApi and Umbraco.Search run elsewhere)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             WindowsPart2Of3:
               vmImage: "windows-latest"
               Tests__Database__DatabaseType: LocalDb
@@ -473,15 +473,15 @@ stages:
               vmImage: "windows-latest"
               Tests__Database__DatabaseType: LocalDb
               Tests__Database__SQLServerMasterConnectionString: N/A
-              # Filter tests that are part of the Umbraco.Core.Services namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Core.Services)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
             LinuxPart1Of3:
               vmImage: "ubuntu-latest"
               SA_PASSWORD: UmbracoIntegration123!
               Tests__Database__DatabaseType: SqlServer
               Tests__Database__SQLServerMasterConnectionString: "Server=(local);User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
               # Filter tests that are not part of any of the namespaces the other parts run (ManagementApi and Umbraco.Search run elsewhere)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             LinuxPart2Of3:
               vmImage: "ubuntu-latest"
               SA_PASSWORD: UmbracoIntegration123!
@@ -494,8 +494,8 @@ stages:
               SA_PASSWORD: UmbracoIntegration123!
               Tests__Database__DatabaseType: SqlServer
               Tests__Database__SQLServerMasterConnectionString: "Server=(local);User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              # Filter tests that are part of the Umbraco.Core.Services namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Core.Services)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
         pool:
           vmImage: $(vmImage)
         steps:
