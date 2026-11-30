@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Factories;
 
@@ -221,7 +222,7 @@ internal sealed class ContentBaseFactory
     /// <param name="mediaUrlGenerators">A collection of media URL generators used to resolve media URLs.</param>
     /// <param name="entity">The <see cref="IMedia"/> entity to convert to a DTO.</param>
     /// <returns>A <see cref="MediaDto"/> representing the provided media entity.</returns>
-    public static MediaDto BuildDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity)
+    public static MediaDto BuildDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, string? defaultCulture)
     {
         ContentDto contentDto = BuildContentDto(entity, Constants.ObjectTypes.Media);
 
@@ -229,7 +230,7 @@ internal sealed class ContentBaseFactory
         {
             NodeId = entity.Id,
             ContentDto = contentDto,
-            MediaVersionDto = BuildMediaVersionDto(mediaUrlGenerators, entity, contentDto),
+            MediaVersionDto = BuildMediaVersionDto(mediaUrlGenerators, entity, contentDto, defaultCulture),
         };
 
         return dto;
@@ -344,16 +345,28 @@ internal sealed class ContentBaseFactory
         return dto;
     }
 
-    private static MediaVersionDto BuildMediaVersionDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, ContentDto contentDto)
+    private static MediaVersionDto BuildMediaVersionDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, ContentDto contentDto, string? defaultCulture)
     {
         // try to get a path from the string being stored for media
         // TODO: only considering umbracoFile
         string? path = null;
 
-        if (entity.Properties.TryGetValue(Constants.Conventions.Media.File, out IProperty? property)
-            && mediaUrlGenerators.TryGetMediaPath(property.PropertyType.PropertyEditorAlias, property.GetValue(), out var mediaPath))
+        if (entity.Properties.TryGetValue(Constants.Conventions.Media.File, out IProperty? property))
         {
-            path = mediaPath;
+            // a culture variant file is stored per culture, so the path is the default culture's file, or any other
+            // culture's file if the default culture has none - the files of all cultures are held by the property data
+            IEnumerable<string?> cultures = property.PropertyType.VariesByCulture()
+                ? entity.AvailableCultures.OrderBy(culture => culture.InvariantEquals(defaultCulture) ? 0 : 1)
+                : [null];
+
+            foreach (var culture in cultures)
+            {
+                if (mediaUrlGenerators.TryGetMediaPath(property.PropertyType.PropertyEditorAlias, property.GetValue(culture), out var mediaPath))
+                {
+                    path = mediaPath;
+                    break;
+                }
+            }
         }
 
         var dto = new MediaVersionDto

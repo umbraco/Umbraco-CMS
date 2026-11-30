@@ -414,8 +414,45 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
         ContentDto? dto = Database.FirstOrDefault<ContentDto>(sql);
         return dto == null
-            ? null
+            ? GetMediaByCultureVariantFilePath(umbracoFileValue)
             : MapDtoToContent(dto);
+    }
+
+    /// <summary>
+    ///     Gets the media item that holds a file at the given path in one of its cultures.
+    /// </summary>
+    /// <remarks>
+    ///     The media version path only holds the file of the default culture (see <see cref="ContentBaseFactory" />),
+    ///     so the files of the other cultures are found in the property data.
+    /// </remarks>
+    private IMedia? GetMediaByCultureVariantFilePath(string filePath)
+    {
+        Sql<ISqlContext> sql = Sql()
+            .SelectDistinct<ContentVersionDto>(x => x.NodeId)
+            .From<PropertyDataDto>()
+            .InnerJoin<PropertyTypeDto>().On<PropertyDataDto, PropertyTypeDto>((data, type) => data.PropertyTypeId == type.Id)
+            .InnerJoin<ContentVersionDto>().On<PropertyDataDto, ContentVersionDto>((data, version) => data.VersionId == version.Id)
+            .InnerJoin<NodeDto>().On<ContentVersionDto, NodeDto>((version, node) => version.NodeId == node.NodeId)
+            .Where<PropertyTypeDto>(type => type.Alias == Constants.Conventions.Media.File)
+            .Where<ContentVersionDto>(version => version.Current)
+            .Where<NodeDto>(node => node.NodeObjectType == NodeObjectTypeId)
+            .Where<PropertyDataDto>(data => data.LanguageId != null)
+            .Where<PropertyDataDto>(data => data.VarcharValue == filePath || data.TextValue!.Contains(filePath));
+
+        // the text value match is a superset (for example, a JSON value referencing the path), so confirm the match
+        // by resolving the file path of each culture
+        foreach (var nodeId in Database.Fetch<int>(sql))
+        {
+            IMedia? media = Get(nodeId);
+            if (media is not null && media.AvailableCultures.Any(culture =>
+                    media.TryGetMediaPath(Constants.Conventions.Media.File, _mediaUrlGenerators, out var mediaPath, culture)
+                    && mediaPath == filePath))
+            {
+                return media;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -443,7 +480,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
         entity.SanitizeEntityPropertiesForXmlStorage();
 
         // create the dto
-        MediaDto dto = ContentBaseFactory.BuildDto(_mediaUrlGenerators, entity);
+        MediaDto dto = ContentBaseFactory.BuildDto(_mediaUrlGenerators, entity, LanguageRepository.GetDefaultIsoCode());
 
         // derive path and level from parent
         NodeDto parent = GetParentNodeDto(entity.ParentId);
@@ -546,7 +583,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
         }
 
         // create the dto
-        MediaDto dto = ContentBaseFactory.BuildDto(_mediaUrlGenerators, entity);
+        MediaDto dto = ContentBaseFactory.BuildDto(_mediaUrlGenerators, entity, LanguageRepository.GetDefaultIsoCode());
 
         // update the node dto
         NodeDto nodeDto = dto.ContentDto.NodeDto;

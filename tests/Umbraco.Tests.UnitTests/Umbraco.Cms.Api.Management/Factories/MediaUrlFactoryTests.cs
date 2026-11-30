@@ -7,6 +7,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Api.Management.Factories;
 
@@ -109,7 +110,8 @@ public class MediaUrlFactoryTests
         var factory = new MediaUrlFactory(
             Options.Create(contentSettings),
             mediaUrlGenerators,
-            absoluteUrlBuilder);
+            absoluteUrlBuilder,
+            CreateLanguageService());
 
         var media = CreateMediaWithMultipleUrls(
             (PropertyAlias, MediaPath),
@@ -177,7 +179,45 @@ public class MediaUrlFactoryTests
         return new MediaUrlFactory(
             Options.Create(contentSettings),
             mediaUrlGenerators,
-            absoluteUrlBuilder);
+            absoluteUrlBuilder,
+            CreateLanguageService());
+    }
+
+    private static ILanguageService CreateLanguageService(string defaultCulture = "en-US")
+    {
+        var mock = new Mock<ILanguageService>();
+        mock.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync(defaultCulture);
+        return mock.Object;
+    }
+
+    [Test]
+    public void CreateUrls_Returns_A_Url_For_Each_Culture_Default_Culture_First_When_The_File_Varies_By_Culture()
+    {
+        var factory = CreateFactory(enableMediaRecycleBinProtection: false);
+
+        var propertyTypeMock = new Mock<IPropertyType>();
+        propertyTypeMock.SetupGet(pt => pt.PropertyEditorAlias).Returns(Constants.PropertyEditors.Aliases.UploadField);
+        propertyTypeMock.SetupGet(pt => pt.Variations).Returns(ContentVariation.Culture);
+
+        var propertyMock = new Mock<IProperty>();
+        propertyMock.SetupGet(p => p.Alias).Returns(PropertyAlias);
+        propertyMock.SetupGet(p => p.PropertyType).Returns(propertyTypeMock.Object);
+        propertyMock.Setup(p => p.GetValue("da-DK", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/danish.pdf");
+        propertyMock.Setup(p => p.GetValue("en-US", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/english.pdf");
+
+        IProperty? outProperty = propertyMock.Object;
+        var propertiesMock = new Mock<IPropertyCollection>();
+        propertiesMock.Setup(p => p.TryGetValue(PropertyAlias, out outProperty)).Returns(true);
+
+        var mediaMock = new Mock<IMedia>();
+        mediaMock.SetupGet(m => m.Properties).Returns(propertiesMock.Object);
+        mediaMock.SetupGet(m => m.AvailableCultures).Returns(["da-DK", "en-US"]);
+
+        var result = factory.CreateUrls(mediaMock.Object).ToList();
+
+        Assert.That(
+            result.Select(x => (x.Culture, x.Url)),
+            Is.EqualTo(new[] { ("en-US", $"{BaseUrl}/media/english.pdf"), ("da-DK", $"{BaseUrl}/media/danish.pdf") }));
     }
 
     private static ContentSettings CreateContentSettings(bool enableMediaRecycleBinProtection, params string[] propertyAliases)
