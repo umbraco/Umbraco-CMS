@@ -191,8 +191,9 @@ test('can bulk trash content nodes when none have references', async ({umbracoAp
   await umbracoUi.content.clickConfirmTrashButtonAndWaitForContentToBeTrashed(2);
 
   // Assert
-  expect(await umbracoApi.document.doesNameExist(firstChildContentName)).toBeFalsy();
-  expect(await umbracoApi.document.doesNameExist(secondChildContentName)).toBeFalsy();
+  // Trashing settles asynchronously in the tree read model, so poll rather than read once.
+  await expect.poll(() => umbracoApi.document.doesNameExist(firstChildContentName), {timeout: ConstantHelper.timeout.veryLong}).toBeFalsy();
+  await expect.poll(() => umbracoApi.document.doesNameExist(secondChildContentName), {timeout: ConstantHelper.timeout.veryLong}).toBeFalsy();
   await umbracoUi.content.isItemVisibleInRecycleBin(firstChildContentName);
   await umbracoUi.content.isItemVisibleInRecycleBin(secondChildContentName);
   expect(await umbracoApi.document.doesItemExistInRecycleBin(firstChildContentName)).toBeTruthy();
