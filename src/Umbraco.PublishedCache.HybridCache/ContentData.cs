@@ -18,8 +18,8 @@ public sealed class ContentData
         WriterId = writerId;
         TemplateId = templateId;
         Published = published;
-        Properties = properties ?? throw new ArgumentNullException(nameof(properties));
-        CultureInfos = cultureInfos;
+        Properties = WithCaseInsensitiveKeys(properties ?? throw new ArgumentNullException(nameof(properties)));
+        CultureInfos = cultureInfos is null ? null : WithCaseInsensitiveKeys(cultureInfos);
     }
 
     public string Name { get; }
@@ -42,4 +42,12 @@ public sealed class ContentData
     /// The collection of language Id to name for the content item
     /// </summary>
     public IReadOnlyDictionary<string, CultureVariation>? CultureInfos { get; }
+
+    // Property aliases and culture codes are matched regardless of case. Dictionaries read from the database cache already
+    // ignore case, but other callers, such as the HybridCache serializer reading a node back from the distributed cache,
+    // pass dictionaries with the default comparer, so those are copied.
+    private static Dictionary<string, TValue> WithCaseInsensitiveKeys<TValue>(IReadOnlyDictionary<string, TValue> dictionary)
+        => dictionary is Dictionary<string, TValue> source && source.Comparer == StringComparer.OrdinalIgnoreCase
+            ? source
+            : new Dictionary<string, TValue>(dictionary, StringComparer.OrdinalIgnoreCase);
 }
