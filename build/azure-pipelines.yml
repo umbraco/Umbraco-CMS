@@ -413,17 +413,17 @@ stages:
               ${{ else }}:
                 arguments: '--filter "$(testFilter) & ${{parameters.nonWindowsIntegrationNonReleaseTestFilter}}" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
       # Search Integration Tests (SQLite)
+      # Only runs in the nightly build to keep PR builds short
       - job:
         timeoutInMinutes: 60
+        condition: eq(${{parameters.isNightly}}, True)
         displayName: Search Integration Tests (SQLite)
         strategy:
           matrix:
             Linux:
               vmImage: "ubuntu-latest"
-            # macOS is the slowest Search job, so it only runs in the nightly build to keep PR builds short
-            ${{ if eq(parameters.isNightly, true) }}:
-              macOS:
-                vmImage: "macOS-latest"
+            macOS:
+              vmImage: "macOS-latest"
         pool:
           vmImage: $(vmImage)
         variables:
