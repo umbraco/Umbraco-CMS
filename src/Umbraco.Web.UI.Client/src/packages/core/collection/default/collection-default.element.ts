@@ -160,7 +160,7 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
 		return html`
 			<div id="empty-state" class="uui-text">
-				<h4>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</h4>
+				<h4>${this.localize.term(forbidden ? 'collection_loadForbiddenMessage' : 'collection_loadErrorMessage')}</h4>
 			</div>
 		`;
 	}

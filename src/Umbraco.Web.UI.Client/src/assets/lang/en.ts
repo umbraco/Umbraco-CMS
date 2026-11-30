@@ -239,6 +239,8 @@ export default {
 	},
 	collection: {
 		noItemsTitle: 'No items',
+		loadForbiddenMessage: "You don't have access to these items",
+		loadErrorMessage: 'The items could not be loaded',
 		addCollectionConfiguration: 'Add collection',
 		cardViewLabel: 'Cards',
 		gridViewLabel: 'Grid',

@@ -95,13 +95,13 @@ describe('UmbCollectionDefaultElement failing to load', () => {
 	it('says the user has no access when the collection is forbidden', async () => {
 		await load(new UmbApiError('Forbidden', 403, null, { title: 'Forbidden', status: 403, type: 'Error' }));
 
-		expect(queryEmptyState()?.textContent?.trim()).to.equal(element.localize.term('picker_loadForbiddenMessage'));
+		expect(queryEmptyState()?.textContent?.trim()).to.equal(element.localize.term('collection_loadForbiddenMessage'));
 	});
 
 	it('says the collection could not be loaded when the request fails for another reason', async () => {
 		await load(new UmbApiError('Server error', 500, null, { title: 'Server error', status: 500, type: 'Error' }));
 
-		expect(queryEmptyState()?.textContent?.trim()).to.equal(element.localize.term('picker_loadErrorMessage'));
+		expect(queryEmptyState()?.textContent?.trim()).to.equal(element.localize.term('collection_loadErrorMessage'));
 	});
 
 	it('shows the empty label when the collection loads without items', async () => {
