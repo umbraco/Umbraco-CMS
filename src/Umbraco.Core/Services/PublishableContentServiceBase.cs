@@ -13,6 +13,9 @@ using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Services;
 
+// TODO (V21): Publish these notifications asynchronously before the synchronous publish methods are removed.
+#pragma warning disable CS0618 // Type or member is obsolete
+
 /// <summary>
 /// Base class for publishable content services.
 /// </summary>
@@ -2374,3 +2377,4 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
     #endregion
 }
+#pragma warning restore CS0618 // Type or member is obsolete
