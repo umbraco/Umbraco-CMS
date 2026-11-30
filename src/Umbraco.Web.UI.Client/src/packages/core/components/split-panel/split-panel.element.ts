@@ -42,9 +42,10 @@ export class UmbSplitPanelElement extends UmbLitElement {
 	@property({ type: String }) lock: 'start' | 'end' | 'none' = 'none';
 
 	/**
-	 * Initial position of the divider.
+	 * Position of the divider.
 	 * Pixel or percent value: e.g., "100px" or "25%".
-	 * Defaults to a CSS variable if not set: "var(--umb-split-panel-initial-position) which defaults to 50%".
+	 * When not set, the value of the `--umb-split-panel-initial-position` CSS variable (default 50%) is used.
+	 * Once connected, the property holds the resolved value rather than the variable reference.
 	 */
 	@property({ type: String, reflect: true }) position = 'var(--umb-split-panel-initial-position)';
 	//TODO: Add support for negative values (relative to end of container) similar to snap points.
@@ -217,6 +218,7 @@ export class UmbSplitPanelElement extends UmbLitElement {
 
 		// Wait for the next frame to get the correct position of the divider.
 		await new Promise((resolve) => requestAnimationFrame(resolve));
+		if (!this.#hasInitialized) return;
 
 		const { left: dividerLeft } = this.shadowRoot!.querySelector('#divider')!.getBoundingClientRect();
 		const mainRect = this.mainElement.getBoundingClientRect();

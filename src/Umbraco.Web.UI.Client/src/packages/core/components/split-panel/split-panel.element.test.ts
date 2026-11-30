@@ -158,6 +158,16 @@ describe('UmbSplitPanelElement', () => {
 				expectColumns(250, 750);
 			});
 
+			it('keeps a valid position when detached before the first frame after connecting', async () => {
+				element.remove();
+				container.append(element);
+				element.remove();
+				await nextFrame();
+				await element.updateComplete;
+
+				expect(element.position).to.equal('25%');
+			});
+
 			it('reconnects both panels without changing position', async () => {
 				const slot = element.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="end"]')!;
 				const removed = oneEvent(slot, 'slotchange');
