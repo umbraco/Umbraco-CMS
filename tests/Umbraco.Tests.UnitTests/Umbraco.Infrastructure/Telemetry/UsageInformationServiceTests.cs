@@ -70,12 +70,9 @@ public class UsageInformationServiceTests
     private static IDetailedTelemetryProvider CreateProvider(string name, object data)
     {
         var provider = new Mock<IDetailedTelemetryProvider>();
-        provider.Setup(x => x.GetInformation()).Returns(new[] { new UsageInformation(name, data) });
+        provider.Setup(x => x.GetInformation()).Returns([new UsageInformation(name, data)]);
         return provider.Object;
     }
-
-    private static UsageInformationService CreateService(params IDetailedTelemetryProvider[] providers)
-        => CreateService(TelemetryLevel.Detailed, providers);
 
     private static UsageInformationService CreateService(TelemetryLevel level, params IDetailedTelemetryProvider[] providers)
         => CreateService(level, NullLogger<UsageInformationService>.Instance, providers);
