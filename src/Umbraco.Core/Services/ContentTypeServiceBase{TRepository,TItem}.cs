@@ -1185,7 +1185,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         TItem copy;
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.WriteLock(WriteLockIds);
 
@@ -1307,7 +1307,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         }
 
         var moveInfo = new List<MoveEventInfo<TItem>>();
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var moveEventInfo = new MoveEventInfo<TItem>(toMove, toMove.Path, containerKey);
             MovingNotification<TItem> movingNotification = GetMovingNotification(moveEventInfo, eventMessages);
@@ -1401,7 +1401,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <inheritdoc />
     public async Task<PagedModel<TItem>> GetAllAllowedInLibraryAsync(Guid? parentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         IQuery<TItem> query = ScopeProvider.CreateQuery<TItem>().Where(x => x.IsElement && x.AllowedInLibrary);
