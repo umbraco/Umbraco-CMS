@@ -76,6 +76,14 @@ function calculateTotal(items: Item[]): number {
 
 ## TypeScript-Specific Patterns
 
+### Null versus undefined
+
+- Prefer `undefined` for optional or omitted values (optional parameters, props and fields).
+- Use `null` only when the domain model explicitly encodes "no value" or "not set" (e.g., `string | null` from APIs/DB), and be consistent with existing types.
+- Do not mix `null` and `undefined` for the same concept within the same model or API surface.
+
+Parallel types should share a compatible base contract rather than reshaping it with `Omit`/`Pick` or casts — see [Type Hierarchy Consistency](../../../docs/architecture.md#type-hierarchy-consistency).
+
 **Type Guards**:
 
 ```typescript

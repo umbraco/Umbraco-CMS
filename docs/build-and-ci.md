@@ -79,6 +79,8 @@ Two GitHub Actions workflows powered by `anthropics/claude-code-action@v1`. Advi
 
 Runs the full [`umb-review`](../.claude/skills/umb-review/SKILL.md) procedure on every newly opened or un-drafted PR. Produces inline comments per finding and one summary comment with a verdict. Skips draft PRs. No turn limit.
 
+The deeper [`umb-review-extended`](../.claude/skills/umb-review-extended/SKILL.md) tier is run locally on request only; it is not wired into CI.
+
 ### Interactive (`claude.yml`)
 
 Responds to `@claude` mentions on PRs and issues. The trigger phrase is stripped before Claude sees the message, so:

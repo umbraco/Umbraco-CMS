@@ -27,7 +27,7 @@ This file is the entry point to the repository's agent documentation. It holds t
 | Write an integration test that touches caching | [tests/Umbraco.Tests.Integration/CLAUDE.md](tests/Umbraco.Tests.Integration/CLAUDE.md) |
 | Change the build pipeline, SBOM steps, package versions or the Claude GitHub workflows | [docs/build-and-ci.md](docs/build-and-ci.md) |
 | Work on backoffice client code (`src/Umbraco.Web.UI.Client/`) | [Backoffice CLAUDE.md](src/Umbraco.Web.UI.Client/CLAUDE.md) |
-| Review a branch or PR | the `umb-review` skill |
+| Review a branch or PR | the `umb-review` skill; for a deliberate deep, multi-agent review, the `umb-review-extended` skill |
 | Bump the version number | the `umb-bump-version` skill |
 | Tidy up release notes | the `umb-release-notes` skill |
 | Update NuGet dependencies for a minor release | the `umb-update-server-dependencies-for-minor` skill |
@@ -50,11 +50,10 @@ This repository is a product platform, not an application. Every layer is consum
 **Dependency Flow** (unidirectional, always flows inward):
 
 ```
-Web.UI → Web.Common → Infrastructure → Core
-                ↓
-          Api.Management → Api.Common → Infrastructure → Core
-                ↓
-          Api.Delivery → Api.Common → Infrastructure → Core
+Api.Management ─┐
+                ├→ Api.Common → Web.Common → Infrastructure → Core
+Api.Delivery ───┘                   ↑
+                                  Web.UI
 ```
 
 **Key Principle**: Core has NO dependencies (pure contracts). Infrastructure implements Core. Web/APIs depend on Infrastructure.

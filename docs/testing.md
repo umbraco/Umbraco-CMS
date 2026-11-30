@@ -4,6 +4,14 @@
 
 How to run the test projects. The rules for writing tests are in the [root CLAUDE.md](../CLAUDE.md#testing-practices); harness pitfalls for integration tests are in [tests/Umbraco.Tests.Integration/CLAUDE.md](../tests/Umbraco.Tests.Integration/CLAUDE.md).
 
+## Test Naming (C#)
+
+- Test classes are postfixed with `Tests` (e.g., `OrderServiceTests`), one test class per class under test.
+- Test methods use the `Can_`/`Cannot_` pattern with PascalCase underscore-separated words: `Can_Schedule_Publish_Invariant`, `Cannot_Delete_Non_Existing`.
+- Large test classes are split into partial files by method: `ContentServiceTests.Delete.cs`, `ContentServiceTests.Publish.cs`.
+
+Backoffice (TypeScript) test naming is in [Backoffice: testing](../src/Umbraco.Web.UI.Client/docs/testing.md#test-naming-convention).
+
 ## Running Tests
 
 ```bash

@@ -155,6 +155,23 @@ The dependency flow between layers is a rule for every change, so it lives in th
 - **Factory Pattern** - Content type factories
 - **Mediator Pattern** - Notification aggregator
 
+### Nullability (C#)
+
+Use nullable types (e.g., `string?`, `int?`) where absence is valid. Prefer domain modeling (value objects, options/results, empty collections) over `null` where appropriate, but respect existing conventions in the codebase. The TypeScript rule is in [Backoffice: TypeScript patterns](../src/Umbraco.Web.UI.Client/docs/typescript-patterns.md#null-versus-undefined).
+
+### Type Hierarchy Consistency
+
+Parallel model types should share a compatible base contract. Signs that one deviates:
+
+- **TypeScript**: `Omit`, `Pick` or intersection overrides of the base type, or `as unknown as` / double-casts to bridge type mismatches.
+- **C#**: hiding base members with `new` to change types, explicit interface implementations to mask mismatches, or downcasting base return types in derived classes.
+
+The type that manipulates or deviates from the base contract is the one that needs fixing — not the one that extends it correctly. Do not make new code deviate from its base type to match a sibling that already deviates; copying the deviation spreads the problem.
+
+### Security Baseline
+
+Use the OWASP Top 10 as the baseline for every change, and apply the principle of least privilege. Area-specific rules are in each project's security doc: [Infrastructure](../src/Umbraco.Infrastructure/docs/security.md), [Management API](../src/Umbraco.Cms.Api.Management/docs/security.md), [Delivery API](../src/Umbraco.Cms.Api.Delivery/docs/security.md), [Backoffice](../src/Umbraco.Web.UI.Client/docs/security.md).
+
 ## Persistence Layer - NPoco and EF Core
 
 The repository contains BOTH (actively supported):

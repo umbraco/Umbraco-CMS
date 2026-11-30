@@ -46,6 +46,8 @@ dotnet test --filter "FullyQualifiedName~Management.Controllers.Document"
 3. **Authorization** - Policy enforcement for each operation
 4. **OpenAPI schema** - Ensure Swagger generation doesn't break
 
+Every API endpoint must have E2E tests covering realistic scenarios, including error cases.
+
 ## InternalsVisibleTo
 Tests have access to internal types (see .csproj:44-52):
 - `Umbraco.Tests.UnitTests`
