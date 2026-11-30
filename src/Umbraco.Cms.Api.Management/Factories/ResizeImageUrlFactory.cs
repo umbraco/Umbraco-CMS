@@ -1,10 +1,13 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Api.Management.Routing;
 using Umbraco.Cms.Api.Management.ViewModels.Media;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Media;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Api.Management.Factories;
@@ -18,6 +21,7 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
     private readonly ContentSettings _contentSettings;
     private readonly MediaUrlGeneratorCollection _mediaUrlGenerators;
     private readonly IAbsoluteUrlBuilder _absoluteUrlBuilder;
+    private readonly ILanguageService _languageService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ResizeImageUrlFactory"/> class.
@@ -26,16 +30,42 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
     /// <param name="contentSettings">The options for content settings.</param>
     /// <param name="mediaUrlGenerators">A collection of media URL generators.</param>
     /// <param name="absoluteUrlBuilder">The service used to build absolute URLs.</param>
+    /// <param name="languageService">The language service, used to put the default culture's URL first.</param>
+    [ActivatorUtilitiesConstructor]
     public ResizeImageUrlFactory(
         IImageUrlGenerator imageUrlGenerator,
         IOptions<ContentSettings> contentSettings,
         MediaUrlGeneratorCollection mediaUrlGenerators,
-        IAbsoluteUrlBuilder absoluteUrlBuilder)
+        IAbsoluteUrlBuilder absoluteUrlBuilder,
+        ILanguageService languageService)
     {
         _imageUrlGenerator = imageUrlGenerator;
         _contentSettings = contentSettings.Value;
         _mediaUrlGenerators = mediaUrlGenerators;
         _absoluteUrlBuilder = absoluteUrlBuilder;
+        _languageService = languageService;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ResizeImageUrlFactory"/> class.
+    /// </summary>
+    /// <param name="imageUrlGenerator">The service used to generate image URLs.</param>
+    /// <param name="contentSettings">The options for content settings.</param>
+    /// <param name="mediaUrlGenerators">A collection of media URL generators.</param>
+    /// <param name="absoluteUrlBuilder">The service used to build absolute URLs.</param>
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    public ResizeImageUrlFactory(
+        IImageUrlGenerator imageUrlGenerator,
+        IOptions<ContentSettings> contentSettings,
+        MediaUrlGeneratorCollection mediaUrlGenerators,
+        IAbsoluteUrlBuilder absoluteUrlBuilder)
+        : this(
+            imageUrlGenerator,
+            contentSettings,
+            mediaUrlGenerators,
+            absoluteUrlBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<ILanguageService>())
+    {
     }
 
     /// <inheritdoc />
@@ -44,16 +74,13 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
 
     private IEnumerable<MediaUrlInfo> CreateUrls(IMedia media, ImageResizeOptions options)
     {
-        IEnumerable<string> urls = media
-            .GetUrls(_contentSettings, _mediaUrlGenerators)
-            .WhereNotNull();
-
-        return CreateThumbnailUrls(urls, options);
+        var defaultCulture = _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+        return CreateThumbnailUrls(media.GetCultureUrls(_contentSettings, _mediaUrlGenerators, defaultCulture), options);
     }
 
-    private IEnumerable<MediaUrlInfo> CreateThumbnailUrls(IEnumerable<string> urls, ImageResizeOptions options)
+    private IEnumerable<MediaUrlInfo> CreateThumbnailUrls(IEnumerable<(string? Culture, string Url)> cultureUrls, ImageResizeOptions options)
     {
-        foreach (var url in urls)
+        foreach ((string? culture, string url) in cultureUrls)
         {
             var extension = new Uri(url, UriKind.RelativeOrAbsolute).GetFileExtension();
             if (_imageUrlGenerator.SupportedImageFileTypes.InvariantContains(extension) is false)
@@ -63,7 +90,7 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
                 {
                     yield return new MediaUrlInfo
                     {
-                        Culture = null,
+                        Culture = culture,
                         Url = _absoluteUrlBuilder.ToAbsoluteUrl(url).ToString(),
                     };
                 }
@@ -87,7 +114,7 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
 
             yield return new MediaUrlInfo
             {
-                Culture = null,
+                Culture = culture,
                 Url = _absoluteUrlBuilder.ToAbsoluteUrl(relativeUrl).ToString(),
             };
         }

@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Media;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Api.Management.Factories;
 
@@ -263,7 +264,8 @@ public class ResizeImageUrlFactoryTests
             imageUrlGenerator,
             Options.Create(contentSettings),
             mediaUrlGenerators,
-            absoluteUrlBuilder);
+            absoluteUrlBuilder,
+            Mock.Of<ILanguageService>());
     }
 
     private static ContentSettings CreateContentSettings(ISet<string>? trueImageFormats = null)
