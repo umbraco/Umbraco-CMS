@@ -48782,10 +48782,14 @@
       },
       "MediaTypeConfigurationResponseModel": {
         "required": [
+          "useSegments",
           "reservedFieldNames"
         ],
         "type": "object",
         "properties": {
+          "useSegments": {
+            "type": "boolean"
+          },
           "reservedFieldNames": {
             "type": "array",
             "items": {
@@ -52866,6 +52870,12 @@
         ],
         "type": "object",
         "properties": {
+          "culture": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "field": {
             "$ref": "#/components/schemas/ContentSortFieldModel"
           },

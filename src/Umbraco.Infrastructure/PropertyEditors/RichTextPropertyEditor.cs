@@ -415,7 +415,7 @@ public class RichTextPropertyEditor : DataEditor, IValueSchemaProvider
             Guid mediaParentId = config?.MediaParentId ?? Guid.Empty;
 
             var parseAndSavedTempImages = _pastedImages
-                .FindAndPersistPastedTempImagesAsync(richTextEditorValue.Markup, mediaParentId, userKey)
+                .FindAndPersistPastedTempImagesAsync(richTextEditorValue.Markup, mediaParentId, userKey, editorValue.Culture)
                 .GetAwaiter()
                 .GetResult();
             var editorValueWithMediaUrlsRemoved = _imageSourceParser.RemoveImageSources(parseAndSavedTempImages);

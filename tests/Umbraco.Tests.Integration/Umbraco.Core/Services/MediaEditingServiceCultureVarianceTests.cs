@@ -249,6 +249,27 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
         Assert.AreNotEqual("Updated English", MediaService.GetById(createModel.Key.Value)!.GetCultureName("en-US"));
     }
 
+    [TestCase("en-US", new[] { "Apple", "Zebra" })]
+    [TestCase("da-DK", new[] { "Zebra", "Apple" })]
+    public async Task Can_Sort_Children_By_Name_In_A_Culture(string culture, string[] expectedEnglishNames)
+    {
+        // The two items sort in opposite orders in the two cultures (Abe < Ørn in Danish).
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        foreach ((string English, string Danish) names in new[] { ("Apple", "Ørn"), ("Zebra", "Abe") })
+        {
+            var media = MediaService.CreateMedia("ignored", Constants.System.Root, mediaType.Alias);
+            media.SetCultureName(names.English, "en-US");
+            media.SetCultureName(names.Danish, "da-DK");
+            MediaService.Save(media);
+        }
+
+        var result = await MediaEditingService.SortByFieldAsync(null, ContentSortField.Name, Direction.Ascending, culture, Constants.Security.SuperUserKey);
+        Assert.AreEqual(ContentEditingOperationStatus.Success, result);
+
+        var sorted = MediaService.GetRootMedia().OrderBy(x => x.SortOrder).Select(x => x.GetCultureName("en-US"));
+        Assert.That(sorted, Is.EqualTo(expectedEnglishNames));
+    }
+
     private static MediaCreateModel CreateModel(IMediaType mediaType, params string[] cultures)
         => new()
         {
