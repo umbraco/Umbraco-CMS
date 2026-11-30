@@ -2,6 +2,7 @@
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common.Builders;
@@ -26,6 +27,10 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     private IMediaService MediaService => GetRequiredService<IMediaService>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();
+
+    private IUserGroupService UserGroupService => GetRequiredService<IUserGroupService>();
+
+    private IUserService UserService => GetRequiredService<IUserService>();
 
     [SetUp]
     public async Task SetupLanguages()
@@ -268,6 +273,76 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
 
         var sorted = MediaService.GetRootMedia().OrderBy(x => x.SortOrder).Select(x => x.GetCultureName("en-US"));
         Assert.That(sorted, Is.EqualTo(expectedEnglishNames));
+    }
+
+    [Test]
+    public async Task User_Cannot_Update_Values_In_A_Culture_They_Cannot_Access()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US", "da-DK");
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+
+        IUser englishOnlyUser = await CreateUserWithLanguagesAsync("en-US");
+        var updateModel = new MediaUpdateModel
+        {
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "Name en-US" },
+                new VariantModel { Culture = "da-DK", Name = "Name da-DK" },
+            ],
+            Properties =
+            [
+                new PropertyValueModel { Alias = "title", Value = "Updated title en-US", Culture = "en-US" },
+                new PropertyValueModel { Alias = "title", Value = "Updated title da-DK", Culture = "da-DK" },
+            ],
+        };
+        var updateResult = await MediaEditingService.UpdateAsync(createModel.Key!.Value, updateModel, englishOnlyUser.Key);
+        Assert.IsTrue(updateResult.Success, $"Update failed with status: {updateResult.Status}");
+
+        IMedia media = MediaService.GetById(createModel.Key.Value)!;
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("Updated title en-US", media.GetValue("title", "en-US"));
+            Assert.AreEqual("Title da-DK", media.GetValue("title", "da-DK"));
+        });
+    }
+
+    [Test]
+    public async Task User_Cannot_Create_Values_In_A_Culture_They_Cannot_Access()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        IUser englishOnlyUser = await CreateUserWithLanguagesAsync("en-US");
+
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US", "da-DK");
+        var createResult = await MediaEditingService.CreateAsync(createModel, englishOnlyUser.Key);
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+
+        IMedia media = MediaService.GetById(createModel.Key!.Value)!;
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("Title en-US", media.GetValue("title", "en-US"));
+            Assert.IsNull(media.GetValue("title", "da-DK"));
+        });
+    }
+
+    private async Task<IUser> CreateUserWithLanguagesAsync(params string[] cultures)
+    {
+        IUserGroup userGroup = UserGroupBuilder.CreateUserGroup(suffix: "languages");
+        userGroup.HasAccessToAllLanguages = false;
+        userGroup.HasAccessToInvariantForVariant = true;
+        foreach (var culture in cultures)
+        {
+            userGroup.AddAllowedLanguage((await LanguageService.GetAsync(culture))!.Id);
+        }
+
+        var createGroupResult = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createGroupResult.Success);
+
+        IUser user = UserService.CreateUserWithIdentity("languages", "languages@test.com");
+        user.AddGroup(userGroup.ToReadOnlyGroup());
+        UserService.Save(user);
+        return user;
     }
 
     private static MediaCreateModel CreateModel(IMediaType mediaType, params string[] cultures)

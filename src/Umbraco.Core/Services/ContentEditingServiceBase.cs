@@ -868,6 +868,34 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// </summary>
     protected async Task<TPublishableContent> EnsureOnlyAllowedFieldsAreUpdated<TPublishableContent>(TPublishableContent contentWithPotentialUnallowedChanges, Guid userKey)
         where TPublishableContent : IPublishableContentBase, TContent
+        => (TPublishableContent)await EnsureOnlyAllowedFieldsAreUpdatedAsync(
+            contentWithPotentialUnallowedChanges,
+            userKey,
+            // EditedCultures only reflects cultures that already had a pending edit *before* this update began - it
+            // does not account for previously-published cultures being touched by this update for the first time
+            // since their last publish. Union with PublishedCultures so an already-published, previously-clean
+            // culture is still considered a candidate for reverting a disallowed edit.
+            _ => (contentWithPotentialUnallowedChanges.EditedCultures ?? [])
+                .Union(contentWithPotentialUnallowedChanges.PublishedCultures, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Ensures that the data sent in is overridden by the original data, in cases where the user does not have permissions to
+    /// change the data, for content that has no publishing.
+    /// </summary>
+    /// <remarks>
+    /// Without publishing, the cultures that may hold changes are those the edited or the existing content has a name in.
+    /// </remarks>
+    protected async Task<TContent> EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(TContent contentWithPotentialUnallowedChanges, Guid userKey)
+        => await EnsureOnlyAllowedFieldsAreUpdatedAsync(
+            contentWithPotentialUnallowedChanges,
+            userKey,
+            existingContent => contentWithPotentialUnallowedChanges.AvailableCultures
+                .Union(existingContent?.AvailableCultures ?? [], StringComparer.OrdinalIgnoreCase));
+
+    private async Task<TContent> EnsureOnlyAllowedFieldsAreUpdatedAsync(
+        TContent contentWithPotentialUnallowedChanges,
+        Guid userKey,
+        Func<TContent?, IEnumerable<string>> getCandidateCultures)
     {
         if (contentWithPotentialUnallowedChanges.ContentType.VariesByCulture() is false)
         {
@@ -880,12 +908,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         HashSet<string> allowedCultures = await GetAllowedCulturesForEditingUserAsync(user);
         var hasAccessToInvariantForVariant = user.HasAccessToInvariantForVariant();
 
-        // EditedCultures only reflects cultures that already had a pending edit *before* this update began - it
-        // does not account for previously-published cultures being touched by this update for the first time
-        // since their last publish. Union with PublishedCultures so an already-published, previously-clean
-        // culture is still considered a candidate for reverting a disallowed edit.
-        var disallowedCultures = (contentWithPotentialUnallowedChanges.EditedCultures ?? [])
-            .Union(contentWithPotentialUnallowedChanges.PublishedCultures, StringComparer.OrdinalIgnoreCase)
+        var disallowedCultures = getCandidateCultures(existingContent)
             .Where(culture => allowedCultures.Contains(culture) is false).ToList();
 
         var variantProperties = new List<IProperty>();

@@ -122,7 +122,7 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(validationStatus, new MediaCreateResult { ValidationResult = validationResult });
         }
 
-        IMedia media = result.Result.Content!;
+        IMedia media = await EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(result.Result.Content!, userKey);
 
         if (await HasAllMandatoryCulturesAsync(media) is false)
         {
@@ -155,6 +155,8 @@ internal sealed class MediaEditingService
         // we'll return the actual property validation status if the entire operation succeeds.
         ContentEditingOperationStatus validationStatus = result.Status;
         ContentValidationResult validationResult = result.Result.ValidationResult;
+
+        media = await EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(media, userKey);
 
         if (await HasAllMandatoryCulturesAsync(media) is false)
         {
