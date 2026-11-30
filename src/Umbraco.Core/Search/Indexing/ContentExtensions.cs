@@ -24,9 +24,14 @@ public static class ContentExtensions
     /// </summary>
     /// <param name="content">The content.</param>
     /// <returns>The published culture codes.</returns>
+    /// <remarks>
+    /// Content without publishing (for example media) is published in all the cultures it is available in.
+    /// </remarks>
     public static string?[] PublishedCultures(this IContentBase content)
-        => content is IPublishableContentBase c && c.VariesByCulture()
-            ? c.PublishedCultures.ToArray()
+        => content.VariesByCulture()
+            ? content is IPublishableContentBase publishableContent
+                ? publishableContent.PublishedCultures.ToArray()
+                : content.AvailableCultures.ToArray()
             : new string?[] { null };
 
     /// <summary>
@@ -35,7 +40,7 @@ public static class ContentExtensions
     /// <param name="content">The content.</param>
     /// <returns>The available culture codes.</returns>
     public static string?[] AvailableCultures(this IContentBase content)
-        => content is IPublishableContentBase && content.VariesByCulture()
+        => content.VariesByCulture()
             ? content.AvailableCultures.ToArray()
             : new string?[] { null };
 
@@ -53,7 +58,7 @@ public static class ContentExtensions
     /// <param name="content">The content.</param>
     /// <returns>True if the content's content type varies by culture.</returns>
     public static bool VariesByCulture(this IContentBase content)
-        => content is IPublishableContentBase c && c.ContentType.VariesByCulture();
+        => content.ContentType.VariesByCulture();
 
     /// <summary>
     /// Gets the Umbraco object type of the content.

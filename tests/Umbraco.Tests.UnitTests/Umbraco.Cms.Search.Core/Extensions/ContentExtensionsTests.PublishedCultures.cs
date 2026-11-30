@@ -40,21 +40,41 @@ public partial class ContentExtensionsTests
         });
     }
 
-    [Test]
-    public void PublishedCultures_ReturnsInvariantCulture_ForMedia()
+    [TestCase("de-DE")]
+    [TestCase("en-US", "da-DK")]
+    [TestCase]
+    public void PublishedCultures_ReturnsAvailableCultures_ForCultureVariantMedia(params string[] cultures)
     {
-        var result = Mock.Of<IMedia>().PublishedCultures();
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.Length, Is.EqualTo(1));
-            Assert.That(result[0], Is.Null);
-        });
+        // media has no publishing, so it is published in the cultures it is available in
+        var contentTypeMock = new Mock<ISimpleContentType>();
+        contentTypeMock.SetupGet(m => m.Variations).Returns(ContentVariation.Culture);
+
+        var mediaMock = new Mock<IMedia>();
+        mediaMock.SetupGet(m => m.AvailableCultures).Returns(cultures);
+        mediaMock.SetupGet(m => m.ContentType).Returns(contentTypeMock.Object);
+
+        var result = mediaMock.Object.PublishedCultures();
+        Assert.That(result, Is.EquivalentTo(cultures));
     }
 
     [Test]
+    public void PublishedCultures_ReturnsInvariantCulture_ForCultureInvariantMedia()
+        => PublishedCultures_ReturnsInvariantCulture_ForCultureInvariant<IMedia>();
+
+    [Test]
     public void PublishedCultures_ReturnsInvariantCulture_ForMembers()
+        => PublishedCultures_ReturnsInvariantCulture_ForCultureInvariant<IMember>();
+
+    private static void PublishedCultures_ReturnsInvariantCulture_ForCultureInvariant<TContent>()
+        where TContent : class, IContentBase
     {
-        var result = Mock.Of<IMember>().PublishedCultures();
+        var contentTypeMock = new Mock<ISimpleContentType>();
+        contentTypeMock.SetupGet(m => m.Variations).Returns(ContentVariation.Nothing);
+
+        var contentMock = new Mock<TContent>();
+        contentMock.SetupGet(m => m.ContentType).Returns(contentTypeMock.Object);
+
+        var result = contentMock.Object.PublishedCultures();
         Assert.Multiple(() =>
         {
             Assert.That(result.Length, Is.EqualTo(1));
