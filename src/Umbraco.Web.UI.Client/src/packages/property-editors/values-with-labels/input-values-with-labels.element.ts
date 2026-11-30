@@ -75,7 +75,11 @@ export class UmbInputValuesWithLabelsElement extends UmbFormControlMixin<undefin
 	@property({ type: Boolean, reflect: true })
 	public set readonly(value: boolean) {
 		this.#readonly = value;
-		if (value) this.#sorter.disable();
+		if (value) {
+			this.#sorter.disable();
+		} else {
+			this.#sorter.enable();
+		}
 	}
 	public get readonly() {
 		return this.#readonly;
