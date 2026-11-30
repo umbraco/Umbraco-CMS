@@ -1301,7 +1301,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         ///     The magic "[[[ISOCODE]]]" parameter value is replaced in <see cref="GetPage{TDto}" /> by the ordering culture.
         ///     Without an ordering culture the join matches nothing, and <see cref="VariantNameSqlExpression" /> falls back to the invariant name.
         /// </remarks>
-        protected Sql<ISqlContext> LeftJoinCurrentVersionCultureVariation(Sql<ISqlContext> sql)
+        protected static Sql<ISqlContext> LeftJoinCurrentVersionCultureVariation(Sql<ISqlContext> sql)
             => sql
                 .LeftJoin<ContentVersionCultureVariationDto>(
                     nested => nested.InnerJoin<LanguageDto>("lang")
@@ -1403,7 +1403,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         /// </summary>
         /// <param name="content">The content entity to update.</param>
         /// <param name="variations">A dictionary mapping version IDs to their culture variations.</param>
-        protected void SetCultureInfos(IContentBase? content, IDictionary<int, List<VersionCultureVariation>> variations)
+        protected static void SetCultureInfos(IContentBase? content, IDictionary<int, List<VersionCultureVariation>> variations)
         {
             if (content is null || variations.TryGetValue(content.VersionId, out List<VersionCultureVariation>? variation) is false)
             {
@@ -1504,6 +1504,11 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         ///     Called during variant name uniqueness to allow subclasses to apply additional uniqueness checks
         ///     (e.g. URL segment collision detection). The default implementation returns the name unchanged.
         /// </summary>
+        /// <param name="nodeName">The culture name, already unique among the sibling names.</param>
+        /// <param name="nodeId">The identifier of the content item being named.</param>
+        /// <param name="siblings">The names of the siblings in the culture.</param>
+        /// <param name="culture">The culture.</param>
+        /// <returns>The unique culture name.</returns>
         private protected virtual string? EnsureUniqueVariantName(
             string? nodeName, int nodeId, List<SimilarNodeName> siblings, string culture) => nodeName;
 

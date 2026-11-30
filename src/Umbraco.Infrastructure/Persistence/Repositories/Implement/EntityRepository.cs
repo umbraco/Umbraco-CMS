@@ -812,19 +812,11 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
             return entitiesList;
         }
 
-        Func<IEnumerable<int>, Sql<ISqlContext>> getVariantInfos = typeof(TEntity) == typeof(DocumentEntitySlim)
-            ? GetDocumentVariantInfos
-            : typeof(TEntity) == typeof(ElementEntitySlim)
-                ? GetElementVariantInfos
-                : typeof(TEntity) == typeof(MediaEntitySlim)
-                    ? GetMediaVariantInfos
-                    : throw new NotSupportedException($"The supplied entity type is not supported: {typeof(TEntity).FullName}");
-
         // fetch all variant info dtos
         IEnumerable<VariantInfoDto> dtos = Database.FetchByGroups<VariantInfoDto, int>(
             v.Select(x => x.Id),
             Constants.Sql.MaxParameterCount,
-            getVariantInfos);
+            GetVariantInfosSqlFactory<TEntity>());
 
         // group by node id (each group contains all languages)
         var xdtos = dtos.GroupBy(x => x.NodeId).ToDictionary(x => x.Key, x => x);
@@ -851,6 +843,27 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
     #endregion
 
     #region Sql
+
+    private Func<IEnumerable<int>, Sql<ISqlContext>> GetVariantInfosSqlFactory<TEntity>()
+        where TEntity : ContentEntitySlim
+    {
+        if (typeof(TEntity) == typeof(DocumentEntitySlim))
+        {
+            return GetDocumentVariantInfos;
+        }
+
+        if (typeof(TEntity) == typeof(ElementEntitySlim))
+        {
+            return GetElementVariantInfos;
+        }
+
+        if (typeof(TEntity) == typeof(MediaEntitySlim))
+        {
+            return GetMediaVariantInfos;
+        }
+
+        throw new NotSupportedException($"The supplied entity type is not supported: {typeof(TEntity).FullName}");
+    }
 
     // Media has no publishing, so its cultures are those with a name in the current version.
     private Sql<ISqlContext> GetMediaVariantInfos(IEnumerable<int> ids) =>

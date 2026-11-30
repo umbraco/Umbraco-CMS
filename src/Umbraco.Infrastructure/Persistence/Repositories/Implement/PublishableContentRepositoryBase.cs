@@ -1772,18 +1772,16 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     #region Utilities
 
     private void SanitizeNames(TEntity content, bool publishing)
-        => SanitizeNames(
-            content,
-            publishing
-                ? (culture, name) =>
-                {
-                    // update the publish name if published
-                    if (content.PublishCultureInfos?.ContainsKey(culture) ?? false)
-                    {
-                        content.SetPublishInfo(culture, name, DateTime.UtcNow); //TODO: This is weird, this call will have already been made in the SetCultureName
-                    }
-                }
-                : null);
+        => SanitizeNames(content, publishing ? (culture, name) => UpdatePublishedName(content, culture, name) : null);
+
+    private static void UpdatePublishedName(TEntity content, string culture, string? name)
+    {
+        if (content.PublishCultureInfos?.ContainsKey(culture) ?? false)
+        {
+            // TODO: This is weird, this call will have already been made in the SetCultureName
+            content.SetPublishInfo(culture, name, DateTime.UtcNow);
+        }
+    }
 
     #endregion
 }
