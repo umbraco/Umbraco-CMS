@@ -28,7 +28,7 @@ internal sealed class TagRepositoryTest : UmbracoIntegrationTest
 
     private IDocumentRepository DocumentRepository => GetRequiredService<IDocumentRepository>();
 
-    private IAsyncMediaRepository MediaRepository => GetRequiredService<IAsyncMediaRepository>();
+    private IMediaRepository MediaRepository => GetRequiredService<IMediaRepository>();
 
     private IMediaTypeRepository MediaTypeRepository => GetRequiredService<IMediaTypeRepository>();
 

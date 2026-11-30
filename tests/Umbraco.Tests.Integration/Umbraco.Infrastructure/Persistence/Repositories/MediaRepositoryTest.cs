@@ -24,7 +24,7 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
+internal sealed class MediaRepositoryTest : UmbracoIntegrationTest
 {
     private IMediaType _folderType = null!;
     private IMediaType _imageType = null!;
@@ -83,12 +83,12 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
         new DictionaryAppCache(),
         new IsolatedCaches(_ => new DeepCloneAppCache(new ObjectCacheAppCache())));
 
-    private AsyncMediaRepository CreateRepository() => CreateRepository(AppCaches.Disabled);
+    private MediaRepository CreateRepository() => CreateRepository(AppCaches.Disabled);
 
-    private AsyncMediaRepository CreateRepository(AppCaches appCaches) =>
+    private MediaRepository CreateRepository(AppCaches appCaches) =>
         CreateRepository(appCaches, Mock.Of<IEventAggregator>());
 
-    private AsyncMediaRepository CreateRepository(AppCaches appCaches, IEventAggregator eventAggregator) => new(
+    private MediaRepository CreateRepository(AppCaches appCaches, IEventAggregator eventAggregator) => new(
         ScopeAccessor,
         appCaches,
         LoggerFactory,
@@ -153,7 +153,7 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
 
     [Test]
     public void Repository_IsResolvableFromTheContainer() =>
-        Assert.That(GetRequiredService<IAsyncMediaRepository>(), Is.InstanceOf<AsyncMediaRepository>());
+        Assert.That(GetRequiredService<IMediaRepository>(), Is.InstanceOf<MediaRepository>());
 
     [Test]
     public async Task GetAsync_ForRootMedia_PopulatesNullParentKey()
@@ -260,7 +260,7 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
 
         Assert.ThrowsAsync<InvalidOperationException>(
             () => repository.SaveAsync(blank, CancellationToken.None),
-            "a blank name is rejected, as for documents and elements, rather than auto-named as the NPoco repository does");
+            "a blank name is rejected, as for documents and elements");
         Assert.That(blank.HasIdentity, Is.False);
     }
 
@@ -795,7 +795,7 @@ internal sealed class AsyncMediaRepositoryTest : UmbracoIntegrationTest
         scope.Complete();
 
 #pragma warning disable CS0618 // Type or member is obsolete
-        eventAggregatorMock.Verify(x => x.Publish(It.IsAny<MediaRefreshNotification>()), Times.Once, "media saves whatever is dirty, as its NPoco repository does");
+        eventAggregatorMock.Verify(x => x.Publish(It.IsAny<MediaRefreshNotification>()), Times.Once, "media saves whatever is dirty");
 #pragma warning restore CS0618
     }
 
