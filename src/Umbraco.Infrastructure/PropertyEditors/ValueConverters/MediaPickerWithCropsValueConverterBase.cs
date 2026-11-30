@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -7,6 +9,7 @@ using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 using Umbraco.Extensions;
 
@@ -30,6 +33,7 @@ public abstract class MediaPickerWithCropsValueConverterBase : PropertyValueConv
     private readonly IPublishedUrlProvider _publishedUrlProvider;
     private readonly IPublishedValueFallback _publishedValueFallback;
     private readonly IApiMediaWithCropsBuilder _apiMediaWithCropsBuilder;
+    private readonly IPublishedMediaStatusFilteringService _publishedMediaStatusFilteringService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MediaPickerWithCropsValueConverterBase"/> class.
@@ -44,13 +48,32 @@ public abstract class MediaPickerWithCropsValueConverterBase : PropertyValueConv
         IPublishedUrlProvider publishedUrlProvider,
         IPublishedValueFallback publishedValueFallback,
         IJsonSerializer jsonSerializer,
-        IApiMediaWithCropsBuilder apiMediaWithCropsBuilder)
+        IApiMediaWithCropsBuilder apiMediaWithCropsBuilder,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
     {
         _publishedMediaCache = publishedMediaCache;
         _publishedUrlProvider = publishedUrlProvider;
         _publishedValueFallback = publishedValueFallback;
         _jsonSerializer = jsonSerializer;
         _apiMediaWithCropsBuilder = apiMediaWithCropsBuilder;
+        _publishedMediaStatusFilteringService = publishedMediaStatusFilteringService;
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    protected MediaPickerWithCropsValueConverterBase(
+        IPublishedMediaCache publishedMediaCache,
+        IPublishedUrlProvider publishedUrlProvider,
+        IPublishedValueFallback publishedValueFallback,
+        IJsonSerializer jsonSerializer,
+        IApiMediaWithCropsBuilder apiMediaWithCropsBuilder)
+        : this(
+            publishedMediaCache,
+            publishedUrlProvider,
+            publishedValueFallback,
+            jsonSerializer,
+            apiMediaWithCropsBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
+    {
     }
 
     /// <summary>
@@ -114,9 +137,11 @@ public abstract class MediaPickerWithCropsValueConverterBase : PropertyValueConv
             MediaPickerPropertyEditorBase.MediaPickerPropertyValueEditor.Deserialize(_jsonSerializer, inter).ToArray();
         MediaPickerConfigurationBase? configuration = propertyType.DataType.ConfigurationAs<MediaPickerConfigurationBase>();
 
-        // The media items are read in one batch rather than once per item.
+        // The media items are read in one batch rather than once per item, leaving out media that isn't available in
+        // the current culture.
         var mediaByKey = new Dictionary<Guid, IPublishedContent>();
-        foreach (IPublishedContent item in _publishedMediaCache.GetByIds(dtos.Select(dto => dto.MediaKey).Distinct().ToArray()))
+        foreach (IPublishedContent item in _publishedMediaCache.GetByIds(dtos.Select(dto => dto.MediaKey).Distinct().ToArray())
+                     .Where(media => _publishedMediaStatusFilteringService.IsAvailable(media, culture: null)))
         {
             mediaByKey[item.Key] = item;
         }
@@ -155,7 +180,7 @@ public abstract class MediaPickerWithCropsValueConverterBase : PropertyValueConv
     /// </summary>
     /// <param name="propertyType">The published property type for which to determine the cache level.</param>
     /// <returns>The <see cref="PropertyCacheLevel"/> to be used for the delivery API.</returns>
-    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Elements;
+    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Snapshot;
 
     /// <summary>
     /// Determines the <see cref="PropertyCacheLevel"/> to use when expanding a media picker property for the Delivery API.

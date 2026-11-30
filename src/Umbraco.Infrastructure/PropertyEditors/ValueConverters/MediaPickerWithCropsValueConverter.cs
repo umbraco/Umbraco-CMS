@@ -1,8 +1,11 @@
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 
 namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
@@ -27,8 +30,26 @@ public class MediaPickerWithCropsValueConverter : MediaPickerWithCropsValueConve
         IPublishedUrlProvider publishedUrlProvider,
         IPublishedValueFallback publishedValueFallback,
         IJsonSerializer jsonSerializer,
+        IApiMediaWithCropsBuilder apiMediaWithCropsBuilder,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
+        : base(publishedMediaCache, publishedUrlProvider, publishedValueFallback, jsonSerializer, apiMediaWithCropsBuilder, publishedMediaStatusFilteringService)
+    {
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    public MediaPickerWithCropsValueConverter(
+        IPublishedMediaCache publishedMediaCache,
+        IPublishedUrlProvider publishedUrlProvider,
+        IPublishedValueFallback publishedValueFallback,
+        IJsonSerializer jsonSerializer,
         IApiMediaWithCropsBuilder apiMediaWithCropsBuilder)
-        : base(publishedMediaCache, publishedUrlProvider, publishedValueFallback, jsonSerializer, apiMediaWithCropsBuilder)
+        : this(
+            publishedMediaCache,
+            publishedUrlProvider,
+            publishedValueFallback,
+            jsonSerializer,
+            apiMediaWithCropsBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
     {
     }
 

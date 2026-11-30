@@ -1,7 +1,9 @@
 ﻿// Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
@@ -10,6 +12,7 @@ using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
@@ -33,6 +36,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
     private readonly IApiContentRouteBuilder _apiContentRouteBuilder;
     private readonly IPublishedContentCache _contentCache;
     private readonly IPublishedMediaCache _mediaCache;
+    private readonly IPublishedMediaStatusFilteringService _publishedMediaStatusFilteringService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiUrlPickerValueConverterBase"/> class with the specified dependencies.
@@ -53,7 +57,8 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
         IApiMediaUrlProvider apiMediaUrlProvider,
         IApiContentRouteBuilder apiContentRouteBuilder,
         IPublishedContentCache contentCache,
-        IPublishedMediaCache mediaCache)
+        IPublishedMediaCache mediaCache,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
     {
         _proflog = proflog ?? throw new ArgumentNullException(nameof(proflog));
         _jsonSerializer = jsonSerializer;
@@ -63,6 +68,30 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
         _apiContentRouteBuilder = apiContentRouteBuilder;
         _contentCache = contentCache;
         _mediaCache = mediaCache;
+        _publishedMediaStatusFilteringService = publishedMediaStatusFilteringService;
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    protected MultiUrlPickerValueConverterBase(
+        IProfilingLogger proflog,
+        IJsonSerializer jsonSerializer,
+        IPublishedUrlProvider publishedUrlProvider,
+        IApiContentNameProvider apiContentNameProvider,
+        IApiMediaUrlProvider apiMediaUrlProvider,
+        IApiContentRouteBuilder apiContentRouteBuilder,
+        IPublishedContentCache contentCache,
+        IPublishedMediaCache mediaCache)
+        : this(
+            proflog,
+            jsonSerializer,
+            publishedUrlProvider,
+            apiContentNameProvider,
+            apiMediaUrlProvider,
+            apiContentRouteBuilder,
+            contentCache,
+            mediaCache,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
+    {
     }
 
     /// <summary>
@@ -130,7 +159,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
 
             // The documents and the media are each read in one batch rather than once per link.
             Dictionary<Guid, IPublishedContent> documents = ReadLinkedItems(dtos, false, keys => _contentCache.GetByIds(preview, keys));
-            Dictionary<Guid, IPublishedContent> media = ReadLinkedItems(dtos, true, _mediaCache.GetByIds);
+            Dictionary<Guid, IPublishedContent> media = ReadLinkedItems(dtos, true, ReadAvailableMedia);
 
             foreach (MultiUrlPickerValueEditor.LinkDto dto in dtos)
             {
@@ -180,7 +209,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
     /// </summary>
     /// <param name="propertyType">The published property type for which to determine the cache level.</param>
     /// <returns>The <see cref="PropertyCacheLevel"/> value indicating the cache level for the delivery API.</returns>
-    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Elements;
+    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Snapshot;
 
     /// <summary>
     /// Gets the type used by the Delivery API to represent the value of a Multi URL Picker property.
@@ -236,7 +265,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
                             route,
                             item.Culture);
                 case Constants.UdiEntityType.Media:
-                    IPublishedContent? media = _mediaCache.GetById(item.Udi.Guid);
+                    IPublishedContent? media = ReadAvailableMedia([item.Udi.Guid]).FirstOrDefault();
                     return media == null
                         ? null
                         : ApiLink.Media(
@@ -253,6 +282,10 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
 
         return dtos.Select(ToLink).WhereNotNull().ToArray();
     }
+
+    // reads the media in one batch, leaving out media that isn't available in the current culture
+    private IReadOnlyList<IPublishedContent> ReadAvailableMedia(IReadOnlyCollection<Guid> keys)
+        => _mediaCache.GetByIds(keys).Where(media => _publishedMediaStatusFilteringService.IsAvailable(media, culture: null)).ToArray();
 
     private static Dictionary<Guid, IPublishedContent> ReadLinkedItems(
         IEnumerable<MultiUrlPickerValueEditor.LinkDto> dtos,

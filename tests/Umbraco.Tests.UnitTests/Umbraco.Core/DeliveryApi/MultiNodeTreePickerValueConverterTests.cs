@@ -32,7 +32,8 @@ public class MultiNodeTreePickerValueConverterTests : PropertyValueConverterTest
             new ApiMediaBuilder(contentNameProvider, apiUrProvider, Mock.Of<IPublishedValueFallback>(), expansionStrategyAccessor),
             CacheManager.Content,
             CacheManager.Media,
-            CacheManager.Members);
+            CacheManager.Members,
+            PublishedMediaStatusFilteringService);
     }
 
     private PublishedDataType MultiNodePickerPublishedDataType(bool multiSelect, string entityType) =>

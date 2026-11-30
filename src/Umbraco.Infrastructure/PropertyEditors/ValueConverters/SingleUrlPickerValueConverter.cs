@@ -1,13 +1,16 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services.Navigation;
 
 namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 
@@ -37,7 +40,8 @@ public class SingleUrlPickerValueConverter : MultiUrlPickerValueConverterBase
         IApiMediaUrlProvider apiMediaUrlProvider,
         IApiContentRouteBuilder apiContentRouteBuilder,
         IPublishedContentCache contentCache,
-        IPublishedMediaCache mediaCache)
+        IPublishedMediaCache mediaCache,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
         : base(
             proflog,
             jsonSerializer,
@@ -46,7 +50,31 @@ public class SingleUrlPickerValueConverter : MultiUrlPickerValueConverterBase
             apiMediaUrlProvider,
             apiContentRouteBuilder,
             contentCache,
-            mediaCache)
+            mediaCache,
+            publishedMediaStatusFilteringService)
+    {
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    public SingleUrlPickerValueConverter(
+        IProfilingLogger proflog,
+        IJsonSerializer jsonSerializer,
+        IPublishedUrlProvider publishedUrlProvider,
+        IApiContentNameProvider apiContentNameProvider,
+        IApiMediaUrlProvider apiMediaUrlProvider,
+        IApiContentRouteBuilder apiContentRouteBuilder,
+        IPublishedContentCache contentCache,
+        IPublishedMediaCache mediaCache)
+        : this(
+            proflog,
+            jsonSerializer,
+            publishedUrlProvider,
+            apiContentNameProvider,
+            apiMediaUrlProvider,
+            apiContentRouteBuilder,
+            contentCache,
+            mediaCache,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
     {
     }
 
