@@ -557,7 +557,7 @@
   "log": [
     {
       "date": "30-11-2026",
-      "text": "Media (A): PR 4 (#24808, AsyncMediaRepository) merged as 1720a550b00. Six of nine media PRs are in (PR 5 withdrawn); PR 6 (#24824, MediaService cutover) is rebased and open with its bot review and a fourth pass applied (7bdb7355262, 22 parity tests); PR 7 remains."
+      "text": "Media (A): PR 4 (#24808, AsyncMediaRepository) merged as 1720a550b00. Six of nine media PRs are in (PR 5 withdrawn); PR 6 (#24824, MediaService cutover) is rebased and open with its bot review and a fourth pass applied (7bdb7355262, 22 parity tests); PR 7 (#24837, the AsyncMedia renames) is open as a draft stacked on it."
     },
     {
       "date": "26-11-2026",

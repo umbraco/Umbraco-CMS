@@ -279,10 +279,10 @@
       "id": 8,
       "slug": "drop-scaffolding-names",
       "title": "Drop the scaffolding names",
-      "status": "planned",
-      "branch": "",
-      "pr": "",
-      "prUrl": "",
+      "status": "in-review",
+      "branch": "v20/feature/ef-core-media-repository-7-drop-scaffolding-names",
+      "pr": "#24837",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24837",
       "dependsOn": [
         7
       ],
@@ -290,7 +290,7 @@
       "tasks": [
         {
           "text": "Renames (git mv) and the DI line",
-          "done": false
+          "done": true
         },
         {
           "text": "grand-plan.json, LEARNINGS.md and the memory snapshot updated",
@@ -303,6 +303,8 @@
     }
   ],
   "log": [
+    { "date": "30-11-2026", "text": "PR 7 opened as draft #24837 on top of the PR 6 branch (083322346a0): the three AsyncMedia renames plus three follow-ons of the freed name (MediaRepositorySqlClausesTest to MediaSqlClausesTest, two assertion messages no longer compare against the deleted NPoco repository, the Infrastructure CLAUDE.md example names DocumentRepository). Independent reviewer proved the rename byte-identical to a sed over HEAD; solution build, 135 integration and 562 unit tests green. Campaign bookkeeping (grand plan done list, learnings row, memory) waits for the merge." },
+    { "date": "30-11-2026", "text": "PR 7 (drop the scaffolding names) started on v20/feature/ef-core-media-repository-7-drop-scaffolding-names, stacked on the PR 6 branch at 7bdb7355262: IAsyncMediaRepository to IMediaRepository, AsyncMediaRepository to MediaRepository, AsyncMediaRepositoryTest to MediaRepositoryTest, git mv plus one sed; nothing else renamed (the wide Async* names wait for the members campaign)." },
     { "date": "30-11-2026", "text": "PR 6 (#24824) bot review and fourth pass: the Claude bot's Important (MediaImportService and ImportPackageBuilderExpression ignored the save attempt, handing back an unsaved item where the sync Save threw) and its Suggestion (DeleteOfTypesAsync deleted and announced an item twice in the parent-id ordering edge) applied as bad84b09761: both import sites throw for InvalidName/InvalidKey/DuplicateKey (cancel keeps parity), the delete-by-type loop tracks the keys its cascade deleted and skips them; new MediaImportServiceTests fixture and a parity test, both red first. A fourth umb-review with an independent agent found only a wrong comment on the double-move mechanism (the survivor is moved again within the same cascade, not when its parent is processed later), fixed as 7bdb7355262. Left optional: two orphaned usings in MediaServiceTests, a shared save-rejection predicate, two PR description additions. MediaServiceParityTests has 22 tests." },
     { "date": "30-11-2026", "text": "PR 6 (#24824) description rewritten shorter (649 to 465 words): consumer list by name dropped, constructor breaks merged into one line, test paragraph brought up to date (21 parity tests, ten red-proven, run summary), and the MediaSearchService note added (an unknown parent key returns an empty page without the old warning). The PR is no longer a draft." },
     { "date": "30-11-2026", "text": "PR 6 (#24824) third review round (umb-review plus two read-only reviewer agents) applied as 5e171c15550: parity tests added for §4b change 2 (no-op move), change 3 (WriterId on sort and bulk save, per-item sort audit), keep 9 (empty bin without the relation check) and change 6 (node and version text agree after a rename), each proven red by sabotage; the delete-of-types test renamed to the rule it pins (a survivor rides along under its surviving ancestor) and §4b.8 reworded; deepest-first and empty-bin tests strengthened, a DeleteVersionsAsync case added, three duplicate MediaServiceTests dropped; the empty-recycle-bin status mapping shared by both controllers, the type indexing service loads types once, a write-only logger field removed. MediaServiceParityTests has 21 tests. Folding the two ImportContentBase overloads was reverted on the user's call; GetDescendantsAsync keeps the token before the optional includeTrashed as the document twin does." },
