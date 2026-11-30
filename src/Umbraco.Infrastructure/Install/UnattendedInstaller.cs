@@ -64,6 +64,7 @@ public class UnattendedInstaller : INotificationAsyncHandler<RuntimeUnattendedIn
     /// <param name="notification">The notification instance for the unattended install event.</param>
     /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+#pragma warning disable CS0618 // Type or member is obsolete
     public Task HandleAsync(RuntimeUnattendedInstallNotification notification, CancellationToken cancellationToken)
     {
         // unattended install is not enabled
@@ -143,9 +144,7 @@ public class UnattendedInstaller : INotificationAsyncHandler<RuntimeUnattendedIn
 
                 // Emit an event with EventAggregator that unattended install completed
                 // Then this event can be listened for and create an unattended user
-#pragma warning disable CS0618 // Type or member is obsolete
                 _eventAggregator.Publish(new UnattendedInstallNotification());
-#pragma warning restore CS0618 // Type or member is obsolete
             }
         }
         catch (Exception ex)
@@ -163,4 +162,5 @@ public class UnattendedInstaller : INotificationAsyncHandler<RuntimeUnattendedIn
 
         return Task.CompletedTask;
     }
+#pragma warning restore CS0618 // Type or member is obsolete
 }
