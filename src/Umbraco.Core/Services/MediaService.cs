@@ -1147,8 +1147,9 @@ public class MediaService : RepositoryService, IMediaService
             // Every descendant of a surviving type ends up in the recycle bin, at any depth: one directly under a
             // deleted item is moved on its own and carries its subtree along, so a survivor deeper down rides with
             // its surviving ancestor instead of being moved a second time. In the ordering edge above a survivor
-            // that rode along with its ancestor can be moved again when its own deleted-type parent is processed
-            // later; the end state is still right, the moved notification then lists it twice.
+            // that already rode into the bin under a surviving ancestor is moved a second time by this loop when
+            // its own parent is of a deleted type; the end state is still right, the moved notification then
+            // lists it twice.
             List<IMedia> descendants = await GetAllDescendantsAsync(media, cancellationToken);
             var typeKeyById = descendants.ToDictionary(descendant => descendant.Id, descendant => descendant.ContentType.Key);
             typeKeyById[media.Id] = media.ContentType.Key;
