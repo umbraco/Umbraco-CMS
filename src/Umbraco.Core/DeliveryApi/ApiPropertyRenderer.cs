@@ -24,6 +24,13 @@ public class ApiPropertyRenderer : IApiPropertyRenderer
             return property.GetDeliveryApiValue(expanding);
         }
 
+        // The active segment can differ per content item, which only the property resolves correctly. Falling back to
+        // the default segment here also keeps the value in the Delivery API format.
+        if (property.HasValue(segment: string.Empty))
+        {
+            return property.GetDeliveryApiValue(expanding, segment: string.Empty);
+        }
+
         return _publishedValueFallback.TryGetValue(property, null, null, Fallback.To(Fallback.None), null, out var fallbackValue)
             ? fallbackValue
             : null;
