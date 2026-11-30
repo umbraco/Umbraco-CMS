@@ -24,6 +24,8 @@ export class UmbPropertyEditorUIColorSwatchesEditorElement extends UmbLitElement
 	}
 
 	override render() {
+		// Label inputs are always shown so every colour can have an accessible name.
+		// Whether labels are displayed to editors is configured separately, and applied by the color picker property editor.
 		return html`
 			<umb-multiple-color-picker-input
 				.items=${this.value}
