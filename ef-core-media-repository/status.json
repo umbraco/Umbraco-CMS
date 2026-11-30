@@ -298,11 +298,15 @@
         }
       ],
       "acceptance": "Solution builds; full suites green; grep for AsyncMedia returns nothing.",
-      "notes": "Numbered PR 7 in CAMPAIGN.md. GitHub retargeted #24837 to the integration branch and took it out of draft when the PR 6 branch was deleted on merge (30-11-2026 12:40 UTC), but its head 083322346a0 still sits on the four PR 6 commits, so the PR reports CONFLICTING with 103 changed files and the CI checks are red. Needed before review: on the branch, git rebase --onto 94db886151b 7bdb7355262 (the squash equals the PR 6 head by patch id, so the rebase is clean and the resulting tree is byte-identical to 083322346a0; verify with git diff 083322346a0 HEAD being empty), then git push --force-with-lease. After that the diff is the rename commit alone.",
+      "notes": "Numbered PR 7 in CAMPAIGN.md. Rebased onto the PR 6 squash on 30-11-2026 (git rebase --onto 94db886151b 7bdb7355262, clean, tree byte-identical to the old head 083322346a0) and force-pushed with a lease as 09f65e67c32; GitHub had already retargeted #24837 to the integration branch and taken it out of draft when the PR 6 branch was deleted. The PR diff is the rename commit alone (9 files); mergeable, checks rerunning. Merge-time bookkeeping (grand plan done list, LEARNINGS row, campaign status done) still to do.",
       "mergeCommit": ""
     }
   ],
   "log": [
+    {
+      "date": "30-11-2026",
+      "text": "PR 7 (#24837) rebased onto the PR 6 squash as 09f65e67c32 and force-pushed with a lease; the tree is byte-identical to the old head, the diff is the rename commit alone (9 files), the PR is mergeable with checks rerunning."
+    },
     {
       "date": "30-11-2026",
       "text": "PR 6 (#24824) squash-merged as 94db886151b (patch id identical to the branch head 7bdb7355262). Merged: 1, 1b, 2, 3, 3b, 4, 6; PR 5 withdrawn. PR 7 (#24837) was retargeted to the integration branch by GitHub and left draft, but still carries the PR 6 commits and shows as conflicting; it needs git rebase --onto 94db886151b 7bdb7355262 and a lease force-push (not done: the rebase was refused by the session's permission classifier)."
