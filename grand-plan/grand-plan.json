@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "26-11-2026",
+  "updated": "30-11-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -555,6 +555,10 @@
     }
   ],
   "log": [
+    {
+      "date": "30-11-2026",
+      "text": "Media (A): PR 4 (#24808, AsyncMediaRepository) merged as 1720a550b00. Six of nine media PRs are in (PR 5 withdrawn); PR 6 (#24824, MediaService cutover) is rebased and open; PR 7 remains."
+    },
     {
       "date": "26-11-2026",
       "text": "Usage repositories merged: DataTypeUsageRepository and PropertyTypeUsageRepository are on EF Core (#24780, 186ab8c64de); both moved to the done list and left campaign D and the easy wins. done.lines counts their 77 new lines."
