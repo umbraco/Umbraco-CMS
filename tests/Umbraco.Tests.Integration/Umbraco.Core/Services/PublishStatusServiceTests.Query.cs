@@ -319,6 +319,23 @@ internal sealed partial class PublishStatusServiceTests
             });
     }
 
+    [Test]
+    public async Task Unpublished_Document_Is_Not_Published_In_Any_Culture_After_A_Full_Load()
+    {
+        var publishResults = ContentService.PublishBranch(Textpage, PublishBranchFilter.IncludeUnpublished, ["*"]);
+        Assert.IsTrue(publishResults.All(x => x.Success));
+        Assert.IsTrue(ContentService.Unpublish(ContentService.GetById(Textpage.Key)!).Success);
+
+        await GetRequiredService<IPublishStatusManagementService>().InitializeAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.IsFalse(PublishStatusQueryService.IsDocumentPublished(Textpage.Key, Constants.System.InvariantCulture));
+            Assert.IsTrue(PublishStatusQueryService.IsDocumentPublished(Subpage.Key, Constants.System.InvariantCulture));
+            Assert.IsFalse(PublishStatusQueryService.HasPublishedAncestorPath(Subpage.Key, Constants.System.InvariantCulture));
+        });
+    }
+
     private int CountCulturesFlaggedAsPublished(int nodeId)
     {
         using var scope = ScopeProvider.CreateScope(autoComplete: true);
