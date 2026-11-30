@@ -66,7 +66,7 @@
       "id": "A",
       "title": "Media on the content tier",
       "status": "in-progress",
-      "why": "Planned 20-11-2026 as its own campaign (nine PRs; PR 1 in review as #24724 since the same day): hoist the generic read, write and tree logic down to the wide bases, then add MediaRepository and MediaService as thin subclasses. The publishable base, row and hook shapes, factories and test patterns exist, so media is mostly a hoist and a cutover. Progress 26-11-2026: PR 1 (media DTO), PR 1b (SQL Server index filters), PR 2 (read-path hoist) and PR 3 with 3b (write-path hoist, narrowed sibling fetch) merged; the wide base owns the generic read and write paths. PR 4 (media repository), 5, 6 and 7 to go.",
+      "why": "Planned 20-11-2026 as its own campaign (nine PRs; PR 1 in review as #24724 since the same day): hoist the generic read, write and tree logic down to the wide bases, then add MediaRepository and MediaService as thin subclasses. The publishable base, row and hook shapes, factories and test patterns exist, so media is mostly a hoist and a cutover. Progress 26-11-2026: PR 1 (media DTO), PR 1b (SQL Server index filters), PR 2 (read-path hoist) and PR 3 with 3b (write-path hoist, narrowed sibling fetch) merged; the wide base owns the generic read and write paths. Progress 30-11-2026: PR 4 (media repository) and PR 6 (MediaService cutover, NPoco media repository deleted) merged; PR 5 withdrawn; PR 7 (the AsyncMedia renames, #24837) open and waiting for its rebase onto the PR 6 squash.",
       "dependsOn": [],
       "repositories": [
         {
@@ -555,6 +555,10 @@
     }
   ],
   "log": [
+    {
+      "date": "30-11-2026",
+      "text": "Media (A): PR 6 (#24824, MediaService cutover) merged as 94db886151b; the NPoco MediaRepository, IMediaRepository and MediaDto are gone from the integration branch. Seven of nine media PRs are in (PR 5 withdrawn). PR 7 (#24837) is retargeted but conflicting until it is rebased onto the squash."
+    },
     {
       "date": "30-11-2026",
       "text": "Media (A): PR 4 (#24808, AsyncMediaRepository) merged as 1720a550b00. Six of nine media PRs are in (PR 5 withdrawn); PR 6 (#24824, MediaService cutover) is rebased and open with its bot review and a fourth pass applied (7bdb7355262, 22 parity tests); PR 7 (#24837, the AsyncMedia renames) is open as a draft stacked on it."
