@@ -397,10 +397,13 @@ public class RteBlockRenderingValueConverter : SimpleRichTextValueConverter, IDe
             return blockByLayoutKey;
         }
 
-        return Guid.TryParse(match.Groups["key"].ValueSpan, out Guid contentKey)
-               && blocksByContentKey.TryGetValue(contentKey, out RichTextBlockItem? blockByContentKey)
-            ? blockByContentKey
-            : null;
+        if (Guid.TryParse(match.Groups["key"].ValueSpan, out Guid contentKey)
+            && blocksByContentKey.TryGetValue(contentKey, out RichTextBlockItem? blockByContentKey))
+        {
+            return blockByContentKey;
+        }
+
+        return null;
     }
 
     private RichTextModel CreateRichTextModel(IRichTextEditorIntermediateValue richTextEditorIntermediateValue)

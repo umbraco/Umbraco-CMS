@@ -81,34 +81,74 @@ internal class RichTextEditorWithReusableContentTests : BlockEditorWithReusableC
     }
 
     [Test]
-    public async Task Renders_Each_Placement_Of_Reusable_Element_Placed_More_Than_Once()
+    public async Task Can_Render_Each_Placement_Of_Reusable_Element_Placed_More_Than_Once()
     {
         var elementType = await CreateElementType(ContentVariation.Nothing);
-        var richTextDataType = await CreateRichTextDataType(elementType);
-        var contentType = await CreateContentType(ContentVariation.Nothing, richTextDataType);
-
         var reusableElementKey = await CreateAndPublishInvariantReusableElement(elementType.Key);
         var firstLayoutKey = Guid.NewGuid();
         var secondLayoutKey = Guid.NewGuid();
 
+        var rendered = await RenderRichText(
+            elementType,
+            $"""
+             <p>Some text.</p>
+             <umb-rte-block data-key="{firstLayoutKey:D}" data-content-key="{reusableElementKey:D}"><!--Umbraco-Block--></umb-rte-block>
+             <p>More text.</p>
+             <umb-rte-block data-key="{secondLayoutKey:D}" data-content-key="{reusableElementKey:D}"><!--Umbraco-Block--></umb-rte-block>
+             """,
+            new RichTextBlockLayoutItem { Key = firstLayoutKey, ContentKey = reusableElementKey, IsExternalContent = true },
+            new RichTextBlockLayoutItem { Key = secondLayoutKey, ContentKey = reusableElementKey, IsExternalContent = true });
+
+        var firstIndex = rendered.IndexOf(LayoutKeyRenderingPartialViewBlockEngine.Render(firstLayoutKey, reusableElementKey), StringComparison.Ordinal);
+        var secondIndex = rendered.IndexOf(LayoutKeyRenderingPartialViewBlockEngine.Render(secondLayoutKey, reusableElementKey), StringComparison.Ordinal);
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstIndex, Is.GreaterThanOrEqualTo(0), "The first placement was not rendered.");
+            Assert.That(secondIndex, Is.GreaterThan(firstIndex), "The second placement was not rendered after the first.");
+        });
+    }
+
+    [Test]
+    public async Task Can_Render_Block_By_Content_Key_When_Markup_Has_No_Layout_Key()
+    {
+        var elementType = await CreateElementType(ContentVariation.Nothing);
+        var reusableElementKey = await CreateAndPublishInvariantReusableElement(elementType.Key);
+
+        var rendered = await RenderRichText(
+            elementType,
+            $"""
+             <p>Some text.</p>
+             <umb-rte-block data-content-key="{reusableElementKey:D}"><!--Umbraco-Block--></umb-rte-block>
+             <p>More text.</p>
+             """,
+            new RichTextBlockLayoutItem { ContentKey = reusableElementKey, IsExternalContent = true });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rendered, Does.Contain($"content={reusableElementKey:D}]"), "The block was not rendered.");
+            Assert.That(rendered, Does.Not.Contain("umb-rte-block"));
+        });
+    }
+
+    protected override void CustomTestSetup(IUmbracoBuilder builder)
+    {
+        base.CustomTestSetup(builder);
+        builder.Services.AddUnique<IPartialViewBlockEngine, LayoutKeyRenderingPartialViewBlockEngine>();
+    }
+
+    private async Task<string> RenderRichText(IContentType elementType, string markup, params RichTextBlockLayoutItem[] layoutItems)
+    {
+        var richTextDataType = await CreateRichTextDataType(elementType);
+        var contentType = await CreateContentType(ContentVariation.Nothing, richTextDataType);
+
         var richTextValue = new RichTextEditorValue
         {
-            Markup = $"""
-                      <p>Some text.</p>
-                      <umb-rte-block data-key="{firstLayoutKey:D}" data-content-key="{reusableElementKey:D}"><!--Umbraco-Block--></umb-rte-block>
-                      <p>More text.</p>
-                      <umb-rte-block data-key="{secondLayoutKey:D}" data-content-key="{reusableElementKey:D}"><!--Umbraco-Block--></umb-rte-block>
-                      """,
+            Markup = markup,
             Blocks = new RichTextBlockValue
             {
                 Layout = new Dictionary<string, IEnumerable<IBlockLayoutItem>>
                 {
-                    {
-                        Constants.PropertyEditors.Aliases.RichText, [
-                            new RichTextBlockLayoutItem { Key = firstLayoutKey, ContentKey = reusableElementKey, IsExternalContent = true },
-                            new RichTextBlockLayoutItem { Key = secondLayoutKey, ContentKey = reusableElementKey, IsExternalContent = true },
-                        ]
-                    },
+                    { Constants.PropertyEditors.Aliases.RichText, layoutItems },
                 },
                 ContentData = [],
                 SettingsData = [],
@@ -133,20 +173,7 @@ internal class RichTextEditorWithReusableContentTests : BlockEditorWithReusableC
 
         var rendered = property.GetValue()?.ToString();
         Assert.IsNotNull(rendered);
-
-        var firstIndex = rendered.IndexOf(LayoutKeyRenderingPartialViewBlockEngine.Render(firstLayoutKey, reusableElementKey), StringComparison.Ordinal);
-        var secondIndex = rendered.IndexOf(LayoutKeyRenderingPartialViewBlockEngine.Render(secondLayoutKey, reusableElementKey), StringComparison.Ordinal);
-        Assert.Multiple(() =>
-        {
-            Assert.That(firstIndex, Is.GreaterThanOrEqualTo(0), "The first placement was not rendered.");
-            Assert.That(secondIndex, Is.GreaterThan(firstIndex), "The second placement was not rendered after the first.");
-        });
-    }
-
-    protected override void CustomTestSetup(IUmbracoBuilder builder)
-    {
-        base.CustomTestSetup(builder);
-        builder.Services.AddUnique<IPartialViewBlockEngine, LayoutKeyRenderingPartialViewBlockEngine>();
+        return rendered;
     }
 
     private async Task<IDataType> CreateRichTextDataType(IContentType elementType)

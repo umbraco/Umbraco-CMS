@@ -56,7 +56,7 @@ internal sealed class RichTextBlockPropertyValueCreator : BlockPropertyValueCrea
 
         RichTextBlockModel CreateModel(IList<RichTextBlockItem> items) => new RichTextBlockModel(items);
 
-        RichTextBlockItem EnrichBlockItem(RichTextBlockItem item, RichTextBlockLayoutItem layoutItem, RichTextConfiguration.RichTextBlockConfiguration configuration, CreateBlockItemModelFromLayout blockItemModelCreator)
+        static RichTextBlockItem EnrichBlockItem(RichTextBlockItem item, RichTextBlockLayoutItem layoutItem, RichTextConfiguration.RichTextBlockConfiguration configuration, CreateBlockItemModelFromLayout blockItemModelCreator)
         {
             item.LayoutKey = layoutItem.Key;
             return item;
