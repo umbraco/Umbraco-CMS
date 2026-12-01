@@ -46,8 +46,10 @@ public class ElementPickerValueConverter : PropertyValueConverterBase, IDelivery
         => typeof(IEnumerable<IPublishedElement>);
 
     /// <inheritdoc />
+    // The elements are filtered by the request's culture, and the elements cache shares one value across cultures for a
+    // property on an item that doesn't vary by culture.
     public override PropertyCacheLevel GetPropertyCacheLevel(IPublishedPropertyType propertyType)
-        => PropertyCacheLevel.Elements;
+        => PropertyCacheLevel.Snapshot;
 
     /// <inheritdoc />
     public override bool? IsValue(object? value, PropertyValueLevel level) =>
