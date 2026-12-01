@@ -1,12 +1,9 @@
+import type { UmbSortChildrenOfMediaByFieldArgs } from '../types.js';
 import { MediaService } from '@umbraco-cms/backoffice/external/backend-api';
 import type { ContentSortFieldModel, DirectionModel } from '@umbraco-cms/backoffice/external/backend-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { tryExecute } from '@umbraco-cms/backoffice/resources';
-import type {
-	UmbSortChildrenOfArgs,
-	UmbSortChildrenOfByFieldArgs,
-	UmbSortChildrenOfDataSource,
-} from '@umbraco-cms/backoffice/tree';
+import type { UmbSortChildrenOfArgs, UmbSortChildrenOfDataSource } from '@umbraco-cms/backoffice/tree';
 
 /**
  * A server data source for sorting children of a Media
@@ -48,10 +45,10 @@ export class UmbSortChildrenOfMediaServerDataSource implements UmbSortChildrenOf
 
 	/**
 	 * Sorts the children of the given Media by a field
-	 * @param {UmbSortChildrenOfByFieldArgs} args - The sort request arguments
+	 * @param {UmbSortChildrenOfMediaByFieldArgs} args - The sort request arguments
 	 * @memberof UmbSortChildrenOfMediaServerDataSource
 	 */
-	async sortChildrenOfByField(args: UmbSortChildrenOfByFieldArgs & { culture?: string }) {
+	async sortChildrenOfByField(args: UmbSortChildrenOfMediaByFieldArgs) {
 		const body = {
 			field: args.field as ContentSortFieldModel,
 			direction: args.direction as DirectionModel,
