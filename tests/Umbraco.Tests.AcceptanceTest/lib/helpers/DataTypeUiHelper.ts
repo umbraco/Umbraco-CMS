@@ -479,6 +479,10 @@ export class DataTypeUiHelper extends UiBaseLocators {
     await this.enterText(this.colorValueTxt, value);
   }
 
+  async enterColorLabel(label: string) {
+    await this.enterText(this.page.getByTestId('property:items').getByPlaceholder('Label...').getByRole('textbox').last(), label);
+  }
+
   // Date Picker
   async clickOffsetTimeToggle() {
     await this.click(this.offsetTimeToggle);
@@ -1255,7 +1259,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   }
 
   async clickSaveButtonAndWaitForDataTypeToBeUpdated() {
-    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.dataType, this.clickSaveButton(), ConstantHelper.statusCodes.ok);
+    return await this.clickSaveButtonAndWaitForWorkspaceToBeSaved(ConstantHelper.apiEndpoints.dataType, ConstantHelper.workspaceActions.dataTypeSave);
   }
 
   async clickConfirmToDeleteButtonAndWaitForDataTypeToBeDeleted() {
