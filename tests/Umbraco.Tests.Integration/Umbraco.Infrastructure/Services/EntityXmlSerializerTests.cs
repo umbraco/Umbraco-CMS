@@ -11,6 +11,7 @@ using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
+using Umbraco.Cms.Core.Models.Packaging;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
@@ -209,6 +210,79 @@ internal sealed class EntityXmlSerializerTests : UmbracoIntegrationTest
         Assert.AreEqual(
             media.Properties[Constants.Conventions.Media.Extension].GetValue().ToString(),
             element.Elements(Constants.Conventions.Media.Extension).Single().Value);
+    }
+
+    [Test]
+    public async Task Culture_Variant_Media_Type_Survives_Export_And_Import()
+    {
+        // Arrange
+        IMediaType mediaType = MediaTypeBuilder.CreateSimpleMediaType("variantMediaType", "Variant Media Type");
+        mediaType.Variations = ContentVariation.Culture;
+        mediaType.PropertyTypes.Single(x => x.Alias == "title").Variations = ContentVariation.Culture;
+        await MediaTypeService.CreateAsync(mediaType, Constants.Security.SuperUserKey);
+
+        XElement xml = Serializer.Serialize(mediaType);
+
+        // Import the export as a new media type.
+        XElement info = xml.Element("Info")!;
+        info.Element("Key")!.Value = Guid.NewGuid().ToString();
+        info.Element("Alias")!.Value = "importedVariantMediaType";
+        info.Element("Name")!.Value = "Imported Variant Media Type";
+        foreach (XElement key in xml.Descendants("GenericProperty").Concat(xml.Element("Tabs")!.Elements("Tab")).Select(element => element.Element("Key")!))
+        {
+            key.Value = Guid.NewGuid().ToString();
+        }
+
+        // Act
+        IMediaType imported = GetRequiredService<IPackageDataInstallation>().ImportMediaTypes([xml], -1).Single();
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(imported.Variations, Is.EqualTo(ContentVariation.Culture));
+            Assert.That(imported.PropertyTypes.Single(x => x.Alias == "title").Variations, Is.EqualTo(ContentVariation.Culture));
+        });
+    }
+
+    [Test]
+    public async Task Culture_Variant_Media_Survives_Export_And_Import()
+    {
+        // Arrange
+        await GetRequiredService<ILanguageService>().CreateAsync(new Language("da-DK", "Danish"), Constants.Security.SuperUserKey);
+        IMediaType mediaType = MediaTypeBuilder.CreateSimpleMediaType("variantMediaType", "Variant Media Type");
+        mediaType.AllowedAsRoot = true;
+        mediaType.Variations = ContentVariation.Culture;
+        mediaType.PropertyTypes.Single(x => x.Alias == "title").Variations = ContentVariation.Culture;
+        await MediaTypeService.CreateAsync(mediaType, Constants.Security.SuperUserKey);
+
+        IMedia media = MediaService.CreateMedia("ignored", Constants.System.Root, mediaType.Alias);
+        media.SetCultureName("English Name", "en-US");
+        media.SetCultureName("Danish Name", "da-DK");
+        media.SetValue("title", "English Title", "en-US");
+        media.SetValue("title", "Danish Title", "da-DK");
+        MediaService.Save(media);
+
+        var mediaSet = new XElement("MediaSet", Serializer.Serialize(media));
+        MediaService.Delete(media);
+
+        // Act
+        IMedia imported = GetRequiredService<IPackageDataInstallation>()
+            .ImportContentBase(
+                CompiledPackageContentBase.Create(mediaSet).Yield(),
+                new Dictionary<string, IMediaType> { [mediaType.Alias] = mediaType },
+                -1,
+                MediaTypeService,
+                MediaService)
+            .Single();
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(imported.GetCultureName("en-US"), Is.EqualTo("English Name"));
+            Assert.That(imported.GetCultureName("da-DK"), Is.EqualTo("Danish Name"));
+            Assert.That(imported.GetValue<string>("title", "en-US"), Is.EqualTo("English Title"));
+            Assert.That(imported.GetValue<string>("title", "da-DK"), Is.EqualTo("Danish Title"));
+        });
     }
 
     [Test]
