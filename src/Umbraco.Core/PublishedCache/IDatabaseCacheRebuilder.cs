@@ -34,9 +34,7 @@ public interface IDatabaseCacheRebuilder
     /// <returns>An attempt indicating the result of the rebuild operation.</returns>
     Task<Attempt<DatabaseCacheRebuildResult>> RebuildAsync(bool useBackgroundThread)
     {
-#pragma warning disable CS0618 // Type or member is obsolete
         Rebuild(useBackgroundThread);
-#pragma warning restore CS0618 // Type or member is obsolete
         return Task.FromResult(Attempt.Succeed(DatabaseCacheRebuildResult.Success));
     }
 
