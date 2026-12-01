@@ -415,6 +415,37 @@ public partial class ContentEditingServiceTests
     }
 
     [Test]
+    public async Task Values_In_A_Culture_With_Access_Are_Kept_When_Only_A_Culture_Without_Access_Is_Sent()
+    {
+        var content = await CreateCultureVariantContent();
+        var editor = await CreateEnglishLanguageOnlyEditor(withHasAccessToInvariantForVariant: true);
+
+        var updateModel = new ContentUpdateModel
+        {
+            Properties =
+            [
+                new PropertyValueModel { Alias = "invariantTitle", Value = "The initial invariant title" },
+                new PropertyValueModel { Alias = "variantTitle", Value = "The updated Danish title", Culture = "da-DK" },
+            ],
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "Initial English Name" },
+                new VariantModel { Culture = "da-DK", Name = "Initial Danish Name" },
+            ],
+        };
+        var result = await ContentEditingService.UpdateAsync(content.Key, updateModel, editor.Key);
+        Assert.IsTrue(result.Success);
+
+        // Leaving a property out of the model clears it, but the property is in the model, if only in Danish.
+        var updatedContent = await ContentEditingService.GetAsync(content.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("The initial English title", updatedContent!.GetValue<string>("variantTitle", "en-US"));
+            Assert.AreEqual("The initial Danish title", updatedContent.GetValue<string>("variantTitle", "da-DK"));
+        });
+    }
+
+    [Test]
     public async Task User_Cannot_Delete_A_File_In_A_Culture_They_Cannot_Access()
     {
         var language = new LanguageBuilder()
