@@ -58,8 +58,11 @@ public abstract class PublishStatusService
         if (_publishedCultures.TryGetValue(key, out ISet<string>? publishedCultures))
         {
             // If "*" is provided as the culture, we consider this as "published in any culture". This aligns
-            // with behaviour in Umbraco 13.
-            return culture == Constants.System.InvariantCulture || publishedCultures.Contains(culture, StringComparer.InvariantCultureIgnoreCase);
+            // with behaviour in Umbraco 13. A full load keeps an empty set for an unpublished item, so
+            // "any culture" needs at least one.
+            return culture == Constants.System.InvariantCulture
+                ? publishedCultures.Count > 0
+                : publishedCultures.Contains(culture, StringComparer.InvariantCultureIgnoreCase);
         }
 
         _logger.LogDebug("{EntityType} {EntityKey} not found in the publish status cache", _entityTypeName, key);
