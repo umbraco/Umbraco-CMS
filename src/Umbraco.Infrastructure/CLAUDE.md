@@ -134,7 +134,7 @@ src/Umbraco.Infrastructure/
 
 ### Design Patterns
 1. **Repository Pattern** - All database access via repositories
-   - Example: `UserRepository`, `ContentRepository`, `MediaRepository`
+   - Example: `UserRepository`, `DocumentRepository`, `MediaRepository`
    - Implements interfaces from Umbraco.Core
 
 2. **Unit of Work** - Scoping pattern for transactions

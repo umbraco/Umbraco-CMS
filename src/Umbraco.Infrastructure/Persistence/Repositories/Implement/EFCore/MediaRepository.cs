@@ -23,20 +23,20 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 ///     <see cref="AsyncContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />; this
 ///     class supplies the media version table, keys, rows, delete clauses and the lookup by file path.
 /// </summary>
-internal sealed partial class AsyncMediaRepository
+internal sealed partial class MediaRepository
     : AsyncContentRepositoryBase<
         IMedia,
-        AsyncMediaRepository,
+        MediaRepository,
         IMediaType,
         MediaVersionDto,
         ContentJoinRow<MediaVersionDto>,
         ContentRow<MediaVersionDto>>,
-      IAsyncMediaRepository
+      IMediaRepository
 {
     private readonly MediaUrlGeneratorCollection _mediaUrlGenerators;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="AsyncMediaRepository" /> class.
+    ///     Initializes a new instance of the <see cref="MediaRepository" /> class.
     /// </summary>
     /// <param name="scopeAccessor">The EF Core scope accessor.</param>
     /// <param name="appCaches">The application caches.</param>
@@ -55,7 +55,7 @@ internal sealed partial class AsyncMediaRepository
     /// <param name="tagRepository">The tag repository, used to persist tag values for tag-enabled properties on save.</param>
     /// <param name="jsonSerializer">The JSON serializer, used to parse legacy JSON-stored tag values.</param>
     /// <param name="mediaUrlGenerators">The generators that resolve the stored file path from the file property.</param>
-    public AsyncMediaRepository(
+    public MediaRepository(
         IEFCoreScopeAccessor<UmbracoDbContext> scopeAccessor,
         AppCaches appCaches,
         ILoggerFactory loggerFactory,
@@ -101,7 +101,7 @@ internal sealed partial class AsyncMediaRepository
     protected override Guid NodeObjectTypeKey => Constants.ObjectTypes.Media;
 
     /// <inheritdoc />
-    protected override AsyncMediaRepository This => this;
+    protected override MediaRepository This => this;
 
     /// <inheritdoc />
     protected override string RecycleBinCacheKey => CacheKeys.MediaRecycleBinCacheKey;

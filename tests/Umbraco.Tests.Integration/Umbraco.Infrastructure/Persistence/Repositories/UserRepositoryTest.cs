@@ -36,7 +36,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
 
     private IMediaTypeRepository MediaTypeRepository => GetRequiredService<IMediaTypeRepository>();
 
-    private IAsyncMediaRepository MediaRepository => GetRequiredService<IAsyncMediaRepository>();
+    private IMediaRepository MediaRepository => GetRequiredService<IMediaRepository>();
     private IEnumerable<IPermissionMapper> PermissionMappers => GetRequiredService<IEnumerable<IPermissionMapper>>();
 
     private IAppPolicyCache AppPolicyCache => GetRequiredService<IAppPolicyCache>();

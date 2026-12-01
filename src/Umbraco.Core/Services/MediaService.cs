@@ -17,7 +17,7 @@ namespace Umbraco.Cms.Core.Services;
 /// </summary>
 public class MediaService : RepositoryService, IMediaService
 {
-    private readonly IAsyncMediaRepository _mediaRepository;
+    private readonly IMediaRepository _mediaRepository;
     private readonly IMediaTypeRepository _mediaTypeRepository;
     private readonly IAuditService _auditService;
     private readonly IUserIdKeyResolver _userIdKeyResolver;
@@ -46,7 +46,7 @@ public class MediaService : RepositoryService, IMediaService
         ILoggerFactory loggerFactory,
         IEventMessagesFactory eventMessagesFactory,
         IAuditService auditService,
-        IAsyncMediaRepository mediaRepository,
+        IMediaRepository mediaRepository,
         IMediaTypeRepository mediaTypeRepository,
         IUserIdKeyResolver userIdKeyResolver,
         IIdKeyMap idKeyMap,

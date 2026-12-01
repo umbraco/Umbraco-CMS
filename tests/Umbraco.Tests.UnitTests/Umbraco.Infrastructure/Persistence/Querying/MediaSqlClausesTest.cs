@@ -12,7 +12,7 @@ using Umbraco.Extensions;
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Persistence.Querying;
 
 [TestFixture]
-public class MediaRepositorySqlClausesTest : BaseUsingSqlSyntax
+public class MediaSqlClausesTest : BaseUsingSqlSyntax
 {
     [Test]
     public void Can_Verify_Base_Clause()
