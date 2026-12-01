@@ -196,6 +196,74 @@ public class ScopedNotificationPublisherTests
         eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Test]
+    public void Disposing_Scope_Asynchronously_Publishes_Scoped_Notifications_And_Rethrows_When_Exiting_The_Scope_Context_Fails()
+    {
+        var scopeProvider = GetScopeProvider(out var eventAggregatorMock);
+        var enlistedException = new InvalidOperationException("Enlisted action failed.");
+
+        AggregateException? exception = Assert.ThrowsAsync<AggregateException>(async () =>
+        {
+            await using ICoreScope scope = scopeProvider.CreateScope();
+            scopeProvider.Context!.Enlist("test", _ => throw enlistedException);
+            scope.Notifications.Publish(Mock.Of<INotification>());
+            scope.Complete();
+        });
+
+        Assert.AreSame(enlistedException, exception!.Flatten().InnerExceptions.Single());
+        eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.IsNull(scopeProvider.AmbientContext);
+    }
+
+    [Test]
+    public void Disposing_Scope_Asynchronously_Throws_Exceptions_Of_Every_Exit_Step()
+    {
+        var scopeProvider = GetScopeProvider(out var eventAggregatorMock);
+        var enlistedException = new InvalidOperationException("Enlisted action failed.");
+        var handlerException = new InvalidOperationException("Handler failed.");
+        eventAggregatorMock
+            .Setup(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(handlerException);
+
+        AggregateException? exception = Assert.ThrowsAsync<AggregateException>(async () =>
+        {
+            await using ICoreScope scope = scopeProvider.CreateScope();
+            scopeProvider.Context!.Enlist("test", _ => throw enlistedException);
+            scope.Notifications.Publish(Mock.Of<INotification>());
+            scope.Complete();
+        });
+
+        CollectionAssert.AreEquivalent(new[] { enlistedException, handlerException }, exception!.Flatten().InnerExceptions);
+        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.IsNull(scopeProvider.AmbientContext);
+    }
+
+    [Test]
+    public async Task Disposing_Detachable_Scope_Asynchronously_Publishes_Scoped_Notifications_Synchronously_And_Restores_The_Original_Scope()
+    {
+        var scopeProvider = GetScopeProvider(out var eventAggregatorMock);
+
+        using (ICoreScope originalScope = scopeProvider.CreateScope())
+        {
+            var detachedScope = scopeProvider.CreateDetachedScope();
+            scopeProvider.AttachScope(detachedScope);
+            detachedScope.Notifications.Publish(Mock.Of<INotification>());
+            detachedScope.Complete();
+
+            await detachedScope.DisposeAsync();
+
+#pragma warning disable CS0618 // Type or member is obsolete
+            eventAggregatorMock.Verify(x => x.Publish<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>()), Times.Once);
+#pragma warning restore CS0618 // Type or member is obsolete
+            eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
+            Assert.AreSame(originalScope, scopeProvider.AmbientScope);
+            originalScope.Complete();
+        }
+
+        Assert.IsNull(scopeProvider.AmbientScope);
+    }
+
     private sealed class SynchronousScopedNotificationPublisher : ScopedNotificationPublisher
     {
         public SynchronousScopedNotificationPublisher(IEventAggregator eventAggregator)
