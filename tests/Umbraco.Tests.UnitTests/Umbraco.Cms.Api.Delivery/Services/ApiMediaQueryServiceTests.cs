@@ -32,21 +32,28 @@ public class ApiMediaQueryServiceTests
         _navigationQueryService.Object,
         _statusFilteringService.Object);
 
-    private IPublishedContent SetUpParentWithSingleChild(Guid parentKey, Guid childKey)
+    private void SetUpParentWithSingleChild(Guid parentKey, Guid childKey)
     {
         var child = new Mock<IPublishedContent>();
         child.Setup(x => x.Key).Returns(childKey);
 
         IEnumerable<Guid> childKeys = new[] { childKey };
         _navigationQueryService.Setup(x => x.TryGetChildrenKeys(parentKey, out childKeys)).Returns(true);
-        _statusFilteringService
-            .Setup(x => x.FilterAvailable(It.IsAny<IEnumerable<Guid>>(), It.IsAny<string?>()))
-            .Returns(new[] { child.Object });
 
         var parent = new Mock<IPublishedContent>();
         parent.Setup(x => x.Key).Returns(parentKey);
-        return parent.Object;
+        SetUpAvailableMedia(parent.Object, child.Object);
     }
+
+    // The service resolves media through the status filtering service, which returns the available media for the
+    // requested keys.
+    private void SetUpAvailableMedia(params IPublishedContent[] availableMedia)
+        => _statusFilteringService
+            .Setup(x => x.FilterAvailable(It.IsAny<IEnumerable<Guid>>(), It.IsAny<string?>()))
+            .Returns((IEnumerable<Guid> keys, string? _) => keys
+                .Select(key => availableMedia.FirstOrDefault(media => media.Key == key))
+                .OfType<IPublishedContent>()
+                .ToArray());
 
     // Only the "children:" prefix may be removed from the selector. The media key here deliberately begins
     // with 'e' — a character that also appears in "children:" — so the test fails if prefix removal ever
@@ -57,8 +64,7 @@ public class ApiMediaQueryServiceTests
         var parentKey = new Guid("eeeeeeee-1111-1111-1111-111111111111");
         var childKey = new Guid("aaaaaaaa-2222-2222-2222-222222222222");
 
-        IPublishedContent parent = SetUpParentWithSingleChild(parentKey, childKey);
-        _mediaCache.Setup(x => x.GetById(parentKey)).Returns(parent);
+        SetUpParentWithSingleChild(parentKey, childKey);
 
         var attempt = CreateSut().ExecuteQuery(
             $"children:{parentKey}",
@@ -90,16 +96,13 @@ public class ApiMediaQueryServiceTests
 
         IEnumerable<Guid> rootKeys = new[] { newsKey };
         _navigationQueryService.Setup(x => x.TryGetRootKeys(out rootKeys)).Returns(true);
-        _mediaCache.Setup(x => x.GetById(false, newsKey)).Returns(newsNode.Object);
 
         IEnumerable<Guid> childKeys = new[] { childKey };
         _navigationQueryService.Setup(x => x.TryGetChildrenKeys(newsKey, out childKeys)).Returns(true);
 
         var child = new Mock<IPublishedContent>();
         child.Setup(x => x.Key).Returns(childKey);
-        _statusFilteringService
-            .Setup(x => x.FilterAvailable(It.IsAny<IEnumerable<Guid>>(), It.IsAny<string?>()))
-            .Returns(new[] { child.Object });
+        SetUpAvailableMedia(newsNode.Object, child.Object);
 
         var attempt = CreateSut().ExecuteQuery(
             "children:news",
