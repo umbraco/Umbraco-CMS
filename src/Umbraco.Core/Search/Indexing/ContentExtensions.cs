@@ -28,11 +28,16 @@ public static class ContentExtensions
     /// Content without publishing (for example media) is published in all the cultures it is available in.
     /// </remarks>
     public static string?[] PublishedCultures(this IContentBase content)
-        => content.VariesByCulture()
-            ? content is IPublishableContentBase publishableContent
-                ? publishableContent.PublishedCultures.ToArray()
-                : content.AvailableCultures.ToArray()
-            : new string?[] { null };
+    {
+        if (content.VariesByCulture() is false)
+        {
+            return [null];
+        }
+
+        return content is IPublishableContentBase publishableContent
+            ? publishableContent.PublishedCultures.ToArray()
+            : content.AvailableCultures.ToArray();
+    }
 
     /// <summary>
     /// Gets the available culture codes for the content, or a single null entry for invariant content.
