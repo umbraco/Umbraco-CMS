@@ -30,6 +30,7 @@ import {
 	elementPickerValue,
 	integerValue,
 	invariantTextValue,
+	libraryBlock,
 	mediaPickerValue,
 	richTextValue,
 	escapeMarkup,
@@ -240,6 +241,11 @@ const SIZE_GUIDE_IDS: Record<UmbMbcsSiteCode, string> = {
 const PROMOTION_IDS: Record<UmbMbcsSiteCode, Array<string>> = {
 	LO: [ELEMENT_IDS.backToSchool, ELEMENT_IDS.winterSale],
 	GU: [ELEMENT_IDS.freeDeliveryWeekend],
+};
+
+const HERO_ELEMENT_IDS: Record<UmbMbcsSiteCode, string> = {
+	LO: ELEMENT_IDS.littleOnesHero,
+	GU: ELEMENT_IDS.outdoorShopHero,
 };
 
 const buildProducts = (
@@ -588,7 +594,7 @@ const articleTeaser = (site: UmbMbcsSiteCode, number: number): UmbMbcsBlock => (
 });
 
 const homeBlocks = (site: UmbMbcsSiteCode): Array<UmbMbcsBlock> => [
-	heroBlock(site, SITES[site].name, 'Quality clothing, made to last.'),
+	libraryBlock(DOCUMENT_TYPE_IDS.heroBlock, HERO_ELEMENT_IDS[site]),
 	oneColumn([
 		textBlock(
 			`<h2>Welcome to ${SITES[site].name}</h2><p>Browse our full range, read our guides and find something you will love.</p>`,
@@ -604,6 +610,7 @@ const homeBlocks = (site: UmbMbcsSiteCode): Array<UmbMbcsBlock> => [
 		],
 	),
 	oneColumn(HOME_ARTICLE_NUMBERS.map((number) => articleTeaser(site, number))),
+	oneColumn([libraryBlock(DOCUMENT_TYPE_IDS.textBlock, ELEMENT_IDS.deliveryAndReturns)]),
 ];
 
 const LANDING_HERO_IMAGES: Record<string, string | undefined> = {
