@@ -289,6 +289,28 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task User_Can_Update_Media_Without_A_Mandatory_Culture_They_Cannot_Access()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US");
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+
+        await MakeDanishMandatoryAsync();
+
+        IUser englishOnlyUser = await CreateUserWithLanguagesAsync("en-US");
+        var updateModel = new MediaUpdateModel
+        {
+            Variants = [new VariantModel { Culture = "en-US", Name = "Updated English" }],
+            Properties = [new PropertyValueModel { Alias = "title", Value = "Updated title", Culture = "en-US" }],
+        };
+        var updateResult = await MediaEditingService.UpdateAsync(createModel.Key!.Value, updateModel, englishOnlyUser.Key);
+
+        Assert.IsTrue(updateResult.Success, $"Update failed with status: {updateResult.Status}");
+        Assert.AreEqual("Updated English", MediaService.GetById(createModel.Key.Value)!.GetCultureName("en-US"));
+    }
+
+    [Test]
     public async Task Cannot_Update_Culture_Variant_Media_Without_A_Mandatory_Culture()
     {
         // existing media is not required to have a newly mandatory culture until it is next saved
