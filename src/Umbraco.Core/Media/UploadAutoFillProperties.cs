@@ -16,7 +16,8 @@ namespace Umbraco.Cms.Core.Media;
 /// <remarks>
 /// An auto-fill property is filled from the file value whose culture and segment it can hold. A property that varies
 /// less than the file describes the file of the default segment and, when it doesn't vary by culture, of the default
-/// language.
+/// language. It stays empty when the default language has no file, even though the media's stored path then falls back
+/// to another language's file.
 /// </remarks>
 public class UploadAutoFillProperties
 {

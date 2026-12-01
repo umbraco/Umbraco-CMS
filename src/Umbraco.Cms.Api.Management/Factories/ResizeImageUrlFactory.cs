@@ -70,13 +70,13 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
 
     /// <inheritdoc />
     public IEnumerable<MediaUrlInfoResponseModel> CreateUrlSets(IEnumerable<IMedia> mediaItems, ImageResizeOptions options)
-        => mediaItems.Select(media => new MediaUrlInfoResponseModel(media.Key, CreateUrls(media, options))).ToArray();
-
-    private IEnumerable<MediaUrlInfo> CreateUrls(IMedia media, ImageResizeOptions options)
     {
         var defaultCulture = _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
-        return CreateThumbnailUrls(media.GetCultureUrls(_contentSettings, _mediaUrlGenerators, defaultCulture), options);
+        return mediaItems.Select(media => new MediaUrlInfoResponseModel(media.Key, CreateUrls(media, options, defaultCulture))).ToArray();
     }
+
+    private IEnumerable<MediaUrlInfo> CreateUrls(IMedia media, ImageResizeOptions options, string? defaultCulture)
+        => CreateThumbnailUrls(media.GetCultureUrls(_contentSettings, _mediaUrlGenerators, defaultCulture), options);
 
     private IEnumerable<MediaUrlInfo> CreateThumbnailUrls(IEnumerable<(string? Culture, string Url)> cultureUrls, ImageResizeOptions options)
     {
