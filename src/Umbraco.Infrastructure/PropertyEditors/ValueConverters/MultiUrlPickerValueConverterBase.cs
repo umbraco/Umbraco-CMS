@@ -49,6 +49,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
     /// <param name="apiContentRouteBuilder">The <see cref="IApiContentRouteBuilder"/> used to build API content routes.</param>
     /// <param name="contentCache">The <see cref="IPublishedContentCache"/> used to cache published content.</param>
     /// <param name="mediaCache">The <see cref="IPublishedMediaCache"/> used to cache published media.</param>
+    /// <param name="publishedMediaStatusFilteringService">The service that filters out media that isn't available in the current culture.</param>
     protected MultiUrlPickerValueConverterBase(
         IProfilingLogger proflog,
         IJsonSerializer jsonSerializer,
