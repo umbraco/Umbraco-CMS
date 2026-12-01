@@ -803,23 +803,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
                 _logger.LogDebug("Document nodes to cache {NodeCount}", cacheNodes.Count);
             }
 
-            // The seeded nodes carry both identifiers, so the id/key map is warmed without any lookups of its own.
-            var idKeyPairs = new List<(int Id, Guid Key)>(cacheNodes.Count);
-
-            foreach (ContentCacheNode cacheNode in cacheNodes)
-            {
-                var cacheKey = GetCacheKey(cacheNode.Key, false);
-                await _hybridCache.SetAsync(
-                    cacheKey,
-                    cacheNode,
-                    GetSeedEntryOptions(),
-                    GenerateTags(cacheNode),
-                    cancellationToken: cancellationToken);
-
-                idKeyPairs.Add((cacheNode.Id, cacheNode.Key));
-            }
-
-            _idKeyMap.PopulateCache(idKeyPairs, UmbracoObjectTypes.Document);
+            await SeedBatchAsync(cacheNodes, cancellationToken);
         }
 
 #if DEBUG
@@ -828,6 +812,35 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 #else
         _logger.LogInformation("Document cache seeding completed with {SeedCount} seed keys.", SeedKeys.Count);
 #endif
+    }
+
+    private async Task SeedBatchAsync(List<ContentCacheNode> cacheNodes, CancellationToken cancellationToken)
+    {
+        // The seeded nodes carry both identifiers, so the id/key map is warmed without any lookups of its own.
+        var idKeyPairs = new List<(int Id, Guid Key)>(cacheNodes.Count);
+
+        foreach (ContentCacheNode cacheNode in cacheNodes)
+        {
+            // Warm the id/key map even for nodes skipped below, as ReadFromDatabaseAsync does.
+            idKeyPairs.Add((cacheNode.Id, cacheNode.Key));
+
+            // Seed keys aren't guaranteed to have a published ancestor path when seeding runs, so a node
+            // is only cached if it would also be visible when read through from the database.
+            if (_publishStatusQueryService.HasPublishedAncestorPath(cacheNode.Key) is false)
+            {
+                continue;
+            }
+
+            var cacheKey = GetCacheKey(cacheNode.Key, false);
+            await _hybridCache.SetAsync(
+                cacheKey,
+                cacheNode,
+                GetSeedEntryOptions(),
+                GenerateTags(cacheNode),
+                cancellationToken: cancellationToken);
+        }
+
+        _idKeyMap.PopulateCache(idKeyPairs, UmbracoObjectTypes.Document);
     }
 
     /// <summary>
@@ -874,7 +887,17 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
         if (content.Trashed)
         {
-            _databaseCacheRepository.DeleteContentItem(content.Id);
+            // Keep database cache rows for trashed content: restored descendants stay Published without being
+            // rewritten, and the queries that load content from these rows exclude trashed items.
+            if (content.PublishedState is PublishedState.Publishing)
+            {
+                var publishedCacheNode = _cacheNodeFactory.ToContentCacheNode(content, false);
+                _databaseCacheRepository.RefreshDocument(publishedCacheNode);
+            }
+            else if (content.PublishedState is PublishedState.Unpublishing)
+            {
+                _databaseCacheRepository.RemovePublishedDocument(content.Id);
+            }
 
             // TODO (V20): await the memory-cache removals once the notification pipeline is asynchronous.
             RemoveFromMemoryCacheUnorderedAsync(content.Key).GetAwaiter().GetResult();
@@ -906,7 +929,18 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
         if (content.Trashed)
         {
-            await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
+            // Keep database cache rows for trashed content: restored descendants stay Published without being
+            // rewritten, and the queries that load content from these rows exclude trashed items.
+            if (content.PublishedState is PublishedState.Publishing)
+            {
+                var publishedCacheNode = _cacheNodeFactory.ToContentCacheNode(content, false);
+                await _databaseCacheRepository.RefreshDocumentAsync(publishedCacheNode);
+            }
+            else if (content.PublishedState is PublishedState.Unpublishing)
+            {
+                await _databaseCacheRepository.RemovePublishedDocumentAsync(content.Id);
+            }
+
             await RemoveFromMemoryCacheUnorderedAsync(content.Key);
             scope.Complete();
             return;

@@ -5,17 +5,26 @@ using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.HybridCache.Factories;
 
+/// <summary>
+/// Creates the <see cref="ContentCacheNode"/> stored in the published cache for a document, media item or element.
+/// </summary>
 internal sealed class CacheNodeFactory : ICacheNodeFactory
 {
     private readonly IShortStringHelper _shortStringHelper;
     private readonly UrlSegmentProviderCollection _urlSegmentProviders;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CacheNodeFactory"/> class.
+    /// </summary>
+    /// <param name="shortStringHelper">The short string helper used to create URL segments.</param>
+    /// <param name="urlSegmentProviders">The providers that create the URL segments.</param>
     public CacheNodeFactory(IShortStringHelper shortStringHelper, UrlSegmentProviderCollection urlSegmentProviders)
     {
         _shortStringHelper = shortStringHelper;
         _urlSegmentProviders = urlSegmentProviders;
     }
 
+    /// <inheritdoc />
     public ContentCacheNode ToContentCacheNode(IContent content, bool preview)
     {
         ContentData contentData = GetContentData(
@@ -53,6 +62,7 @@ internal sealed class CacheNodeFactory : ICacheNodeFactory
         }
     }
 
+    /// <inheritdoc />
     public ContentCacheNode ToContentCacheNode(IMedia media)
     {
         ContentData contentData = GetContentData(media, false, null, new HashSet<string>());
@@ -93,7 +103,7 @@ internal sealed class CacheNodeFactory : ICacheNodeFactory
 
     private ContentData GetContentData(IContentBase content, bool published, int? templateId, ISet<string> publishedCultures)
     {
-        var propertyData = new Dictionary<string, PropertyData[]>();
+        var propertyData = new Dictionary<string, PropertyData[]>(StringComparer.OrdinalIgnoreCase);
         foreach (IProperty prop in content.Properties)
         {
             var pdatas = new List<PropertyData>();
@@ -129,7 +139,7 @@ internal sealed class CacheNodeFactory : ICacheNodeFactory
             propertyData[prop.Alias] = pdatas.ToArray();
         }
 
-        var cultureData = new Dictionary<string, CultureVariation>();
+        var cultureData = new Dictionary<string, CultureVariation>(StringComparer.OrdinalIgnoreCase);
         string? urlSegment = null;
 
         // sanitize - names should be ok but ... never knows
