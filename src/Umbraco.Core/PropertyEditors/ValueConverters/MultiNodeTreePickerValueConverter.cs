@@ -46,6 +46,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
     /// <param name="contentCache">The published content cache.</param>
     /// <param name="mediaCache">The published media cache.</param>
     /// <param name="memberCache">The published member cache.</param>
+    /// <param name="publishedMediaStatusFilteringService">The service that filters out media that isn't available in the current culture.</param>
     public MultiNodeTreePickerValueConverter(
         IUmbracoContextAccessor umbracoContextAccessor,
         IMemberService memberService,
