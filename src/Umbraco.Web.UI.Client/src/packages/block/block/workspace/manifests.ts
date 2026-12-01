@@ -1,3 +1,4 @@
+import { UMB_BLOCK_WORKSPACE_HAS_CONTENT_CONDITION_ALIAS, UMB_BLOCK_WORKSPACE_SHOW_CONTENT_EDIT_CONDITION_ALIAS } from '../conditions/constants.js';
 import { UMB_BLOCK_WORKSPACE_CONTEXT } from './context/block-workspace.context-token.js';
 import {
 	UMB_BLOCK_WORKSPACE_ALIAS,
@@ -82,7 +83,10 @@ export const manifests: Array<UmbExtensionManifest> = [
 				match: UMB_BLOCK_WORKSPACE_ALIAS,
 			},
 			{
-				alias: 'Umb.Condition.BlockWorkspaceHasContent',
+				alias: UMB_BLOCK_WORKSPACE_HAS_CONTENT_CONDITION_ALIAS,
+			},
+			{
+				alias: UMB_BLOCK_WORKSPACE_SHOW_CONTENT_EDIT_CONDITION_ALIAS,
 			},
 		],
 	} as any,
