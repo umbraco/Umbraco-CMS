@@ -221,6 +221,7 @@ internal sealed class ContentBaseFactory
     /// </summary>
     /// <param name="mediaUrlGenerators">A collection of media URL generators used to resolve media URLs.</param>
     /// <param name="entity">The <see cref="IMedia"/> entity to convert to a DTO.</param>
+    /// <param name="defaultCulture">The default culture, whose file is stored as the media path when the file varies by culture.</param>
     /// <returns>A <see cref="MediaDto"/> representing the provided media entity.</returns>
     public static MediaDto BuildDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, string? defaultCulture)
     {
