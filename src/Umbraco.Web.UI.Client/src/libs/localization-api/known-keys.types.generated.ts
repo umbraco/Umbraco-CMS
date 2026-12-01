@@ -65,6 +65,15 @@ declare global {
 		actionDescriptions_translate: string;
 		actionDescriptions_unpublish: string;
 		actionDescriptions_update: string;
+		actionGroups_clipboard: string;
+		actionGroups_create: string;
+		actionGroups_edit: string;
+		actionGroups_importExport: string;
+		actionGroups_notifications: string;
+		actionGroups_other: string;
+		actionGroups_publishing: string;
+		actionGroups_routing: string;
+		actionGroups_structure: string;
 		actions_assigndomain: string;
 		actions_auditTrail: string;
 		actions_browse: string;
@@ -1000,6 +1009,9 @@ declare global {
 		editdatatype_rteWidthAndHeight: string;
 		editdatatype_selectFolder: string;
 		editdatatype_wasMoved: string;
+		elements_confirmBulkPublishDescription: string;
+		elements_confirmBulkUnpublishDescription: string;
+		elements_confirmPublishDescription: string;
 		embeddedMedia_dimensionsDescription: string;
 		emptyStates_emptyDictionaryTree: string;
 		entityDetail_forbiddenDescription: (entityType: string) => string;
@@ -1850,6 +1862,9 @@ declare global {
 		publish_nodePublish: string;
 		publish_nodePublishAll: string;
 		publish_publishAll: string;
+		publish_publishedNotificationDescription: string;
+		publish_publishedNotificationTitle: string;
+		publish_publishedVariantNotificationDescription: string;
 		publish_publishHelp: string;
 		recycleBin_contentTrashed: string;
 		recycleBin_itemCannotBeRestored: string;

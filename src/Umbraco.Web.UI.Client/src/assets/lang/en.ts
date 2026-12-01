@@ -82,6 +82,17 @@ export default {
 		loadMore: 'Load more',
 		showMore: 'Show more',
 	},
+	actionGroups: {
+		clipboard: 'Clipboard',
+		create: 'Create',
+		edit: 'Edit',
+		importExport: 'Import and export',
+		notifications: 'Notifications',
+		other: 'Other',
+		publishing: 'Publishing',
+		routing: 'Routing',
+		structure: 'Structure',
+	},
 	actionCategories: {
 		content: 'Content',
 		administration: 'Administration',
@@ -1250,7 +1261,8 @@ export default {
 		userFailedLogin: "Oops! We couldn't log you in. Please check your credentials and try again.",
 		userLockedOut: 'Your account has been locked out. Please try again later.',
 		receivedErrorFromServer: 'Received an error from the server',
-		passwordResetUnavailable: 'Sorry, password reset is not currently available. Please try again later or contact your administrator.',
+		passwordResetUnavailable:
+			'Sorry, password reset is not currently available. Please try again later or contact your administrator.',
 		resetCodeExpired: 'The link you have clicked on is invalid or has expired',
 		userInviteWelcomeMessage:
 			"Hello there and welcome to Umbraco! In just 1 minute you'll be good to go, we just need you to setup a password.",
@@ -1412,6 +1424,9 @@ export default {
 		invalidPublishBranchPermissions: 'Insufficient user permissions to publish all descendant documents',
 		contentPublishedFailedReqCultureValidationError:
 			"Validation failed for required language '%0%'. This language was saved but not published.",
+		publishedNotificationTitle: 'Published',
+		publishedNotificationDescription: '%0% is now publicly available',
+		publishedVariantNotificationDescription: '%1% is now publicly available in %0%',
 	},
 	unpublish: {
 		inProgress: 'Unpublishing in progress - please wait...',
@@ -2310,7 +2325,8 @@ export default {
 		languagesHelp: 'Limit the languages users have access to edit',
 		allowAccessToAllLanguages: 'Allow access to all languages',
 		allowAccessToInvariantForVariant: 'Allow editing shared content',
-		invariantForVariantHelp: 'Allows editing of content shared across languages. *Does not apply to culture-invariant content.*',
+		invariantForVariantHelp:
+			'Allows editing of content shared across languages. *Does not apply to culture-invariant content.*',
 		allowAccessToAllDocuments: 'Allow access to all documents',
 		allowAccessToAllElements: 'Allow access to all elements',
 		allowAccessToAllDocumentBlueprints: 'Allow access to all document blueprints',
@@ -3229,50 +3245,50 @@ export default {
 		invalidTimeZone: 'The selected time zone is not valid',
 	},
 	searchExamine: {
-	  showFields: 'Show Fields',
-	  invariantCulture: 'Invariant',
-	  headline: 'Search Document Fields',
-	  filterPlaceholder: 'Filter fields by name or value...',
-	  filterLabel: 'Filter fields by name or value',
-	  fieldCount: (count: number) => {
-	    switch (count) {
-	      case 1:
-	        return '1 field';
-	      default:
-	        return `${count} fields`;
-	    }
-	  },
-	  tableColumnName: 'Name',
-	  tableColumnValue: 'Value',
-	  copyValue: 'Copy value',
-	  seeMore: 'See more',
-	  seeLess: 'See less',
-	  noFieldsMatch: 'No fields match your filter.',
-	  noFields: 'This document has no indexed fields.',
-	  loadError: 'Failed to load document fields. Please try again.',
-	  valueIndex: (index: number) => `Value ${index}`,
-	  fieldType: (type: string) => {
-	    switch (type) {
-	      case 'keywords':
-	        return 'Keyword (exact match)';
-	      case 'texts':
-	        return 'Full Text';
-	      case 'textsr1':
-	        return 'Full Text (Boost: High)';
-	      case 'textsr2':
-	        return 'Full Text (Boost: Medium)';
-	      case 'textsr3':
-	        return 'Full Text (Boost: Low)';
-	      case 'integers':
-	        return 'Integer';
-	      case 'decimals':
-	        return 'Decimal';
-	      case 'datetimeoffsets':
-	        return 'Date/Time';
-	      default:
-	        return type;
-	    }
-	  },
+		showFields: 'Show Fields',
+		invariantCulture: 'Invariant',
+		headline: 'Search Document Fields',
+		filterPlaceholder: 'Filter fields by name or value...',
+		filterLabel: 'Filter fields by name or value',
+		fieldCount: (count: number) => {
+			switch (count) {
+				case 1:
+					return '1 field';
+				default:
+					return `${count} fields`;
+			}
+		},
+		tableColumnName: 'Name',
+		tableColumnValue: 'Value',
+		copyValue: 'Copy value',
+		seeMore: 'See more',
+		seeLess: 'See less',
+		noFieldsMatch: 'No fields match your filter.',
+		noFields: 'This document has no indexed fields.',
+		loadError: 'Failed to load document fields. Please try again.',
+		valueIndex: (index: number) => `Value ${index}`,
+		fieldType: (type: string) => {
+			switch (type) {
+				case 'keywords':
+					return 'Keyword (exact match)';
+				case 'texts':
+					return 'Full Text';
+				case 'textsr1':
+					return 'Full Text (Boost: High)';
+				case 'textsr2':
+					return 'Full Text (Boost: Medium)';
+				case 'textsr3':
+					return 'Full Text (Boost: Low)';
+				case 'integers':
+					return 'Integer';
+				case 'decimals':
+					return 'Decimal';
+				case 'datetimeoffsets':
+					return 'Date/Time';
+				default:
+					return type;
+			}
+		},
 	},
 	searchManagement: {
 		treeHeader: 'Search',
@@ -3379,5 +3395,10 @@ export default {
 		'zh-cn': '中文（简体，中国）',
 		'zh-tw': '中文（正體，台灣）',
 		vi: 'Tiếng Việt',
+	},
+	elements: {
+		confirmPublishDescription: 'Publishing will make this publicly available.',
+		confirmBulkPublishDescription: 'Publishing will make the selected items publicly available.',
+		confirmBulkUnpublishDescription: 'The selected items will no longer be publicly available.',
 	},
 } as UmbLocalizationDictionary;
