@@ -222,7 +222,11 @@ internal sealed class MediaEditingService
     /// </remarks>
     private static string[]? GetSavedCultures(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType)
         => mediaType.VariesByCulture()
-            ? contentEditingModelBase.Variants.Select(variant => variant.Culture).WhereNotNull().ToArray()
+            ? contentEditingModelBase.Variants
+                .Where(variant => variant.Name.IsNullOrWhiteSpace() is false)
+                .Select(variant => variant.Culture)
+                .WhereNotNull()
+                .ToArray()
             : null;
 
     /// <inheritdoc />

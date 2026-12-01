@@ -298,7 +298,7 @@ internal sealed class FileUploadContentCopiedOrScaffoldedNotificationHandler : F
             return false;
         }
 
-        var copyFileUrl = CopyFile(fileUploadValue.Src, content, propertyType);
+        var copyFileUrl = CopyFile(fileUploadValue.Src, content, propertyType, blockItemDataValue.Culture, blockItemDataValue.Segment);
 
         blockItemDataValue.Value = copyFileUrl;
 
@@ -320,7 +320,7 @@ internal sealed class FileUploadContentCopiedOrScaffoldedNotificationHandler : F
         return UpdateBlockEditorData(content, richTextBlockValue);
     }
 
-    private string CopyFile(string sourceUrl, IContent destinationContent, IPropertyType propertyType, string? culture = null, string? segment = null)
+    private string CopyFile(string sourceUrl, IContent destinationContent, IPropertyType propertyType, string? culture, string? segment)
     {
         var sourcePath = MediaFileManager.FileSystem.GetRelativePath(sourceUrl);
         var copyPath = MediaFileManager.CopyFile(destinationContent, propertyType, sourcePath, culture, segment);
