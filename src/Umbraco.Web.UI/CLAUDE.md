@@ -1,5 +1,7 @@
 # Umbraco.Web.UI
 
+[← Repository root](../../CLAUDE.md)
+
 Main ASP.NET Core web application for running Umbraco CMS. This is the development test site that references all Umbraco packages and provides a minimal startup configuration for testing and development.
 
 **Project Type**: ASP.NET Core Web Application
@@ -8,12 +10,6 @@ Main ASP.NET Core web application for running Umbraco CMS. This is the developme
 **IsPackable**: false (not published as NuGet package)
 **Namespace**: Umbraco.Cms.Web.UI
 
----
-
-## 1. Architecture
-
-### Project Purpose
-
 This is the **runnable Umbraco instance** used for development and testing. It:
 
 1. **References All Umbraco Packages** - Via the `Umbraco.Cms` meta-package
@@ -21,67 +17,26 @@ This is the **runnable Umbraco instance** used for development and testing. It:
 3. **Includes Development Tools** - Backoffice development mode support
 4. **Demonstrates Patterns** - Example composers, views, and block templates
 
-### Folder Structure
+---
 
-```
-Umbraco.Web.UI/
-├── Composers/
-│   ├── ControllersAsServicesComposer.cs    # DI validation composer (66 lines)
-│   └── UmbracoAppAuthenticatorComposer.cs  # 2FA example (commented out)
-├── Properties/
-│   └── launchSettings.json                  # Debug profiles (29 lines)
-├── Views/
-│   ├── _ViewImports.cshtml                  # Global view imports
-│   ├── page.cshtml                          # Generic page template
-│   ├── BlockPage.cshtml                     # Block page template
-│   ├── BlockTester.cshtml                   # Block testing template
-│   └── Partials/
-│       ├── blockgrid/                       # Block grid partials
-│       │   ├── area.cshtml
-│       │   ├── areas.cshtml
-│       │   ├── items.cshtml
-│       │   └── default.cshtml
-│       ├── blocklist/                       # Block list partials
-│       │   ├── Components/textBlock.cshtml
-│       │   └── default.cshtml
-│       └── singleblock/                     # Single block partials
-│           └── default.cshtml
-├── wwwroot/
-│   └── favicon.ico                          # Site favicon
-├── umbraco/                                 # Runtime data directory
-│   ├── Data/                                # SQLite database, temp files
-│   │   ├── Umbraco.sqlite.db               # Development database
-│   │   └── TEMP/                           # ModelsBuilder, DistCache
-│   ├── Logs/                               # Serilog JSON logs
-│   └── models/                             # Generated content models
-├── appsettings.json                         # Production config
-├── appsettings.Development.json             # Development overrides
-├── appsettings.template.json                # Template for new installs
-├── appsettings.Development.template.json    # Dev template
-├── appsettings-schema.json                  # JSON schema reference
-├── appsettings-schema.Umbraco.Cms.json      # Full Umbraco schema (71KB)
-├── umbraco-package-schema.json              # Package manifest schema (495KB)
-├── Program.cs                               # Application entry point (33 lines)
-└── Umbraco.Web.UI.csproj                    # Project file (75 lines)
-```
+## Docs
 
-### Project Dependencies
+| Doc | Covers |
+|---|---|
+| [docs/layout-and-configuration.md](docs/layout-and-configuration.md) | Folder structure, `Program.cs` and its preprocessor directives, launch profiles, `appsettings` templates, auto-copy build target, ModelsBuilder `InMemoryAuto` mode and Razor compilation settings |
 
-```xml
-<ProjectReference Include="..\Umbraco.Cms\Umbraco.Cms.csproj" />
-<ProjectReference Include="..\Umbraco.Cms.DevelopmentMode.Backoffice\..." />
-```
+## Read Before Acting
 
-- **Umbraco.Cms** - Meta-package referencing all Umbraco packages
-- **Umbraco.Cms.DevelopmentMode.Backoffice** - Hot reload for backoffice development
+| Before you... | Read |
+|---|---|
+| Change ICU globalization or `UmbracoUseAppLocalIcu` | [App-Local ICU](#app-local-icu) — mirror the change in the project template |
+| Add or update a package version in this project | [Package Version Management](#package-version-management) — this project does not use central package management |
+| Change startup (`Program.cs`) or the `appsettings` templates | [docs/layout-and-configuration.md](docs/layout-and-configuration.md) |
+| Change in-memory model generation | [Umbraco.Cms.DevelopmentMode.Backoffice](../Umbraco.Cms.DevelopmentMode.Backoffice/CLAUDE.md) |
 
 ---
 
-## 2. Commands
-
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
-
-### Running the Application
+## Running the Application
 
 ```bash
 # Run with Kestrel (recommended)
@@ -103,48 +58,19 @@ SQLite is configured by default for development:
 
 ---
 
-## 3. Key Components
+## Project Dependencies
 
-### Program.cs (33 lines)
-
-Minimal Umbraco startup using builder pattern:
-
-```csharp
-WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-
-builder.CreateUmbracoBuilder()
-    .AddBackOffice()
-    .AddWebsite()
-#if UseDeliveryApi
-    .AddDeliveryApi()
-#endif
-    .AddComposers()
-    .Build();
-
-WebApplication app = builder.Build();
-
-await app.BootUmbracoAsync();
-
-app.UseUmbraco()
-    .WithMiddleware(u =>
-    {
-        u.UseBackOffice();
-        u.UseWebsite();
-    })
-    .WithEndpoints(u =>
-    {
-        u.UseBackOfficeEndpoints();
-        u.UseWebsiteEndpoints();
-    });
-
-await app.RunAsync();
+```xml
+<ProjectReference Include="..\Umbraco.Cms\Umbraco.Cms.csproj" />
+<ProjectReference Include="..\Umbraco.Cms.DevelopmentMode.Backoffice\..." />
 ```
 
-**Preprocessor Directives**:
-- `#if UseDeliveryApi` - Enable/disable Delivery API
-- `#if UseHttpsRedirect` - Enable/disable HTTPS redirection
+- **Umbraco.Cms** - Meta-package referencing all Umbraco packages
+- **Umbraco.Cms.DevelopmentMode.Backoffice** - Hot reload for backoffice development
 
-### ControllersAsServicesComposer (lines 36-38)
+---
+
+## ControllersAsServicesComposer (lines 36-38)
 
 Registers all controllers in the DI container for validation purposes:
 
@@ -156,72 +82,9 @@ public void Compose(IUmbracoBuilder builder) => builder.Services
 
 **Purpose**: Detects ambiguous constructors in CMS controllers that would cause issues with `ServiceBasedControllerActivator`. Not shipped in `Umbraco.Templates`.
 
-### Launch Profiles (Properties/launchSettings.json)
-
-| Profile | URL | Command |
-|---------|-----|---------|
-| Umbraco.Web.UI | https://localhost:44339, http://localhost:11000 | Project |
-| IIS Express | http://localhost:11000, SSL port 44339 | IISExpress |
-
 ---
 
-## 4. Configuration
-
-### appsettings.template.json
-
-Default configuration for new installations:
-
-| Setting | Value | Description |
-|---------|-------|-------------|
-| `ModelsMode` | `InMemoryAuto` | Auto-generate models in memory |
-| `DefaultUILanguage` | `en-us` | Backoffice language |
-| `HideTopLevelNodeFromPath` | `true` | Clean URLs |
-| `TimeOut` | `00:20:00` | Session timeout |
-| `UseHttps` | `false` | HTTPS enforcement |
-| `UsernameIsEmail` | `true` | Email as username |
-| `UserPassword.RequiredLength` | `10` | Minimum password length |
-
-### appsettings.Development.template.json
-
-Development-specific overrides:
-
-| Setting | Value | Description |
-|---------|-------|-------------|
-| `Hosting.Debug` | `true` | Debug mode enabled |
-| `LuceneDirectoryFactory` | `TempFileSystemDirectoryFactory` | Examine indexes in temp |
-| Console logging | `Async` sink | Serilog console output |
-| Examine log levels | `Debug` | Detailed Examine logging |
-
-### Auto-Copy Build Target
-
-MSBuild targets automatically copy template files if missing (appsettings.json and appsettings.Development.json).
-
----
-
-## 5. ModelsBuilder
-
-### InMemoryAuto Mode
-
-The project uses `InMemoryAuto` mode:
-- Models auto-generated at runtime
-- Source stored in `umbraco/Data/TEMP/InMemoryAuto/`
-- Compiled assembly in `Compiled/` subdirectory
-- `models.hash` tracks content type changes
-
-### Generated Models Location
-
-```
-umbraco/models/*.generated.cs    # Source files (for reference)
-umbraco/Data/TEMP/InMemoryAuto/  # Runtime compilation
-```
-
-### Razor Compilation Settings
-
-Razor compilation is disabled for InMemoryAuto mode (`RazorCompileOnBuild=false`, `RazorCompileOnPublish=false`).
-
----
-
-## 6. ICU Globalization
+## ICU Globalization
 
 ### App-Local ICU
 
@@ -242,7 +105,7 @@ Opts in to app-local ICU (`Microsoft.ICU.ICU4C.Runtime` v72.1.0.3) so globalizat
 
 ---
 
-## 7. Project-Specific Notes
+## Project-Specific Notes
 
 ### Development vs Production
 
@@ -260,7 +123,7 @@ This project is for **development only**:
 Does NOT use central package management. Versions specified directly:
 - `Microsoft.EntityFrameworkCore.Design` - For EF Core migrations tooling
 - `Microsoft.Build.Tasks.Core` - Security fix for EFCore.Design dependency
-- `Microsoft.ICU.ICU4C.Runtime` - Globalization (gated by `UmbracoUseAppLocalIcu`, see §6)
+- `Microsoft.ICU.ICU4C.Runtime` - Globalization (gated by `UmbracoUseAppLocalIcu`, see [App-Local ICU](#app-local-icu))
 
 ### Umbraco Targets Import
 
@@ -325,7 +188,7 @@ rm src/Umbraco.Web.UI/appsettings.Development.json
 | Project | Relationship |
 |---------|--------------|
 | `Umbraco.Cms` | Meta-package (all dependencies) |
-| `Umbraco.Cms.DevelopmentMode.Backoffice` | Hot reload support |
-| `Umbraco.Cms.StaticAssets` | Backoffice/login views |
+| [Umbraco.Cms.DevelopmentMode.Backoffice](../Umbraco.Cms.DevelopmentMode.Backoffice/CLAUDE.md) | Hot reload support |
+| [Umbraco.Cms.StaticAssets](../Umbraco.Cms.StaticAssets/CLAUDE.md) | Backoffice/login views |
 | `Umbraco.Cms.Targets` | Build configuration |
-| `Umbraco.Web.Common` | Web functionality |
+| [Umbraco.Web.Common](../Umbraco.Web.Common/CLAUDE.md) | Web functionality |

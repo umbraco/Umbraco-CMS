@@ -1,10 +1,14 @@
 # Clean Code
-[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../CLAUDE.md)
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
+Best practices for functions, classes, dependencies and comments in backoffice code. Related docs:
+
+- **[Event Listener Cleanup](./event-listener-cleanup.md)** - Adding and removing listeners without memory leaks
+- **[TypeScript Patterns](./typescript-patterns.md)** - Modern JavaScript and TypeScript-specific patterns
 
 ---
 
-
-### Function Design
+## Function Design
 
 **Function Length**:
 - Target: ≤30 lines per function
@@ -77,7 +81,7 @@ private _validate(): boolean {
 }
 ```
 
-### Class Design
+## Class Design
 
 **Single Responsibility**:
 - Each class should have one reason to change
@@ -110,7 +114,7 @@ export class UmbMyElement extends LitElement {
 }
 ```
 
-### SOLID Principles (Adapted for TypeScript/Lit)
+## SOLID Principles (Adapted for TypeScript/Lit)
 
 **S - Single Responsibility**:
 - One component = one UI responsibility
@@ -135,7 +139,7 @@ export class UmbMyElement extends LitElement {
 - Use Context API for dependency injection
 - Controllers receive dependencies via constructor
 
-### Dependency Injection
+## Dependency Injection
 
 **Context API** (Preferred):
 
@@ -170,87 +174,8 @@ export class UmbMyController extends UmbControllerBase {
 #controller = new UmbMyController(this, new UmbContentRepository());
 ```
 
-### Event Listener Cleanup Pattern
 
-**Critical for Memory Leak Prevention**:
-
-When adding event listeners, you must ensure they can be properly removed. Using `.bind(this)` creates a new function reference each time, making cleanup impossible.
-
-**Wrong Pattern - Memory Leak**:
-
-```typescript
-export class UmbMyElement extends LitElement {
-	constructor() {
-		super();
-		// ❌ BAD: Each .bind(this) creates a NEW function reference
-		window.addEventListener('storage', this.#onStorageEvent.bind(this));
-	}
-
-	disconnectedCallback() {
-		// ❌ This creates ANOTHER function reference - doesn't remove the original listener!
-		window.removeEventListener('storage', this.#onStorageEvent.bind(this));
-	}
-
-	#onStorageEvent(evt: StorageEvent) {
-		// Handler logic
-	}
-}
-```
-
-**Correct Pattern - Arrow Function Property**:
-
-```typescript
-export class UmbMyElement extends LitElement {
-	// ✅ GOOD: Arrow function property maintains consistent reference
-	#onStorageEvent = async (evt: StorageEvent) => {
-		// Handler logic
-		if (evt.key === 'myKey') {
-			await this.handleStorageChange();
-		}
-	};
-
-	constructor() {
-		super();
-		// ✅ GOOD: No .bind() needed - arrow function preserves 'this'
-		window.addEventListener('storage', this.#onStorageEvent);
-	}
-
-	disconnectedCallback() {
-		// ✅ GOOD: Removes the SAME function reference
-		window.removeEventListener('storage', this.#onStorageEvent);
-	}
-}
-```
-
-**Key Points**:
-- Use arrow function properties for event handlers
-- Arrow functions automatically bind `this` without creating new references
-- Each `addEventListener` and `removeEventListener` must use the SAME function reference
-- Always remove event listeners in `disconnectedCallback()` for custom elements
-- This pattern prevents memory leaks by ensuring proper cleanup
-
-**Common Event Listener Scenarios**:
-
-```typescript
-// Document/window events
-document.addEventListener('dragenter', this.#onDragEnter);
-window.addEventListener('storage', this.#onStorage);
-
-// Programmatically created elements
-this.#element = new MyElement();
-this.#element.addEventListener('action-executed', this.#onAction);
-
-// Always clean up in disconnectedCallback
-disconnectedCallback() {
-	document.removeEventListener('dragenter', this.#onDragEnter);
-	window.removeEventListener('storage', this.#onStorage);
-	if (this.#element) {
-		this.#element.removeEventListener('action-executed', this.#onAction);
-	}
-}
-```
-
-### Avoid Code Smells
+## Avoid Code Smells
 
 **Magic Numbers/Strings**:
 
@@ -303,143 +228,13 @@ function create(options: CreateOptions) { }
 
 **Callback Hell** (N/A - use async/await)
 
-### Modern Patterns
+## Comments and Documentation
 
-**Async/Await**:
+The rules — default to no comment, when a comment is justified, no provenance comments, TODOs — are the repository-wide [Code Comment Policy](../../../CLAUDE.md#code-comment-policy), with [General-Purpose by Default](../../../CLAUDE.md#general-purpose-by-default) as the design principle behind them. This section covers only what is specific to TypeScript / Lit code.
 
-```typescript
-// Good - Clean async code
-async loadContent() {
-	try {
-		this._loading = true;
-		const { data, error } = await this.repository.requestById(this.id);
-		if (error) {
-			this._error = error;
-			return;
-		}
-		this._content = data;
-	} finally {
-		this._loading = false;
-	}
-}
-```
+**Worked example**: a line calling `resetState()` does not need `// Reset state` above it. A method named `validateInput` does not need `// Validate input` above it. Nor does a comment narrating a sequence of calls — the order is already in the code. A typical justified comment in the backoffice is a workaround for a specific bug or browser quirk: anchor it to an issue (`(#21996)`) so it can be deleted when the upstream fix lands.
 
-**Optional Chaining**:
-
-```typescript
-// Good - Safe property access
-const name = this._content?.variants?.[0]?.name;
-
-// Bad - Manual null checks
-const name = this._content && this._content.variants &&
-	this._content.variants[0] && this._content.variants[0].name;
-```
-
-**Destructuring**:
-
-```typescript
-// Good - Destructure for clarity
-const { name, description, icon } = this._content;
-
-// Good - With defaults
-const { name = 'Untitled', description = '' } = this._content;
-```
-
-**Immutability**:
-
-```typescript
-// Good - Spread operator for immutability
-this._items = [...this._items, newItem];
-this._config = { ...this._config, newProp: value };
-
-// Bad - Mutation
-this._items.push(newItem);
-this._config.newProp = value;
-```
-
-**Pure Functions**:
-
-```typescript
-// Good - Pure function (no side effects)
-function calculateTotal(items: Item[]): number {
-	return items.reduce((sum, item) => sum + item.price, 0);
-}
-
-// Bad - Impure (modifies input)
-function calculateTotal(items: Item[]): number {
-	items.sort((a, b) => a.price - b.price); // Mutation!
-	return items.reduce((sum, item) => sum + item.price, 0);
-}
-```
-
-### TypeScript-Specific Patterns
-
-**Type Guards**:
-
-```typescript
-function isContentModel(value: unknown): value is UmbContentModel {
-	return typeof value === 'object' && value !== null && 'id' in value;
-}
-
-// Usage
-if (isContentModel(data)) {
-	// TypeScript knows data is UmbContentModel
-	console.log(data.id);
-}
-```
-
-**Discriminated Unions**:
-
-```typescript
-type Result<T> =
-	| { success: true; data: T }
-	| { success: false; error: Error };
-
-function handleResult<T>(result: Result<T>) {
-	if (result.success) {
-		console.log(result.data); // TypeScript knows this exists
-	} else {
-		console.error(result.error); // TypeScript knows this exists
-	}
-}
-```
-
-**Utility Types**:
-
-```typescript
-// Partial - Make all properties optional
-type PartialContent = Partial<UmbContentModel>;
-
-// Pick - Select specific properties
-type ContentSummary = Pick<UmbContentModel, 'id' | 'name' | 'icon'>;
-
-// Omit - Remove specific properties
-type ContentWithoutId = Omit<UmbContentModel, 'id'>;
-
-// Readonly - Make immutable
-type ReadonlyContent = Readonly<UmbContentModel>;
-```
-
-### Comments and Documentation
-
-> See the [project-wide Code Comment Policy](../../../CLAUDE.md#9-code-comment-policy) for the full rules, and [General-Purpose by Default](../../../CLAUDE.md#2-general-purpose-by-default) for the design principle behind them. The summary below applies them to TypeScript / Lit code.
-
-**Default to no comment.** Well-named functions, methods, and variables are the primary documentation. A line calling `resetState()` does not need `// Reset state` above it. A method named `validateInput` does not need `// Validate input` above it.
-
-**When NOT to write a comment**:
-- Restating what the code does. If the comment is a paraphrase of the next two lines, delete it.
-- Narrating a sequence of calls. The order is already in the code.
-- Pointing at the current task, fix, callers, or PR (`// Used by X`, `// Added for the Y flow`, `// Fix for issue Z`). That metadata belongs in the commit message and PR description, not in source — it rots.
-- Explaining a recognized idiom (a guard clause, a null check, an early return). It reads as itself no matter which caller or framework has a reason to trigger it redundantly — that reason belongs in whichever layer it's actually true of, not here.
-
-**When a comment IS justified** — only when removing it would leave a future reader confused. State the rule at the altitude of the code it's in: generic and shared code describes its contract, never a specific extension's implementation of it.
-- A non-obvious **WHY**: a hidden constraint, ordering requirement, or business rule that is not visible from the code, and not already accounted for by a recognized idiom.
-- A **workaround** for a specific bug or browser quirk. Anchor it to an issue (`(#21996)`) so it can be deleted when the upstream fix lands.
-- A subtle **invariant** the type system does not enforce.
-- An **edge case** the code intentionally handles that would surprise a reader.
-- **Public API docs** — JSDoc on exported symbols and Lit components (required for web-component-analyzer).
-
-**JSDoc for Web Components** (still required — this is the public contract):
+**JSDoc for Web Components** (still required — this is the public contract, and web-component-analyzer reads it):
 
 ```typescript
 /**
@@ -468,13 +263,11 @@ export class UmbDocumentActionButton extends LitElement {
 // TODO: Temporary workaround for API bug [LK]
 ```
 
-A TODO with no author or no trigger is dead text — require one of them.
-
 **Remove Dead Code**:
 - Remove unused imports, functions, variables
 - Clean up `console.log` calls before committing
 
-### Feature Parity with Core Equivalents
+## Feature Parity with Core Equivalents
 
 When implementing a new component that mirrors an existing core or sibling implementation (e.g. a new collection action alongside document/media/member equivalents), do a side-by-side comparison against the core version before considering it done.
 
@@ -491,7 +284,7 @@ When implementing a new component that mirrors an existing core or sibling imple
 - Entity create option modals: `src/packages/core/entity-action/common/create/modal/entity-create-option-action-list-modal.element.ts`
 - Document/media/member equivalents in their respective `src/packages/` directories
 
-### Patterns to Avoid
+## Patterns to Avoid
 
 **Don't**:
 - Use `var` (use `const`/`let`)
@@ -502,5 +295,3 @@ When implementing a new component that mirrors an existing core or sibling imple
 - Use `any` type (use `unknown` or proper types)
 - Use non-null assertions `!` unless absolutely necessary
 - Ignore TypeScript errors with `@ts-ignore`
-
-

@@ -10,10 +10,12 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 - **[Manifests & Aliases](./docs/manifests.md)** - Manifest shape, alias conventions, alias constants, how aliases connect extensions, registration, registry operations, kind merging
 - **[Entities](./docs/entities.md)** - Entity types, entity context, how entityType connects workspaces/trees/actions/routing
 - **[Workspaces](./docs/workspaces.md)** - Workspace types, base classes, extension points, workspace contexts, save flow, routing
+- **[Workspace Action Button State](./docs/workspace-action-button-state.md)** - Button state when a workspace action opens a modal
 - **[Core Primitives](./docs/core-primitives.md)** - UmbLitElement (observe, consume/provide context, localization), observable state overview, controller lifecycle
 - **[Context API](./docs/context-api.md)** - Context tokens, shared aliases, resolution rules, token lookup
 - **[State System](./docs/state-system.md)** - `Umb*State` change-detection contract, per-type comparison semantics, `asObservablePart`, mute/unmute, observer-guard anti-patterns
-- **[Data Flow](./docs/data-flow.md)** - Data flow chain, data sources, tryExecute, generated API clients, stores, complete worked example
+- **[Data Flow](./docs/data-flow.md)** - Data flow chain, data sources, tryExecute, generated API clients, stores
+- **[Data Flow Example](./docs/data-flow-example.md)** - Complete worked example of a detail entity, layer by layer
 - **[Repositories](./docs/repositories.md)** - Repository categories (detail, item, tree, collection, action-specific), file structure, naming, extension registration, data source delegation
 - **[Package Development](./docs/package-development.md)** - Package & module structure, folder structure conventions, localization, organizational rules
 - **[Value Type](./docs/value-type.md)** - Compile-time type map (`UmbValueTypeMap`); declaring typed value type constants via declaration merging
@@ -22,24 +24,34 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 ### Development
 
 - **[Commands](./docs/commands.md)** - Build, test, and development commands
+- **[npm Publishing](./docs/npm-publishing.md)** - How the package is packed for npm: peerDependencies, version ranges, plugin developer guide
 
 ### Code Quality
 
 - **[Style Guide](./docs/style-guide.md)** - Naming and formatting conventions
 - **[Design Choices](./docs/design-choices.md)** - Visual restraint: icons, colours, buttons, and UX copy
 - **[Clean Code](./docs/clean-code.md)** - Best practices and SOLID principles
+- **[TypeScript Patterns](./docs/typescript-patterns.md)** - Modern JavaScript and TypeScript patterns preferred in backoffice code
+- **[Event Listener Cleanup](./docs/event-listener-cleanup.md)** - Adding and removing DOM event listeners without leaking memory
 - **[Deprecation](./docs/deprecation.md)** - Breaking changes policy, deprecation patterns (JSDoc + UmbDeprecation)
 - **[Testing](./docs/testing.md)** - Testing strategy, priority by code area, MSW mocking, test patterns
 
 ### Troubleshooting
 
 - **[Error Handling](./docs/error-handling.md)** - Error patterns and debugging
-- **[Edge Cases](./docs/edge-cases.md)** - Common pitfalls and gotchas
+- **[Edge Cases](./docs/edge-cases.md)** - Common pitfalls and gotchas, including auth and cross-tab coordination
+- **[Value Edge Cases](./docs/value-edge-cases.md)** - Pitfalls with null/undefined, arrays, strings, numbers and objects
+- **[Async Edge Cases](./docs/async-edge-cases.md)** - Promises and async/await: rejections, `Promise.all`, races, timeouts, cleanup
 
 ### Security & AI
 
 - **[Security](./docs/security.md)** - XSS prevention, authentication, input validation
 - **[Agentic Workflow](./docs/agentic-workflow.md)** - Three-phase AI development process
+- **[Incremental Implementation](./docs/incremental-implementation.md)** - Phase 2 of the agentic workflow: build a feature step by step
+
+### Package Guides
+
+- **[Tiptap](./src/packages/tiptap/CLAUDE.md)** - The Tiptap rich-text editor package (`@umbraco-cms/backoffice/tiptap`)
 
 ---
 
@@ -56,7 +68,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Create a repository or data source            | [docs/repositories.md](./docs/repositories.md) + [docs/data-flow.md](./docs/data-flow.md)                                     |
 | Add error handling or debugging               | [docs/error-handling.md](./docs/error-handling.md)                                                                            |
 | Write or modify tests                         | [docs/testing.md](./docs/testing.md)                                                                                          |
-| Work with auth or security                    | [docs/security.md](./docs/security.md) + [docs/edge-cases.md](./docs/edge-cases.md)                                           |
+| Work with auth or security                    | [docs/security.md](./docs/security.md) + [docs/edge-cases.md](./docs/edge-cases.md#auth--cross-tab-coordination)             |
 | Scaffold a new package or module              | [docs/package-development.md](./docs/package-development.md)                                                                  |
 | Consume or provide a context, or create a context token | [docs/context-api.md](./docs/context-api.md) — tokens can share an alias; consume the most specific one once |
 | Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md) — states already deduplicate; do not add "is this a re-emit?" guards           |
@@ -69,11 +81,24 @@ This is not optional. Skipping these leads to convention violations that are cau
 
 **When a skill or documentation file exists for the task you are performing, you MUST use it. Do NOT improvise, skip steps, or manually create files that a skill is designed to scaffold.**
 
-- Before starting any scaffolding or creation task, check if a matching skill exists in `.claude/skills/`. If one exists, invoke it.
 - Skills define prerequisites. If a prerequisite is not met, you MUST resolve it first using the appropriate skill.
-- Documentation files (`docs/*.md`) describe conventions and patterns. When they cover the area you are working in, read and follow them.
+- Documentation files (`docs/*.md`) describe conventions and patterns. When they cover the area you are working in, read and follow them. Skills link to the docs for concepts and hold the procedure.
 - If a skill includes verification steps, run them before proceeding to the next step.
 - If you are unsure whether a skill applies, check — the cost of checking is low, the cost of skipping is high.
+
+| To...                                                         | Use the skill                                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Add a new domain package under `src/packages/`                | [`general-create-package`](./.claude/skills/general-create-package/SKILL.md)                     |
+| Add shared infrastructure to the core package                 | [`core-add-module`](./.claude/skills/core-add-module/SKILL.md)                                   |
+| Create a repository or data source                            | [`general-create-repository`](./.claude/skills/general-create-repository/SKILL.md)               |
+| Create a workspace                                            | [`general-create-workspace`](./.claude/skills/general-create-workspace/SKILL.md)                 |
+| Create a new extension type                                   | [`general-create-extension-type`](./.claude/skills/general-create-extension-type/SKILL.md)       |
+| Create a kind (reusable defaults for an extension type)       | [`general-create-kind`](./.claude/skills/general-create-kind/SKILL.md)                           |
+| Create an extension condition                                 | [`general-create-condition`](./.claude/skills/general-create-condition/SKILL.md)                 |
+| Add user-facing, translatable text                            | [`general-add-localization`](./.claude/skills/general-add-localization/SKILL.md)                 |
+| Declare a value type                                          | [`general-add-value-type`](./.claude/skills/general-add-value-type/SKILL.md)                     |
+| Render a value compactly in collection views                  | [`general-add-value-summary`](./.claude/skills/general-add-value-summary/SKILL.md)               |
+| Deprecate or replace a public API                             | [`general-deprecate-api`](./.claude/skills/general-deprecate-api/SKILL.md)                       |
 
 ---
 
@@ -83,18 +108,7 @@ This is not optional. Skipping these leads to convention violations that are cau
 cd src/Umbraco.Web.UI.Client && npm install && npm run dev
 ```
 
-### Common Commands
-
-See **[Commands](./docs/commands.md)** for all available commands.
-
-| Task                    | Command                                                   |
-| ----------------------- | --------------------------------------------------------- |
-| Development             | `npm run dev`                                             |
-| Testing (all)           | `npm test`                                                |
-| Testing (specific file) | `npm test -- --files "src/packages/path/to/file.test.ts"` |
-| Build                   | `npm run build`                                           |
-| Lint                    | `npm run lint:fix`                                        |
-| Circular dep check      | `npm run check:circular`                                  |
+All build, test, lint and validation commands, including the checks to run before a PR, are in **[Commands](./docs/commands.md)**.
 
 ---
 
@@ -112,77 +126,4 @@ See **[Commands](./docs/commands.md)** for all available commands.
 
 All dependencies are **peerDependencies** because importmap provides runtime code; npm provides types only. This gives plugins version flexibility (e.g., different pre-release versions).
 
-### Dependency Hoisting & Version Ranges
-
-The `npm pack` process (prepack hook) runs `devops/publish/cleanse-pkg.js` which:
-
-1. **Collects dependencies** from all workspace subpackages
-2. **Converts to peerDependencies** at the root level
-3. **Intelligently adjusts version ranges** based on stability
-
-#### Version Range Conversion Logic
-
-Uses the `semver` package (npm's own semver library) for robust parsing:
-
-**Pre-release packages (0.x.y)**
-
-```
-Input:  ^0.99.0    or    0.99.0
-Output: >=0.99.0 <1.0.0
-
-Why: Pre-release caret (^0.99.0) only allows patch updates (0.99.x).
-     Explicit range allows plugins to use 0.99.5 without conflicts.
-```
-
-**Stable packages with caret (major ≥ 1)**
-
-```
-Input:  ^3.3.1
-Output: ^3.3.1    (kept as-is)
-
-Why: Caret already implements the correct range: >=3.3.1 <4.0.0
-```
-
-**Stable exact versions (major ≥ 1)**
-
-```
-Input:  3.16.0    (from @tiptap/*)
-Output: ^3.16.0
-
-Why: Normalizes to conventional semver format
-```
-
-#### Example Published peerDependencies
-
-```json
-{
-	"peerDependencies": {
-		"lit": "^3.3.1",
-		"rxjs": "^7.8.2",
-		"@umbraco-ui/uui": "^2.0.0",
-		"monaco-editor": "^0.55.1",
-		"@tiptap/core": "^3.16.0",
-		"@hey-api/openapi-ts": ">=0.99.0 <1.0.0"
-	}
-}
-```
-
-### Plugin Developer Guide
-
-When using `@umbraco-cms/backoffice`:
-
-- **Declare dependencies explicitly** in your `package.json` (don't rely on transitive deps from backoffice)
-- **Version ranges are flexible**: `>=0.99.0 <1.0.0` means you can use `0.99.0`, `0.99.5`, or `0.99.99`
-- **Types come from npm**: TypeScript gets types from your declared versions
-- **Runtime comes from importmap**: The actual code at runtime is managed by the backoffice (importmap)
-- **Future compatibility**: When `@hey-api` hits `1.0.0`, the published range will automatically become `^1.0.0`
-
-### Key Files
-
-| File                                         | Purpose                                                                                                    |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `package.json`                               | Root package with exports and workspace references                                                         |
-| `devops/publish/cleanse-pkg.js`              | Script that runs during `npm pack` to hoist and convert versions                                           |
-| `devops/package/validate-hey-api-version.js` | Fails `package:validate` when the extension template's `@hey-api/openapi-ts` leaves the backoffice's range |
-| `src/external/*`                             | Dependency wrapper packages                                                                                |
-| `src/packages/core`                          | Contains `@hey-api/openapi-ts` and other utilities                                                         |
+Dependency hoisting, version range conversion, the plugin developer guide and the key files are in **[npm Publishing](./docs/npm-publishing.md)**.

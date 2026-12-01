@@ -20,7 +20,7 @@ Add a new module to the core package (`src/packages/core/`).
 ## When to add to core vs. create a new package
 
 - **Core module**: Shared UI framework infrastructure used by multiple packages — extension primitives, pickers, validation, repository base classes, workspace utilities.
-- **New package**: Domain-specific CMS features (documents, media, webhook). Use the `create-package` skill instead.
+- **New package**: Domain-specific CMS features (documents, media, webhook). Use the `general-create-package` skill instead.
 
 Core modules should not implement CMS-specific features. They provide the building blocks that CMS feature packages use.
 

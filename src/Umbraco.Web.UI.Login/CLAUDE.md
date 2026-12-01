@@ -1,5 +1,7 @@
 # Umbraco.Web.UI.Login
 
+[← Repository root](../../CLAUDE.md)
+
 TypeScript/Lit login SPA for Umbraco CMS backoffice authentication. Provides the `<umb-auth>` web component used in the login page, supporting local login, MFA, password reset, and user invitation flows.
 
 **Project Type**: TypeScript Library (Vite)
@@ -7,9 +9,34 @@ TypeScript/Lit login SPA for Umbraco CMS backoffice authentication. Provides the
 **Output**: ES Module library → `../Umbraco.Cms.StaticAssets/wwwroot/umbraco/login/`
 **Dependencies**: Lit, Vite, MSW (Login does **not** declare an npm dep on `@umbraco-cms/backoffice` — see below)
 
+This project builds the login single-page application:
+
+1. **Web Component** - `<umb-auth>` custom element for authentication
+2. **Authentication Flows** - Login, MFA, password reset, user invitation
+3. **Localization** - Multi-language support (en, de, da, nb, nl, sv)
+4. **API Integration** - Direct `fetch()` for login/MFA; `SecurityService`/`UserService` from `@umbraco-cms/backoffice/external/backend-api` for other operations
+
 ---
 
-## ⚠️ Type resolution against the sibling Umbraco.Web.UI.Client
+## Docs
+
+| Doc | Covers |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Folder structure, `<umb-auth>` attributes and authentication flows, `UmbAuthContext` and return-path security, localization, MSW mocks |
+
+## Read Before Acting
+
+| Before you... | Read |
+|---|---|
+| Import from `@umbraco-cms/backoffice`, or change the Client's `exports` map | [Type resolution against the sibling Umbraco.Web.UI.Client](#type-resolution-against-the-sibling-umbracowebuiclient) |
+| Change the login form markup | [Shadow DOM Limitation](#shadow-dom-limitation) |
+| Change authentication flows or the return URL handling | [docs/architecture.md](docs/architecture.md#umbauthcontext-srccontextsauthcontextts) |
+| Change OAuth popups, token handling or cross-tab logout | [Backoffice: auth and cross-tab coordination](../Umbraco.Web.UI.Client/docs/edge-cases.md#auth--cross-tab-coordination), [Backoffice: security](../Umbraco.Web.UI.Client/docs/security.md#authentication--authorization) and [Api.Common: OpenIddict authentication](../Umbraco.Cms.Api.Common/docs/openiddict-authentication.md) |
+| Change how the built output is picked up by the CMS | [Umbraco.Cms.StaticAssets build system](../Umbraco.Cms.StaticAssets/docs/build-system.md) |
+
+---
+
+## Type resolution against the sibling Umbraco.Web.UI.Client
 
 Login uses the in-repo Client's TypeScript source for types via **generated `tsconfig.json` path aliases**, not via an npm dependency. This keeps Login's types aligned with the in-repo backoffice of whichever branch it sits on (UUI 2.x etc.) without waiting for an npm release.
 
@@ -38,79 +65,7 @@ Client does **not** need to be **built** — only installed. CI's `backoffice-in
 
 ---
 
-## 1. Architecture
-
-### Project Purpose
-
-This project builds the login single-page application:
-
-1. **Web Component** - `<umb-auth>` custom element for authentication
-2. **Authentication Flows** - Login, MFA, password reset, user invitation
-3. **Localization** - Multi-language support (en, de, da, nb, nl, sv)
-4. **API Integration** - Direct `fetch()` for login/MFA; `SecurityService`/`UserService` from `@umbraco-cms/backoffice/external/backend-api` for other operations
-
-### Folder Structure
-
-```
-Umbraco.Web.UI.Login/
-├── src/
-│   ├── components/
-│   │   ├── layouts/                  # Layout components
-│   │   │   ├── auth-layout.element.ts
-│   │   │   ├── confirmation-layout.element.ts
-│   │   │   ├── error-layout.element.ts
-│   │   │   └── new-password-layout.element.ts
-│   │   ├── pages/                    # Page components
-│   │   │   ├── login.page.element.ts
-│   │   │   ├── mfa.page.element.ts
-│   │   │   ├── new-password.page.element.ts
-│   │   │   ├── reset-password.page.element.ts
-│   │   │   └── invite.page.element.ts
-│   │   └── back-to-login-button.element.ts
-│   ├── contexts/
-│   │   ├── auth.context.ts           # Authentication state
-│   │   └── auth.repository.ts        # API calls
-│   ├── controllers/
-│   │   └── slim-backoffice-initializer.ts  # Minimal backoffice bootstrap
-│   ├── localization/
-│   │   ├── lang/                     # Language files (da, de, en, en-us, nb, nl, sv)
-│   │   └── manifests.ts              # Localization registration
-│   ├── mocks/                        # MSW mock handlers for development
-│   │   ├── handlers/
-│   │   │   ├── login.handlers.ts
-│   │   │   └── backoffice.handlers.ts
-│   │   └── data/login.data.ts
-│   ├── utils/
-│   │   └── load-custom-view.function.ts
-│   ├── auth.element.ts               # Main <umb-auth> component
-│   ├── types.ts                      # Type definitions
-│   ├── manifests.ts                  # Extension manifests
-│   └── umbraco-package.ts            # Package definition
-├── public/
-│   └── favicon.svg
-├── index.html                        # Development entry point
-├── package.json                      # npm configuration
-├── tsconfig.json                     # TypeScript config
-├── vite.config.ts                    # Vite build config
-├── .nvmrc                            # Node version pin
-└── .prettierrc.json                  # Prettier config
-```
-
-### Build Output
-
-Built assets are output to `Umbraco.Cms.StaticAssets`:
-
-```
-../Umbraco.Cms.StaticAssets/wwwroot/umbraco/login/
-├── login.js         # Main ES module
-└── login.js.map     # Source map
-```
-
----
-
-## 2. Commands
-
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
+## Commands
 
 ### Development
 
@@ -133,73 +88,19 @@ npm run watch
 npm run preview
 ```
 
----
+## Build Output
 
-## 3. Key Components
+Built assets are output to `Umbraco.Cms.StaticAssets`:
 
-### UmbAuthElement (src/auth.element.ts)
-
-Main `<umb-auth>` web component.
-
-**Attributes**:
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `disable-local-login` | boolean | Disables local login, external only |
-| `background-image` | string | Login page background URL |
-| `logo-image` | string | Logo URL |
-| `logo-image-alternative` | string | Alternative logo (dark mode) |
-| `username-is-email` | boolean | Use email as username |
-| `allow-password-reset` | boolean | Show password reset link |
-| `allow-user-invite` | boolean | Enable user invitation flow |
-| `return-url` | string | Redirect URL after login |
-
-**Authentication Flows**:
-
-- Default: Login page with username/password
-- `flow=mfa`: Multi-factor authentication
-- `flow=reset`: Request password reset
-- `flow=reset-password`: Set new password
-- `flow=invite-user`: User invitation acceptance
-
-**Form Workaround**:
-Creates login form in light DOM (not shadow DOM) to support Chrome autofill/autocomplete, which doesn't work properly with shadow DOM inputs.
-
-### UmbAuthContext (src/contexts/auth.context.ts)
-
-Authentication state and API methods:
-
-- `login(data)` - Authenticate user
-- `resetPassword(username)` - Request password reset
-- `validatePasswordResetCode(userId, code)` - Validate reset code
-- `newPassword(password, code, userId)` - Set new password
-- `validateInviteCode(token, userId)` - Validate invitation
-- `newInvitedUserPassword(...)` - Set invited user password
-- `validateMfaCode(code, provider)` - MFA validation
-
-**Return Path Security**: Validates return URL to prevent open redirect attacks - only allows same-origin URLs.
-
-### Localization
-
-Supported languages: English (en, en-us), Danish (da), German (de), Norwegian Bokmål (nb), Dutch (nl), Swedish (sv).
+```
+../Umbraco.Cms.StaticAssets/wwwroot/umbraco/login/
+├── login.js         # Main ES module
+└── login.js.map     # Source map
+```
 
 ---
 
-## 4. Development with Mocks
-
-### MSW (Mock Service Worker)
-
-Development uses MSW for API mocking. Run `npm run dev` to start with mocks enabled.
-
-**Mock Files**:
-
-- `handlers/login.handlers.ts` - Login, MFA, password reset
-- `handlers/backoffice.handlers.ts` - Backoffice API
-- `data/login.data.ts` - Test user data
-- `customViews/` - Example custom login views
-
----
-
-## 5. Project-Specific Notes
+## Project-Specific Notes
 
 ### Shadow DOM Limitation
 
@@ -245,15 +146,6 @@ Key settings in `tsconfig.json`:
 
 ## Quick Reference
 
-### Essential Commands
-
-```bash
-# Development
-npm run dev        # Start dev server
-npm run build      # Build to StaticAssets
-npm run watch      # Watch mode
-```
-
 ### Key Files
 
 | File                              | Purpose                     |
@@ -264,18 +156,10 @@ npm run watch      # Watch mode
 | `vite.config.ts`                  | Build configuration         |
 | `package.json`                    | Dependencies and scripts    |
 
-### Build Output
-
-Built files go to:
-
-```
-../Umbraco.Cms.StaticAssets/wwwroot/umbraco/login/
-```
-
 ### Related Projects
 
 | Project                    | Relationship                          |
 | -------------------------- | ------------------------------------- |
-| `Umbraco.Cms.StaticAssets` | Receives built output                 |
-| `Umbraco.Web.UI.Client`    | Backoffice SPA (similar architecture) |
+| [Umbraco.Cms.StaticAssets](../Umbraco.Cms.StaticAssets/CLAUDE.md) | Receives built output                 |
+| [Umbraco.Web.UI.Client](../Umbraco.Web.UI.Client/CLAUDE.md)    | Backoffice SPA (similar architecture) |
 | `@umbraco-cms/backoffice`  | Type source via tsconfig path aliases (not an npm dep) |

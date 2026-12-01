@@ -72,18 +72,7 @@ git diff {target}...HEAD                                # full diff (primary rev
 
 From the changed file list, classify each file as **noise** or **reviewable**.
 
-**Noise files** (skip entirely — do not read, do not review):
-
-| Pattern                                              | Reason                          |
-| ---------------------------------------------------- | ------------------------------- |
-| `*.gen.ts`, `*.gen.cs`                               | Auto-generated API client code  |
-| `*.generated.cs`, `*.Designer.cs` (in `Migrations/`) | Auto-generated models/snapshots |
-| `*/assets/lang/*.ts` (except `en.ts`)                | Non-English translation files   |
-| `*/mocks/data/*.ts`                                  | Test fixture data               |
-| `*/dist-cms/*`, `*/storybook-static/*`               | Build output                    |
-| `*/TEMP/InMemoryAuto/*`                              | Runtime-generated models        |
-| `package-lock.json`                                  | Dependency lock file            |
-| `appsettings-schema.*.json`                          | Generated JSON schema           |
+**Noise files** (skip entirely — do not read, do not review) are listed in [references/noise-files.md](references/noise-files.md).
 
 Log the skip list: "Skipped {N} noise files: {comma-separated list of filenames}"
 
@@ -119,7 +108,7 @@ Review each changed file holistically. Think like a senior developer reading a c
 
 For each changed file, reason about: What does this code do? Is it correct? What's missing — validation, error handling, notifications, cleanup, edge cases? Could this break anything for consumers?
 
-**Unused usings (C# only):** flag a `using` directive only if this diff adds it, or removes the last code that used it — pre-existing unused usings are out of scope. Only flag when confident: a namespace can be used without appearing by name (extension methods, attributes, `<see cref>`, LINQ query syntax, `using static`, aliases, `#if` blocks). Report them as one Suggestion listing `file: namespace` pairs, per root `CLAUDE.md` §11; this is the one stylistic finding that is allowed.
+**Unused usings (C# only):** flag a `using` directive only if this diff adds it, or removes the last code that used it — pre-existing unused usings are out of scope. Only flag when confident: a namespace can be used without appearing by name (extension methods, attributes, `<see cref>`, LINQ query syntax, `using static`, aliases, `#if` blocks). Report them as one Suggestion listing `file: namespace` pairs, per the root [Verification Discipline](../../../CLAUDE.md#verification-discipline); this is the one stylistic finding that is allowed.
 
 #### 4b. Validate against documentation and patterns
 
@@ -248,6 +237,6 @@ This is in such a bad state that the feedback of this review is not sufficient t
 - For complex matters, provide concrete fix suggestions, including code snippets when helpful
 - Keep it constructive — the goal is to help, not gatekeep
 - Don't repeat the same finding for every occurrence — mention it once and note "same pattern in {other files}"
-- Focus on substantive issues only. Do NOT flag purely cosmetic or stylistic concerns. Specifically, never flag: code formatting or whitespace, comment grammar or wording, redundant-but-harmless syntax (e.g., optional chaining after a truthiness check), code duplication that doesn't cause bugs, or HTML template cosmetics. The only exception is when a stylistic issue has a concrete impact on performance or rendering. Note: missing JSDoc/documentation on public or exported APIs is a substantive finding (per coding preferences), not a cosmetic one — flag it as a Suggestion. A comment, doc, or branch inside a shared/generic layer that names a specific editor alias, entity type, or manifest type instead of describing the contract (root `CLAUDE.md` §2, General-Purpose by Default) is likewise substantive, not stylistic — flag it as a Suggestion.
-- For breaking changes, reference the specific pattern from the CLAUDE.md that should be applied
+- Focus on substantive issues only. Do NOT flag purely cosmetic or stylistic concerns. Specifically, never flag: code formatting or whitespace, comment grammar or wording, redundant-but-harmless syntax (e.g., optional chaining after a truthiness check), code duplication that doesn't cause bugs, or HTML template cosmetics. The only exception is when a stylistic issue has a concrete impact on performance or rendering. Note: missing JSDoc/documentation on public or exported APIs is a substantive finding (per coding preferences), not a cosmetic one — flag it as a Suggestion. A comment, doc, or branch inside a shared/generic layer that names a specific editor alias, entity type, or manifest type instead of describing the contract (root [General-Purpose by Default](../../../CLAUDE.md#general-purpose-by-default)) is likewise substantive, not stylistic — flag it as a Suggestion.
+- For breaking changes, reference the specific pattern from [docs/breaking-changes.md](../../../docs/breaking-changes.md) (or the backoffice [deprecation doc](../../../src/Umbraco.Web.UI.Client/docs/deprecation.md)) that should be applied
 - Do not suggest changes that would themselves introduce breaking changes. If a suggestion would alter public API surface (e.g., changing return types, renaming public members), it is not appropriate for a PR targeting `main` within a major version. Only suggest non-breaking alternatives.

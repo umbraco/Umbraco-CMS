@@ -1,11 +1,15 @@
 # Value Type
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 **Module**: `@umbraco-cms/backoffice/value-type`
 **Location**: `src/packages/core/value-type/`
 
 ---
 
 A compile-time type map that assigns a TypeScript type to each named value type. No runtime behaviour — purely a TypeScript contract.
+
+To add a value type, use the `general-add-value-type` skill.
 
 ## How it works
 

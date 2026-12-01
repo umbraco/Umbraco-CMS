@@ -1,5 +1,5 @@
 # Commands
-[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../CLAUDE.md)
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
 ---
 
@@ -10,7 +10,7 @@
 # Install dependencies (must use npm, not yarn/pnpm due to workspaces)
 npm install
 
-# Note: Requires Node >=22.17.1 and npm >=10.9.2
+# Note: Requires Node >=24.13 and npm >=11
 ```
 
 ### Build Commands
@@ -110,6 +110,30 @@ npm run compile
 npm run check
 ```
 
+### Pre-PR Quality Checks
+
+Run these in order before review (Phase 3 of the [Agentic Workflow](./agentic-workflow.md#phase-3-review--refinement)):
+
+```bash
+# 1. Run all tests
+npm test
+
+# 2. Run lint
+npm run lint:errors
+
+# 3. Type check
+npm run compile
+
+# 4. Build
+npm run build
+
+# 5. Check circular dependencies
+npm run check:circular
+
+# 6. Validate package exports
+npm run package:validate
+```
+
 ### Code Generation Commands
 
 ```bash
@@ -183,8 +207,8 @@ npm run prepack
 ### Environment Setup
 
 **Prerequisites**:
-- Node.js >=22.17.1
-- npm >=10.9.2
+- Node.js >=24.13
+- npm >=11
 - Modern browser (Chrome, Firefox, Safari)
 
 **Initial Setup**:

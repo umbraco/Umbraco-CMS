@@ -1,5 +1,7 @@
 # Value Summary
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 **Module**: `@umbraco-cms/backoffice/value-summary`
 **Location**: `src/packages/core/value-summary/`
 
@@ -8,6 +10,8 @@ Depends on: [Value Type](./value-type.md)
 ---
 
 Defines the `valueSummary` extension type and provides base classes, a batching coordinator, and built-in summaries. Used to render compact, formatted value representations in collection views.
+
+To add a value summary, use the `general-add-value-summary` skill.
 
 ## Extension type: `valueSummary`
 

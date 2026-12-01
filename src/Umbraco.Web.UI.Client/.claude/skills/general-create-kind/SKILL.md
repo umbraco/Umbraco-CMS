@@ -8,6 +8,13 @@ allowed-tools: Read, Write, Edit, Grep, Glob
 
 Create a new extension kind — a reusable default implementation for an extension type.
 
+## Foundational documentation
+
+Read before proceeding:
+
+- **[Architecture — Kinds](../../../docs/architecture.md#kinds)** — what a kind is, how the registry merges it with extensions, kind manifest fields, best practices
+- **[Manifests & Aliases — Kinds](../../../docs/manifests.md#kinds)** — how kind matching uses `matchType` and `matchKind` rather than the kind's alias
+
 ## What you need from the user
 
 1. **Which extension type** — The `type` this kind applies to (e.g., `'entityAction'`, `'section'`)
@@ -17,7 +24,7 @@ Create a new extension kind — a reusable default implementation for an extensi
 
 ## When to create a kind
 
-Create a kind when **multiple extensions of the same type share the same element/API implementation** and only differ in meta configuration. If the implementation is unique, a kind adds unnecessary indirection.
+Create a kind when **multiple extensions of the same type share the same element/API implementation** and only differ in meta configuration. If the implementation is unique, a kind adds unnecessary indirection. See [Architecture — Kinds](../../../docs/architecture.md#kinds) for the best practices.
 
 ## Files to create
 
@@ -59,13 +66,7 @@ export const UMB_MY_FEATURE_MY_KIND_MANIFEST: UmbExtensionManifestKind = {
 export const manifest = UMB_MY_FEATURE_MY_KIND_MANIFEST;
 ```
 
-### Key fields
-
-- **`type`**: Always `'kind'`
-- **`alias`**: Unique identifier. Convention: `Umb.Kind.{ExtensionType}.{KindName}`
-- **`matchType`**: The extension type this kind applies to
-- **`matchKind`**: The kind name that extensions reference
-- **`manifest`**: Partial manifest with defaults — any property here becomes the base for extensions using this kind
+For what each field means and the `alias` convention, see the kind manifest fields in [Architecture — Kinds](../../../docs/architecture.md#kinds).
 
 ## Step 2: Create the default element (if providing UI)
 
@@ -156,9 +157,7 @@ Extensions reference the kind and only specify what differs:
 }
 ```
 
-The registry merges the kind defaults with the extension manifest:
-- Extension properties **override** kind properties
-- `meta` is **shallow-merged** (extension meta extends kind meta, doesn't replace it)
+The registry merges the kind defaults with the extension manifest — see the merge rules in [Architecture — Kinds](../../../docs/architecture.md#kinds).
 
 ## Extending an existing kind
 

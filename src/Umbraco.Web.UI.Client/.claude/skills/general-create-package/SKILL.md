@@ -14,7 +14,8 @@ Read these docs before creating a package — they define the conventions this s
 
 - **[Package Development](../../../docs/package-development.md)** — Package & module structure, folder conventions, manifest bubbling, public API rules
 - **[Entities](../../../docs/entities.md)** — Entity types, entity context, how entityType connects workspaces/trees/actions/routing
-- **[Data Flow](../../../docs/data-flow.md)** — Repository pattern, data sources, stores, worked examples
+- **[Data Flow](../../../docs/data-flow.md)** — Repository pattern, data sources, stores
+- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — Worked example of every layer for a detail entity
 
 ## Naming conventions
 
@@ -29,7 +30,7 @@ Read these docs before creating a package — they define the conventions this s
 ## When to create a package vs. add to core
 
 - **New package**: Domain-specific CMS features (documents, media, data-type, language). Each package is independent and self-contained.
-- **Add to core**: UI framework infrastructure shared by all packages (modals, routing, extension system). Use the `add-core-module` skill instead.
+- **Add to core**: UI framework infrastructure shared by all packages (modals, routing, extension system). Use the `core-add-module` skill instead.
 
 ## Files to create
 
