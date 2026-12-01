@@ -115,7 +115,7 @@ export class UmbMemberTableCollectionViewElement extends UmbCollectionViewElemen
 				...this.#systemColumns,
 				...(this._hideItemActions ? [] : [{ name: '', alias: 'entityActions', align: 'right' } as UmbTableColumn]),
 			];
-			this.#createTableItems(this._items);
+			void this.#createTableItems(this._items);
 		}
 	}
 
