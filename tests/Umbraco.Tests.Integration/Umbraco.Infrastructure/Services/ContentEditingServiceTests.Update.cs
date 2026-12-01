@@ -1,7 +1,11 @@
+using System.Text;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
+using Umbraco.Cms.Core.Models.TemporaryFile;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
@@ -408,6 +412,118 @@ public partial class ContentEditingServiceTests
                 Assert.AreEqual("The initial other seg-2 title", updatedContent.GetValue<string>("otherTitle", culture: null, segment: "seg-2"));
             });
         }
+    }
+
+    [Test]
+    public async Task User_Cannot_Delete_A_File_In_A_Culture_They_Cannot_Access()
+    {
+        var language = new LanguageBuilder()
+            .WithCultureInfo("da-DK")
+            .Build();
+        await LanguageService.CreateAsync(language, Constants.Security.SuperUserKey);
+
+        var contentType = new ContentTypeBuilder()
+            .WithAlias("cultureVariantFile")
+            .WithName("Culture Variant File")
+            .WithContentVariation(ContentVariation.Culture)
+            .AddPropertyType()
+                .WithAlias("file")
+                .WithName("File")
+                .WithDataTypeId(Constants.DataTypes.Upload)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.UploadField)
+                .WithValueStorageType(ValueStorageType.Nvarchar)
+                .WithVariations(ContentVariation.Culture)
+                .Done()
+            .Build();
+        contentType.AllowedAsRoot = true;
+        await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+
+        var createModel = new ContentCreateModel
+        {
+            ContentTypeKey = contentType.Key,
+            ParentKey = Constants.System.RootKey,
+            Properties =
+            [
+                new PropertyValueModel { Alias = "file", Value = await CreateTemporaryFileValueAsync("en.gif"), Culture = "en-US" },
+                new PropertyValueModel { Alias = "file", Value = await CreateTemporaryFileValueAsync("da.gif"), Culture = "da-DK" },
+            ],
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "English Name" },
+                new VariantModel { Culture = "da-DK", Name = "Danish Name" },
+            ],
+        };
+        var createResult = await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success);
+        var content = createResult.Result.Content!;
+        var englishPath = content.GetValue<string>("file", "en-US");
+        var danishPath = content.GetValue<string>("file", "da-DK");
+
+        var editor = await CreateEnglishLanguageOnlyEditor(withHasAccessToInvariantForVariant: true);
+        var updateModel = new ContentUpdateModel
+        {
+            Properties =
+            [
+                new PropertyValueModel { Alias = "file", Value = $"{{\"src\":\"{englishPath}\"}}", Culture = "en-US" },
+                new PropertyValueModel { Alias = "file", Value = "{\"src\":\"\"}", Culture = "da-DK" },
+            ],
+            Variants = createModel.Variants,
+        };
+        var result = await ContentEditingService.UpdateAsync(content.Key, updateModel, editor.Key);
+        Assert.IsTrue(result.Success);
+
+        var mediaFileManager = GetRequiredService<MediaFileManager>();
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(danishPath, ContentService.GetById(content.Key)!.GetValue<string>("file", "da-DK"));
+            Assert.IsTrue(mediaFileManager.FileSystem.FileExists(mediaFileManager.FileSystem.GetRelativePath(danishPath!)));
+        });
+    }
+
+    [Test]
+    public async Task Values_In_A_Culture_Without_Access_Are_Not_Validated()
+    {
+        var content = await CreateCultureVariantContent();
+        var editor = await CreateEnglishLanguageOnlyEditor(withHasAccessToInvariantForVariant: true);
+
+        // The mandatory Danish title is cleared, but the editor can't edit Danish, so the stored title is kept.
+        var updateModel = new ContentUpdateModel
+        {
+            Properties =
+            [
+                new PropertyValueModel { Alias = "invariantTitle", Value = "The updated invariant title" },
+                new PropertyValueModel { Alias = "variantTitle", Value = "The updated English title", Culture = "en-US" },
+                new PropertyValueModel { Alias = "variantTitle", Value = string.Empty, Culture = "da-DK" },
+            ],
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "Updated English Name" },
+                new VariantModel { Culture = "da-DK", Name = "Initial Danish Name" },
+            ],
+        };
+        var result = await ContentEditingService.UpdateAsync(content.Key, updateModel, editor.Key);
+
+        Assert.IsTrue(result.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status);
+        var updatedContent = await ContentEditingService.GetAsync(content.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("The updated English title", updatedContent!.GetValue<string>("variantTitle", "en-US"));
+            Assert.AreEqual("The initial Danish title", updatedContent.GetValue<string>("variantTitle", "da-DK"));
+        });
+    }
+
+    private async Task<string> CreateTemporaryFileValueAsync(string fileName)
+    {
+        var temporaryFileKey = Guid.NewGuid();
+        var result = await GetRequiredService<ITemporaryFileService>().CreateAsync(new CreateTemporaryFileModel
+        {
+            Key = temporaryFileKey,
+            FileName = fileName,
+            OpenReadStream = () => new MemoryStream(Encoding.UTF8.GetBytes(fileName)),
+        });
+        Assert.IsTrue(result.Success);
+        return $"{{\"temporaryFileId\":\"{temporaryFileKey}\"}}";
     }
 
     [Test]
