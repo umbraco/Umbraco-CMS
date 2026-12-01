@@ -10,7 +10,7 @@ import type { UmbWorkspaceViewElement } from '@umbraco-cms/backoffice/workspace'
 @customElement('umb-media-type-workspace-view-settings')
 export class UmbMediaTypeWorkspaceViewSettingsElement extends UmbLitElement implements UmbWorkspaceViewElement {
 	#workspaceContext?: typeof UMB_MEDIA_TYPE_WORKSPACE_CONTEXT.TYPE;
-	#configurationRepository = new UmbMediaTypeConfigurationRepository(this);
+	readonly #configurationRepository = new UmbMediaTypeConfigurationRepository(this);
 
 	@state()
 	private _variesByCulture?: boolean;

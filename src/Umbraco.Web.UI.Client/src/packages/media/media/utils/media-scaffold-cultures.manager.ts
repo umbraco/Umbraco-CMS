@@ -19,8 +19,8 @@ const UMB_MEDIA_FILE_PROPERTY_ALIAS = 'umbracoFile';
  * so it can be saved.
  */
 export class UmbMediaScaffoldCulturesManager extends UmbControllerBase {
-	#mediaTypeDetailRepository = new UmbMediaTypeDetailRepository(this);
-	#mediaTypes = new Map<string, Promise<UmbMediaTypeDetailModel | undefined>>();
+	readonly #mediaTypeDetailRepository = new UmbMediaTypeDetailRepository(this);
+	readonly #mediaTypes = new Map<string, Promise<UmbMediaTypeDetailModel | undefined>>();
 	#activeCulture?: string | null;
 
 	constructor(host: UmbControllerHost) {

@@ -8,7 +8,7 @@ import { UmbRepositoryBase, type UmbRepositoryResponse } from '@umbraco-cms/back
  * @augments UmbRepositoryBase
  */
 export class UmbMediaTypeConfigurationRepository extends UmbRepositoryBase {
-	#serverDataSource = new UmbMediaTypeConfigurationServerDataSource(this);
+	readonly #serverDataSource = new UmbMediaTypeConfigurationServerDataSource(this);
 
 	/**
 	 * Requests the Media Type configuration
