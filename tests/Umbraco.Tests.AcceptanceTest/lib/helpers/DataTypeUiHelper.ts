@@ -477,6 +477,10 @@ export class DataTypeUiHelper extends UiBaseLocators {
     await this.enterText(this.colorValueTxt, value);
   }
 
+  async enterColorLabel(label: string) {
+    await this.enterText(this.page.getByTestId('property:items').getByPlaceholder('Label...').getByRole('textbox').last(), label);
+  }
+
   // Date Picker
   async clickOffsetTimeToggle() {
     await this.click(this.offsetTimeToggle);
