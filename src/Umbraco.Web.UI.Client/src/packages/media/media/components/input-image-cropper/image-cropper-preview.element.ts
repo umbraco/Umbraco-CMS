@@ -165,7 +165,7 @@ export class UmbImageCropperPreviewElement extends UmbLitElement {
 			<span id="alias">
 				${this.crop.label !== undefined ? this.localize.string(this.crop.label) : (this.label ?? this.crop.alias)}
 			</span>
-			<span id="dimensions">${this.crop.width} x ${this.crop.height}</span>
+			<span id="dimensions"><bdi dir="ltr">${this.crop.width} x ${this.crop.height}</bdi></span>
 			${this.crop.coordinates
 				? html`<span id="user-defined"><umb-localize key="imagecropper_customCrop">User defined</umb-localize></span>`
 				: nothing}

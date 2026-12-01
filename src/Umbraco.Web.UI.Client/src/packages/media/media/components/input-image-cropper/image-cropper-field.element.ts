@@ -1,6 +1,7 @@
 import type { UmbImageCropChangeEvent } from './crop-change.event.js';
 import type { UmbFocalPointChangeEvent } from './focalpoint-change.event.js';
 import type { UmbImageCropperElement } from './image-cropper.element.js';
+import type { UmbImageCropperFocusSetterElement } from './image-cropper-focus-setter.element.js';
 import type { UmbImageCropperPreviewElement } from './image-cropper-preview.element.js';
 import type {
 	UmbImageCropperCrop,
@@ -107,7 +108,12 @@ export class UmbInputImageCropperFieldElement extends UmbLitElement {
 		if (index === -1) return;
 
 		this.currentCrop = { ...this.crops[index] };
-		this.#focusCropper();
+	}
+
+	#onCropPreviewClick(event: MouseEvent, crop: UmbImageCropperCrop) {
+		this.onCropClick(crop);
+		// Keyboard activation clicks with detail 0; a mouse click leaves focus on the tile.
+		if (event.detail === 0) this.#focusCropper();
 	}
 
 	// Move focus into the cropper, as the crop tiles come after it in DOM order and Tab would otherwise skip the editor.
@@ -161,7 +167,14 @@ export class UmbInputImageCropperFieldElement extends UmbLitElement {
 	protected onResetFocalPoint = () => {
 		this.focalPoint = { left: 0.5, top: 0.5 };
 		this.#updateValue();
+		this.#focusFocalPoint();
 	};
+
+	// The reset button disappears once the focal point is centred, so keep focus on the focal point.
+	async #focusFocalPoint() {
+		await this.updateComplete;
+		this.shadowRoot?.querySelector<UmbImageCropperFocusSetterElement>('umb-image-cropper-focus-setter')?.focus();
+	}
 
 	override render() {
 		return html`
@@ -220,7 +233,7 @@ export class UmbInputImageCropperFieldElement extends UmbLitElement {
 					.focalPoint=${this.focalPoint}
 					.src=${this.source}
 					?active=${this.currentCrop?.alias === crop.alias}
-					@click=${() => this.onCropClick(crop)}>
+					@click=${(event: MouseEvent) => this.#onCropPreviewClick(event, crop)}>
 				</umb-image-cropper-preview>
 			`,
 		);

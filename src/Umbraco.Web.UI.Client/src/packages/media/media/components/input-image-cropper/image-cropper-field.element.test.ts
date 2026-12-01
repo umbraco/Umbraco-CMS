@@ -1,10 +1,12 @@
 import { UmbInputImageCropperFieldElement } from './image-cropper-field.element.js';
 import type { UmbImageCropperElement } from './image-cropper.element.js';
+import type { UmbImageCropperFocusSetterElement } from './image-cropper-focus-setter.element.js';
 import type { UmbImageCropperPreviewElement } from './image-cropper-preview.element.js';
 import type { UmbImageCropperPropertyEditorValue } from './types.js';
 import './image-cropper.element.js';
+import './image-cropper-focus-setter.element.js';
 import './image-cropper-preview.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect, fixture, html, nextFrame, waitUntil } from '@open-wc/testing';
 import { sendKeys } from '@web/test-runner-commands';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
@@ -135,6 +137,41 @@ describe('UmbInputImageCropperFieldElement', () => {
 		// The tile is re-rendered after Save, so look it up again.
 		const preview = await getPreview('banner');
 		await waitUntil(() => element.shadowRoot!.activeElement === preview, 'Expected focus on the crop tile');
+	});
+
+	it('keeps focus on the crop tile when a crop is opened with the mouse', async () => {
+		const button = getButton(await getPreview('banner'));
+		button.focus();
+		button.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+
+		const cropper = await getCropper();
+		await nextFrame();
+
+		expect(element.currentCrop?.alias).to.equal('banner');
+		expect(cropper.shadowRoot!.activeElement?.id).to.be.undefined;
+		const preview = await getPreview('banner');
+		expect(element.shadowRoot!.activeElement === preview, 'Expected focus to stay on the crop tile').to.be.true;
+	});
+
+	it('moves focus to the focal point when the focal point is reset', async () => {
+		element.value = {
+			...value,
+			src: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+			focalPoint: { left: 0.2, top: 0.3 },
+		};
+		await element.updateComplete;
+
+		element.shadowRoot!.querySelector<HTMLElement>('#actions uui-button')!.focus();
+		await sendKeys({ press: 'Enter' });
+
+		const focusSetter = element.shadowRoot!.querySelector<UmbImageCropperFocusSetterElement>(
+			'umb-image-cropper-focus-setter',
+		)!;
+		await waitUntil(
+			() => focusSetter.shadowRoot!.activeElement?.id === 'focal-point',
+			'Expected focus on the focal point',
+		);
+		expect(element.focalPoint).to.deep.equal({ left: 0.5, top: 0.5 });
 	});
 
 	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
