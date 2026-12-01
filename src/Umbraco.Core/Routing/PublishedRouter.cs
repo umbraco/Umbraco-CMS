@@ -9,6 +9,7 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Extensions;
 using LogLevel = Microsoft.Extensions.Logging.LogLevel;
@@ -25,12 +26,14 @@ public class PublishedRouter : IPublishedRouter
     private readonly IContentTypeService _contentTypeService;
     private readonly IEventAggregator _eventAggregator;
     private readonly IDomainCache _domainCache;
-    private readonly IIdKeyMap _idKeyMap;
     private readonly ITemplateService _templateService;
     private readonly ILogger<PublishedRouter> _logger;
     private readonly IProfilingLogger _profilingLogger;
     private readonly IPublishedUrlProvider _publishedUrlProvider;
     private readonly IPublishedValueFallback _publishedValueFallback;
+    private readonly IDocumentPublishStatusQueryService _publishStatusQueryService;
+    private readonly IIdKeyMap _idKeyMap;
+    private readonly IPreviewSessionService _previewSessionService;
     private readonly IRequestAccessor _requestAccessor;
     private readonly IUmbracoContextAccessor _umbracoContextAccessor;
     private readonly IVariationContextAccessor _variationContextAccessor;
@@ -53,7 +56,9 @@ public class PublishedRouter : IPublishedRouter
     /// <param name="umbracoContextAccessor">The Umbraco context accessor.</param>
     /// <param name="eventAggregator">The event aggregator.</param>
     /// <param name="domainCache">The domain cache.</param>
-    /// <param name="idKeyMap">The map used to resolve template keys from their identifiers.</param>
+    /// <param name="publishStatusQueryService">The publish status, used to decide whether a domain's document is published without reading content.</param>
+    /// <param name="idKeyMap">The map used to resolve template and domain document keys from their identifiers.</param>
+    /// <param name="previewSessionService">The preview session, which decides whether domains resolve against the draft cache.</param>
     public PublishedRouter(
         IOptionsMonitor<WebRoutingSettings> webRoutingSettings,
         ContentFinderCollection contentFinders,
@@ -69,7 +74,9 @@ public class PublishedRouter : IPublishedRouter
         IUmbracoContextAccessor umbracoContextAccessor,
         IEventAggregator eventAggregator,
         IDomainCache domainCache,
-        IIdKeyMap idKeyMap)
+        IDocumentPublishStatusQueryService publishStatusQueryService,
+        IIdKeyMap idKeyMap,
+        IPreviewSessionService previewSessionService)
     {
         _webRoutingSettings = webRoutingSettings.CurrentValue ??
                               throw new ArgumentNullException(nameof(webRoutingSettings));
@@ -88,7 +95,9 @@ public class PublishedRouter : IPublishedRouter
         _umbracoContextAccessor = umbracoContextAccessor;
         _eventAggregator = eventAggregator;
         _domainCache = domainCache;
+        _publishStatusQueryService = publishStatusQueryService;
         _idKeyMap = idKeyMap;
+        _previewSessionService = previewSessionService;
         webRoutingSettings.OnChange(x => _webRoutingSettings = x);
     }
 
@@ -329,23 +338,32 @@ public class PublishedRouter : IPublishedRouter
         // not apply
         bool IsPublishedContentDomain(Domain domain)
         {
-            // just get it from content cache - optimize there, not here
-            IPublishedContent? domainDocument = umbracoContext.Content?.GetById(domain.ContentId);
+            // Previewing resolves the document from the draft cache, which the publish status doesn't cover. The
+            // decision is taken from the preview session, as the content cache does, so both agree on what is a preview.
+            if (_previewSessionService.IsActive())
+            {
+                return IsPublishedContentDomainInPreview(umbracoContext, domain);
+            }
 
-            // not published - at all
-            if (domainDocument == null)
+            // The publish status is held in memory, so this is answered without reading content from the cache,
+            // which would block the request thread whenever the cache has to read through. The key map answers
+            // from its own cache, so bridging its asynchronous lookup here does not reach the database in steady state.
+            Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForIdAsync(domain.ContentId, UmbracoObjectTypes.Document).GetAwaiter().GetResult();
+            if (keyAttempt.Success is false)
             {
                 return false;
             }
 
-            // invariant - always published
-            if (!domainDocument.ContentType.VariesByCulture())
+            Guid key = keyAttempt.Result;
+            if (_publishStatusQueryService.HasPublishedAncestorPath(key) is false)
             {
-                return true;
+                return false;
             }
 
-            // variant, ensure that the culture corresponding to the domain's language is published
-            return domain.Culture is not null && domainDocument.Cultures.ContainsKey(domain.Culture);
+            // Invariant documents report as published in every culture, variant documents per culture.
+            return domain.Culture is null
+                ? _publishStatusQueryService.IsPublishedInAnyCulture(key)
+                : _publishStatusQueryService.IsPublished(key, domain.Culture);
         }
 
         domains = domains?.Where(IsPublishedContentDomain).ToList();
@@ -353,6 +371,23 @@ public class PublishedRouter : IPublishedRouter
         defaultCulture = domainsCache?.DefaultCulture;
 
         return DomainUtilities.SelectDomain(domains, uri, defaultCulture: defaultCulture);
+    }
+
+    private static bool IsPublishedContentDomainInPreview(IUmbracoContext umbracoContext, Domain domain)
+    {
+        IPublishedContent? domainDocument = umbracoContext.Content?.GetById(domain.ContentId);
+
+        if (domainDocument == null)
+        {
+            return false;
+        }
+
+        if (!domainDocument.ContentType.VariesByCulture())
+        {
+            return true;
+        }
+
+        return domain.Culture is not null && domainDocument.Cultures.ContainsKey(domain.Culture);
     }
 
     /// <summary>

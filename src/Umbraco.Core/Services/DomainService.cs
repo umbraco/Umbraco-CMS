@@ -162,6 +162,8 @@ public class DomainService : AsyncRepositoryService, IDomainService
         if (await DeleteAllAsync(currentlyAssignedDomains.Except(newAssignedDomains).ToArray(), scope, eventMessages) == false)
         {
             scope.Complete();
+
+            // this is the only error scenario in DeleteAllAsync
             return Attempt.FailWithStatus(DomainOperationStatus.CancelledByNotification, new DomainUpdateResult());
         }
 
@@ -236,6 +238,9 @@ public class DomainService : AsyncRepositoryService, IDomainService
         return newAssignedDomains.ToArray();
     }
 
+    /// <summary>
+    /// Handles deletion of one or more domains incl. notifications
+    /// </summary>
     private async Task<bool> DeleteAllAsync(IDomain[] domainsToDelete, ICoreScope scope, EventMessages eventMessages)
     {
         if (domainsToDelete.Any() == false)
@@ -244,7 +249,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
         }
 
         var deletingNotification = new DomainDeletingNotification(domainsToDelete, eventMessages);
-        if (scope.Notifications.PublishCancelable(deletingNotification))
+        if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
         {
             return false;
         }
@@ -258,6 +263,9 @@ public class DomainService : AsyncRepositoryService, IDomainService
         return true;
     }
 
+    /// <summary>
+    /// Handles saving of one or more domains incl. notifications
+    /// </summary>
     private async Task<bool> SaveAllAsync(IDomain[] domainsToSave, ICoreScope scope, EventMessages eventMessages)
     {
         if (domainsToSave.Any() == false)
@@ -266,7 +274,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
         }
 
         var savingNotification = new DomainSavingNotification(domainsToSave, eventMessages);
-        if (scope.Notifications.PublishCancelable(savingNotification))
+        if (await scope.Notifications.PublishCancelableAsync(savingNotification))
         {
             return false;
         }

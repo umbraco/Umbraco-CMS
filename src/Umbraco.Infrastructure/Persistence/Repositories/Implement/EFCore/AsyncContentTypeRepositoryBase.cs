@@ -981,13 +981,10 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
 #pragma warning disable EF1002 // Risk of vulnerability to SQL injection.
         return ExecuteEfScopeAsync(async db =>
         {
-            // note: Guid values must be bound as parameters (not string literals) — providers store/bind them
-            // in provider-specific formats (e.g. uppercase TEXT on SQLite, uniqueidentifier on SQL Server).
-            var p0 = "{0}";
             foreach (var key in entity.RemovedContentTypes)
             {
-                // delete property data on content of this content type, for property types belonging to
-                // the removed composition type
+                // delete property data on content of this content type, of every kind and across all versions,
+                // for property types belonging to the removed composition type
                 await db.Database.ExecuteSqlRawAsync(
                     $"""
                      DELETE FROM "{Constants.DatabaseSchema.Tables.PropertyData}" WHERE "id" IN (
@@ -995,11 +992,9 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
                      FROM "{Constants.DatabaseSchema.Tables.PropertyData}" pd
                      INNER JOIN "{Constants.DatabaseSchema.Tables.ContentVersion}" cv ON pd."versionId" = cv."id"
                      INNER JOIN "{Constants.DatabaseSchema.Tables.Content}" c ON cv."nodeId" = c."nodeId"
-                     INNER JOIN "{NodeDto.TableName}" n ON c."nodeId" = n."{NodeDto.PrimaryKeyColumnName}"
                      INNER JOIN "{PropertyTypeDto.TableName}" pt ON pd."propertyTypeId" = pt."{PropertyTypeDto.PrimaryKeyColumnName}"
-                     WHERE n."{NodeDto.NodeObjectTypeColumnName}" = {p0} AND c."contentTypeId" = {entity.Id} AND pt."{PropertyTypeDto.ContentTypeIdColumnName}" = {key})
-                     """,
-                    Constants.ObjectTypes.Document);
+                     WHERE c."contentTypeId" = {entity.Id} AND pt."{PropertyTypeDto.ContentTypeIdColumnName}" = {key})
+                     """);
             }
         });
 #pragma warning restore EF1002

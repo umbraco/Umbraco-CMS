@@ -287,6 +287,13 @@ internal sealed class DocumentUrlRebuildConcurrentWriteTests : UmbracoIntegratio
 
         public void Configure(ConnectionStrings umbracoConnectionString)
         {
+            // The harness configures the database before the fixture's own setup can ignore the test.
+            if (Constants.ProviderNames.SQLite.InvariantEquals(umbracoConnectionString.ProviderName) is false)
+            {
+                _inner.Configure(umbracoConnectionString);
+                return;
+            }
+
             _filePath = Path.Combine(Path.GetTempPath(), $"umbraco-{Guid.NewGuid():N}.sqlite.db");
             var fileConnectionString = new SqliteConnectionStringBuilder
             {

@@ -603,6 +603,51 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
             "SqlBulkCopy with SqlBulkCopyOptions.Default causes constraints to become untrusted.");
     }
 
+    [Test]
+    public async Task RefreshContentAsync_Of_Trashed_Published_Content_Keeps_The_Published_Record()
+    {
+        IContent trashedContent = await GetPublishedTextpageMarkedAsTrashedAsync();
+
+        await DocumentCacheService.RefreshContentAsync(trashedContent);
+
+        Assert.That(CountRecords(Textpage.Id, published: true), Is.EqualTo(1));
+        Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task RefreshContentAsync_Of_Trashed_Content_Being_Unpublished_Removes_The_Published_Record()
+    {
+        IContent trashedContent = await GetPublishedTextpageMarkedAsTrashedAsync();
+        trashedContent.PublishedState = PublishedState.Unpublishing;
+
+        await DocumentCacheService.RefreshContentAsync(trashedContent);
+
+        Assert.That(CountRecords(Textpage.Id, published: true), Is.Zero);
+        Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1), "The draft record should stay");
+    }
+
+    // Sets Trashed in memory instead of moving to the recycle bin, so the test starts from the records the
+    // publish wrote, independent of what the real move does to them.
+    private async Task<IContent> GetPublishedTextpageMarkedAsTrashedAsync()
+    {
+        Assert.That((await ContentService.PublishAsync(Textpage, ["*"], Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
+        var content = (Content)(await ContentService.GetByIdAsync(Textpage.Key, CancellationToken.None))!;
+        content.Trashed = true;
+        Assert.That(CountRecords(Textpage.Id, published: true), Is.EqualTo(1));
+        Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1));
+        return content;
+    }
+
+    private int CountRecords(int nodeId, bool published)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var selectSql = SqlContext.Sql()
+            .SelectCount()
+            .From<ContentNuDto>()
+            .Where<ContentNuDto>(x => x.NodeId == nodeId && x.Published == published);
+        return ScopeAccessor.AmbientScope!.Database.ExecuteScalar<int>(selectSql);
+    }
+
     [GeneratedRegex(@"""dt"":""[^""]+""")]
     private static partial Regex RemoveDatesFromJsonSerialization();
 }

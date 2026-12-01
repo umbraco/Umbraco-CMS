@@ -581,7 +581,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         return [.. cultures.Select(x => x.EnsureCultureCode()!)];
     }
 
-    private static bool ProvidedCulturesIndicatePublishAll(string[] cultures) => cultures.Length == 0 || (cultures.Length == 1 && cultures[0] == "invariant");
+    // An empty array means "publish all". "invariant" may also appear more than once, for example when a caller
+    // sends it once per segment. Duplicates are tolerated here as they are for actual culture codes.
+    private static bool ProvidedCulturesIndicatePublishAll(string[] cultures) => cultures.All(culture => culture == "invariant");
 
     /// <summary>
     /// Publishes a branch of content items starting from the specified document.
@@ -911,15 +913,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         // trashed and are re-homed under the recycle bin root - see PerformMoveLockedAsync
         var leaveDescendantsInRecycleBin = includeDescendants is false && content.Trashed;
 
-        // if the content was trashed under another content, and so has a published version,
-        // it cannot move back as published but has to be unpublished first - that's for the
-        // root content, everything underneath will retain its published status
-        if (content.Trashed && content.Published)
-        {
-            // however, it had been masked when being trashed, so there's no need for
-            // any special event here - just change its state
-            content.PublishedState = PublishedState.Unpublishing;
-        }
+        string[]? culturesUnpublishedByRestore = UnpublishRestoredRoot(content);
 
         await PerformMoveLockedAsync(content, parentId, parent, userId, moves, trashed, cancellationToken, includeDescendants);
 
@@ -932,12 +926,16 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                 .Select(x => x.Item1)
                 .Where(x => x.ParentId == Constants.System.RecycleBinContent)];
             scope.Notifications.Publish(
-                new ContentTreeChangeNotification(content.Yield().Concat(rehomedChildren), TreeChangeTypes.RefreshBranch, eventMessages));
+                new ContentTreeChangeNotification(
+                    rehomedChildren
+                        .Select(child => new TreeChange<IContent>(child, TreeChangeTypes.RefreshBranch))
+                        .Prepend(new TreeChange<IContent>(content, TreeChangeTypes.RefreshBranch, null, culturesUnpublishedByRestore)),
+                    eventMessages));
         }
         else
         {
             scope.Notifications.Publish(
-                new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshBranch, eventMessages));
+                new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshBranch, null, culturesUnpublishedByRestore, eventMessages));
         }
 
         // changes
@@ -950,6 +948,30 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
         scope.Complete();
         return Attempt.Succeed(ContentMoveOperationStatus.Success);
+    }
+
+    // A root restored from the recycle bin can't come back published; its descendants keep their status.
+    // Report the cultures unpublished here so publish status and caches update. A root that was already
+    // unpublished reports an empty set rather than null: saving it rewrites its culture flags, so its
+    // publish status still has to be read again.
+    private static string[]? UnpublishRestoredRoot(IContent content)
+    {
+        if (content.Trashed is false)
+        {
+            return null;
+        }
+
+        if (content.Published is false)
+        {
+            return [];
+        }
+
+        string[] unpublishedCultures = content.ContentType.VariesByCulture()
+            ? content.PublishedCultures.ToArray()
+            : ["*"];
+        content.UnpublishCulture("*");
+        content.PublishedState = PublishedState.Unpublishing;
+        return unpublishedCultures;
     }
 
     // MUST be called from within a write lock on Constants.Locks.ContentTree.

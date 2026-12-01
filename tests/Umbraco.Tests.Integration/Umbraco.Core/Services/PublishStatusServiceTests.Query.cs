@@ -3,6 +3,8 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
+using Umbraco.Cms.Infrastructure.Persistence;
+using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 
@@ -254,5 +256,94 @@ internal sealed partial class PublishStatusServiceTests
         Assert.IsFalse(PublishStatusQueryService.HasPublishedAncestorPath(grandchild.Key, "da-DK"));
         Assert.IsFalse(PublishStatusQueryService.HasPublishedAncestorPath(grandchild.Key, "en-US"));
         Assert.IsFalse(PublishStatusQueryService.HasPublishedAncestorPath(grandchild.Key, Constants.System.InvariantCulture));
+    }
+
+    [Test]
+    public async Task Unpublished_Variant_Document_With_Stale_Culture_Flags_Reports_No_Published_Cultures()
+    {
+        var languageService = GetRequiredService<ILanguageService>();
+        var publishStatusManagementService = GetRequiredService<IDocumentPublishStatusManagementService>();
+
+        await languageService.CreateAsync(
+            new LanguageBuilder().WithCultureInfo("da-DK").WithIsMandatory(true).Build(),
+            Constants.Security.SuperUserKey);
+
+        var contentTypeKey = Guid.NewGuid();
+        IContentType contentType = new ContentTypeBuilder()
+            .WithKey(contentTypeKey)
+            .WithAlias("mandatoryVariant")
+            .WithContentVariation(ContentVariation.Culture)
+            .WithAllowAsRoot(true)
+            .Build();
+        await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+        contentType.AllowedContentTypes = [new ContentTypeSort(contentTypeKey, 1, "mandatoryVariant")];
+        await ContentTypeService.UpdateAsync(contentType, Constants.Security.SuperUserKey);
+
+        IContent root = new ContentBuilder()
+            .WithContentType(contentType)
+            .WithCultureName("en-US", "Root EN")
+            .WithCultureName("da-DK", "Root DA")
+            .Build();
+        await ContentService.SaveAsync(root, Constants.Security.SuperUserKey, null, CancellationToken.None);
+
+        IContent child = new ContentBuilder()
+            .WithContentType(contentType)
+            .WithCultureName("en-US", "Child EN")
+            .WithCultureName("da-DK", "Child DA")
+            .WithParent(root)
+            .Build();
+        await ContentService.SaveAsync(child, Constants.Security.SuperUserKey, null, CancellationToken.None);
+
+        var publishResults = await ContentService.PublishBranchAsync(root, PublishBranchFilter.IncludeUnpublished, ["en-US", "da-DK"], Constants.Security.SuperUserKey, CancellationToken.None);
+        Assert.IsTrue(publishResults.All(x => x.Success));
+
+        // Unpublishing a mandatory culture unpublishes the whole document (umbracoDocument.published = 0)
+        // while leaving other cultures' umbracoDocumentCultureVariation.published = 1.
+        root = (await ContentService.GetByIdAsync(root.Key, CancellationToken.None))!;
+        Assert.IsTrue((await ContentService.UnpublishAsync(root, "da-DK", Constants.Security.SuperUserKey, CancellationToken.None)).Success);
+        Assert.IsFalse((await ContentService.GetByIdAsync(root.Key, CancellationToken.None))!.Published, "The document should be unpublished as a whole");
+        Assert.AreEqual(1, CountCulturesFlaggedAsPublished(root.Id), "One culture should still be flagged as published");
+
+        // The unpublish refreshed the status of the branch; a full load reads every document again.
+        AssertRootIsUnpublishedAndHidesChild("after the branch refresh");
+        await publishStatusManagementService.InitializeAsync(CancellationToken.None);
+        AssertRootIsUnpublishedAndHidesChild("after a full load");
+
+        void AssertRootIsUnpublishedAndHidesChild(string when) =>
+            Assert.Multiple(() =>
+            {
+                Assert.IsFalse(PublishStatusQueryService.IsPublished(root.Key, "en-US"), when);
+                Assert.IsFalse(PublishStatusQueryService.IsPublished(root.Key, Constants.System.InvariantCulture), when);
+                Assert.IsFalse(PublishStatusQueryService.IsPublishedInAnyCulture(root.Key), when);
+                Assert.IsFalse(PublishStatusQueryService.HasPublishedAncestorPath(child.Key), when);
+            });
+    }
+
+    [Test]
+    public async Task Unpublished_Document_Is_Not_Published_In_Any_Culture_After_A_Full_Load()
+    {
+        var publishResults = await ContentService.PublishBranchAsync(Textpage, PublishBranchFilter.IncludeUnpublished, ["*"], Constants.Security.SuperUserKey, CancellationToken.None);
+        Assert.IsTrue(publishResults.All(x => x.Success));
+        IContent textpage = (await ContentService.GetByIdAsync(Textpage.Key, CancellationToken.None))!;
+        Assert.IsTrue((await ContentService.UnpublishAsync(textpage, null, Constants.Security.SuperUserKey, CancellationToken.None)).Success);
+
+        await GetRequiredService<IDocumentPublishStatusManagementService>().InitializeAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.IsFalse(PublishStatusQueryService.IsPublished(Textpage.Key, Constants.System.InvariantCulture));
+            Assert.IsTrue(PublishStatusQueryService.IsPublished(Subpage.Key, Constants.System.InvariantCulture));
+            Assert.IsFalse(PublishStatusQueryService.HasPublishedAncestorPath(Subpage.Key, Constants.System.InvariantCulture));
+        });
+    }
+
+    private int CountCulturesFlaggedAsPublished(int nodeId)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var selectSql = GetRequiredService<ISqlContext>().Sql()
+            .SelectCount()
+            .From<DocumentCultureVariationDto>()
+            .Where<DocumentCultureVariationDto>(x => x.NodeId == nodeId && x.Published);
+        return ScopeAccessor.AmbientScope!.Database.ExecuteScalar<int>(selectSql);
     }
 }

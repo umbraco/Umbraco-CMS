@@ -81,9 +81,11 @@ internal sealed class DocumentHybridCacheSynchronousPersistenceTests : UmbracoIn
     }
 
     [Test]
-    public async Task Trash_DeletesTheRows_ThroughTheSynchronousRepositoryMembers_AndClearsTheMemoryCache()
+    public async Task Trash_KeepsTheRows_AndClearsTheMemoryCache()
     {
         Assert.That((await ContentService.PublishAsync(Textpage, ["*"], Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
+        Assert.That(PublishedContentCache.GetById(false, Textpage.Key), Is.Not.Null);
+        Assert.That(PublishedContentCache.GetById(true, Textpage.Key), Is.Not.Null);
         Repository.Reset();
 
         Assert.That((await ContentService.MoveToRecycleBinAsync(Textpage, Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
@@ -91,8 +93,9 @@ internal sealed class DocumentHybridCacheSynchronousPersistenceTests : UmbracoIn
         Assert.Multiple(() =>
         {
             Assert.That(Repository.AsynchronousWrites, Is.Zero);
-            Assert.That(Repository.SynchronousWrites, Is.GreaterThan(0));
-            Assert.That(PublishedContentCache.GetById(Textpage.Key), Is.Null);
+            Assert.That(Repository.SynchronousWrites, Is.Zero);
+            Assert.That(PublishedContentCache.GetById(false, Textpage.Key), Is.Null, "The published entry must be gone from the memory cache.");
+            Assert.That(PublishedContentCache.GetById(true, Textpage.Key), Is.Null, "The draft entry must be gone from the memory cache.");
         });
     }
 
