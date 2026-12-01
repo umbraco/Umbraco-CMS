@@ -311,6 +311,13 @@ internal sealed class PublishedProperty : PublishedPropertyBase
                 return this;
             }
 
+            var propertyKey = new CompositeStringStringKey(culture, segment);
+            var contextKey = new CompositeStringStringKey(contextCulture, ToFallbackKey(fallback));
+            return GetOrAddValue(propertyKey, contextKey);
+        }
+
+        private CacheValue GetOrAddValue(CompositeStringStringKey propertyKey, CompositeStringStringKey contextKey)
+        {
             if (_values == null)
             {
                 lock (_locko)
@@ -319,9 +326,7 @@ internal sealed class PublishedProperty : PublishedPropertyBase
                 }
             }
 
-            var property = new CompositeStringStringKey(culture, segment);
-            var context = new CompositeStringStringKey(contextCulture, ToFallbackKey(fallback));
-            return _values.GetOrAdd((property, context), static _ => new CacheValue());
+            return _values.GetOrAdd((propertyKey, contextKey), static _ => new CacheValue());
         }
 
         private bool TryUseInvariantValue(string contextCulture)
