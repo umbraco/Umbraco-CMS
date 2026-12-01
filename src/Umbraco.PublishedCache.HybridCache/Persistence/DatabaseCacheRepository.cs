@@ -1155,12 +1155,16 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             propertyTypes,
             contentTypeVariation);
 
-        // Build culture data dictionary from culture variation records.
+        // Build culture data dictionary from culture variation records, as for documents only when the media type varies
+        // by culture: the records of a media type that has stopped varying are kept until each item is saved again.
         // Media has no document-level culture variation table (no published/edited per culture), so we pass null.
-        Dictionary<string, CultureVariation> cultureData = BuildCultureDataDictionary(
-            allCultureDtos.Where(c => c.VersionId == content.VersionId),
-            documentCultureDtos: null,
-            published: false);
+        var variesByCulture = (contentTypeVariation & (byte)ContentVariation.Culture) > 0;
+        Dictionary<string, CultureVariation> cultureData = variesByCulture
+            ? BuildCultureDataDictionary(
+                allCultureDtos.Where(c => c.VersionId == content.VersionId),
+                documentCultureDtos: null,
+                published: false)
+            : [];
 
         var cacheData = new ContentCacheDataModel
         {
