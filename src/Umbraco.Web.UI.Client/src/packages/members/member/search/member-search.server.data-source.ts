@@ -35,12 +35,16 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 	async search(
 		args: UmbMemberSearchRequestArgs,
 	): Promise<UmbDataSourceResponse<UmbPagedModel<UmbMemberSearchItemModel>>> {
+		const allowedMemberTypeIds = args.allowedContentTypes?.map((memberReference) => memberReference.unique) ?? [];
+
+		// Searches the member collection, so searching is subject to the same access as listing members.
 		const { data, error } = await tryExecute(
 			this.#host,
-			MemberService.getItemMemberSearch({
+			MemberService.getFilterMember({
 				query: {
-					query: args.query,
-					allowedMemberTypes: args.allowedContentTypes?.map((memberReference) => memberReference.unique),
+					filter: args.query,
+					// The collection filters on a single member type, so several allowed types are filtered below instead.
+					memberTypeId: allowedMemberTypeIds.length === 1 ? allowedMemberTypeIds[0] : undefined,
 					skip: args.paging?.skip,
 					take: args.paging?.take,
 				},
@@ -48,7 +52,12 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 		);
 
 		if (data) {
-			const mappedItems: Array<UmbMemberSearchItemModel> = data.items.map((item) => {
+			const items =
+				allowedMemberTypeIds.length > 1
+					? data.items.filter((item) => allowedMemberTypeIds.includes(item.memberType.id))
+					: data.items;
+
+			const mappedItems: Array<UmbMemberSearchItemModel> = items.map((item) => {
 				return {
 					href: 'section/member-management/workspace/member/edit/' + item.id,
 					entityType: UMB_MEMBER_ENTITY_TYPE,
@@ -69,7 +78,9 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 				};
 			});
 
-			return { data: { items: mappedItems, total: data.total } };
+			return {
+				data: { items: mappedItems, total: items === data.items ? data.total : mappedItems.length },
+			};
 		}
 
 		return { error };
