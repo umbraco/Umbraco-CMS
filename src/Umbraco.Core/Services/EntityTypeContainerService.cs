@@ -297,7 +297,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         Guid userKey,
         bool mustBeInRecycleBin = false)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         WriteLock(scope);
 
         EntityContainer? container = _entityContainerRepository.Get(key);
