@@ -27,7 +27,7 @@ public class IndexDocumentService : IIndexDocumentService
     /// <inheritdoc />
     public async Task AddAsync(IndexDocument indexDocument)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _indexDocumentRepository.AddAsync(indexDocument);
         scope.Complete();
     }
@@ -35,7 +35,7 @@ public class IndexDocumentService : IIndexDocumentService
     /// <inheritdoc />
     public async Task DeleteAsync(Guid[] ids, bool published)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _indexDocumentRepository.DeleteAsync(ids, published);
         scope.Complete();
     }
@@ -43,7 +43,7 @@ public class IndexDocumentService : IIndexDocumentService
     /// <inheritdoc />
     public async Task<IndexDocument?> GetAsync(Guid id, bool published)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         IndexDocument? document = await _indexDocumentRepository.GetAsync(id, published);
         scope.Complete();
 
@@ -53,7 +53,7 @@ public class IndexDocumentService : IIndexDocumentService
     /// <inheritdoc />
     public async Task DeleteAllAsync()
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _indexDocumentRepository.DeleteAllAsync();
         scope.Complete();
     }
@@ -65,7 +65,7 @@ public class IndexDocumentService : IIndexDocumentService
         long currentPage = 1;
         const int pageSize = 1000;
 
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         var changes = new List<(Guid Key, bool Published, IndexDocument? Updated)>();
         do
