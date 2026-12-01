@@ -220,7 +220,8 @@ public sealed class MediaFileManager
     /// </returns>
     /// <remarks>
     ///     A culture or segment variant value also owns a path generated for the property type alone, as files were stored
-    ///     before paths varied by culture and segment.
+    ///     before paths varied by culture and segment. The reverse doesn't apply: when a property type stops varying, the
+    ///     files of the values it keeps stay at their variant paths, and the invariant value doesn't own them.
     /// </remarks>
     public bool IsFileOwnedBy(string? pathOrUrl, Guid contentKey, Guid propertyTypeKey, string? culture, string? segment)
     {
@@ -242,7 +243,8 @@ public sealed class MediaFileManager
     /// </summary>
     /// <remarks>
     ///     Invariant values use the property type key, so their paths are unchanged. Variant values use a key derived
-    ///     deterministically from the property type key, culture and segment.
+    ///     deterministically from the property type key, culture and segment. The key is part of stored file paths, so it
+    ///     always uses the same hash algorithm, whatever the platform's cryptography settings.
     /// </remarks>
     private static Guid GetVariantPropertyKey(Guid propertyTypeKey, string? culture, string? segment)
     {
@@ -251,7 +253,10 @@ public sealed class MediaFileManager
             return propertyTypeKey;
         }
 
-        return $"{propertyTypeKey:N}|{culture?.ToLowerInvariant()}|{segment?.ToLowerInvariant()}".ToGuid();
+        return StringExtensions.CreateGuidFromHash(
+            StringExtensions.UrlNamespace,
+            $"{propertyTypeKey:N}|{culture?.ToLowerInvariant()}|{segment?.ToLowerInvariant()}",
+            5);
     }
 
     internal static string NormalizePathForComparison(string path)
