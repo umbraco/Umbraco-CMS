@@ -127,4 +127,18 @@ describe('UmbCollectionItemPickerModalElement', () => {
 			expect(element.shadowRoot?.querySelector('#selection-info')).to.exist;
 		});
 	});
+
+	describe('with a collection', () => {
+		beforeEach(async () => {
+			await setup({ collection: { alias: 'Umb.Test.Collection' } });
+		});
+
+		it('hides the item actions, as picking is the only action', () => {
+			const collection = element.shadowRoot?.querySelector('umb-collection') as
+				| (HTMLElement & { config?: { hideItemActions?: boolean } })
+				| null;
+
+			expect(collection?.config?.hideItemActions === true).to.be.true;
+		});
+	});
 });

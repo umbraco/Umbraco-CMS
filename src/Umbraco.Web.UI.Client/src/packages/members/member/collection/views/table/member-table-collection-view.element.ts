@@ -6,25 +6,27 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import type {
 	UmbTableColumn,
 	UmbTableConfig,
+	UmbTableDeselectedEvent,
 	UmbTableElement,
 	UmbTableItem,
 	UmbTableOrderedEvent,
+	UmbTableSelectedEvent,
 } from '@umbraco-cms/backoffice/components';
 import { css, html, customElement, state } from '@umbraco-cms/backoffice/external/lit';
-import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
+import { UmbCollectionViewElementBase } from '@umbraco-cms/backoffice/collection';
 import { UMB_MEMBER_GROUP_UNIQUES_VALUE_TYPE } from '@umbraco-cms/backoffice/member-group';
 import { UmbMemberTypeItemRepository } from '@umbraco-cms/backoffice/member-type';
 import { UmbDirection } from '@umbraco-cms/backoffice/utils';
 
 @customElement('umb-member-table-collection-view')
-export class UmbMemberTableCollectionViewElement extends UmbLitElement {
+export class UmbMemberTableCollectionViewElement extends UmbCollectionViewElementBase<UmbMemberCollectionModel> {
 	@state()
 	private _tableConfig: UmbTableConfig = {
 		allowSelection: false,
 	};
 
-	@state()
-	private _tableColumns: Array<UmbTableColumn> = [
+	readonly #systemColumns: Array<UmbTableColumn> = [
 		{
 			name: this.localize.term('general_name'),
 			alias: 'memberName',
@@ -53,12 +55,10 @@ export class UmbMemberTableCollectionViewElement extends UmbLitElement {
 			name: this.localize.term('member_kind'),
 			alias: 'memberKind',
 		},
-		{
-			name: '',
-			alias: 'entityActions',
-			align: 'right',
-		},
 	];
+
+	@state()
+	private _tableColumns: Array<UmbTableColumn> = [];
 
 	@state()
 	private _tableItems: Array<UmbTableItem> = [];
@@ -77,7 +77,7 @@ export class UmbMemberTableCollectionViewElement extends UmbLitElement {
 
 		this.consumeContext(UMB_MEMBER_COLLECTION_CONTEXT, (instance) => {
 			this.#collectionContext = instance;
-			this.#observeCollectionItems();
+			this.#observeOrdering();
 		});
 	}
 
@@ -87,6 +87,37 @@ export class UmbMemberTableCollectionViewElement extends UmbLitElement {
 		memberEmail: 'email',
 		memberType: 'memberType',
 	};
+
+	override willUpdate(changedProperties: PropertyValues) {
+		super.willUpdate(changedProperties);
+
+		if (
+			changedProperties.has('_selectable') ||
+			changedProperties.has('_multiple') ||
+			changedProperties.has('_selectOnly')
+		) {
+			this._tableConfig = {
+				allowSelection: this._selectable,
+				allowSelectAll: this._multiple,
+				selectOnly: this._selectOnly,
+			};
+		}
+
+		// The rows carry their own selectability and link, so they are rebuilt when selection or select-only
+		// mode changes too - not just when the members change.
+		if (
+			changedProperties.has('_items') ||
+			changedProperties.has('_selectable') ||
+			changedProperties.has('_selectOnly') ||
+			changedProperties.has('_hideItemActions')
+		) {
+			this._tableColumns = [
+				...this.#systemColumns,
+				...(this._hideItemActions ? [] : [{ name: '', alias: 'entityActions', align: 'right' } as UmbTableColumn]),
+			];
+			this.#createTableItems(this._items);
+		}
+	}
 
 	#handleOrdering(event: UmbTableOrderedEvent) {
 		const table = event.target as UmbTableElement;
@@ -104,9 +135,32 @@ export class UmbMemberTableCollectionViewElement extends UmbLitElement {
 		}
 	}
 
-	#observeCollectionItems() {
+	#onSelected(event: UmbTableSelectedEvent) {
+		event.stopPropagation();
+		const itemId = event.getItemId();
+
+		// The table sends the same event for a single row and for select all.
+		if (itemId) {
+			this._selectItem(itemId);
+		} else {
+			this._setSelection((event.target as UmbTableElement).selection);
+		}
+	}
+
+	#onDeselected(event: UmbTableDeselectedEvent) {
+		event.stopPropagation();
+		const itemId = event.getItemId();
+
+		// The table sends the same event for a single row and for deselect all.
+		if (itemId) {
+			this._deselectItem(itemId);
+		} else {
+			this._setSelection((event.target as UmbTableElement).selection);
+		}
+	}
+
+	#observeOrdering() {
 		if (!this.#collectionContext) return;
-		this.observe(this.#collectionContext.items, (items) => this.#createTableItems(items), 'umbCollectionItemsObserver');
 
 		this.observe(
 			this.#collectionContext.filter,
@@ -140,10 +194,15 @@ export class UmbMemberTableCollectionViewElement extends UmbLitElement {
 			return {
 				id: member.unique,
 				icon: memberType?.icon || 'icon-user',
+				entityType: member.entityType,
+				selectable: this._isSelectableItem(member),
 				data: [
 					{
 						columnAlias: 'memberName',
-						value: html`<a href=${'section/member-management/workspace/member/edit/' + member.unique}>${name}</a>`,
+						// While select-only (i.e. in a picker), the name must not navigate away from the picker.
+						value: this._selectOnly
+							? name
+							: html`<a href=${'section/member-management/workspace/member/edit/' + member.unique}>${name}</a>`,
 					},
 					{
 						columnAlias: 'memberUsername',
@@ -187,8 +246,11 @@ export class UmbMemberTableCollectionViewElement extends UmbLitElement {
 				.config=${this._tableConfig}
 				.columns=${this._tableColumns}
 				.items=${this._tableItems}
+				.selection=${this._selection}
 				.orderingColumn=${this._orderingColumn}
 				.orderingDesc=${this._orderingDesc}
+				@selected=${this.#onSelected}
+				@deselected=${this.#onDeselected}
 				@ordered=${this.#handleOrdering}></umb-table>
 		`;
 	}
