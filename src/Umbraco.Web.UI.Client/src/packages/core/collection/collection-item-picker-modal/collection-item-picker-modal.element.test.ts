@@ -133,12 +133,19 @@ describe('UmbCollectionItemPickerModalElement', () => {
 			await setup({ collection: { alias: 'Umb.Test.Collection' } });
 		});
 
-		it('hides the item actions, as picking is the only action', () => {
-			const collection = element.shadowRoot?.querySelector('umb-collection') as
-				| (HTMLElement & { config?: { hideItemActions?: boolean } })
-				| null;
+		const getCollectionConfig = () =>
+			(
+				element.shadowRoot?.querySelector('umb-collection') as
+					| (HTMLElement & { config?: { hideItemActions?: boolean; hideCollectionActions?: boolean } })
+					| null
+			)?.config;
 
-			expect(collection?.config?.hideItemActions === true).to.be.true;
+		it('hides the item actions, as picking is the only action', () => {
+			expect(getCollectionConfig()?.hideItemActions === true).to.be.true;
+		});
+
+		it('hides the collection actions, so the picker is not left by creating an item', () => {
+			expect(getCollectionConfig()?.hideCollectionActions === true).to.be.true;
 		});
 	});
 });

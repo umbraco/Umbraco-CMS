@@ -212,6 +212,7 @@ export class UmbCollectionItemPickerModalElement extends UmbModalBaseElement<
 					selectionConfiguration: this._selectionConfiguration,
 					bulkActionConfiguration: { enabled: false },
 					hideItemActions: true,
+					hideCollectionActions: true,
 				}}
 				@selected=${this.#onItemSelected}
 				@deselected=${this.#onItemDeselected}></umb-collection>
