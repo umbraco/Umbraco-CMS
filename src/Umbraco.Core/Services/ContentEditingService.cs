@@ -147,7 +147,12 @@ internal sealed class ContentEditingService
             return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.InvalidCulture), new ContentCreateResult());
         }
 
-        Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel);
+        IContentType? contentType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
+        (IEnumerable<string?>? CulturesToValidate, bool ValidateCultureInvariantProperties) validation = contentType is not null
+            ? await RemoveDisallowedPropertyValuesAsync(createModel, contentType, null, userKey)
+            : (null, true);
+
+        Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel, validation.CulturesToValidate, validation.ValidateCultureInvariantProperties);
         if (result.Success == false)
         {
             return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
@@ -209,7 +214,12 @@ internal sealed class ContentEditingService
             return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.InvalidCulture), new ContentUpdateResult { Content = content });
         }
 
-        Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel);
+        IContentType? contentType = await ContentTypeService.GetAsync(content.ContentType.Key);
+        (IEnumerable<string?>? CulturesToValidate, bool ValidateCultureInvariantProperties) validation = contentType is not null
+            ? await RemoveDisallowedPropertyValuesAsync(updateModel, contentType, null, userKey)
+            : (null, true);
+
+        Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel, validation.CulturesToValidate, validation.ValidateCultureInvariantProperties);
         if (result.Success == false)
         {
             return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
