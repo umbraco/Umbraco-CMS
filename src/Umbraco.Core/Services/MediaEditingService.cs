@@ -121,9 +121,16 @@ internal sealed class MediaEditingService
         // file can be stored for several cultures of the media.
         using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await CreateInScopeAsync(createModel, userKey);
-        if (result.Success)
+        if (result.Success is false)
         {
-            scope.Complete();
+            return result;
+        }
+
+        // A nested scope that wasn't completed, for example in a property value editor, rolls back the whole save.
+        if (scope.Complete() is false)
+        {
+            _logger.LogError("The media {MediaKey} was not saved, because an operation within the save did not complete its scope.", result.Result.Content?.Key);
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.Unknown, new MediaCreateResult());
         }
 
         return result;
@@ -177,9 +184,16 @@ internal sealed class MediaEditingService
         // file can be stored for several cultures of the media.
         using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await UpdateInScopeAsync(key, updateModel, userKey);
-        if (result.Success)
+        if (result.Success is false)
         {
-            scope.Complete();
+            return result;
+        }
+
+        // A nested scope that wasn't completed, for example in a property value editor, rolls back the whole save.
+        if (scope.Complete() is false)
+        {
+            _logger.LogError("The media {MediaKey} was not saved, because an operation within the save did not complete its scope.", result.Result.Content?.Key);
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.Unknown, new MediaUpdateResult());
         }
 
         return result;

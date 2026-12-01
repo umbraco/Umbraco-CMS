@@ -169,18 +169,8 @@ internal sealed class ImageCropperPropertyValueEditor : DataValueEditor, IDispos
             throw new Exception("Invalid property type key.");
         }
 
-        using IScope scope = _scopeProvider.CreateScope();
-
-        TemporaryFileModel? file = null;
         Guid? temporaryFileKey = editorImageCropperValue?.TemporaryFileId;
-        if (temporaryFileKey.HasValue)
-        {
-            file = TryGetTemporaryFile(temporaryFileKey.Value);
-            if (file is not null)
-            {
-                _temporaryFileService.EnlistDeleteIfScopeCompletes(temporaryFileKey.Value, _scopeProvider);
-            }
-        }
+        TemporaryFileModel? file = temporaryFileKey.HasValue ? TryGetTemporaryFile(temporaryFileKey.Value) : null;
 
         if (file == null) // not uploading a file
         {
@@ -216,6 +206,10 @@ internal sealed class ImageCropperPropertyValueEditor : DataValueEditor, IDispos
 
             return _jsonSerializer.Serialize(editorImageCropperValue); // unchanged
         }
+
+        // schedule temporary file for deletion
+        using IScope scope = _scopeProvider.CreateScope();
+        _temporaryFileService.EnlistDeleteIfScopeCompletes(temporaryFileKey!.Value, _scopeProvider);
 
         // process the file
         var filepath = editorImageCropperValue == null ? null : ProcessFile(file, editorValue);
