@@ -139,12 +139,13 @@ public class Searcher : IExamineSearcher
                 //    documents with "whatever" because the wildcard is applied at the end of the query.
                 // to counter for these cases, we split the query into multiple terms and apply wildcard search to each
                 // term with AND grouping.
-                foreach (var term in WithoutLeadingWildcards(query.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+                var terms = WithoutLeadingWildcards(query.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
                 // the analyzer leaves stop words out of the index, so requiring them would exclude every document.
                 // they are optional whenever the query has other terms to match on, and still add to the relevance
                 // where an analyzer does index them.
                 var hasSignificantTerms = terms.Any(term => _stopWordDetector.IsStopWord(term) is false);
+                foreach (var term in terms)
                 {
                     IQuery termQuery = hasSignificantTerms && _stopWordDetector.IsStopWord(term) ? searchQuery.Or() : searchQuery.And();
                     termQuery.Group(nestedQuery => CreateAggregatedTextQuery(nestedQuery, term, segment));
