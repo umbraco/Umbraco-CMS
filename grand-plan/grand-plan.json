@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "30-11-2026",
+  "updated": "01-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -11,7 +11,7 @@
   "done": {
     "note": "Concrete repositories that read and write through UmbracoDbContext on the integration branch.",
     "lines": 12176,
-    "linesNote": "Lines of the EF Core repositories and bases on the inventory day, counted the same way as the NPoco side; the two usage repositories (77 lines, 26-11-2026) added on top, the rest not recounted.",
+    "linesNote": "Lines of the EF Core repositories and bases on the inventory day, counted the same way as the NPoco side; the two usage repositories (77 lines, 26-11-2026) added on top, the rest not recounted; the media repository (about 170 lines over the wide base) and the hoisted read and write paths added on top, not recounted.",
     "repositories": [
       "AuditEntryRepository",
       "AuditRepository",
@@ -39,7 +39,8 @@
       "RelationTypeRepository",
       "TemplateRepository",
       "WebhookRepository",
-      "AsyncPermissionRepository"
+      "AsyncPermissionRepository",
+      "MediaRepository"
     ],
     "bases": [
       "PublishableContentRepositoryBase",
@@ -58,38 +59,21 @@
         "name": "Element repository and service",
         "finished": "19-11-2026",
         "note": "Nine PRs, last one #24678. Plan under ef-core-element-repository/."
+      },
+      {
+        "name": "Media repository and service",
+        "finished": "01-12-2026",
+        "note": "Eight PRs merged (PR 5, the wide service base, withdrawn); last one #24837 as b071a81783a. MediaService is a self-contained async service on the EF Core MediaRepository. Plan under ef-core-media-repository/."
       }
     ]
   },
   "campaigns": [
     {
-      "id": "A",
-      "title": "Media on the content tier",
-      "status": "in-progress",
-      "why": "Planned 20-11-2026 as its own campaign (nine PRs; PR 1 in review as #24724 since the same day): hoist the generic read, write and tree logic down to the wide bases, then add MediaRepository and MediaService as thin subclasses. The publishable base, row and hook shapes, factories and test patterns exist, so media is mostly a hoist and a cutover. Progress 26-11-2026: PR 1 (media DTO), PR 1b (SQL Server index filters), PR 2 (read-path hoist) and PR 3 with 3b (write-path hoist, narrowed sibling fetch) merged; the wide base owns the generic read and write paths. Progress 30-11-2026: PR 4 (media repository) and PR 6 (MediaService cutover, NPoco media repository deleted) merged; PR 5 withdrawn; PR 7 (the AsyncMedia renames, #24837) open and waiting for its rebase onto the PR 6 squash.",
-      "dependsOn": [],
-      "repositories": [
-        {
-          "name": "MediaRepository",
-          "lines": 805,
-          "base": "ContentRepositoryBase<int, IMedia, MediaRepository>",
-          "note": "IMediaService has one async member today."
-        }
-      ],
-      "alsoCloses": [
-        "IMediaService async tier (today merge artifacts that delegate to sync members)",
-        "The MediaByGuidReadRepository decoupling task (closed, not done: Guid-only contracts leave nothing to decouple)"
-      ],
-      "planFile": ".claude/campaign/ef-core-media-repository/CAMPAIGN.md"
-    },
-    {
       "id": "A2",
       "title": "Members on the content tier",
-      "status": "proposed",
+      "status": "next",
       "why": "Reuses the bases the media campaign hoists; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the remaining Async* base names drop their prefix.",
-      "dependsOn": [
-        "A"
-      ],
+      "dependsOn": [],
       "repositories": [
         {
           "name": "MemberRepository",
@@ -129,7 +113,7 @@
       "knownGaps": [
         "Recycle bin and tree on the wide contract. IAsyncContentRepository carries RecycleBinKey, GetRecycleBinAsync, GetPagedRecycleBinAsync, GetChildrenAsync, GetDescendantsAsync and GetRootContentAsync for every kind, matching NPoco. Members have no recycle bin (the NPoco MemberRepository throws from RecycleBinId) and no tree (every member sits under root). Decide at the cutover: split a tree-only interface out of IAsyncContentRepository with the recycle bin members on an intermediate tier that media and the publishable kinds inherit, or keep NPoco's throwing default. The version members (GetAllVersionsAsync, GetAllVersionsSlimAsync, GetVersionIdsAsync, GetVersionAsync, DeleteVersionAsync, DeleteVersionsAsync) are a second candidate band for the same split: every kind reads one version row, but only documents and elements keep history, IMemberService exposes no version member, and the NPoco MemberRepository's PerformDeleteVersion is a no-op.",
         "Ordering fields. AsyncContentRepositoryBase.ApplyOrdering is a static switch over a fixed field list (name, dates, id, owner, updater, published, content type alias, path, sort order) and rejects anything else. The NPoco MemberRepository pages with its own ordering (member fields such as email and username) and its own rejection. Members need either an overridable ordering step on the wide base or their own paging path; add the hook before porting MemberRepository.GetPage.",
-        "By-level, ancestors and recycle-bin-smells are protected cores on the wide base (GetByLevelCoreAsync, GetAncestorsCoreAsync, RecycleBinSmellsCoreAsync), exposed only by IDocumentRepository and, from media PR 4, IAsyncMediaRepository. Members expose none of them."
+        "By-level, ancestors and recycle-bin-smells are protected cores on the wide base (GetByLevelCoreAsync, GetAncestorsCoreAsync, RecycleBinSmellsCoreAsync), exposed only by IDocumentRepository and, since the media campaign, IMediaRepository. Members expose none of them."
       ]
     },
     {
@@ -392,7 +376,6 @@
       "status": "last",
       "why": "The shared bases can only go when their last subclass has gone. This is the closing campaign.",
       "dependsOn": [
-        "A",
         "A2",
         "B",
         "C",
@@ -555,6 +538,10 @@
     }
   ],
   "log": [
+    {
+      "date": "01-12-2026",
+      "text": "Media (A) complete: PR 7 (#24837) merged as b071a81783a. MediaRepository moves to the done list; the NPoco MediaRepository, IMediaRepository, MediaDto and MediaRepositoryTest are gone and IMediaService is async and Guid-keyed. Members (A2) is next: it retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and frees the remaining Async* names; its three known gaps stand."
+    },
     {
       "date": "30-11-2026",
       "text": "Media (A): PR 6 (#24824, MediaService cutover) merged as 94db886151b; the NPoco MediaRepository, IMediaRepository and MediaDto are gone from the integration branch. Seven of nine media PRs are in (PR 5 withdrawn). PR 7 (#24837) is retargeted but conflicting until it is rebased onto the squash."

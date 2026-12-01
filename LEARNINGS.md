@@ -7,7 +7,7 @@ Campaigns so far:
 | Campaign | Folder | Ran | PRs |
 |---|---|---|---|
 | Element repository and service | `ef-core-element-repository/` | 08-10-2026 to 19-11-2026 | Nine, all merged; last one `cfaf78790e7` (#24678) |
-| Media repository and service | `ef-core-media-repository/` | planned 20-11-2026 | Nine planned (1, 1b, 2, 3, 3b, 4, 5, 6, 7); 1, 1b, 2, 3 and 3b merged by 26-11-2026, PR 4 and 5 next |
+| Media repository and service | `ef-core-media-repository/` | 20-11-2026 to 01-12-2026 | Eight merged (1, 1b, 2, 3, 3b, 4, 6, 7; PR 5 withdrawn); last one `b071a81783a` (#24837) |
 
 ## How this branch is organised
 
@@ -43,6 +43,8 @@ Campaigns so far:
 
 - **Parity tests without a coverage table.** PR 6's plan listed 18 behaviours to keep or change; after two review passes four still had no test and one test passed under both the old and the new rule. Before calling a parity suite done, map every plan item to a test name, and name each test for the rule it proves, not the scenario that prompted it.
 
+- **A hoist that does not shrink the code is not worth its hooks.** The media campaign implemented a wide service base (PR 5) that moved about 1 000 lines into a dozen hooks every kind had to go through, for a benefit only the next cutover would see. It was withdrawn the same day and `MediaService` was written as a self-contained copy instead; the accepted cost is a hand-walked merge-up. Decide a service-tier hoist on the diff it produces, not on the principle.
+
 ## Working agreements that held throughout
 
 - Never commit, push or open a PR without being asked in that moment. Never commit this folder on a PR branch.
@@ -51,11 +53,12 @@ Campaigns so far:
 - Review bots flag breaking changes on every PR; answer once that they are allowed here.
 - Locally, run the tests the change touches plus a red-first proof for behaviour changes. Full suites run on the pipeline.
 
-## Pointers for the next campaign (media)
+## Pointers for the next campaign (members)
 
-Not a plan, and not re-verified since the element campaign closed. Check each against the code first.
+Not a plan. Verified against the integration branch on 01-12-2026; check again before relying on them.
 
-- Media is not publishable, so it sits on the wide tier: `AsyncContentRepositoryBase`, `IAsyncContentRepository` and `IAsyncContentServiceBase`. These three kept their `Async` prefix because media and members still use the sync twins.
-- `IMediaService`'s async members are a merge artifact that delegates to the sync members; they do not mean media is migrated.
-- Version, container and database-cache repositories stayed NPoco in both earlier campaigns.
-- The relation lookups in the EF Core `RelationRepository` carry a `TODO` to move the entity work to the entity repository when that migrates.
+- Members retire the NPoco `ContentRepositoryBase`, `IContentRepository<int, T>` and the sync `IContentServiceBase<T>`, which frees the remaining `Async*` names (`AsyncContentRepositoryBase`, `IAsyncContentRepository`, `IAsyncContentServiceBase` and the entity and repository bases). Rename in the last PR, as the media campaign did.
+- Three known gaps are recorded on the grand plan (campaign A2): the recycle bin and tree members on the wide contract (members have neither), an ordering hook for member fields (`ApplyOrdering` is a fixed list), and the by-level, ancestors and recycle-bin-smells cores that only documents and media expose.
+- `IMemberService`'s async members are merge artifacts that delegate to the sync members; they do not mean members are migrated.
+- Version, container and database-cache repositories stayed NPoco in all three campaigns so far.
+- `MediaService.cs` and `MediaRepository.cs` now carry the sync file names; every merge-up from `main` has to be audited for upstream media hunks landing in them.

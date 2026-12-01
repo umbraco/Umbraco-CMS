@@ -2,7 +2,7 @@
   "campaign": "Media Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-media-repository/CAMPAIGN.md",
-  "updated": "30-11-2026",
+  "updated": "01-12-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/5rY17CDCK6o6AiY7q62bVd",
     "title": "Media Repository Campaign"
@@ -279,7 +279,7 @@
       "id": 8,
       "slug": "drop-scaffolding-names",
       "title": "Drop the scaffolding names",
-      "status": "in-review",
+      "status": "merged",
       "branch": "v20/feature/ef-core-media-repository-7-drop-scaffolding-names",
       "pr": "#24837",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24837",
@@ -294,15 +294,16 @@
         },
         {
           "text": "grand-plan.json, LEARNINGS.md and the memory snapshot updated",
-          "done": false
+          "done": true
         }
       ],
       "acceptance": "Solution builds; full suites green; grep for AsyncMedia returns nothing.",
       "notes": "Numbered PR 7 in CAMPAIGN.md. Rebased onto the PR 6 squash on 30-11-2026 (git rebase --onto 94db886151b 7bdb7355262, clean, tree byte-identical to the old head 083322346a0) and force-pushed with a lease as 09f65e67c32; GitHub had already retargeted #24837 to the integration branch and taken it out of draft when the PR 6 branch was deleted. The PR diff is the rename commit alone (9 files); mergeable, checks rerunning. Merge-time bookkeeping (grand plan done list, LEARNINGS row, campaign status done) still to do.",
-      "mergeCommit": ""
+      "mergeCommit": "b071a81783a"
     }
   ],
   "log": [
+    { "date": "01-12-2026", "text": "Campaign complete. PR 7 (#24837) squash-merged as b071a81783a after its rebase; eight PRs merged in all (PR 5 withdrawn). The integration branch has no AsyncMedia name, no NPoco media repository, DTO or test left; MediaService is async and Guid-keyed on the EF Core MediaRepository. Close-out: grand plan moves MediaRepository to done and names members (A2) next, LEARNINGS.md gets the campaign row and lessons, memory synced. Open follow-ups are listed in CAMPAIGN.md \u00a79." },
     {
       "date": "30-11-2026",
       "text": "PR 7 (#24837) rebased onto the PR 6 squash as 09f65e67c32 and force-pushed with a lease; the tree is byte-identical to the old head, the diff is the rename commit alone (9 files), the PR is mergeable with checks rerunning."
