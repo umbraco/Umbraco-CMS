@@ -82,7 +82,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
         AssertContainsMedia(result, Constants.Conventions.MediaTypes.Image);
     }
 
@@ -92,7 +92,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{SvgFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
         AssertContainsMedia(result, Constants.Conventions.MediaTypes.VectorGraphicsAlias);
     }
 
@@ -103,7 +103,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{key:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
         Assert.AreEqual(html, result);
     }
 
@@ -113,7 +113,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{SvgFileKey:D}\"></p><p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
 
         var htmlDoc = new HtmlDocument();
         htmlDoc.LoadHtml(result);
@@ -138,7 +138,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{GifFileKey:D}\"></p><p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
 
         var htmlDoc = new HtmlDocument();
         htmlDoc.LoadHtml(result);

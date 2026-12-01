@@ -257,6 +257,23 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task Mandatory_Properties_Are_Not_Validated_In_A_Culture_Without_A_Name()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US", "da-DK");
+        createModel.Variants.Single(variant => variant.Culture == "da-DK").Name = string.Empty;
+        createModel.Properties = createModel.Properties.Where(property => property.Culture == "en-US").ToArray();
+
+        var validateResult = await MediaEditingService.ValidateCreateAsync(createModel);
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsTrue(validateResult.Success, $"Validate failed with status: {validateResult.Status}");
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+    }
+
+    [Test]
     public async Task Mandatory_Properties_Are_Validated_In_The_Cultures_Being_Saved()
     {
         var mediaType = await CreateCultureVariantMediaTypeAsync();
@@ -269,6 +286,28 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
 
         Assert.IsFalse(createResult.Success);
         Assert.AreEqual(ContentEditingOperationStatus.PropertyValidationError, createResult.Status);
+    }
+
+    [Test]
+    public async Task User_Can_Update_Media_Without_A_Mandatory_Culture_They_Cannot_Access()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US");
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+
+        await MakeDanishMandatoryAsync();
+
+        IUser englishOnlyUser = await CreateUserWithLanguagesAsync("en-US");
+        var updateModel = new MediaUpdateModel
+        {
+            Variants = [new VariantModel { Culture = "en-US", Name = "Updated English" }],
+            Properties = [new PropertyValueModel { Alias = "title", Value = "Updated title", Culture = "en-US" }],
+        };
+        var updateResult = await MediaEditingService.UpdateAsync(createModel.Key!.Value, updateModel, englishOnlyUser.Key);
+
+        Assert.IsTrue(updateResult.Success, $"Update failed with status: {updateResult.Status}");
+        Assert.AreEqual("Updated English", MediaService.GetById(createModel.Key.Value)!.GetCultureName("en-US"));
     }
 
     [Test]
