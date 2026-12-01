@@ -1,4 +1,4 @@
-// Copyright (c) Umbraco.
+﻿// Copyright (c) Umbraco.
 // See LICENSE for more details.
 
 using System.Text.Json.Nodes;
@@ -7,13 +7,12 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_20_0_0;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Testing;
-using Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Migrations.Upgrade.V19_0_0;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Migrations.Upgrade.V20_0_0;
 
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class MigrateValueListItemsToOptionsTests : MigrateMinMaxToRangeTestBase
+internal sealed class MigrateValueListItemsToOptionsTests : DataTypeMigrationTestBase
 {
     [TestCase(Constants.PropertyEditors.Aliases.SingleDropDown)]
     [TestCase(Constants.PropertyEditors.Aliases.MultipleDropDown)]
