@@ -51,8 +51,7 @@ describe('UmbDashboardRedirectManagement', () => {
 
 	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
 		it('passes the a11y audit', async () => {
-			// TODO: Stop ignoring the rule once the arrow column has a header. [JOV]
-			await expect(element).to.be.accessible({ ...defaultA11yConfig, ignoredRules: ['empty-table-header'] });
+			await expect(element).to.be.accessible(defaultA11yConfig);
 		});
 	}
 });
