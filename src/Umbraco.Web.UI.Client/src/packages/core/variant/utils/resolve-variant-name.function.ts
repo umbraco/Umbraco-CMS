@@ -21,7 +21,7 @@ export function umbGetVariantDisplayName(
 		return variant.name;
 	}
 
-	const fallbackName = fallbackVariant?.name ?? variants.find((x) => x.name)?.name;
+	const fallbackName = fallbackVariant?.name || variants.find((x) => x.name)?.name;
 	return fallbackName ? `(${fallbackName})` : '(Untitled)';
 }
 

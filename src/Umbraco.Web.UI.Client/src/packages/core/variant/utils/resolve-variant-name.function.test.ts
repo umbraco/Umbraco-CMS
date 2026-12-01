@@ -20,6 +20,10 @@ describe('umbResolveVariantName', () => {
 		expect(umbResolveVariantName(variants, 'fr-FR', 'it-IT')).to.equal('(English)');
 	});
 
+	it('returns any name in parentheses when the fallback culture has an empty name', () => {
+		expect(umbResolveVariantName(variants, 'fr-FR', 'de-DE')).to.equal('(English)');
+	});
+
 	it('returns the invariant name regardless of the cultures', () => {
 		expect(umbResolveVariantName([{ culture: null, name: 'Invariant' }], 'da-DK', 'en-US')).to.equal('Invariant');
 	});

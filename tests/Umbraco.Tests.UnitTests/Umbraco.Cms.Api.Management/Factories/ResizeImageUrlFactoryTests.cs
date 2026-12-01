@@ -193,6 +193,41 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
+    public void CreateUrlSets_Returns_A_Thumbnail_For_Each_Culture_Default_Culture_First_When_The_File_Varies_By_Culture()
+    {
+        var factory = CreateFactory();
+
+        var propertyTypeMock = new Mock<IPropertyType>();
+        propertyTypeMock.SetupGet(pt => pt.PropertyEditorAlias).Returns(Constants.PropertyEditors.Aliases.UploadField);
+        propertyTypeMock.SetupGet(pt => pt.Variations).Returns(ContentVariation.Culture);
+
+        var propertyMock = new Mock<IProperty>();
+        propertyMock.SetupGet(p => p.Alias).Returns(PropertyAlias);
+        propertyMock.SetupGet(p => p.PropertyType).Returns(propertyTypeMock.Object);
+        propertyMock.Setup(p => p.GetValue("da-DK", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/danish.jpg");
+        propertyMock.Setup(p => p.GetValue("en-US", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/english.jpg");
+
+        IProperty? outProperty = propertyMock.Object;
+        var propertiesMock = new Mock<IPropertyCollection>();
+        propertiesMock.Setup(p => p.TryGetValue(PropertyAlias, out outProperty)).Returns(true);
+
+        var mediaMock = new Mock<IMedia>();
+        mediaMock.SetupGet(m => m.Key).Returns(Guid.NewGuid());
+        mediaMock.SetupGet(m => m.Properties).Returns(propertiesMock.Object);
+        mediaMock.SetupGet(m => m.AvailableCultures).Returns(["da-DK", "en-US"]);
+
+        var result = factory.CreateUrlSets([mediaMock.Object], new ImageResizeOptions(Height: 200, Width: 200)).Single();
+
+        Assert.That(
+            result.UrlInfos.Select(x => (x.Culture, x.Url)),
+            Is.EqualTo(new[]
+            {
+                ("en-US", $"{BaseUrl}/media/english.jpg?width=200&height=200"),
+                ("da-DK", $"{BaseUrl}/media/danish.jpg?width=200&height=200"),
+            }));
+    }
+
+    [Test]
     public void CreateUrlSets_MultipleMediaItems_ProcessesAllCorrectly()
     {
         // Arrange
@@ -265,7 +300,14 @@ public class ResizeImageUrlFactoryTests
             Options.Create(contentSettings),
             mediaUrlGenerators,
             absoluteUrlBuilder,
-            Mock.Of<ILanguageService>());
+            CreateLanguageService());
+    }
+
+    private static ILanguageService CreateLanguageService()
+    {
+        var mock = new Mock<ILanguageService>();
+        mock.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync("en-US");
+        return mock.Object;
     }
 
     private static ContentSettings CreateContentSettings(ISet<string>? trueImageFormats = null)
