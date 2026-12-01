@@ -1,8 +1,11 @@
-﻿using NUnit.Framework;
+﻿using System.Text;
+using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.Models.TemporaryFile;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common.Builders;
@@ -32,12 +35,19 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
 
     private IUserService UserService => GetRequiredService<IUserService>();
 
+    private ITemporaryFileService TemporaryFileService => GetRequiredService<ITemporaryFileService>();
+
+    private MediaFileManager MediaFileManager => GetRequiredService<MediaFileManager>();
+
     [SetUp]
     public async Task SetupLanguages()
     {
         var langDa = new Language("da-DK", "Danish");
         await LanguageService.CreateAsync(langDa, Constants.Security.SuperUserKey);
     }
+
+    [TearDown]
+    public void CleanUpMediaFiles() => DeleteAllMediaFiles();
 
     private async Task<IMediaType> CreateCultureVariantMediaTypeAsync()
     {
@@ -232,6 +242,36 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task Mandatory_Properties_Are_Only_Validated_In_The_Cultures_Being_Saved()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "da-DK");
+
+        var validateResult = await MediaEditingService.ValidateCreateAsync(createModel);
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsTrue(validateResult.Success, $"Validate failed with status: {validateResult.Status}");
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+    }
+
+    [Test]
+    public async Task Mandatory_Properties_Are_Validated_In_The_Cultures_Being_Saved()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "da-DK");
+        createModel.Properties = [];
+
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(createResult.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.PropertyValidationError, createResult.Status);
+    }
+
+    [Test]
     public async Task Cannot_Update_Culture_Variant_Media_Without_A_Mandatory_Culture()
     {
         // existing media is not required to have a newly mandatory culture until it is next saved
@@ -309,6 +349,56 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task User_Cannot_Delete_A_File_In_A_Culture_They_Cannot_Access()
+    {
+        IMediaType mediaType = MediaTypeBuilder.CreateImageMediaType("variantFile");
+        mediaType.AllowedAsRoot = true;
+        mediaType.Variations = ContentVariation.Culture;
+        mediaType.PropertyTypes.Single(x => x.Alias == Constants.Conventions.Media.File).Variations = ContentVariation.Culture;
+        await MediaTypeService.CreateAsync(mediaType, Constants.Security.SuperUserKey);
+
+        var createModel = new MediaCreateModel
+        {
+            Key = Guid.NewGuid(),
+            ContentTypeKey = mediaType.Key,
+            ParentKey = Constants.System.RootKey,
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "Photo" },
+                new VariantModel { Culture = "da-DK", Name = "Foto" },
+            ],
+            Properties =
+            [
+                new PropertyValueModel { Alias = Constants.Conventions.Media.File, Value = await CreateTemporaryFileValueAsync("en.gif"), Culture = "en-US" },
+                new PropertyValueModel { Alias = Constants.Conventions.Media.File, Value = await CreateTemporaryFileValueAsync("da.gif"), Culture = "da-DK" },
+            ],
+        };
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+        var englishUrl = MediaService.GetById(createModel.Key.Value)!.GetValue<string>(Constants.Conventions.Media.File, "en-US");
+        var danishUrl = MediaService.GetById(createModel.Key.Value)!.GetValue<string>(Constants.Conventions.Media.File, "da-DK");
+
+        IUser englishOnlyUser = await CreateUserWithLanguagesAsync("en-US");
+        var updateModel = new MediaUpdateModel
+        {
+            Variants = createModel.Variants,
+            Properties =
+            [
+                new PropertyValueModel { Alias = Constants.Conventions.Media.File, Value = $"{{\"src\":\"{englishUrl}\"}}", Culture = "en-US" },
+                new PropertyValueModel { Alias = Constants.Conventions.Media.File, Value = "{\"src\":\"\"}", Culture = "da-DK" },
+            ],
+        };
+        var updateResult = await MediaEditingService.UpdateAsync(createModel.Key.Value, updateModel, englishOnlyUser.Key);
+        Assert.IsTrue(updateResult.Success, $"Update failed with status: {updateResult.Status}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(danishUrl, MediaService.GetById(createModel.Key.Value)!.GetValue<string>(Constants.Conventions.Media.File, "da-DK"));
+            Assert.IsTrue(MediaFileManager.FileSystem.FileExists(MediaFileManager.FileSystem.GetRelativePath(danishUrl!)));
+        });
+    }
+
+    [Test]
     public async Task User_Cannot_Create_Values_In_A_Culture_They_Cannot_Access()
     {
         var mediaType = await CreateCultureVariantMediaTypeAsync();
@@ -324,6 +414,19 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
             Assert.AreEqual("Title en-US", media.GetValue("title", "en-US"));
             Assert.IsNull(media.GetValue("title", "da-DK"));
         });
+    }
+
+    private async Task<string> CreateTemporaryFileValueAsync(string fileName)
+    {
+        Guid temporaryFileKey = Guid.NewGuid();
+        var result = await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel
+        {
+            Key = temporaryFileKey,
+            FileName = fileName,
+            OpenReadStream = () => new MemoryStream(Encoding.UTF8.GetBytes(fileName)),
+        });
+        Assert.IsTrue(result.Success);
+        return $"{{\"temporaryFileId\":\"{temporaryFileKey}\"}}";
     }
 
     private async Task<IUser> CreateUserWithLanguagesAsync(params string[] cultures)
