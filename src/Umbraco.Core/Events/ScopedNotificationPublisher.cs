@@ -164,6 +164,11 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     Publishes all pending scoped notifications.
     /// </summary>
     /// <param name="notifications">The notifications to publish.</param>
+    /// <remarks>
+    ///     Called when the scope exits synchronously. A subclass that customizes publishing should also override
+    ///     <see cref="PublishScopedNotificationsAsync" />; while only this method is overridden, it is also used when the
+    ///     scope exits asynchronously, so the notifications are published synchronously.
+    /// </remarks>
     protected virtual void PublishScopedNotifications(IList<INotification> notifications)
         => _eventAggregator.Publish<INotification, TNotificationHandler>(notifications);
 
@@ -173,6 +178,11 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     /// <param name="notifications">The notifications to publish.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     Called when the scope exits asynchronously. When a subclass overrides <see cref="PublishScopedNotifications" />
+    ///     but not this method, the default implementation calls that override instead of publishing asynchronously, so
+    ///     the customization is kept. Override both methods to customize publishing and keep it asynchronous.
+    /// </remarks>
     protected virtual Task PublishScopedNotificationsAsync(IList<INotification> notifications, CancellationToken cancellationToken)
     {
         if (_publishScopedNotificationsIsOverridden)
