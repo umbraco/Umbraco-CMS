@@ -233,6 +233,7 @@ public sealed class LanguageCacheRefresher : PayloadCacheRefresherBase<LanguageC
         {
             ClearAllIsolatedCacheByEntityType<IDomain>();
             ContentCacheRefresher.RefreshContentTypes(AppCaches); // we need to evict all IContent items
+            MediaCacheRefresher.RefreshMediaTypes(AppCaches); // and all IMedia items, which can vary by culture
         }
     }
 
