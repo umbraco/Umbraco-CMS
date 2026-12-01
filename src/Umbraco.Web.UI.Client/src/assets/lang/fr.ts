@@ -2164,8 +2164,7 @@ export default {
 		confirmPasteDisallowedNestedBlockHeadline: 'Du contenu non autorisé a été refusé',
 		confirmPasteDisallowedNestedBlockMessage:
 			"Le contenu inséré contenait des éléments non autorisés, qui n'ont pas été créés. Voulez-vous garder le reste de ce contenu?",
-		areaAliasHelp:
-			`Avec GetBlockGridHTML() pour afficher la Block Grid, l'alias est rendu dans le HTML sous la forme d'un attribut 'data-area-alias'. Utilisez cet attribut pour cibler l'élément de la zone. Exemple : .umb-block-grid__area[data-area-alias="MyAreaAlias"] { ... }`,
+		areaAliasHelp: `Avec GetBlockGridHTML() pour afficher la Block Grid, l'alias est rendu dans le HTML sous la forme d'un attribut 'data-area-alias'. Utilisez cet attribut pour cibler l'élément de la zone. Exemple : .umb-block-grid__area[data-area-alias="MyAreaAlias"] { ... }`,
 		scaleHandlerButtonTitle: 'Glisser pour redimensionner',
 		areaCreateLabelTitle: 'Libellé du bouton de création',
 		areaCreateLabelHelp: "Remplace le texte du bouton d'ajout d'un bloc dans cette zone. Exemple : 'Ajouter un widget'",
