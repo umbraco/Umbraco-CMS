@@ -13,6 +13,10 @@ import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
  */
 @customElement('umb-property-editor-ui-select')
 export class UmbPropertyEditorUISelectElement extends UmbLitElement implements UmbPropertyEditorUiElement {
+	/**
+	 * The name of this field.
+	 * @type {string}
+	 */
 	@property({ type: String })
 	name?: string;
 
