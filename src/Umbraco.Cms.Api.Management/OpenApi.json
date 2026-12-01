@@ -46574,6 +46574,20 @@
           }
         }
       },
+      "EnvironmentPermissionsResponseModel": {
+        "required": [
+          "denied"
+        ],
+        "type": "object",
+        "properties": {
+          "denied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "EventMessageTypeModel": {
         "enum": [
           "Default",
@@ -52376,7 +52390,8 @@
           "assemblyVersion",
           "baseUtcOffset",
           "runtimeMode",
-          "isDebugMode"
+          "isDebugMode",
+          "environmentPermissions"
         ],
         "type": "object",
         "properties": {
@@ -52394,6 +52409,9 @@
           },
           "isDebugMode": {
             "type": "boolean"
+          },
+          "environmentPermissions": {
+            "$ref": "#/components/schemas/EnvironmentPermissionsResponseModel"
           }
         }
       },
