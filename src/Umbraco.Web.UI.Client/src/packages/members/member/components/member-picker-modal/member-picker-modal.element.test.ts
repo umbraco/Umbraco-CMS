@@ -60,3 +60,45 @@ describe('UmbMemberPickerModalElement failing to load', () => {
 		expect(element.shadowRoot?.textContent).to.include(element.localize.term('picker_loadErrorMessage'));
 	});
 });
+
+describe('UmbMemberPickerModalElement listing members', () => {
+	afterEach(() => resetMockHandlers());
+
+	const member = (id: string) => ({
+		id,
+		email: `${id}@example.test`,
+		username: id,
+		kind: 'Default',
+		memberType: { id: 'member-type-1', icon: 'icon-users' },
+		variants: [{ name: `Member ${id}`, culture: null }],
+		values: [],
+		flags: [],
+		isApproved: true,
+		isLockedOut: false,
+		isTwoFactorEnabled: false,
+		failedPasswordAttempts: 0,
+		groups: [],
+	});
+
+	it('shows the members the same way as its search results', async () => {
+		useMockHandlers(
+			http.get(umbracoPath('/filter/member'), () =>
+				HttpResponse.json({ items: [member('a'), member('b')], total: 2 }),
+			),
+		);
+		const host = await fixture<UmbTestMemberPickerModalHostElement>(
+			html`<umb-test-member-picker-modal-host
+				><umb-member-picker-modal></umb-member-picker-modal
+			></umb-test-member-picker-modal-host>`,
+		);
+		const element = host.querySelector('umb-member-picker-modal') as UmbMemberPickerModalElement;
+		const rows = () => [...(element.shadowRoot?.querySelectorAll('umb-member-picker-search-result-item') ?? [])];
+		await waitUntil(() => rows().length === 2, 'The members were not rendered as search result items');
+
+		expect(rows().map((row) => (row as HTMLElement & { item?: { name?: string } }).item?.name)).to.deep.equal([
+			'Member a',
+			'Member b',
+		]);
+		expect(element.shadowRoot?.querySelectorAll('uui-menu-item').length).to.equal(0);
+	});
+});
