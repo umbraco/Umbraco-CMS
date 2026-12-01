@@ -87,7 +87,7 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
     /// <param name="publishedContentTypeCache">The published content type cache.</param>
     /// <param name="mediaCacheService">The media cache service.</param>
     /// <param name="elementCacheService">The element cache service.</param>
-    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 20.")]
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 21.")]
     public ContentTypeCacheRefresher(
         AppCaches appCaches,
         IJsonSerializer serializer,
