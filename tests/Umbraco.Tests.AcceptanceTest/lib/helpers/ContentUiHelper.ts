@@ -462,8 +462,7 @@ export class ContentUiHelper extends UiBaseLocators {
     // The alias suffix (Classic/Table) is stable across entity types, but the entity segment isn't, so match on suffix only.
     this.treeViewClassicOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Classic"]');
     this.treeViewTableOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Table"]');
-    // Trees can register their own table view element that extends the generic one.
-    this.treeTableViewInPickerModal = this.sidebarModal.locator('umb-table-tree-view, umb-document-table-tree-view');
+    this.treeTableViewInPickerModal = this.sidebarModal.getByTestId('tree:view:table');
     this.treeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row');
     this.selectableTreeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row[selectable]');
     // Public Access
