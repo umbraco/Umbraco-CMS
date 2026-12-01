@@ -2133,6 +2133,8 @@ export default {
 		tableViewLabel: 'Table',
 		children: 'Children',
 		noItems: 'No items',
+		loadForbiddenMessage: "You don't have access to these items",
+		loadErrorMessage: 'The items could not be loaded',
 	},
 	picker: {
 		browseTab: 'Browse',
