@@ -74,6 +74,22 @@ public class VariantMediaTests : ContentBaseTestBase
             Is.EquivalentTo(new[] { ("en-US", (string?)null), ("en-US", "segment-1"), ("da-DK", null), ("da-DK", "segment-1") }));
     }
 
+    [TestCase(PublishedMediaIndexAlias)]
+    [TestCase(DraftMediaIndexAlias)]
+    public async Task Deleting_A_Language_Removes_It_From_Indexed_Media(string indexAlias)
+    {
+        IMedia media = await CreateMediaAsync(ContentVariation.Culture);
+        Assert.That(
+            IndexerAndSearcher.Dump(indexAlias).Single(d => d.Id == media.Key).Variations.Select(v => v.Culture),
+            Is.EquivalentTo(new[] { "en-US", "da-DK" }));
+
+        await GetRequiredService<ILanguageService>().DeleteAsync("da-DK", Constants.Security.SuperUserKey);
+
+        Assert.That(
+            IndexerAndSearcher.Dump(indexAlias).Single(d => d.Id == media.Key).Variations.Select(v => v.Culture),
+            Is.EquivalentTo(new[] { "en-US" }));
+    }
+
     private async Task<IMedia> CreateMediaAsync(ContentVariation variation)
     {
         IMediaType mediaType = new MediaTypeBuilder()

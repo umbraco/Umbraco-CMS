@@ -440,7 +440,8 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
             new XElement("Icon", mediaType.Icon),
             new XElement("Thumbnail", mediaType.Thumbnail),
             new XElement("Description", mediaType.Description),
-            new XElement("AllowAtRoot", mediaType.AllowedAsRoot.ToString()));
+            new XElement("AllowAtRoot", mediaType.AllowedAsRoot.ToString()),
+            new XElement("Variations", mediaType.Variations.ToString()));
 
         var masterContentType = mediaType.CompositionAliases().FirstOrDefault();
         if (masterContentType != null)
