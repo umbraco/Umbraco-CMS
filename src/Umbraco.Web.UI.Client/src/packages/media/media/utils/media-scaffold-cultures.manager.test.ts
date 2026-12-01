@@ -29,7 +29,9 @@ describe('UmbMediaScaffoldCulturesManager', () => {
 	};
 
 	beforeEach(() => {
-		providerHost = document.createElement('test-media-scaffold-cultures-host') as UmbTestMediaScaffoldCulturesHostElement;
+		providerHost = document.createElement(
+			'test-media-scaffold-cultures-host',
+		) as UmbTestMediaScaffoldCulturesHostElement;
 		host = document.createElement('test-media-scaffold-cultures-host') as UmbTestMediaScaffoldCulturesHostElement;
 		providerHost.appendChild(host);
 		document.body.appendChild(providerHost);
@@ -41,7 +43,10 @@ describe('UmbMediaScaffoldCulturesManager', () => {
 		};
 		new UmbContextProviderController(providerHost, UMB_APP_LANGUAGE_CONTEXT, appLanguageContext as never);
 
-		originalRequestByUniques = Object.getOwnPropertyDescriptor(UmbMediaTypeDetailRepository.prototype, 'requestByUniques');
+		originalRequestByUniques = Object.getOwnPropertyDescriptor(
+			UmbMediaTypeDetailRepository.prototype,
+			'requestByUniques',
+		);
 		Object.defineProperty(UmbMediaTypeDetailRepository.prototype, 'requestByUniques', {
 			configurable: true,
 			writable: true,
@@ -57,6 +62,24 @@ describe('UmbMediaScaffoldCulturesManager', () => {
 		}
 
 		providerHost.remove();
+	});
+
+	it('looks up a media type again when an earlier lookup failed', async () => {
+		let requests = 0;
+		Object.defineProperty(UmbMediaTypeDetailRepository.prototype, 'requestByUniques', {
+			configurable: true,
+			writable: true,
+			value: async (uniques: Array<string>) => {
+				requests++;
+				return requests === 1 ? { data: undefined } : { data: uniques.map((unique) => mediaTypes[unique]) };
+			},
+		});
+		const manager = new UmbMediaScaffoldCulturesManager(host);
+
+		await manager.getCultures('variant');
+		const result = await manager.getCultures('variant');
+
+		expect(result.variantCultures).to.deep.equal(['en-US', 'da-DK']);
 	});
 
 	it('creates invariant media without a culture', async () => {

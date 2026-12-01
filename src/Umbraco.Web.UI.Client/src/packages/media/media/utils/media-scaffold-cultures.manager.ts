@@ -57,9 +57,12 @@ export class UmbMediaScaffoldCulturesManager extends UmbControllerBase {
 	#getMediaType(mediaTypeUnique: string): Promise<UmbMediaTypeDetailModel | undefined> {
 		let mediaType = this.#mediaTypes.get(mediaTypeUnique);
 		if (!mediaType) {
-			mediaType = this.#mediaTypeDetailRepository
-				.requestByUniques([mediaTypeUnique])
-				.then(({ data }) => data?.[0] as UmbMediaTypeDetailModel | undefined);
+			mediaType = this.#mediaTypeDetailRepository.requestByUniques([mediaTypeUnique]).then(({ data }) => {
+				const result = data?.[0] as UmbMediaTypeDetailModel | undefined;
+				// a failed lookup isn't cached, so the next upload tries again
+				if (!result) this.#mediaTypes.delete(mediaTypeUnique);
+				return result;
+			});
 			this.#mediaTypes.set(mediaTypeUnique, mediaType);
 		}
 
