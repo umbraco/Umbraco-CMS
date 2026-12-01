@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
-using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -21,7 +20,6 @@ internal sealed class MediaEditingService
 {
     private readonly ILogger<ContentEditingServiceBase<IMedia, IMediaType, IMediaService, IMediaTypeService>> _logger;
     private readonly ILanguageService _languageService;
-    private readonly IUserService _userService;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MediaEditingService"/> class.
@@ -71,7 +69,6 @@ internal sealed class MediaEditingService
     {
         _logger = logger;
         _languageService = languageService;
-        _userService = userService;
     }
 
     /// <inheritdoc/>
@@ -139,14 +136,11 @@ internal sealed class MediaEditingService
     private async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateInScopeAsync(MediaCreateModel createModel, Guid userKey)
     {
         IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
-        IEnumerable<string?>? culturesToValidate = null;
-        if (mediaType is not null)
-        {
-            await RemoveDisallowedPropertyValuesAsync(createModel, mediaType, userKey);
-            culturesToValidate = await GetCulturesToValidateOnSaveAsync(createModel, mediaType, userKey);
-        }
+        (IEnumerable<string?>? CulturesToValidate, bool ValidateCultureInvariantProperties) validation = mediaType is not null
+            ? await RemoveDisallowedPropertyValuesAsync(createModel, mediaType, GetSavedCultures(createModel, mediaType), userKey)
+            : (null, true);
 
-        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel, culturesToValidate);
+        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel, validation.CulturesToValidate, validation.ValidateCultureInvariantProperties);
         if (result.Success == false)
         {
             return result;
@@ -208,14 +202,11 @@ internal sealed class MediaEditingService
         }
 
         IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
-        IEnumerable<string?>? culturesToValidate = null;
-        if (mediaType is not null)
-        {
-            await RemoveDisallowedPropertyValuesAsync(updateModel, mediaType, userKey);
-            culturesToValidate = await GetCulturesToValidateOnSaveAsync(updateModel, mediaType, userKey);
-        }
+        (IEnumerable<string?>? CulturesToValidate, bool ValidateCultureInvariantProperties) validation = mediaType is not null
+            ? await RemoveDisallowedPropertyValuesAsync(updateModel, mediaType, GetSavedCultures(updateModel, mediaType), userKey)
+            : (null, true);
 
-        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel, culturesToValidate);
+        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel, validation.CulturesToValidate, validation.ValidateCultureInvariantProperties);
         if (result.Success == false)
         {
             return result;
@@ -268,17 +259,6 @@ internal sealed class MediaEditingService
     public async Task<ContentEditingOperationStatus> SortByFieldAsync(Guid? parentKey, ContentSortField field, Direction direction, string? culture, Guid userKey)
         => await HandleSortByFieldAsync(parentKey, field, direction, culture, userKey);
 
-
-    /// <summary>
-    ///     Gets the cultures to validate property values in when saving media, limited to those the user can edit.
-    /// </summary>
-    private async Task<IEnumerable<string?>?> GetCulturesToValidateOnSaveAsync(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType, Guid userKey)
-    {
-        IEnumerable<string?>? savedCultures = GetSavedCultures(contentEditingModelBase, mediaType);
-        return savedCultures is not null
-            ? await GetCulturesToValidate(savedCultures, await _userService.GetRequiredUserAsync(userKey))
-            : null;
-    }
 
     /// <summary>
     ///     Gets the cultures a culture variant media editing model saves, or <c>null</c> for invariant media.
