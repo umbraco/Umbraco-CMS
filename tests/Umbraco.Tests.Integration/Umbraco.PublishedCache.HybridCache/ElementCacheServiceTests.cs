@@ -40,6 +40,8 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
 
     private ISqlContext SqlContext => GetRequiredService<ISqlContext>();
 
+    private IPublishedContentTypeCache PublishedContentTypeCache => GetRequiredService<IPublishedContentTypeCache>();
+
     [Test]
     public async Task Can_Get_Draft_Element_By_Key()
     {
@@ -261,6 +263,18 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
             Assert.That(dtos.Any(x => x.Published == false), Is.True, "Draft cache record should exist");
             Assert.That(dtos.Any(x => x.Published == true), Is.True, "Published cache record should exist after publish");
         }
+    }
+
+    [Test]
+    public async Task GetByContentType_Result_Can_Be_Enumerated_Without_An_Ambient_Scope()
+    {
+        var (elementType, element) = await CreateSaveAndPublishElement();
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Element, elementType.Key);
+        Assert.That(ScopeAccessor.AmbientScope, Is.Null);
+
+        IEnumerable<IPublishedElement> result = ElementCacheService.GetByContentType(publishedContentType);
+
+        Assert.That(result.Select(x => x.Key), Does.Contain(element.Key));
     }
 
     private static (int Id, Guid Key, bool IsDraft, string? Name)? Describe(ContentCacheNode? node)

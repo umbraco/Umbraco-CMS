@@ -7,6 +7,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
@@ -54,6 +55,8 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
     private IDatabaseCacheRebuilder DatabaseCacheRebuilder => GetRequiredService<IDatabaseCacheRebuilder>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();
+
+    private IPublishedContentTypeCache PublishedContentTypeCache => GetRequiredService<IPublishedContentTypeCache>();
 
     [Test]
     public void Rebuild_Creates_Invariant_Document_Database_Cache_Records_For_Document_Type()
@@ -624,6 +627,18 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
 
         Assert.That(CountRecords(Textpage.Id, published: true), Is.Zero);
         Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1), "The draft record should stay");
+    }
+
+    [Test]
+    public void GetByContentType_Result_Can_Be_Enumerated_Without_An_Ambient_Scope()
+    {
+        ContentService.Publish(Textpage, ["*"]);
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Content, ContentType.Key);
+        Assert.That(ScopeAccessor.AmbientScope, Is.Null);
+
+        IEnumerable<IPublishedContent> result = DocumentCacheService.GetByContentType(publishedContentType);
+
+        Assert.That(result.Select(x => x.Key), Does.Contain(Textpage.Key));
     }
 
     // Sets Trashed in memory instead of moving to the recycle bin, so the test starts from the records the
