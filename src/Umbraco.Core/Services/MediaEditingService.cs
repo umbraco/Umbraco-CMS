@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -20,6 +21,7 @@ internal sealed class MediaEditingService
 {
     private readonly ILogger<ContentEditingServiceBase<IMedia, IMediaType, IMediaService, IMediaTypeService>> _logger;
     private readonly ILanguageService _languageService;
+    private readonly IUserService _userService;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MediaEditingService"/> class.
@@ -69,6 +71,7 @@ internal sealed class MediaEditingService
     {
         _logger = logger;
         _languageService = languageService;
+        _userService = userService;
     }
 
     /// <inheritdoc/>
@@ -85,9 +88,15 @@ internal sealed class MediaEditingService
     public async Task<Attempt<ContentValidationResult, ContentEditingOperationStatus>> ValidateUpdateAsync(Guid key, MediaUpdateModel updateModel)
     {
         IMedia? media = ContentService.GetById(key);
-        return media is not null
-            ? await ValidatePropertiesAsync(updateModel, media.ContentType.Key)
-            : Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
+        if (media is null)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
+        }
+
+        IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
+        return mediaType is not null
+            ? await ValidatePropertiesAsync(updateModel, mediaType.Key, GetSavedCultures(updateModel, mediaType))
+            : Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new ContentValidationResult());
     }
 
     /// <inheritdoc />
@@ -99,13 +108,24 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(creationAllowedStatus, new ContentValidationResult());
         }
 
-        return await ValidatePropertiesAsync(createModel, createModel.ContentTypeKey);
+        IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
+        return mediaType is not null
+            ? await ValidatePropertiesAsync(createModel, createModel.ContentTypeKey, GetSavedCultures(createModel, mediaType))
+            : Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new ContentValidationResult());
     }
 
     /// <inheritdoc />
     public async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateAsync(MediaCreateModel createModel, Guid userKey)
     {
-        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel);
+        IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
+        IEnumerable<string?>? culturesToValidate = null;
+        if (mediaType is not null)
+        {
+            await RemoveDisallowedPropertyValuesAsync(createModel, mediaType, userKey);
+            culturesToValidate = await GetCulturesToValidateOnSaveAsync(createModel, mediaType, userKey);
+        }
+
+        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel, culturesToValidate);
         if (result.Success == false)
         {
             return result;
@@ -145,7 +165,15 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new MediaUpdateResult());
         }
 
-        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel);
+        IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
+        IEnumerable<string?>? culturesToValidate = null;
+        if (mediaType is not null)
+        {
+            await RemoveDisallowedPropertyValuesAsync(updateModel, mediaType, userKey);
+            culturesToValidate = await GetCulturesToValidateOnSaveAsync(updateModel, mediaType, userKey);
+        }
+
+        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel, culturesToValidate);
         if (result.Success == false)
         {
             return result;
@@ -198,6 +226,29 @@ internal sealed class MediaEditingService
     public async Task<ContentEditingOperationStatus> SortByFieldAsync(Guid? parentKey, ContentSortField field, Direction direction, string? culture, Guid userKey)
         => await HandleSortByFieldAsync(parentKey, field, direction, culture, userKey);
 
+
+    /// <summary>
+    ///     Gets the cultures to validate property values in when saving media, limited to those the user can edit.
+    /// </summary>
+    private async Task<IEnumerable<string?>?> GetCulturesToValidateOnSaveAsync(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType, Guid userKey)
+    {
+        IEnumerable<string?>? savedCultures = GetSavedCultures(contentEditingModelBase, mediaType);
+        return savedCultures is not null
+            ? await GetCulturesToValidate(savedCultures, await _userService.GetRequiredUserAsync(userKey))
+            : null;
+    }
+
+    /// <summary>
+    ///     Gets the cultures a culture variant media editing model saves, or <c>null</c> for invariant media.
+    /// </summary>
+    /// <remarks>
+    ///     Media has no publishing, so saving culture variant media validates the cultures being saved, as publishing does
+    ///     for documents. Other cultures aren't required to be valid, or even to exist.
+    /// </remarks>
+    private static IEnumerable<string?>? GetSavedCultures(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType)
+        => mediaType.VariesByCulture()
+            ? contentEditingModelBase.Variants.Select(variant => variant.Culture).WhereNotNull().ToArray()
+            : null;
 
     /// <inheritdoc />
     protected override IMedia New(string name, int parentId, IMediaType mediaType)
