@@ -348,27 +348,9 @@ internal sealed class ContentBaseFactory
 
     private static MediaVersionDto BuildMediaVersionDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, ContentDto contentDto, string? defaultCulture)
     {
-        // try to get a path from the string being stored for media
+        // the stored path is the file that represents the media; the files of all cultures are held by the property data
         // TODO: only considering umbracoFile
-        string? path = null;
-
-        if (entity.Properties.TryGetValue(Constants.Conventions.Media.File, out IProperty? property))
-        {
-            // a culture variant file is stored per culture, so the path is the default culture's file, or any other
-            // culture's file if the default culture has none - the files of all cultures are held by the property data
-            IEnumerable<string?> cultures = property.PropertyType.VariesByCulture()
-                ? entity.AvailableCultures.OrderBy(culture => culture.InvariantEquals(defaultCulture) ? 0 : 1)
-                : [null];
-
-            foreach (var culture in cultures)
-            {
-                if (mediaUrlGenerators.TryGetMediaPath(property.PropertyType.PropertyEditorAlias, property.GetValue(culture), out var mediaPath))
-                {
-                    path = mediaPath;
-                    break;
-                }
-            }
-        }
+        entity.TryGetRepresentativeMediaPath(Constants.Conventions.Media.File, mediaUrlGenerators, defaultCulture, out var path, out _);
 
         var dto = new MediaVersionDto
         {

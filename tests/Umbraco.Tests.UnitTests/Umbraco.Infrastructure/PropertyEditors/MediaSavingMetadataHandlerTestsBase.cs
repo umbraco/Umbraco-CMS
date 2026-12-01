@@ -10,6 +10,7 @@ using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Media;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Serialization;
@@ -81,7 +82,8 @@ public abstract class MediaSavingMetadataHandlerTestsBase
             FileManager,
             NullLogger<UploadAutoFillProperties>.Instance,
             Dimensions.Object,
-            Mock.Of<IDefaultCultureAccessor>(x => x.DefaultCulture == "en-US"));
+            Mock.Of<IDefaultCultureAccessor>(x => x.DefaultCulture == "en-US"),
+            new Lazy<MediaUrlGeneratorCollection>(() => new MediaUrlGeneratorCollection(() => [])));
     }
 
     [Test]

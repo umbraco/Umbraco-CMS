@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Media;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Strings;
@@ -52,7 +53,8 @@ public class UploadAutoFillPropertiesTests
             mediaFileManager,
             NullLogger<UploadAutoFillProperties>.Instance,
             imageDimensionExtractor.Object,
-            Mock.Of<IDefaultCultureAccessor>(x => x.DefaultCulture == "en-US"));
+            Mock.Of<IDefaultCultureAccessor>(x => x.DefaultCulture == "en-US"),
+            new Lazy<MediaUrlGeneratorCollection>(CreateMediaUrlGenerators));
     }
 
     [Test]
@@ -72,10 +74,39 @@ public class UploadAutoFillPropertiesTests
     public void Culture_Invariant_Properties_Describe_The_File_Of_The_Default_Language(string culture, bool expectFilled)
     {
         IMedia media = CreateMedia(fileVariations: ContentVariation.Culture, metadataVariations: ContentVariation.Nothing);
+        SetFile(media, "en-US");
+        SetFile(media, "da-DK");
 
         _uploadAutoFillProperties.Populate(media, _autoFillConfig, FilePath, culture, null);
 
         Assert.AreEqual(expectFilled ? "100" : null, media.GetValue(Constants.Conventions.Media.Width));
+    }
+
+    [Test]
+    public void Culture_Invariant_Properties_Describe_Another_Languages_File_When_The_Default_Language_Has_None()
+    {
+        IMedia media = CreateMedia(fileVariations: ContentVariation.Culture, metadataVariations: ContentVariation.Nothing);
+        SetFile(media, "da-DK");
+
+        _uploadAutoFillProperties.Populate(media, _autoFillConfig, FilePath, "da-DK", null);
+
+        Assert.AreEqual("100", media.GetValue(Constants.Conventions.Media.Width));
+    }
+
+    [TestCase(true, "100")]
+    [TestCase(false, null)]
+    public void Culture_Invariant_Properties_Are_Only_Reset_When_No_Language_Has_A_File(bool englishHasFile, string? expectedWidth)
+    {
+        IMedia media = CreateMedia(fileVariations: ContentVariation.Culture, metadataVariations: ContentVariation.Nothing);
+        media.SetValue(Constants.Conventions.Media.Width, "100");
+        if (englishHasFile)
+        {
+            SetFile(media, "en-US");
+        }
+
+        _uploadAutoFillProperties.Reset(media, _autoFillConfig, "da-DK", null);
+
+        Assert.AreEqual(expectedWidth, media.GetValue(Constants.Conventions.Media.Width));
     }
 
     [TestCase(null, true)]
@@ -113,6 +144,32 @@ public class UploadAutoFillPropertiesTests
                 });
         }
 
-        return new global::Umbraco.Cms.Core.Models.Media("Image", -1, mediaType);
+        var media = new global::Umbraco.Cms.Core.Models.Media("Image", -1, mediaType);
+        if (fileVariations.HasFlag(ContentVariation.Culture))
+        {
+            media.SetCultureName("Image", "en-US");
+            media.SetCultureName("Billede", "da-DK");
+        }
+
+        return media;
     }
+
+    private static void SetFile(IMedia media, string culture)
+        => media.SetValue(Constants.Conventions.Media.File, $"/media/{culture}/image.png", culture);
+
+    private static MediaUrlGeneratorCollection CreateMediaUrlGenerators()
+    {
+        var generator = new Mock<IMediaUrlGenerator>();
+        generator
+            .Setup(x => x.TryGetMediaPath(It.IsAny<string?>(), It.IsAny<object?>(), out It.Ref<string?>.IsAny))
+            .Returns(new TryGetMediaPathCallback((string? _, object? value, out string? mediaPath) =>
+            {
+                mediaPath = value as string;
+                return string.IsNullOrEmpty(mediaPath) is false;
+            }));
+
+        return new MediaUrlGeneratorCollection(() => [generator.Object]);
+    }
+
+    private delegate bool TryGetMediaPathCallback(string? propertyEditorAlias, object? value, out string? mediaPath);
 }
