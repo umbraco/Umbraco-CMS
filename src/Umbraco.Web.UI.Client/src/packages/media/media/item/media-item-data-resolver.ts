@@ -7,6 +7,12 @@ import type { UmbItemDataResolver } from '@umbraco-cms/backoffice/entity-item';
 
 type UmbMediaItemDataResolverModel = Omit<UmbMediaItemModel, 'parent' | 'hasChildren'>;
 
+/**
+ * A controller for resolving data for a media item
+ * @exports
+ * @class UmbMediaItemDataResolver
+ * @augments {UmbControllerBase}
+ */
 export class UmbMediaItemDataResolver<MediaItemModel extends UmbMediaItemDataResolverModel>
 	extends UmbControllerBase
 	implements UmbItemDataResolver
