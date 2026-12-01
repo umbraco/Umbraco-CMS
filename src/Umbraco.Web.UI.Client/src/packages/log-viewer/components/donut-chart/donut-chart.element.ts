@@ -450,6 +450,7 @@ export class UmbDonutChartElement extends UmbLitElement {
 
 	#renderSegment(segment: UmbDonutChartSegment, index: number) {
 		const name = this.#getAccessibleName(segment);
+		const descriptionId = `segment-description-${index}`;
 		const slice = svg`<path
 			class="slice"
 			fill-rule="evenodd"
@@ -465,9 +466,12 @@ export class UmbDonutChartElement extends UmbLitElement {
 			data-index=${index}>
 			${
 				segment.href
-					? svg`<a href=${segment.href} aria-label=${segment.label || name}>
-						${segment.label ? svg`<desc>${name}</desc>` : nothing}${slice}
-					</a>`
+					? svg`${segment.label ? svg`<desc id=${descriptionId}>${name}</desc>` : nothing}<a
+							href=${segment.href}
+							aria-label=${segment.label || name}
+							aria-describedby=${segment.label ? descriptionId : nothing}>
+							${slice}
+						</a>`
 					: slice
 			}
 		</g>`;

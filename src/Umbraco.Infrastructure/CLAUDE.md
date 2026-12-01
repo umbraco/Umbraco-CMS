@@ -235,6 +235,7 @@ using (ICoreScope scope = ScopeProvider.CreateCoreScope())
     scope.Complete(); // MUST call to commit
 }
 ```
+In `async` members use `await using` instead — see `/src/Umbraco.Core/CLAUDE.md` → "5. Scoping Pattern (Unit of Work)".
 
 **NPoco Query Building** (from repositories):
 ```csharp
