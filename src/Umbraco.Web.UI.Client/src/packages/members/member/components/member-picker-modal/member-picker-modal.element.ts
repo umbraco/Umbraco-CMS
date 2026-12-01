@@ -3,12 +3,14 @@ import { UMB_MEMBER_ENTITY_TYPE } from '../../constants.js';
 import { type UmbMemberDetailModel } from '../../types.js';
 import type { UmbMemberPickerModalValue, UmbMemberPickerModalData } from './member-picker-modal.token.js';
 import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
-import { customElement, html, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbCollectionItemPickerContext } from '@umbraco-cms/backoffice/collection';
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
+
+import '../../picker/member-picker-search-result-item.element.js';
 
 @customElement('umb-member-picker-modal')
 export class UmbMemberPickerModalElement extends UmbModalBaseElement<
@@ -132,28 +134,21 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 		}
 
 		return html`
-			${repeat(
-				this.#filteredMembers,
-				(item) => item.unique,
-				(item) => this.#renderMemberItem(item),
-			)}
+			<uui-box id="member-list">
+				${repeat(
+					this.#filteredMembers,
+					(item) => item.unique,
+					(item) => this.#renderMemberItem(item),
+				)}
+			</uui-box>
 		`;
 	}
 
+	// Rendered with the search result item, so browsing and searching show members the same way.
 	#renderMemberItem(item: UmbMemberDetailModel) {
-		const selectable = this._selectableFilter(item);
-
-		return html`
-			<uui-menu-item
-				label=${item.variants[0].name ?? ''}
-				?selectable=${selectable}
-				?disabled=${!selectable}
-				@selected=${() => this.#pickerContext.selection.select(item.unique)}
-				@deselected=${() => this.#pickerContext.selection.deselect(item.unique)}
-				?selected=${this.#pickerContext.selection.isSelected(item.unique)}>
-				<umb-icon slot="icon" name=${item.memberType.icon || 'icon-user'}></umb-icon>
-			</uui-menu-item>
-		`;
+		return html`<umb-member-picker-search-result-item
+			.item=${{ ...item, name: item.variants[0].name ?? '' }}
+			?disabled=${!this._selectableFilter(item)}></umb-member-picker-search-result-item>`;
 	}
 
 	#renderActions() {
@@ -171,7 +166,19 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 		`;
 	}
 
-	static override styles = [UmbTextStyles];
+	static override styles = [
+		UmbTextStyles,
+		css`
+			umb-member-picker-search-result-item {
+				display: block;
+				margin-bottom: var(--uui-size-3);
+
+				&:last-of-type {
+					margin-bottom: 0;
+				}
+			}
+		`,
+	];
 }
 
 export default UmbMemberPickerModalElement;
