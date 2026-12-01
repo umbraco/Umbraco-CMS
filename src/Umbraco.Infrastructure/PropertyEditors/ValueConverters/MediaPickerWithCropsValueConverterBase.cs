@@ -43,6 +43,7 @@ public abstract class MediaPickerWithCropsValueConverterBase : PropertyValueConv
     /// <param name="publishedValueFallback">Handles fallback logic for published property values.</param>
     /// <param name="jsonSerializer">Serializes and deserializes JSON data for property values.</param>
     /// <param name="apiMediaWithCropsBuilder">Builds API representations of media items with crop data.</param>
+    /// <param name="publishedMediaStatusFilteringService">The service that filters out media that isn't available in the current culture.</param>
     protected MediaPickerWithCropsValueConverterBase(
         IPublishedMediaCache publishedMediaCache,
         IPublishedUrlProvider publishedUrlProvider,
