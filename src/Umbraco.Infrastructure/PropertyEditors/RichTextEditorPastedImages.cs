@@ -129,6 +129,8 @@ public sealed class RichTextEditorPastedImages
 
             using (IScope scope = _scopeProvider.CreateScope())
             {
+                // Lock before the import reads anything, so the media is written from the latest snapshot of the database.
+                scope.WriteLock(Constants.Locks.MediaTree);
                 _temporaryFileService.EnlistDeleteIfScopeCompletes(temporaryFileKey, _scopeProvider);
 
                 if (uploadedImages.ContainsKey(temporaryFileKey) == false)
@@ -159,7 +161,7 @@ public sealed class RichTextEditorPastedImages
                     $"Could not find media by id {udi.Guid} or there was no UmbracoContext available.");
             }
 
-            var location = mediaTyped.Url(_publishedUrlProvider);
+            var location = mediaTyped.Url(_publishedUrlProvider, culture);
 
             // Find the width & height attributes as we need to set the imageprocessor QueryString
             var width = img.GetAttributeValue("width", int.MinValue);
