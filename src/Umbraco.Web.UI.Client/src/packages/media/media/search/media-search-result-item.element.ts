@@ -1,12 +1,47 @@
+import type { UmbMediaItemModel } from '../repository/item/types.js';
 import type { UmbMediaSearchItemModel } from './types.js';
-import { classMap, css, customElement, html, nothing, property, when } from '@umbraco-cms/backoffice/external/lit';
+import {
+	classMap,
+	css,
+	customElement,
+	html,
+	nothing,
+	property,
+	state,
+	when,
+} from '@umbraco-cms/backoffice/external/lit';
+import { UMB_APP_LANGUAGE_CONTEXT } from '@umbraco-cms/backoffice/language';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import type { UmbSearchResultItemModel } from '@umbraco-cms/backoffice/search';
+import { umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 
 @customElement('umb-media-search-result-item')
 export class UmbMediaSearchResultItemElement extends UmbLitElement {
 	@property({ type: Object })
 	item?: UmbSearchResultItemModel & UmbMediaSearchItemModel;
+
+	@state()
+	private _currentCulture?: string;
+
+	@state()
+	private _defaultCulture?: string;
+
+	constructor() {
+		super();
+
+		this.consumeContext(UMB_APP_LANGUAGE_CONTEXT, (context) => {
+			this.observe(context?.appLanguageCulture, (culture) => (this._currentCulture = culture));
+			this.observe(context?.appDefaultLanguage, (language) => (this._defaultCulture = language?.unique));
+		});
+	}
+
+	#getAncestorName(ancestor: UmbMediaItemModel) {
+		const variant =
+			ancestor.variants.find((x) => x.culture === this._currentCulture) ??
+			ancestor.variants.find((x) => x.culture === this._defaultCulture) ??
+			ancestor.variants[0];
+		return variant?.name || ancestor.name || '(Untitled)';
+	}
 
 	override render() {
 		if (!this.item) return nothing;
@@ -18,12 +53,12 @@ export class UmbMediaSearchResultItemElement extends UmbLitElement {
 				() => html`<uui-icon name="icon-picture"></uui-icon>`,
 			)}
 			<span class=${classMap(classes)}>
-				${this.item.name}
+				${umbResolveVariantName(this.item.variants, this._currentCulture, this._defaultCulture)}
 				${when(
 					this.item.ancestors?.length,
 					() =>
 						html`<small class="ancestors"
-							>${this.item?.ancestors?.map((a) => a.name || '(Untitled)').join(' / ')}</small
+							>${this.item?.ancestors?.map((a) => this.#getAncestorName(a)).join(' / ')}</small
 						>`,
 				)}
 			</span>
