@@ -10,6 +10,7 @@ using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Media;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Strings;
@@ -79,7 +80,8 @@ public abstract class MediaSavingMetadataHandlerTestsBase
         AutoFill = new UploadAutoFillProperties(
             FileManager,
             NullLogger<UploadAutoFillProperties>.Instance,
-            Dimensions.Object);
+            Dimensions.Object,
+            Mock.Of<IDefaultCultureAccessor>(x => x.DefaultCulture == "en-US"));
     }
 
     [Test]
