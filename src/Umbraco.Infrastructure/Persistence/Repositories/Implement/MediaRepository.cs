@@ -423,20 +423,28 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
     /// </summary>
     /// <remarks>
     ///     The media version path only holds the file of the default culture (see <see cref="ContentBaseFactory" />),
-    ///     so the files of the other cultures are found in the property data.
+    ///     so the files of the other cultures are found in the property data. Only the property data of culture variant
+    ///     files is searched, so the lookup costs nothing extra when no media type has one.
     /// </remarks>
     private IMedia? GetMediaByCultureVariantFilePath(string filePath)
     {
+        var cultureVariantFilePropertyTypeIds = _mediaTypeRepository.GetMany(Array.Empty<int>())
+            .SelectMany(mediaType => mediaType.PropertyTypes)
+            .Where(propertyType => propertyType.Alias == Constants.Conventions.Media.File && propertyType.VariesByCulture())
+            .Select(propertyType => propertyType.Id)
+            .Distinct()
+            .ToArray();
+        if (cultureVariantFilePropertyTypeIds.Length == 0)
+        {
+            return null;
+        }
+
         Sql<ISqlContext> sql = Sql()
             .SelectDistinct<ContentVersionDto>(x => x.NodeId)
             .From<PropertyDataDto>()
-            .InnerJoin<PropertyTypeDto>().On<PropertyDataDto, PropertyTypeDto>((data, type) => data.PropertyTypeId == type.Id)
             .InnerJoin<ContentVersionDto>().On<PropertyDataDto, ContentVersionDto>((data, version) => data.VersionId == version.Id)
-            .InnerJoin<NodeDto>().On<ContentVersionDto, NodeDto>((version, node) => version.NodeId == node.NodeId)
-            .Where<PropertyTypeDto>(type => type.Alias == Constants.Conventions.Media.File)
+            .WhereIn<PropertyDataDto>(data => data.PropertyTypeId, cultureVariantFilePropertyTypeIds)
             .Where<ContentVersionDto>(version => version.Current)
-            .Where<NodeDto>(node => node.NodeObjectType == NodeObjectTypeId)
-            .Where<PropertyDataDto>(data => data.LanguageId != null)
             .Where<PropertyDataDto>(data => data.VarcharValue == filePath || data.TextValue!.Contains(filePath));
 
         // the text value match is a superset (for example, a JSON value referencing the path), so confirm the match
