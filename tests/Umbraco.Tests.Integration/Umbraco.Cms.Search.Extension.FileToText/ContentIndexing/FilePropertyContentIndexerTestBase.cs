@@ -61,7 +61,7 @@ internal abstract class FilePropertyContentIndexerTestBase : UmbracoIntegrationT
     {
         var file = new FileInfo(TestFileHelper.LoremIpsumFilePath(extension));
         await using FileStream stream = file.OpenRead();
-        return await MediaImportService.ImportAsync(file.Name, stream, null, null, CoreConstants.Security.SuperUserKey);
+        return await MediaImportService.ImportAsync(file.Name, stream, null, null, CoreConstants.Security.SuperUserKey, culture: null);
     }
 
     protected async Task<IMedia> TrashMedia(IMedia media)

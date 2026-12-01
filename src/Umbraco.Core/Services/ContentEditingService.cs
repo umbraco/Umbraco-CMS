@@ -148,11 +148,11 @@ internal sealed class ContentEditingService
         }
 
         IContentType? contentType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
-        (IEnumerable<string?>? CulturesToValidate, bool ValidateCultureInvariantProperties) validation = contentType is not null
-            ? await RemoveDisallowedPropertyValuesAsync(createModel, contentType, null, userKey)
-            : (null, true);
+        PropertyValueEditScope editScope = contentType is not null
+            ? await GetPropertyValueEditScopeAsync(contentType, null, userKey)
+            : PropertyValueEditScope.Unrestricted(null);
 
-        Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel, validation.CulturesToValidate, validation.ValidateCultureInvariantProperties);
+        Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel, editScope);
         if (result.Success == false)
         {
             return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
@@ -215,11 +215,11 @@ internal sealed class ContentEditingService
         }
 
         IContentType? contentType = await ContentTypeService.GetAsync(content.ContentType.Key);
-        (IEnumerable<string?>? CulturesToValidate, bool ValidateCultureInvariantProperties) validation = contentType is not null
-            ? await RemoveDisallowedPropertyValuesAsync(updateModel, contentType, null, userKey)
-            : (null, true);
+        PropertyValueEditScope editScope = contentType is not null
+            ? await GetPropertyValueEditScopeAsync(contentType, null, userKey)
+            : PropertyValueEditScope.Unrestricted(null);
 
-        Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel, validation.CulturesToValidate, validation.ValidateCultureInvariantProperties);
+        Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel, editScope);
         if (result.Success == false)
         {
             return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);

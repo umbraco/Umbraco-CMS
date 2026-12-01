@@ -246,6 +246,8 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
             return DefaultValue();
         }
 
+        Dictionary<Guid, IPublishedContent> linkedMedia = ReadLinkedItems(dtos, true, ReadAvailableMedia);
+
         ApiLink? ToLink(MultiUrlPickerValueEditor.LinkDto item)
         {
             switch (item.Udi?.EntityType)
@@ -266,7 +268,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
                             route,
                             item.Culture);
                 case Constants.UdiEntityType.Media:
-                    IPublishedContent? media = ReadAvailableMedia([item.Udi.Guid]).FirstOrDefault();
+                    IPublishedContent? media = linkedMedia.GetValueOrDefault(item.Udi.Guid);
                     return media == null
                         ? null
                         : ApiLink.Media(

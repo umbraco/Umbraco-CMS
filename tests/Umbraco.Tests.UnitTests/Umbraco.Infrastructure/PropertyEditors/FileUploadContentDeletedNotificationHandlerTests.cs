@@ -39,6 +39,14 @@ public class FileUploadContentDeletedNotificationHandlerTests
     }
 
     [Test]
+    public void Handle_Deletes_A_Culture_Variant_Block_Nested_Upload_File_The_Item_Owns()
+    {
+        ConcurrentBag<string> deleted = Run(pickUploadValue: (owned, _) => owned, out var ownedPath, out _, culture: "en-US");
+
+        Assert.That(deleted, Does.Contain(ownedPath));
+    }
+
+    [Test]
     public void Handle_Does_Not_Delete_A_Block_Nested_Upload_File_Belonging_To_Another_Item()
     {
         ConcurrentBag<string> deleted = Run(pickUploadValue: (_, foreign) => foreign, out _, out var foreignPath);
@@ -47,7 +55,7 @@ public class FileUploadContentDeletedNotificationHandlerTests
         Assert.That(deleted, Is.Empty);
     }
 
-    private static ConcurrentBag<string> Run(Func<string, string, string> pickUploadValue, out string ownedPath, out string foreignPath)
+    private static ConcurrentBag<string> Run(Func<string, string, string> pickUploadValue, out string ownedPath, out string foreignPath, string? culture = null)
     {
         var deleted = new ConcurrentBag<string>();
 
@@ -72,13 +80,13 @@ public class FileUploadContentDeletedNotificationHandlerTests
             .Build();
         Guid uploadPropertyTypeKey = elementType.PropertyTypes.Single(x => x.Alias == Constants.Conventions.Media.File).Key;
 
-        ownedPath = manager.GetMediaPath("file.txt", _contentKey, uploadPropertyTypeKey);
+        ownedPath = manager.GetMediaPath("file.txt", _contentKey, uploadPropertyTypeKey, culture, null);
         foreignPath = manager.GetMediaPath("secret.txt", Guid.NewGuid(), uploadPropertyTypeKey);
 
         var elementTypeCache = new Mock<IBlockEditorElementTypeCache>();
         elementTypeCache.Setup(x => x.GetMany(It.IsAny<IEnumerable<Guid>>())).Returns(new[] { elementType });
 
-        var blockJson = CreateBlockListJson(_elementTypeKey, Guid.NewGuid(), pickUploadValue(ownedPath, foreignPath));
+        var blockJson = CreateBlockListJson(_elementTypeKey, Guid.NewGuid(), pickUploadValue(ownedPath, foreignPath), culture);
 
         IContentType outerType = new ContentTypeBuilder()
             .WithKey(Guid.NewGuid())
@@ -108,7 +116,7 @@ public class FileUploadContentDeletedNotificationHandlerTests
         return deleted;
     }
 
-    private static string CreateBlockListJson(Guid elementTypeKey, Guid blockKey, string uploadValue)
+    private static string CreateBlockListJson(Guid elementTypeKey, Guid blockKey, string uploadValue, string? culture)
     {
         var root = new JsonObject
         {
@@ -132,6 +140,7 @@ public class FileUploadContentDeletedNotificationHandlerTests
                             ["editorAlias"] = Constants.PropertyEditors.Aliases.UploadField,
                             ["alias"] = Constants.Conventions.Media.File,
                             ["value"] = uploadValue,
+                            ["culture"] = culture,
                         },
                     },
                 },
