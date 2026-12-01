@@ -203,7 +203,7 @@ internal sealed class FileUploadContentDeletedNotificationHandler : FileUploadNo
         }
     }
 
-    private bool IsOwnedFile(string relativePath, Guid contentKey, Guid propertyTypeKey, string? culture = null, string? segment = null)
+    private bool IsOwnedFile(string relativePath, Guid contentKey, Guid propertyTypeKey, string? culture, string? segment)
     {
         if (MediaFileManager.IsFileOwnedBy(relativePath, contentKey, propertyTypeKey, culture, segment))
         {
@@ -276,7 +276,7 @@ internal sealed class FileUploadContentDeletedNotificationHandler : FileUploadNo
                 // property type key (see BlockValuePropertyValueEditorBase.FromEditor), so verify ownership
                 // against those before allowing a destructive operation on the path.
                 var uploadPath = MediaFileManager.FileSystem.GetRelativePath(originalValue.Src);
-                if (IsOwnedFile(uploadPath, contentKey, propertyType.Key))
+                if (IsOwnedFile(uploadPath, contentKey, propertyType.Key, blockPropertyValue.Culture, blockPropertyValue.Segment))
                 {
                     paths.Add(uploadPath);
                 }

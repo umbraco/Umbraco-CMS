@@ -80,6 +80,7 @@ public sealed class RichTextEditorPastedImages
     /// <param name="mediaParentFolder">The <see cref="Guid"/> of the media parent folder where images will be stored. If empty, the default media root is used.</param>
     /// <param name="userKey">The <see cref="Guid"/> of the user performing the operation.</param>
     /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation. The task result contains the updated HTML with persisted image URLs and data attributes updated.</returns>
+    [Obsolete("Use the overload taking a culture. Scheduled for removal in Umbraco 22.")]
     public Task<string> FindAndPersistPastedTempImagesAsync(string html, Guid mediaParentFolder, Guid userKey)
         => FindAndPersistPastedTempImagesAsync(html, mediaParentFolder, userKey, culture: null);
 

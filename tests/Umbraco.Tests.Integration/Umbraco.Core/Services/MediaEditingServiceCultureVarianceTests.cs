@@ -257,6 +257,23 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task Mandatory_Properties_Are_Not_Validated_In_A_Culture_Without_A_Name()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US", "da-DK");
+        createModel.Variants.Single(variant => variant.Culture == "da-DK").Name = string.Empty;
+        createModel.Properties = createModel.Properties.Where(property => property.Culture == "en-US").ToArray();
+
+        var validateResult = await MediaEditingService.ValidateCreateAsync(createModel);
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsTrue(validateResult.Success, $"Validate failed with status: {validateResult.Status}");
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+    }
+
+    [Test]
     public async Task Mandatory_Properties_Are_Validated_In_The_Cultures_Being_Saved()
     {
         var mediaType = await CreateCultureVariantMediaTypeAsync();
