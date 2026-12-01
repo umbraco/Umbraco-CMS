@@ -1,0 +1,306 @@
+{
+  "campaign": "Member Repository Campaign",
+  "targetBranch": "v18/feature/ef-core-repositories",
+  "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
+  "updated": "01-12-2026",
+  "artifact": {
+    "url": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo",
+    "title": "Member Repository Campaign"
+  },
+  "prs": [
+    {
+      "id": 1,
+      "slug": "member-dtos",
+      "title": "EF Core member DTOs and the no-op migration",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-1-member-dtos",
+      "dependsOn": [],
+      "summary": "Six EF Core DTOs with configurations (cmsMember, cmsMember2MemberGroup, umbracoExternalMember, umbracoExternalMember2MemberGroup, umbracoExternalLogin, umbracoExternalLoginToken), their DbSets, one no-op migration AddMemberDtos on both providers (enum 29) and mapping tests. Independent of every other PR.",
+      "tasks": [
+        {
+          "text": "Six DTOs and configurations mirroring the live schema on both providers (keys, composite key names, foreign keys, lengths, defaults, index names)",
+          "done": false
+        },
+        {
+          "text": "cmsMember.isLockedOut: a stored NULL reads as false (mapping test that writes NULL with raw SQL)",
+          "done": false
+        },
+        {
+          "text": "Six DbSets on UmbracoDbContext",
+          "done": false
+        },
+        {
+          "text": "AddMemberDtos migration on SQL Server and SQLite, enum 29, UmbracoPlan step, both provider switch arms",
+          "done": false
+        },
+        {
+          "text": "has-pending-model-changes clean on both providers",
+          "done": false
+        },
+        {
+          "text": "Mapping tests green on SQLite and SQL Server",
+          "done": false
+        }
+      ],
+      "acceptance": "Solution builds; both snapshots list the six tables with the key and index names of the live schema; migration-plan tests pass; mapping tests green on both providers; install smoke passes.",
+      "notes": "Not started. Decided 01-12-2026: the migration class goes in V_19_0_0 (Q1) and the two external login DTOs are part of this PR (Q2)."
+    },
+    {
+      "id": 2,
+      "slug": "entity-version-hooks-and-ordering",
+      "title": "The wide base without a required per-version table, and per-kind ordering fields",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-2-entity-version-hooks-and-ordering",
+      "dependsOn": [],
+      "summary": "A hoist with no behaviour change: AsyncContentRepositoryBase loses the TVersionDto type parameter, the three places it touches the per-version table become per-kind hooks, and one per-kind ordering hook replaces the published selector. Members have no per-version table; this is what lets them onto the wide base.",
+      "tasks": [
+        {
+          "text": "Spike on SQLite and SQL Server: non-generic wide rows with the generic rows deriving from them, GetAsync for documents, elements and media",
+          "done": false
+        },
+        {
+          "text": "Wide base without TVersionDto; insert, update and delete of the entity-version row as per-kind hooks",
+          "done": false
+        },
+        {
+          "text": "Publishable base and MediaRepository implement the hooks; DocumentRepository and ElementRepository unchanged",
+          "done": false
+        },
+        {
+          "text": "One per-kind ordering hook replaces PublishedOrderingSelector; ordering unit tests adapted",
+          "done": false
+        },
+        {
+          "text": "Document, element and media fixtures green at unchanged counts on both providers; normalised diff of the three moved methods",
+          "done": false
+        }
+      ],
+      "acceptance": "Existing document, element and media fixtures green at unchanged counts on SQLite and SQL Server; an unknown ordering field still throws; no TVersionDto left in the wide base.",
+      "notes": "Not started. Decided 01-12-2026: per-kind hooks on the wide base, no new tier (Q3)."
+    },
+    {
+      "id": 3,
+      "slug": "member-group-repository",
+      "title": "AsyncMemberGroupRepository (additive, no consumers switched)",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-3-member-group-repository",
+      "dependsOn": [
+        1
+      ],
+      "summary": "IAsyncMemberGroupRepository and its EF Core implementation: groups by key and name, a member's groups, and the member-to-group links (assign, replace, dissociate). Publishes no notifications. Its own fixture on both providers; nothing consumes it yet.",
+      "tasks": [
+        {
+          "text": "IAsyncMemberGroupRepository contract: keys and names only, no CreateIfNotExists, no notifications",
+          "done": false
+        },
+        {
+          "text": "AsyncMemberGroupRepository on AsyncEntityRepositoryBase; EF Core builders in MemberGroupFactory",
+          "done": false
+        },
+        {
+          "text": "Role links with batching and case-insensitive role names",
+          "done": false
+        },
+        {
+          "text": "Delete clauses, including the external-member links (red test against the NPoco repository first)",
+          "done": false
+        },
+        {
+          "text": "AsyncMemberGroupRepositoryTest green on SQLite and SQL Server",
+          "done": false
+        }
+      ],
+      "acceptance": "New fixture green on both providers; existing member group tests still green; no int id, IQuery or out parameter on the new contract.",
+      "notes": "Not started. Decided 01-12-2026: one cutover in PR 6, so this repository is additive scaffolding (Q5); behaviour changes 5 and 8 are taken, 8 only if its red test fails on the NPoco repository (Q8)."
+    },
+    {
+      "id": 4,
+      "slug": "member-repository",
+      "title": "AsyncMemberRepository (additive, no consumers switched)",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-4-member-repository",
+      "dependsOn": [
+        1,
+        2
+      ],
+      "summary": "IAsyncMemberRepository and AsyncMemberRepository, a thin subclass of the wide base holding what the cmsMember row needs: password and security stamp rules, the changed-column update, the username cache, the login fast path and the member queries. Its own fixture on both providers; nothing consumes it yet.",
+      "tasks": [
+        {
+          "text": "IAsyncMemberRepository contract with the member-only members",
+          "done": false
+        },
+        {
+          "text": "Rows, base query and hooks; RecycleBinKey throws as the NPoco RecycleBinId does",
+          "done": false
+        },
+        {
+          "text": "Member builders over EF Core rows in ContentBaseFactory",
+          "done": false
+        },
+        {
+          "text": "Persist overrides: password, password configuration, security stamp, changed columns only, login-properties update",
+          "done": false
+        },
+        {
+          "text": "Delete clauses and the username cache (async policy, identical cache key)",
+          "done": false
+        },
+        {
+          "text": "Member ordering fields and the member queries (by group, in role, find by match type, filter page, counts)",
+          "done": false
+        },
+        {
+          "text": "AsyncMemberRepositoryTest: the NPoco fixture's cases ported plus one test per behaviour 1 to 22; sabotage proofs for 6, 7, 9 and 12",
+          "done": false
+        }
+      ],
+      "acceptance": "New fixture green on SQLite and SQL Server; document, element and media fixtures still green; no int id, IQuery or out total on the contract or the class.",
+      "notes": "Not started. Decided 01-12-2026: the wide contract stays whole and RecycleBinKey throws as NPoco does (Q4); the member delete removes external logins itself (Q2); behaviour changes 5 and 6 are taken (Q8)."
+    },
+    {
+      "id": 5,
+      "slug": "external-member-repository",
+      "title": "ExternalMemberRepository on EF Core (in place)",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-5-external-member-repository",
+      "dependsOn": [
+        1
+      ],
+      "summary": "The external member repository moves to EF Core behind its existing async contract, reshaped only where the contract rules require it (tokens, keys instead of int ids). Independent of the rest after PR 1.",
+      "tasks": [
+        {
+          "text": "IExternalMemberRepository: trailing tokens, keys on the role members, default body removed",
+          "done": false
+        },
+        {
+          "text": "EF Core ExternalMemberRepository replaces the NPoco class",
+          "done": false
+        },
+        {
+          "text": "ExternalMemberService passes keys and tokens through",
+          "done": false
+        },
+        {
+          "text": "Repository fixture on both providers; ExternalMemberServiceTests and the search fixtures green",
+          "done": false
+        }
+      ],
+      "acceptance": "No NPoco reference left in the repository; external member and search fixtures green on both providers.",
+      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9)."
+    },
+    {
+      "id": "5b",
+      "slug": "member-filter-repository",
+      "title": "MemberFilterRepository on EF Core (in place)",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-5b-member-filter-repository",
+      "dependsOn": [
+        1
+      ],
+      "summary": "The combined member filter (content members and external members in one ordered page) moves from raw NPoco SQL to EF Core. Starts with a translation spike on both providers. Independent of the rest after PR 1.",
+      "tasks": [
+        {
+          "text": "Spike on SQLite and SQL Server: the union of both stores ordered and paged in SQL",
+          "done": false
+        },
+        {
+          "text": "EF Core MemberFilterRepository replaces the NPoco class; tokens on the repository and service contracts",
+          "done": false
+        },
+        {
+          "text": "Tiebreak test: equal sort values across both stores page without a repeat or a gap",
+          "done": false
+        },
+        {
+          "text": "MemberFilterServiceTests and FilterMemberFilterControllerTests green on both providers",
+          "done": false
+        }
+      ],
+      "acceptance": "No NPoco reference left in the repository; filter fixtures green on both providers.",
+      "notes": "Not started. Decided 01-12-2026: IMemberFilterService gains a trailing token in this PR (Q9)."
+    },
+    {
+      "id": 6,
+      "slug": "member-service-cutover",
+      "title": "MemberService and MemberGroupService cut over, contracts reshaped, NPoco repositories deleted",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-6-member-service-cutover",
+      "dependsOn": [
+        3,
+        4
+      ],
+      "summary": "IMemberService becomes async and Guid-keyed and leaves the shared membership interfaces; MemberService is rewritten self-contained; every consumer moves; the NPoco MemberRepository, MemberGroupRepository and ContentRepositoryBase and the sync content contracts are deleted. The large one; expect a follow-up 6b from review.",
+      "tasks": [
+        {
+          "text": "Contracts: IMemberService reshaped, MemberRoleOperationStatus, IMemberGroupService tokens, role notifications carry keys, sync contracts deleted",
+          "done": false
+        },
+        {
+          "text": "MemberService rewritten against the two async repositories",
+          "done": false
+        },
+        {
+          "text": "MemberGroupService on the async group repository",
+          "done": false
+        },
+        {
+          "text": "MemberCacheRefresher payload carries the key",
+          "done": false
+        },
+        {
+          "text": "MemberUserStore and MemberRoleStore",
+          "done": false
+        },
+        {
+          "text": "Remaining consumers: editing services, property editors and converters, Management and Delivery API, search, website",
+          "done": false
+        },
+        {
+          "text": "Deletions: NPoco MemberRepository, MemberGroupRepository, ContentRepositoryBase, the sync username cache policy, NPoco builders",
+          "done": false
+        },
+        {
+          "text": "Tests ported; MemberServiceParityTests with a coverage table for every kept and changed behaviour",
+          "done": false
+        }
+      ],
+      "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
+      "notes": "Not started. Ask the user about Q6 and Q7 (the IMemberService contract and its leaving the shared membership interfaces) before starting: on 01-12-2026 they asked to be asked when this PR comes up. Decided the same day: the identity user id stays the int id (Q10) and behaviour changes 1, 2, 3, 4, 7 and 9 are taken (Q8)."
+    },
+    {
+      "id": 7,
+      "slug": "drop-scaffolding-names",
+      "title": "Drop the scaffolding names and the content tier's Async prefix",
+      "status": "planned",
+      "branch": "v20/feature/ef-core-member-repository-7-drop-scaffolding-names",
+      "dependsOn": [
+        6
+      ],
+      "summary": "The four AsyncMember names take their final names, and AsyncContentRepositoryBase, IAsyncContentRepository and IAsyncContentServiceBase lose the prefix now that their sync twins are gone. Campaign bookkeeping (grand plan, learnings, memory).",
+      "tasks": [
+        {
+          "text": "Rename the AsyncMember and AsyncMemberGroup contracts, classes and fixtures",
+          "done": false
+        },
+        {
+          "text": "AsyncContentRepositoryBase, IAsyncContentRepository and IAsyncContentServiceBase lose the prefix",
+          "done": false
+        },
+        {
+          "text": "CS1574 check on a no-incremental build; whole-file diff of every scripted edit",
+          "done": false
+        },
+        {
+          "text": "grand-plan.json, LEARNINGS.md and the memory snapshot updated",
+          "done": false
+        }
+      ],
+      "acceptance": "Solution builds; grep for the old names returns nothing; member, document, element and media fixtures green.",
+      "notes": "Not started. Also waits for PR 5 and PR 5b, so no NPoco member repository is left when the campaign closes."
+    }
+  ],
+  "log": [
+    { "date": "01-12-2026", "text": "The user confirmed the plan's recommendations (\"Go with recommendations, but ask me about 6 and 7 when we get to those prs\"): Q1 to Q5 and Q8 to Q10 are decided in CAMPAIGN.md section 8; Q6 and Q7, the IMemberService contract, are asked again when PR 6 starts. Campaign folder committed and pushed at the user's request." },
+    { "date": "01-12-2026", "text": "Campaign planned on fb9e6804f14 (v20/dev merged into the integration branch the same day): eight PRs (1, 2, 3, 4, 5, 5b, 6, 7). Member baseline fully green on SQLite (290 unit, 404 integration). Ten questions in CAMPAIGN.md section 8 await the user's confirmation; each PR card names the ones it needs. Nothing is started." }
+  ]
+}

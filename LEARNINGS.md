@@ -8,6 +8,7 @@ Campaigns so far:
 |---|---|---|---|
 | Element repository and service | `ef-core-element-repository/` | 08-10-2026 to 19-11-2026 | Nine, all merged; last one `cfaf78790e7` (#24678) |
 | Media repository and service | `ef-core-media-repository/` | 20-11-2026 to 01-12-2026 | Eight merged (1, 1b, 2, 3, 3b, 4, 6, 7; PR 5 withdrawn); last one `b071a81783a` (#24837) |
+| Member repositories and service | `ef-core-member-repository/` | planned 01-12-2026, not started | Eight planned (1, 2, 3, 4, 5, 5b, 6, 7) |
 
 ## How this branch is organised
 
@@ -55,10 +56,10 @@ Campaigns so far:
 
 ## Pointers for the next campaign (members)
 
-Not a plan. Verified against the integration branch on 01-12-2026; check again before relying on them.
+The member campaign is planned since 01-12-2026: `ef-core-member-repository/CAMPAIGN.md` supersedes these pointers where they differ. Verified against the integration branch on 01-12-2026; check again before relying on them.
 
-- Members retire the NPoco `ContentRepositoryBase`, `IContentRepository<int, T>` and the sync `IContentServiceBase<T>`, which frees the remaining `Async*` names (`AsyncContentRepositoryBase`, `IAsyncContentRepository`, `IAsyncContentServiceBase` and the entity and repository bases). Rename in the last PR, as the media campaign did.
-- Three known gaps are recorded on the grand plan (campaign A2): the recycle bin and tree members on the wide contract (members have neither), an ordering hook for member fields (`ApplyOrdering` is a fixed list), and the by-level, ancestors and recycle-bin-smells cores that only documents and media expose.
+- Members retire the NPoco `ContentRepositoryBase`, `IContentRepository<int, T>` and the sync `IContentServiceBase<T>`, which frees the content tier's `Async*` names (`AsyncContentRepositoryBase`, `IAsyncContentRepository`, `IAsyncContentServiceBase`). The entity and repository bases keep their prefix: NPoco `EntityRepositoryBase` still has subclasses outside the content tier. Rename in the last PR, as the media campaign did.
+- Four known gaps are recorded on the grand plan (campaign A2): the per-version table the wide base requires and members do not have, the recycle bin and tree members on the wide contract (members have neither), an ordering hook for member fields (`ApplyOrdering` is a fixed list), and the by-level, ancestors and recycle-bin-smells cores that only documents and media expose.
 - `IMemberService`'s async members are merge artifacts that delegate to the sync members; they do not mean members are migrated.
 - Version, container and database-cache repositories stayed NPoco in all three campaigns so far.
-- `MediaService.cs` and `MediaRepository.cs` now carry the sync file names; every merge-up from `main` has to be audited for upstream media hunks landing in them.
+- `MediaService.cs` and `MediaRepository.cs` now carry the sync file names; every merge-up from `v20/dev` (the upstream branch for this work since 01-12-2026) has to be audited for upstream media hunks landing in them.

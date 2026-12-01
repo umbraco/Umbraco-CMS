@@ -87,3 +87,4 @@ main (sync hunks land silently in the renamed async files).
 |------|----------|-----|
 | 20-11-2026 | The grand plan is a second area beside the campaign folders, with its own JSON and page, instead of a section inside a campaign plan. | A campaign plan closes with its campaign; the map outlives all of them. |
 | 20-11-2026 | Media and members (A) is proposed as the next campaign. | Everything it needs exists; it is the only step that removes a whole NPoco base and the `Async*` scaffolding. |
+| 01-12-2026 | Members (A2 in the JSON) are planned as their own campaign folder, `ef-core-member-repository/`. The campaign renames only the content tier's `Async` names; the entity and repository bases keep their prefix until H. | Media closed A's first half on 01-12-2026. NPoco `EntityRepositoryBase` still has subclasses outside the content tier, so the earlier note that members would free every `Async` base name was wrong. |
