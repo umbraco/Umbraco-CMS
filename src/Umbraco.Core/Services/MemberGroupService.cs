@@ -65,7 +65,9 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var savingNotification = new MemberGroupSavingNotification(memberGroup, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
