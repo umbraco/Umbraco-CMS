@@ -499,7 +499,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
                 continue;
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             List<ContentCacheNode> cacheNodes = (await _databaseCacheRepository.GetElementSourcesAsync(uncachedKeys)).ToList();
 
@@ -533,7 +533,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
     public async Task RefreshMemoryCacheAsync(Guid key)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ElementTree);
 
         (ContentCacheNode? draftNode, ContentCacheNode? publishedNode) = await _databaseCacheRepository.GetElementSourceForPublishStatesAsync(key);
@@ -658,7 +658,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
     /// <inheritdoc />
     public async Task RefreshElementAsync(IElement element)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         if (element.Trashed)
         {
@@ -690,7 +690,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
     public async Task DeleteItemAsync(IContentBase content)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
         scope.Complete();
     }

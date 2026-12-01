@@ -1029,7 +1029,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
             DeletingNotification<TItem> deletingNotification = GetDeletingNotification(item, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -1046,7 +1048,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         (TItem[] descendantsAndSelf, ContentTypeChange<TItem>[] changes) = DeleteLocked(scope, item, eventMessages);
 
         // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
 
         PublishDeleted(scope, item, descendantsAndSelf, changes, deletingNotification, eventMessages, userId);
     }
@@ -1125,7 +1129,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
             DeletingNotification<TItem> deletingNotification = GetDeletingNotification(itemsA, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -1160,7 +1166,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
                 .ToArray();
 
             // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
             _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
 
             scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
@@ -1209,7 +1217,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         TItem copy;
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.WriteLock(WriteLockIds);
 
@@ -1331,7 +1339,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         }
 
         var moveInfo = new List<MoveEventInfo<TItem>>();
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var moveEventInfo = new MoveEventInfo<TItem>(toMove, toMove.Path, containerKey);
             MovingNotification<TItem> movingNotification = GetMovingNotification(moveEventInfo, eventMessages);
@@ -1425,7 +1433,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <inheritdoc />
     public async Task<PagedModel<TItem>> GetAllAllowedInLibraryAsync(Guid? parentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         IQuery<TItem> query = ScopeProvider.CreateQuery<TItem>().Where(x => x.IsElement && x.AllowedInLibrary);
