@@ -891,15 +891,19 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// </summary>
     protected async Task<TPublishableContent> EnsureOnlyAllowedFieldsAreUpdated<TPublishableContent>(TPublishableContent contentWithPotentialUnallowedChanges, Guid userKey)
         where TPublishableContent : IPublishableContentBase, TContent
-        => (TPublishableContent)await EnsureOnlyAllowedFieldsAreUpdatedAsync(
+    {
+        // EditedCultures only reflects cultures that already had a pending edit *before* this update began - it
+        // does not account for previously-published cultures being touched by this update for the first time
+        // since their last publish. Union with PublishedCultures so an already-published, previously-clean
+        // culture is still considered a candidate for reverting a disallowed edit.
+        IEnumerable<string> candidateCultures = (contentWithPotentialUnallowedChanges.EditedCultures ?? [])
+            .Union(contentWithPotentialUnallowedChanges.PublishedCultures, StringComparer.OrdinalIgnoreCase);
+
+        return (TPublishableContent)await EnsureOnlyAllowedFieldsAreUpdatedAsync(
             contentWithPotentialUnallowedChanges,
             userKey,
-            // EditedCultures only reflects cultures that already had a pending edit *before* this update began - it
-            // does not account for previously-published cultures being touched by this update for the first time
-            // since their last publish. Union with PublishedCultures so an already-published, previously-clean
-            // culture is still considered a candidate for reverting a disallowed edit.
-            _ => (contentWithPotentialUnallowedChanges.EditedCultures ?? [])
-                .Union(contentWithPotentialUnallowedChanges.PublishedCultures, StringComparer.OrdinalIgnoreCase));
+            _ => candidateCultures);
+    }
 
     /// <summary>
     /// Ensures that the data sent in is overridden by the original data, in cases where the user does not have permissions to
@@ -908,6 +912,9 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// <remarks>
     /// Without publishing, the cultures that may hold changes are those the edited or the existing content has a name in.
     /// </remarks>
+    /// <param name="contentWithPotentialUnallowedChanges">The edited content.</param>
+    /// <param name="userKey">The key of the user editing the content.</param>
+    /// <returns>The edited content, with the values the user isn't allowed to change restored.</returns>
     protected async Task<TContent> EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(TContent contentWithPotentialUnallowedChanges, Guid userKey)
         => await EnsureOnlyAllowedFieldsAreUpdatedAsync(
             contentWithPotentialUnallowedChanges,
@@ -926,6 +933,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// <param name="contentEditingModelBase">The content editing model.</param>
     /// <param name="contentType">The content type.</param>
     /// <param name="userKey">The key of the user editing the content.</param>
+    /// <returns>A task that completes once the values are removed.</returns>
     protected async Task RemoveDisallowedPropertyValuesAsync(ContentEditingModelBase contentEditingModelBase, TContentType contentType, Guid userKey)
     {
         if (contentType.VariesByCulture() is false)
@@ -974,26 +982,9 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         var disallowedCultures = getCandidateCultures(existingContent)
             .Where(culture => allowedCultures.Contains(culture) is false).ToList();
 
-        var variantProperties = new List<IProperty>();
-        var invariantWithVariantSupportProperties = new List<(IProperty Property, IDataEditor DataEditor)>();
-        var invariantProperties = new List<IProperty>();
-
-        // group properties in processing groups
-        foreach (IProperty property in contentWithPotentialUnallowedChanges.Properties)
-        {
-            if (property.PropertyType.VariesByCulture())
-            {
-                variantProperties.Add(property);
-            }
-            else if (_propertyEditorCollection.TryGet(property.PropertyType.PropertyEditorAlias, out IDataEditor? dataEditor) && dataEditor.CanMergePartialPropertyValues(property.PropertyType))
-            {
-                invariantWithVariantSupportProperties.Add((property, dataEditor));
-            }
-            else
-            {
-                invariantProperties.Add(property);
-            }
-        }
+        (List<IProperty> variantProperties,
+            List<(IProperty Property, IDataEditor DataEditor)> invariantWithVariantSupportProperties,
+            List<IProperty> invariantProperties) = GroupPropertiesForRestore(contentWithPotentialUnallowedChanges.Properties);
 
         // If the property varies by culture, simply overwrite the edited property value with the current property value
         // for every culture.
@@ -1039,6 +1030,35 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         }
 
         return contentWithPotentialUnallowedChanges;
+    }
+
+    /// <summary>
+    /// Groups properties by how their disallowed values are restored: culture variant properties, invariant properties
+    /// whose data editor merges partial values, and other invariant properties.
+    /// </summary>
+    private (List<IProperty> Variant, List<(IProperty Property, IDataEditor DataEditor)> InvariantWithVariantSupport, List<IProperty> Invariant) GroupPropertiesForRestore(IEnumerable<IProperty> properties)
+    {
+        var variantProperties = new List<IProperty>();
+        var invariantWithVariantSupportProperties = new List<(IProperty Property, IDataEditor DataEditor)>();
+        var invariantProperties = new List<IProperty>();
+
+        foreach (IProperty property in properties)
+        {
+            if (property.PropertyType.VariesByCulture())
+            {
+                variantProperties.Add(property);
+            }
+            else if (_propertyEditorCollection.TryGet(property.PropertyType.PropertyEditorAlias, out IDataEditor? dataEditor) && dataEditor.CanMergePartialPropertyValues(property.PropertyType))
+            {
+                invariantWithVariantSupportProperties.Add((property, dataEditor));
+            }
+            else
+            {
+                invariantProperties.Add(property);
+            }
+        }
+
+        return (variantProperties, invariantWithVariantSupportProperties, invariantProperties);
     }
 
     /// <summary>

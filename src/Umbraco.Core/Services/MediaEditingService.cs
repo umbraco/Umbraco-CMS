@@ -287,7 +287,7 @@ internal sealed class MediaEditingService
     ///     Media has no publishing, so saving culture variant media validates the cultures being saved, as publishing does
     ///     for documents. Other cultures aren't required to be valid, or even to exist.
     /// </remarks>
-    private static IEnumerable<string?>? GetSavedCultures(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType)
+    private static string[]? GetSavedCultures(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType)
         => mediaType.VariesByCulture()
             ? contentEditingModelBase.Variants.Select(variant => variant.Culture).WhereNotNull().ToArray()
             : null;
