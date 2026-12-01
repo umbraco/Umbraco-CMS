@@ -227,6 +227,36 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task Mandatory_Properties_Are_Only_Validated_In_The_Cultures_Being_Saved()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "da-DK");
+
+        var validateResult = await MediaEditingService.ValidateCreateAsync(createModel);
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsTrue(validateResult.Success, $"Validate failed with status: {validateResult.Status}");
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+    }
+
+    [Test]
+    public async Task Mandatory_Properties_Are_Validated_In_The_Cultures_Being_Saved()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "da-DK");
+        createModel.Properties = [];
+
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(createResult.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.PropertyValidationError, createResult.Status);
+    }
+
+    [Test]
     public async Task Cannot_Update_Culture_Variant_Media_Without_A_Mandatory_Culture()
     {
         // existing media is not required to have a newly mandatory culture until it is next saved
