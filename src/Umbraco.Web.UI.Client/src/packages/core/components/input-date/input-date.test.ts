@@ -5,7 +5,7 @@ describe('UmbInputDateElement', () => {
 	let element: UmbInputDateElement;
 
 	beforeEach(async () => {
-		element = await fixture(html` <umb-input-date></umb-input-date> `);
+		element = await fixture(html` <umb-input-date label="Date"></umb-input-date> `);
 	});
 
 	it('is defined with its own instance', () => {

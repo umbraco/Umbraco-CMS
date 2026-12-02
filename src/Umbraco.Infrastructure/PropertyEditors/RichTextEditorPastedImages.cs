@@ -127,7 +127,7 @@ public sealed class RichTextEditorPastedImages
 
             GuidUdi udi;
 
-            using (IScope scope = _scopeProvider.CreateScope())
+            await using (IScope scope = _scopeProvider.CreateScope())
             {
                 // Lock before the import reads anything, so the media is written from the latest snapshot of the database.
                 scope.WriteLock(Constants.Locks.MediaTree);
