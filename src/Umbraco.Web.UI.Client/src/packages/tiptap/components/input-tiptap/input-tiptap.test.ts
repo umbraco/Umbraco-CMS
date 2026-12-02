@@ -1,5 +1,7 @@
 import { UmbInputTiptapElement } from './input-tiptap.element.js';
 import { manifests as tiptapManifests } from '../../umbraco-package.js';
+import type { Editor } from '../../externals.js';
+import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { expect, fixture, html, oneEvent, waitUntil } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
@@ -89,6 +91,73 @@ describe('UmbInputTiptapElement (stylesheets)', () => {
 
 		expect(hrefs).to.include('/umbraco/backoffice/css/rte-content.css');
 		expect(hrefs).to.include(`${window.location.origin}/mycss/rte-test.css`);
+	});
+});
+
+describe('UmbInputTiptapElement (value set from outside)', () => {
+	// A value pushed in from outside, e.g. the server's response after a save, is not a user edit.
+	// Tiptap re-serializes it (here `<b>` becomes `<strong>`), so letting that count as an edit would
+	// leave the workspace with a value that differs from what it just persisted.
+
+	let provider: UmbContextProvider;
+	let element: UmbInputTiptapElement;
+
+	before(() => {
+		umbExtensionsRegistry.registerMany(tiptapManifests);
+	});
+
+	after(() => {
+		umbExtensionsRegistry.unregisterMany(tiptapManifests.map((manifest) => manifest.alias));
+	});
+
+	beforeEach(async function () {
+		this.timeout(20000);
+
+		const stub = {
+			getHostElement: () => document.body,
+			getServerUrl: () => '',
+			getServerConnection: () => ({ umbracoCssPath: of('/mycss') }),
+		} as unknown as UmbServerContext;
+		provider = new UmbContextProvider(document.body, UMB_SERVER_CONTEXT, stub);
+		provider.hostConnected();
+
+		const config = new UmbPropertyEditorConfigCollection([
+			{ alias: 'extensions', value: ['Umb.Tiptap.Bold'] },
+		]);
+
+		element = await fixture<UmbInputTiptapElement>(html`
+			<umb-input-tiptap .label=${'Rich Text Editor'} .configuration=${config}></umb-input-tiptap>
+		`);
+
+		await waitUntil(() => !!element.shadowRoot?.querySelector('#editor[data-loaded]'), 'editor did not finish loading', {
+			timeout: 15000,
+		});
+	});
+
+	afterEach(() => {
+		provider?.hostDisconnected();
+	});
+
+	it('does not dispatch a change event or replace the value when the value is set from outside', async () => {
+		let changed = false;
+		element.addEventListener(UmbChangeEvent.TYPE, () => (changed = true));
+
+		element.value = '<p><b>bold</b></p>';
+		await new Promise((resolve) => setTimeout(resolve, 10));
+
+		expect(changed).to.equal(false);
+		expect(element.value).to.equal('<p><b>bold</b></p>');
+		expect(element.shadowRoot!.querySelector('#editor .tiptap strong')?.textContent).to.equal('bold');
+	});
+
+	it('still dispatches a change event and updates the value when the user edits the content', async () => {
+		element.value = '<p>text</p>';
+		const listener = oneEvent(element, UmbChangeEvent.TYPE);
+
+		(element as unknown as { _editor: Editor })._editor.commands.insertContent('more');
+		await listener;
+
+		expect(element.value).to.equal('<p>textmore</p>');
 	});
 });
 

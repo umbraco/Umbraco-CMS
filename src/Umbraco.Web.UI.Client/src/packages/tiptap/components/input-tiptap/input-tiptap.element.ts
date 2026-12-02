@@ -70,13 +70,19 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 
 		// Try to set the value to the editor if it is ready.
 		if (this._editor) {
-			this._editor.commands.setContent(value);
+			this.#settingValueFromOutside = true;
+			try {
+				this._editor.commands.setContent(value);
+			} finally {
+				this.#settingValueFromOutside = false;
+			}
 		}
 	}
 	override get value() {
 		return this.#value;
 	}
 	#value = '';
+	#settingValueFromOutside = false;
 
 	@property({ attribute: false })
 	configuration?: UmbPropertyEditorConfigCollection;
@@ -273,8 +279,10 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 				// Tiptap also fires `update` for no-op transactions (e.g. setEditable),
 				// which would otherwise dirty the workspace with a phantom change.
 				if (!transaction.docChanged) return;
-				this.#value = editor.getHTML();
 				this._runValidators();
+				// A value set from outside is not an edit, and Tiptap may serialize it differently than it was given.
+				if (this.#settingValueFromOutside) return;
+				this.#value = editor.getHTML();
 				this.dispatchEvent(new UmbChangeEvent());
 			},
 		});
