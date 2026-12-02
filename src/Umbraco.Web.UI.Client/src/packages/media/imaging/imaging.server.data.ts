@@ -1,6 +1,6 @@
 import type { UmbImagingResizeModel } from './types.js';
 import { ImagingService, type MediaUrlInfoResponseModel } from '@umbraco-cms/backoffice/external/backend-api';
-import { umbGetMediaUrl, type UmbMediaUrlModel } from '@umbraco-cms/backoffice/media';
+import type { UmbMediaUrlModel } from '@umbraco-cms/backoffice/media';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { tryExecute } from '@umbraco-cms/backoffice/resources';
 
@@ -45,10 +45,10 @@ export class UmbImagingServerDataSource {
 	}
 
 	#mapper(item: MediaUrlInfoResponseModel, culture: string | null | undefined): UmbMediaUrlModel {
-		const urls = item.urlInfos.map((urlInfo) => ({ culture: urlInfo.culture, url: urlInfo.url ?? undefined }));
+		const cultureUrl = culture ? item.urlInfos.find((x) => x.culture === culture)?.url : undefined;
 		return {
 			unique: item.id,
-			url: umbGetMediaUrl({ unique: item.id, url: urls[0]?.url, urls }, culture),
+			url: cultureUrl ?? item.urlInfos[0]?.url ?? undefined,
 		};
 	}
 }
