@@ -81,7 +81,7 @@ public class ContentTypeService : ContentTypeServiceBase<IContentTypeRepository,
     /// <inheritdoc />
     public async Task<PagedModel<IContentType>> GetAllAllowedForBlueprintsAsync(Guid? parentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         IQuery<IContentType> query = ScopeProvider.CreateQuery<IContentType>().Where(x => x.IsElement == false);
