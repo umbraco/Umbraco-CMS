@@ -82,6 +82,9 @@
     <key alias="resetCodeExpired">Det link, du har klikket på, er ugyldigt eller udløbet</key>
     <key alias="resetPasswordEmailCopySubject">Umbraco: Nulstil adgangskode</key>
     <key alias="resetPasswordEmailCopyFormat"><![CDATA[<p>Dit brugernavn til at logge på Umbraco backoffice er: <strong>%0%</strong></p><p>Klik <a href="%1%"><strong>her</strong></a> for at nulstille din adgangskode eller kopier/indsæt denne URL i din browser:</p><p><em>%1%</em></p>]]></key>
+    <key alias="accountNotActiveEmailCopySubject"><![CDATA[Umbraco: Anmodning om nulstilling af adgangskode]]></key>
+    <key alias="invitePendingEmailCopyFormat"><![CDATA[<p>Der er anmodet om nulstilling af adgangskoden til din Umbraco backoffice-konto med brugernavnet <strong>%0%</strong>.</p><p>Din konto er endnu ikke aktiveret, så adgangskoden kan ikke nulstilles. Bed en administrator om at sende dig en ny invitation.</p><p>Hvis du ikke har anmodet om at nulstille din adgangskode, kan du se bort fra denne e-mail.</p>]]></key>
+    <key alias="accountDisabledEmailCopyFormat"><![CDATA[<p>Der er anmodet om nulstilling af adgangskoden til din Umbraco backoffice-konto med brugernavnet <strong>%0%</strong>.</p><p>Din konto er deaktiveret, så adgangskoden kan ikke nulstilles. Kontakt en administrator.</p><p>Hvis du ikke har anmodet om at nulstille din adgangskode, kan du se bort fra denne e-mail.</p>]]></key>
   </area>
   <area alias="notifications">
     <key alias="mailBody"><![CDATA[

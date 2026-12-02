@@ -83,6 +83,40 @@ public class EmailUserForgotPasswordSender : IUserForgotPasswordSender
         await _emailSender.SendAsync(message, Constants.Web.EmailTypes.PasswordReset, true, _securitySettings.PasswordResetEmailExpiry);
     }
 
+    /// <inheritdoc />
+    public async Task SendAccountNotActive(UserAccountNotActiveMessage messageModel)
+    {
+        CultureInfo recipientCulture = UmbracoUserExtensions.GetUserCulture(
+            messageModel.Recipient.Language,
+            _localizedTextService,
+            _globalSettings);
+
+        string? senderEmail = _globalSettings.Smtp?.From;
+
+        var emailSubject = _localizedTextService.Localize(
+            "login",
+            "accountNotActiveEmailCopySubject",
+            recipientCulture);
+
+        var bodyKey = messageModel.Reason switch
+        {
+            UserAccountNotActiveReason.InvitationPending => "invitePendingEmailCopyFormat",
+            _ => "accountDisabledEmailCopyFormat",
+        };
+
+        string emailBody = _localizedTextService.Localize(
+            "login",
+            bodyKey,
+            recipientCulture,
+            [messageModel.Recipient.Username]);
+
+        var address = new MailboxAddress(messageModel.Recipient.Name, messageModel.Recipient.Email);
+
+        var message = new EmailMessage(senderEmail, address.ToString(), emailSubject, emailBody, true);
+
+        await _emailSender.SendAsync(message, Constants.Web.EmailTypes.PasswordReset, true, _securitySettings.PasswordResetEmailExpiry);
+    }
+
     /// <summary>
     /// Determines whether a forgot password email can be sent, based on the current security settings and the email sender's capability to send required emails.
     /// </summary>

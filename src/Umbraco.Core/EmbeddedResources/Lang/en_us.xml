@@ -172,6 +172,9 @@
 </body>
 </html>
 	]]>    </key>
+    <key alias="accountNotActiveEmailCopySubject"><![CDATA[Umbraco: Password reset requested]]></key>
+    <key alias="invitePendingEmailCopyFormat"><![CDATA[<p>A password reset was requested for your Umbraco backoffice account with the username <strong>%0%</strong>.</p><p>Your account hasn't been activated yet, so its password can't be reset. Please ask an administrator to send you a new invitation.</p><p>If you didn't request a password reset, you can ignore this email.</p>]]></key>
+    <key alias="accountDisabledEmailCopyFormat"><![CDATA[<p>A password reset was requested for your Umbraco backoffice account with the username <strong>%0%</strong>.</p><p>Your account has been disabled, so its password can't be reset. Please contact an administrator.</p><p>If you didn't request a password reset, you can ignore this email.</p>]]></key>
   </area>
   <area alias="notifications">
     <key alias="mailBody"><![CDATA[

@@ -97,6 +97,130 @@ internal sealed partial class UserServiceCrudTests
         });
     }
 
+    [TestCase(true, UserOperationStatus.UserInvitePending, UserAccountNotActiveReason.InvitationPending)]
+    [TestCase(false, UserOperationStatus.UserDisabled, UserAccountNotActiveReason.Disabled)]
+    public async Task Reset_Password_Request_For_Inactive_User_Sends_Account_Not_Active_Message_Instead_Of_Link(
+        bool invited,
+        UserOperationStatus expectedStatus,
+        UserAccountNotActiveReason expectedReason)
+    {
+        var senderMock = CreateForgotPasswordSenderMock(canSendNow: true);
+        var userService = CreateUserService(forgotPasswordSender: senderMock.Object);
+        await CreateInactiveResetPasswordUser(userService, invited);
+
+        var result = await userService.SendResetPasswordEmailAsync(ResetPasswordUserEmail, CancellationToken.None);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(expectedStatus, result.Result);
+        senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Never);
+        senderMock.Verify(
+            x => x.SendAccountNotActive(It.Is<UserAccountNotActiveMessage>(m => m.Reason == expectedReason && m.Recipient.Email == ResetPasswordUserEmail)),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task Reset_Password_Request_For_Active_User_Sends_Reset_Link()
+    {
+        var senderMock = CreateForgotPasswordSenderMock(canSendNow: true);
+        var userService = CreateUserService(forgotPasswordSender: senderMock.Object);
+        await CreateResetPasswordUser(userService);
+
+        var result = await userService.SendResetPasswordEmailAsync(ResetPasswordUserEmail, CancellationToken.None);
+
+        Assert.IsTrue(result.Success);
+        senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Once);
+        senderMock.Verify(x => x.SendAccountNotActive(It.IsAny<UserAccountNotActiveMessage>()), Times.Never);
+    }
+
+    [TestCase(true, UserOperationStatus.UserInvitePending)]
+    [TestCase(false, UserOperationStatus.UserDisabled)]
+    public async Task Verify_Password_Reset_With_Valid_Token_Fails_For_Inactive_User(bool invited, UserOperationStatus expectedStatus)
+    {
+        var userService = CreateUserService();
+        IUser user = await CreateInactiveResetPasswordUser(userService, invited);
+        var token = await GeneratePasswordResetToken(user);
+
+        var result = await userService.VerifyPasswordResetAsync(user.Key, token);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(expectedStatus, result.Result);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Verify_Password_Reset_With_Invalid_Token_Does_Not_Reveal_Inactive_User_State(bool invited)
+    {
+        var userService = CreateUserService();
+        IUser user = await CreateInactiveResetPasswordUser(userService, invited);
+
+        var result = await userService.VerifyPasswordResetAsync(user.Key, "invalid".ToUrlBase64()!);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(UserOperationStatus.InvalidPasswordResetToken, result.Result);
+    }
+
+    [TestCase(true, UserOperationStatus.UserInvitePending)]
+    [TestCase(false, UserOperationStatus.UserDisabled)]
+    public async Task Reset_Password_With_Valid_Token_Does_Not_Change_Password_Of_Inactive_User(bool invited, UserOperationStatus expectedStatus)
+    {
+        var userService = CreateUserService();
+        IUser user = await CreateInactiveResetPasswordUser(userService, invited);
+        var token = await GeneratePasswordResetToken(user);
+        var passwordBefore = (await userService.GetAsync(user.Key))!.RawPasswordValue;
+
+        var result = await userService.ResetPasswordAsync(user.Key, token, "N3wP@ssw0rd!");
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(expectedStatus, result.Status);
+        IUser? updatedUser = await userService.GetAsync(user.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(passwordBefore, updatedUser!.RawPasswordValue);
+            Assert.IsFalse(updatedUser.IsApproved);
+        });
+    }
+
+    [Test]
+    public async Task Reset_Password_With_Valid_Token_Changes_Password_Of_Active_User()
+    {
+        var userService = CreateUserService();
+        IUser user = await CreateResetPasswordUser(userService);
+        var token = await GeneratePasswordResetToken(user);
+        var passwordBefore = (await userService.GetAsync(user.Key))!.RawPasswordValue;
+
+        var result = await userService.ResetPasswordAsync(user.Key, token, "N3wP@ssw0rd!");
+
+        Assert.IsTrue(result.Success);
+        Assert.AreNotEqual(passwordBefore, (await userService.GetAsync(user.Key))!.RawPasswordValue);
+    }
+
+    private async Task<IUser> CreateInactiveResetPasswordUser(IUserService userService, bool invited)
+    {
+        if (invited)
+        {
+            IUserGroup? userGroup = await UserGroupService.GetAsync(Constants.Security.AdminGroupAlias);
+            var inviteModel = new UserInviteModel
+            {
+                UserName = ResetPasswordUserEmail,
+                Email = ResetPasswordUserEmail,
+                Name = "Reset Mc. Gee",
+                UserGroupKeys = new HashSet<Guid> { userGroup!.Key },
+            };
+
+            var inviteResult = await userService.InviteAsync(Constants.Security.SuperUserKey, inviteModel);
+            Assert.IsTrue(inviteResult.Success);
+            Assert.AreEqual(UserState.Invited, inviteResult.Result.InvitedUser!.UserState);
+            return inviteResult.Result.InvitedUser;
+        }
+
+        IUser user = await CreateResetPasswordUser(userService);
+        UserOperationStatus disableStatus = await userService.DisableAsync(Constants.Security.SuperUserKey, new HashSet<Guid> { user.Key });
+        Assert.AreEqual(UserOperationStatus.Success, disableStatus);
+        IUser disabledUser = (await userService.GetAsync(user.Key))!;
+        Assert.AreEqual(UserState.Disabled, disabledUser.UserState);
+        return disabledUser;
+    }
+
     private async Task<IUser> CreateLockedOutResetPasswordUser(IUserService userService)
     {
         IUser user = await CreateResetPasswordUser(userService);

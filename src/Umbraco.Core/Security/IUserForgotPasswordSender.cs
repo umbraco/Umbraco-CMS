@@ -15,6 +15,18 @@ public interface IUserForgotPasswordSender
     Task SendForgotPassword(UserForgotPasswordMessage message);
 
     /// <summary>
+    ///     Sends a message to a user who requested a password reset for an account that is not active, in place of a
+    ///     password reset link.
+    /// </summary>
+    /// <param name="message">The message containing the user and the reason the account is not active.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    /// <remarks>
+    ///     The default implementation sends nothing.
+    /// </remarks>
+    // TODO (V20): Remove the default implementation.
+    Task SendAccountNotActive(UserAccountNotActiveMessage message) => Task.CompletedTask;
+
+    /// <summary>
     ///     Determines whether the sender is configured and able to send messages.
     /// </summary>
     /// <returns><c>true</c> if the sender can send messages; otherwise, <c>false</c>.</returns>

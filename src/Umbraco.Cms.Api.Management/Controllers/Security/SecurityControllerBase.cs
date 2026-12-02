@@ -41,6 +41,14 @@ public abstract class SecurityControllerBase : ManagementApiControllerBase
                 .WithTitle("Password reset unavailable")
                 .WithDetail("Password reset is not currently available because email cannot currently be sent.")
                 .Build()),
+            UserOperationStatus.UserInvitePending => BadRequest(problemDetailsBuilder
+                .WithTitle("The user has not accepted their invitation")
+                .WithDetail("The password can't be reset because the user has not yet accepted their invitation.")
+                .Build()),
+            UserOperationStatus.UserDisabled => BadRequest(problemDetailsBuilder
+                .WithTitle("The user is disabled")
+                .WithDetail("The password can't be reset because the user is disabled.")
+                .Build()),
             _ => StatusCode(StatusCodes.Status500InternalServerError, problemDetailsBuilder
                 .WithTitle("Unknown user operation status.")
                 .Build()),
