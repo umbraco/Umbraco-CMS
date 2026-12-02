@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services.Filters;
 using Umbraco.Cms.Core.Services.OperationStatus;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Services;
 
@@ -18,6 +19,7 @@ internal sealed class MediaEditingService
     : ContentEditingServiceWithSortingBase<IMedia, IMediaType, IMediaService, IMediaTypeService>, IMediaEditingService
 {
     private readonly ILogger<ContentEditingServiceBase<IMedia, IMediaType, IMediaService, IMediaTypeService>> _logger;
+    private readonly ILanguageService _languageService;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MediaEditingService"/> class.
@@ -64,7 +66,10 @@ internal sealed class MediaEditingService
             contentTypeFilters,
             languageService,
             userService)
-        => _logger = logger;
+    {
+        _logger = logger;
+        _languageService = languageService;
+    }
 
     /// <inheritdoc/>
     protected override string? RelateParentOnDeleteAlias => Constants.Conventions.RelationTypes.RelateParentMediaFolderOnDeleteAlias;
@@ -119,6 +124,11 @@ internal sealed class MediaEditingService
 
         IMedia media = result.Result.Content!;
 
+        if (await HasAllMandatoryCulturesAsync(media) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.MandatoryCultureMissing, new MediaCreateResult { Content = media });
+        }
+
         var currentUserId = await GetUserIdAsync(userKey);
         ContentEditingOperationStatus operationStatus = Save(media, currentUserId);
         return operationStatus == ContentEditingOperationStatus.Success
@@ -145,6 +155,11 @@ internal sealed class MediaEditingService
         // we'll return the actual property validation status if the entire operation succeeds.
         ContentEditingOperationStatus validationStatus = result.Status;
         ContentValidationResult validationResult = result.Result.ValidationResult;
+
+        if (await HasAllMandatoryCulturesAsync(media) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.MandatoryCultureMissing, new MediaUpdateResult { Content = media });
+        }
 
         var currentUserId = await GetUserIdAsync(userKey);
         ContentEditingOperationStatus operationStatus = Save(media, currentUserId);
@@ -223,6 +238,25 @@ internal sealed class MediaEditingService
     {
         OperationResult result = ContentService.SortChildren(parentId, orderedChildIds, userId);
         return OperationResultToOperationStatus(result);
+    }
+
+    /// <summary>
+    ///     Determines whether culture variant media has a variant for every mandatory language.
+    /// </summary>
+    /// <remarks>
+    ///     Media has no publishing, so the requirement that applies to publishing documents applies when saving media.
+    /// </remarks>
+    private async Task<bool> HasAllMandatoryCulturesAsync(IMedia media)
+    {
+        if (media.ContentType.VariesByCulture() is false)
+        {
+            return true;
+        }
+
+        IEnumerable<ILanguage> languages = await _languageService.GetAllAsync();
+        return languages
+            .Where(language => language.IsMandatory)
+            .All(language => media.IsCultureAvailable(language.IsoCode));
     }
 
     /// <summary>

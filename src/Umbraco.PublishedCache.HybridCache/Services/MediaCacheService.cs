@@ -624,7 +624,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
         ContentCacheNode? publishedNode = await _databaseCacheRepository.GetMediaSourceAsync(key);
         if (publishedNode is not null)
         {
-            await _hybridCache.SetAsync(GetCacheKey(publishedNode.Key), publishedNode, GetEntryOptions(publishedNode.Key));
+            await _hybridCache.SetAsync(GetCacheKey(publishedNode.Key), publishedNode, GetEntryOptions(publishedNode.Key), GenerateTags(publishedNode));
             _publishedContentCache.Remove(key);
             InvalidateMemoryCacheGeneration();
         }

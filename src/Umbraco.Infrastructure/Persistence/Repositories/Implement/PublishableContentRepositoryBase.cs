@@ -88,11 +88,6 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             cacheSyncService);
     }
 
-    /// <summary>
-    ///     Default is to always ensure all entities have unique names
-    /// </summary>
-    protected virtual bool EnsureUniqueNaming { get; } = true;
-
     /// <inheritdoc />
     public ContentScheduleCollection GetContentSchedule(int contentId)
     {
@@ -338,7 +333,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             if (temps.Count > 0)
             {
                 // load all variations for all documents from database, in one query
-                IDictionary<int, List<ContentVariation>> contentVariations = GetContentVariations(temps);
+                IDictionary<int, List<VersionCultureVariation>> contentVariations = GetVersionCultureVariations(temps);
                 IDictionary<int, List<EntityVariation>> documentVariations = GetEntityVariations(temps);
                 foreach (TempContent<TEntity> temp in temps)
                 {
@@ -384,7 +379,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             // set variations, if varying
             if (contentType?.VariesByCulture() ?? false)
             {
-                IDictionary<int, List<ContentVariation>> contentVariations = GetContentVariations(ltemp);
+                IDictionary<int, List<VersionCultureVariation>> contentVariations = GetVersionCultureVariations(ltemp);
                 IDictionary<int, List<EntityVariation>> documentVariations = GetEntityVariations(ltemp);
                 SetVariations(content, contentVariations, documentVariations);
             }
@@ -409,7 +404,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     /// <param name="entityVariations">A dictionary mapping entity IDs to their entity culture variations (edited status per culture).</param>
     protected void SetVariations(
         TEntity? content,
-        IDictionary<int, List<ContentVariation>> contentVariations,
+        IDictionary<int, List<VersionCultureVariation>> contentVariations,
         IDictionary<int, List<EntityVariation>> entityVariations)
     {
         if (content is null)
@@ -417,17 +412,11 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             return;
         }
 
-        if (contentVariations.TryGetValue(content.VersionId, out List<ContentVariation>? contentVariation))
-        {
-            foreach (ContentVariation v in contentVariation)
-            {
-                content.SetCultureInfo(v.Culture, v.Name, v.Date.EnsureUtc());
-            }
-        }
+        SetCultureInfos(content, contentVariations);
 
-        if (content.PublishedState is PublishedState.Published && content.PublishedVersionId > 0 && contentVariations.TryGetValue(content.PublishedVersionId, out contentVariation))
+        if (content.PublishedState is PublishedState.Published && content.PublishedVersionId > 0 && contentVariations.TryGetValue(content.PublishedVersionId, out List<VersionCultureVariation>? contentVariation))
         {
-            foreach (ContentVariation v in contentVariation)
+            foreach (VersionCultureVariation v in contentVariation)
             {
                 content.SetPublishInfo(v.Culture, v.Name, v.Date.EnsureUtc());
             }
@@ -437,60 +426,6 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
         {
             content.SetCultureEdited(entityVariation.Where(x => x.Edited).Select(x => x.Culture));
         }
-    }
-
-    /// <summary>
-    /// Retrieves content version culture variations (name and date per culture) for the specified temporary content items.
-    /// </summary>
-    /// <typeparam name="T">The type of content base entity.</typeparam>
-    /// <param name="temps">The temporary content items whose variations should be retrieved.</param>
-    /// <returns>A dictionary mapping version IDs to their list of content culture variations.</returns>
-    protected IDictionary<int, List<ContentVariation>> GetContentVariations<T>(List<TempContent<T>> temps)
-        where T : class, IContentBase
-    {
-        var versions = new List<int>();
-        foreach (TempContent<T> temp in temps)
-        {
-            versions.Add(temp.VersionId);
-            if (temp.PublishedVersionId > 0)
-            {
-                versions.Add(temp.PublishedVersionId);
-            }
-        }
-
-        if (versions.Count == 0)
-        {
-            return new Dictionary<int, List<ContentVariation>>();
-        }
-
-        IEnumerable<ContentVersionCultureVariationDto> dtos =
-            Database.FetchByGroups<ContentVersionCultureVariationDto, int>(
-                versions,
-                Constants.Sql.MaxParameterCount,
-                batch
-                    => Sql()
-                        .Select<ContentVersionCultureVariationDto>()
-                        .From<ContentVersionCultureVariationDto>()
-                        .WhereIn<ContentVersionCultureVariationDto>(x => x.VersionId, batch));
-
-        var variations = new Dictionary<int, List<ContentVariation>>();
-
-        foreach (ContentVersionCultureVariationDto dto in dtos)
-        {
-            if (!variations.TryGetValue(dto.VersionId, out List<ContentVariation>? variation))
-            {
-                variations[dto.VersionId] = variation = new List<ContentVariation>();
-            }
-
-            variation.Add(new ContentVariation
-            {
-                Culture = LanguageRepository.GetIsoCodeById(dto.LanguageId),
-                Name = dto.Name,
-                Date = dto.UpdateDate
-            });
-        }
-
-        return variations;
     }
 
     /// <summary>
@@ -533,24 +468,10 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
 
     private IEnumerable<ContentVersionCultureVariationDto> GetContentVariationDtos(TEntity content, bool publishing)
     {
-        if (content.CultureInfos is not null)
+        // create dtos for the 'current' (non-published) version, all cultures
+        foreach (ContentVersionCultureVariationDto dto in GetCultureVariationDtos(content))
         {
-            // create dtos for the 'current' (non-published) version, all cultures
-            // ReSharper disable once UseDeconstruction
-            foreach (ContentCultureInfos cultureInfo in content.CultureInfos)
-            {
-                yield return new ContentVersionCultureVariationDto
-                {
-                    VersionId = content.VersionId,
-                    LanguageId =
-                        LanguageRepository.GetIdByIsoCode(cultureInfo.Culture) ??
-                        throw new InvalidOperationException("Not a valid culture."),
-                    Culture = cultureInfo.Culture,
-                    Name = cultureInfo.Name,
-                    UpdateDate =
-                        content.GetUpdateDate(cultureInfo.Culture) ?? DateTime.MinValue // we *know* there is a value
-                };
-            }
+            yield return dto;
         }
 
         // if not publishing, we're just updating the 'current' (non-published) version,
@@ -607,27 +528,6 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
 
             yield return dto;
         }
-    }
-
-    /// <summary>
-    /// Represents a content version's culture variation, containing the culture name and date for a specific version.
-    /// </summary>
-    protected sealed class ContentVariation
-    {
-        /// <summary>
-        /// Gets or sets the culture identifier (e.g., "en-US") associated with this content variation.
-        /// </summary>
-        public string? Culture { get; set; }
-
-        /// <summary>
-        /// Gets or sets the display name associated with this content variation.
-        /// </summary>
-        public string? Name { get; set; }
-
-        /// <summary>
-        /// Gets or sets the date and time of this content variation.
-        /// </summary>
-        public DateTime Date { get; set; }
     }
 
     /// <summary>
@@ -718,10 +618,6 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     /// <inheritdoc />
     protected override Sql<ISqlContext> GetBaseQuery(QueryType queryType) => GetBaseQuery(queryType, true);
 
-    private string VariantNameSqlExpression
-        => SqlContext.VisitDto<ContentVersionCultureVariationDto, NodeDto>((ccv, node) => ccv.Name ?? node.Text, "ccv")
-            .Sql;
-
     /// <summary>
     /// Builds the base SQL query for retrieving publishable content entities.
     /// </summary>
@@ -777,21 +673,11 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
                         "pcv")
             .On<TEntityDto, ContentVersionDto>(
                 (left, right) => left.NodeId == right.NodeId,
-                aliasRight: "pcv")
+                aliasRight: "pcv");
 
-            // TODO: should we be joining this when the query type is not single/many?
-            // left join on optional culture variation
-            //the magic "[[[ISOCODE]]]" parameter value will be replaced in ContentRepositoryBase.GetPage() by the actual ISO code
-            .LeftJoin<ContentVersionCultureVariationDto>(
-                nested => nested.InnerJoin<LanguageDto>("lang")
-                .On<ContentVersionCultureVariationDto, LanguageDto>(
-                        (ccv, lang) => ccv.LanguageId == lang.Id && lang.IsoCode == "[[[ISOCODE]]]",
-                        "ccv",
-                        "lang"),
-                "ccv")
-                .On<ContentVersionDto, ContentVersionCultureVariationDto>(
-                        (version, ccv) => version.Id == ccv.VersionId,
-                    aliasRight: "ccv");
+        // TODO: should we be joining this when the query type is not single/many?
+        // left join on optional culture variation
+        sql = LeftJoinCurrentVersionCultureVariation(sql);
 
         sql
             .Where<NodeDto>(x => x.NodeObjectType == NodeObjectTypeId);
@@ -1566,31 +1452,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
         Ordering? ordering,
         bool loadTemplates)
     {
-        Sql<ISqlContext>? filterSql = null;
-
-        // if we have a filter, map its clauses to an Sql statement
-        if (filter != null)
-        {
-            // if the clause works on "name", we need to swap the field and use the variantName instead,
-            // so that querying also works on variant content (for instance when searching a listview).
-
-            // figure out how the "name" field is going to look like - so we can look for it
-            var nameField = SqlContext.VisitModelField<TEntity>(x => x.Name);
-
-            filterSql = Sql();
-            foreach (Tuple<string, object[]> filterClause in filter.GetWhereClauses())
-            {
-                var clauseSql = filterClause.Item1;
-                var clauseArgs = filterClause.Item2;
-
-                // replace the name field
-                // we cannot reference an aliased field in a WHERE clause, so have to repeat the expression here
-                clauseSql = clauseSql.Replace(nameField, VariantNameSqlExpression);
-
-                // append the clause
-                filterSql.Append($"AND ({clauseSql})", clauseArgs);
-            }
-        }
+        Sql<ISqlContext>? filterSql = GetPageFilterSql(filter);
 
         return GetPage<TEntityDto>(
             query,
@@ -1910,150 +1772,15 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     #region Utilities
 
     private void SanitizeNames(TEntity content, bool publishing)
+        => SanitizeNames(content, publishing ? (culture, name) => UpdatePublishedName(content, culture, name) : null);
+
+    private static void UpdatePublishedName(TEntity content, string culture, string? name)
     {
-        // a content item *must* have an invariant name, and invariant published name
-        // else we just cannot write the invariant rows (node, content version...) to the database
-
-        // ensure that we have an invariant name
-        // invariant content = must be there already, else throw
-        // variant content = update with default culture or anything really
-        EnsureInvariantNameExists(content);
-
-        // ensure that invariant name is unique
-        EnsureInvariantNameIsUnique(content);
-
-        // and finally,
-        // ensure that each culture has a unique node name
-        // no published name = not published
-        // else, it needs to be unique
-        EnsureVariantNamesAreUnique(content, publishing);
-    }
-
-    private void EnsureInvariantNameExists(TEntity content)
-    {
-        if (content.ContentType.VariesByCulture())
+        if (content.PublishCultureInfos?.ContainsKey(culture) ?? false)
         {
-            // content varies by culture
-            // then it must have at least a variant name, else it makes no sense
-            if (content.CultureInfos?.Count == 0)
-            {
-                throw new InvalidOperationException("Cannot save content with an empty name.");
-            }
-
-            // and then, we need to set the invariant name implicitly,
-            // using the default culture if it has a name, otherwise anything we can
-            var defaultCulture = LanguageRepository.GetDefaultIsoCode();
-            content.Name = defaultCulture != null &&
-                           (content.CultureInfos?.TryGetValue(defaultCulture, out ContentCultureInfos cultureName) ??
-                            false)
-                ? cultureName.Name!
-                : content.CultureInfos![0].Name!;
+            // TODO: This is weird, this call will have already been made in the SetCultureName
+            content.SetPublishInfo(culture, name, DateTime.UtcNow);
         }
-        else
-        {
-            // content is invariant, and invariant content must have an explicit invariant name
-            if (string.IsNullOrWhiteSpace(content.Name))
-            {
-                throw new InvalidOperationException("Cannot save content with an empty name.");
-            }
-        }
-    }
-
-    private void EnsureInvariantNameIsUnique(TEntity content) =>
-        content.Name = EnsureUniqueNodeName(content.ParentId, content.Name, content.Id);
-
-    protected override string? EnsureUniqueNodeName(int parentId, string? nodeName, int id = 0) =>
-        EnsureUniqueNaming == false ? nodeName : base.EnsureUniqueNodeName(parentId, nodeName, id);
-
-    private SqlTemplate SqlEnsureVariantNamesAreUnique => SqlContext.Templates.Get(
-        "Umbraco.Core.DomainRepository.EnsureVariantNamesAreUnique", tsql => tsql
-            .Select<ContentVersionCultureVariationDto>(x => x.Id, x => x.Name, x => x.LanguageId)
-            .From<ContentVersionCultureVariationDto>()
-            .InnerJoin<ContentVersionDto>()
-            .On<ContentVersionDto, ContentVersionCultureVariationDto>(x => x.Id, x => x.VersionId)
-            .InnerJoin<NodeDto>().On<NodeDto, ContentVersionDto>(x => x.NodeId, x => x.NodeId)
-            .Where<ContentVersionDto>(x => x.Current == SqlTemplate.Arg<bool>("current"))
-            .Where<NodeDto>(x => x.NodeObjectType == SqlTemplate.Arg<Guid>("nodeObjectType") &&
-                                 x.ParentId == SqlTemplate.Arg<int>("parentId") &&
-                                 x.NodeId != SqlTemplate.Arg<int>("id"))
-            .OrderBy<ContentVersionCultureVariationDto>(x => x.LanguageId));
-
-    private void EnsureVariantNamesAreUnique(TEntity content, bool publishing)
-    {
-        if (!EnsureUniqueNaming || !content.ContentType.VariesByCulture() || content.CultureInfos?.Count == 0)
-        {
-            return;
-        }
-
-        // get names per culture, at same level (ie all siblings)
-        Sql<ISqlContext> sql = SqlEnsureVariantNamesAreUnique.Sql(true, NodeObjectTypeId, content.ParentId, content.Id);
-        var names = Database.Fetch<CultureNodeName>(sql)
-            .GroupBy(x => x.LanguageId)
-            .ToDictionary(x => x.Key, x => x);
-
-        if (names.Count == 0)
-        {
-            return;
-        }
-
-        // note: the code below means we are going to unique-ify every culture names, regardless
-        // of whether the name has changed (ie the culture has been updated) - some saving culture
-        // fr-FR could cause culture en-UK name to change - not sure that is clean
-
-        if (content.CultureInfos is null)
-        {
-            return;
-        }
-
-        foreach (ContentCultureInfos cultureInfo in content.CultureInfos)
-        {
-            var langId = LanguageRepository.GetIdByIsoCode(cultureInfo.Culture);
-            if (!langId.HasValue)
-            {
-                continue;
-            }
-
-            if (!names.TryGetValue(langId.Value, out IGrouping<int, CultureNodeName>? cultureNames))
-            {
-                continue;
-            }
-
-            // get a unique name (literal duplicates first, then subclass-specific checks)
-            List<SimilarNodeName> otherNames =
-                cultureNames.Select(x => new SimilarNodeName { Id = x.Id, Name = x.Name }).ToList();
-            var uniqueName = SimilarNodeName.GetUniqueName(otherNames, content.Id, cultureInfo.Name);
-            uniqueName = EnsureUniqueVariantName(uniqueName, content.Id, otherNames, cultureInfo.Culture);
-
-            if (uniqueName == content.GetCultureName(cultureInfo.Culture))
-            {
-                continue;
-            }
-
-            // update the name, and the publish name if published
-            content.SetCultureName(uniqueName, cultureInfo.Culture);
-            if (publishing && (content.PublishCultureInfos?.ContainsKey(cultureInfo.Culture) ?? false))
-            {
-                content.SetPublishInfo(
-                    cultureInfo.Culture,
-                    uniqueName,
-                    DateTime.UtcNow); //TODO: This is weird, this call will have already been made in the SetCultureName
-            }
-        }
-    }
-
-    /// <summary>
-    /// Called during variant name uniqueness to allow subclasses to apply additional uniqueness checks
-    /// (e.g. URL segment collision detection). The default implementation returns the name unchanged.
-    /// </summary>
-    private protected virtual string? EnsureUniqueVariantName(
-        string? nodeName, int nodeId, List<SimilarNodeName> siblings, string culture) => nodeName;
-
-    // ReSharper disable once ClassNeverInstantiated.Local
-    private sealed class CultureNodeName
-    {
-        public int Id { get; set; }
-        public string? Name { get; set; }
-        public int LanguageId { get; set; }
     }
 
     #endregion
