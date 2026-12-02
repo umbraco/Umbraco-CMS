@@ -346,7 +346,10 @@ public class CoreScope : ICoreScope
     /// <summary>
     ///     Handles the scoped notifications when the scope exits.
     /// </summary>
-    protected void HandleScopedNotifications() => _notificationPublisher?.ScopeExit(Completed.HasValue && Completed.Value);
+    protected void HandleScopedNotifications()
+#pragma warning disable CS0618 // Type or member is obsolete
+        => _notificationPublisher?.ScopeExit(Completed.HasValue && Completed.Value);
+#pragma warning restore CS0618 // Type or member is obsolete
 
     /// <summary>
     ///     Asynchronously handles the scoped notifications when the scope exits, publishing them when the scope
