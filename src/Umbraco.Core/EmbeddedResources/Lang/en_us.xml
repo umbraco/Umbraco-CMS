@@ -7,13 +7,4 @@
   <area alias="validation">
     <key alias="invalidColor">The selected color '%0%' is not one of the available options.</key>
   </area>
-  <area alias="healthcheck">
-    <key alias="smtpMailSettingsNotFound">The 'Umbraco:CMS:Global:Smtp' configuration could not be found.</key>
-    <key alias="smtpMailSettingsHostNotConfigured">The 'Umbraco:CMS:Global:Smtp:Host' configuration could not be
-      found.
-    </key>
-    <key alias="smtpMailSettingsConnectionFail">The SMTP server configured with host '%0%' and port '%1%' could not be
-      reached. Please check to ensure the SMTP settings in the configuration 'Umbraco:CMS:Global:Smtp' are correct.
-    </key>
-  </area>
 </language>

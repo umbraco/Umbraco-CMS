@@ -4,7 +4,4 @@
 		<name>The Umbraco community</name>
 		<link>https://docs.umbraco.com/umbraco-cms/extending/language-files</link>
 	</creator>
-	<area alias="validation">
-		<key alias="invalidDate">Data non valida</key>
-	</area>
 </language>
