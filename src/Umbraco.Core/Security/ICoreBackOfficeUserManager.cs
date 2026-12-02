@@ -73,7 +73,23 @@ public interface ICoreBackOfficeUserManager
     /// </summary>
     /// <param name="user">The principal of the user who requested the password reset.</param>
     /// <param name="toString">Additional information about the request.</param>
+    [Obsolete("Use NotifyForgotPasswordRequestedAsync instead. Scheduled for removal in Umbraco 21.")]
     void NotifyForgotPasswordRequested(IPrincipal user, string toString);
+
+    /// <summary>
+    ///     Notifies that a forgot password request was made.
+    /// </summary>
+    /// <param name="user">The principal of the user who requested the password reset.</param>
+    /// <param name="toString">Additional information about the request.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    // TODO (V20): Remove the default implementation.
+    Task NotifyForgotPasswordRequestedAsync(IPrincipal user, string toString)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete
+        NotifyForgotPasswordRequested(user, toString);
+#pragma warning restore CS0618 // Type or member is obsolete
+        return Task.CompletedTask;
+    }
 
     /// <summary>
     ///     Generates a random password that meets the configured password requirements.
