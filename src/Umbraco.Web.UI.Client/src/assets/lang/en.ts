@@ -1508,6 +1508,8 @@ export default {
 		versions: 'Versions',
 		currentDraftVersion: 'Current draft version',
 		currentPublishedVersion: 'Current published version',
+		noSelectedVersionMessage: 'No selected version',
+		noVersionsAvailableMessage: 'No versions available',
 	},
 	scripts: {
 		editscript: 'Edit script file',
