@@ -2026,12 +2026,15 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         Attempt<PasswordChangedModel, UserOperationStatus> changePasswordAttempt = await ChangePasswordAsync(userKey, new ChangeUserPasswordModel() { NewPassword = password, UserKey = userKey });
-
-        Task<UserOperationStatus> enableAttempt = EnableAsync(userKey, new HashSet<Guid>() { userKey });
-
-        if (enableAttempt.Result != UserOperationStatus.Success)
+        if (changePasswordAttempt.Success is false)
         {
-            return Attempt.FailWithStatus(enableAttempt.Result, new PasswordChangedModel());
+            return changePasswordAttempt;
+        }
+
+        UserOperationStatus enableStatus = await EnableAsync(userKey, new HashSet<Guid>() { userKey });
+        if (enableStatus != UserOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus(enableStatus, new PasswordChangedModel());
         }
 
         scope.Complete();
