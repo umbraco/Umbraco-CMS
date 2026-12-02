@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Api.Management.Controllers.Security;
@@ -17,6 +18,8 @@ namespace Umbraco.Cms.Tests.Integration.ManagementApi.Security;
 
 public class BackOfficeControllerTests : ManagementApiUserGroupTestBase<BackOfficeController>
 {
+    private const string RefusedByConfirmationEmail = "refusedByConfirmation@umbraco.com";
+
     private string _currentUserEmail = string.Empty;
 
     protected override Expression<Func<BackOfficeController, object>> MethodSelector =>
@@ -108,6 +111,24 @@ public class BackOfficeControllerTests : ManagementApiUserGroupTestBase<BackOffi
         Assert.IsFalse(body.Contains("operationStatus"), body);
     }
 
+    [Test]
+    public async Task Login_With_Correct_Password_For_Approved_User_Refused_By_Confirmation_Does_Not_Give_A_Reason()
+    {
+        await CreateUserWhoCannotSignIn(RefusedByConfirmationEmail, UserOperationStatus.Success);
+
+        var response = await Client.PostAsync(Url, JsonContent.Create(new LoginRequestModel { Username = RefusedByConfirmationEmail, Password = UserPassword }));
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, body);
+        Assert.IsFalse(body.Contains("operationStatus"), body);
+    }
+
+    protected override void ConfigureTestServices(IServiceCollection services)
+    {
+        base.ConfigureTestServices(services);
+        services.AddScoped<IUserConfirmation<BackOfficeIdentityUser>, RefusingUserConfirmation>();
+    }
+
     private async Task CreateUserWhoCannotSignIn(string email, UserOperationStatus state)
     {
         IUserService userService = GetRequiredService<IUserService>();
@@ -153,5 +174,11 @@ public class BackOfficeControllerTests : ManagementApiUserGroupTestBase<BackOffi
         }
 
         userService.Save(user);
+    }
+
+    private sealed class RefusingUserConfirmation : UmbracoUserConfirmation<BackOfficeIdentityUser>
+    {
+        public override async Task<bool> IsConfirmedAsync(UserManager<BackOfficeIdentityUser> manager, BackOfficeIdentityUser user)
+            => user.Email != RefusedByConfirmationEmail && await base.IsConfirmedAsync(manager, user);
     }
 }
