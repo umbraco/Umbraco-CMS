@@ -10,8 +10,10 @@ namespace Umbraco.Cms.Core.Services;
 ///     A key missing from a culture's source falls back, in order, to the source for the culture's language
 ///     (for example <c>fr-CA</c> to <c>fr</c>), then to <c>en-US</c> and its language. A culture without a source of its
 ///     own resolves to the source for its language, so a regional source only needs to contain the keys that differ.
-///     The language step is skipped when the two cultures are written in different scripts, so <c>zh-TW</c>
-///     (Traditional) does not fall back to a <c>zh-CN</c> (Simplified) source.
+///     When there is no source for the language itself, the only other source of the same language is used, if there
+///     is exactly one. The language step is skipped when the two cultures are written in different scripts, so
+///     <c>zh-TW</c> (Traditional) does not fall back to a <c>zh-CN</c> (Simplified) source. A culture with no usable
+///     source at all resolves to <c>en-US</c>.
 /// </remarks>
 public class LocalizedTextService : ILocalizedTextService
 {
@@ -430,25 +432,40 @@ public class LocalizedTextService : ILocalizedTextService
             return culture;
         }
 
-        return GetLanguageCulture(culture, DictionarySource.Keys) ?? culture;
+        return GetLanguageCulture(culture, DictionarySource.Keys)
+               ?? GetCulturesInFallbackOrder(DefaultFallbackCulture, DictionarySource.Keys).FirstOrDefault()
+               ?? culture;
     }
 
     private CultureInfo? GetLanguageCulture(CultureInfo culture, ICollection<CultureInfo> availableCultures)
     {
         var language = culture.TwoLetterISOLanguageName;
-        CultureInfo? languageCulture = availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
-        if (languageCulture is null && _fileSources is not null)
+        CultureInfo? neutralCulture = availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
+        if (neutralCulture is not null && HaveCompatibleScripts(culture, neutralCulture))
+        {
+            return neutralCulture;
+        }
+
+        if (_fileSources is not null)
         {
             // Language files are named by language but declare a specific culture (fr.xml holds fr-FR).
             Attempt<CultureInfo?> attempt = _fileSources.Value.TryConvert2LetterCultureTo4Letter(language);
-            languageCulture = attempt.Result is { } specificCulture && availableCultures.Contains(specificCulture)
-                ? specificCulture
-                : null;
+            if (attempt.Result is { } specificCulture
+                && availableCultures.Contains(specificCulture)
+                && HaveCompatibleScripts(culture, specificCulture))
+            {
+                return specificCulture;
+            }
         }
 
-        return languageCulture is not null && HaveCompatibleScripts(culture, languageCulture)
-            ? languageCulture
-            : null;
+        // Otherwise use another culture of the same language, but only when there is no choice to make.
+        CultureInfo[] sameLanguageCultures = availableCultures
+            .Where(x => x.Equals(culture) is false
+                        && x.TwoLetterISOLanguageName.Equals(language, StringComparison.OrdinalIgnoreCase)
+                        && HaveCompatibleScripts(culture, x))
+            .Take(2)
+            .ToArray();
+        return sameLanguageCultures.Length == 1 ? sameLanguageCultures[0] : null;
     }
 
     private static bool HaveCompatibleScripts(CultureInfo culture, CultureInfo otherCulture)

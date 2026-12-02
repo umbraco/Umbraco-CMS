@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.FileProviders.Physical;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
@@ -339,8 +340,9 @@ public class LocalizedTextServiceTests
         Assert.AreEqual("Hello world, you are such a great planet", result);
     }
 
-    [Test]
-    public void Using_Dictionary_Returns_Default_Text__When_No_Culture_Found()
+    [TestCase("en-AU")]
+    [TestCase("ar")]
+    public void Using_Dictionary_Returns_English_Text_When_No_Culture_Found(string requestedCulture)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
         var txtService = new LocalizedTextService(
@@ -357,11 +359,12 @@ public class LocalizedTextServiceTests
             },
             s_loggerFactory.CreateLogger<LocalizedTextService>());
 
-        Assert.AreEqual("[testKey]", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo("en-AU")));
+        Assert.AreEqual("testValue", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo(requestedCulture)));
     }
 
-    [Test]
-    public void Using_XDocument_Returns_Default_Text_When_No_Culture_Found()
+    [TestCase("en-AU")]
+    [TestCase("ar")]
+    public void Using_XDocument_Returns_English_Text_When_No_Culture_Found(string requestedCulture)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
         var txtService = new LocalizedTextService(
@@ -374,7 +377,58 @@ public class LocalizedTextServiceTests
             },
             s_loggerFactory.CreateLogger<LocalizedTextService>());
 
-        Assert.AreEqual("[testKey]", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo("en-AU")));
+        Assert.AreEqual("testValue", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo(requestedCulture)));
+    }
+
+    [Test]
+    public void Using_XDocument_Without_English_Returns_Default_Text_When_Not_Found()
+    {
+        var culture = CultureInfo.GetCultureInfo("fr-FR");
+        var txtService = new LocalizedTextService(
+            new Dictionary<CultureInfo, Lazy<XDocument>>
+            {
+                {
+                    culture, new Lazy<XDocument>(() => new XDocument(
+                        new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
+                },
+            },
+            s_loggerFactory.CreateLogger<LocalizedTextService>());
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("testValue", txtService.Localize("testArea/testKey", culture));
+            Assert.AreEqual("[doNotFind]", txtService.Localize("testArea/doNotFind", culture));
+            Assert.AreEqual("[testKey]", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo("ar")));
+        });
+    }
+
+    [Test]
+    public void Using_XDocument_Falls_Back_To_English()
+    {
+        static Lazy<XDocument> Values(params (string Key, string Value)[] values) =>
+            new(() => new XDocument(
+                new XElement(
+                    "language",
+                    new XElement(
+                        "area",
+                        new XAttribute("alias", "testArea"),
+                        values.Select(x => new XElement("key", new XAttribute("alias", x.Key), x.Value))))));
+
+        var culture = CultureInfo.GetCultureInfo("de-DE");
+        var txtService = new LocalizedTextService(
+            new Dictionary<CultureInfo, Lazy<XDocument>>
+            {
+                { CultureInfo.GetCultureInfo("en-US"), Values(("englishKey", "en-US value"), ("germanKey", "en-US value")) },
+                { culture, Values(("germanKey", "de value")) },
+            },
+            s_loggerFactory.CreateLogger<LocalizedTextService>());
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("de value", txtService.Localize("testArea/germanKey", culture));
+            Assert.AreEqual("en-US value", txtService.Localize("testArea/englishKey", culture));
+            Assert.AreEqual("en-US value", txtService.Localize("englishKey", culture));
+        });
     }
 
     [TestCase("testArea/regionalKey", "fr-CA value")]
@@ -382,6 +436,8 @@ public class LocalizedTextServiceTests
     [TestCase("testArea/englishKey", "en-US value")]
     [TestCase("testArea/englishLanguageKey", "en value")]
     [TestCase("languageKey", "fr value")]
+    [TestCase("englishKey", "en-US value")]
+    [TestCase("englishLanguageKey", "en value")]
     public void Using_Files_Falls_Back_From_Culture_To_Language_Then_English(string key, string expected)
     {
         using var languageFiles = new LanguageFiles();
@@ -391,14 +447,37 @@ public class LocalizedTextServiceTests
         Assert.AreEqual(expected, result);
     }
 
-    [Test]
-    public void Using_Files_Resolves_Culture_Without_File_To_Language_File()
+    [TestCase("fr-BE", "testArea/languageKey", "fr value")]
+    [TestCase("fr", "testArea/languageKey", "fr value")]
+    [TestCase("uk", "testArea/languageKey", "uk-UA value")]
+    [TestCase("zh-HK", "testArea/regionalKey", "zh-TW value")]
+    [TestCase("ar", "testArea/englishKey", "en-US value")]
+    [TestCase("ar", "testArea/englishLanguageKey", "en value")]
+    public void Using_Files_Resolves_Culture_Without_File(string culture, string key, string expected)
     {
         using var languageFiles = new LanguageFiles();
 
-        var result = languageFiles.CreateService().Localize("testArea/languageKey", CultureInfo.GetCultureInfo("fr-BE"));
+        var result = languageFiles.CreateService().Localize(key, CultureInfo.GetCultureInfo(culture));
 
-        Assert.AreEqual("fr value", result);
+        Assert.AreEqual(expected, result);
+    }
+
+    [Test]
+    public void Using_Files_Applies_User_File_Over_Culture_And_Fallbacks()
+    {
+        using var languageFiles = new LanguageFiles();
+        LocalizedTextServiceSupplementaryFileSource userFile =
+            languageFiles.WriteUserFile("fr_ch.user.xml", "fr-CH", ("regionalKey", "fr-CH user value"));
+
+        var service = languageFiles.CreateService(userFile);
+
+        var culture = CultureInfo.GetCultureInfo("fr-CH");
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("fr-CH user value", service.Localize("testArea/regionalKey", culture));
+            Assert.AreEqual("fr value", service.Localize("testArea/languageKey", culture));
+            Assert.AreEqual("en-US value", service.Localize("testArea/englishKey", culture));
+        });
     }
 
     [TestCase("zh-TW", "testArea/regionalKey", "zh-TW value")]
@@ -426,6 +505,37 @@ public class LocalizedTextServiceTests
             Assert.AreEqual("fr value", result["testArea/languageKey"]);
             Assert.AreEqual("en-US value", result["testArea/englishKey"]);
             Assert.AreEqual("en value", result["testArea/englishLanguageKey"]);
+        });
+    }
+
+    [Test]
+    public void Using_Files_Gets_All_Stored_Values_By_Area_And_Alias_Including_Fallbacks()
+    {
+        using var languageFiles = new LanguageFiles();
+
+        var result = languageFiles.CreateService().GetAllStoredValuesByAreaAndAlias(CultureInfo.GetCultureInfo("fr-CA"))["testArea"];
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("fr-CA value", result["regionalKey"]);
+            Assert.AreEqual("fr value", result["languageKey"]);
+            Assert.AreEqual("en-US value", result["englishKey"]);
+            Assert.AreEqual("en value", result["englishLanguageKey"]);
+        });
+    }
+
+    [Test]
+    public void Using_Files_Gets_All_Stored_Values_For_Culture_Without_File()
+    {
+        using var languageFiles = new LanguageFiles();
+
+        var result = languageFiles.CreateService().GetAllStoredValues(CultureInfo.GetCultureInfo("fr-BE"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("fr value", result["testArea/regionalKey"]);
+            Assert.AreEqual("fr value", result["testArea/languageKey"]);
+            Assert.AreEqual("en-US value", result["testArea/englishKey"]);
         });
     }
 
@@ -471,17 +581,28 @@ public class LocalizedTextServiceTests
             Write("fr_ca.xml", "fr-CA", ("regionalKey", "fr-CA value"));
             Write("zh.xml", "zh-CN", ("languageKey", "zh-CN value"), ("regionalKey", "zh-CN value"));
             Write("zh_tw.xml", "zh-TW", ("regionalKey", "zh-TW value"));
+            Write("fr_ch.xml", "fr-CH");
+            Write("ua.xml", "uk-UA", ("languageKey", "uk-UA value"));
         }
 
-        public LocalizedTextService CreateService() =>
+        public LocalizedTextService CreateService(params LocalizedTextServiceSupplementaryFileSource[] supplementaryFiles) =>
             new(
                 new Lazy<LocalizedTextServiceFileSources>(() => new LocalizedTextServiceFileSources(
                     s_loggerFactory.CreateLogger<LocalizedTextServiceFileSources>(),
                     AppCaches.NoCache,
                     _folder,
-                    [],
+                    supplementaryFiles,
                     NotFoundDirectoryContents.Singleton)),
                 s_loggerFactory.CreateLogger<LocalizedTextService>());
+
+        public LocalizedTextServiceSupplementaryFileSource WriteUserFile(string fileName, string culture, params (string Alias, string Value)[] keys)
+        {
+            DirectoryInfo userFolder = _folder.CreateSubdirectory("user");
+            Write(Path.Combine(userFolder.Name, fileName), culture, keys);
+            return new LocalizedTextServiceSupplementaryFileSource(
+                new PhysicalFileInfo(new FileInfo(Path.Combine(userFolder.FullName, fileName))),
+                true);
+        }
 
         public void Dispose() => _folder.Delete(true);
 
