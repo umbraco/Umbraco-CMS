@@ -3123,6 +3123,7 @@ export default {
 		fr: 'Français',
 		'fr-fr': 'Français (France)',
 		'fr-ch': 'Français (Suisse)',
+		'fr-ca': 'Français (Canada)',
 		he: 'עברית',
 		'he-il': 'עברית (ישראל)',
 		hr: 'Hrvatski',
