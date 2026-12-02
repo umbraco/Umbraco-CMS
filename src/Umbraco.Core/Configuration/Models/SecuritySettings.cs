@@ -262,14 +262,22 @@ public class SecuritySettings
     public string AuthorizeCallbackErrorPathName { get; set; } = StaticAuthorizeCallbackErrorPathName;
 
     /// <summary>
-    ///     Gets or sets the expiry time for password reset emails.
+    ///     Gets or sets the expiry time passed to the email sender for password reset emails.
     /// </summary>
+    /// <remarks>
+    ///     An email sender may use this to stop delivering the message once it has expired. It does not control how long the
+    ///     password reset link in the email remains valid.
+    /// </remarks>
     [DefaultValue(StaticPasswordResetEmailExpiry)]
     public TimeSpan PasswordResetEmailExpiry { get; set; } = TimeSpan.Parse(StaticPasswordResetEmailExpiry);
 
     /// <summary>
-    ///     Gets or sets the expiry time for user invite emails.
+    ///     Gets or sets the expiry time passed to the email sender for user invite emails.
     /// </summary>
+    /// <remarks>
+    ///     An email sender may use this to stop delivering the message once it has expired. It does not control how long the
+    ///     invitation link in the email remains valid.
+    /// </remarks>
     [DefaultValue(StaticUserInviteEmailExpiry)]
     public TimeSpan UserInviteEmailExpiry { get; set; } = TimeSpan.Parse(StaticUserInviteEmailExpiry);
 
