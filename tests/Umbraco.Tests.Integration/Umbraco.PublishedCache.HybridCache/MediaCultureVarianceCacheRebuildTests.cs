@@ -182,7 +182,7 @@ internal sealed class MediaCultureVarianceCacheRebuildTests : UmbracoIntegration
 
     private async Task<ContentData> GetCacheDataAsync(Guid key)
     {
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         ContentCacheNode? node = await DatabaseCacheRepository.GetMediaSourceAsync(key);
         Assert.IsNotNull(node?.Data, "Expected a media cache row.");
         return node!.Data!;
