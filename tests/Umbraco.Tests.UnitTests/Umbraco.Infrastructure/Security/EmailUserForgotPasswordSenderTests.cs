@@ -62,7 +62,7 @@ public class EmailUserForgotPasswordSenderTests
         emailSenderMock.Verify(
             x => x.SendAsync(
                 It.Is<EmailMessage>(m => m.Subject == "login/accountNotActiveEmailCopySubject" && m.Body == $"login/{expectedBodyKey}" && m.To.Single().Contains("test@umbraco.com")),
-                Constants.Web.EmailTypes.PasswordReset,
+                Constants.Web.EmailTypes.AccountNotActive,
                 true,
                 It.IsAny<TimeSpan?>()),
             Times.Once);
