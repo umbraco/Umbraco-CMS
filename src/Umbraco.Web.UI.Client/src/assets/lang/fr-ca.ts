@@ -55,12 +55,6 @@ export default {
 	lockout: {
 		renewSession: 'Renouvelez votre session maintenant pour enregistrer votre travail',
 	},
-	login: {
-		forgottenPasswordInstruction:
-			"Un courriel contenant un lien pour réinitialiser votre mot de passe sera envoyé à l'adresse spécifiée",
-		requestPasswordResetConfirmation:
-			"Un courriel contenant les instructions de réinitialisation de votre mot de passe sera envoyé à l'adresse spécifiée si elle correspond à nos informations.",
-	},
 	logViewer: {
 		savedSearches: 'Recherches enregistrées',
 	},
