@@ -21,6 +21,7 @@ public interface IScopedNotificationPublisher
     /// </summary>
     /// <param name="notification"></param>
     /// <returns>True if the notification was cancelled by a subscriber, false otherwise</returns>
+    [Obsolete("Use PublishCancelableAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on PublishCancelableAsync. Scheduled for removal in Umbraco 21.")]
     bool PublishCancelable(ICancelableNotification notification);
 
     /// <summary>
@@ -45,4 +46,17 @@ public interface IScopedNotificationPublisher
     /// </summary>
     /// <param name="completed"></param>
     void ScopeExit(bool completed);
+
+    /// <summary>
+    ///     Invokes publishing of all pending notifications within the current scope asynchronously.
+    /// </summary>
+    /// <param name="completed">Whether the scope completed; pending notifications are only published when it did.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    // TODO (V20): Remove the default implementation.
+    Task ScopeExitAsync(bool completed, CancellationToken cancellationToken = default)
+    {
+        ScopeExit(completed);
+        return Task.CompletedTask;
+    }
 }

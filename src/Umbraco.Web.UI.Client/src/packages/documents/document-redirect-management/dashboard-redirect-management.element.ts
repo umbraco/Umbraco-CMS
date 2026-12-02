@@ -219,7 +219,7 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 				<uui-table-head>
 					<uui-table-head-cell style="width:10%;">${this.localize.term('redirectUrls_culture')}</uui-table-head-cell>
 					<uui-table-head-cell>${this.localize.term('redirectUrls_originalUrl')}</uui-table-head-cell>
-					<uui-table-head-cell style="width:10%;"></uui-table-head-cell>
+					<uui-table-head-cell style="width:10%;" aria-hidden="true"></uui-table-head-cell>
 					<uui-table-head-cell>${this.localize.term('redirectUrls_redirectedTo')}</uui-table-head-cell>
 					<uui-table-head-cell style="width:15%;">${this.localize.term('content_createDate')}</uui-table-head-cell>
 					<uui-table-head-cell style="width:10%;">${this.localize.term('general_actions')}</uui-table-head-cell>
@@ -239,7 +239,7 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 					<uui-table-row>
 						<uui-table-cell>${data.culture || '*'}</uui-table-cell>
 						<uui-table-cell>${this.#renderUrl(data.originalUrl)}</uui-table-cell>
-						<uui-table-cell>
+						<uui-table-cell aria-hidden="true">
 							<uui-icon name="icon-arrow-right"></uui-icon>
 						</uui-table-cell>
 						<uui-table-cell>${this.#renderUrl(data.destinationUrl)}</uui-table-cell>
