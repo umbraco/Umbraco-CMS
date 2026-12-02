@@ -171,7 +171,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     <see cref="PublishScopedNotificationsAsync" />; while only this method is overridden, it is also used when the
     ///     scope exits asynchronously, so the notifications are published synchronously.
     /// </remarks>
-    [Obsolete("Override PublishScopedNotificationsAsync instead. Scheduled for removal in Umbraco 21.")]
+    [Obsolete("Override PublishScopedNotificationsAsync as well, and keep this override for scopes that are still disposed synchronously. Scheduled for removal in Umbraco 21.")]
     protected virtual void PublishScopedNotifications(IList<INotification> notifications)
         => _eventAggregator.Publish<INotification, TNotificationHandler>(notifications);
 
