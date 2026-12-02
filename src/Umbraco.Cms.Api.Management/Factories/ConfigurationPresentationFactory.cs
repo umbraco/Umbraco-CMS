@@ -98,6 +98,7 @@ public class ConfigurationPresentationFactory : IConfigurationPresentationFactor
     public MediaTypeConfigurationResponseModel CreateMediaTypeConfigurationResponseModel() =>
         new()
         {
+            UseSegments = _segmentSettings.Enabled,
             ReservedFieldNames = _reservedFieldNamesService.GetMediaReservedFieldNames(),
         };
 

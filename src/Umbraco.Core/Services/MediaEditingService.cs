@@ -85,9 +85,15 @@ internal sealed class MediaEditingService
     public async Task<Attempt<ContentValidationResult, ContentEditingOperationStatus>> ValidateUpdateAsync(Guid key, MediaUpdateModel updateModel)
     {
         IMedia? media = ContentService.GetById(key);
-        return media is not null
-            ? await ValidatePropertiesAsync(updateModel, media.ContentType.Key)
-            : Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
+        if (media is null)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
+        }
+
+        IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
+        return mediaType is not null
+            ? await ValidatePropertiesAsync(updateModel, mediaType.Key, GetSavedCultures(updateModel, mediaType))
+            : Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new ContentValidationResult());
     }
 
     /// <inheritdoc />
@@ -99,13 +105,19 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(creationAllowedStatus, new ContentValidationResult());
         }
 
-        return await ValidatePropertiesAsync(createModel, createModel.ContentTypeKey);
+        IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
+        return mediaType is not null
+            ? await ValidatePropertiesAsync(createModel, createModel.ContentTypeKey, GetSavedCultures(createModel, mediaType))
+            : Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new ContentValidationResult());
     }
 
     /// <inheritdoc />
     public async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateAsync(MediaCreateModel createModel, Guid userKey)
     {
-        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel);
+        IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
+        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(
+            createModel,
+            mediaType is not null ? GetSavedCultures(createModel, mediaType) : null);
         if (result.Success == false)
         {
             return result;
@@ -145,7 +157,11 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new MediaUpdateResult());
         }
 
-        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel);
+        IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
+        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(
+            media,
+            updateModel,
+            mediaType is not null ? GetSavedCultures(updateModel, mediaType) : null);
         if (result.Success == false)
         {
             return result;
@@ -193,11 +209,25 @@ internal sealed class MediaEditingService
         => await HandleSortAsync(parentKey, sortingModels, userKey);
 
     /// <inheritdoc />
-    public async Task<ContentEditingOperationStatus> SortByFieldAsync(Guid? parentKey, ContentSortField field, Direction direction, Guid userKey)
+    public async Task<ContentEditingOperationStatus> SortByFieldAsync(Guid? parentKey, ContentSortField field, Direction direction, string? culture, Guid userKey)
+        => await HandleSortByFieldAsync(parentKey, field, direction, culture, userKey);
 
-        // Media never varies by culture, so children are always ordered by the invariant name.
-        => await HandleSortByFieldAsync(parentKey, field, direction, culture: null, userKey);
 
+    /// <summary>
+    ///     Gets the cultures a culture variant media editing model saves, or <c>null</c> for invariant media.
+    /// </summary>
+    /// <remarks>
+    ///     Media has no publishing, so saving culture variant media validates the cultures being saved, as publishing does
+    ///     for documents. Other cultures aren't required to be valid, or even to exist.
+    /// </remarks>
+    private static string[]? GetSavedCultures(ContentEditingModelBase contentEditingModelBase, IMediaType mediaType)
+        => mediaType.VariesByCulture()
+            ? contentEditingModelBase.Variants
+                .Where(variant => variant.Name.IsNullOrWhiteSpace() is false)
+                .Select(variant => variant.Culture)
+                .WhereNotNull()
+                .ToArray()
+            : null;
 
     /// <inheritdoc />
     protected override IMedia New(string name, int parentId, IMediaType mediaType)
