@@ -16,7 +16,7 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Services;
 [TestFixture]
 public class LocalizedTextServiceTests
 {
-    private static readonly ILoggerFactory s_loggerFactory = NullLoggerFactory.Instance;
+    private static readonly ILoggerFactory _loggerFactory = NullLoggerFactory.Instance;
 
     [Test]
     public void Using_Dictionary_Gets_All_Stored_Values()
@@ -41,7 +41,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.GetAllStoredValues(culture);
 
@@ -79,7 +79,7 @@ public class LocalizedTextServiceTests
                                 new XElement("key", new XAttribute("alias", "blah2"), "blahValue2")))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.GetAllStoredValues(culture);
 
@@ -112,7 +112,7 @@ public class LocalizedTextServiceTests
                                 new XElement("key", new XAttribute("alias", "testKey1"), "testValue1")))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.GetAllStoredValues(culture);
 
@@ -135,7 +135,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testArea/testKey", culture);
 
@@ -158,7 +158,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testKey", culture);
 
@@ -181,7 +181,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testArea/doNotFind", culture);
 
@@ -205,7 +205,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("doNotFind", culture);
 
@@ -231,7 +231,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize(
             "testKey",
@@ -253,7 +253,7 @@ public class LocalizedTextServiceTests
                         new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testArea/testKey", culture);
 
@@ -272,7 +272,7 @@ public class LocalizedTextServiceTests
                         new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testKey", culture);
 
@@ -291,7 +291,7 @@ public class LocalizedTextServiceTests
                         new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testArea/doNotFind", culture);
 
@@ -311,7 +311,7 @@ public class LocalizedTextServiceTests
                         new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("doNotFind", culture);
 
@@ -333,7 +333,7 @@ public class LocalizedTextServiceTests
                             new XElement("key", new XAttribute("alias", "testKey"), "Hello %0%, you are such a %1% %2%"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var result = txtService.Localize("testKey", culture, new Dictionary<string, string> { { "0", "world" }, { "1", "great" }, { "2", "planet" } });
 
@@ -357,7 +357,7 @@ public class LocalizedTextServiceTests
                         })
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         Assert.AreEqual("testValue", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo(requestedCulture)));
     }
@@ -375,7 +375,7 @@ public class LocalizedTextServiceTests
                         new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         Assert.AreEqual("testValue", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo(requestedCulture)));
     }
@@ -392,7 +392,7 @@ public class LocalizedTextServiceTests
                         new XElement("area", new XAttribute("alias", "testArea"), new XElement("key", new XAttribute("alias", "testKey"), "testValue"))))
                 },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         Assert.Multiple(() =>
         {
@@ -421,7 +421,7 @@ public class LocalizedTextServiceTests
                 { CultureInfo.GetCultureInfo("en-US"), Values(("englishKey", "en-US value"), ("germanKey", "en-US value")) },
                 { culture, Values(("germanKey", "de value")) },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         Assert.Multiple(() =>
         {
@@ -554,7 +554,7 @@ public class LocalizedTextServiceTests
                 { CultureInfo.GetCultureInfo("de"), Values(("languageKey", "de value"), ("regionalKey", "de value")) },
                 { CultureInfo.GetCultureInfo("de-CH"), Values(("regionalKey", "de-CH value")) },
             },
-            s_loggerFactory.CreateLogger<LocalizedTextService>());
+            _loggerFactory.CreateLogger<LocalizedTextService>());
 
         var culture = CultureInfo.GetCultureInfo("de-CH");
         Assert.Multiple(() =>
@@ -588,12 +588,12 @@ public class LocalizedTextServiceTests
         public LocalizedTextService CreateService(params LocalizedTextServiceSupplementaryFileSource[] supplementaryFiles) =>
             new(
                 new Lazy<LocalizedTextServiceFileSources>(() => new LocalizedTextServiceFileSources(
-                    s_loggerFactory.CreateLogger<LocalizedTextServiceFileSources>(),
+                    _loggerFactory.CreateLogger<LocalizedTextServiceFileSources>(),
                     AppCaches.NoCache,
                     _folder,
                     supplementaryFiles,
                     NotFoundDirectoryContents.Singleton)),
-                s_loggerFactory.CreateLogger<LocalizedTextService>());
+                _loggerFactory.CreateLogger<LocalizedTextService>());
 
         public LocalizedTextServiceSupplementaryFileSource WriteUserFile(string fileName, string culture, params (string Alias, string Value)[] keys)
         {

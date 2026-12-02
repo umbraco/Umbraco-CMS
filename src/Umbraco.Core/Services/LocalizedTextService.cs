@@ -17,7 +17,7 @@ namespace Umbraco.Cms.Core.Services;
 /// </remarks>
 public class LocalizedTextService : ILocalizedTextService
 {
-    private static readonly CultureInfo DefaultFallbackCulture = CultureInfo.GetCultureInfo("en-US");
+    private static readonly CultureInfo _defaultFallbackCulture = CultureInfo.GetCultureInfo("en-US");
 
     private readonly Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>
         _dictionarySourceLazy;
@@ -41,10 +41,10 @@ public class LocalizedTextService : ILocalizedTextService
 
         _dictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>(() =>
-                WithFallbackAreaValues(FileSourcesToAreaDictionarySources(fileSources.Value)));
+                MergeFallbackCulturesIntoAreaDictionary(FileSourcesToAreaDictionarySources(fileSources.Value)));
         _noAreaDictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() =>
-                WithFallbackValues(FileSourcesToNoAreaDictionarySources(fileSources.Value)));
+                MergeFallbackCulturesIntoNoAreaDictionary(FileSourcesToNoAreaDictionarySources(fileSources.Value)));
     }
 
     /// <summary>
@@ -56,19 +56,16 @@ public class LocalizedTextService : ILocalizedTextService
         IDictionary<CultureInfo, Lazy<XDocument>> source,
         ILogger<LocalizedTextService> logger)
     {
-        if (source == null)
-        {
-            throw new ArgumentNullException(nameof(source));
-        }
+        ArgumentNullException.ThrowIfNull(source);
 
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         _dictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>(() =>
-                WithFallbackAreaValues(XmlSourcesToAreaDictionary(source)));
+                MergeFallbackCulturesIntoAreaDictionary(XmlSourcesToAreaDictionary(source)));
         _noAreaDictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() =>
-                WithFallbackValues(XmlSourceToNoAreaDictionary(source)));
+                MergeFallbackCulturesIntoNoAreaDictionary(XmlSourceToNoAreaDictionary(source)));
     }
 
     /// <summary>
@@ -79,12 +76,12 @@ public class LocalizedTextService : ILocalizedTextService
     public LocalizedTextService(
             IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> source,
             ILogger<LocalizedTextService> logger)
-        {
-            IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> dictionarySource =
-            source ?? throw new ArgumentNullException(nameof(source));
+    {
+        IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> dictionarySource =
+        source ?? throw new ArgumentNullException(nameof(source));
         _dictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>(() =>
-                WithFallbackAreaValues(dictionarySource));
+                MergeFallbackCulturesIntoAreaDictionary(dictionarySource));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         var cultureNoAreaDictionary = new Dictionary<CultureInfo, Lazy<IDictionary<string, string>>>();
         foreach (KeyValuePair<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> cultureDictionary in
@@ -100,7 +97,7 @@ public class LocalizedTextService : ILocalizedTextService
 
         _noAreaDictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() =>
-                WithFallbackValues(cultureNoAreaDictionary));
+                MergeFallbackCulturesIntoNoAreaDictionary(cultureNoAreaDictionary));
     }
 
     private IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> DictionarySource =>
@@ -109,13 +106,10 @@ public class LocalizedTextService : ILocalizedTextService
     private IDictionary<CultureInfo, Lazy<IDictionary<string, string>>> NoAreaDictionarySource =>
         _noAreaDictionarySourceLazy.Value;
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public string Localize(string? area, string? alias, CultureInfo? culture, IDictionary<string, string?>? tokens = null)
     {
-        if (culture == null)
-        {
-            throw new ArgumentNullException(nameof(culture));
-        }
+        ArgumentNullException.ThrowIfNull(culture);
 
         // This is what the legacy ui service did
         if (string.IsNullOrEmpty(alias))
@@ -128,15 +122,10 @@ public class LocalizedTextService : ILocalizedTextService
         return GetFromDictionarySource(culture, area, alias, tokens);
     }
 
-    /// <summary>
-    ///     Returns all key/values in storage for the given culture
-    /// </summary>
+    /// <inheritdoc />
     public IDictionary<string, string> GetAllStoredValues(CultureInfo culture)
     {
-        if (culture == null)
-        {
-            throw new ArgumentNullException(nameof(culture));
-        }
+        ArgumentNullException.ThrowIfNull(culture);
 
         culture = ResolveSupportedCulture(culture);
 
@@ -165,34 +154,18 @@ public class LocalizedTextService : ILocalizedTextService
         return result;
     }
 
-    /// <summary>
-    ///     Returns a list of all currently supported cultures
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     public IEnumerable<CultureInfo> GetSupportedCultures() => DictionarySource.Keys;
 
-    /// <summary>
-    ///     Tries to resolve a full 4 letter culture from a 2 letter culture name
-    /// </summary>
-    /// <param name="currentCulture">
-    ///     The culture to determine if it is only a 2 letter culture, if so we'll try to convert it, otherwise it will just be
-    ///     returned
-    /// </param>
-    /// <returns></returns>
+    /// <inheritdoc />
     /// <remarks>
-    ///     TODO: This is just a hack due to the way we store the language files, they should be stored with 4 letters since
-    ///     that
-    ///     is what they reference but they are stored with 2, further more our user's languages are stored with 2. So this
-    ///     attempts
-    ///     to resolve the full culture if possible.
-    ///     This only works when this service is constructed with the LocalizedTextServiceFileSources
+    ///     Language files are named with two letters but hold the texts of a full culture, and user languages can also be
+    ///     stored with two letters. Two-letter cultures are only resolved when the service is constructed with
+    ///     <see cref="LocalizedTextServiceFileSources"/>; otherwise <paramref name="currentCulture"/> is returned as is.
     /// </remarks>
     public CultureInfo ConvertToSupportedCultureWithRegionCode(CultureInfo currentCulture)
     {
-        if (currentCulture == null)
-        {
-            throw new ArgumentNullException("currentCulture");
-        }
+        ArgumentNullException.ThrowIfNull(currentCulture);
 
         if (_fileSources == null)
         {
@@ -209,16 +182,10 @@ public class LocalizedTextService : ILocalizedTextService
         return attempt.Success ? attempt.Result! : currentCulture;
     }
 
-    /// <summary>
-    ///     Returns all key/values in storage for the given culture
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     public IDictionary<string, IDictionary<string, string>> GetAllStoredValuesByAreaAndAlias(CultureInfo culture)
     {
-        if (culture == null)
-        {
-            throw new ArgumentNullException("culture");
-        }
+        ArgumentNullException.ThrowIfNull(culture);
 
         culture = ResolveSupportedCulture(culture);
 
@@ -236,16 +203,13 @@ public class LocalizedTextService : ILocalizedTextService
     /// <summary>
     ///     Localizes a key by parsing the area and alias from the key string.
     /// </summary>
-    /// <param name="key">The key in the format "area/alias" or just "alias".</param>
-    /// <param name="culture">The culture to localize for.</param>
-    /// <param name="tokens">Optional token replacements. This can be null.</param>
-    /// <returns>The localized string, or the key wrapped in brackets if not found.</returns>
+    /// <param name="key">The key in the format <c>area/alias</c>, or just <c>alias</c>.</param>
+    /// <param name="culture">The culture to localize the text for.</param>
+    /// <param name="tokens">The values to replace the <c>%0%</c>, <c>%1%</c>, etc. tokens in the text with, or <c>null</c>.</param>
+    /// <returns>The localized text, or the alias in square brackets if it isn't found.</returns>
     public string Localize(string key, CultureInfo culture, IDictionary<string, string?>? tokens = null)
     {
-        if (culture == null)
-        {
-            throw new ArgumentNullException(nameof(culture));
-        }
+        ArgumentNullException.ThrowIfNull(culture);
 
         // This is what the legacy ui service did
         if (string.IsNullOrEmpty(key))
@@ -260,20 +224,16 @@ public class LocalizedTextService : ILocalizedTextService
     }
 
     /// <summary>
-    ///     Parses the tokens in the value
+    ///     Replaces the tokens in a text with their values.
     /// </summary>
-    /// <param name="value"></param>
-    /// <param name="tokens"></param>
-    /// <returns></returns>
+    /// <param name="value">The text containing the tokens.</param>
+    /// <param name="tokens">The token values, keyed by token, or <c>null</c>.</param>
+    /// <returns>The text with each <c>%key%</c> token replaced by its value.</returns>
     /// <remarks>
-    ///     This is based on how the legacy ui localized text worked, each token was just a sequential value delimited with a %
-    ///     symbol.
-    ///     For example: hello %0%, you are %1% !
-    ///     Since we're going to continue using the same language files for now, the token system needs to remain the same.
-    ///     With our new service
-    ///     we support a dictionary which means in the future we can really have any sort of token system.
-    ///     Currently though, the token key's will need to be an integer and sequential - though we aren't going to throw
-    ///     exceptions if that is not the case.
+    ///     This follows how the legacy UI localized text worked: each token is a sequential value delimited with a
+    ///     <c>%</c> symbol, for example <c>hello %0%, you are %1%!</c>. The language files still use this format, so the
+    ///     token keys are expected to be sequential integers, although no exception is thrown when they aren't. Because the
+    ///     tokens are a dictionary, another token format could be supported in the future.
     /// </remarks>
     internal static string ParseTokens(string value, IDictionary<string, string?>? tokens)
     {
@@ -433,7 +393,7 @@ public class LocalizedTextService : ILocalizedTextService
         }
 
         return GetLanguageCulture(culture, DictionarySource.Keys)
-               ?? GetCulturesInFallbackOrder(DefaultFallbackCulture, DictionarySource.Keys).FirstOrDefault()
+               ?? GetCulturesInFallbackOrder(_defaultFallbackCulture, DictionarySource.Keys).FirstOrDefault()
                ?? culture;
     }
 
@@ -496,8 +456,8 @@ public class LocalizedTextService : ILocalizedTextService
         [
             culture,
             GetLanguageCulture(culture, availableCultures),
-            DefaultFallbackCulture,
-            GetLanguageCulture(DefaultFallbackCulture, availableCultures),
+            _defaultFallbackCulture,
+            GetLanguageCulture(_defaultFallbackCulture, availableCultures),
         ];
 
         return candidates
@@ -507,67 +467,46 @@ public class LocalizedTextService : ILocalizedTextService
             .ToArray();
     }
 
-    private IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> WithFallbackAreaValues(
+    private Dictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> MergeFallbackCulturesIntoAreaDictionary(
         IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> source)
-    {
-        var result = new Dictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>();
-        foreach (CultureInfo culture in source.Keys)
-        {
-            CultureInfo[] cultures = GetCulturesInFallbackOrder(culture, source.Keys);
-            result.Add(
-                culture,
-                new Lazy<IDictionary<string, IDictionary<string, string>>>(() =>
-                {
-                    var merged = new Dictionary<string, IDictionary<string, string>>(StringComparer.InvariantCulture);
-                    foreach (CultureInfo sourceCulture in cultures)
-                    {
-                        foreach (KeyValuePair<string, IDictionary<string, string>> area in source[sourceCulture].Value)
-                        {
-                            if (merged.TryGetValue(area.Key, out IDictionary<string, string>? mergedArea) is false)
-                            {
-                                mergedArea = new Dictionary<string, string>(StringComparer.InvariantCulture);
-                                merged.Add(area.Key, mergedArea);
-                            }
+        => MergeFallbackCultures(source, MergeAreas);
 
-                            foreach (KeyValuePair<string, string> value in area.Value)
-                            {
-                                mergedArea.TryAdd(value.Key, value.Value);
-                            }
-                        }
-                    }
-
-                    return merged;
-                }));
-        }
-
-        return result;
-    }
-
-    private IDictionary<CultureInfo, Lazy<IDictionary<string, string>>> WithFallbackValues(
+    private Dictionary<CultureInfo, Lazy<IDictionary<string, string>>> MergeFallbackCulturesIntoNoAreaDictionary(
         IDictionary<CultureInfo, Lazy<IDictionary<string, string>>> source)
-    {
-        var result = new Dictionary<CultureInfo, Lazy<IDictionary<string, string>>>();
-        foreach (CultureInfo culture in source.Keys)
-        {
-            CultureInfo[] cultures = GetCulturesInFallbackOrder(culture, source.Keys);
-            result.Add(
-                culture,
-                new Lazy<IDictionary<string, string>>(() =>
-                {
-                    var merged = new Dictionary<string, string>(StringComparer.InvariantCulture);
-                    foreach (CultureInfo sourceCulture in cultures)
-                    {
-                        foreach (KeyValuePair<string, string> value in source[sourceCulture].Value)
-                        {
-                            merged.TryAdd(value.Key, value.Value);
-                        }
-                    }
+        => MergeFallbackCultures(source, MergeValues);
 
-                    return merged;
-                }));
+    /// <summary>
+    ///     Gives each culture the lazily merged values of its cultures in fallback order, so the first value found for a key wins.
+    /// </summary>
+    private Dictionary<CultureInfo, Lazy<TValues>> MergeFallbackCultures<TValues>(
+        IDictionary<CultureInfo, Lazy<TValues>> source,
+        Func<IEnumerable<TValues>, TValues> merge)
+        => source.Keys.ToDictionary(
+            culture => culture,
+            culture =>
+            {
+                CultureInfo[] cultures = GetCulturesInFallbackOrder(culture, source.Keys);
+                return new Lazy<TValues>(() => merge(cultures.Select(x => source[x].Value)));
+            });
+
+    private static IDictionary<string, IDictionary<string, string>> MergeAreas(IEnumerable<IDictionary<string, IDictionary<string, string>>> sources)
+        => sources
+            .SelectMany(x => x)
+            .GroupBy(area => area.Key, StringComparer.InvariantCulture)
+            .ToDictionary(
+                group => group.Key,
+                group => MergeValues(group.Select(area => area.Value)),
+                StringComparer.InvariantCulture);
+
+    private static IDictionary<string, string> MergeValues(IEnumerable<IDictionary<string, string>> sources)
+    {
+        var merged = new Dictionary<string, string>(StringComparer.InvariantCulture);
+        foreach (KeyValuePair<string, string> value in sources.SelectMany(x => x))
+        {
+            merged.TryAdd(value.Key, value.Value);
         }
 
-        return result;
+        return merged;
     }
 
     private string GetFromDictionarySource(CultureInfo culture, string? area, string key, IDictionary<string, string?>? tokens)
