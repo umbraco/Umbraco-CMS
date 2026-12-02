@@ -39,4 +39,14 @@ public class ContentPropertyData
     ///     Gets or sets the unique identifier of the property type.
     /// </summary>
     public Guid PropertyTypeKey { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the culture of the submitted value, or <c>null</c> for an invariant value.
+    /// </summary>
+    public string? Culture { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the segment of the submitted value, or <c>null</c> for a segment-neutral value.
+    /// </summary>
+    public string? Segment { get; set; }
 }
