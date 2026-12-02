@@ -13,6 +13,13 @@ import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
  */
 @customElement('umb-property-editor-ui-select')
 export class UmbPropertyEditorUISelectElement extends UmbLitElement implements UmbPropertyEditorUiElement {
+	/**
+	 * The name of this field.
+	 * @type {string}
+	 */
+	@property({ type: String })
+	name?: string;
+
 	private _value: string = '';
 
 	// Update the selected state of existing options when value changes
@@ -62,7 +69,10 @@ export class UmbPropertyEditorUISelectElement extends UmbLitElement implements U
 	}
 
 	override render() {
-		return html`<uui-select .options=${this._options} @change=${this.#onChange}></uui-select>`;
+		return html`<uui-select
+			label=${this.localize.term('general_fieldFor', [this.name])}
+			.options=${this._options}
+			@change=${this.#onChange}></uui-select>`;
 	}
 }
 

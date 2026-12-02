@@ -211,6 +211,7 @@ internal abstract class ContentVersionServiceBase<TContent>
         }
     }
 
+#pragma warning disable CS0618 // Type or member is obsolete
     private IReadOnlyCollection<ContentVersionMeta> CleanupItemVersions(DateTime asAtDate)
     {
         List<ContentVersionMeta> versionsToDelete;
@@ -336,6 +337,7 @@ internal abstract class ContentVersionServiceBase<TContent>
 
         return versionsToDelete;
     }
+#pragma warning restore CS0618 // Type or member is obsolete
 
     private void Audit(AuditType type, int userId, int objectId, string? message = null, string? parameters = null) =>
         AuditAsync(type, userId, objectId, message, parameters).GetAwaiter().GetResult();
