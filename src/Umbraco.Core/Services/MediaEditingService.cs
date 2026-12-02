@@ -116,7 +116,7 @@ internal sealed class MediaEditingService
     {
         // A single scope around mapping and saving keeps an uploaded temporary file until the save completes, so the same
         // file can be stored for several cultures of the media.
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await CreateInScopeAsync(createModel, userKey);
         if (result.Success is false)
         {
@@ -176,7 +176,7 @@ internal sealed class MediaEditingService
     {
         // A single scope around mapping and saving keeps an uploaded temporary file until the save completes, so the same
         // file can be stored for several cultures of the media.
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await UpdateInScopeAsync(key, updateModel, userKey);
         if (result.Success is false)
         {
