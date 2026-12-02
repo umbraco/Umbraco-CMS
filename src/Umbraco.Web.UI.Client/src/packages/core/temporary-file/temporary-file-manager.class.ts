@@ -1,5 +1,6 @@
 import { UmbTemporaryFileRepository } from './temporary-file.repository.js';
 import { UmbTemporaryFileConfigRepository } from './config/index.js';
+import { UMB_TEMPORARY_FILE_STORE_CONTEXT } from './store/temporary-file.store.token.js';
 import {
 	TemporaryFileStatus,
 	type UmbQueueHandlerCallback,
@@ -21,6 +22,7 @@ export class UmbTemporaryFileManager<
 	readonly #temporaryFileConfigRepository = new UmbTemporaryFileConfigRepository(this._host);
 	readonly #localization = new UmbLocalizationController(this._host);
 	#notificationContext?: typeof UMB_NOTIFICATION_CONTEXT.TYPE;
+	#store?: typeof UMB_TEMPORARY_FILE_STORE_CONTEXT.TYPE;
 
 	readonly #queue = new UmbArrayState<UploadableItem>([], (item) => item.temporaryUnique);
 	public readonly queue = this.#queue.asObservable();
@@ -30,6 +32,10 @@ export class UmbTemporaryFileManager<
 
 		this.consumeContext(UMB_NOTIFICATION_CONTEXT, (instance) => {
 			this.#notificationContext = instance;
+		});
+
+		this.consumeContext(UMB_TEMPORARY_FILE_STORE_CONTEXT, (instance) => {
+			this.#store = instance;
 		});
 	}
 
@@ -178,6 +184,8 @@ export class UmbTemporaryFileManager<
 
 		if (error) {
 			status = this.#handleError(error, item);
+		} else {
+			this.#store?.append({ temporaryUnique: item.temporaryUnique, file: item.file });
 		}
 
 		this.#queue.updateOne(item.temporaryUnique, { ...item, status });
