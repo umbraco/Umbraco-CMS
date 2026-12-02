@@ -338,6 +338,7 @@ export default {
 		publishModalTitle: 'Publicera',
 		saveAndPublishDescendantsModalTitle: 'Spara och publicera med undersidor',
 		saveAndScheduleModalTitle: 'Spara och schemalägg publicering',
+		draft: 'Utkast',
 	},
 	contentTypeEditor: {
 		yesDelete: 'Ja, ta bort',

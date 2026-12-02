@@ -384,6 +384,7 @@ export default {
 		sharedAcrossCultures: 'Shared across cultures',
 		sharedAcrossSegments: 'Shared across segments',
 		shared: 'Shared',
+		draft: 'Draft',
 	},
 	blueprints: {
 		createBlueprintFrom: "Create a new Document Blueprint from '%0%'",

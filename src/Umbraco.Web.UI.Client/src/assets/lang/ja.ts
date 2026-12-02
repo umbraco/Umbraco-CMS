@@ -200,6 +200,7 @@ export default {
 		trashed: 'ごみ箱内',
 		saveModalTitle: '保存',
 		publishModalTitle: '公開',
+		draft: '下書き',
 	},
 	media: {
 		clickToUpload: 'クリックしてアップロードする',

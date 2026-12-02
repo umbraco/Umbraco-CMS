@@ -186,7 +186,7 @@ export class UmbDocumentItemRefElement extends UmbLitElement {
 
 	#renderIsDraft() {
 		if (!this._isDraft) return nothing;
-		return html`<uui-tag size="s" slot="tag" look="secondary" color="default"><umb-localize key="blockEditor_notExposedLabel"></umb-localize></uui-tag>`;
+		return html`<uui-tag size="s" slot="tag" look="secondary" color="default"><umb-localize key="content_draft"></umb-localize></uui-tag>`;
 	}
 
 	static override styles = [
