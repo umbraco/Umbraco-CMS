@@ -6,8 +6,15 @@ using Microsoft.Extensions.Logging;
 namespace Umbraco.Cms.Core.Services;
 
 /// <inheritdoc />
+/// <remarks>
+///     A key missing from a culture's source falls back, in order, to the source for the culture's language
+///     (for example <c>fr-CA</c> to <c>fr</c>), then to <c>en-US</c> and its language. A culture without a source of its
+///     own resolves to the source for its language, so a regional source only needs to contain the keys that differ.
+/// </remarks>
 public class LocalizedTextService : ILocalizedTextService
 {
+    private static readonly CultureInfo DefaultFallbackCulture = CultureInfo.GetCultureInfo("en-US");
+
     private readonly Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>
         _dictionarySourceLazy;
 
@@ -26,18 +33,14 @@ public class LocalizedTextService : ILocalizedTextService
         ILogger<LocalizedTextService> logger)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        if (fileSources == null)
-        {
-            throw new ArgumentNullException(nameof(fileSources));
-        }
+        _fileSources = fileSources ?? throw new ArgumentNullException(nameof(fileSources));
 
         _dictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>(() =>
-                FileSourcesToAreaDictionarySources(fileSources.Value));
+                WithFallbackAreaValues(FileSourcesToAreaDictionarySources(fileSources.Value)));
         _noAreaDictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() =>
-                FileSourcesToNoAreaDictionarySources(fileSources.Value));
-        _fileSources = fileSources;
+                WithFallbackValues(FileSourcesToNoAreaDictionarySources(fileSources.Value)));
     }
 
     /// <summary>
@@ -58,10 +61,10 @@ public class LocalizedTextService : ILocalizedTextService
 
         _dictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>(() =>
-                XmlSourcesToAreaDictionary(source));
+                WithFallbackAreaValues(XmlSourcesToAreaDictionary(source)));
         _noAreaDictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() =>
-                XmlSourceToNoAreaDictionary(source));
+                WithFallbackValues(XmlSourceToNoAreaDictionary(source)));
     }
 
     /// <summary>
@@ -77,7 +80,7 @@ public class LocalizedTextService : ILocalizedTextService
             source ?? throw new ArgumentNullException(nameof(source));
         _dictionarySourceLazy =
             new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>>(() =>
-                dictionarySource);
+                WithFallbackAreaValues(dictionarySource));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         var cultureNoAreaDictionary = new Dictionary<CultureInfo, Lazy<IDictionary<string, string>>>();
         foreach (KeyValuePair<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> cultureDictionary in
@@ -92,7 +95,8 @@ public class LocalizedTextService : ILocalizedTextService
         }
 
         _noAreaDictionarySourceLazy =
-            new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() => cultureNoAreaDictionary);
+            new Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>>(() =>
+                WithFallbackValues(cultureNoAreaDictionary));
     }
 
     private IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> DictionarySource =>
@@ -115,8 +119,7 @@ public class LocalizedTextService : ILocalizedTextService
             return string.Empty;
         }
 
-        // TODO: Hack, see notes on ConvertToSupportedCultureWithRegionCode
-        culture = ConvertToSupportedCultureWithRegionCode(culture);
+        culture = ResolveSupportedCulture(culture);
 
         return GetFromDictionarySource(culture, area, alias, tokens);
     }
@@ -131,8 +134,7 @@ public class LocalizedTextService : ILocalizedTextService
             throw new ArgumentNullException(nameof(culture));
         }
 
-        // TODO: Hack, see notes on ConvertToSupportedCultureWithRegionCode
-        culture = ConvertToSupportedCultureWithRegionCode(culture);
+        culture = ResolveSupportedCulture(culture);
 
         if (DictionarySource.TryGetValue(culture, out Lazy<IDictionary<string, IDictionary<string, string>>>? valueForCulture) == false)
         {
@@ -214,8 +216,7 @@ public class LocalizedTextService : ILocalizedTextService
             throw new ArgumentNullException("culture");
         }
 
-        // TODO: Hack, see notes on ConvertToSupportedCultureWithRegionCode
-        culture = ConvertToSupportedCultureWithRegionCode(culture);
+        culture = ResolveSupportedCulture(culture);
 
         if (DictionarySource.TryGetValue(culture, out Lazy<IDictionary<string, IDictionary<string, string>>>? valueForCulture) == false)
         {
@@ -372,34 +373,6 @@ public class LocalizedTextService : ILocalizedTextService
             overallResult.TryAdd(areaAlias, result);
         }
 
-        // Merge English Dictionary
-        var englishCulture = new CultureInfo("en-US");
-        if (!cult.Equals(englishCulture))
-        {
-            IEnumerable<XElement> enUS = xmlSource[englishCulture].Value.XPathSelectElements("//area");
-            foreach (XElement area in enUS)
-            {
-                var areaAlias = area.Attribute("alias")!.Value;
-
-                if (!overallResult.TryGetValue(areaAlias, out IDictionary<string, string>? result))
-                {
-                    result = new Dictionary<string, string>(StringComparer.InvariantCulture);
-                }
-
-                IEnumerable<XElement> keys = area.XPathSelectElements("./key");
-                foreach (XElement key in keys)
-                {
-                    var dictionaryKey =
-                        (string)key.Attribute("alias")!;
-
-                    // there could be duplicates if the language file isn't formatted nicely - which is probably the case for quite a few lang files
-                    result.TryAdd(dictionaryKey, key.Value);
-                }
-
-                overallResult.TryAdd(areaAlias, result);
-            }
-        }
-
         return overallResult;
     }
 
@@ -416,22 +389,6 @@ public class LocalizedTextService : ILocalizedTextService
 
             // there could be duplicates if the language file isn't formatted nicely - which is probably the case for quite a few lang files
             result.TryAdd(dictionaryKey, key.Value);
-        }
-
-        // Merge English Dictionary
-        var englishCulture = new CultureInfo("en-US");
-        if (!cult.Equals(englishCulture))
-        {
-            IEnumerable<XElement> keysEn = xmlSource[englishCulture].Value.XPathSelectElements("//key");
-
-            foreach (XElement key in keys)
-            {
-                var dictionaryKey =
-                    (string)key.Attribute("alias")!;
-
-                // there could be duplicates if the language file isn't formatted nicely - which is probably the case for quite a few lang files
-                result.TryAdd(dictionaryKey, key.Value);
-            }
         }
 
         return result;
@@ -461,6 +418,118 @@ public class LocalizedTextService : ILocalizedTextService
         }
 
         return overallResult;
+    }
+
+    private CultureInfo ResolveSupportedCulture(CultureInfo culture)
+    {
+        culture = ConvertToSupportedCultureWithRegionCode(culture);
+        if (DictionarySource.ContainsKey(culture))
+        {
+            return culture;
+        }
+
+        return GetLanguageCulture(culture, DictionarySource.Keys) ?? culture;
+    }
+
+    private CultureInfo? GetLanguageCulture(CultureInfo culture, ICollection<CultureInfo> availableCultures)
+    {
+        var language = culture.TwoLetterISOLanguageName;
+        CultureInfo? neutralCulture = availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
+        if (neutralCulture is not null)
+        {
+            return neutralCulture;
+        }
+
+        if (_fileSources is null)
+        {
+            return null;
+        }
+
+        // Language files are named by language but declare a specific culture (fr.xml holds fr-FR).
+        Attempt<CultureInfo?> attempt = _fileSources.Value.TryConvert2LetterCultureTo4Letter(language);
+        return attempt.Result is { } specificCulture && availableCultures.Contains(specificCulture)
+            ? specificCulture
+            : null;
+    }
+
+    private CultureInfo[] GetCulturesInFallbackOrder(CultureInfo culture, ICollection<CultureInfo> availableCultures)
+    {
+        CultureInfo?[] candidates =
+        [
+            culture,
+            GetLanguageCulture(culture, availableCultures),
+            DefaultFallbackCulture,
+            GetLanguageCulture(DefaultFallbackCulture, availableCultures),
+        ];
+
+        return candidates
+            .OfType<CultureInfo>()
+            .Where(availableCultures.Contains)
+            .Distinct()
+            .ToArray();
+    }
+
+    private IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> WithFallbackAreaValues(
+        IDictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>> source)
+    {
+        var result = new Dictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>();
+        foreach (CultureInfo culture in source.Keys)
+        {
+            CultureInfo[] cultures = GetCulturesInFallbackOrder(culture, source.Keys);
+            result.Add(
+                culture,
+                new Lazy<IDictionary<string, IDictionary<string, string>>>(() =>
+                {
+                    var merged = new Dictionary<string, IDictionary<string, string>>(StringComparer.InvariantCulture);
+                    foreach (CultureInfo sourceCulture in cultures)
+                    {
+                        foreach (KeyValuePair<string, IDictionary<string, string>> area in source[sourceCulture].Value)
+                        {
+                            if (merged.TryGetValue(area.Key, out IDictionary<string, string>? mergedArea) is false)
+                            {
+                                mergedArea = new Dictionary<string, string>(StringComparer.InvariantCulture);
+                                merged.Add(area.Key, mergedArea);
+                            }
+
+                            foreach (KeyValuePair<string, string> value in area.Value)
+                            {
+                                mergedArea.TryAdd(value.Key, value.Value);
+                            }
+                        }
+                    }
+
+                    return merged;
+                }));
+        }
+
+        return result;
+    }
+
+    private IDictionary<CultureInfo, Lazy<IDictionary<string, string>>> WithFallbackValues(
+        IDictionary<CultureInfo, Lazy<IDictionary<string, string>>> source)
+    {
+        var result = new Dictionary<CultureInfo, Lazy<IDictionary<string, string>>>();
+        foreach (CultureInfo culture in source.Keys)
+        {
+            CultureInfo[] cultures = GetCulturesInFallbackOrder(culture, source.Keys);
+            result.Add(
+                culture,
+                new Lazy<IDictionary<string, string>>(() =>
+                {
+                    var merged = new Dictionary<string, string>(StringComparer.InvariantCulture);
+                    foreach (CultureInfo sourceCulture in cultures)
+                    {
+                        foreach (KeyValuePair<string, string> value in source[sourceCulture].Value)
+                        {
+                            merged.TryAdd(value.Key, value.Value);
+                        }
+                    }
+
+                    return merged;
+                }));
+        }
+
+        return result;
     }
 
     private string GetFromDictionarySource(CultureInfo culture, string? area, string key, IDictionary<string, string?>? tokens)

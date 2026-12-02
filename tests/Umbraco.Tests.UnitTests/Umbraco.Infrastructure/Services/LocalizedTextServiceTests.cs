@@ -1,13 +1,13 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Xml.Linq;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Services;
@@ -375,5 +375,111 @@ public class LocalizedTextServiceTests
             s_loggerFactory.CreateLogger<LocalizedTextService>());
 
         Assert.AreEqual("[testKey]", txtService.Localize("testArea/testKey", CultureInfo.GetCultureInfo("en-AU")));
+    }
+
+    [TestCase("testArea/regionalKey", "fr-CA value")]
+    [TestCase("testArea/languageKey", "fr value")]
+    [TestCase("testArea/englishKey", "en-US value")]
+    [TestCase("testArea/englishLanguageKey", "en value")]
+    [TestCase("languageKey", "fr value")]
+    public void Using_Files_Falls_Back_From_Culture_To_Language_Then_English(string key, string expected)
+    {
+        using var languageFiles = new LanguageFiles();
+
+        var result = languageFiles.CreateService().Localize(key, CultureInfo.GetCultureInfo("fr-CA"));
+
+        Assert.AreEqual(expected, result);
+    }
+
+    [Test]
+    public void Using_Files_Resolves_Culture_Without_File_To_Language_File()
+    {
+        using var languageFiles = new LanguageFiles();
+
+        var result = languageFiles.CreateService().Localize("testArea/languageKey", CultureInfo.GetCultureInfo("fr-BE"));
+
+        Assert.AreEqual("fr value", result);
+    }
+
+    [Test]
+    public void Using_Files_Gets_All_Stored_Values_Including_Fallbacks()
+    {
+        using var languageFiles = new LanguageFiles();
+
+        var result = languageFiles.CreateService().GetAllStoredValues(CultureInfo.GetCultureInfo("fr-CA"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("fr-CA value", result["testArea/regionalKey"]);
+            Assert.AreEqual("fr value", result["testArea/languageKey"]);
+            Assert.AreEqual("en-US value", result["testArea/englishKey"]);
+            Assert.AreEqual("en value", result["testArea/englishLanguageKey"]);
+        });
+    }
+
+    [Test]
+    public void Using_Dictionary_Falls_Back_To_Language()
+    {
+        static Lazy<IDictionary<string, IDictionary<string, string>>> Values(params (string Key, string Value)[] values) =>
+            new(() => new Dictionary<string, IDictionary<string, string>>
+            {
+                { "testArea", values.ToDictionary(x => x.Key, x => x.Value) },
+            });
+
+        var txtService = new LocalizedTextService(
+            new Dictionary<CultureInfo, Lazy<IDictionary<string, IDictionary<string, string>>>>
+            {
+                { CultureInfo.GetCultureInfo("de"), Values(("languageKey", "de value"), ("regionalKey", "de value")) },
+                { CultureInfo.GetCultureInfo("de-CH"), Values(("regionalKey", "de-CH value")) },
+            },
+            s_loggerFactory.CreateLogger<LocalizedTextService>());
+
+        var culture = CultureInfo.GetCultureInfo("de-CH");
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("de-CH value", txtService.Localize("testArea/regionalKey", culture));
+            Assert.AreEqual("de value", txtService.Localize("testArea/languageKey", culture));
+            Assert.AreEqual("de value", txtService.Localize("languageKey", culture));
+        });
+    }
+
+    /// <summary>
+    ///     Language files laid out as shipped: two-letter files declaring a specific culture, with sparse regional files.
+    /// </summary>
+    private sealed class LanguageFiles : IDisposable
+    {
+        private readonly DirectoryInfo _folder =
+            Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "LocalizedTextServiceTests", Guid.NewGuid().ToString("N")));
+
+        public LanguageFiles()
+        {
+            Write("en.xml", "en-GB", ("englishLanguageKey", "en value"), ("englishKey", "en value"), ("languageKey", "en value"), ("regionalKey", "en value"));
+            Write("en_us.xml", "en-US", ("englishKey", "en-US value"));
+            Write("fr.xml", "fr-FR", ("languageKey", "fr value"), ("regionalKey", "fr value"));
+            Write("fr_ca.xml", "fr-CA", ("regionalKey", "fr-CA value"));
+        }
+
+        public LocalizedTextService CreateService() =>
+            new(
+                new Lazy<LocalizedTextServiceFileSources>(() => new LocalizedTextServiceFileSources(
+                    s_loggerFactory.CreateLogger<LocalizedTextServiceFileSources>(),
+                    AppCaches.NoCache,
+                    _folder,
+                    [],
+                    NotFoundDirectoryContents.Singleton)),
+                s_loggerFactory.CreateLogger<LocalizedTextService>());
+
+        public void Dispose() => _folder.Delete(true);
+
+        private void Write(string fileName, string culture, params (string Alias, string Value)[] keys) =>
+            new XDocument(
+                    new XElement(
+                        "language",
+                        new XAttribute("culture", culture),
+                        new XElement(
+                            "area",
+                            new XAttribute("alias", "testArea"),
+                            keys.Select(x => new XElement("key", new XAttribute("alias", x.Alias), x.Value)))))
+                .Save(Path.Combine(_folder.FullName, fileName));
     }
 }
