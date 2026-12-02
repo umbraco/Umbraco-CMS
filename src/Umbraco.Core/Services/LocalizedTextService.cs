@@ -10,6 +10,8 @@ namespace Umbraco.Cms.Core.Services;
 ///     A key missing from a culture's source falls back, in order, to the source for the culture's language
 ///     (for example <c>fr-CA</c> to <c>fr</c>), then to <c>en-US</c> and its language. A culture without a source of its
 ///     own resolves to the source for its language, so a regional source only needs to contain the keys that differ.
+///     The language step is skipped when the two cultures are written in different scripts, so <c>zh-TW</c>
+///     (Traditional) does not fall back to a <c>zh-CN</c> (Simplified) source.
 /// </remarks>
 public class LocalizedTextService : ILocalizedTextService
 {
@@ -434,22 +436,41 @@ public class LocalizedTextService : ILocalizedTextService
     private CultureInfo? GetLanguageCulture(CultureInfo culture, ICollection<CultureInfo> availableCultures)
     {
         var language = culture.TwoLetterISOLanguageName;
-        CultureInfo? neutralCulture = availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
-        if (neutralCulture is not null)
+        CultureInfo? languageCulture = availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
+        if (languageCulture is null && _fileSources is not null)
         {
-            return neutralCulture;
+            // Language files are named by language but declare a specific culture (fr.xml holds fr-FR).
+            Attempt<CultureInfo?> attempt = _fileSources.Value.TryConvert2LetterCultureTo4Letter(language);
+            languageCulture = attempt.Result is { } specificCulture && availableCultures.Contains(specificCulture)
+                ? specificCulture
+                : null;
         }
 
-        if (_fileSources is null)
-        {
-            return null;
-        }
-
-        // Language files are named by language but declare a specific culture (fr.xml holds fr-FR).
-        Attempt<CultureInfo?> attempt = _fileSources.Value.TryConvert2LetterCultureTo4Letter(language);
-        return attempt.Result is { } specificCulture && availableCultures.Contains(specificCulture)
-            ? specificCulture
+        return languageCulture is not null && HaveCompatibleScripts(culture, languageCulture)
+            ? languageCulture
             : null;
+    }
+
+    private static bool HaveCompatibleScripts(CultureInfo culture, CultureInfo otherCulture)
+    {
+        var script = GetScript(culture);
+        var otherScript = GetScript(otherCulture);
+        return script is null || otherScript is null || script.Equals(otherScript, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The script is a four-letter subtag on the culture or one of its parents (zh-TW -> zh-Hant, sr-Latn-RS -> sr-Latn).
+    private static string? GetScript(CultureInfo culture)
+    {
+        for (CultureInfo current = culture; current.Name.Length > 0; current = current.Parent)
+        {
+            var subtags = current.Name.Split('-');
+            if (subtags.Length > 1 && subtags[1].Length == 4)
+            {
+                return subtags[1];
+            }
+        }
+
+        return null;
     }
 
     private CultureInfo[] GetCulturesInFallbackOrder(CultureInfo culture, ICollection<CultureInfo> availableCultures)

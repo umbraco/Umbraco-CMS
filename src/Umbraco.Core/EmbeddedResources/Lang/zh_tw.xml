@@ -13,11 +13,15 @@
     <key alias="create">創建</key>
     <key alias="createPackage">創建擴展包</key>
     <key alias="delete">刪除</key>
+    <key alias="disable">禁用</key>
+    <key alias="emptyrecyclebin">清空回收站</key>
     <key alias="exportDocumentType">匯出文檔類型</key>
     <key alias="importdocumenttype">導入文檔類型</key>
     <key alias="importPackage">導入擴展包</key>
     <key alias="liveEdit">即時編輯模式</key>
+    <key alias="logout">退出</key>
     <key alias="move">移動</key>
+    <key alias="notify">提醒</key>
     <key alias="protect">公眾存取權限</key>
     <key alias="publish">發佈</key>
     <key alias="unpublish">取消發佈</key>
@@ -28,7 +32,9 @@
     <key alias="rollback">回滾</key>
     <key alias="sendtopublish">提交至發佈者</key>
     <key alias="sendToTranslate">發送給翻譯</key>
+    <key alias="sort">排序</key>
     <key alias="translate">翻譯</key>
+    <key alias="update">更新</key>
   </area>
   <area alias="content">
     <key alias="itemNotPublished">該項沒有發佈</key>
@@ -97,6 +103,15 @@
     <key alias="checkSuccessMessage">數值已設為推薦值：%0%</key>
     <key alias="checkErrorMessageDifferentExpectedValue">在設定檔 %3% 中XPath %2% 的預期值設為 %1% ，但卻是 %0%。</key>
     <key alias="checkErrorMessageUnexpectedValue">在設定檔 %3% 中XPath %2% 的值為非預期值 %0%。</key>
+    <!-- The following keys get these tokens passed in:
+	     0: Current value
+		   1: Recommended value
+	  -->
+    <!-- The following keys get these tokens passed in:
+	     0: Current value
+		   1: Recommended value
+		   2: Server version
+	  -->
     <!-- The following keys get predefined tokens passed in that are not all the same, like above -->
     <key alias="httpsCheckInvalidCertificate">憑證驗證錯誤：%0%</key>
     <key alias="healthCheckInvalidUrl">網址探查錯誤：%0% - '%1%'</key>
@@ -104,6 +119,15 @@
     <!-- The following keys don't get tokens passed in -->
     <key alias="compilationDebugCheckSuccessMessage">偵錯編輯模式關閉。</key>
     <key alias="compilationDebugCheckErrorMessage">偵錯編輯模式目前已開啟。上線前建議將其關閉。</key>
+    <!-- The following keys get these tokens passed in:
+	    0: Comma delimitted list of failed folder paths
+  	-->
+    <!-- The following keys get these tokens passed in:
+	    0: Path to the file not found
+  	-->
+    <!-- The following keys get these tokens passed in:
+	    0: Comma delimitted list of failed folder paths
+  	-->
     <!-- The following key get these tokens passed in:
 	    0: Comma delimitted list of headers found
   	-->

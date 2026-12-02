@@ -401,6 +401,18 @@ public class LocalizedTextServiceTests
         Assert.AreEqual("fr value", result);
     }
 
+    [TestCase("zh-TW", "testArea/regionalKey", "zh-TW value")]
+    [TestCase("zh-TW", "testArea/languageKey", "en value")]
+    [TestCase("zh-SG", "testArea/languageKey", "zh-CN value")]
+    public void Using_Files_Does_Not_Fall_Back_To_Language_File_In_Another_Script(string culture, string key, string expected)
+    {
+        using var languageFiles = new LanguageFiles();
+
+        var result = languageFiles.CreateService().Localize(key, CultureInfo.GetCultureInfo(culture));
+
+        Assert.AreEqual(expected, result);
+    }
+
     [Test]
     public void Using_Files_Gets_All_Stored_Values_Including_Fallbacks()
     {
@@ -457,6 +469,8 @@ public class LocalizedTextServiceTests
             Write("en_us.xml", "en-US", ("englishKey", "en-US value"));
             Write("fr.xml", "fr-FR", ("languageKey", "fr value"), ("regionalKey", "fr value"));
             Write("fr_ca.xml", "fr-CA", ("regionalKey", "fr-CA value"));
+            Write("zh.xml", "zh-CN", ("languageKey", "zh-CN value"), ("regionalKey", "zh-CN value"));
+            Write("zh_tw.xml", "zh-TW", ("regionalKey", "zh-TW value"));
         }
 
         public LocalizedTextService CreateService() =>
