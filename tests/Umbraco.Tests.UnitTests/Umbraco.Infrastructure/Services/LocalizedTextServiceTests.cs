@@ -449,7 +449,7 @@ public class LocalizedTextServiceTests
     private sealed class LanguageFiles : IDisposable
     {
         private readonly DirectoryInfo _folder =
-            Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "LocalizedTextServiceTests", Guid.NewGuid().ToString("N")));
+            Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"LocalizedTextServiceTests-{Guid.NewGuid():N}"));
 
         public LanguageFiles()
         {
