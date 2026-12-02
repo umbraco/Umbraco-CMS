@@ -129,6 +129,7 @@ public class BackOfficeController : SecurityControllerBase
                     return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
                         .WithTitle("User is not allowed")
                         .WithDetail("The operation is not allowed on the user")
+                        .WithOperationStatus(GetNotAllowedStatus(user))
                         .Build());
                 }
 
@@ -136,6 +137,7 @@ public class BackOfficeController : SecurityControllerBase
                 {
                     return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
                         .WithTitle("User is locked")
+                        .WithOperationStatus(UserOperationStatus.UserLockedOut)
                         .WithDetail("The user is locked, and need to be unlocked before more login attempts can be executed.")
                         .Build());
                 }
@@ -215,6 +217,7 @@ public class BackOfficeController : SecurityControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
                 .WithTitle("User is locked.")
+                .WithOperationStatus(UserOperationStatus.UserLockedOut)
                 .Build());
         }
 
@@ -222,6 +225,7 @@ public class BackOfficeController : SecurityControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
                 .WithTitle("User is not allowed")
+                .WithOperationStatus(GetNotAllowedStatus(user))
                 .Build());
         }
 
@@ -671,4 +675,10 @@ public class BackOfficeController : SecurityControllerBase
 
         return Redirect(redirectUrl);
     }
+
+    // Mirrors the invited state on IUser.UserState: never logged in, not approved and invited.
+    private static UserOperationStatus GetNotAllowedStatus(BackOfficeIdentityUser user)
+        => user.IsApproved is false && user.LastLoginDate is null && user.InviteDate is not null
+            ? UserOperationStatus.UserInvitePending
+            : UserOperationStatus.UserDisabled;
 }
