@@ -539,6 +539,21 @@ public class LocalizedTextServiceTests
         });
     }
 
+    [TestCase("en-US", "testArea/englishLanguageKey", "en value")]
+    [TestCase("en-US", "testArea/packageKey", "package value")]
+    [TestCase("fr-FR", "testArea/englishLanguageKey", "en value")]
+    [TestCase("ar", "testArea/englishLanguageKey", "en value")]
+    public void Using_Files_Falls_Back_To_Language_File_And_Language_Source_Without_Culture(string culture, string key, string expected)
+    {
+        using var languageFiles = new LanguageFiles();
+        LocalizedTextServiceSupplementaryFileSource packageFile =
+            languageFiles.WritePackageFile("en.xml", null, ("packageKey", "package value"));
+
+        var result = languageFiles.CreateService(packageFile).Localize(key, CultureInfo.GetCultureInfo(culture));
+
+        Assert.AreEqual(expected, result);
+    }
+
     [Test]
     public void Using_Dictionary_Falls_Back_To_Language()
     {
@@ -596,21 +611,32 @@ public class LocalizedTextServiceTests
                 _loggerFactory.CreateLogger<LocalizedTextService>());
 
         public LocalizedTextServiceSupplementaryFileSource WriteUserFile(string fileName, string culture, params (string Alias, string Value)[] keys)
-        {
-            DirectoryInfo userFolder = _folder.CreateSubdirectory("user");
-            Write(Path.Combine(userFolder.Name, fileName), culture, keys);
-            return new LocalizedTextServiceSupplementaryFileSource(
-                new PhysicalFileInfo(new FileInfo(Path.Combine(userFolder.FullName, fileName))),
-                true);
-        }
+            => WriteSupplementaryFile("user", fileName, culture, true, keys);
+
+        public LocalizedTextServiceSupplementaryFileSource WritePackageFile(string fileName, string? culture, params (string Alias, string Value)[] keys)
+            => WriteSupplementaryFile("package", fileName, culture, false, keys);
 
         public void Dispose() => _folder.Delete(true);
 
-        private void Write(string fileName, string culture, params (string Alias, string Value)[] keys) =>
+        private LocalizedTextServiceSupplementaryFileSource WriteSupplementaryFile(
+            string folderName,
+            string fileName,
+            string? culture,
+            bool overwriteCoreKeys,
+            (string Alias, string Value)[] keys)
+        {
+            DirectoryInfo folder = _folder.CreateSubdirectory(folderName);
+            Write(Path.Combine(folder.Name, fileName), culture, keys);
+            return new LocalizedTextServiceSupplementaryFileSource(
+                new PhysicalFileInfo(new FileInfo(Path.Combine(folder.FullName, fileName))),
+                overwriteCoreKeys);
+        }
+
+        private void Write(string fileName, string? culture, params (string Alias, string Value)[] keys) =>
             new XDocument(
                     new XElement(
                         "language",
-                        new XAttribute("culture", culture),
+                        culture is null ? null : new XAttribute("culture", culture),
                         new XElement(
                             "area",
                             new XAttribute("alias", "testArea"),

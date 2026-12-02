@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml.Linq;
 using System.Xml.XPath;
@@ -26,6 +27,8 @@ public class LocalizedTextService : ILocalizedTextService
     private readonly ILogger<LocalizedTextService> _logger;
 
     private readonly Lazy<IDictionary<CultureInfo, Lazy<IDictionary<string, string>>>> _noAreaDictionarySourceLazy;
+
+    private readonly ConcurrentDictionary<CultureInfo, CultureInfo> _resolvedCultures = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="LocalizedTextService"/> class with file sources.
@@ -385,6 +388,9 @@ public class LocalizedTextService : ILocalizedTextService
     }
 
     private CultureInfo ResolveSupportedCulture(CultureInfo culture)
+        => _resolvedCultures.GetOrAdd(culture, static (key, service) => service.ResolveSupportedCultureUncached(key), this);
+
+    private CultureInfo ResolveSupportedCultureUncached(CultureInfo culture)
     {
         culture = ConvertToSupportedCultureWithRegionCode(culture);
         if (DictionarySource.ContainsKey(culture))
@@ -392,30 +398,30 @@ public class LocalizedTextService : ILocalizedTextService
             return culture;
         }
 
-        return GetLanguageCulture(culture, DictionarySource.Keys)
+        return GetLanguageCultures(culture, DictionarySource.Keys).FirstOrDefault()
                ?? GetCulturesInFallbackOrder(_defaultFallbackCulture, DictionarySource.Keys).FirstOrDefault()
                ?? culture;
     }
 
-    private CultureInfo? GetLanguageCulture(CultureInfo culture, ICollection<CultureInfo> availableCultures)
+    private CultureInfo[] GetLanguageCultures(CultureInfo culture, ICollection<CultureInfo> availableCultures)
     {
         var language = culture.TwoLetterISOLanguageName;
-        CultureInfo? neutralCulture = availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
-        if (neutralCulture is not null && HaveCompatibleScripts(culture, neutralCulture))
-        {
-            return neutralCulture;
-        }
 
-        if (_fileSources is not null)
+        // The language file (named by language, but declaring a specific culture: fr.xml holds fr-FR) comes before a
+        // source for the neutral culture, which may only hold a supplementary file's keys.
+        CultureInfo?[] candidates =
+        [
+            GetLanguageFileCulture(language),
+            availableCultures.FirstOrDefault(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase)),
+        ];
+        CultureInfo[] languageCultures = candidates
+            .OfType<CultureInfo>()
+            .Where(x => availableCultures.Contains(x) && HaveCompatibleScripts(culture, x))
+            .Distinct()
+            .ToArray();
+        if (languageCultures.Length > 0)
         {
-            // Language files are named by language but declare a specific culture (fr.xml holds fr-FR).
-            Attempt<CultureInfo?> attempt = _fileSources.Value.TryConvert2LetterCultureTo4Letter(language);
-            if (attempt.Result is { } specificCulture
-                && availableCultures.Contains(specificCulture)
-                && HaveCompatibleScripts(culture, specificCulture))
-            {
-                return specificCulture;
-            }
+            return languageCultures;
         }
 
         // Otherwise use another culture of the same language, but only when there is no choice to make.
@@ -425,7 +431,18 @@ public class LocalizedTextService : ILocalizedTextService
                         && HaveCompatibleScripts(culture, x))
             .Take(2)
             .ToArray();
-        return sameLanguageCultures.Length == 1 ? sameLanguageCultures[0] : null;
+        return sameLanguageCultures.Length == 1 ? sameLanguageCultures : [];
+    }
+
+    private CultureInfo? GetLanguageFileCulture(string language)
+    {
+        if (_fileSources is null)
+        {
+            return null;
+        }
+
+        Attempt<CultureInfo?> attempt = _fileSources.Value.TryConvert2LetterCultureTo4Letter(language);
+        return attempt.Result;
     }
 
     private static bool HaveCompatibleScripts(CultureInfo culture, CultureInfo otherCulture)
@@ -452,16 +469,15 @@ public class LocalizedTextService : ILocalizedTextService
 
     private CultureInfo[] GetCulturesInFallbackOrder(CultureInfo culture, ICollection<CultureInfo> availableCultures)
     {
-        CultureInfo?[] candidates =
+        CultureInfo[] candidates =
         [
             culture,
-            GetLanguageCulture(culture, availableCultures),
+            .. GetLanguageCultures(culture, availableCultures),
             _defaultFallbackCulture,
-            GetLanguageCulture(_defaultFallbackCulture, availableCultures),
+            .. GetLanguageCultures(_defaultFallbackCulture, availableCultures),
         ];
 
         return candidates
-            .OfType<CultureInfo>()
             .Where(availableCultures.Contains)
             .Distinct()
             .ToArray();
