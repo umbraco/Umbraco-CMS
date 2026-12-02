@@ -42,9 +42,10 @@ export class UmbSplitPanelElement extends UmbLitElement {
 	@property({ type: String }) lock: 'start' | 'end' | 'none' = 'none';
 
 	/**
-	 * Initial position of the divider.
+	 * Position of the divider.
 	 * Pixel or percent value: e.g., "100px" or "25%".
-	 * Defaults to a CSS variable if not set: "var(--umb-split-panel-initial-position) which defaults to 50%".
+	 * When not set, the value of the `--umb-split-panel-initial-position` CSS variable (default 50%) is used.
+	 * Once connected, the property holds the resolved value rather than the variable reference.
 	 */
 	@property({ type: String, reflect: true }) position = 'var(--umb-split-panel-initial-position)';
 	//TODO: Add support for negative values (relative to end of container) similar to snap points.
@@ -62,6 +63,13 @@ export class UmbSplitPanelElement extends UmbLitElement {
 
 	#hasInitialized = false;
 
+	override connectedCallback() {
+		super.connectedCallback();
+		if (this.#hasBothPanels) {
+			this.#connect();
+		}
+	}
+
 	override disconnectedCallback() {
 		super.disconnectedCallback();
 		this.#disconnect();
@@ -73,19 +81,6 @@ export class UmbSplitPanelElement extends UmbLitElement {
 		if (!this.#hasInitialized) return;
 
 		if (_changedProperties.has('position')) {
-			if (this.lock !== 'none') {
-				const { width } = this.mainElement.getBoundingClientRect();
-
-				let pos = parseFloat(this.position);
-
-				if (this.position.endsWith('%')) {
-					pos = (pos / 100) * width;
-				}
-
-				const lockedPanelWidth = this.lock === 'start' ? pos : width - pos;
-				this.#lockedPanelWidth = lockedPanelWidth;
-			}
-
 			this.#updateSplit();
 		}
 	}
@@ -116,6 +111,19 @@ export class UmbSplitPanelElement extends UmbLitElement {
 		let maxStartWidth = this.position;
 		let maxEndWidth = '1fr';
 
+		if (this.lock !== 'none') {
+			const { width } = this.mainElement.getBoundingClientRect();
+
+			let pos = parseFloat(this.position);
+
+			if (this.position.endsWith('%')) {
+				pos = (pos / 100) * width;
+			}
+
+			const lockedPanelWidth = this.lock === 'start' ? pos : width - pos;
+			this.#lockedPanelWidth = lockedPanelWidth;
+		}
+
 		if (this.lock === 'start') {
 			maxStartWidth = this.#lockedPanelWidth + 'px';
 			maxEndWidth = `1fr`;
@@ -143,7 +151,6 @@ export class UmbSplitPanelElement extends UmbLitElement {
 			const localPos = clamp(this.#distanceFromInlineStart(event.clientX, mainRect, isRightToLeft), 0, width);
 			const mappedPos = mapXAxisToSnap(localPos, width);
 
-			this.#lockedPanelWidth = this.lock === 'start' ? mappedPos : width - mappedPos;
 			this.#setPosition(mappedPos);
 		};
 
@@ -198,8 +205,12 @@ export class UmbSplitPanelElement extends UmbLitElement {
 	async #connect() {
 		this.#hasInitialized = true;
 
+		if (this.position === 'var(--umb-split-panel-initial-position)') {
+			this.position = getComputedStyle(this).getPropertyValue('--umb-split-panel-initial-position').trim();
+		}
+
 		this.mainElement.style.display = 'grid';
-		this.mainElement.style.gridTemplateColumns = `${this.position} 0px 1fr`;
+		this.#updateSplit();
 		this.dividerElement.style.display = 'unset';
 
 		this.dividerTouchAreaElement.addEventListener('pointerdown', this.#onDragStart);
@@ -207,6 +218,7 @@ export class UmbSplitPanelElement extends UmbLitElement {
 
 		// Wait for the next frame to get the correct position of the divider.
 		await new Promise((resolve) => requestAnimationFrame(resolve));
+		if (!this.#hasInitialized) return;
 
 		const { left: dividerLeft } = this.shadowRoot!.querySelector('#divider')!.getBoundingClientRect();
 		const mainRect = this.mainElement.getBoundingClientRect();

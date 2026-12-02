@@ -1365,6 +1365,7 @@ declare global {
 		imagecropper_reset: string;
 		imagecropper_undoEditCrop: string;
 		imagecropper_updateEditCrop: string;
+		imagecropper_zoom: string;
 		installer_databaseErrorCannotConnect: string;
 		installer_databaseErrorWebConfig: string;
 		installer_databaseFound: string;

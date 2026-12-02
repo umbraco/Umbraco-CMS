@@ -1338,6 +1338,7 @@ export const KNOWN_LOCALIZATION_KEYS: readonly UmbKnownLocalizationKey[] = [
 	'imagecropper_reset',
 	'imagecropper_undoEditCrop',
 	'imagecropper_updateEditCrop',
+	'imagecropper_zoom',
 	'installer_databaseErrorCannotConnect',
 	'installer_databaseErrorWebConfig',
 	'installer_databaseFound',
