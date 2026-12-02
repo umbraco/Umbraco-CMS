@@ -193,6 +193,11 @@ export class UmbAuthRepository extends UmbRepositoryBase {
 				return this.#localize.term('auth_receivedErrorFromServer');
 			}
 
+			const operationStatusText = this.#getOperationStatusText(error.operationStatus);
+			if (operationStatusText) {
+				return operationStatusText;
+			}
+
 			return error.detail ?? error.title ?? undefined;
 		}
 
@@ -218,10 +223,37 @@ export class UmbAuthRepository extends UmbRepositoryBase {
 				return this.#localize.term('auth_mfaText');
 
 			case 403:
-				return this.#localize.term('auth_userLockedOut');
+				return (
+					this.#getOperationStatusText(await this.#getOperationStatus(response)) ??
+					this.#localize.term('auth_userLockedOut')
+				);
 
 			default:
 				return this.#localize.term('auth_receivedErrorFromServer');
+		}
+	}
+
+	async #getOperationStatus(response: Response): Promise<string | undefined> {
+		try {
+			const body = await response.json();
+			return typeof body?.operationStatus === 'string' ? body.operationStatus : undefined;
+		} catch {
+			return undefined;
+		}
+	}
+
+	#getOperationStatusText(operationStatus: string | undefined): string | undefined {
+		switch (operationStatus) {
+			case 'UserInvitePending':
+				return this.#localize.term('auth_userInvitePending');
+			case 'UserDisabled':
+				return this.#localize.term('auth_userDisabled');
+			case 'UserLockedOut':
+				return this.#localize.term('auth_userLockedOut');
+			case 'InvalidPasswordResetToken':
+				return this.#localize.term('auth_resetCodeExpired');
+			default:
+				return undefined;
 		}
 	}
 }
