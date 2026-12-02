@@ -46,7 +46,7 @@ This project builds the login single-page application:
 
 1. **Web Component** - `<umb-auth>` custom element for authentication
 2. **Authentication Flows** - Login, MFA, password reset, user invitation
-3. **Localization** - Multi-language support (en, de, da, nb, nl, sv)
+3. **Localization** - Multi-language support (en, de, da, fr, nb, nl, sv)
 4. **API Integration** - Direct `fetch()` for login/MFA; `SecurityService`/`UserService` from `@umbraco-cms/backoffice/external/backend-api` for other operations
 
 ### Folder Structure
@@ -73,7 +73,7 @@ Umbraco.Web.UI.Login/
 │   ├── controllers/
 │   │   └── slim-backoffice-initializer.ts  # Minimal backoffice bootstrap
 │   ├── localization/
-│   │   ├── lang/                     # Language files (da, de, en, en-us, nb, nl, sv)
+│   │   ├── lang/                     # Language files (da, de, en, en-us, fr, fr-ca, nb, nl, sv)
 │   │   └── manifests.ts              # Localization registration
 │   ├── mocks/                        # MSW mock handlers for development
 │   │   ├── handlers/
@@ -180,7 +180,7 @@ Authentication state and API methods:
 
 ### Localization
 
-Supported languages: English (en, en-us), Danish (da), German (de), Norwegian Bokmål (nb), Dutch (nl), Swedish (sv).
+Supported languages: English (en, en-us), Danish (da), German (de), French (fr, fr-ca), Norwegian Bokmål (nb), Dutch (nl), Swedish (sv).
 
 ---
 
