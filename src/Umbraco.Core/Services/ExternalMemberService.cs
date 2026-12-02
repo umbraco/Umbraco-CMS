@@ -65,7 +65,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         return await _repository.GetByKeysAsync(keysAsArray);
     }
 
