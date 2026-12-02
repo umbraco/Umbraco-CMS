@@ -114,7 +114,14 @@ export class UmbDocumentSearchResultItemElement extends UmbLitElement {
 						</uui-tag>
 					`,
 				)}
-				${when(!this.item.isTrashed && isDraft, () => html`<uui-tag look="secondary">Draft</uui-tag>`)}
+				${when(
+					!this.item.isTrashed && isDraft, 
+					() => html`
+						<uui-tag look="secondary">
+							<umb-localize key="blockEditor_notExposedLabel">Draft</umb-localize>
+						</uui-tag>
+					`
+				)}
 			</div>
 		`;
 	}
