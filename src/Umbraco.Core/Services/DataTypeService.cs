@@ -158,7 +158,7 @@ namespace Umbraco.Cms.Core.Services.Implement
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
 
-            using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+            await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
             {
                 scope.WriteLock(DataTypeLocks.WriteLockIds);
 
@@ -227,7 +227,7 @@ namespace Umbraco.Cms.Core.Services.Implement
                 return Attempt.FailWithStatus(DataTypeOperationStatus.InvalidId, dataType);
             }
 
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
             if (_dataTypeRepository.Get(dataType.Key) is not null)
             {
@@ -259,7 +259,7 @@ namespace Umbraco.Cms.Core.Services.Implement
         public async Task<Attempt<IDataType?, DataTypeOperationStatus>> DeleteAsync(Guid id, Guid userKey)
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
             scope.WriteLock(DataTypeLocks.WriteLockIds);
 
             IDataType? dataType = _dataTypeRepository.Get(id);
@@ -481,7 +481,7 @@ namespace Umbraco.Cms.Core.Services.Implement
             var currentUserId = await _userIdKeyResolver.GetAsync(userKey);
             dataType.CreatorId = currentUserId;
 
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
             scope.WriteLock(DataTypeLocks.WriteLockIds);
 
             DataTypeOperationStatus status = operationValidation();
