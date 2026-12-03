@@ -469,6 +469,22 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         Assert.That(returnedKeys, Does.Contain(Subpage3.Key));
     }
 
+    [Test]
+    public async Task GetContentByContentTypeKey_Excludes_Trashed_Content()
+    {
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+        Assert.That(ContentService.MoveToRecycleBin(ContentService.GetById(Subpage3.Key)!).Success, Is.True);
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var returnedKeys = DatabaseCacheRepository
+            .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
+            .Select(n => n.Key)
+            .ToList();
+
+        Assert.That(returnedKeys, Is.EquivalentTo(new[] { Textpage.Key, Subpage.Key, Subpage2.Key }));
+    }
+
     private void AssertRebuildDoesNotOverwriteRowSavedDuringRebuild()
     {
         DocumentCacheService.Rebuild([ContentType.Id]);

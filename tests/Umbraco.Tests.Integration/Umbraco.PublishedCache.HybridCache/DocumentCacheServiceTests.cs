@@ -657,6 +657,51 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         Assert.That(result.Single(x => x.Key == Subpage2.Key).Name, Is.EqualTo(publishedName));
     }
 
+    [Test]
+    public async Task GetByContentType_Returns_Variant_Content_Published_In_Any_Culture()
+    {
+        var langEn = new LanguageBuilder()
+            .WithCultureInfo("en-US")
+            .WithIsDefault(true)
+            .Build();
+        await LanguageService.CreateAsync(langEn, Constants.Security.SuperUserKey);
+
+        var langDa = new LanguageBuilder()
+            .WithCultureInfo("da-DK")
+            .Build();
+        await LanguageService.CreateAsync(langDa, Constants.Security.SuperUserKey);
+
+        var variantContentType = new ContentTypeBuilder()
+            .WithAlias("variantPage")
+            .WithName("Variant Page")
+            .WithContentVariation(ContentVariation.Culture)
+            .Build();
+        variantContentType.AllowedAsRoot = true;
+        await ContentTypeService.CreateAsync(variantContentType, Constants.Security.SuperUserKey);
+
+        var publishedInOneCulture = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(langEn.IsoCode, "English Page")
+            .WithCultureName(langDa.IsoCode, "Danish Page")
+            .Build();
+        ContentService.Save(publishedInOneCulture);
+        Assert.That(ContentService.Publish(publishedInOneCulture, [langDa.IsoCode]).Success, Is.True);
+
+        var neverPublished = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(langEn.IsoCode, "Unpublished English Page")
+            .WithCultureName(langDa.IsoCode, "Unpublished Danish Page")
+            .Build();
+        ContentService.Save(neverPublished);
+
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Content, variantContentType.Key);
+
+        IPublishedContent[] result = DocumentCacheService.GetByContentType(publishedContentType).ToArray();
+
+        Assert.That(result.Select(x => x.Key), Is.EquivalentTo(new[] { publishedInOneCulture.Key }));
+        Assert.That(result.Single().Cultures.Keys, Is.EquivalentTo(new[] { langDa.IsoCode }));
+    }
+
     // Sets Trashed in memory instead of moving to the recycle bin, so the test starts from the records the
     // publish wrote, independent of what the real move does to them.
     private IContent GetPublishedTextpageMarkedAsTrashed()
