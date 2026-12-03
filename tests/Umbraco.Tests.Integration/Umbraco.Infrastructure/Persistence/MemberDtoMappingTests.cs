@@ -57,7 +57,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         IMember saved = MemberService.GetById(member.Id)!;
         int groupId = MemberGroupService.GetByName("Mapped Role")!.Id;
 
-        (MemberDto Member, List<Member2MemberGroupDto> Links) rows = await ReadAsync(async db =>
+        (MemberDto Member, List<Member2MemberGroupDto> Links) rows = await ExecuteAsync(async db =>
         (
             await db.Members.SingleAsync(row => row.NodeId == member.Id),
             await db.Member2MemberGroups.Where(row => row.Member == member.Id).ToListAsync()));
@@ -96,7 +96,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
             scope.Complete();
         }
 
-        MemberDto row = await ReadAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
+        MemberDto row = await ExecuteAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
 
         Assert.Multiple(() =>
         {
@@ -122,7 +122,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
 
         int groupId = MemberGroupService.GetByName("External Role")!.Id;
 
-        (ExternalMemberDto Member, List<ExternalMember2MemberGroupDto> Links) rows = await ReadAsync(async db =>
+        (ExternalMemberDto Member, List<ExternalMember2MemberGroupDto> Links) rows = await ExecuteAsync(async db =>
         (
             await db.ExternalMembers.SingleAsync(row => row.Key == created.Key),
             await db.ExternalMember2MemberGroups.Where(row => row.ExternalMemberId == created.Id).ToListAsync()));
@@ -155,7 +155,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         ExternalLoginService.Save(member.Key, [new ExternalLogin("mapped-provider", "provider-key", "{\"scope\":\"profile\"}")]);
         ExternalLoginService.Save(member.Key, [new ExternalLoginToken("mapped-provider", "access_token", "token-value")]);
 
-        (ExternalLoginDto Login, List<ExternalLoginTokenDto> Tokens) rows = await ReadAsync(async db =>
+        (ExternalLoginDto Login, List<ExternalLoginTokenDto> Tokens) rows = await ExecuteAsync(async db =>
         {
             ExternalLoginDto login = await db.ExternalLogins.SingleAsync(row => row.UserOrMemberKey == member.Key);
             return (login, await db.ExternalLoginTokens.Where(row => row.ExternalLoginId == login.Id).ToListAsync());
@@ -181,7 +181,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         IMember member = await CreateMemberAsync();
         MemberService.Save(member);
 
-        await ReadAsync(async db =>
+        await ExecuteAsync(async db =>
         {
             MemberDto existing = await db.Members.SingleAsync(row => row.NodeId == member.Id);
             db.Members.Remove(existing);
@@ -201,7 +201,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
             return await db.SaveChangesAsync();
         });
 
-        MemberDto row = await ReadAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
+        MemberDto row = await ExecuteAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
 
         Assert.Multiple(() =>
         {
@@ -214,7 +214,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
     public async Task Unapproved_External_Member_Inserted_Through_EF_Core_Reads_Back_Unapproved()
     {
         Guid key = Guid.NewGuid();
-        await ReadAsync(async db =>
+        await ExecuteAsync(async db =>
         {
             db.ExternalMembers.Add(new ExternalMemberDto
             {
@@ -227,7 +227,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
             return await db.SaveChangesAsync();
         });
 
-        ExternalMemberDto row = await ReadAsync(db => db.ExternalMembers.SingleAsync(candidate => candidate.Key == key));
+        ExternalMemberDto row = await ExecuteAsync(db => db.ExternalMembers.SingleAsync(candidate => candidate.Key == key));
         ExternalMemberIdentity identity = (await ExternalMemberService.GetByKeyAsync(key))!;
 
         Assert.Multiple(() =>
@@ -244,11 +244,11 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         return MemberBuilder.CreateSimpleMember(memberType, "Mapped Member", MemberEmail, "secret", MemberUsername);
     }
 
-    private async Task<T> ReadAsync<T>(Func<UmbracoDbContext, Task<T>> read)
+    private async Task<T> ExecuteAsync<T>(Func<UmbracoDbContext, Task<T>> action)
     {
         var scopeAccessor = GetRequiredService<IEFCoreScopeAccessor<UmbracoDbContext>>();
         using IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope();
-        T result = await scopeAccessor.AmbientScope!.ExecuteWithContextAsync(read);
+        T result = await scopeAccessor.AmbientScope!.ExecuteWithContextAsync(action);
         scope.Complete();
         return result;
     }
