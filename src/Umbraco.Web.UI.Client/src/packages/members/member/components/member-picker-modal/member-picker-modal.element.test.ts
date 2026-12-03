@@ -59,4 +59,11 @@ describe('UmbMemberPickerModalElement failing to load', () => {
 
 		expect(element.shadowRoot?.textContent).to.include(element.localize.term('picker_loadErrorMessage'));
 	});
+
+	it('does not offer a search, as the search queries the same members', async () => {
+		const element = await render(403);
+
+		expect(element.shadowRoot?.querySelector('umb-picker-search-field') !== null).to.be.false;
+		expect(element.shadowRoot?.querySelector('umb-picker-search-result') !== null).to.be.false;
+	});
 });
