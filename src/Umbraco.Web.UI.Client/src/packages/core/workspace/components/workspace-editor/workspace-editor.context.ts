@@ -32,22 +32,22 @@ export class UmbWorkspaceEditorContext extends UmbContextBase {
 				return keep;
 			});
 
-			// A diff is both a removed view (its context was just destroyed above) and a manifest without a context yet.
-			// Without the first check a destroyed context stays in the list, and is reused if its manifest returns.
-			const hasDiff = contextsToKeep.length !== contexts.length || contextsToKeep.length !== manifests.length;
+			const newManifests = manifests.filter(
+				(manifest) => !contextsToKeep.some((x) => x.manifest.alias === manifest.alias),
+			);
+
+			const hasDiff = contextsToKeep.length !== contexts.length || newManifests.length > 0;
 			if (hasDiff) {
 				contexts = [...contextsToKeep];
 
 				// Add ones that are new:
-				manifests
-					.filter((manifest) => !contextsToKeep.some((x) => x.manifest.alias === manifest.alias))
-					.forEach((manifest) => {
-						const context = new UmbWorkspaceViewController(this, manifest);
-						context.setVariantId(this.#variantId);
-						context.setTitle(manifest.meta.label);
-						context.inherit();
-						contexts.push(context);
-					});
+				newManifests.forEach((manifest) => {
+					const context = new UmbWorkspaceViewController(this, manifest);
+					context.setVariantId(this.#variantId);
+					context.setTitle(manifest.meta.label);
+					context.inherit();
+					contexts.push(context);
+				});
 			}
 
 			// Apply overrides:
