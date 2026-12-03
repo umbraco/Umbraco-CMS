@@ -857,7 +857,6 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             joined.ParentNode == null ? (Guid?)null : joined.ParentNode.UniqueId);
 
     /// <inheritdoc />
-    /// <inheritdoc />
     protected override IOrderedQueryable<PublishableContentJoinRow<TEntityDto, TContentVersionDto>>? OrderByKindField(
         IQueryable<PublishableContentJoinRow<TEntityDto, TContentVersionDto>> source,
         string field,
