@@ -23,3 +23,38 @@ export function isReturnableRoute(pathname: string, backofficePath: string): boo
 
 	return firstSegment !== undefined && RETURNABLE_ROUTES.has(firstSegment);
 }
+
+/**
+ * Where to return the user after logging in from the given location.
+ *
+ * A `returnPath` query parameter names the destination explicitly, so a link can take a signed-out
+ * user through login to a specific page. It may be any path on this site, inside or outside the back
+ * office. Without one, the user returns to the location itself. Either way, a back office destination
+ * must be a returnable route.
+ * @param {URL} location The location login starts from, e.g. `new URL(window.location.href)`.
+ * @param {string} backofficePath The configured back-office path.
+ * @returns {string | undefined} The local path to return to, or `undefined` to land on the back office root.
+ */
+export function getLoginReturnPath(location: URL, backofficePath: string): string | undefined {
+	const requested = location.searchParams.get('returnPath');
+	if (requested) {
+		const url = new URL(requested, location.origin);
+		// Dot segments can resolve a same-origin URL to a protocol-relative path ("/.//host"), which
+		// would leave the site once used as a redirect target.
+		const isLocalPath = url.pathname.startsWith('//') === false;
+		const isAllowed =
+			url.origin === location.origin &&
+			isLocalPath &&
+			(isBackOfficePath(url.pathname, backofficePath) === false || isReturnableRoute(url.pathname, backofficePath));
+		if (isAllowed) {
+			return url.pathname + url.search + url.hash;
+		}
+	}
+
+	return isReturnableRoute(location.pathname, backofficePath) ? location.pathname + location.search : undefined;
+}
+
+function isBackOfficePath(pathname: string, backofficePath: string): boolean {
+	const base = backofficePath.replace(/\/+$/, '');
+	return base === '' || pathname === base || pathname.startsWith(`${base}/`);
+}

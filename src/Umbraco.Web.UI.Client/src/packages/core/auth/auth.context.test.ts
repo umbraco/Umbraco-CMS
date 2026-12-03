@@ -531,6 +531,20 @@ describe('UmbAuthContext', () => {
 			expect(url.searchParams.get('returnUrl')).to.be.null;
 		});
 
+		it('carries a returnPath from the current location as the returnUrl', async () => {
+			const originalUrl = window.location.href;
+			history.replaceState(history.state, '', '?returnPath=%2Fmy-endpoint%3Fid%3D1');
+
+			try {
+				await context.makeAuthorizationRequest('Google', false);
+			} finally {
+				history.replaceState(history.state, '', originalUrl);
+			}
+
+			const url = new URL(openedWindows[0].url);
+			expect(url.searchParams.get('returnUrl')).to.equal('/my-endpoint?id=1');
+		});
+
 		it('closes the sign-in popup it opened once the session arrives', async () => {
 			let popupClosed = false;
 			window.open = () => ({ closed: false, close: () => (popupClosed = true) }) as unknown as Window;
