@@ -170,6 +170,8 @@ describe('UmbWorkspaceEditorContext', () => {
 			expect(() => returnedView!.provideAt(viewElement)).to.not.throw();
 			viewElement.destroy();
 		});
+	});
+
 	it('applies overrides to its view contexts while the views are not observed', async () => {
 		await firstValueFrom(context.views.pipe(filter((views) => views.length === manifests.length)));
 
