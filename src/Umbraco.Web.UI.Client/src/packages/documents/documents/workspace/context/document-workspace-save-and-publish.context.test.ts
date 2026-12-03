@@ -1,3 +1,5 @@
+import { umbDocumentMockDb } from '../../../../../../mocks/db/document.db.js';
+import type { UpdateAndPublishDocumentRequestModel } from '@umbraco-cms/backoffice/external/backend-api';
 import { expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbVariantId, umbExpandVariantIdsWithSegmentOptions } from '@umbraco-cms/backoffice/variant';
@@ -96,6 +98,61 @@ describe('UmbDocumentWorkspaceContext (save & publish data state)', () => {
 		expect(freshContext.getPropertyValue('variantText', EN_US), 'en-US saved on server').to.equal('Edited English');
 		expect(freshContext.getPropertyValue('variantText', DA), 'da not saved on server').to.equal(DA_ORIGINAL);
 	});
+
+	for (const hasDanishVariant of [false, true]) {
+		it(`only sends the Danish preset if the Danish variant exists (exists: ${hasDanishVariant})`, async () => {
+			const id = 'document-with-property-preset';
+			const document = umbDocumentMockDb.read(VARIANT_DOCUMENT_ID)!;
+			umbDocumentMockDb.create({
+				...document,
+				id,
+				variants: document.variants.filter((variant) => hasDanishVariant || variant.culture !== DA.culture),
+				values: document.values.filter((value) => value.culture !== DA.culture),
+			});
+
+			const presetAlias = 'Umb.Test.Document.TextPreset';
+			umbExtensionsRegistry.register({
+				type: 'propertyValuePreset',
+				alias: presetAlias,
+				name: 'Test Text Preset',
+				forPropertyEditorUiAlias: 'Umb.PropertyEditorUi.TextBox',
+				api: class {
+					async processValue(value: string | undefined) {
+						return value ?? 'Preset text';
+					}
+
+					destroy() {}
+				},
+			});
+
+			let request: UpdateAndPublishDocumentRequestModel | undefined;
+			const publishing = umbDocumentMockDb.publishing;
+			const original = publishing.updateAndPublish;
+			publishing.updateAndPublish = function (id, data) {
+				request = data;
+				return original.call(this, id, data);
+			};
+
+			try {
+				await context.load(id);
+				expect(context.getPropertyValue('variantText', DA)).to.equal('Preset text');
+				await context.setPropertyValue('variantText', 'Edited English', EN_US);
+
+				await saveAndPublish(context, publishingDataSource, [EN_US]);
+
+				expect(request?.culturesToPublish).to.deep.equal(['en-US']);
+				expect(
+					request?.values.find((value) => value.alias === 'variantText' && value.culture === DA.culture)?.value,
+				).to.equal(hasDanishVariant ? 'Preset text' : undefined);
+				expect(request?.values.find((value) => value.alias === 'text' && value.culture === null)?.value).to.equal(
+					'This invariant text is shared across all cultures.',
+				);
+			} finally {
+				publishing.updateAndPublish = original;
+				umbExtensionsRegistry.unregister(presetAlias);
+			}
+		});
+	}
 
 	it('uses the combined update-and-publish call, not the save-only update endpoint', async () => {
 		let updateAndPublishCalls = 0;
