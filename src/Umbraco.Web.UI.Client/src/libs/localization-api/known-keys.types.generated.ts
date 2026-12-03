@@ -321,6 +321,7 @@ declare global {
 		blockEditor_rangeAllowed: string;
 		blockEditor_rootValidationEntriesNotAllowed: string;
 		blockEditor_scaleHandlerButtonTitle: string;
+		blockEditor_setUnexpose: string;
 		blockEditor_showSizeOptions: string;
 		blockEditor_sizeOptions: string;
 		blockEditor_sizeOptionsHelp: string;
@@ -469,6 +470,8 @@ declare global {
 		content_alternativeTextHelp: string;
 		content_alternativeUrls: string;
 		content_altTextOptional: string;
+		content_ancestorCultureNotPublishedScheduleWarning: string;
+		content_ancestorNotPublishedScheduleWarning: string;
 		content_captionTextOptional: string;
 		content_childItems: string;
 		content_clickToEdit: string;
@@ -652,6 +655,8 @@ declare global {
 		contentTypeEditor_confirmDeletePropertyMessage: string;
 		contentTypeEditor_confirmDeleteTabMessage: string;
 		contentTypeEditor_confirmDeleteTabNotice: string;
+		contentTypeEditor_confirmPropertyAliasChangeHeadline: string;
+		contentTypeEditor_confirmPropertyAliasChangeMessage: string;
 		contentTypeEditor_convertToTab: string;
 		contentTypeEditor_copiedUnderneath: string;
 		contentTypeEditor_cultureAndVariantInvariantLabel: string;
@@ -749,12 +754,15 @@ declare global {
 		create_newStyleSheetFile: string;
 		create_noDocumentTypes: string;
 		create_noDocumentTypesAllowedAtRoot: string;
+		create_noDocumentTypesAllowedAtRootWithNoSettingsAccess: string;
 		create_noDocumentTypesAtRoot: string;
 		create_noDocumentTypesCreateNew: string;
 		create_noDocumentTypesEditPermissions: string;
 		create_noDocumentTypesWithNoSettingsAccess: string;
 		create_noElementTypes: string;
 		create_noMediaTypes: string;
+		create_noMediaTypesAllowedAtRoot: string;
+		create_noMediaTypesAllowedAtRootWithNoSettingsAccess: string;
 		create_noMediaTypesEditPermissions: string;
 		create_noMediaTypesWithNoSettingsAccess: string;
 		create_updateData: string;
@@ -1037,6 +1045,7 @@ declare global {
 		examineManagement_rebuildIndexWarning: string;
 		examineManagement_searchDescription: string;
 		examineManagement_searchers: string;
+		examineManagement_searchNotAllowed: string;
 		examineManagement_searchResultsFound: string;
 		examineManagement_tools: string;
 		examineManagement_toolsDescription: string;
@@ -1341,6 +1350,7 @@ declare global {
 		imagecropper_reset: string;
 		imagecropper_undoEditCrop: string;
 		imagecropper_updateEditCrop: string;
+		imagecropper_zoom: string;
 		installer_databaseErrorCannotConnect: string;
 		installer_databaseErrorWebConfig: string;
 		installer_databaseFound: string;
@@ -2686,6 +2696,7 @@ declare global {
 		validation_invalidUserGroupName: string;
 		validation_invalidUsername: string;
 		validation_invalidValue: string;
+		validation_itemMissingValueMessage: string;
 		validation_items: string;
 		validation_itemsSelected: string;
 		validation_legacyOption: string;

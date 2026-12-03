@@ -97,6 +97,7 @@ import type {
 	// Tracked Reference
 	IReferenceResponseModelDefaultReferenceResponseModel,
 	IReferenceResponseModelDocumentReferenceResponseModel,
+	IReferenceResponseModelElementReferenceResponseModel,
 	IReferenceResponseModelMediaReferenceResponseModel,
 	IReferenceResponseModelMemberReferenceResponseModel,
 	// News
@@ -111,7 +112,9 @@ import type {
 // Model Type Definitions
 // ============================================================================
 
-export type UmbMockDataTypeModel = DataTypeResponseModel & DataTypeTreeItemResponseModel & DataTypeItemResponseModel;
+export type UmbMockDataTypeModel = DataTypeResponseModel &
+	Omit<DataTypeTreeItemResponseModel, 'parentIsFolder'> &
+	DataTypeItemResponseModel;
 
 export type UmbMockDictionaryModel = DictionaryItemResponseModel &
 	NamedEntityTreeItemResponseModel &
@@ -129,19 +132,21 @@ export type UmbMockDocumentModel = DocumentResponseModel &
 
 export type UmbMockDocumentBlueprintModel = DocumentBlueprintResponseModel &
 	DocumentBlueprintItemResponseModel &
-	DocumentBlueprintTreeItemResponseModel;
+	Omit<DocumentBlueprintTreeItemResponseModel, 'parentIsFolder'>;
 
 export type UmbMockDocumentTypeModel = DocumentTypeResponseModel &
-	DocumentTypeTreeItemResponseModel &
+	Omit<DocumentTypeTreeItemResponseModel, 'parentIsFolder'> &
 	DocumentTypeItemResponseModel;
 
 export type UmbMockElementModel = Omit<ElementResponseModel, 'documentType'> &
-	Omit<ElementTreeItemResponseModel, 'documentType' | 'variants'> &
+	Omit<ElementTreeItemResponseModel, 'documentType' | 'variants' | 'parentIsFolder'> &
 	Omit<ElementItemResponseModel, 'documentType' | 'variants'> & {
 		ancestors: Array<{ id: string }>;
 		createDate: string;
 		documentType: DocumentTypeReferenceResponseModel | null;
 		variants: Array<ElementVariantResponseModel>;
+		/** Mock-only: the parent before trashing, used to restore it. Not a real response field. */
+		originalParent?: { id: string } | null;
 	};
 
 export type UmbMockLanguageModel = LanguageResponseModel & LanguageItemResponseModel;
@@ -154,7 +159,7 @@ export type UmbMockMediaModel = MediaResponseModel &
 	};
 
 export type UmbMockMediaTypeModel = MediaTypeResponseModel &
-	MediaTypeTreeItemResponseModel &
+	Omit<MediaTypeTreeItemResponseModel, 'parentIsFolder'> &
 	MediaTypeItemResponseModel;
 
 export type UmbMockMemberModel = MemberResponseModel & MemberItemResponseModel;
@@ -162,7 +167,7 @@ export type UmbMockMemberModel = MemberResponseModel & MemberItemResponseModel;
 export type UmbMockMemberGroupModel = MemberGroupItemResponseModel;
 
 export type UmbMockMemberTypeModel = MemberTypeResponseModel &
-	MemberTypeTreeItemResponseModel &
+	Omit<MemberTypeTreeItemResponseModel, 'parentIsFolder'> &
 	MemberTypeItemResponseModel & {
 		hasListView: boolean;
 	};
@@ -202,6 +207,7 @@ export type UmbMockAuditLogModel = AuditLogResponseModel;
 export type UmbMockTrackedReferenceItemModel =
 	| IReferenceResponseModelDefaultReferenceResponseModel
 	| IReferenceResponseModelDocumentReferenceResponseModel
+	| IReferenceResponseModelElementReferenceResponseModel
 	| IReferenceResponseModelMediaReferenceResponseModel
 	| IReferenceResponseModelMemberReferenceResponseModel;
 
@@ -276,6 +282,8 @@ export interface UmbMockDataSet {
 
 	// Tracked references
 	trackedReferenceItems?: Array<UmbMockTrackedReferenceItemModel>;
+	/** The items referencing each target, keyed by the target's id. When set, the reference endpoints use it instead of `trackedReferenceItems`. */
+	referencedBy?: Record<string, Array<UmbMockTrackedReferenceItemModel>>;
 
 	// News
 	news?: Array<NewsDashboardItemResponseModel>;
@@ -286,6 +294,24 @@ export interface UmbMockDataSet {
 	// Template-specific helpers
 	templateQueryResult?: TemplateQueryResultResponseModel;
 	templateQuerySettings?: TemplateQuerySettingsResponseModel;
+}
+
+/**
+ * Describes a mock data set and how to load it.
+ * Each set folder exports one of these from its `manifest.ts`.
+ */
+export interface UmbMockSetManifest {
+	alias: string;
+	label: string;
+	/** Icon name, as registered in the icon registry (e.g. `icon-home`). */
+	icon?: string;
+	/** Whether the set appears in the header app dropdown. Defaults to false. */
+	visible?: boolean;
+	/** Whether the current user can be switched between the users of the set from the header. Defaults to false. */
+	userSwitcher?: boolean;
+	/** Names of folders under `examples/` that are loaded whenever this set is active. */
+	examples?: Array<string>;
+	loader: () => Promise<UmbMockDataSet>;
 }
 
 // ============================================================================

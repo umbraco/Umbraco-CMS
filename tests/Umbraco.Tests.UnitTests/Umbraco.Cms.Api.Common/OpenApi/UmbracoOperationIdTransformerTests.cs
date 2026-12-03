@@ -94,6 +94,24 @@ internal sealed class UmbracoOperationIdTransformerTests
     }
 
     [Test]
+    [SetCulture("tr-TR")] // tr-TR upper-cases "i" to a dotted "İ"
+    public async Task Can_Generate_Operation_Id_With_The_Invariant_Culture()
+    {
+        var operation = new OpenApiOperation();
+
+        await new UmbracoOperationIdTransformer().TransformAsync(
+            operation,
+            CreateContext(CreateApiDescription(new OperationIdCase
+            {
+                HttpMethod = "GET",
+                RelativePath = "umbraco/management/api/v1/item/document/{id}/info",
+            })),
+            CancellationToken.None);
+
+        Assert.AreEqual("GetItemDocumentByIdInfo", operation.OperationId);
+    }
+
+    [Test]
     public async Task Can_Leave_The_Operation_Id_Of_A_Non_Controller_Action_Untouched()
     {
         var operation = new OpenApiOperation { OperationId = "TheFrameworkDefault" };
