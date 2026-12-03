@@ -47,7 +47,7 @@ public abstract class SecurityControllerBase : ManagementApiControllerBase
                 .Build()),
             UserOperationStatus.UserDisabled => BadRequest(problemDetailsBuilder
                 .WithTitle("The user is disabled")
-                .WithDetail("The password can't be reset because the user is disabled.")
+                .WithDetail("The password can't be reset because the user account is disabled.")
                 .Build()),
             _ => StatusCode(StatusCodes.Status500InternalServerError, problemDetailsBuilder
                 .WithTitle("Unknown user operation status.")
