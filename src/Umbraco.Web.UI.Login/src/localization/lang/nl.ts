@@ -24,6 +24,8 @@ export default {
     passwordIsBlank: 'Je nieuwe wachtwoord mag niet leeg zijn!',
     userFailedLogin: 'Oeps! We konden je niet inloggen. Controleer je inloggegevens en probeer het opnieuw.',
     userLockedOut: 'Je account is geblokkeerd. Probeer het later opnieuw.',
+    userInvitePending: 'Je account is nog niet geactiveerd. Vraag je beheerder om je een nieuwe uitnodiging te sturen.',
+    userDisabled: 'Je account is gedeactiveerd. Neem contact op met je beheerder.',
     receivedErrorFromServer: 'Een error ontvangen van de server',
     passwordResetUnavailable: 'Het opnieuw instellen van het wachtwoord is momenteel helaas niet beschikbaar. Probeer het later opnieuw of neem contact op met je beheerder.',
     resetCodeExpired: 'De link die je hebt aangeklikt is niet (meer) geldig.',
