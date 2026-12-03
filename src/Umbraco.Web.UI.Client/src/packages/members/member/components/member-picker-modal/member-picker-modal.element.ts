@@ -122,24 +122,29 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 	override render() {
 		return html`
 			<umb-body-layout headline=${this.localize.term('defaultdialogs_selectMembers')}>
-				<uui-box>
-					<umb-picker-search-field .alias=${UMB_MEMBER_ENTITY_TYPE}></umb-picker-search-field>
-					<umb-picker-search-result .pickableFilter=${this.data?.search?.pickableFilter}></umb-picker-search-result>
-					${this.#renderItems()}</uui-box
-				>
+				<uui-box>${this._loadError ? this.#renderLoadError(this._loadError) : this.#renderPicker()}</uui-box>
 				${this.#renderActions()}
 			</umb-body-layout>
+		`;
+	}
+
+	// The search queries the same members, so it would fail the same way.
+	#renderLoadError(error: Error) {
+		const forbidden = UmbApiError.isUmbApiError(error) && error.status === 403;
+		return html`<p>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</p>`;
+	}
+
+	#renderPicker() {
+		return html`
+			<umb-picker-search-field .alias=${UMB_MEMBER_ENTITY_TYPE}></umb-picker-search-field>
+			<umb-picker-search-result .pickableFilter=${this.data?.search?.pickableFilter}></umb-picker-search-result>
+			${this.#renderItems()}
 		`;
 	}
 
 	#renderItems() {
 		if (this._searchQuery) {
 			return nothing;
-		}
-
-		if (this._loadError) {
-			const forbidden = UmbApiError.isUmbApiError(this._loadError) && this._loadError.status === 403;
-			return html`<p>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</p>`;
 		}
 
 		return html`
