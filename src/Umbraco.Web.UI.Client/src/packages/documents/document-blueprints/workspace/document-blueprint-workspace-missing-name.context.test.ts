@@ -18,7 +18,11 @@ import {
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 
-const DOCUMENT_TYPE_ID = 'the-simplest-document-type-id';
+const INVARIANT_DOCUMENT_TYPE_ID = 'the-simplest-document-type-id';
+const VARIANT_DOCUMENT_TYPE_ID = 'all-property-editors-document-type-id';
+const INVARIANT = UmbVariantId.CreateInvariant();
+const EN_US = new UmbVariantId('en-US');
+const DA = new UmbVariantId('da');
 const MANIFESTS = [...TEST_MANIFESTS, ...documentBlueprintDetailRepositoryManifests];
 
 @customElement('umb-test-document-blueprint-workspace-host')
@@ -35,8 +39,6 @@ describe('UmbDocumentBlueprintWorkspaceContext (missing name)', () => {
 	let hostElement: UmbTestDocumentBlueprintWorkspaceHostElement;
 	let context: UmbDocumentBlueprintWorkspaceContext;
 	let validation: UmbValidationController;
-	// The Document Type of this test does not vary, so the blueprint has the invariant variant only.
-	const variantId = UmbVariantId.CreateInvariant();
 
 	before(() => {
 		umbExtensionsRegistry.registerMany(MANIFESTS);
@@ -52,43 +54,74 @@ describe('UmbDocumentBlueprintWorkspaceContext (missing name)', () => {
 		document.body.appendChild(hostElement);
 		await hostElement.init();
 		context = new UmbDocumentBlueprintWorkspaceContext(hostElement);
-		await context.create({ entityType: UMB_DOCUMENT_BLUEPRINT_ROOT_ENTITY_TYPE, unique: null }, DOCUMENT_TYPE_ID);
-
-		const consumedValidation = await new UmbTestValidationContextConsumerController(hostElement)
-			.consumeContext(UMB_VALIDATION_CONTEXT, () => {})
-			.asPromise();
-		if (!consumedValidation) throw new Error('Could not resolve the Validation Context of the workspace.');
-		validation = consumedValidation;
 	});
 
 	afterEach(() => {
 		document.body.innerHTML = '';
 	});
 
-	async function runMandatoryValidation(): Promise<boolean> {
-		const saveData = await context.constructSaveData([variantId]);
-		return context.runMandatoryValidationForSaveData(saveData, [variantId]).then(
+	async function createBlueprint(documentTypeId: string) {
+		await context.create({ entityType: UMB_DOCUMENT_BLUEPRINT_ROOT_ENTITY_TYPE, unique: null }, documentTypeId);
+
+		const consumedValidation = await new UmbTestValidationContextConsumerController(hostElement)
+			.consumeContext(UMB_VALIDATION_CONTEXT, () => {})
+			.asPromise();
+		if (!consumedValidation) throw new Error('Could not resolve the Validation Context of the workspace.');
+		validation = consumedValidation;
+	}
+
+	async function runMandatoryValidation(variantIds: Array<UmbVariantId>): Promise<boolean> {
+		const saveData = await context.constructSaveData(variantIds);
+		return context.runMandatoryValidationForSaveData(saveData, variantIds).then(
 			() => true,
 			() => false,
 		);
 	}
 
-	function nameMessages() {
+	function nameMessages(variantId: UmbVariantId) {
 		const path = `$.variants[${UmbDataPathVariantQuery(variantId)}].name`;
 		return validation.messages.getMessages().filter((x) => x.path === path);
 	}
 
-	it('marks the name as required when the new blueprint has no name', async () => {
-		context.setName('', variantId);
+	describe('invariant Document Type', () => {
+		beforeEach(async () => {
+			await createBlueprint(INVARIANT_DOCUMENT_TYPE_ID);
+		});
 
-		expect(await runMandatoryValidation()).to.be.false;
-		expect(nameMessages().length).to.equal(1);
+		it('marks the name as required when the new blueprint has no name', async () => {
+			context.setName('', INVARIANT);
+
+			expect(await runMandatoryValidation([INVARIANT])).to.be.false;
+			expect(nameMessages(INVARIANT).length).to.equal(1);
+		});
+
+		it('passes when the variant has a name', async () => {
+			context.setName('Named', INVARIANT);
+
+			expect(await runMandatoryValidation([INVARIANT])).to.be.true;
+			expect(nameMessages(INVARIANT).length).to.equal(0);
+		});
 	});
 
-	it('passes when the variant has a name', async () => {
-		context.setName('Named', variantId);
+	describe('culture-variant Document Type', () => {
+		beforeEach(async () => {
+			await createBlueprint(VARIANT_DOCUMENT_TYPE_ID);
+		});
 
-		expect(await runMandatoryValidation()).to.be.true;
-		expect(nameMessages().length).to.equal(0);
+		it('passes when only the saved culture has a name', async () => {
+			context.setName('Named', EN_US);
+
+			expect(await runMandatoryValidation([EN_US])).to.be.true;
+			expect(nameMessages(EN_US).length).to.equal(0);
+		});
+
+		it('marks the name as required for a saved culture without a name, even when another culture has one', async () => {
+			context.setName('Named', EN_US);
+			context.setName('', DA);
+
+			expect(await runMandatoryValidation([EN_US, DA])).to.be.false;
+			expect(nameMessages(DA).length).to.equal(1);
+			expect(nameMessages(EN_US).length).to.equal(0);
+		});
 	});
 });
