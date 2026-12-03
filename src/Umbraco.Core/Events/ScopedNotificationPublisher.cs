@@ -116,6 +116,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     }
 
     /// <inheritdoc />
+    [Obsolete("Use ScopeExitAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on ScopeExitAsync. Scheduled for removal in Umbraco 21.")]
     public void ScopeExit(bool completed)
     {
         try
@@ -170,10 +171,9 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     <see cref="PublishScopedNotificationsAsync" />; while only this method is overridden, it is also used when the
     ///     scope exits asynchronously, so the notifications are published synchronously.
     /// </remarks>
+    [Obsolete("Override PublishScopedNotificationsAsync as well, and keep this override for scopes that are still disposed synchronously. Scheduled for removal in Umbraco 21.")]
     protected virtual void PublishScopedNotifications(IList<INotification> notifications)
-#pragma warning disable CS0618 // Type or member is obsolete
         => _eventAggregator.Publish<INotification, TNotificationHandler>(notifications);
-#pragma warning restore CS0618 // Type or member is obsolete
 
     /// <summary>
     ///     Publishes all pending scoped notifications asynchronously.
@@ -190,7 +190,9 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     {
         if (_publishScopedNotificationsIsOverridden)
         {
+#pragma warning disable CS0618 // Type or member is obsolete
             PublishScopedNotifications(notifications);
+#pragma warning restore CS0618 // Type or member is obsolete
             return Task.CompletedTask;
         }
 
