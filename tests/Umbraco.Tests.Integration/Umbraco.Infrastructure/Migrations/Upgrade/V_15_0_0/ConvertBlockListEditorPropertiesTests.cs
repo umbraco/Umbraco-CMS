@@ -75,7 +75,7 @@ internal sealed class ConvertBlockListEditorPropertiesTests : UmbracoIntegration
                 .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.BlockList)
                 .WithValueStorageType(ValueStorageType.Ntext)
                 .WithVariations(ContentVariation.Culture)
-            .Done()
+                .Done()
             .Build();
         contentType.AllowedAsRoot = true;
         await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
@@ -171,7 +171,7 @@ internal sealed class ConvertBlockListEditorPropertiesTests : UmbracoIntegration
                 .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
                 .WithValueStorageType(ValueStorageType.Nvarchar)
                 .WithVariations(ContentVariation.Culture)
-            .Done();
+                .Done();
 
         if (nestedBlockListDataType is not null)
         {
@@ -183,7 +183,7 @@ internal sealed class ConvertBlockListEditorPropertiesTests : UmbracoIntegration
                     .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.BlockList)
                     .WithValueStorageType(ValueStorageType.Ntext)
                     .WithVariations(ContentVariation.Nothing)
-                .Done();
+                    .Done();
         }
 
         IContentType elementType = builder.Build();

@@ -1592,7 +1592,7 @@ internal partial class BlockListElementLevelVariationTests
                 .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
                 .WithValueStorageType(ValueStorageType.Nvarchar)
                 .WithVariations(ContentVariation.Culture)
-            .Done()
+                .Done()
             .AddPropertyType()
                 .WithAlias("nestedBlocks")
                 .WithName("Nested blocks")
@@ -1600,7 +1600,7 @@ internal partial class BlockListElementLevelVariationTests
                 .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.BlockList)
                 .WithValueStorageType(ValueStorageType.Ntext)
                 .WithVariations(ContentVariation.Nothing)
-            .Done()
+                .Done()
             .Build();
         await ContentTypeService.CreateAsync(rootElementType, Constants.Security.SuperUserKey);
         var rootBlockListDataType = await CreateBlockListDataType(rootElementType);
