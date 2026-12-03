@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Migrations;
@@ -25,6 +24,9 @@ public static class UmbracoBuilderExtensions
 
         builder.AddEFCoreModelCustomizer<SqliteCollationModelCustomizer>();
         builder.AddEFCoreModelCustomizer<SqliteContentVersionDtoModelCustomizer>();
+        builder.AddEFCoreModelCustomizer<SqliteExternalMemberDtoModelCustomizer>();
+        builder.AddEFCoreModelCustomizer<SqliteExternalLoginDtoModelCustomizer>();
+        builder.AddEFCoreModelCustomizer<SqliteExternalLoginTokenDtoModelCustomizer>();
 
         return builder;
     }

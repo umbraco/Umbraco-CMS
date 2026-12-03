@@ -76,6 +76,7 @@ public class SqliteMigrationProvider : IMigrationProvider
             EFCoreMigration.AddIncludeInvariantForVariantToContentScheduleModel => typeof(Migrations.AddIncludeInvariantForVariantToContentScheduleModel),
             EFCoreMigration.AddMediaVersionDto => typeof(Migrations.AddMediaVersionDto),
             EFCoreMigration.RemoveUniqueIndexFilters => typeof(Migrations.RemoveUniqueIndexFilters),
+            EFCoreMigration.AddMemberDtos => typeof(Migrations.AddMemberDtos),
             _ => throw new ArgumentOutOfRangeException(nameof(migration), $@"Not expected migration value: {migration}")
         };
 }

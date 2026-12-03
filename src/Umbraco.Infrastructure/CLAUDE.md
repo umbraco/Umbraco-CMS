@@ -841,7 +841,7 @@ When migrating a NPoco repository to EF Core, the DTO layer must be created firs
 | DTO Configuration | `Persistence/Dtos/EFCore/Configurations/{Name}DtoConfiguration.cs` |
 | DbContext DbSets | `Persistence/EFCore/UmbracoDbContext.cs` |
 | SQL Server Customizer | `Umbraco.Cms.Persistence.EFCore.SqlServer/DtoCustomization/` |
-| SQLite Customizer | `Umbraco.Cms.Persistence.EFCore.Sqlite/` (collation; see Step 4) |
+| SQLite Customizer | `Umbraco.Cms.Persistence.EFCore.Sqlite/` (collation, current-UTC defaults; see Step 4) |
 | EF Core Migrations | Both provider projects' `Migrations/` folders |
 
 ### Step 1: Create the EF Core DTO
@@ -1002,7 +1002,7 @@ public required DbSet<KeyValueDto> KeyValue { get; set; }
 
 ### Step 4: Create Provider Customizers (if needed)
 
-Only needed when the NPoco DTO has SQL Server-specific index features (included columns via `[IncludeColumns]`).
+Only needed when the NPoco DTO has SQL Server-specific index features (included columns via `[IncludeColumns]`) or a current-UTC column default (see below).
 
 **SQL Server**: Create `DtoCustomization/SqlServer{Name}DtoModelCustomizer.cs` in `Umbraco.Cms.Persistence.EFCore.SqlServer`.
 
@@ -1038,6 +1038,8 @@ private static void AddCustomizers(IUmbracoBuilder builder) =>
 ```
 
 **SQLite collation**: SQLite string collation is handled automatically — no action required when adding new DTOs. `SqliteCollationModelCustomizer` (in `Umbraco.Cms.Persistence.EFCore.Sqlite`) applies `COLLATE NOCASE` to all string properties globally. This matches NPoco's `SqliteSyntaxProvider`, which creates ALL string columns as `TEXT COLLATE NOCASE` (case-insensitive), aligning with SQL Server's default `CI_AS` collation. EF Core's SQLite provider would otherwise default to plain `TEXT` (case-sensitive). See `Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md` for details.
+
+**Current-UTC column defaults** (`[Constraint(Default = SystemMethods.CurrentUTCDateTime)]` on the NPoco DTO): the shared Configuration declares `.HasDefaultValueSql("GETUTCDATE()")` and a SQLite customizer in `Umbraco.Cms.Persistence.EFCore.Sqlite` overrides that property with `.HasDefaultValueSql("CURRENT_TIMESTAMP")` (pattern: `SqliteContentVersionDtoModelCustomizer`, registered in that project's `UmbracoBuilderExtensions`). Never leave SQL Server SQL in a shared Configuration without the SQLite override.
 
 **SQL Server unique index filters**: also handled automatically. EF Core's SQL Server provider adds an `IS NOT NULL` filter by convention to unique indexes over nullable columns, which NPoco's `SqlServerSyntaxProvider` never creates. `SqlServerUniqueIndexFilterModelCustomizer` (in `Umbraco.Cms.Persistence.EFCore.SqlServer`) clears every filter that convention produced on Umbraco's own entity types, so a shared Configuration declares the unique index as-is and needs no `.HasFilter(null)`. A filter a Configuration sets explicitly with `.HasFilter(...)` is kept.
 

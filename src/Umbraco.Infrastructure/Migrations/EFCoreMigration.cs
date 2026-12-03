@@ -34,4 +34,5 @@ public enum EFCoreMigration
     AddIncludeInvariantForVariantToContentScheduleModel = 26,
     AddMediaVersionDto = 27,
     RemoveUniqueIndexFilters = 28,
+    AddMemberDtos = 29,
 }

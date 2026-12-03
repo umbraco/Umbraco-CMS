@@ -144,6 +144,18 @@ public class UmbracoDbContext : DbContext
 
     public required DbSet<TemplateDto> Templates { get; set; }
 
+    public required DbSet<MemberDto> Members { get; set; }
+
+    public required DbSet<Member2MemberGroupDto> Member2MemberGroups { get; set; }
+
+    public required DbSet<ExternalMemberDto> ExternalMembers { get; set; }
+
+    public required DbSet<ExternalMember2MemberGroupDto> ExternalMember2MemberGroups { get; set; }
+
+    public required DbSet<ExternalLoginDto> ExternalLogins { get; set; }
+
+    public required DbSet<ExternalLoginTokenDto> ExternalLoginTokens { get; set; }
+
     private static DbContextOptions<UmbracoDbContext> ConfigureOptions(DbContextOptions<UmbracoDbContext> options)
     {
         var coreExtensions = options.FindExtension<Microsoft.EntityFrameworkCore.Infrastructure.CoreOptionsExtension>();
