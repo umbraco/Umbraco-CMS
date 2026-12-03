@@ -2,7 +2,7 @@ import { UMB_AUTH_CONTEXT } from './auth.context.token.js';
 import { UmbAuthSessionTimeoutController } from './controllers/auth-session-timeout.controller.js';
 import type { UmbOpenApiConfiguration } from './models/openApiConfiguration.js';
 import type { ManifestAuthProvider } from './auth-provider.extension.js';
-import { isReturnableRoute } from './returnable-route.function.js';
+import { getLoginReturnPath } from './returnable-route.function.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbApiInterceptorController, UMB_AUTH_SIGNALER_CONTEXT } from '@umbraco-cms/backoffice/resources';
@@ -213,10 +213,7 @@ export class UmbAuthContext extends UmbContextBase {
 		_usernameHint?: string,
 		manifest?: ManifestAuthProvider,
 	): Promise<void> {
-		// Preserve where the user was, but only when it is somewhere worth returning to.
-		const deepLink = isReturnableRoute(window.location.pathname, this.#backofficePath)
-			? window.location.pathname + window.location.search
-			: undefined;
+		const deepLink = getLoginReturnPath(new URL(window.location.href), this.#backofficePath);
 
 		let target: URL;
 		if (identityProvider.toLowerCase() === 'umbraco') {
