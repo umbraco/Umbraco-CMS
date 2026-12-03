@@ -384,6 +384,7 @@ export default {
 		sharedAcrossCultures: 'Shared across cultures',
 		sharedAcrossSegments: 'Shared across segments',
 		shared: 'Shared',
+		draft: 'Draft',
 	},
 	blueprints: {
 		createBlueprintFrom: "Create a new Document Blueprint from '%0%'",
@@ -1509,6 +1510,8 @@ export default {
 		versions: 'Versions',
 		currentDraftVersion: 'Current draft version',
 		currentPublishedVersion: 'Current published version',
+		noSelectedVersionMessage: 'No selected version',
+		noVersionsAvailableMessage: 'No versions available',
 	},
 	scripts: {
 		editscript: 'Edit script file',
