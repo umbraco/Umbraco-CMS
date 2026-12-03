@@ -11,7 +11,11 @@ import { css, customElement, html, nothing, repeat, state } from '@umbraco-cms/b
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbUserItemRepository } from '@umbraco-cms/backoffice/user';
-import { UMB_PROPERTY_DATASET_CONTEXT } from '@umbraco-cms/backoffice/property';
+import {
+	UMB_PROPERTY_DATASET_CONTEXT,
+	UmbPropertyValueDiffController,
+	type UmbPropertyValueDiffModel,
+} from '@umbraco-cms/backoffice/property';
 import type { UUIPaginationEvent, UUISelectEvent, UUISelectOption } from '@umbraco-cms/backoffice/external/uui';
 import { UMB_APP_LANGUAGE_CONTEXT, UmbLanguageItemRepository } from '@umbraco-cms/backoffice/language';
 import { UMB_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';
@@ -20,6 +24,10 @@ import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { UmbEntityUpdatedEvent, UmbRequestReloadStructureForEntityEvent } from '@umbraco-cms/backoffice/entity-action';
 import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
 import type { UmbDetailRepository } from '@umbraco-cms/backoffice/repository';
+import { UMB_PROPERTY_STRUCTURE_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/content-type';
+
+/** The comparison of one property: as text, and by part when asked for. */
+type UmbRollbackPropertyDiff = { alias: string; diff: Array<UmbDiffChange>; parts?: UmbPropertyValueDiffModel };
 
 type ContentVersion = {
 	id: string;
@@ -60,10 +68,13 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 	private _availableVariants: Array<UUISelectOption> = [];
 
 	@state()
-	private _diffs: Array<{ alias: string; diff: Array<UmbDiffChange> }> = [];
+	private _diffs: Array<UmbRollbackPropertyDiff> = [];
 
 	@state()
 	private _showDiff = false;
+
+	@state()
+	private _diffByPart = false;
 
 	@state()
 	private _currentPageNumber = 1;
@@ -74,6 +85,12 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 	#rollbackRepository?: UmbContentRollbackRepository;
 	#userItemRepository = new UmbUserItemRepository(this);
 	#pagination = new UmbPaginationManager();
+	#valueDiff = new UmbPropertyValueDiffController(this);
+	// Counts the comparisons started and dropped, so that a comparison finishing after that is not shown.
+	#diffGeneration = 0;
+	// Whether `_diffs` holds the comparisons by part.
+	#diffsByPart = false;
+	#propertyStructure?: typeof UMB_PROPERTY_STRUCTURE_WORKSPACE_CONTEXT.TYPE;
 
 	#currentDocument: UmbContentDetailModel | undefined;
 	#currentAppCulture: string | undefined;
@@ -89,6 +106,10 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 		this.consumeContext(UMB_PROPERTY_DATASET_CONTEXT, (instance) => {
 			this.#currentDatasetCulture = instance?.getVariantId().culture ?? undefined;
 			this.#selectCulture();
+		});
+
+		this.consumeContext(UMB_PROPERTY_STRUCTURE_WORKSPACE_CONTEXT, (instance) => {
+			this.#propertyStructure = instance;
 		});
 
 		this.consumeContext(UMB_APP_LANGUAGE_CONTEXT, (instance) => {
@@ -209,9 +230,9 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 	async #selectVersion(id: string) {
 		const version = this._versions.find((item) => item.id === id);
 
+		this.#invalidateDiffs();
 		if (!version) {
 			this._selectedVersion = undefined;
-			this._diffs = [];
 			return;
 		}
 
@@ -223,7 +244,6 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 
 		if (!data) {
 			this._selectedVersion = undefined;
-			this._diffs = [];
 			return;
 		}
 
@@ -314,7 +334,7 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 
 		this._selectedCulture = value.toString();
 		this._selectedVersion = undefined;
-		this._diffs = [];
+		this.#invalidateDiffs();
 		this.#pagination.setCurrentPageNumber(1);
 		void this.#requestVersions();
 	}
@@ -330,6 +350,14 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 
 		// If we have toggled on and have a selected version, immediately show the diff.
 		if (this._showDiff && this._selectedVersion) {
+			void this.#setDiffs();
+		}
+	}
+
+	#onToggleDiffByPart(event: Event) {
+		this._diffByPart = (event.target as HTMLInputElement).checked;
+		// The comparison by part is only made when asked for.
+		if (this._diffByPart && !this.#diffsByPart && this._showDiff && this._selectedVersion) {
 			void this.#setDiffs();
 		}
 	}
@@ -422,43 +450,72 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 		`;
 	}
 
+	/** Clears the comparisons, and drops those still being made. */
+	#invalidateDiffs() {
+		this.#diffGeneration++;
+		this._diffs = [];
+		this.#diffsByPart = false;
+	}
+
 	async #setDiffs() {
-		if (!this._selectedVersion) return;
+		const version = this._selectedVersion;
+		if (!version) return;
+		const culture = this._selectedCulture;
+		const byPart = this._diffByPart;
+		const generation = ++this.#diffGeneration;
 
 		// When invariant, culture is undefined or null. Segment values are overrides of the default segment
 		// value, so only the default segment is diffed.
 		const currentPropertyValues = this.#currentDocument?.values.filter(
-			(x) => (x.culture === this._selectedCulture || !x.culture) && !x.segment,
+			(x) => (x.culture === culture || !x.culture) && !x.segment,
+		);
+		const currentName = this.#currentDocument?.variants.find((x) => x.culture === culture)?.name;
+		if (!currentPropertyValues || !currentName) {
+			console.error('Rollback: the current document is not loaded, so it cannot be compared.');
+			return;
+		}
+
+		const diffs = await Promise.all(
+			version.properties.flatMap((item) => {
+				const draftValue = currentPropertyValues.find((x) => x.alias === item.alias);
+				if (!draftValue) return [];
+				return [this.#diffProperty(item, draftValue, culture, byPart)];
+			}),
 		);
 
-		if (!currentPropertyValues) {
-			throw new Error('Current property values are not set');
+		// The comparisons were dropped meanwhile: another version, culture or comparison was asked for.
+		if (generation !== this.#diffGeneration) return;
+		this._diffs = [{ alias: 'name', diff: diffWords(currentName, version.name) }, ...diffs];
+		this.#diffsByPart = byPart;
+	}
+
+	async #diffProperty(
+		item: { alias: string; value: unknown },
+		draftValue: UmbContentDetailModel['values'][number],
+		culture: string | null,
+		byPart: boolean,
+	): Promise<UmbRollbackPropertyDiff> {
+		const diff = diffWords(
+			this.#trimQuotes(JSON.stringify(draftValue.value)),
+			this.#trimQuotes(JSON.stringify(item.value)),
+		);
+		if (!byPart) return { alias: item.alias, diff };
+		let dataTypeUnique: string | undefined;
+		try {
+			const propertyType = await this.#propertyStructure?.structure.getPropertyStructureByAlias(item.alias);
+			dataTypeUnique = propertyType?.dataType.unique;
+		} catch {
+			// The property is then compared without the configuration of its editor.
 		}
-
-		const currentName = this.#currentDocument?.variants.find((x) => x.culture === this._selectedCulture)?.name;
-
-		if (!currentName) {
-			throw new Error('Current name is not set');
-		}
-
-		const diffs: Array<{ alias: string; diff: Array<UmbDiffChange> }> = [];
-
-		const nameDiff = diffWords(currentName, this._selectedVersion.name);
-		diffs.push({ alias: 'name', diff: nameDiff });
-
-		this._selectedVersion.properties.forEach((item) => {
-			const draftValue = currentPropertyValues.find((x) => x.alias === item.alias);
-
-			if (!draftValue) return;
-
-			const draftValueString = this.#trimQuotes(JSON.stringify(draftValue.value));
-			const versionValueString = this.#trimQuotes(JSON.stringify(item.value));
-
-			const diff = diffWords(draftValueString, versionValueString);
-			diffs.push({ alias: item.alias, diff });
+		// Falls back to comparing as text when the editor's comparison fails.
+		const parts = await this.#valueDiff.diff({
+			before: draftValue.value,
+			after: item.value,
+			editorAlias: draftValue.editorAlias,
+			dataTypeUnique,
+			culture,
 		});
-
-		this._diffs = [...diffs];
+		return { alias: item.alias, diff, parts };
 	}
 
 	#renderSelectedVersion() {
@@ -478,7 +535,13 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 					label=${this.localize.term('rollback_showDiff')}
 					@change=${this.#onToggleDiff}
 					.checked=${this._showDiff}></uui-toggle>
-				${this._showDiff ? html`<p>${this.localize.htmlString('#rollback_diffHelp')}</p>` : nothing}
+				${this._showDiff
+					? html`<uui-toggle
+								label=${this.localize.term('rollback_diffByPart')}
+								@change=${this.#onToggleDiffByPart}
+								.checked=${this._diffByPart}></uui-toggle>
+							<p>${this.localize.htmlString('#rollback_diffHelp')}</p>`
+					: nothing}
 				<uui-table>
 					<uui-table-column style="width: 0"></uui-table-column>
 					<uui-table-column></uui-table-column>
@@ -495,17 +558,7 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 							return html`
 								<uui-table-row>
 									<uui-table-cell>${alias}</uui-table-cell>
-									<uui-table-cell>
-										${this._showDiff && diff
-											? diff.diff.map((part) =>
-													part.added
-														? html`<span class="diff-added">${part.value}</span>`
-														: part.removed
-															? html`<span class="diff-removed">${part.value}</span>`
-															: part.value,
-												)
-											: this.#getPlainValue(alias)}
-									</uui-table-cell>
+									<uui-table-cell> ${this.#renderValue(alias, diff)} </uui-table-cell>
 								</uui-table-row>
 							`;
 						},
@@ -513,6 +566,20 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 				</uui-table>
 			</uui-box>
 		`;
+	}
+
+	#renderValue(alias: string, diff: UmbRollbackPropertyDiff | undefined) {
+		if (!this._showDiff || !diff) return this.#getPlainValue(alias);
+		if (this._diffByPart && diff.parts) {
+			return html`<umb-property-value-diff .diff=${diff.parts}></umb-property-value-diff>`;
+		}
+		return diff.diff.map((part) =>
+			part.added
+				? html`<span class="diff-added">${part.value}</span>`
+				: part.removed
+					? html`<span class="diff-removed">${part.value}</span>`
+					: part.value,
+		);
 	}
 
 	get currentVersionHeader() {

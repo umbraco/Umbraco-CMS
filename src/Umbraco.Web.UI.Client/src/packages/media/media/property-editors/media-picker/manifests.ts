@@ -1,6 +1,7 @@
 import { manifest as schemaManifest } from './Umbraco.MediaPicker.js';
 import { manifest as singleSchemaManifest } from './Umbraco.MediaPicker.Single.js';
 import { manifests as clipboardManifests } from './clipboard/manifests.js';
+import { manifests as propertyValueDiffManifests } from './property-value-diff/manifests.js';
 import { manifests as valueSummaryManifests } from './value-summary/manifests.js';
 
 const keywords = [
@@ -54,6 +55,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 	schemaManifest,
 	singleSchemaManifest,
 	...valueSummaryManifests,
+	...propertyValueDiffManifests,
 	{
 		type: 'propertyAction',
 		kind: 'clear',

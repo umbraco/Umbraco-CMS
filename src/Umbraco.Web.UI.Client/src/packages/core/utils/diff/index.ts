@@ -5,3 +5,4 @@ type UmbDiffChange = Change;
 
 export { diffWords };
 export type { UmbDiffChange };
+export * from './longest-common-subsequence.function.js';

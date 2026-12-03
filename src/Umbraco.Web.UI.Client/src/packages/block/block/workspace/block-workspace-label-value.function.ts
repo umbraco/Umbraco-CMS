@@ -10,8 +10,8 @@ import type { UmbBlockDataValueModel, UmbBlockLabelUfmValueType } from '../types
  * @returns {UmbBlockLabelUfmValueType} The value object for the label render.
  */
 export function buildBlockLabelValueObject(
-	contentValues: Array<UmbBlockDataValueModel> | undefined,
-	settingsValues: Array<UmbBlockDataValueModel> | undefined,
+	contentValues: Array<Pick<UmbBlockDataValueModel, 'alias' | 'value'>> | undefined,
+	settingsValues: Array<Pick<UmbBlockDataValueModel, 'alias' | 'value'>> | undefined,
 	index?: number,
 ): UmbBlockLabelUfmValueType {
 	const valueObject: UmbBlockLabelUfmValueType = {};
