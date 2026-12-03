@@ -181,7 +181,7 @@ public abstract class MediaPickerWithCropsValueConverterBase : PropertyValueConv
     /// </summary>
     /// <param name="propertyType">The published property type for which to determine the cache level.</param>
     /// <returns>The <see cref="PropertyCacheLevel"/> to be used for the delivery API.</returns>
-    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Snapshot;
+    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Elements;
 
     /// <summary>
     /// Determines the <see cref="PropertyCacheLevel"/> to use when expanding a media picker property for the Delivery API.
