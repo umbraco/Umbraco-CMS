@@ -62,10 +62,8 @@ public class MultipleDocumentPickerValueConverter : PropertyValueConverterBase, 
         => GetDocuments(inter, preview);
 
     /// <inheritdoc />
-    // The output depends on the request's culture, and the elements cache shares one value across cultures for a property
-    // on an item that doesn't vary by culture.
     public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType)
-        => PropertyCacheLevel.Snapshot;
+        => GetPropertyCacheLevel(propertyType);
 
     /// <inheritdoc />
     public PropertyCacheLevel GetDeliveryApiPropertyCacheLevelForExpansion(IPublishedPropertyType propertyType)

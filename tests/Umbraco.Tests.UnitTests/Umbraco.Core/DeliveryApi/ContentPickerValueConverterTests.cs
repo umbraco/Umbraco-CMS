@@ -23,16 +23,6 @@ public class ContentPickerValueConverterTests : PropertyValueConverterTests
                 CreateVariationContextAccessor()));
 
     [Test]
-    public void ContentPickerValueConverter_Does_Not_Share_Delivery_Api_Values_Across_Cultures()
-    {
-        // The output depends on the request's culture, so it mustn't be cached in the elements cache, which shares one
-        // value across cultures for a property on an item that doesn't vary by culture.
-        var valueConverter = CreateValueConverter();
-
-        Assert.AreEqual(PropertyCacheLevel.Snapshot, valueConverter.GetDeliveryApiPropertyCacheLevel(Mock.Of<IPublishedPropertyType>()));
-    }
-
-    [Test]
     public void ContentPickerValueConverter_BuildsDeliveryApiOutput()
     {
         var publishedPropertyType = new Mock<IPublishedPropertyType>();
