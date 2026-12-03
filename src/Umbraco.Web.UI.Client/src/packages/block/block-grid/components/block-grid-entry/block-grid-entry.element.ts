@@ -738,7 +738,10 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 
 			umb-extension-slot::part(component) {
 				position: relative;
-				z-index: 0;
+			}
+
+			umb-entity-frame {
+				z-index: 2;
 			}
 
 			#invalidLocation {
