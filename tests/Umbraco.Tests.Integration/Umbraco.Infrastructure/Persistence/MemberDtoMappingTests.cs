@@ -175,6 +175,68 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         });
     }
 
+    [Test]
+    public async Task Unapproved_Member_Inserted_Through_EF_Core_Reads_Back_Unapproved()
+    {
+        IMember member = await CreateMemberAsync();
+        MemberService.Save(member);
+
+        await ReadAsync(async db =>
+        {
+            MemberDto existing = await db.Members.SingleAsync(row => row.NodeId == member.Id);
+            db.Members.Remove(existing);
+            await db.SaveChangesAsync();
+
+            db.Members.Add(new MemberDto
+            {
+                NodeId = member.Id,
+                Email = MemberEmail,
+                LoginName = MemberUsername,
+                Password = existing.Password,
+                PasswordConfig = existing.PasswordConfig,
+                SecurityStampToken = existing.SecurityStampToken,
+                IsLockedOut = false,
+                IsApproved = false,
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        MemberDto row = await ReadAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(row.IsApproved, Is.False);
+            Assert.That(MemberService.GetById(member.Id)!.IsApproved, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Unapproved_External_Member_Inserted_Through_EF_Core_Reads_Back_Unapproved()
+    {
+        Guid key = Guid.NewGuid();
+        await ReadAsync(async db =>
+        {
+            db.ExternalMembers.Add(new ExternalMemberDto
+            {
+                Key = key,
+                Email = "unapproved@example.com",
+                UserName = "unapproved",
+                IsApproved = false,
+                IsLockedOut = false,
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        ExternalMemberDto row = await ReadAsync(db => db.ExternalMembers.SingleAsync(candidate => candidate.Key == key));
+        ExternalMemberIdentity identity = (await ExternalMemberService.GetByKeyAsync(key))!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(row.IsApproved, Is.False);
+            Assert.That(identity.IsApproved, Is.False);
+        });
+    }
+
     private async Task<IMember> CreateMemberAsync()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
