@@ -63,7 +63,15 @@ export class UmbWorkspaceViewDataTypeInfoElement extends UmbLitElement implement
 			<uui-box id="general-section" headline="General">
 				<div class="general-item">
 					<strong><umb-localize key="template_id">Id</umb-localize></strong>
-					<span><uui-button-copy-text class="opaque" .text=${this._unique}>${this._unique}</uui-button-copy-text></span>
+					<span
+						><uui-button-copy-text
+							class="opaque"
+							.text=${this._unique}
+							label=${this.localize.term('general_copy')}
+							title=${this.localize.term('general_copy')}
+							>${this._unique}</uui-button-copy-text
+						></span
+					>
 				</div>
 				<div class="general-item">
 					<strong>Property Editor Schema Alias</strong>

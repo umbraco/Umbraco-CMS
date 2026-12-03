@@ -232,7 +232,11 @@ export class UmbDocumentWorkspaceViewInfoElement extends UmbLitElement {
 			<div class="general-item">
 				<strong><umb-localize key="template_id">Id</umb-localize></strong>
 				<span
-					><uui-button-copy-text class="opaque" .text=${this._documentUnique}
+					><uui-button-copy-text
+						class="opaque"
+						.text=${this._documentUnique}
+						label=${this.localize.term('general_copy')}
+						title=${this.localize.term('general_copy')}
 						>${this._documentUnique}</uui-button-copy-text
 					></span
 				>

@@ -137,7 +137,15 @@ export class UmbMemberWorkspaceViewMemberInfoElement extends UmbLitElement imple
 				</div>
 				<div>
 					<h4><umb-localize key="template_id">Id</umb-localize></h4>
-					<span><uui-button-copy-text class="opaque" .text=${this._unique}>${this._unique}</uui-button-copy-text></span>
+					<span
+						><uui-button-copy-text
+							class="opaque"
+							.text=${this._unique}
+							label=${this.localize.term('general_copy')}
+							title=${this.localize.term('general_copy')}
+							>${this._unique}</uui-button-copy-text
+						></span
+					>
 				</div>
 			</umb-stack>
 		`;

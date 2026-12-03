@@ -145,7 +145,11 @@ export class UmbMediaWorkspaceViewInfoElement extends UmbLitElement {
 			<div class="general-item">
 				<strong><umb-localize key="template_id">Id</umb-localize></strong>
 				<span
-					><uui-button-copy-text class="opaque" .text=${this._mediaUnique}
+					><uui-button-copy-text
+						class="opaque"
+						.text=${this._mediaUnique}
+						label=${this.localize.term('general_copy')}
+						title=${this.localize.term('general_copy')}
 						>${this._mediaUnique}</uui-button-copy-text
 					></span
 				>

@@ -129,7 +129,11 @@ export class UmbDocumentBlueprintWorkspaceViewInfoElement extends UmbLitElement 
 			<div class="general-item">
 				<strong><umb-localize key="template_id">Id</umb-localize></strong>
 				<span
-					><uui-button-copy-text class="opaque" .text=${this._documentBlueprintUnique}
+					><uui-button-copy-text
+						class="opaque"
+						.text=${this._documentBlueprintUnique}
+						label=${this.localize.term('general_copy')}
+						title=${this.localize.term('general_copy')}
 						>${this._documentBlueprintUnique}</uui-button-copy-text
 					></span
 				>
