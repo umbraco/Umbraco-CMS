@@ -165,6 +165,10 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 				height: 100%;
 			}
 
+			umb-body-layout {
+				--umb-body-layout-color-background: transparent;
+			}
+
 			/* Sizes to the view it holds, so the empty state below it is not pushed out of sight when the view is empty. */
 			#view {
 				position: relative;
