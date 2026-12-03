@@ -11,6 +11,13 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 	@state()
 	private _name = '';
 
+	/**
+	 * Indicates whether the document is a draft, this is controlled internally but present as an attribute as it affects styling.
+	 * @internal
+	 */
+	@property({ type: Boolean, reflect: true, attribute: 'draft' })
+	protected _isDraft = false;
+
 	column!: UmbTableColumn;
 	item!: UmbTableItem;
 
@@ -30,6 +37,7 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 	constructor() {
 		super();
 		this.#resolver.observe(this.#resolver.name, (name) => (this._name = name || ''));
+		this.#resolver.observe(this.#resolver.isDraft, (isDraft) => (this._isDraft = isDraft ?? false));
 	}
 
 	#onOpenClick(e: Event) {
@@ -63,6 +71,13 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 
 			uui-button {
 				text-align: left;
+			}
+
+			/* Dims from the text colour, as the tree does, since a dimmed link colour falls below AA contrast. */
+			:host([draft]) {
+				--uui-button-contrast: var(--uui-color-text);
+				--uui-button-contrast-hover: var(--uui-color-text);
+				opacity: 0.6;
 			}
 		`,
 	];
