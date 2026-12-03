@@ -20,7 +20,7 @@
 			} catch {}
 			const hasStoredTheme = ['umb-light-theme', 'umb-dark-theme', 'umb-high-contrast-theme'].includes(theme);
 			for (const [href, media, alias] of [
-				[darkCss, '(prefers-color-scheme: dark)', 'umb-dark-theme'],
+				[darkCss, '(prefers-color-scheme: dark) and (not (prefers-contrast: more))', 'umb-dark-theme'],
 				[highContrastCss, '(prefers-contrast: more)', 'umb-high-contrast-theme'],
 			]) {
 				const link = document.createElement('link');

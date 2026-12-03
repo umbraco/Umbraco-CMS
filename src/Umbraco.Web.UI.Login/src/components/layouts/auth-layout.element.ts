@@ -54,7 +54,7 @@ export class UmbAuthLayoutElement extends UmbLitElement {
 	// The host page sets data-umb-color-scheme when the user picked a theme in the backoffice.
 	#darkSchemeMedia() {
 		const scheme = document.documentElement.dataset.umbColorScheme;
-		if (!scheme) return '(prefers-color-scheme: dark)';
+		if (!scheme) return '(prefers-color-scheme: dark) and (not (prefers-contrast: more))';
 		return scheme === 'dark' ? 'all' : 'not all';
 	}
 
