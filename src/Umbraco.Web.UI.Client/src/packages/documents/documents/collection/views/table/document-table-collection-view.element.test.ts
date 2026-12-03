@@ -62,8 +62,10 @@ function makeItem(
 	unique: string,
 	name: string,
 	subtitle: string,
-	editorAlias = '',
-	state = UmbDocumentVariantState.PUBLISHED,
+	{
+		editorAlias = '',
+		state = UmbDocumentVariantState.PUBLISHED,
+	}: { editorAlias?: string; state?: UmbDocumentVariantState } = {},
 ): UmbDocumentCollectionItemModel {
 	return {
 		unique,
@@ -169,7 +171,7 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		// Cells render in item order. Waiting for the draft row first means the publish state has been applied
 		// to every row before the others are checked.
 		async function renderAndGetNameOpacities(states: Array<UmbDocumentVariantState>) {
-			await render(states.map((state, index) => makeItem(`${index}`, `Page ${index}`, 'Subtitle', '', state)));
+			await render(states.map((state, index) => makeItem(`${index}`, `Page ${index}`, 'Subtitle', { state })));
 			const names = getCells('umb-document-table-column-name');
 			const draftIndex = states.indexOf(UmbDocumentVariantState.DRAFT);
 			await waitUntil(() => getComputedStyle(names[draftIndex]).opacity === '0.6', 'the draft name was not dimmed');
@@ -244,7 +246,7 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		});
 
 		it('shows the full text of a truncated value summary on hover, read through its shadow roots', async () => {
-			await render([makeItem('1', 'Long', LONG_SUBTITLE, TEST_VALUE_TYPE)]);
+			await render([makeItem('1', 'Long', LONG_SUBTITLE, { editorAlias: TEST_VALUE_TYPE })]);
 			await waitUntil(() => renderedSummaries.size === 1, 'the value summary did not render');
 
 			const [value] = getCells('umb-document-table-column-property-value');
@@ -253,7 +255,7 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		});
 
 		it('leaves text that is not rendered out of the title', async () => {
-			await render([makeItem('1', 'Long', LONG_SUBTITLE, TEST_HIDDEN_TEXT_VALUE_TYPE)]);
+			await render([makeItem('1', 'Long', LONG_SUBTITLE, { editorAlias: TEST_HIDDEN_TEXT_VALUE_TYPE })]);
 			await waitUntil(() => renderedSummaries.size === 1, 'the value summary did not render');
 
 			const [value] = getCells('umb-document-table-column-property-value');
