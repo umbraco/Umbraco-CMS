@@ -210,7 +210,7 @@ public abstract class MultiUrlPickerValueConverterBase : PropertyValueConverterB
     /// </summary>
     /// <param name="propertyType">The published property type for which to determine the cache level.</param>
     /// <returns>The <see cref="PropertyCacheLevel"/> value indicating the cache level for the delivery API.</returns>
-    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Snapshot;
+    public PropertyCacheLevel GetDeliveryApiPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Elements;
 
     /// <summary>
     /// Gets the type used by the Delivery API to represent the value of a Multi URL Picker property.
