@@ -6,6 +6,11 @@ namespace Umbraco.Cms.Core.Scoping;
 /// <summary>
 ///     Represents a scope.
 /// </summary>
+/// <remarks>
+///     In asynchronous code, dispose the scope with <c>await using</c>, so the outermost scope publishes its scoped
+///     notifications asynchronously. Disposing it synchronously publishes them synchronously, blocking on asynchronous
+///     notification handlers.
+/// </remarks>
 public interface ICoreScope : IDisposable, IAsyncDisposable, IInstanceIdentifiable
 {
     /// <summary>

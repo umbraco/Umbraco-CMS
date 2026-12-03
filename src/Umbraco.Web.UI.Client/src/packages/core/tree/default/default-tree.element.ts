@@ -18,6 +18,7 @@ import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
 import { UmbInteractionMemoriesChangeEvent } from '@umbraco-cms/backoffice/interaction-memory';
 import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
 import { jsonStringComparison } from '@umbraco-cms/backoffice/observable-api';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 import '../components/tree-toolbar.element.js';
 
@@ -54,6 +55,7 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 				},
 				'umbTreeIsLoadingObserver',
 			);
+			this.observe(value.error, (error) => (this._error = error), 'umbTreeErrorObserver');
 		}
 		if (value?.view) {
 			this.observe(
@@ -179,6 +181,9 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 	@state()
 	private _initialLoadDone = false;
 
+	@state()
+	private _error?: Error;
+
 	#hasBeenLoading = false;
 
 	protected override async updated(
@@ -274,7 +279,13 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 			return html`<umb-view-loader></umb-view-loader>`;
 		}
 		if (this._isLoading || this._hasItems) return nothing;
-		return html`<div id="empty-state" class="uui-text"><h4>${this.localize.term('tree_noItems')}</h4></div>`;
+		return html`<div id="empty-state" class="uui-text"><h4>${this.#getEmptyStateText()}</h4></div>`;
+	}
+
+	#getEmptyStateText() {
+		if (!this._error) return this.localize.term('tree_noItems');
+		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
+		return this.localize.term(forbidden ? 'tree_loadForbiddenMessage' : 'tree_loadErrorMessage');
 	}
 
 	static override styles = [
