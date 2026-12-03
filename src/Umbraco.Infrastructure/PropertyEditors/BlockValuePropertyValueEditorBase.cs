@@ -302,6 +302,8 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
 
     protected void MapBlockValueToEditor(IProperty property, TValue blockValue, string? culture, string? segment)
     {
+        culture ??= BlockEditorEnclosingCulture.Current;
+
         MapBlockItemDataToEditor(property, blockValue.ContentData, culture, segment);
         MapBlockItemDataToEditor(property, blockValue.SettingsData, culture, segment);
         _blockEditorVarianceHandler.AlignExposeVariance(blockValue, culture);
@@ -364,7 +366,11 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
                 var tempProp = new Property(propertyType);
                 tempProp.SetValue(blockPropertyValue.Value, blockPropertyValue.Culture, blockPropertyValue.Segment);
 
-                var editorValue = valueEditor.ToEditor(tempProp, blockPropertyValue.Culture, blockPropertyValue.Segment);
+                object? editorValue;
+                using (blockPropertyValue.Culture is null ? BlockEditorEnclosingCulture.Use(culture) : null)
+                {
+                    editorValue = valueEditor.ToEditor(tempProp, blockPropertyValue.Culture, blockPropertyValue.Segment);
+                }
 
                 // update the raw value since this is what will get serialized out
                 blockPropertyValue.Value = editorValue;
