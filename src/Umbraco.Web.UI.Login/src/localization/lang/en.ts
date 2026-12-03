@@ -26,6 +26,9 @@ export default {
 		passwordIsBlank: 'The password cannot be blank.',
 		userFailedLogin: "Oops! We couldn't log you in. Please check your credentials and try again.",
 		userLockedOut: 'Your account has been locked out. Please try again later.',
+		userInvitePending:
+			"Your account hasn't been activated yet. Please ask your administrator to send you a new invitation.",
+		userDisabled: 'Your account has been disabled. Please contact your administrator.',
 		receivedErrorFromServer: 'Received an error from the server',
 		passwordResetUnavailable: 'Sorry, password reset is not currently available. Please try again later or contact your administrator.',
 		resetCodeExpired: 'The link you have clicked on is invalid or has expired',

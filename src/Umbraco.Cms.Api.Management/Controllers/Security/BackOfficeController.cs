@@ -126,8 +126,7 @@ public class BackOfficeController : SecurityControllerBase
 
                 if (result.IsNotAllowed)
                 {
-                    return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
-                        .WithTitle("User is not allowed")
+                    return StatusCode(StatusCodes.Status403Forbidden, NotAllowedProblemDetails(user)
                         .WithDetail("The operation is not allowed on the user")
                         .Build());
                 }
@@ -136,6 +135,7 @@ public class BackOfficeController : SecurityControllerBase
                 {
                     return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
                         .WithTitle("User is locked")
+                        .WithOperationStatus(UserOperationStatus.UserLockedOut)
                         .WithDetail("The user is locked, and need to be unlocked before more login attempts can be executed.")
                         .Build());
                 }
@@ -215,14 +215,13 @@ public class BackOfficeController : SecurityControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
                 .WithTitle("User is locked.")
+                .WithOperationStatus(UserOperationStatus.UserLockedOut)
                 .Build());
         }
 
         if (result.IsNotAllowed)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetailsBuilder()
-                .WithTitle("User is not allowed")
-                .Build());
+            return StatusCode(StatusCodes.Status403Forbidden, NotAllowedProblemDetails(user).Build());
         }
 
         return StatusCode(StatusCodes.Status400BadRequest, new ProblemDetailsBuilder()
@@ -670,5 +669,21 @@ public class BackOfficeController : SecurityControllerBase
         }
 
         return Redirect(redirectUrl);
+    }
+
+    // The sign-in manager and user confirmation can be replaced, so an approved user may be refused for a reason
+    // only that implementation knows. The reason is only given for unapproved users, which the default refuses.
+    private static ProblemDetailsBuilder NotAllowedProblemDetails(BackOfficeIdentityUser user)
+    {
+        ProblemDetailsBuilder builder = new ProblemDetailsBuilder().WithTitle("User is not allowed");
+        if (user.IsApproved)
+        {
+            return builder;
+        }
+
+        // Mirrors the invited state on IUser.UserState: never logged in, not approved and invited.
+        return builder.WithOperationStatus(user.LastLoginDate is null && user.InviteDate is not null
+            ? UserOperationStatus.UserInvitePending
+            : UserOperationStatus.UserDisabled);
     }
 }

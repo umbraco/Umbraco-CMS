@@ -24,6 +24,8 @@ export default {
     passwordIsBlank: 'Ihr neues Kennwort darf nicht leer sein!',
     userFailedLogin: 'Hoppla! Wir konnten Sie nicht anmelden. Bitte überprüfen Sie Ihre Anmeldeinformationen und versuchen Sie es erneut.',
     userLockedOut: 'Ihr Konto wurde gesperrt. Bitte versuchen Sie es später erneut.',
+    userInvitePending: 'Ihr Konto wurde noch nicht aktiviert. Bitten Sie Ihren Administrator, Ihnen eine neue Einladung zu senden.',
+    userDisabled: 'Ihr Konto wurde deaktiviert. Bitte wenden Sie sich an Ihren Administrator.',
     receivedErrorFromServer: 'Der Server hat einen Fehler gemeldet',
     passwordResetUnavailable: 'Das Zurücksetzen des Kennworts ist derzeit leider nicht verfügbar. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.',
     resetCodeExpired: 'Der aufgerufene Link ist ungültig oder abgelaufen',

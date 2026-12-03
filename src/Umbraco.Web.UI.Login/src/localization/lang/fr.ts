@@ -27,6 +27,9 @@ export default {
 		passwordIsBlank: 'Le mot de passe ne peut pas être vide.',
 		userFailedLogin: 'Oups! Impossible de vous connecter. Vérifiez vos identifiants et réessayez.',
 		userLockedOut: 'Votre compte a été bloqué. Veuillez réessayer plus tard.',
+		userInvitePending:
+			"Votre compte n'a pas encore été activé. Veuillez demander à votre administrateur de vous envoyer une nouvelle invitation.",
+		userDisabled: 'Votre compte a été désactivé. Veuillez contacter votre administrateur.',
 		receivedErrorFromServer: 'Le serveur a retourné une erreur',
 		passwordResetUnavailable:
 			"Désolé, la réinitialisation du mot de passe n'est pas disponible pour le moment. Veuillez réessayer plus tard ou contacter votre administrateur.",

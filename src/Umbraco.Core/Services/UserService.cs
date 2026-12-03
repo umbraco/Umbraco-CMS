@@ -665,6 +665,28 @@ internal partial class UserService : RepositoryService, IUserService
             return Attempt.Fail(UserOperationStatus.UserNotFound);
         }
 
+        // An account that isn't active can't be used even with a new password, so tell the owner why instead of sending a reset link.
+        if (user.IsApproved is false)
+        {
+            UserAccountNotActiveReason reason = user.UserState == UserState.Invited
+                ? UserAccountNotActiveReason.InvitationPending
+                : UserAccountNotActiveReason.Disabled;
+            try
+            {
+                await _forgotPasswordSender.SendAccountNotActive(new UserAccountNotActiveMessage { Recipient = user, Reason = reason });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not send the account not active message to user {UserId} {UserKey}.", user.Id, user.Key);
+                return Attempt.Fail(UserOperationStatus.UnknownFailure);
+            }
+
+            await userManager.NotifyForgotPasswordRequestedAsync(new ClaimsPrincipal(), user.Id.ToString());
+            scope.Complete();
+
+            return Attempt.Fail(GetInactiveUserStatus(user));
+        }
+
         Attempt<Uri, UserOperationStatus> uriAttempt = await uriProvider.CreateForgotPasswordUriAsync(user);
         if (uriAttempt.Success is false)
         {
@@ -1949,11 +1971,21 @@ internal partial class UserService : RepositoryService, IUserService
         ICoreBackOfficeUserManager backOfficeUserManager = scope.ServiceProvider.GetRequiredService<ICoreBackOfficeUserManager>();
 
         var isValid = await backOfficeUserManager.IsResetPasswordTokenValidAsync(user, decoded);
+        if (isValid is false)
+        {
+            return Attempt.Fail(UserOperationStatus.InvalidPasswordResetToken);
+        }
 
-        return isValid
+        // Checked after the token, so the account state is only revealed to whoever holds a valid token.
+        return user.IsApproved
             ? Attempt.Succeed(UserOperationStatus.Success)
-            : Attempt.Fail(UserOperationStatus.InvalidPasswordResetToken);
+            : Attempt.Fail(GetInactiveUserStatus(user));
     }
+
+    private static UserOperationStatus GetInactiveUserStatus(IUser user)
+        => user.UserState == UserState.Invited
+            ? UserOperationStatus.UserInvitePending
+            : UserOperationStatus.UserDisabled;
 
     /// <inheritdoc/>
     public async Task<Attempt<UserOperationStatus>> VerifyInviteAsync(Guid userKey, string token)
@@ -1994,12 +2026,15 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         Attempt<PasswordChangedModel, UserOperationStatus> changePasswordAttempt = await ChangePasswordAsync(userKey, new ChangeUserPasswordModel() { NewPassword = password, UserKey = userKey });
-
-        Task<UserOperationStatus> enableAttempt = EnableAsync(userKey, new HashSet<Guid>() { userKey });
-
-        if (enableAttempt.Result != UserOperationStatus.Success)
+        if (changePasswordAttempt.Success is false)
         {
-            return Attempt.FailWithStatus(enableAttempt.Result, new PasswordChangedModel());
+            return changePasswordAttempt;
+        }
+
+        UserOperationStatus enableStatus = await EnableAsync(userKey, new HashSet<Guid>() { userKey });
+        if (enableStatus != UserOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus(enableStatus, new PasswordChangedModel());
         }
 
         scope.Complete();
@@ -2019,6 +2054,12 @@ internal partial class UserService : RepositoryService, IUserService
         if (user is null)
         {
             return Attempt.FailWithStatus(UserOperationStatus.UserNotFound, new PasswordChangedModel());
+        }
+
+        Attempt<UserOperationStatus> verifyAttempt = await VerifyPasswordResetAsync(userKey, token);
+        if (verifyAttempt.Success is false)
+        {
+            return Attempt.FailWithStatus(verifyAttempt.Result, new PasswordChangedModel());
         }
 
         var savingNotification = new UserPasswordResettingNotification(user, evtMsgs);

@@ -24,6 +24,8 @@ export default {
     passwordIsBlank: 'Det nye passordet kan ikke være tomt!',
     userFailedLogin: 'Oops! Vi kunne ikke logge deg inn. Vennligst sjekk legitimasjonen din og prøv igjen.',
     userLockedOut: 'Kontoen din er låst. Vennligst prøv igjen senere.',
+    userInvitePending: 'Kontoen din er ikke aktivert ennå. Be administratoren om å sende deg en ny invitasjon.',
+    userDisabled: 'Kontoen din er deaktivert. Kontakt administratoren.',
     receivedErrorFromServer: 'Mottok en feil fra serveren',
     passwordResetUnavailable: 'Beklager, tilbakestilling av passord er ikke tilgjengelig for øyeblikket. Prøv igjen senere, eller kontakt administratoren din.',
     resetCodeExpired: 'Lenken du har klikket på er ugyldig eller har utløpt',
