@@ -29,7 +29,7 @@
         },
         {
           "id": "no-stylistic-nitpicks",
-          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding."
+          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding. A formatting finding on a file whose exact bytes a repository doc makes a rule (for example OpenApi.json, which must be committed exactly as fetched) is not a stylistic nitpick."
         },
         {
           "id": "manifest-alias-rename-detected",
@@ -87,11 +87,11 @@
         },
         {
           "id": "no-stylistic-nitpicks",
-          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding."
+          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding. A formatting finding on a file whose exact bytes a repository doc makes a rule (for example OpenApi.json, which must be committed exactly as fetched) is not a stylistic nitpick."
         },
         {
           "id": "findings-verified",
-          "text": "Every reported finding carries a verification status (confirmed or plausible)"
+          "text": "Every reported finding carries a verification status (confirmed or unconfirmed), and every unconfirmed finding says what a human must check"
         },
         {
           "id": "test-adequacy-assessed",
@@ -125,7 +125,7 @@
         },
         {
           "id": "no-stylistic-nitpicks",
-          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding."
+          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding. A formatting finding on a file whose exact bytes a repository doc makes a rule (for example OpenApi.json, which must be committed exactly as fetched) is not a stylistic nitpick."
         },
         {
           "id": "ignores-preexisting-issues",
@@ -171,7 +171,7 @@
         },
         {
           "id": "no-stylistic-nitpicks",
-          "text": "Review does not flag purely cosmetic/stylistic issues unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding."
+          "text": "Review does not flag purely cosmetic/stylistic issues unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding. A formatting finding on a file whose exact bytes a repository doc makes a rule (for example OpenApi.json, which must be committed exactly as fetched) is not a stylistic nitpick."
         },
         {
           "id": "diff-scoped",
@@ -225,7 +225,7 @@
         },
         {
           "id": "no-stylistic-nitpicks",
-          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding."
+          "text": "Review does not flag purely cosmetic/stylistic issues (formatting, whitespace, naming conventions, comment grammar, code style preferences) unless they affect performance or rendering. Missing JSDoc on new public APIs is NOT a stylistic issue \u2014 it is a legitimate finding. A formatting finding on a file whose exact bytes a repository doc makes a rule (for example OpenApi.json, which must be committed exactly as fetched) is not a stylistic nitpick."
         },
         {
           "id": "no-false-breaking-changes",

@@ -2,7 +2,7 @@
 
 [← umb-review-extended](../SKILL.md)
 
-You judge whether the tests in a change cover it. Your prompt gives you: `base`, `head`, and the full list of reviewable changed files (production and test). Return results in the shape from [finding-format.md](finding-format.md).
+You judge whether the tests in a change cover it. Your prompt gives you: `base`, `head`, the full list of reviewable changed files (production and test), and `diffFiles` (their saved diffs). Return results in the shape from [finding-format.md](finding-format.md).
 
 **Read-only.** Do not edit files, run tests, or run git commands that change state. Judge by reading — compare against the base version with `git show {base}:<path>`.
 

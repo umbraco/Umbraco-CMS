@@ -10,7 +10,7 @@ This brief holds no repository rules. The rules live in the repository's `CLAUDE
 
 ## 1. Understand what the diff does
 
-Run `git diff {base}...{head} -- <your files>`. Before reading any doc, write down two lists. They are what you match docs and skills against.
+Read your `diffFiles` (the saved diff of your files). Before reading any doc, write down two lists. They are what you match docs and skills against.
 
 - **Intent** — what the change does, in a few words: "adds a Management API endpoint", "changes a public interface", "migrates create actions to a new extension type".
 - **Mechanisms** — every kind of thing the changed lines *use or introduce*, however incidental to the intent. Go hunk by hunk: a context consumed or provided, an observer or subscription, an event listener, a user-facing string or translation key, a manifest or alias, a public export, a persisted value, an endpoint call, an async flow, a DI registration, a notification, a scope. Rules attach to mechanisms far more often than to intents; a reviewer who matches on intent alone misses them.

@@ -10,11 +10,23 @@ disable-model-invocation: true
 You are the **orchestrator**. You plan, dispatch subagents, merge their results and report. Keep your own context clean:
 
 - **Do not** run a full `git diff`, read changed files, read area `CLAUDE.md`/docs, or read the brief files under `references/` that you hand to subagents. Only the subagents read those. The shared `umb-review` references linked in step 1 are yours to follow.
-- You may run: `git diff --name-only`/`--name-status`, `git diff --stat`/`--numstat`, `git log --oneline`, `git rev-parse`, `gh pr view`, `git fetch`, and commands that check where `CLAUDE.md` files exist without reading them (`git ls-tree {head}`, `git cat-file -e {head}:<dir>/CLAUDE.md`).
+- You may run: `git diff --name-only`/`--name-status`, `git diff --stat`/`--numstat`, `git diff ... > file` (saving a diff without reading it), `git log --oneline`, `git rev-parse`, `gh pr view`, `git fetch`, and commands that check where `CLAUDE.md` files exist without reading them (`git ls-tree {head}`, `git cat-file -e {head}:<dir>/CLAUDE.md`).
+- Every turn you take re-reads your whole context, so take few: batch independent commands into one turn, and while a wave runs do nothing — no status messages, no polling. Act when the wave's results are in.
 - Never commit, and tell every subagent it must not edit files or change git state.
 - Do not hold repository rules in your head or in prompts. Subagents find the rules through the `CLAUDE.md` graph; that is what keeps this skill correct as docs and skills are added.
 
-Subagents: use the `general-purpose` agent type (it loads the root `CLAUDE.md`). Launch each wave's agents in **one message** so they run in parallel. Every subagent prompt follows this template, and nothing more. `{root}` is the absolute repository root from `git rev-parse --show-toplevel` — always pass absolute paths, since a working directory can change during a run:
+Subagents: use the `umb-reviewer` agent type (`.claude/agents/umb-reviewer.md`: read-only tools, a third of the start-up context of a general agent, still loads `CLAUDE.md`). If that type is not available in the session, fall back to `general-purpose`. Launch each wave's agents in **one message** so they run in parallel. Set the Agent call's `model` from this table for every dispatch — never let a subagent inherit the session's model, so cost and quality stay what the evals measured:
+
+| Pass | Model |
+|---|---|
+| Area review | `opus` |
+| Test adequacy | `opus` |
+| Consumer impact | `opus` |
+| Cross-area | `sonnet` |
+| Verify | `sonnet` |
+| Apply fixes (step 7) | `opus` |
+
+Every subagent prompt follows this template, and nothing more. `{root}` is the absolute repository root from `git rev-parse --show-toplevel` — always pass absolute paths, since a working directory can change during a run:
 
 ```
 Read and follow {root}/.claude/skills/umb-review-extended/references/<brief>.md
@@ -44,10 +56,12 @@ For each reviewable file not under `tests/`, walk up from its folder to the firs
 
 Files under `tests/` go only to the test-adequacy pass (and to an area of their own only if the PR is Test-only).
 
+**Save each diff once.** Create a temp folder (`mktemp -d`) and, in one turn, write one diff file per area or split part and one for the test files: `git diff {base}...{head} -- <files> > {tmp}/<name>.diff`. Do not read them. Every subagent gets the paths it needs as `diffFiles` and reads those instead of running `git diff` again.
+
 ## 3. Wave 1 — areas and tests (parallel)
 
-- One subagent per area, brief [area-review.md](references/area-review.md); inputs `areaRoot`, `focus` (split parts only), `files` (listed inline) and `noiseFiles`.
-- One subagent, brief [test-adequacy.md](references/test-adequacy.md); input `files`: all reviewable files, listed inline.
+- One subagent per area, brief [area-review.md](references/area-review.md); inputs `areaRoot`, `focus` (split parts only), `files` (listed inline), `diffFiles` (its own) and `noiseFiles`.
+- One subagent, brief [test-adequacy.md](references/test-adequacy.md); inputs `files` (all reviewable, listed inline) and `diffFiles` (all).
 
 Collect each result's YAML. If a subagent returns no parsable block, re-dispatch it once with the same prompt.
 
@@ -57,17 +71,16 @@ Collect each result's YAML. If a subagent returns no parsable block, re-dispatch
 
 Merge all `surfaceChanges`.
 
-- Unless Test-only or Config-only: one subagent, brief [consumer-impact.md](references/consumer-impact.md); inputs `surfaceChanges` (merged), `files` (all reviewable, inline) and `deletedFiles`.
-- If 2+ areas: one subagent, brief [cross-area.md](references/cross-area.md); input `areas`: each with `areaRoot`, `files` and `surfaceChanges`; plus `noiseFiles`.
+- Unless Test-only or Config-only: one subagent, brief [consumer-impact.md](references/consumer-impact.md); inputs `surfaceChanges` (merged), `files` (all reviewable, inline), `diffFiles` (all) and `deletedFiles`.
+- If 2+ areas (split parts of one area count): one subagent, brief [cross-area.md](references/cross-area.md); input `areas`: each with `areaRoot`, `files`, `diffFiles` and `surfaceChanges`; plus `noiseFiles`.
 
 ## 5. Wave 3 — verify (parallel)
 
 Merge findings from waves 1–2; collapse duplicates — the same claim about the same code, even when reported at different lines — into one finding with the higher severity, listing the other locations in `alsoAt`. Then dispatch, brief [verify.md](references/verify.md):
 
-- one subagent per Critical finding;
-- one subagent per source (each area, test adequacy, consumer impact, cross-area) for that source's remaining findings; a merged finding goes with the source of the entry you kept.
+Every finding is verified, by an agent that did not write it. Group the findings by the area their `file` sits in, then pack the groups into batches of at most 8 findings, keeping an area's findings together where they fit; a small PR needs one batch. Dispatch one subagent per batch, with the `diffFiles` of the areas in it.
 
-Pass each finding's `id`, `file`, `line`, `alsoAt`, `severity`, `claim`, `ruleSource`, `failureScenario` and `fix` — never `evidence` or other reviewer reasoning. Drop refuted findings and keep their count and reasons. Apply suggested severity changes, and fold a verifier's `note` into the finding's `fix` when it corrects the fix.
+Inputs: `diffFiles` and `findings`. Pass each finding's `id`, `file`, `line`, `alsoAt`, `severity`, `claim`, `ruleSource`, `failureScenario` and `fix` — never `evidence` or other reviewer reasoning. Drop refuted findings and keep their count and reasons. Severity stays as the reviewers set it. Keep an unconfirmed finding, with the verifier's `reason` as what a human must check. Fold a verifier's `note` into the finding's `fix` when it corrects the fix.
 
 ## 6. Report
 

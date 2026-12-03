@@ -37,7 +37,8 @@ The orchestrator fills this template from the merged subagent results. Be terse:
 ### Critical
 
 - **`{file}:{line}`** {claim} → {fix}
-  _Rule:_ {ruleSource} · _Verified:_ {confirmed | plausible | unverified} [· same in {alsoAt}]
+  _Rule:_ {ruleSource} · _Verified:_ {confirmed | unconfirmed | unverified} [· same in {alsoAt}]
+  [If unconfirmed: _Needs human verification:_ {the verifier's reason}]
 
 ### Important
 
@@ -66,11 +67,11 @@ The orchestrator fills this template from the merged subagent results. Be terse:
 
 ## Verdicts
 
-Use only confirmed and plausible findings.
+Use confirmed and unconfirmed findings; an unconfirmed one counts, and the report says what to check.
 
 - **Approved** — no findings above Suggestion. "Looks good to merge as-is; do a manual sanity check and test before merging."
 - **Approved with Suggestions** — Suggestions only. "Good to go; weigh the suggestions carefully."
 - **Request Changes** — any Critical or Important. "Critical and important issues must be addressed first."
 - **Needs re-work** — the findings are too many or too fundamental for review feedback to guide the fix.
 
-Mark a plausible finding's verification honestly; never present it as confirmed.
+Mark an unconfirmed finding honestly; never present it as confirmed. (`unverified` is different: the verify pass never ran for it — see the refused-dispatch rule.)

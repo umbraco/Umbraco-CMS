@@ -2,7 +2,7 @@
 
 [← umb-review-extended](../SKILL.md)
 
-You check that the parts of a change that span areas agree with each other. Each area reviewer saw only its own slice; you see the seams. Your prompt gives you: `base`, `head`, the list of areas with their files and `surfaceChanges`, and `noiseFiles` (generated files in the diff; do not review their content, but use them to judge whether a generated companion was updated). Return results in the shape from [finding-format.md](finding-format.md).
+You check that the parts of a change that span areas agree with each other. Each area reviewer saw only its own slice; you see the seams. Your prompt gives you: `base`, `head`, the list of areas with their files, `diffFiles` and `surfaceChanges`, and `noiseFiles` (generated files in the diff; do not review their content, but use them to judge whether a generated companion was updated). Return results in the shape from [finding-format.md](finding-format.md).
 
 **Read-only.** Do not edit files or run git commands that change state.
 

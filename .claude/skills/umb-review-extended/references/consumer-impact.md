@@ -2,7 +2,7 @@
 
 [← umb-review-extended](../SKILL.md)
 
-You look at a change from the outside: the package developers, implementors and API clients who build on this repository and whose code is not in it. Your prompt gives you: `base`, `head`, the merged `surfaceChanges` from the area reviewers, the full list of reviewable changed files, and the deleted files (a deleted file that held public or exported symbols is a removal — check it with `git show {base}:<path>`). Return results in the shape from [finding-format.md](finding-format.md).
+You look at a change from the outside: the package developers, implementors and API clients who build on this repository and whose code is not in it. Your prompt gives you: `base`, `head`, the merged `surfaceChanges` from the area reviewers, the full list of reviewable changed files, `diffFiles` (their saved diffs), and the deleted files (a deleted file that held public or exported symbols is a removal — check it with `git show {base}:<path>`). Return results in the shape from [finding-format.md](finding-format.md).
 
 **Read-only.** Do not edit files or run git commands that change state.
 
