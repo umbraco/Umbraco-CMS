@@ -1,8 +1,11 @@
 ---
 name: project_ef_core_member_repository_campaign
-description: "The member NPoco-to-EF Core campaign (planned 01-12-2026, not started) — where the plan, status file and board live, the eight-PR shape, and the ten questions that still need the user's answer before the PRs that depend on them"
+description: "The member NPoco-to-EF Core campaign (PR 1 in review as #24906 since 03-12-2026) — where the plan, status file and board live, the eight-PR shape, and the ten questions that still need the user's answer before the PRs that depend on them"
 metadata:
+  node_type: memory
   type: project
+  originSessionId: 1d62f47f-f4cd-4020-bc2d-5258c53ab109
+  modified: 2026-12-02T08:50:48.280Z
 ---
 
 Planned on 01-12-2026 at the user's request ("plan out the member migration like we did for media and content"), on `v18/feature/ef-core-repositories` at `fb9e6804f14` (the `v20/dev` merge of the same day). Nothing is started. The campaign folder was committed and pushed to the campaign branch the same day, when the user asked for it.
@@ -20,6 +23,8 @@ Planned on 01-12-2026 at the user's request ("plan out the member migration like
 - Nothing removes `umbracoExternalMember2MemberGroup` rows when a member group is deleted (not verified by a test yet; PR 3 writes the red test first).
 - No test exercises the member username cache; a cache test needs the three harness overrides in `tests/Umbraco.Tests.Integration/CLAUDE.md`.
 - [[project_member_service_async_tier]] still holds: the async members of `IMemberService` are bridges until PR 6.
+
+**02-12-2026 (PR 1 implemented; committed as cef62204031 and opened as draft #24906 on 03-12-2026):** branch `v20/feature/ef-core-member-repository-1-member-dtos` from `fb9e6804f14`. Six EF Core DTOs, DbSets, three SQLite customizers for the current-UTC defaults, migration `AddMemberDtos = 29` (plan GUID `{EFBAA059-AB67-438D-BF2B-4D5460BF80D6}`), `MemberDtoMappingTests` (4 tests, green on SQLite and SQL Server). Traps met: (1) the EF Core scaffolder names the migration class `_<timestamp>_AddMemberDtos` in both the migration and the Designer file; rename both. (2) `cmsMember.isLockedOut` is a nullable column; a non-nullable `bool` with a `convertsNulls: true` value converter still produces a `NOT NULL` column in the migration and snapshot, so the DTO carries `bool?` and PR 4's entity builder applies `?? false` (CAMPAIGN.md §8, 02-12-2026). A model customizer cannot change that either: EF Core throws when a non-nullable CLR property is marked optional, in any ModelBuilder hook. (5) The PR review bot flags a non-nullable `bool` with `HasDefaultValue(true)` as "false is the sentinel, so false is omitted from the INSERT". That is pre-EF8 behaviour; since EF Core 8 `RelationalValueGenerationConvention` sets the sentinel to `true` when a `bool` property's `DefaultValue` annotation is `true` (only `HasDefaultValue(true)`, not `HasDefaultValueSql`, and only for `true`), and on EF Core 11 the built model reports `sentinel=True` for `IsApproved`. Answer with the release-notes sentence and the insert tests in `MemberDtoMappingTests` (72b810fc150); do not add `HasSentinel`. (3) `mv`-restoring a sabotaged file keeps the old mtime, so the next incremental build skips it and the "restored" run is stale; `touch` the file before rebuilding. (4) Running `dotnet ef` needs `src/Umbraco.Web.UI/appsettings.json` (untracked, holds secrets) flipped between `Microsoft.Data.SqlClient` and `Microsoft.Data.Sqlite` with a placeholder DSN; back it up to the scratchpad and restore, never commit it. The live schema was read off a fresh install through a throwaway integration test dumping `sqlite_master` and `sys.columns`/`sys.indexes`/`sys.foreign_keys` (deleted afterwards): NPoco's default names are `PK_<table>`, `FK_<table>_<refTable>_<refColumn>`, `IX_<table>_<column>`.
 
 **Why:** members are the last content kind on NPoco; the campaign is what retires the NPoco content base and frees the content tier's names.
 

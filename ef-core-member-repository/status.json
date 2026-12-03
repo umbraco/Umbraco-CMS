@@ -2,7 +2,7 @@
   "campaign": "Member Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
-  "updated": "01-12-2026",
+  "updated": "03-12-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo",
     "title": "Member Repository Campaign"
@@ -12,38 +12,40 @@
       "id": 1,
       "slug": "member-dtos",
       "title": "EF Core member DTOs and the no-op migration",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-1-member-dtos",
+      "pr": "#24906",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24906",
       "dependsOn": [],
       "summary": "Six EF Core DTOs with configurations (cmsMember, cmsMember2MemberGroup, umbracoExternalMember, umbracoExternalMember2MemberGroup, umbracoExternalLogin, umbracoExternalLoginToken), their DbSets, one no-op migration AddMemberDtos on both providers (enum 29) and mapping tests. Independent of every other PR.",
       "tasks": [
         {
           "text": "Six DTOs and configurations mirroring the live schema on both providers (keys, composite key names, foreign keys, lengths, defaults, index names)",
-          "done": false
+          "done": true
         },
         {
-          "text": "cmsMember.isLockedOut: a stored NULL reads as false (mapping test that writes NULL with raw SQL)",
-          "done": false
+          "text": "cmsMember.isLockedOut mapped as bool? (the column is nullable); a mapping test writes NULL with raw SQL and proves the row reads back and the NPoco read still gives false (decision 02-12-2026)",
+          "done": true
         },
         {
           "text": "Six DbSets on UmbracoDbContext",
-          "done": false
+          "done": true
         },
         {
           "text": "AddMemberDtos migration on SQL Server and SQLite, enum 29, UmbracoPlan step, both provider switch arms",
-          "done": false
+          "done": true
         },
         {
           "text": "has-pending-model-changes clean on both providers",
-          "done": false
+          "done": true
         },
         {
           "text": "Mapping tests green on SQLite and SQL Server",
-          "done": false
+          "done": true
         }
       ],
       "acceptance": "Solution builds; both snapshots list the six tables with the key and index names of the live schema; migration-plan tests pass; mapping tests green on both providers; install smoke passes.",
-      "notes": "Not started. Decided 01-12-2026: the migration class goes in V_19_0_0 (Q1) and the two external login DTOs are part of this PR (Q2)."
+      "notes": "Started 02-12-2026 on v20/feature/ef-core-member-repository-1-member-dtos, cut from fb9e6804f14. Schema read off a fresh install on SQLite and SQL Server through a throwaway test (deleted): every key, foreign key, index name and default matched the NPoco attributes plus the default naming (PK_<table>, FK_<table>_<refTable>_<refColumn>, IX_<table>_<column>). isLockedOut is a bool? (see CAMPAIGN.md section 8, 02-12-2026). Migration AddMemberDtos = 29 generated with the scaffolder's _<timestamp>_ class name fixed in the Designer files. Mapping tests: 4 green on SQLite and on SQL Server; the NULL test proven red by sabotage (non-nullable bool throws 'The data is NULL at ordinal 5'). Verification 02-12-2026: has-pending-model-changes clean on both providers; fresh --no-incremental solution build 0 errors; independent review found no must-fix (six nits applied: doc wording in Infrastructure CLAUDE.md section 12, constants in the raw SQL of the NULL test, a comment on the external member date defaults); runner: 331 integration tests green on SQLite and 337 on SQL Server (member, EF Core, migration and mapping fixtures), 473 unit; the SeparateDbContextConnectionTests teardown file-lock noise is pre-existing. Implemented, uncommitted; awaiting the ask to commit and open the draft PR."
     },
     {
       "id": 2,
@@ -300,7 +302,29 @@
     }
   ],
   "log": [
-    { "date": "01-12-2026", "text": "The user confirmed the plan's recommendations (\"Go with recommendations, but ask me about 6 and 7 when we get to those prs\"): Q1 to Q5 and Q8 to Q10 are decided in CAMPAIGN.md section 8; Q6 and Q7, the IMemberService contract, are asked again when PR 6 starts. Campaign folder committed and pushed at the user's request." },
-    { "date": "01-12-2026", "text": "Campaign planned on fb9e6804f14 (v20/dev merged into the integration branch the same day): eight PRs (1, 2, 3, 4, 5, 5b, 6, 7). Member baseline fully green on SQLite (290 unit, 404 integration). Ten questions in CAMPAIGN.md section 8 await the user's confirmation; each PR card names the ones it needs. Nothing is started." }
+    {
+      "date": "03-12-2026",
+      "text": "PR 1 review round answered: the bot's IsApproved sentinel finding is pre-EF8 behaviour (EF Core 8+ uses the database default as the bool sentinel; verified on the built model and with insert tests on both providers, 72b810fc150); Password made a non-nullable string (5b1ba8cd93d)."
+    },
+    {
+      "date": "03-12-2026",
+      "text": "PR 1 committed (cef62204031), pushed and opened as draft #24906 against v18/feature/ef-core-repositories; the PR body explains why cmsMember.isLockedOut is bool? on the EF Core DTO."
+    },
+    {
+      "date": "02-12-2026",
+      "text": "PR 1 implemented and verified on both providers (4 mapping tests, snapshots current, fresh build clean, review clean)."
+    },
+    {
+      "date": "02-12-2026",
+      "text": "PR 1 started on v20/feature/ef-core-member-repository-1-member-dtos (cut from fb9e6804f14): six EF Core member DTOs, DbSets, the AddMemberDtos no-op migration and the mapping tests."
+    },
+    {
+      "date": "01-12-2026",
+      "text": "The user confirmed the plan's recommendations (\"Go with recommendations, but ask me about 6 and 7 when we get to those prs\"): Q1 to Q5 and Q8 to Q10 are decided in CAMPAIGN.md section 8; Q6 and Q7, the IMemberService contract, are asked again when PR 6 starts. Campaign folder committed and pushed at the user's request."
+    },
+    {
+      "date": "01-12-2026",
+      "text": "Campaign planned on fb9e6804f14 (v20/dev merged into the integration branch the same day): eight PRs (1, 2, 3, 4, 5, 5b, 6, 7). Member baseline fully green on SQLite (290 unit, 404 integration). Ten questions in CAMPAIGN.md section 8 await the user's confirmation; each PR card names the ones it needs. Nothing is started."
+    }
   ]
 }
