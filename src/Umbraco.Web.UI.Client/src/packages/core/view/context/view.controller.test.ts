@@ -133,5 +133,29 @@ describe('UmbViewController', () => {
 
 			expect(document.title).to.equal('Late disconnected | Umbraco');
 		});
+
+		it('localizes the title again when the language changes to one that is already registered', async () => {
+			const initialLanguage = umbLocalizationManager.documentLanguage;
+			registerLocalization({ viewControllerTest_language: 'English' });
+			umbLocalizationManager.registerLocalization({
+				$code: 'da',
+				$dir: 'ltr',
+				viewControllerTest_language: 'Dansk',
+			} as UmbLocalizationSet);
+			await nextFrame();
+			const { view } = createView('language');
+			view.setTitle('#viewControllerTest_language');
+			expect(document.title).to.equal('English | Umbraco');
+
+			try {
+				// Mirrors what the localization registry does when the backoffice language is switched.
+				umbLocalizationManager.documentLanguage = 'da';
+				umbLocalizationManager.connectedControllers.forEach((ctrl) => ctrl.documentUpdate());
+
+				expect(document.title).to.equal('Dansk | Umbraco');
+			} finally {
+				umbLocalizationManager.documentLanguage = initialLanguage;
+			}
+		});
 	});
 });
