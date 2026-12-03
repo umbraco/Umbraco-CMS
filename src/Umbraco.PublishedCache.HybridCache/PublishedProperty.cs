@@ -244,9 +244,15 @@ internal sealed class PublishedProperty : PublishedPropertyBase
     {
         _variationContextAccessor.ContextualizeVariation(_variations, ContentIdForContextualization, PropertyType.Alias, ref culture, ref segment, SegmentsForCultureFactory(_variations, segment));
 
+        // A Delivery API value is rendered for the request's culture and segment even when neither the property nor its
+        // item varies by them, for example when it holds the names and URLs of picked items or the media in rich text, so
+        // a value cached across requests is kept per requested culture and segment.
+        VariationContext? requestVariation = _variationContextAccessor.VariationContext;
         object? value;
-        CacheValue cacheValues = GetCacheValues(expanding ? PropertyType.DeliveryApiCacheLevelForExpansion : PropertyType.DeliveryApiCacheLevel).For(culture, segment);
-
+        CacheValue cacheValues = GetCacheValues(expanding ? PropertyType.DeliveryApiCacheLevelForExpansion : PropertyType.DeliveryApiCacheLevel)
+            .For(
+                string.IsNullOrEmpty(culture) ? requestVariation?.Culture : culture,
+                string.IsNullOrEmpty(segment) ? requestVariation?.Segment : segment);
 
         // initial reference cache level always is .Content
         const PropertyCacheLevel initialCacheLevel = PropertyCacheLevel.Element;
