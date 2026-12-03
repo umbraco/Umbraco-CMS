@@ -356,7 +356,8 @@ export class UmbViewController extends UmbControllerBase {
 	#localizationChanged() {
 		const previousTitle = this.getComputedTitle();
 		this.#computeTitle();
-		if (this.getComputedTitle() !== previousTitle) {
+		// A view that is not provided is not the one that is shown, so it does not set the browser title.
+		if (this.#providerCtrl && this.getComputedTitle() !== previousTitle) {
 			this.#updateTitle();
 		}
 	}

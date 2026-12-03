@@ -97,6 +97,31 @@ describe('UmbViewController', () => {
 			expect(document.title).to.equal('Active view | Umbraco');
 		});
 
+		it('does not set the browser title when the localization of a view that is not provided is registered', async () => {
+			const { host: parentHost, view: parentView } = createView('parent');
+			parentView.setTitle('Parent');
+			// One element hosts a view for each of its routes and provides the one that is shown, like a section does for its dashboards.
+			const routesHost = new UmbTestViewControllerHostElement();
+			parentHost.appendChild(routesHost);
+			const shownView = new UmbViewController(routesHost, 'shown');
+			shownView.inherit();
+			shownView.setTitle('Shown');
+			const notShownView = new UmbViewController(routesHost, 'notShown');
+			notShownView.inherit();
+			notShownView.setTitle('#viewControllerTest_lateNotProvided');
+			await nextFrame();
+			const shownHost = new UmbTestViewControllerHostElement();
+			routesHost.appendChild(shownHost);
+			shownView.provideAt(shownHost);
+			expect(document.title).to.equal('Parent | Shown | Umbraco');
+
+			registerLocalization({ viewControllerTest_lateNotProvided: 'Late not provided' });
+			await nextFrame();
+
+			expect(notShownView.getComputedTitle()).to.equal('Parent | Late not provided');
+			expect(document.title).to.equal('Parent | Shown | Umbraco');
+		});
+
 		it('localizes the title when its localization is registered while the view is not connected', async () => {
 			const { host, view } = createView('reconnected');
 			view.setTitle('#viewControllerTest_lateDisconnected');
