@@ -60,6 +60,9 @@
     <key alias="resetCodeExpired">Link, na który kliknąłeś jest niewłaściwy lub wygasł</key>
     <key alias="resetPasswordEmailCopySubject">Umbraco: Resetowanie hasła</key>
     <key alias="resetPasswordEmailCopyFormat"><![CDATA[<p>Twoja nazwa użytkownika do zalogowania się w Umbraco backoffice to: <strong>%0%</strong></p><p>Kliknij <a href="%1%"><strong>tutaj</strong></a>, aby zresetować Twoje hasło lub kopiuj/wklej ten URL w przeglądarce:</p><p><em>%1%</em></p>]]></key>
+    <key alias="accountNotActiveEmailCopySubject"><![CDATA[Umbraco: Żądanie zresetowania hasła]]></key>
+    <key alias="invitePendingEmailCopyFormat"><![CDATA[<p>Zażądano zresetowania hasła do Twojego konta w Umbraco backoffice o nazwie użytkownika <strong>%0%</strong>.</p><p>Twoje konto nie zostało jeszcze aktywowane, więc nie można zresetować jego hasła. Poproś administratora o wysłanie nowego zaproszenia.</p><p>Jeśli prośba o zresetowanie hasła nie pochodzi od Ciebie, możesz zignorować tę wiadomość.</p>]]></key>
+    <key alias="accountDisabledEmailCopyFormat"><![CDATA[<p>Zażądano zresetowania hasła do Twojego konta w Umbraco backoffice o nazwie użytkownika <strong>%0%</strong>.</p><p>Twoje konto zostało wyłączone, więc nie można zresetować jego hasła. Skontaktuj się z administratorem.</p><p>Jeśli prośba o zresetowanie hasła nie pochodzi od Ciebie, możesz zignorować tę wiadomość.</p>]]></key>
   </area>
   <area alias="notifications">
     <key alias="mailBody"><![CDATA[

@@ -83,6 +83,9 @@
     <key alias="resetCodeExpired">De link die je hebt aangeklikt is niet (meer) geldig.</key>
     <key alias="resetPasswordEmailCopySubject">Umbraco: Wachtwoord Reset</key>
     <key alias="resetPasswordEmailCopyFormat"><![CDATA[<p>De gebruikersnaam om in te loggen bij jouw Umbraco omgeving is: <strong>%0%</strong></p><p>Klik <a href="%1%"><strong>hier</strong></a> om je wachtwoord te resetten of knip/plak deze URL in je browser:</p><p><em>%1%</em></p>]]></key>
+    <key alias="accountNotActiveEmailCopySubject"><![CDATA[Umbraco: Wachtwoord reset aangevraagd]]></key>
+    <key alias="invitePendingEmailCopyFormat"><![CDATA[<p>Er is een wachtwoordreset aangevraagd voor je Umbraco backoffice-account met de gebruikersnaam <strong>%0%</strong>.</p><p>Je account is nog niet geactiveerd, dus het wachtwoord kan niet worden gereset. Vraag een beheerder om je een nieuwe uitnodiging te sturen.</p><p>Als je geen wachtwoordreset hebt aangevraagd, kun je deze e-mail negeren.</p>]]></key>
+    <key alias="accountDisabledEmailCopyFormat"><![CDATA[<p>Er is een wachtwoordreset aangevraagd voor je Umbraco backoffice-account met de gebruikersnaam <strong>%0%</strong>.</p><p>Je account is gedeactiveerd, dus het wachtwoord kan niet worden gereset. Neem contact op met een beheerder.</p><p>Als je geen wachtwoordreset hebt aangevraagd, kun je deze e-mail negeren.</p>]]></key>
   </area>
   <area alias="notifications">
     <key alias="mailBody"><![CDATA[

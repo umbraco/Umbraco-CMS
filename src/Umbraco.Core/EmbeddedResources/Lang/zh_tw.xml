@@ -51,6 +51,9 @@
     <key alias="resetCodeExpired">您點選的連結是無效或過期的</key>
     <key alias="resetPasswordEmailCopySubject">Umbraco：重設密碼</key>
     <key alias="resetPasswordEmailCopyFormat"><![CDATA[<p>您登入到後台的使用者名稱是：<strong>%0%</strong></p><p>點選<a href="%1%"><strong>這裡</strong></a>來重設您的密碼或將此連結複製/貼上到您的瀏覽器：</p><p><em>%1%</em></p>]]></key>
+    <key alias="accountNotActiveEmailCopySubject"><![CDATA[Umbraco：已要求重設密碼]]></key>
+    <key alias="invitePendingEmailCopyFormat"><![CDATA[<p>有人要求重設您的 Umbraco 後台帳戶（使用者名稱：<strong>%0%</strong>）的密碼。</p><p>您的帳戶尚未啟用，因此無法重設密碼。請要求管理員重新寄送邀請給您。</p><p>如果您沒有要求重設密碼，可以忽略這封電子郵件。</p>]]></key>
+    <key alias="accountDisabledEmailCopyFormat"><![CDATA[<p>有人要求重設您的 Umbraco 後台帳戶（使用者名稱：<strong>%0%</strong>）的密碼。</p><p>您的帳戶已被停用，因此無法重設密碼。請聯絡管理員。</p><p>如果您沒有要求重設密碼，可以忽略這封電子郵件。</p>]]></key>
   </area>
   <area alias="notifications">
     <key alias="mailBody"><![CDATA[
