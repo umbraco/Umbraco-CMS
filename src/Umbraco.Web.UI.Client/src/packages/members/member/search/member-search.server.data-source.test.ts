@@ -75,21 +75,21 @@ describe('UmbMemberSearchServerDataSource', () => {
 		expect(requests[0].searchParams.get('memberTypeId')).to.equal('type-1');
 	});
 
-	it('only returns members of the allowed member types when there are several', async () => {
+	it('returns the whole page when there are several allowed member types, as the request cannot narrow to them', async () => {
 		const { data } = await dataSource.search({
 			query: 'Matrix',
 			allowedContentTypes: [memberType('type-1'), memberType('type-3')],
 		});
 
 		expect(requests[0].searchParams.has('memberTypeId')).to.be.false;
-		expect(data?.items.map((item) => item.unique)).to.deep.equal(['a']);
+		expect(data?.items.map((item) => item.unique)).to.deep.equal(['a', 'b']);
 	});
 
-	it('keeps the total of all pages when filtering several member types, so later pages stay reachable', async () => {
+	it('returns a page without members of the allowed member types as it is, so later pages stay reachable', async () => {
 		resetMockHandlers();
 		useMockHandlers(
 			http.get(umbracoPath('/filter/member'), () =>
-				HttpResponse.json({ items: [member('a', 'type-1'), member('b', 'type-2')], total: 50 }),
+				HttpResponse.json({ items: [member('a', 'type-2'), member('b', 'type-2')], total: 50 }),
 			),
 		);
 
@@ -99,6 +99,7 @@ describe('UmbMemberSearchServerDataSource', () => {
 			paging: { skip: 0, take: 2 },
 		});
 
+		expect(data?.items.map((item) => item.unique)).to.deep.equal(['a', 'b']);
 		expect(data?.total).to.equal(50);
 	});
 
