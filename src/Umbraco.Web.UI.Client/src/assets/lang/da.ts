@@ -1081,6 +1081,7 @@ export default {
 		text: 'Tekst',
 	},
 	globalSearch: {
+		documentsLabel: 'Dokumenter',
 		navigateSearchProviders: 'Naviger søgeudbydere',
 		navigateSearchResults: 'Naviger søgeresultater',
 	},
