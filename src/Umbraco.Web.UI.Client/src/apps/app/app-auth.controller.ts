@@ -102,6 +102,36 @@ export class UmbAppAuthController extends UmbControllerBase {
 	}
 
 	/**
+	 * Sends a user who is already signed in on to the return URL in the page's query, if it has one.
+	 * A signed-out user is sent there once they have signed in, see {@link makeAuthorizationRequest}.
+	 * @returns {Promise<boolean>} True if the page is navigating to the return URL.
+	 */
+	async redirectToReturnUrl(): Promise<boolean> {
+		await this.#retrievedModal.catch(() => undefined);
+		if (!this.#authContext?.getIsAuthorized()) return false;
+
+		const returnUrl = this.#getReturnUrl();
+		if (!returnUrl) return false;
+
+		// A full page load, as the return URL need not be a backoffice route
+		location.replace(returnUrl.href);
+		return true;
+	}
+
+	/**
+	 * The local URL in the page's `ReturnUrl` or `returnPath` query parameter.
+	 * @returns {URL | undefined} The return URL, or undefined if there is none or it is not on this site.
+	 */
+	#getReturnUrl(): URL | undefined {
+		const searchParams = new URLSearchParams(window.location.search);
+		const value = searchParams.get('ReturnUrl') ?? searchParams.get('returnPath');
+		if (!value) return undefined;
+
+		const url = new URL(value, window.location.origin);
+		return url.origin === window.location.origin ? url : undefined;
+	}
+
+	/**
 	 * Starts the authorization flow.
 	 * It will check which providers are available and either redirect directly to the provider or show a provider selection screen.
 	 * @param {UmbUserLoginState} userLoginState The reason the authorization flow is being started.
@@ -114,12 +144,7 @@ export class UmbAppAuthController extends UmbControllerBase {
 		}
 
 		// Save the current state
-		let currentUrl = window.location.href;
-		const searchParams = new URLSearchParams(window.location.search);
-		if (searchParams.has('returnPath')) {
-			currentUrl = decodeURIComponent(searchParams.get('returnPath') || currentUrl);
-		}
-		setStoredPath(currentUrl);
+		setStoredPath(this.#getReturnUrl()?.href ?? window.location.href);
 
 		// Figure out which providers are available. Queried straight from the registry: app.element.ts
 		// awaits app entry points before routing, so any providers they register (or unregister) have
