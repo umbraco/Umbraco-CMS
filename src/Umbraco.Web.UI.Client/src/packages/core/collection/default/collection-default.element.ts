@@ -1,7 +1,7 @@
 import type { UmbCollectionViewElementBase } from '../view/umb-collection-view-element-base.js';
 import { UmbDefaultCollectionContext } from './collection-default.context.js';
 import { UMB_COLLECTION_CONTEXT } from './collection-default.context-token.js';
-import { css, html, customElement, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, html, customElement, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 import { createExtensionElement } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
@@ -135,9 +135,14 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 
 		return html`
 			<div id="view">${this._viewElement}</div>
-			${this.renderToolbar()}
+			${this.#isForbidden() && !this._hasItems ? nothing : this.renderToolbar()}
 			${this._hasItems ? this.#renderContent() : this._error ? this.#renderError() : this._renderEmptyState()}
 		`;
+	}
+
+	// Filtering cannot grant access, while after other errors the toolbar lets the user change the filter.
+	#isForbidden() {
+		return UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
 	}
 
 	protected renderToolbar() {
@@ -157,10 +162,11 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 	}
 
 	#renderError() {
-		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
 		return html`
 			<div id="empty-state" class="uui-text">
-				<h4>${this.localize.term(forbidden ? 'collection_loadForbiddenMessage' : 'collection_loadErrorMessage')}</h4>
+				<h4>
+					${this.localize.term(this.#isForbidden() ? 'collection_loadForbiddenMessage' : 'collection_loadErrorMessage')}
+				</h4>
 			</div>
 		`;
 	}
