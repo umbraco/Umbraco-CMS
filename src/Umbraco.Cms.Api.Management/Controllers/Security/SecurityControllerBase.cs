@@ -46,7 +46,7 @@ public abstract class SecurityControllerBase : ManagementApiControllerBase
                 .WithDetail("The password can't be reset because the user has not yet accepted their invitation.")
                 .Build()),
             UserOperationStatus.UserDisabled => BadRequest(problemDetailsBuilder
-                .WithTitle("The user is disabled")
+                .WithTitle("The user account is disabled")
                 .WithDetail("The password can't be reset because the user account is disabled.")
                 .Build()),
             _ => StatusCode(StatusCodes.Status500InternalServerError, problemDetailsBuilder
