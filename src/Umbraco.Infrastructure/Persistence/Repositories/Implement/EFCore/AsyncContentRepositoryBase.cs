@@ -26,24 +26,24 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 /// </summary>
 /// <remarks>
 ///     Mirrors the role of the NPoco <c>ContentRepositoryBase</c>, sitting between
-///     <see cref="AsyncEntityRepositoryBase{TKey,TEntity}" /> and the publishable content layer.
-///     Extend this class for media and other <see cref="IContentBase" /> types that do not need
-///     publishing/scheduling support.
+///     <see cref="AsyncEntityRepositoryBase{TKey,TEntity}" /> and the versioned tier that documents, elements and
+///     media build on.
+///     Extend <see cref="AsyncVersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />
+///     for a kind with a per-version table of its own, and this class directly for a kind whose own columns live in
+///     one row per node.
 /// </remarks>
 /// <typeparam name="TEntity">The content entity type.</typeparam>
 /// <typeparam name="TRepository">The concrete repository type (self-referential, used for cache policy resolution).</typeparam>
 /// <typeparam name="TContentType">The content type the entities are built against.</typeparam>
-/// <typeparam name="TVersionDto">The EF Core DTO type for the entity-specific version rows.</typeparam>
 /// <typeparam name="TJoinRow">The join shape the read queries are built on.</typeparam>
 /// <typeparam name="TRow">The row shape entity assembly consumes.</typeparam>
-internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TContentType, TVersionDto, TJoinRow, TRow>
+internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TContentType, TJoinRow, TRow>
     : AsyncEntityRepositoryBase<Guid, TEntity>, IAsyncContentRepository<TEntity>
     where TEntity : class, IContentBase
     where TRepository : class, IRepository
     where TContentType : class, IContentTypeComposition
-    where TVersionDto : class, IEntityVersionDto
-    where TJoinRow : ContentJoinRow<TVersionDto>
-    where TRow : ContentRow<TVersionDto>
+    where TJoinRow : ContentJoinRow
+    where TRow : ContentRow
 {
     private readonly IIdKeyMap _idKeyMap;
     private readonly ITagRepository _tagRepository;
@@ -51,7 +51,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
 
     /// <summary>
     ///     Initializes a new instance of the
-    ///     <see cref="AsyncContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" /> class.
+    ///     <see cref="AsyncContentRepositoryBase{TEntity,TRepository,TContentType,TJoinRow,TRow}" /> class.
     /// </summary>
     /// <param name="scopeAccessor">The EF Core scope accessor.</param>
     /// <param name="appCaches">The application caches.</param>
@@ -137,7 +137,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
     /// <remarks>
     ///     Implementations keep the joins concrete to their own tables; everything downstream of the row is
     ///     shared. Project with object-initializer syntax only, as
-    ///     <see cref="ContentJoinRow{TVersionDto}" /> explains.
+    ///     <see cref="ContentJoinRow" /> explains.
     /// </remarks>
     /// <param name="db">The EF Core context for the ambient scope.</param>
     /// <param name="nodes">The nodes to read, already filtered by the caller.</param>
@@ -433,10 +433,27 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             : Constants.System.Root;
 
     /// <summary>
-    ///     Gets the selector for the published flag <see cref="ApplyOrdering" /> orders by when a caller asks for
-    ///     "published", or <see langword="null" /> for an entity kind without one.
+    ///     Orders the rows by a field that only this entity kind has, or declines the field. Asked by
+    ///     <see cref="ApplyOrdering" /> before the fields every kind shares, so a kind answers only for its own fields
+    ///     and leaves the shared ones to the shared method; a kind without fields of its own keeps the default.
     /// </summary>
-    protected virtual Expression<Func<TJoinRow, bool>>? PublishedOrderingSelector => null;
+    /// <param name="source">The rows to order.</param>
+    /// <param name="field">The requested field, lower-cased.</param>
+    /// <param name="descending">Whether to order descending.</param>
+    /// <returns>The ordered rows, or <see langword="null" /> when the field is not one of this kind's.</returns>
+    protected virtual IOrderedQueryable<TJoinRow>? OrderByKindField(IQueryable<TJoinRow> source, string field, bool descending) => null;
+
+    /// <summary>
+    ///     Orders the rows by one key in the requested direction. Shared by <see cref="ApplyOrdering" /> and the
+    ///     <see cref="OrderByKindField" /> overrides, so every field reads the same way.
+    /// </summary>
+    /// <typeparam name="TKey">The type of the key.</typeparam>
+    /// <param name="source">The rows to order.</param>
+    /// <param name="keySelector">The key to order by.</param>
+    /// <param name="descending">Whether to order descending.</param>
+    /// <returns>The ordered rows.</returns>
+    protected static IOrderedQueryable<TJoinRow> OrderByField<TKey>(IQueryable<TJoinRow> source, Expression<Func<TJoinRow, TKey>> keySelector, bool descending) =>
+        descending ? source.OrderByDescending(keySelector) : source.OrderBy(keySelector);
 
     /// <summary>
     ///     Applies paging/ordering to a query, breaking ties on node id for stable paging.
@@ -448,62 +465,40 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
     /// <param name="source">The rows to order.</param>
     /// <param name="users">The users, for ordering by owner or updater name.</param>
     /// <param name="ordering">The ordering to apply; <see langword="null" /> for sort order.</param>
-    /// <param name="publishedSelector">
-    ///     Selects the published flag to order by, or <see langword="null" /> for an entity kind without one.
+    /// <param name="orderByKindField">
+    ///     Orders by a field only the entity kind has, or returns <see langword="null" /> to decline it, as
+    ///     <see cref="OrderByKindField" /> does; <see langword="null" /> declines every field.
     /// </param>
     internal static IOrderedQueryable<TJoinRow> ApplyOrdering(
         IQueryable<TJoinRow> source,
         IQueryable<UserDto> users,
         Ordering? ordering,
-        Expression<Func<TJoinRow, bool>>? publishedSelector)
+        Func<IQueryable<TJoinRow>, string, bool, IOrderedQueryable<TJoinRow>?>? orderByKindField)
     {
         bool descending = ordering is { Direction: Direction.Descending };
         // No ordering at all means sort order - the default every caller relies on - which is distinct from
         // asking for a field this repository cannot order by.
         string orderBy = ordering?.OrderBy is { Length: > 0 } field ? field.ToLowerInvariant() : "sortorder";
-        IOrderedQueryable<TJoinRow> ordered = orderBy switch
+        IOrderedQueryable<TJoinRow> ordered = orderByKindField?.Invoke(source, orderBy, descending) ?? orderBy switch
         {
             // Invariant name ordering (node.Text). Culture-specific name ordering is handled
             // by the callers via a ContentVersionCultureVariation JOIN before reaching this method.
-            "name" => descending
-                ? source.OrderByDescending(joined => joined.Node.Text)
-                : source.OrderBy(joined => joined.Node.Text),
-            "createdate" => descending
-                ? source.OrderByDescending(joined => joined.Node.CreateDate)
-                : source.OrderBy(joined => joined.Node.CreateDate),
-            "versiondate" or "updatedate" => descending
-                ? source.OrderByDescending(joined => joined.ContentVersion.VersionDate)
-                : source.OrderBy(joined => joined.ContentVersion.VersionDate),
-            "id" => descending
-                ? source.OrderByDescending(joined => joined.Node.NodeId)
-                : source.OrderBy(joined => joined.Node.NodeId),
+            "name" => OrderByField(source, joined => joined.Node.Text, descending),
+            "createdate" => OrderByField(source, joined => joined.Node.CreateDate, descending),
+            "versiondate" or "updatedate" => OrderByField(source, joined => joined.ContentVersion.VersionDate, descending),
+            "id" => OrderByField(source, joined => joined.Node.NodeId, descending),
             // Ordered by the user's name rather than their id, which is the order a caller listing
             // "owner" or "updater" is asking for. Owner is who created the node; updater is who created
             // its latest draft version. The name is a correlated subquery written out in each key selector:
             // the query provider only translates what it can see in the expression tree, and the lookup is
             // then only paid for when a caller orders by a user name.
-            "owner" => descending
-                ? source.OrderByDescending(joined => users.Where(user => user.Id == joined.Node.UserId).Select(user => user.UserName).FirstOrDefault())
-                : source.OrderBy(joined => users.Where(user => user.Id == joined.Node.UserId).Select(user => user.UserName).FirstOrDefault()),
-            "updater" => descending
-                ? source.OrderByDescending(joined => users.Where(user => user.Id == joined.ContentVersion.UserId).Select(user => user.UserName).FirstOrDefault())
-                : source.OrderBy(joined => users.Where(user => user.Id == joined.ContentVersion.UserId).Select(user => user.UserName).FirstOrDefault()),
-            // Only entity kinds with a published flag supply a selector; for the others the field is as
-            // unsupported as any unknown one.
-            "published" when publishedSelector is not null => descending
-                ? source.OrderByDescending(publishedSelector)
-                : source.OrderBy(publishedSelector),
+            "owner" => OrderByField(source, joined => users.Where(user => user.Id == joined.Node.UserId).Select(user => user.UserName).FirstOrDefault(), descending),
+            "updater" => OrderByField(source, joined => users.Where(user => user.Id == joined.ContentVersion.UserId).Select(user => user.UserName).FirstOrDefault(), descending),
             // Null-propagating operators aren't valid inside an Expression<Func<...>> tree - use a
             // conditional instead of ContentType?.Alias.
-            "contenttypealias" => descending
-                ? source.OrderByDescending(joined => joined.ContentType == null ? null : joined.ContentType.Alias)
-                : source.OrderBy(joined => joined.ContentType == null ? null : joined.ContentType.Alias),
-            "path" => descending
-                ? source.OrderByDescending(joined => joined.Node.Path)
-                : source.OrderBy(joined => joined.Node.Path),
-            "sortorder" => descending
-                ? source.OrderByDescending(joined => joined.Node.SortOrder)
-                : source.OrderBy(joined => joined.Node.SortOrder),
+            "contenttypealias" => OrderByField(source, joined => joined.ContentType == null ? null : joined.ContentType.Alias, descending),
+            "path" => OrderByField(source, joined => joined.Node.Path, descending),
+            "sortorder" => OrderByField(source, joined => joined.Node.SortOrder, descending),
             // Custom-field ordering (ordering.IsCustomField) is intercepted by callers before reaching
             // this method — see ResolveCustomFieldOrderedNodeIdsAsync. Anything else is rejected rather
             // than quietly ordered by something the caller did not ask for.
@@ -809,7 +804,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             {
                 // Invariant name ordering falls through here: ApplyOrdering's default "name"
                 // arm uses node.Text.
-                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, PublishedOrderingSelector);
+                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, OrderByKindField);
 
                 return await orderedQuery
                     .Skip(skip)
@@ -926,7 +921,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             {
                 // Invariant name ordering falls through here: ApplyOrdering's default "name"
                 // arm uses node.Text.
-                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, PublishedOrderingSelector);
+                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, OrderByKindField);
 
                 return await orderedQuery
                     .Skip(skip)
@@ -1038,7 +1033,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
 
             async Task<IReadOnlyList<TRow>> FetchDefaultOrdered()
             {
-                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, PublishedOrderingSelector);
+                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, OrderByKindField);
 
                 return await orderedQuery
                     .Skip(skip)
@@ -1144,7 +1139,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
 
             async Task<IReadOnlyList<TRow>> FetchDefaultOrdered()
             {
-                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, PublishedOrderingSelector);
+                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, OrderByKindField);
 
                 return await orderedQuery
                     .Skip(skip)
@@ -1230,7 +1225,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
 
             async Task<IReadOnlyList<TRow>> FetchDefaultOrdered()
             {
-                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, PublishedOrderingSelector);
+                IOrderedQueryable<TJoinRow> orderedQuery = ApplyOrdering(baseQuery, db.Users, ordering, OrderByKindField);
 
                 return await orderedQuery
                     .Skip(skip)
@@ -1888,25 +1883,38 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
     protected abstract Task OnUowRefreshedEntityAsync(TEntity entity, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Builds the entity-specific version row (<typeparamref name="TVersionDto" />) for the entity's current
-    ///     version, from <see cref="IContentBase.VersionId" />. Called once the version id is assigned.
+    ///     Persists the entity-specific row of the content version just inserted, for a kind that keeps one per
+    ///     version. Called after a content version row is inserted and <see cref="IContentBase.VersionId" /> is
+    ///     assigned. Does nothing by default: a kind whose own columns live in one row per node has no such row.
     /// </summary>
-    /// <param name="entity">The domain entity whose current version is being persisted.</param>
+    /// <param name="db">The EF Core context for the ambient scope.</param>
+    /// <param name="item">The entity whose current version was inserted.</param>
     /// <param name="publishing">
-    ///     Whether that version is being published as part of the same save; a kind without a published flag on its
-    ///     version row ignores it.
+    ///     Whether that version is being published as part of the same save; a kind without a published flag
+    ///     ignores it.
     /// </param>
-    /// <returns>The version row ready to be saved.</returns>
-    protected abstract TVersionDto BuildEntityVersionRow(TEntity entity, bool publishing);
+    protected virtual Task PersistNewEntityVersionAsync(UmbracoDbContext db, TEntity item, bool publishing) => Task.CompletedTask;
 
     /// <summary>
-    ///     Writes every column of the entity-specific version row with the given id, from a row built by
-    ///     <see cref="BuildEntityVersionRow" />. Issued as an update statement rather than a tracked save because the
-    ///     same context may still track the instance the row was inserted from.
+    ///     Writes the entity-specific row of the entity's current version, for a kind that keeps one per version.
+    ///     Called by <see cref="UpdateVersionRowsAsync" /> after the content version row. Does nothing by default.
     /// </summary>
-    /// <param name="db">The database context of the ambient scope.</param>
-    /// <param name="entityVersion">The row carrying the id and the values to write.</param>
-    protected abstract Task UpdateEntityVersionRowAsync(UmbracoDbContext db, TVersionDto entityVersion);
+    /// <param name="db">The EF Core context for the ambient scope.</param>
+    /// <param name="item">The entity being updated.</param>
+    /// <param name="publishing">
+    ///     Whether the current version is being published as part of the same save; a kind without a published flag
+    ///     ignores it.
+    /// </param>
+    protected virtual Task PersistUpdatedEntityVersionAsync(UmbracoDbContext db, TEntity item, bool publishing) => Task.CompletedTask;
+
+    /// <summary>
+    ///     Deletes the entity-specific rows of a set of versions, for a kind that keeps one per version. Called by
+    ///     <see cref="PersistDeletedItemAsync" /> after the rows that reference a version and before the content
+    ///     version rows themselves. Does nothing by default.
+    /// </summary>
+    /// <param name="db">The EF Core context for the ambient scope.</param>
+    /// <param name="versionIds">The ids of the versions being deleted, as a query the delete can reference.</param>
+    protected virtual Task PersistDeletedEntityVersionsAsync(UmbracoDbContext db, IQueryable<int> versionIds) => Task.CompletedTask;
 
     /// <summary>
     ///     Builds the node, content and content version rows of the entity, the rows every content kind shares.
@@ -1953,7 +1961,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             IQueryable<int> versionIdQuery = db.ContentVersions.Where(contentVersion => contentVersion.NodeId == nodeId).Select(contentVersion => contentVersion.Id);
             await db.PropertyData.Where(propertyData => versionIdQuery.Contains(propertyData.VersionId)).ExecuteDeleteAsync();
             await db.ContentVersionCultureVariations.Where(cultureVariation => versionIdQuery.Contains(cultureVariation.VersionId)).ExecuteDeleteAsync();
-            await db.Set<TVersionDto>().Where(entityVersion => versionIdQuery.Contains(entityVersion.Id)).ExecuteDeleteAsync();
+            await PersistDeletedEntityVersionsAsync(db, versionIdQuery);
             await db.ContentVersions.Where(contentVersion => contentVersion.NodeId == nodeId).ExecuteDeleteAsync();
             await db.Content.Where(content => content.NodeId == nodeId).ExecuteDeleteAsync();
             await db.Nodes.Where(node => node.NodeId == nodeId).ExecuteDeleteAsync();
@@ -1972,8 +1980,9 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
     /// <summary>
     ///     Deletes the rows in tables specific to this content kind (e.g. Document's redirect URLs, domains,
     ///     access rules) that reference the node being deleted. Called by <see cref="PersistDeletedItemAsync" />
-    ///     before the tables shared across all content kinds. The <typeparamref name="TVersionDto" /> rows are not
-    ///     part of this: the caller deletes them with the versions they belong to.
+    ///     before the tables shared across all content kinds. A kind's per-version rows are not part of this: the
+    ///     caller deletes them with the versions they belong to, through
+    ///     <see cref="PersistDeletedEntityVersionsAsync" />.
     /// </summary>
     /// <param name="db">The EF Core context for the ambient scope.</param>
     /// <param name="nodeId">The node identifier of the content being deleted.</param>
@@ -2045,7 +2054,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             }
 
             await UpdateContentRowAsync(db, item, contentDto);
-            await UpdateVersionRowsAsync(db, item, contentVersionDto, version.PreventCleanup, BuildEntityVersionRow(item, publishing: false));
+            await UpdateVersionRowsAsync(db, item, contentVersionDto, version.PreventCleanup, publishing: false);
             await PersistUpdatedPropertyDataAsync(db, item, item.VersionId, publishedVersionId: 0);
 
             await SetEntityTagsAsync(item);
@@ -2134,8 +2143,8 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
     }
 
     /// <summary>
-    ///     Inserts the content version row of a new entity as its current version and the kind-specific version row
-    ///     for it, and assigns the entity its version id.
+    ///     Inserts the content version row of a new entity as its current version, assigns the entity its version id
+    ///     and, through <see cref="PersistNewEntityVersionAsync" />, inserts the kind's per-version row when it has one.
     /// </summary>
     /// <param name="db">The EF Core context for the ambient scope.</param>
     /// <param name="item">The entity, with its id assigned.</param>
@@ -2148,8 +2157,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
         await db.SaveChangesAsync();
         item.VersionId = contentVersionDto.Id;
 
-        db.Set<TVersionDto>().Add(BuildEntityVersionRow(item, publishing));
-        await db.SaveChangesAsync();
+        await PersistNewEntityVersionAsync(db, item, publishing);
     }
 
     /// <summary>
@@ -2216,14 +2224,15 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             .SetProperty(content => content.ContentTypeId, contentDto.ContentTypeId));
 
     /// <summary>
-    ///     Writes the content version row of the entity's current version and the kind-specific version row for it.
+    ///     Writes the content version row of the entity's current version and, through
+    ///     <see cref="PersistUpdatedEntityVersionAsync" />, the kind's per-version row when it has one.
     /// </summary>
     /// <param name="db">The EF Core context for the ambient scope.</param>
     /// <param name="item">The entity being updated.</param>
     /// <param name="contentVersionDto">The content version row built for the entity.</param>
     /// <param name="preventCleanup">The stored prevent-cleanup flag, which a save keeps.</param>
-    /// <param name="entityVersionDto">The kind-specific version row built for the entity.</param>
-    protected async Task UpdateVersionRowsAsync(UmbracoDbContext db, TEntity item, ContentVersionDto contentVersionDto, bool preventCleanup, TVersionDto entityVersionDto)
+    /// <param name="publishing">Whether the current version is being published as part of the same save.</param>
+    protected async Task UpdateVersionRowsAsync(UmbracoDbContext db, TEntity item, ContentVersionDto contentVersionDto, bool preventCleanup, bool publishing)
     {
         contentVersionDto.PreventCleanup = preventCleanup;
 
@@ -2234,7 +2243,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             .SetProperty(contentVersion => contentVersion.Text, contentVersionDto.Text)
             .SetProperty(contentVersion => contentVersion.PreventCleanup, contentVersionDto.PreventCleanup));
 
-        await UpdateEntityVersionRowAsync(db, entityVersionDto);
+        await PersistUpdatedEntityVersionAsync(db, item, publishing);
     }
 
     /// <summary>
