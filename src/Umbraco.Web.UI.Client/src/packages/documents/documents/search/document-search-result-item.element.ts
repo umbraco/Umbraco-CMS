@@ -115,12 +115,12 @@ export class UmbDocumentSearchResultItemElement extends UmbLitElement {
 					`,
 				)}
 				${when(
-					!this.item.isTrashed && isDraft, 
+					!this.item.isTrashed && isDraft,
 					() => html`
 						<uui-tag look="secondary">
 							<umb-localize key="content_draft">Draft</umb-localize>
 						</uui-tag>
-					`
+					`,
 				)}
 			</div>
 		`;
