@@ -22,7 +22,7 @@
 @inject IJsonSerializer JsonSerializer
 @inject Umbraco.Cms.Core.Security.ICspNonceService CspNonceService
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@addTagHelper Umbraco.Cms.Web.Common.TagHelpers.CspNonceTagHelper, Umbraco.Cms.Web.Common
+@addTagHelper Umbraco.Cms.Web.Common.TagHelpers.CspNonceTagHelper, Umbraco.Web.Common
 @{
     bool.TryParse(Context.Request.Query["umbDebug"], out var isDebug);
     var backOfficePath = HostingEnvironment.GetBackOfficePath();
@@ -57,11 +57,23 @@
     <title>Umbraco</title>
 
     <link rel="stylesheet" href="~/umbraco/backoffice/css/light.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/umbraco/backoffice/css/dark.css" media="(prefers-color-scheme: dark)" data-umb-theme="umb-dark-theme" asp-append-version="true" />
+    <link rel="stylesheet" href="~/umbraco/backoffice/css/high-contrast.css" media="(prefers-contrast: more)" data-umb-theme="umb-high-contrast-theme" asp-append-version="true" />
+    <script asp-csp-nonce>
+      // A theme picked in the backoffice (stored by its theme context) overrides the browser preference.
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('umb-theme-alias'); } catch { return; }
+        if (!['umb-light-theme', 'umb-dark-theme', 'umb-high-contrast-theme'].includes(theme)) return;
+        document.querySelectorAll('link[data-umb-theme]').forEach((link) => link.media = link.dataset.umbTheme === theme ? 'all' : 'not all');
+        document.documentElement.dataset.umbColorScheme = theme === 'umb-dark-theme' ? 'dark' : 'light';
+      })();
+    </script>
     <style>
       body {
         margin: 0;
         padding: 0;
-        background-color: #f4f4f4;
+        background-color: var(--uui-color-background);
       }
     </style>
 
