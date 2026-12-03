@@ -1,6 +1,7 @@
 import { UMB_MEMBER_SEARCH_PROVIDER_ALIAS } from '../../search/constants.js';
 import { manifests as itemRepositoryManifests } from '../../item/repository/manifests.js';
 import type { UmbMemberDetailModel } from '../../types.js';
+import type { UmbMemberSearchItemModel } from '../../search/types.js';
 import type { UmbMemberPickerModalData } from '../member-picker-modal/member-picker-modal.token.js';
 import { UmbMemberPickerInputContext } from './input-member.context.js';
 import { expect, fixture, html } from '@open-wc/testing';
@@ -20,6 +21,15 @@ const member = (memberTypeUnique: string, name = 'Member'): UmbMemberDetailModel
 		memberType: { unique: memberTypeUnique },
 		variants: [{ name, culture: null }],
 	}) as UmbMemberDetailModel;
+
+const searchResult = (memberTypeUnique: string, name = 'Member'): UmbMemberSearchItemModel =>
+	({
+		unique: name,
+		name,
+		href: '',
+		memberType: { unique: memberTypeUnique },
+		variants: [{ name, culture: null }],
+	}) as UmbMemberSearchItemModel;
 
 const allowedContentTypes: Array<{ unique: string; entityType: UmbMemberTypeEntityType }> = [
 	{ unique: 'allowed-type', entityType: UMB_MEMBER_TYPE_ENTITY_TYPE },
@@ -89,12 +99,36 @@ describe('UmbMemberPickerInputContext', () => {
 		});
 
 		it('uses the member search provider when only a search pickable filter is given', async () => {
-			const pickableFilter = () => true;
-
-			await context.openPicker({ search: { pickableFilter } });
+			await context.openPicker({ search: { pickableFilter: (item) => item.name !== 'Rejected' } });
 
 			expect(openedWith[0].search?.providerAlias).to.equal(UMB_MEMBER_SEARCH_PROVIDER_ALIAS);
-			expect(openedWith[0].search?.pickableFilter).to.equal(pickableFilter);
+			expect(openedWith[0].search?.pickableFilter?.(searchResult('any-type', 'Rejected'))).to.be.false;
+		});
+
+		it('lets members of any member type be picked from the search when the member types are not restricted', async () => {
+			await context.openPicker();
+
+			expect(openedWith[0].search?.pickableFilter?.(searchResult('any-type'))).to.be.true;
+		});
+
+		it('only lets members of the allowed member types be picked from the search', async () => {
+			await context.openPicker({}, { allowedContentTypes });
+
+			const pickableFilter = openedWith[0].search!.pickableFilter!;
+			expect(pickableFilter(searchResult('allowed-type'))).to.be.true;
+			expect(pickableFilter(searchResult('other-type'))).to.be.false;
+		});
+
+		it('requires both the allowed member types and the given search pickable filter to accept a search result', async () => {
+			await context.openPicker(
+				{ search: { pickableFilter: (item) => item.name !== 'Rejected' } },
+				{ allowedContentTypes },
+			);
+
+			const pickableFilter = openedWith[0].search!.pickableFilter!;
+			expect(pickableFilter(searchResult('allowed-type', 'Accepted'))).to.be.true;
+			expect(pickableFilter(searchResult('allowed-type', 'Rejected'))).to.be.false;
+			expect(pickableFilter(searchResult('other-type', 'Accepted'))).to.be.false;
 		});
 
 		it('uses the given search provider', async () => {

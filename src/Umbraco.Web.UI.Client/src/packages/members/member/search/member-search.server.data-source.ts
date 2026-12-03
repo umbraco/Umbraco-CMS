@@ -43,7 +43,7 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 			MemberService.getFilterMember({
 				query: {
 					filter: args.query,
-					// The collection filters on a single member type, so several allowed types are filtered below instead.
+					// The collection filters on a single member type, so with several the results include members of other types.
 					memberTypeId: allowedMemberTypeIds.length === 1 ? allowedMemberTypeIds[0] : undefined,
 					skip: args.paging?.skip,
 					take: args.paging?.take,
@@ -52,12 +52,7 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 		);
 
 		if (data) {
-			const items =
-				allowedMemberTypeIds.length > 1
-					? data.items.filter((item) => allowedMemberTypeIds.includes(item.memberType.id))
-					: data.items;
-
-			const mappedItems: Array<UmbMemberSearchItemModel> = items.map((item) => {
+			const mappedItems: Array<UmbMemberSearchItemModel> = data.items.map((item) => {
 				return {
 					href: 'section/member-management/workspace/member/edit/' + item.id,
 					entityType: UMB_MEMBER_ENTITY_TYPE,
@@ -78,7 +73,6 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 				};
 			});
 
-			// The server total keeps later pages reachable, though a filtered page can hold fewer items.
 			return { data: { items: mappedItems, total: data.total } };
 		}
 
