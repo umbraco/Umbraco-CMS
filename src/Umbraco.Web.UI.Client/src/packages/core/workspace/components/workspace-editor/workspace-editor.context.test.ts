@@ -170,5 +170,12 @@ describe('UmbWorkspaceEditorContext', () => {
 			expect(() => returnedView!.provideAt(viewElement)).to.not.throw();
 			viewElement.destroy();
 		});
+	it('applies overrides to its view contexts while the views are not observed', async () => {
+		await firstValueFrom(context.views.pipe(filter((views) => views.length === manifests.length)));
+
+		context.setOverrides([{ alias: VIEW_1_ALIAS, meta: { label: OVERRIDDEN_LABEL } }]);
+
+		const viewContext = await context.getViewContext(VIEW_1_ALIAS);
+		expect(viewContext?.manifest.meta.label).to.equal(OVERRIDDEN_LABEL);
 	});
 });
