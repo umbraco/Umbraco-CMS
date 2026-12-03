@@ -104,6 +104,21 @@ describe('UmbCollectionDefaultElement failing to load', () => {
 		expect(queryEmptyState()?.textContent?.trim()).to.equal(element.localize.term('collection_loadErrorMessage'));
 	});
 
+	// Booleans keep a failing assertion from serialising the whole toolbar element into its message.
+	const hasToolbar = () => element.shadowRoot?.querySelector('umb-collection-toolbar') !== null;
+
+	it('offers no toolbar when the collection is forbidden, as filtering cannot grant access', async () => {
+		await load(new UmbApiError('Forbidden', 403, null, { title: 'Forbidden', status: 403, type: 'Error' }));
+
+		expect(hasToolbar()).to.be.false;
+	});
+
+	it('keeps the toolbar when the request fails for another reason, so the filter can still be changed', async () => {
+		await load(new UmbApiError('Server error', 500, null, { title: 'Server error', status: 500, type: 'Error' }));
+
+		expect(hasToolbar()).to.be.true;
+	});
+
 	it('shows the empty label when the collection loads without items', async () => {
 		await load();
 
