@@ -10,19 +10,74 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 [EntityTypeConfiguration(typeof(ExternalMemberDtoConfiguration))]
 public class ExternalMemberDto
 {
+    /// <summary>
+    /// The name of the external member table.
+    /// </summary>
     public const string TableName = Constants.DatabaseSchema.Tables.ExternalMember;
+
+    /// <summary>
+    /// The name of the primary key column.
+    /// </summary>
     public const string PrimaryKeyColumnName = Constants.DatabaseSchema.Columns.PrimaryKeyNameId;
+
+    /// <summary>
+    /// The name of the column holding the external member's key.
+    /// </summary>
     public const string KeyColumnName = "key";
+
+    /// <summary>
+    /// The name of the column holding the external member's email address.
+    /// </summary>
     public const string EmailColumnName = "email";
+
+    /// <summary>
+    /// The name of the column holding the external member's user name.
+    /// </summary>
     public const string UserNameColumnName = "userName";
+
+    /// <summary>
+    /// The name of the column holding the external member's display name.
+    /// </summary>
     public const string NameColumnName = "name";
+
+    /// <summary>
+    /// The name of the column holding whether the external member is approved.
+    /// </summary>
     public const string IsApprovedColumnName = "isApproved";
+
+    /// <summary>
+    /// The name of the column holding whether the external member is locked out.
+    /// </summary>
     public const string IsLockedOutColumnName = "isLockedOut";
+
+    /// <summary>
+    /// The name of the column holding the date of the external member's last login.
+    /// </summary>
     public const string LastLoginDateColumnName = "lastLoginDate";
+
+    /// <summary>
+    /// The name of the column holding the date of the external member's last lockout.
+    /// </summary>
     public const string LastLockoutDateColumnName = "lastLockoutDate";
+
+    /// <summary>
+    /// The name of the column holding the date the external member was created.
+    /// </summary>
     public const string CreateDateColumnName = "createDate";
+
+    /// <summary>
+    /// The name of the column holding the date the external member was last updated.
+    /// </summary>
     public const string UpdateDateColumnName = "updateDate";
+
+    /// <summary>
+    /// The name of the column holding the external member's security stamp.
+    /// </summary>
     public const string SecurityStampColumnName = "securityStamp";
+
+    /// <summary>
+    /// The name of the column holding the external member's profile data.
+    /// </summary>
     public const string ProfileDataColumnName = "profileData";
 
     /// <summary>

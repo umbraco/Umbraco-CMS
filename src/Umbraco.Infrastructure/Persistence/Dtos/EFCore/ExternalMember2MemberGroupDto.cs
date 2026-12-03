@@ -10,8 +10,19 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 [EntityTypeConfiguration(typeof(ExternalMember2MemberGroupDtoConfiguration))]
 public class ExternalMember2MemberGroupDto
 {
+    /// <summary>
+    /// The name of the external member group link table.
+    /// </summary>
     public const string TableName = Constants.DatabaseSchema.Tables.ExternalMember2MemberGroup;
+
+    /// <summary>
+    /// The name of the column holding the external member's identifier.
+    /// </summary>
     public const string ExternalMemberIdColumnName = "externalMemberId";
+
+    /// <summary>
+    /// The name of the column holding the member group's node identifier.
+    /// </summary>
     public const string MemberGroupIdColumnName = "memberGroupId";
 
     /// <summary>

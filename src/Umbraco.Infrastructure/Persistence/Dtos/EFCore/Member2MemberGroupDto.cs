@@ -10,8 +10,19 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 [EntityTypeConfiguration(typeof(Member2MemberGroupDtoConfiguration))]
 public class Member2MemberGroupDto
 {
+    /// <summary>
+    /// The name of the member group link table.
+    /// </summary>
     public const string TableName = Constants.DatabaseSchema.Tables.Member2MemberGroup;
+
+    /// <summary>
+    /// The name of the column holding the member's node identifier.
+    /// </summary>
     public const string MemberColumnName = "Member";
+
+    /// <summary>
+    /// The name of the column holding the member group's node identifier.
+    /// </summary>
     public const string MemberGroupColumnName = "MemberGroup";
 
     /// <summary>

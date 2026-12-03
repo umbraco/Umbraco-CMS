@@ -34,5 +34,8 @@ public enum EFCoreMigration
     AddIncludeInvariantForVariantToContentScheduleModel = 26,
     AddMediaVersionDto = 27,
     RemoveUniqueIndexFilters = 28,
+    /// <summary>
+    /// Adds the member, member group link, external member and external login tables to the model. The tables already exist, so the migration changes nothing.
+    /// </summary>
     AddMemberDtos = 29,
 }

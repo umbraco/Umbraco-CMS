@@ -10,11 +10,34 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 [EntityTypeConfiguration(typeof(ExternalLoginTokenDtoConfiguration))]
 public class ExternalLoginTokenDto
 {
+    /// <summary>
+    /// The name of the external login token table.
+    /// </summary>
     public const string TableName = Constants.DatabaseSchema.Tables.ExternalLoginToken;
+
+    /// <summary>
+    /// The name of the primary key column.
+    /// </summary>
     public const string PrimaryKeyColumnName = Constants.DatabaseSchema.Columns.PrimaryKeyNameId;
+
+    /// <summary>
+    /// The name of the column holding the identifier of the external login the token belongs to.
+    /// </summary>
     public const string ExternalLoginIdColumnName = "externalLoginId";
+
+    /// <summary>
+    /// The name of the column holding the token's name.
+    /// </summary>
     public const string NameColumnName = "name";
+
+    /// <summary>
+    /// The name of the column holding the token's value.
+    /// </summary>
     public const string ValueColumnName = "value";
+
+    /// <summary>
+    /// The name of the column holding the date the token was created.
+    /// </summary>
     public const string CreateDateColumnName = "createDate";
 
     /// <summary>

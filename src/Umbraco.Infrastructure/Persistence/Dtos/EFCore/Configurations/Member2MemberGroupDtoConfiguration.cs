@@ -8,6 +8,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.Configurations;
 /// </summary>
 public class Member2MemberGroupDtoConfiguration : IEntityTypeConfiguration<Member2MemberGroupDto>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Member2MemberGroupDto> builder)
     {
         builder.ToTable(Member2MemberGroupDto.TableName);

@@ -10,12 +10,39 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 [EntityTypeConfiguration(typeof(ExternalLoginDtoConfiguration))]
 public class ExternalLoginDto
 {
+    /// <summary>
+    /// The name of the external login table.
+    /// </summary>
     public const string TableName = Constants.DatabaseSchema.Tables.ExternalLogin;
+
+    /// <summary>
+    /// The name of the primary key column.
+    /// </summary>
     public const string PrimaryKeyColumnName = Constants.DatabaseSchema.Columns.PrimaryKeyNameId;
+
+    /// <summary>
+    /// The name of the column holding the key of the user or member the login belongs to.
+    /// </summary>
     public const string UserOrMemberKeyColumnName = "userOrMemberKey";
+
+    /// <summary>
+    /// The name of the column holding the name of the login provider.
+    /// </summary>
     public const string LoginProviderColumnName = "loginProvider";
+
+    /// <summary>
+    /// The name of the column holding the key the provider assigned to the login.
+    /// </summary>
     public const string ProviderKeyColumnName = "providerKey";
+
+    /// <summary>
+    /// The name of the column holding the date the login was created.
+    /// </summary>
     public const string CreateDateColumnName = "createDate";
+
+    /// <summary>
+    /// The name of the column holding the provider's data about the login.
+    /// </summary>
     public const string UserDataColumnName = "userData";
 
     /// <summary>

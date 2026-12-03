@@ -8,6 +8,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.Configurations;
 /// </summary>
 public class ExternalLoginDtoConfiguration : IEntityTypeConfiguration<ExternalLoginDto>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ExternalLoginDto> builder)
     {
         builder.ToTable(ExternalLoginDto.TableName);
