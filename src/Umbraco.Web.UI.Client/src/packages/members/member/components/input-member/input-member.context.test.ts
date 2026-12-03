@@ -111,6 +111,13 @@ describe('UmbMemberPickerInputContext', () => {
 			expect(openedWith[0].search?.pickableFilter?.(searchResult('any-type'))).to.be.true;
 		});
 
+		it('accepts members without a member type when the member types are not restricted', async () => {
+			await context.openPicker({ search: { providerAlias: 'My.SearchProvider' } });
+
+			expect(openedWith[0].pickableFilter!({ unique: 'member' } as UmbMemberDetailModel)).to.be.true;
+			expect(openedWith[0].search!.pickableFilter!({ unique: 'member' } as UmbMemberSearchItemModel)).to.be.true;
+		});
+
 		it('only lets members of the allowed member types be picked from the search', async () => {
 			await context.openPicker({}, { allowedContentTypes });
 

@@ -36,7 +36,7 @@ export class UmbMemberPickerInputContext extends UmbPickerInputContext<
 			...pickerData,
 			// combine internal allowedContentTypes filter with user-supplied pickableFilter
 			pickableFilter: this._combinePickableFilters(
-				(item) => this.#isAllowedMemberType(item.memberType.unique, args?.allowedContentTypes),
+				(item) => this.#pickableFilter(item, args?.allowedContentTypes),
 				pickerData?.pickableFilter,
 			),
 			search: {
@@ -44,8 +44,7 @@ export class UmbMemberPickerInputContext extends UmbPickerInputContext<
 				...pickerData?.search,
 				// The search narrows to at most one member type, so its results can include members of other types.
 				pickableFilter: this._combinePickableFilters(
-					(item: UmbMemberSearchItemModel) =>
-						this.#isAllowedMemberType(item.memberType.unique, args?.allowedContentTypes),
+					(item: UmbMemberSearchItemModel) => this.#pickableFilter(item, args?.allowedContentTypes),
 					pickerData?.search?.pickableFilter,
 				),
 				// pass allowedContentTypes to the search request args
@@ -59,12 +58,14 @@ export class UmbMemberPickerInputContext extends UmbPickerInputContext<
 		await super.openPicker(combinedPickerData);
 	}
 
-	#isAllowedMemberType = (
-		memberTypeUnique: string,
+	#pickableFilter = (
+		item: UmbMemberDetailModel | UmbMemberSearchItemModel,
 		allowedContentTypes?: Array<{ unique: string; entityType: UmbMemberTypeEntityType }>,
 	): boolean => {
 		if (allowedContentTypes && allowedContentTypes.length > 0) {
-			return allowedContentTypes.map((contentTypeReference) => contentTypeReference.unique).includes(memberTypeUnique);
+			return allowedContentTypes
+				.map((contentTypeReference) => contentTypeReference.unique)
+				.includes(item.memberType.unique);
 		}
 		return true;
 	};
