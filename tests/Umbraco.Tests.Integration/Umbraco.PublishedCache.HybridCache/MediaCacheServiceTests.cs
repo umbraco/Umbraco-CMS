@@ -105,6 +105,19 @@ internal sealed class MediaCacheServiceTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
+    public void GetByContentType_Resolves_The_Media_Type_When_The_Published_Content_Type_Cache_Is_Empty()
+    {
+        MediaCacheService.Rebuild([MediaType.Id]);
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Media, MediaType.Key);
+        PublishedContentTypeCache.ClearAll();
+
+        IPublishedContent[] result = MediaCacheService.GetByContentType(publishedContentType).ToArray();
+
+        IPublishedContent mediaItem = result.Single(x => x.Key == MediaItem.Key);
+        Assert.That(mediaItem.ItemType, Is.EqualTo(PublishedItemType.Media));
+    }
+
+    [Test]
     public void Rebuild_Replaces_Existing_Media_Database_Cache_Records()
     {
         // Arrange - First rebuild to create initial records

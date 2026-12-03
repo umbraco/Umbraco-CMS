@@ -705,7 +705,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
         scope.Complete();
 
         return nodes
-            .Select(x => _publishedContentFactory.ToIPublishedContent(x, x.IsDraft).CreateModel(_publishedModelFactory))
+            .Select(x => _publishedContentFactory.ToIPublishedMedia(x).CreateModel(_publishedModelFactory))
             .WhereNotNull();
     }
 
