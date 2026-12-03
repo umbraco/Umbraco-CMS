@@ -207,7 +207,7 @@ Chrome doesn't support autofill in shadow DOM inputs. The login form is created 
 
 ### Theming
 
-The page loads the UUI `light.css`, then `dark.css` behind `(prefers-color-scheme: dark)` and `high-contrast.css` behind `(prefers-contrast: more)`. A theme the user picked in the backoffice (`localStorage` key `umb-theme-alias`, written by the backoffice theme context) overrides the browser setting: an inline script in `<head>` switches the matching stylesheet's `media` to `all` and sets `data-umb-color-scheme` on `<html>`, which the layout reads to pick the logo. The script lives in `Umbraco.Cms.StaticAssets/umbraco/UmbracoLogin/Index.cshtml` and is mirrored in `index.html` for the dev server. Component styles use UUI colour tokens, not hard-coded colours.
+The page loads the UUI `light.css`, then `dark.css` behind `(prefers-color-scheme: dark) and (not (prefers-contrast: more))` and `high-contrast.css` behind `(prefers-contrast: more)`. UUI's only high-contrast theme is light, so contrast wins over dark. A theme the user picked in the backoffice (`localStorage` key `umb-theme-alias`, written by the backoffice theme context) overrides the browser setting: an inline script in `<head>` switches the matching stylesheet's `media` to `all` and sets `data-umb-color-scheme` on `<html>`, which the layout reads to pick the logo. The script lives in `Umbraco.Cms.StaticAssets/umbraco/UmbracoLogin/Index.cshtml` and is mirrored in `index.html` for the dev server. Component styles use UUI colour tokens, not hard-coded colours.
 
 ### Slim Backoffice Controller
 
