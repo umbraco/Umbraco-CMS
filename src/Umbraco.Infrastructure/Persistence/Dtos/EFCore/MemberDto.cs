@@ -43,7 +43,7 @@ public class MemberDto
     /// <summary>
     /// Gets or sets the hashed password of the member.
     /// </summary>
-    public string? Password { get; set; }
+    public string Password { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the serialized description of how the password was hashed.
