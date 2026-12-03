@@ -78,9 +78,8 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 				};
 			});
 
-			return {
-				data: { items: mappedItems, total: items === data.items ? data.total : mappedItems.length },
-			};
+			// The server total keeps later pages reachable, though a filtered page can hold fewer items.
+			return { data: { items: mappedItems, total: data.total } };
 		}
 
 		return { error };

@@ -85,6 +85,23 @@ describe('UmbMemberSearchServerDataSource', () => {
 		expect(data?.items.map((item) => item.unique)).to.deep.equal(['a']);
 	});
 
+	it('keeps the total of all pages when filtering several member types, so later pages stay reachable', async () => {
+		resetMockHandlers();
+		useMockHandlers(
+			http.get(umbracoPath('/filter/member'), () =>
+				HttpResponse.json({ items: [member('a', 'type-1'), member('b', 'type-2')], total: 50 }),
+			),
+		);
+
+		const { data } = await dataSource.search({
+			query: 'Matrix',
+			allowedContentTypes: [memberType('type-1'), memberType('type-3')],
+			paging: { skip: 0, take: 2 },
+		});
+
+		expect(data?.total).to.equal(50);
+	});
+
 	it('returns the error when the user may not list members', async () => {
 		resetMockHandlers();
 		useMockHandlers(
