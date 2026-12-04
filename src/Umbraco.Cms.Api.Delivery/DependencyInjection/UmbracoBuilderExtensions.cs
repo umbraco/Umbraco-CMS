@@ -143,7 +143,7 @@ public static class UmbracoBuilderExtensions
                     Constants.DeliveryApi.OutputCache.MediaCachePolicy,
                     new DeliveryApiOutputCacheMediaPolicy(
                         outputCacheSettings.MediaDuration,
-                        Constants.DeliveryApi.HeaderNames.StartItem));
+                        new StringValues([Constants.DeliveryApi.HeaderNames.AcceptLanguage, Constants.DeliveryApi.HeaderNames.AcceptSegment, Constants.DeliveryApi.HeaderNames.StartItem])));
             }
         });
 

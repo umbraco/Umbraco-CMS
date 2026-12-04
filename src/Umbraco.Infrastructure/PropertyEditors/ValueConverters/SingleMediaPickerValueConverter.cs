@@ -1,8 +1,11 @@
-﻿using Umbraco.Cms.Core.Models;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 
 namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
@@ -22,13 +25,32 @@ public class SingleMediaPickerValueConverter : MediaPickerWithCropsValueConverte
     /// <param name="publishedValueFallback">Handles fallback logic for published property values.</param>
     /// <param name="jsonSerializer">Serializes and deserializes JSON data for property values.</param>
     /// <param name="apiMediaWithCropsBuilder">Builds API representations of media items with crop data.</param>
+    /// <param name="publishedMediaStatusFilteringService">The service that filters out media that isn't available in the current culture.</param>
+    public SingleMediaPickerValueConverter(
+        IPublishedMediaCache publishedMediaCache,
+        IPublishedUrlProvider publishedUrlProvider,
+        IPublishedValueFallback publishedValueFallback,
+        IJsonSerializer jsonSerializer,
+        IApiMediaWithCropsBuilder apiMediaWithCropsBuilder,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
+        : base(publishedMediaCache, publishedUrlProvider, publishedValueFallback, jsonSerializer, apiMediaWithCropsBuilder, publishedMediaStatusFilteringService)
+    {
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
     public SingleMediaPickerValueConverter(
         IPublishedMediaCache publishedMediaCache,
         IPublishedUrlProvider publishedUrlProvider,
         IPublishedValueFallback publishedValueFallback,
         IJsonSerializer jsonSerializer,
         IApiMediaWithCropsBuilder apiMediaWithCropsBuilder)
-        : base(publishedMediaCache, publishedUrlProvider, publishedValueFallback, jsonSerializer, apiMediaWithCropsBuilder)
+        : this(
+            publishedMediaCache,
+            publishedUrlProvider,
+            publishedValueFallback,
+            jsonSerializer,
+            apiMediaWithCropsBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
     {
     }
 

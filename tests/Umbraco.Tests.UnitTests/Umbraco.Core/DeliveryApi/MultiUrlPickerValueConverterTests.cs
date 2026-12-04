@@ -305,7 +305,8 @@ public class MultiUrlPickerValueConverterTests : PropertyValueConverterTests
                 ApiMediaUrlProvider(),
                 routeBuilder,
                 CacheManager.Content,
-                CacheManager.Media)
+                CacheManager.Media,
+                PublishedMediaStatusFilteringService)
             : new SingleUrlPickerValueConverter(
                 Mock.Of<IProfilingLogger>(),
                 Serializer(),
@@ -314,7 +315,8 @@ public class MultiUrlPickerValueConverterTests : PropertyValueConverterTests
                 ApiMediaUrlProvider(),
                 routeBuilder,
                 CacheManager.Content,
-                CacheManager.Media);
+                CacheManager.Media,
+                PublishedMediaStatusFilteringService);
     }
 
     private static IPublishedPropertyType SetupUrlPickerPropertyType(bool multiple)
