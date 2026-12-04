@@ -21,7 +21,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 /// <summary>
 ///     Provides a base class for repositories managing <see cref="IPublishableContentBase" /> entities,
 ///     adding publishing and scheduling operations on top of
-///     <see cref="AsyncContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />.
+///     <see cref="AsyncVersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />.
 /// </summary>
 /// <typeparam name="TEntity">The publishable content entity type.</typeparam>
 /// <typeparam name="TRepository">The concrete repository type (self-referential, used for cache policy resolution).</typeparam>
@@ -32,7 +32,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 ///     have a parameterless constructor.
 /// </typeparam>
 internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, TEntityDto, TContentVersionDto, TContentCultureVariationDto>
-    : AsyncContentRepositoryBase<
+    : AsyncVersionedContentRepositoryBase<
         TEntity,
         TRepository,
         IContentType,
@@ -319,7 +319,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             }
 
             await UpdateContentRowAsync(db, item, contentDto);
-            await UpdateVersionRowsAsync(db, item, contentVersionDto, version.PreventCleanup, BuildEntityVersionRow(item, publishing));
+            await UpdateVersionRowsAsync(db, item, contentVersionDto, version.PreventCleanup, publishing);
 
             if (publishing)
             {
@@ -340,9 +340,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
                 await db.SaveChangesAsync();
                 item.VersionId = newContentVersionDto.Id;
 
-                TContentVersionDto newEntityVersionDto = BuildEntityVersionRow(item, publishing: false);
-                db.Set<TContentVersionDto>().Add(newEntityVersionDto);
-                await db.SaveChangesAsync();
+                await PersistNewEntityVersionAsync(db, item, publishing: false);
             }
 
             var versionToDelete = publishing ? item.PublishedVersionId : item.VersionId;
@@ -448,9 +446,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             await db.SaveChangesAsync();
             item.VersionId = newContentVersionDto.Id;
 
-            TContentVersionDto newEntityVersionDto = BuildEntityVersionRow(item, publishing: false);
-            db.Set<TContentVersionDto>().Add(newEntityVersionDto);
-            await db.SaveChangesAsync();
+            await PersistNewEntityVersionAsync(db, item, publishing: false);
         }
     }
 
@@ -861,12 +857,36 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
             joined.ParentNode == null ? (Guid?)null : joined.ParentNode.UniqueId);
 
     /// <inheritdoc />
-    // The entity's own published flag, not the current version's - a draft version of a
-    // published entity carries Published = false on its version row.
-    // TODO: when ordering.Culture is set, order variant content by whether a culture variation row
-    // exists for that culture (the NPoco ApplySystemOrdering CASE), not by the table flag. [NL]
-    protected override Expression<Func<PublishableContentJoinRow<TEntityDto, TContentVersionDto>, bool>>? PublishedOrderingSelector =>
-        joined => joined.Entity.Published;
+    protected override IOrderedQueryable<PublishableContentJoinRow<TEntityDto, TContentVersionDto>>? OrderByKindField(
+        IQueryable<PublishableContentJoinRow<TEntityDto, TContentVersionDto>> source,
+        string field,
+        bool descending) =>
+        OrderByPublishableField(source, field, descending);
+
+    /// <summary>
+    ///     Orders the rows by the one field only publishable content has, <c>published</c>, or declines the field.
+    /// </summary>
+    /// <remarks>
+    ///     Internal (not private) so the ordering unit tests can exercise it without a database, as with
+    ///     <see cref="ApplyOrdering" />.
+    /// </remarks>
+    /// <param name="source">The rows to order.</param>
+    /// <param name="field">The requested field, lower-cased.</param>
+    /// <param name="descending">Whether to order descending.</param>
+    /// <returns>The ordered rows, or <see langword="null" /> when the field is not <c>published</c>.</returns>
+    internal static IOrderedQueryable<PublishableContentJoinRow<TEntityDto, TContentVersionDto>>? OrderByPublishableField(
+        IQueryable<PublishableContentJoinRow<TEntityDto, TContentVersionDto>> source,
+        string field,
+        bool descending) =>
+        field switch
+        {
+            // The entity's own published flag, not the current version's - a draft version of a
+            // published entity carries Published = false on its version row.
+            // TODO: when ordering.Culture is set, order variant content by whether a culture variation row
+            // exists for that culture (the NPoco ApplySystemOrdering CASE), not by the table flag. [NL]
+            "published" => OrderByField(source, joined => joined.Entity.Published, descending),
+            _ => null,
+        };
 
     /// <inheritdoc />
     // Deliberately not gated on the entity's own published flag: an unpublished entity keeps its
