@@ -273,7 +273,7 @@ export class UmbDocumentWorkspaceContext
 			if (this.getVariesBySegment()) {
 				variantIds = umbExpandVariantIdsWithSegmentOptions(variantIds, await this.getVariantOptions());
 			}
-			const saveData = await this._data.constructData(variantIds);
+			const saveData = await this.constructSaveData(variantIds);
 
 			// Run mandatory validation (checks for name, etc.)
 			await this.runMandatoryValidationForSaveData(saveData, variantIds);
