@@ -606,15 +606,18 @@ namespace Umbraco.Cms.Infrastructure.Packaging
 
                     // Handle properties language attributes
                     var propertyLang = property.Attribute(XName.Get("lang"))?.Value ?? null;
+                    var propertySegment = property.Attribute(XName.Get("segment"))?.Value ?? null;
                     foundLanguages.Add(propertyLang);
-                    if (propTypes.TryGetValue(propertyTypeAlias, out _))
+                    if (propTypes.TryGetValue(propertyTypeAlias, out IPropertyType? propertyType))
                     {
                         // set property value
                         // Skip unsupported language variation, otherwise we'll get a "not supported error"
-                        // We allow null, because that's invariant
-                        if (propertyLang is null || installedLanguages.InvariantContains(propertyLang))
+                        // We allow null, because that's invariant. A segment value is only set when the property
+                        // varies by segment, so it can't overwrite the value of the default segment.
+                        if ((propertyLang is null || installedLanguages.InvariantContains(propertyLang))
+                            && (propertySegment is null || propertyType.VariesBySegment()))
                         {
-                            content.SetValue(propertyTypeAlias, propertyValue, propertyLang);
+                            content.SetValue(propertyTypeAlias, propertyValue, propertyLang, propertySegment);
                         }
                     }
                 }

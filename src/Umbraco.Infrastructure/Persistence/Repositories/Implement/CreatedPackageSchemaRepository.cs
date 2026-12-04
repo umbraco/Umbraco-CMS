@@ -775,6 +775,26 @@ public class CreatedPackageSchemaRepository : ICreatedPackagesRepository
         root.Add(elementsXml);
     }
 
+    private void AddVariantMediaFiles(IMedia media, IProperty fileProperty, XElement xmlMedia, Dictionary<string, Stream> mediaStreams)
+    {
+        foreach (IPropertyValue value in fileProperty.Values)
+        {
+            Stream mediaStream = _mediaFileManager.GetFile(media, out var mediaFilePath, fileProperty.Alias, value.Culture, value.Segment);
+            XElement? valueElement = mediaFilePath is null
+                ? null
+                : xmlMedia.Elements(fileProperty.Alias).FirstOrDefault(element =>
+                    element.Attribute("lang")?.Value == value.Culture
+                    && element.Attribute("segment")?.Value == value.Segment);
+            if (valueElement is null || mediaStreams.TryAdd(mediaFilePath!, mediaStream) is false)
+            {
+                mediaStream.Dispose();
+                continue;
+            }
+
+            valueElement.Add(new XAttribute("mediaFilePath", mediaFilePath!));
+        }
+    }
+
     private Dictionary<string, Stream> PackageMedia(PackageDefinition definition, XElement root)
     {
         var mediaStreams = new Dictionary<string, Stream>();
@@ -785,6 +805,15 @@ public class CreatedPackageSchemaRepository : ICreatedPackagesRepository
             // get the media file path and store that separately in the XML.
             // the media file path is different from the URL and is specifically
             // extracted using the property editor for this media file and the current media file system.
+            if (media.Properties.TryGetValue(Constants.Conventions.Media.File, out IProperty? fileProperty)
+                && fileProperty.PropertyType.Variations != ContentVariation.Nothing)
+            {
+                // a file that varies by culture or segment is stored per variation, so the path of each goes on the
+                // property value of that variation
+                AddVariantMediaFiles(media, fileProperty, xmlMedia, mediaStreams);
+                return;
+            }
+
             Stream mediaStream = _mediaFileManager.GetFile(media, out var mediaFilePath);
             if (mediaFilePath is not null)
             {
