@@ -125,11 +125,14 @@ internal sealed class ApiRichTextMarkupParser : ApiRichTextParserBase, IApiRichT
                     : null;
 
                 // Re-sign the URL so a rotated HMAC secret key doesn't break previously-authored images.
-                // No-op when HMAC isn't configured.
-                var refreshedSrc = _imageUrlTokenGenerator.RefreshSignature(
-                    currentImageQueryString.IsNullOrWhiteSpace()
-                        ? mediaUrl
-                        : mediaUrl.AppendQueryStringToUrl(currentImageQueryString));
+                // No-op when HMAC isn't configured. Media without a file to show, for example none in the requested
+                // culture, gets an empty source: the query string on its own would point the image at the page itself.
+                var refreshedSrc = string.IsNullOrEmpty(mediaUrl)
+                    ? string.Empty
+                    : _imageUrlTokenGenerator.RefreshSignature(
+                        currentImageQueryString.IsNullOrWhiteSpace()
+                            ? mediaUrl
+                            : mediaUrl.AppendQueryStringToUrl(currentImageQueryString));
                 image.SetAttributeValue("src", refreshedSrc);
                 image.Attributes.Remove("data-udi");
 
