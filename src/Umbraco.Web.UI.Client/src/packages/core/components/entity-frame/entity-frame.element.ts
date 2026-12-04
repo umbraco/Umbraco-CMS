@@ -72,6 +72,7 @@ export class UmbEntityFrameElement extends LitElement {
 				border-radius: var(--uui-border-radius) var(--uui-border-radius) 0 0;
 				font-size: var(--uui-type-small-size);
 				line-height: 1.125;
+				pointer-events: auto;
 			}
 
 			.tab::before {
