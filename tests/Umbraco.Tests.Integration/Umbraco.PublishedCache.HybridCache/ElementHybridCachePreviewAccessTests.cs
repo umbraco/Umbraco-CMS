@@ -254,11 +254,9 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         });
     }
 
-    [TestCase(Danish, false)]
-    [TestCase(Danish, true)]
-    [TestCase("DA-dk", false)]
-    [TestCase("DA-dk", true)]
-    public async Task Picker_Preview_Omits_A_Published_Variant_When_It_Is_Absent_From_The_Draft_Snapshot(string requestedCulture, bool expand)
+    [TestCase(Danish)]
+    [TestCase("DA-dk")]
+    public async Task Picker_Preview_Omits_A_Published_Variant_When_It_Is_Absent_From_The_Draft_Snapshot(string requestedCulture)
     {
         Guid typeKey = await CreateVariantElementTypeAsync();
         Guid elementKey = await CreateVariantElementAsync(typeKey, "Published", English, Danish);
@@ -278,16 +276,11 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         Assert.That(preview!.IsInvariantOrHasCulture(requestedCulture), Is.False);
         Assert.That(published!.IsInvariantOrHasCulture(requestedCulture), Is.True);
 
-        IPublishedElement owner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: true))!;
-        var picks = owner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!;
-        IApiElement[] apiPicks = RenderPicker(owner, expand);
-        Guid[] expectedKeys = [_allowedElementKey, _restrictedElementKey];
+        IPublishedElement previewOwner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: true))!;
+        IPublishedElement publicOwner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: false))!;
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(picks.Select(item => item.Key), Is.EqualTo(expectedKeys));
-            Assert.That(apiPicks.Select(item => item.Id), Is.EqualTo(expectedKeys));
-        });
+        AssertPickedKeys(previewOwner, _allowedElementKey, _restrictedElementKey);
+        AssertPickedKeys(publicOwner, _allowedElementKey, elementKey, _restrictedElementKey);
     }
 
     private IApiElement[] RenderPicker(IPublishedElement owner, bool expand)
@@ -324,9 +317,9 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
 
         Assert.Multiple(() =>
         {
-            Assert.That(elements.Select(element => element.Key), Is.EqualTo(expectedKeys));
-            Assert.That(apiElements.Select(element => element.Id), Is.EqualTo(expectedKeys));
-            Assert.That(expandedApiElements.Select(element => element.Id), Is.EqualTo(expectedKeys));
+            Assert.That(elements.Select(element => element.Key), Is.EqualTo(expectedKeys), "Property conversion");
+            Assert.That(apiElements.Select(element => element.Id), Is.EqualTo(expectedKeys), "Standard Delivery API");
+            Assert.That(expandedApiElements.Select(element => element.Id), Is.EqualTo(expectedKeys), "Expanded Delivery API");
         });
     }
 
