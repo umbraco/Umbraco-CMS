@@ -338,9 +338,12 @@ export default {
 		publishModalTitle: 'Publicera',
 		saveAndPublishDescendantsModalTitle: 'Spara och publicera med undersidor',
 		saveAndScheduleModalTitle: 'Spara och schemalägg publicering',
+		draft: 'Utkast',
 	},
 	contentTypeEditor: {
 		yesDelete: 'Ja, ta bort',
+		historyCleanupPreventCleanup: 'Förhindra rensning',
+		historyCleanupEnableCleanup: 'Aktivera rensning',
 	},
 	create: {
 		chooseNode: 'Var vill du skapa den nya %0%',
@@ -480,6 +483,8 @@ export default {
 		confirmdeleteNumberOfItems:
 			'Är du säker på att du vill ta bort <strong>%0%</strong> av <strong>%1%</strong> objekt',
 		confirmdisable: 'Är du säker på att du vill avaktivera',
+		confirmremove: 'Är du säker på att du vill ta bort',
+		confirmRemoveItem: (name: string) => `Är du säker på att du vill ta bort${name ? ` <strong>${name}</strong>` : ''}?`,
 		confirmlogout: 'Är du säker?',
 		confirmSure: 'Är du säker?',
 		cut: 'Klipp ut',
@@ -589,6 +594,7 @@ export default {
 		all: 'Alla',
 		back: 'Tillbaka',
 		description: 'Beskrivning',
+		info: 'Info',
 		duration: (duration: string, date: Date | string, now: Date | string) => {
 			// The duration formatter falls back to English seconds in browsers without Intl.DurationFormat.
 			const seconds = /^(\d+) seconds$/.exec(duration)?.[1];
@@ -1068,6 +1074,7 @@ export default {
 		itemHasNoReferences: 'Det här objektet har inga referenser.',
 		labelUsedByItems: 'Refereras av',
 		labelUsedItems: 'Följande objekt refereras till',
+		labelDependsOnThis: 'Följande objekt är beroende av detta',
 	},
 	recycleBin: {
 		restoreItemTo: (from: string, to: string) => `Återställ <strong>${from}</strong> till <strong>${to}</strong>`,
@@ -1099,6 +1106,11 @@ export default {
 		rollbackTo: 'Återgå till',
 		selectVersion: 'Vald version',
 		view: 'Visningsläge',
+		versions: 'Versioner',
+		currentDraftVersion: 'Nuvarande utkastversion',
+		currentPublishedVersion: 'Nuvarande publicerad version',
+		noSelectedVersionMessage: 'Ingen version vald',
+		noVersionsAvailableMessage: 'Inga versioner tillgängliga',
 	},
 	scripts: {
 		editscript: 'Redigera script',
@@ -1318,6 +1330,7 @@ export default {
 		cacheBrowser: 'Cacha webbläsare',
 		content: 'Innehåll',
 		contentRecycleBin: 'Papperskorg',
+		media: 'Media',
 		createdPackages: 'Skapade paket',
 		dataTypes: 'Datatyper',
 		dictionary: 'Ordbok',
