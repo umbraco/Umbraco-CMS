@@ -258,7 +258,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
     [TestCase(Danish, true)]
     [TestCase("DA-dk", false)]
     [TestCase("DA-dk", true)]
-    public async Task Picker_Preview_Uses_Published_Variant_When_It_Is_Absent_From_The_Draft_Snapshot(string requestedCulture, bool expand)
+    public async Task Picker_Preview_Omits_A_Published_Variant_When_It_Is_Absent_From_The_Draft_Snapshot(string requestedCulture, bool expand)
     {
         Guid typeKey = await CreateVariantElementTypeAsync();
         Guid elementKey = await CreateVariantElementAsync(typeKey, "Published", English, Danish);
@@ -279,20 +279,14 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         Assert.That(published!.IsInvariantOrHasCulture(requestedCulture), Is.True);
 
         IPublishedElement owner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: true))!;
-        var picks = owner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!.ToArray();
+        var picks = owner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!;
         IApiElement[] apiPicks = RenderPicker(owner, expand);
-        Guid[] expectedKeys = [_allowedElementKey, elementKey, _restrictedElementKey];
+        Guid[] expectedKeys = [_allowedElementKey, _restrictedElementKey];
 
         Assert.Multiple(() =>
         {
             Assert.That(picks.Select(item => item.Key), Is.EqualTo(expectedKeys));
             Assert.That(apiPicks.Select(item => item.Id), Is.EqualTo(expectedKeys));
-            IPublishedElement pick = picks.Single(item => item.Key == elementKey);
-            IApiElement apiPick = apiPicks.Single(item => item.Id == elementKey);
-            Assert.That(pick.Name, Is.EqualTo($"Published {Danish}"));
-            Assert.That(pick.GetProperty(VariantTitleAlias)!.GetValue(), Is.EqualTo($"Published title {Danish}"));
-            Assert.That(apiPick.Name, Is.EqualTo($"Published {Danish}"));
-            Assert.That(apiPick.Properties[VariantTitleAlias], Is.EqualTo($"Published title {Danish}"));
         });
     }
 

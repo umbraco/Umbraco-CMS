@@ -104,9 +104,6 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         PublishedElementCacheMock
             .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
             .Returns([dutch, other]);
-        PublishedElementCacheMock
-            .Setup(cache => cache.GetByIds(false, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { other.Key }))))
-            .Returns([]);
 
         IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
         variationContextAccessor.VariationContext = culture is null ? null : new VariationContext(culture);
@@ -122,24 +119,23 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         Assert.That(result.Select(element => element.Key), Is.EqualTo(expectedKeys));
         PublishedElementCacheMock.Verify(
             cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()),
-            includeOtherElement ? Times.Never() : Times.Once());
+            Times.Never());
     }
 
     [Test]
-    public void Preview_Batches_Published_Fallback_And_Preserves_Picked_Order()
+    public void Preview_Omits_Missing_Draft_Variants_And_Preserves_Picked_Order()
     {
-        IPublishedElement firstDraft = CreateVariant("en-US");
-        IPublishedElement validDraft = CreateVariant("nl-NL");
-        IPublishedElement lastDraft = CreateVariant("en-US");
-        IPublishedElement firstPublished = CreateVariant("nl-NL", firstDraft.Key);
-        IPublishedElement lastPublished = CreateVariant("nl-NL", lastDraft.Key);
-        Guid[] keys = [firstDraft.Key, validDraft.Key, lastDraft.Key];
+        IPublishedElement firstDraft = CreateVariant("nl-NL");
+        IPublishedElement otherDraft = CreateVariant("en-US");
+        IPublishedElement lastDraft = CreateVariant("nl-NL");
+        IPublishedElement otherPublished = CreateVariant("nl-NL", otherDraft.Key);
+        Guid[] keys = [firstDraft.Key, otherDraft.Key, lastDraft.Key];
         PublishedElementCacheMock
             .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
-            .Returns([firstDraft, validDraft, lastDraft]);
+            .Returns([firstDraft, otherDraft, lastDraft]);
         PublishedElementCacheMock
             .Setup(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()))
-            .Returns([lastPublished, firstPublished]);
+            .Returns([otherPublished]);
 
         IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
         variationContextAccessor.VariationContext = new VariationContext("nl-NL");
@@ -148,15 +144,11 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
                 Mock.Of<IPublishedElement>(),
                 Mock.Of<IPublishedPropertyType>(),
                 PropertyCacheLevel.Element,
-                $"[\"{firstDraft.Key}\",\"{validDraft.Key}\",\"{lastDraft.Key}\"]",
+                $"[\"{firstDraft.Key}\",\"{otherDraft.Key}\",\"{lastDraft.Key}\"]",
                 preview: true)!;
 
-        Assert.That(result, Is.EqualTo(new[] { firstPublished, validDraft, lastPublished }));
-        PublishedElementCacheMock.Verify(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()), Times.Once());
-        PublishedElementCacheMock.Verify(
-            cache => cache.GetByIds(false, It.Is<IReadOnlyCollection<Guid>>(ids =>
-                ids.Count == 2 && ids.Contains(firstDraft.Key) && ids.Contains(lastDraft.Key))),
-            Times.Once());
+        Assert.That(result, Is.EqualTo(new[] { firstDraft, lastDraft }));
+        PublishedElementCacheMock.Verify(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never());
     }
 
     private static IPublishedElement CreateVariant(string isoCode, Guid? key = null)
