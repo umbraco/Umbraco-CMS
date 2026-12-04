@@ -112,7 +112,8 @@ public static class UrlHelperExtensions
             useCropDimensions,
             cacheBuster,
             furtherOptions,
-            urlMode);
+            urlMode,
+            culture: null);
 
         return CreateHtmlString(url, htmlEncode);
     }

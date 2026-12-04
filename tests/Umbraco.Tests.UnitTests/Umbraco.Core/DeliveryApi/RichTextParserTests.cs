@@ -24,6 +24,7 @@ public class RichTextParserTests : PropertyValueConverterTests
     private readonly Guid _contentRootKey = Guid.NewGuid();
     private readonly string _contentType = "contentType";
     private readonly Guid _mediaKey = Guid.NewGuid();
+    private readonly Guid _mediaWithoutFileKey = Guid.NewGuid();
     private readonly string _mediaType = Constants.Conventions.MediaTypes.Image;
 
     [Test]
@@ -669,6 +670,15 @@ public class RichTextParserTests : PropertyValueConverterTests
     }
 
     [Test]
+    public void ParseMarkup_LeavesTheSourceEmpty_ForMediaWithoutAFile()
+    {
+        var parser = CreateRichTextMarkupParser();
+
+        var result = parser.Parse($"<p><img src=\"/media/whatever/something.png?rmode=max&amp;width=500\" data-udi=\"umb://media/{_mediaWithoutFileKey:N}\"></p>");
+        Assert.AreEqual("<p><img src=\"\"></p>", result);
+    }
+
+    [Test]
     public void ParseMarkup_RemovesMediaDataCaption()
     {
         var parser = CreateRichTextMarkupParser();
@@ -754,8 +764,14 @@ public class RichTextParserTests : PropertyValueConverterTests
 
         var contentCacheMock = new Mock<IPublishedContentCache>();
         contentCacheMock.Setup(m => m.GetById(_contentKey)).Returns(contentMock.Object);
+        var mediaWithoutFileMock = new Mock<IPublishedContent>();
+        mediaWithoutFileMock.SetupGet(m => m.Key).Returns(_mediaWithoutFileKey);
+        mediaWithoutFileMock.SetupGet(m => m.ItemType).Returns(PublishedItemType.Media);
+        mediaWithoutFileMock.SetupGet(m => m.ContentType.Alias).Returns(_mediaType);
+
         var mediaCacheMock = new Mock<IPublishedMediaCache>();
         mediaCacheMock.Setup(m => m.GetById(_mediaKey)).Returns(mediaMock.Object);
+        mediaCacheMock.Setup(m => m.GetById(_mediaWithoutFileKey)).Returns(mediaWithoutFileMock.Object);
 
         var cacheManagerMock = new Mock<ICacheManager>();
         cacheManagerMock.SetupGet(m => m.Content).Returns(contentCacheMock.Object);
@@ -771,6 +787,9 @@ public class RichTextParserTests : PropertyValueConverterTests
         apiMediaUrlProviderMock
             .Setup(m => m.GetUrl(mediaMock.Object))
             .Returns("/some-media-url");
+        apiMediaUrlProviderMock
+            .Setup(m => m.GetUrl(mediaWithoutFileMock.Object))
+            .Returns(string.Empty);
 
         routeBuilder = routeBuilderMock.Object;
         apiMediaUrlProvider = apiMediaUrlProviderMock.Object;
