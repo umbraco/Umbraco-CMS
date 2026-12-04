@@ -416,7 +416,8 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
     // The single batched database read for whatever L0 and L1/L2 missed. A database-read node
     // additionally gets the published-ancestor guard applied (mirroring GetNodeAsync's read-through
-    // result) and, once resolved, is promoted into L1 — an L1/L2 hit is already there. A key the
+    // result) and, once resolved, is promoted into L1 — an L1/L2 hit is already there. Drafts are
+    // promoted too, as GetNodeAsync does, since the draft entry is refreshed on every save. A key the
     // database has nothing for gets a cached null, as GetNodeAsync writes, so it is not re-read on
     // every request.
     private async Task ReadFromDatabaseAsync(List<Guid> keys, bool preview, long generation, Dictionary<Guid, IPublishedContent> resolved, ContentSourcesReader readContentSources)
@@ -438,7 +439,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
             }
 
             if (ResolveNode(node.Key, node, preview, generation, resolved)
-                && preview is false && IsCacheGenerationCurrent(generation))
+                && IsCacheGenerationCurrent(generation))
             {
                 await _hybridCache.SetAsync(GetCacheKey(node.Key, preview), node, GetEntryOptions(node.Key, preview), GenerateTags(node));
             }
@@ -447,13 +448,14 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
         await CacheNullsForKeysNotReturnedAsync(keys, coldNodes, preview, generation);
     }
 
-    // Keys the database returned nothing for (e.g. unpublished documents) resolve to nothing until a
-    // refresh says otherwise. Without this a traversal that passes unpublished children re-reads them
-    // on every request. A node that came back but failed the ancestor guard is not cached as null,
-    // matching GetNodeAsync, since that check can be transiently wrong during a cache rebuild.
+    // Keys the database returned nothing for (unpublished documents, or for drafts, documents that no
+    // longer exist) resolve to nothing until a refresh says otherwise. Without this a traversal that
+    // passes them re-reads them on every request. A node that came back but failed the ancestor guard
+    // is not cached as null, matching GetNodeAsync, since that check can be transiently wrong during a
+    // cache rebuild.
     private async Task CacheNullsForKeysNotReturnedAsync(List<Guid> keys, IReadOnlyCollection<ContentCacheNode> returnedNodes, bool preview, long generation)
     {
-        if (preview || IsCacheGenerationCurrent(generation) is false)
+        if (IsCacheGenerationCurrent(generation) is false)
         {
             return;
         }
@@ -632,7 +634,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     public IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Document);
+        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Document).ToList();
         scope.Complete();
 
         return nodes
@@ -700,7 +702,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task RefreshMemoryCacheAsync(Guid key)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
 
         (ContentCacheNode? draftNode, ContentCacheNode? publishedNode) = await _databaseCacheRepository.GetDocumentSourceForPublishStatesAsync(key);
@@ -788,7 +790,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
                 continue;
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             // Materialized because the repository defers deserialization of each node until it is enumerated,
             // and the sequence is walked more than once below.
@@ -801,23 +803,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
                 _logger.LogDebug("Document nodes to cache {NodeCount}", cacheNodes.Count);
             }
 
-            // The seeded nodes carry both identifiers, so the id/key map is warmed without any lookups of its own.
-            var idKeyPairs = new List<(int Id, Guid Key)>(cacheNodes.Count);
-
-            foreach (ContentCacheNode cacheNode in cacheNodes)
-            {
-                var cacheKey = GetCacheKey(cacheNode.Key, false);
-                await _hybridCache.SetAsync(
-                    cacheKey,
-                    cacheNode,
-                    GetSeedEntryOptions(),
-                    GenerateTags(cacheNode),
-                    cancellationToken: cancellationToken);
-
-                idKeyPairs.Add((cacheNode.Id, cacheNode.Key));
-            }
-
-            _idKeyMap.PopulateCache(idKeyPairs, UmbracoObjectTypes.Document);
+            await SeedBatchAsync(cacheNodes, cancellationToken);
         }
 
 #if DEBUG
@@ -826,6 +812,35 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 #else
         _logger.LogInformation("Document cache seeding completed with {SeedCount} seed keys.", SeedKeys.Count);
 #endif
+    }
+
+    private async Task SeedBatchAsync(List<ContentCacheNode> cacheNodes, CancellationToken cancellationToken)
+    {
+        // The seeded nodes carry both identifiers, so the id/key map is warmed without any lookups of its own.
+        var idKeyPairs = new List<(int Id, Guid Key)>(cacheNodes.Count);
+
+        foreach (ContentCacheNode cacheNode in cacheNodes)
+        {
+            // Warm the id/key map even for nodes skipped below, as ReadFromDatabaseAsync does.
+            idKeyPairs.Add((cacheNode.Id, cacheNode.Key));
+
+            // Seed keys aren't guaranteed to have a published ancestor path when seeding runs, so a node
+            // is only cached if it would also be visible when read through from the database.
+            if (_publishStatusQueryService.HasPublishedAncestorPath(cacheNode.Key) is false)
+            {
+                continue;
+            }
+
+            var cacheKey = GetCacheKey(cacheNode.Key, false);
+            await _hybridCache.SetAsync(
+                cacheKey,
+                cacheNode,
+                GetSeedEntryOptions(),
+                GenerateTags(cacheNode),
+                cancellationToken: cancellationToken);
+        }
+
+        _idKeyMap.PopulateCache(idKeyPairs, UmbracoObjectTypes.Document);
     }
 
     /// <summary>
@@ -872,7 +887,17 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
         if (content.Trashed)
         {
-            _databaseCacheRepository.DeleteContentItem(content.Id);
+            // Keep database cache rows for trashed content: restored descendants stay Published without being
+            // rewritten, and the queries that load content from these rows exclude trashed items.
+            if (content.PublishedState is PublishedState.Publishing)
+            {
+                var publishedCacheNode = _cacheNodeFactory.ToContentCacheNode(content, false);
+                _databaseCacheRepository.RefreshDocument(publishedCacheNode);
+            }
+            else if (content.PublishedState is PublishedState.Unpublishing)
+            {
+                _databaseCacheRepository.RemovePublishedDocument(content.Id);
+            }
 
             // TODO (V20): await the memory-cache removals once the notification pipeline is asynchronous.
             RemoveFromMemoryCacheUnorderedAsync(content.Key).GetAwaiter().GetResult();
@@ -900,11 +925,22 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task RefreshContentAsync(IContent content)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         if (content.Trashed)
         {
-            await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
+            // Keep database cache rows for trashed content: restored descendants stay Published without being
+            // rewritten, and the queries that load content from these rows exclude trashed items.
+            if (content.PublishedState is PublishedState.Publishing)
+            {
+                var publishedCacheNode = _cacheNodeFactory.ToContentCacheNode(content, false);
+                await _databaseCacheRepository.RefreshDocumentAsync(publishedCacheNode);
+            }
+            else if (content.PublishedState is PublishedState.Unpublishing)
+            {
+                await _databaseCacheRepository.RemovePublishedDocumentAsync(content.Id);
+            }
+
             await RemoveFromMemoryCacheUnorderedAsync(content.Key);
             scope.Complete();
             return;
@@ -956,7 +992,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task DeleteItemAsync(IContentBase content)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
         scope.Complete();
     }

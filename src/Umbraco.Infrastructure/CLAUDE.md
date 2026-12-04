@@ -235,6 +235,7 @@ using (ICoreScope scope = ScopeProvider.CreateCoreScope())
     scope.Complete(); // MUST call to commit
 }
 ```
+In `async` members use `await using` instead — see `/src/Umbraco.Core/CLAUDE.md` → "5. Scoping Pattern (Unit of Work)".
 
 **NPoco Query Building** (from repositories):
 ```csharp
@@ -554,6 +555,11 @@ using (var outer = ScopeProvider.CreateCoreScope())
   `RuntimeState.CurrentMigrationVersion`) derives the database version from the **final** migration
   type's `V_{major}_{minor}_{patch}` namespace, so the last step must live in the new version's namespace
   to report the correct version. See PR #23328 (original) and #23466 (re-application).
+
+**Minor and patch migrations MUST be forward-compatible**:
+- With `Umbraco:CMS:Runtime:MigrationBehavior` set to `RollingUpgrade` (or including `IgnoreUnknown`), an earlier version of the same major keeps running against a database a newer version has already migrated, for example during a deployment slot swap.
+- So within a major, a migration may add to the schema and data (new tables, nullable or defaulted columns, new rows), but must not rename, remove or reshape anything an earlier version of that major reads. Breaking that makes the earlier version fail at runtime when it queries the changed table or data, not at boot.
+- Changes that aren't forward-compatible (renames, removals, data format changes such as rewriting stored configuration) belong in a major version, which isn't deployed as a rolling upgrade.
 
 ### Repository Edge Cases
 

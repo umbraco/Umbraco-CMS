@@ -88,6 +88,146 @@ public abstract class EntityTreeControllerBase<TItem> : ManagementApiControllerB
     }
 
     /// <summary>
+    /// Gets the tree items identified by the provided keys, in the order requested.
+    /// </summary>
+    /// <param name="ids">The keys of the tree items to retrieve.</param>
+    /// <returns>The tree items that exist and pass the tree's filtering; others are omitted.</returns>
+    protected async Task<ActionResult<BatchResponseModel<TItem>>> GetBatch(Guid[] ids)
+    {
+        if (ids.Length == 0)
+        {
+            return Ok(new BatchResponseModel<TItem>());
+        }
+
+        IEntitySlim[] entities = GetBatchEntities(ids);
+
+        (entities, _) = await FilterTreeEntities(entities, entities.Length);
+
+        IDictionary<int, Guid> parentKeysById = GetBatchParentKeys(entities);
+        var treeItemViewModelsByKey = new Dictionary<Guid, TItem>();
+        foreach (IGrouping<int, IEntitySlim> siblings in entities.GroupBy(entity => entity.ParentId))
+        {
+            Guid? parentKey = parentKeysById.TryGetValue(siblings.Key, out Guid key) ? key : null;
+            foreach (TItem treeItemViewModel in await MapTreeItemViewModelsAsync(parentKey, [.. siblings]))
+            {
+                treeItemViewModelsByKey[treeItemViewModel.Id] = treeItemViewModel;
+            }
+        }
+
+        TItem[] treeItemViewModels =
+        [
+            .. ids
+                .Distinct()
+                .Where(treeItemViewModelsByKey.ContainsKey)
+                .Select(id => treeItemViewModelsByKey[id]),
+        ];
+
+        await PopulateFlags(treeItemViewModels);
+
+        return Ok(new BatchResponseModel<TItem>
+        {
+            Total = treeItemViewModels.Length,
+            Items = treeItemViewModels,
+        });
+    }
+
+    /// <summary>
+    /// Gets the ancestors of each of the tree items identified by the provided keys.
+    /// </summary>
+    /// <typeparam name="TAncestors">The tree-specific response model for the ancestors of an item.</typeparam>
+    /// <param name="descendantKeys">The keys of the tree items to get the ancestors of.</param>
+    /// <returns>
+    /// The ancestors of each tree item, ordered from the root down and excluding the item itself, in the order
+    /// requested. Tree items that do not exist or that <see cref="FilterEntitiesByUserAccess"/> excludes are omitted,
+    /// as are excluded ancestors.
+    /// </returns>
+    /// <remarks>
+    /// Unlike <see cref="GetBatch"/>, the results are not filtered by <c>FilterTreeEntities</c>, so the ancestors
+    /// of an item are returned even when the user could not browse to them in the tree.
+    /// </remarks>
+    protected async Task<ActionResult<BatchResponseModel<TAncestors>>> GetBatchAncestors<TAncestors>(Guid[] descendantKeys)
+        where TAncestors : TreeItemAncestorsResponseModel<TItem>, new()
+    {
+        if (descendantKeys.Length == 0)
+        {
+            return Ok(new BatchResponseModel<TAncestors>());
+        }
+
+        IEntitySlim[] descendants = GetEntitiesByKeys(descendantKeys);
+        IEntitySlim[] ancestors = GetEntitiesByIds(descendants.SelectMany(descendant => descendant.AncestorIds()).ToArray());
+        IEntitySlim[] fetched = descendants.Concat(ancestors).DistinctBy(entity => entity.Key).ToArray();
+
+        IEntitySlim[] visible = FilterEntitiesByUserAccess(fetched);
+
+        Dictionary<int, IEntitySlim> visibleById = visible.ToDictionary(entity => entity.Id);
+        Dictionary<int, Guid> keysById = fetched.ToDictionary(entity => entity.Id, entity => entity.Key);
+        Dictionary<Guid, IEntitySlim> descendantsByKey = descendants.ToDictionary(entity => entity.Key);
+
+        IEntitySlim[] visibleDescendants = descendantKeys
+            .Distinct()
+            .Select(descendantsByKey.GetValueOrDefault)
+            .WhereNotNull()
+            .Where(descendant => visibleById.ContainsKey(descendant.Id))
+            .ToArray();
+
+        IEnumerable<IGrouping<int, IEntitySlim>> visibleAncestorsByParentId = visibleDescendants
+            .SelectMany(descendant => descendant.AncestorIds())
+            .Distinct()
+            .Select(visibleById.GetValueOrDefault)
+            .WhereNotNull()
+            .GroupBy(ancestor => ancestor.ParentId);
+        var viewModelsByKey = new Dictionary<Guid, TItem>();
+        foreach (IGrouping<int, IEntitySlim> siblings in visibleAncestorsByParentId)
+        {
+            Guid? parentKey = keysById.TryGetValue(siblings.Key, out Guid key) ? key : null;
+            foreach (TItem viewModel in await MapTreeItemViewModelsAsync(parentKey, [.. siblings]))
+            {
+                viewModelsByKey[viewModel.Id] = viewModel;
+            }
+        }
+
+        TAncestors[] items = visibleDescendants
+            .Select(descendant => new TAncestors
+            {
+                Id = descendant.Key,
+                Ancestors = descendant.AncestorIds()
+                    .Select(id => keysById.TryGetValue(id, out Guid key) ? viewModelsByKey.GetValueOrDefault(key) : null)
+                    .WhereNotNull()
+                    .ToArray(),
+            })
+            .ToArray();
+
+        foreach (IEntitySlim descendant in visibleDescendants)
+        {
+            int[] missingAncestorIds = descendant.AncestorIds()
+                .Where(id => id > 0 && keysById.ContainsKey(id) is false)
+                .ToArray();
+            if (missingAncestorIds.Length > 0)
+            {
+                LogMissingAncestors(missingAncestorIds, descendant.Key);
+            }
+        }
+
+        await PopulateFlags([.. viewModelsByKey.Values]);
+
+        return Ok(new BatchResponseModel<TAncestors>
+        {
+            Total = items.Length,
+            Items = items,
+        });
+    }
+
+    /// <summary>
+    /// Filters the specified entities to those the current user can access.
+    /// </summary>
+    /// <param name="entities">The entities to filter.</param>
+    /// <returns>The entities the current user can access.</returns>
+    /// <remarks>
+    /// The default implementation returns the entities unchanged.
+    /// </remarks>
+    protected virtual IEntitySlim[] FilterEntitiesByUserAccess(IEntitySlim[] entities) => entities;
+
+    /// <summary>
     /// Filters the specified collection of tree entities and returns the filtered results asynchronously.
     /// </summary>
     /// <param name="entities">An array of entities to be filtered.</param>
@@ -157,15 +297,7 @@ public abstract class EntityTreeControllerBase<TItem> : ManagementApiControllerB
 
         if (missingParentIds is not null)
         {
-            // Will use the static logger factory here, given this is an exception case and to avoid having to
-            // make widespread changes to support logging in the base controller.
-            ILogger logger = StaticApplicationLogging.CreateLogger<EntityTreeControllerBase<TItem>>();
-            logger.LogWarning(
-                "Ancestor(s) with ID(s) {MissingAncestorIds} not found in the ancestors collection for descendant {DescendantKey}. "
-                + "This indicates a data integrity issue in the entity path; consider running the database integrity health check "
-                + "and/or moving the entity to another location and back to rebuild its path.",
-                missingParentIds,
-                descendantKey);
+            LogMissingAncestors(missingParentIds, descendantKey);
         }
 
         await PopulateFlags(treeItemViewModels);
@@ -214,6 +346,14 @@ public abstract class EntityTreeControllerBase<TItem> : ManagementApiControllerB
                 ordering: ItemOrdering)
             .ToArray();
 
+    /// <summary>
+    /// Gets the entities identified by the provided keys.
+    /// </summary>
+    /// <param name="keys">The keys of the entities to retrieve.</param>
+    /// <returns>The entities that exist, in no particular order.</returns>
+    protected virtual IEntitySlim[] GetBatchEntities(Guid[] keys)
+        => EntityService.GetAll(ItemObjectType, keys).ToArray();
+
     protected virtual IEntitySlim[] GetSiblingEntities(
         Guid target,
         int before,
@@ -235,6 +375,53 @@ public abstract class EntityTreeControllerBase<TItem> : ManagementApiControllerB
     {
         IEnumerable<Task<TItem>> tasks = entities.Select(entity => MapTreeItemViewModelAsync(parentKey, entity));
         return await Task.WhenAll(tasks);
+    }
+
+    private static void LogMissingAncestors(IEnumerable<int> missingAncestorIds, Guid descendantKey)
+    {
+        // Will use the static logger factory here, given this is an exception case and to avoid having to
+        // make widespread changes to support logging in the base controller.
+        ILogger logger = StaticApplicationLogging.CreateLogger<EntityTreeControllerBase<TItem>>();
+        logger.LogWarning(
+            "Ancestor(s) with ID(s) {MissingAncestorIds} not found in the ancestors collection for descendant {DescendantKey}. "
+            + "This indicates a data integrity issue in the entity path; consider running the database integrity health check "
+            + "and/or moving the entity to another location and back to rebuild its path.",
+            missingAncestorIds,
+            descendantKey);
+    }
+
+    private IEntitySlim[] GetEntitiesByKeys(Guid[] keys)
+        => keys
+            .Distinct()
+            .InGroupsOf(Constants.Sql.MaxParameterCount)
+            .SelectMany(group => EntityService.GetAll(ItemObjectType, group.ToArray()))
+            .ToArray();
+
+    private IEntitySlim[] GetEntitiesByIds(int[] ids)
+        => ids.Length == 0
+            ? []
+            : ids
+                .Distinct()
+                .InGroupsOf(Constants.Sql.MaxParameterCount)
+                .SelectMany(group => EntityService.GetAll(ItemObjectType, group.ToArray()))
+                .ToArray();
+
+    /// <summary>
+    /// Gets the keys of the parents of the provided entities.
+    /// </summary>
+    /// <param name="entities">The entities whose parents to resolve.</param>
+    /// <returns>The parent keys by parent ID. Entities at the root of the tree have no entry.</returns>
+    protected virtual IDictionary<int, Guid> GetBatchParentKeys(IEntitySlim[] entities)
+    {
+        var parentIds = entities
+            .Select(entity => entity.ParentId)
+            .Where(parentId => parentId > 0)
+            .Distinct()
+            .ToArray();
+
+        return parentIds.Length == 0
+            ? new Dictionary<int, Guid>()
+            : EntityService.GetAll(ItemObjectType, parentIds).ToDictionary(parent => parent.Id, parent => parent.Key);
     }
 
     protected virtual async Task PopulateFlags(TItem[] treeItemViewModels)

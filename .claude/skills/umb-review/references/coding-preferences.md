@@ -124,6 +124,7 @@ When making decisions, prioritize:
 ## C# Specific
 
 - use Notification pattern (not C# events), Composer pattern (DI registration), Scoping with `Complete()`, Attempt pattern for operation results.
+- a scope created in an `async` member must be disposed with `await using`, so scoped notifications are published asynchronously; flag a plain `using` there as Important (it compiles and tests pass, but async notification handlers are blocked on with `Task.WaitAll`).
 
 ---
 

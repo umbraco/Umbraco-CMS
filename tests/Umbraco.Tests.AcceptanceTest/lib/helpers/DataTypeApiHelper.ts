@@ -1912,6 +1912,12 @@ export class DataTypeApiHelper {
     return valueData?.value === value;
   }
 
+  async doesApprovedColorHaveColorWithLabel(dataTypeName: string, color: string, label: string) {
+    const dataTypeData = await this.getByName(dataTypeName);
+    const valueData = dataTypeData.values.find(item => item.alias === 'items');
+    return valueData?.value.some(item => item.value === color && item.label === label) ?? false;
+  }
+
   async doesApprovedColorHaveColor(dataTypeName: string, color: string) {
     const dataTypeData = await this.getByName(dataTypeName);
     const valueData = dataTypeData.values.find(item => item.alias === 'items');
@@ -2432,6 +2438,28 @@ export class DataTypeApiHelper {
       .withName(name)
       .withMinValidation(minValidation)
       .withMaxValidation(maxValidation)
+      .build();
+
+    return await this.save(builder);
+  }
+
+  async createElementPickerDataTypeWithAllowedContentTypes(name: string, allowedContentTypeIds: string[]) {
+    await this.ensureNameNotExists(name);
+
+    const builder = new ElementPickerDataTypeBuilder()
+      .withName(name)
+      .withAllowedContentTypeIds(allowedContentTypeIds)
+      .build();
+
+    return await this.save(builder);
+  }
+
+  async createElementPickerDataTypeWithStartNode(name: string, startNodeFolderId: string) {
+    await this.ensureNameNotExists(name);
+
+    const builder = new ElementPickerDataTypeBuilder()
+      .withName(name)
+      .withStartNodeId(startNodeFolderId)
       .build();
 
     return await this.save(builder);
