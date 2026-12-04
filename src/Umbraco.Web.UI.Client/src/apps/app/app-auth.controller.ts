@@ -120,12 +120,12 @@ export class UmbAppAuthController extends UmbControllerBase {
 
 	/**
 	 * The local URL in the page's `ReturnUrl` or `returnPath` query parameter.
-	 * @returns {URL | undefined} The return URL, or undefined if there is none or it is not on this site.
+	 * @returns {URL | undefined} The return URL, or undefined if there is none, it is not a valid URL or it is not on this site.
 	 */
 	#getReturnUrl(): URL | undefined {
 		const searchParams = new URLSearchParams(window.location.search);
 		const value = searchParams.get('ReturnUrl') ?? searchParams.get('returnPath');
-		if (!value) return undefined;
+		if (!value || !URL.canParse(value, window.location.origin)) return undefined;
 
 		const url = new URL(value, window.location.origin);
 		return url.origin === window.location.origin ? url : undefined;

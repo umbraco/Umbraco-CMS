@@ -239,8 +239,10 @@ describe('UmbAppAuthController return URL', () => {
 		'//example.com/umbraco',
 		'/\\example.com',
 		'javascript:alert(1)',
+		'http://',
+		'https://[',
 	]) {
-		it(`returns to the current page instead of a return URL off this site (${returnUrl})`, async () => {
+		it(`returns to the current page instead of a return URL that is off this site or invalid (${returnUrl})`, async () => {
 			history.replaceState(null, '', `/umbraco/section/content?ReturnUrl=${encodeURIComponent(returnUrl)}`);
 
 			await controller.makeAuthorizationRequest();
@@ -248,7 +250,7 @@ describe('UmbAppAuthController return URL', () => {
 			expect(sessionStorage.getItem(UMB_STORAGE_REDIRECT_URL)).to.equal(window.location.href);
 		});
 
-		it(`keeps a signed-in user on the page instead of a return URL off this site (${returnUrl})`, async () => {
+		it(`keeps a signed-in user on the page instead of a return URL that is off this site or invalid (${returnUrl})`, async () => {
 			isAuthorized = true;
 			history.replaceState(null, '', `/umbraco?ReturnUrl=${encodeURIComponent(returnUrl)}`);
 
