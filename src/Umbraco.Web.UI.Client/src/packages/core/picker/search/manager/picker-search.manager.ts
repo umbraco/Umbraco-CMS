@@ -1,7 +1,14 @@
 import type { UmbPickerSearchManagerConfig } from './types.js';
 import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
 import { debounce, UmbPaginationManager } from '@umbraco-cms/backoffice/utils';
-import { UmbArrayState, UmbBooleanState, UmbNumberState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
+import {
+	UmbArrayState,
+	UmbBasicState,
+	UmbBooleanState,
+	UmbNumberState,
+	UmbObjectState,
+} from '@umbraco-cms/backoffice/observable-api';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbSearchProvider, UmbSearchRequestArgs, UmbSearchResultItemModel } from '@umbraco-cms/backoffice/search';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -29,6 +36,12 @@ export class UmbPickerSearchManager<
 
 	#searching = new UmbBooleanState(false);
 	public readonly searching = this.#searching.asObservable();
+
+	#error = new UmbBasicState<Error | undefined>(undefined);
+	/**
+	 * The error of the latest search, or `undefined` when it succeeded. A cancelled search is not an error.
+	 */
+	public readonly error = this.#error.asObservable();
 
 	#resultItems = new UmbArrayState<ResultItemType>([], (x) => x.unique);
 	public readonly resultItems = this.#resultItems.asObservable();
@@ -119,6 +132,7 @@ export class UmbPickerSearchManager<
 		this.#query.setValue(undefined);
 		this.#executedQuery.setValue(undefined);
 		this.#resultItems.setValue([]);
+		this.#error.setValue(undefined);
 		this.#searching.setValue(false);
 		this.#resultTotalItems.setValue(0);
 		this.#pagination.clear();
@@ -200,7 +214,15 @@ export class UmbPickerSearchManager<
 			},
 		};
 
-		const { data } = await this.#searchProvider.search(args);
+		const { data, error } = await this.#searchProvider
+			.search(args)
+			.catch((error: Error) => ({ data: undefined, error }));
+		if (UmbCancelError.isUmbCancelError(error)) {
+			this.#searching.setValue(false);
+			return;
+		}
+
+		this.#error.setValue(error);
 		const items = (data?.items as ResultItemType[]) ?? [];
 		this.#resultItems.setValue(items);
 		const total = data?.total ?? 0;

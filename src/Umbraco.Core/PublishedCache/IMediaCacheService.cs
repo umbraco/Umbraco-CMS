@@ -119,5 +119,11 @@ public interface IMediaCacheService : IContentCacheService
     /// </summary>
     /// <param name="contentType">The published content type to filter by.</param>
     /// <returns>A collection of published media items of the specified type.</returns>
+    /// <remarks>
+    ///     Items are read from the database on every call rather than from the cache. To get media of a type from the
+    ///     cache, for example in front-end code, find the keys with
+    ///     <see cref="Umbraco.Cms.Core.Services.Navigation.IMediaNavigationQueryService" /> and get the items from
+    ///     <see cref="IPublishedMediaCache" />.
+    /// </remarks>
     IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType);
 }

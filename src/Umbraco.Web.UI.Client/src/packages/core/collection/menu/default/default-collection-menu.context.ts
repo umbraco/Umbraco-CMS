@@ -8,7 +8,8 @@ import { UmbDeprecation, UmbPaginationManager, UmbSelectionManager } from '@umbr
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbExtensionApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry, type ManifestRepository } from '@umbraco-cms/backoffice/extension-registry';
-import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbArrayState, UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 export class UmbDefaultCollectionMenuContext extends UmbContextBase {
 	public selectableFilter?: (item: UmbCollectionItemModel) => boolean = () => true;
@@ -41,6 +42,12 @@ export class UmbDefaultCollectionMenuContext extends UmbContextBase {
 
 	#items = new UmbArrayState<UmbCollectionItemModel>([], (x) => x.unique);
 	items = this.#items.asObservable();
+
+	#error = new UmbBasicState<Error | undefined>(undefined);
+	/**
+	 * The error of the latest request for the items, or `undefined` when it succeeded. A cancelled request is not an error.
+	 */
+	public readonly error = this.#error.asObservable();
 
 	#manifest?: ManifestCollectionMenu;
 	#repository?: UmbCollectionRepository;
@@ -107,11 +114,13 @@ export class UmbDefaultCollectionMenuContext extends UmbContextBase {
 		const skip = loadMore ? this.#paging.skip : 0;
 		const take = loadMore ? this.#paging.take : this.pagination.getCurrentPageNumber() * this.#paging.take;
 
-		const { data } = await this.#repository!.requestCollection({
+		const { data, error } = await this.#repository!.requestCollection({
 			...this.filterArgs,
 			skip,
 			take,
 		});
+
+		this.#error.setValue(UmbCancelError.isUmbCancelError(error) ? undefined : error);
 
 		if (data) {
 			if (loadMore) {
