@@ -45,6 +45,12 @@ describe('UmbEntityFrameElement', () => {
 		expect(projected?.textContent?.trim()).to.equal('Slotted');
 	});
 
+	it('lets pointer events reach the tab while the frame itself stays click-through', () => {
+		const tab = element.shadowRoot!.querySelector('.tab')!;
+		expect(getComputedStyle(element).pointerEvents).to.equal('none');
+		expect(getComputedStyle(tab).pointerEvents).to.equal('auto');
+	});
+
 	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
 		it('passes the a11y audit', async () => {
 			await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
