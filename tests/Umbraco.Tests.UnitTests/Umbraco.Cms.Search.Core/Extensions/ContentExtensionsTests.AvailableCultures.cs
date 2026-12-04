@@ -17,8 +17,13 @@ public partial class ContentExtensionsTests
     public void AvailableCultures_ReturnsInvariantCulture_ForCultureInvariantContent()
         => AvailableCultures_ReturnsInvariantCulture_ForCultureInvariant<IContent>();
 
+    [TestCase("de-DE")]
+    [TestCase("en-US", "da-DK")]
+    public void AvailableCultures_ReturnsAvailableCultures_ForCultureVariantMedia(params string[] cultures)
+        => AvailableCultures_ReturnsAvailableCultures_ForCultureVariant<IMedia>(cultures);
+
     [Test]
-    public void AvailableCultures_ReturnsInvariantCulture_ForMedia()
+    public void AvailableCultures_ReturnsInvariantCulture_ForCultureInvariantMedia()
         => AvailableCultures_ReturnsInvariantCulture_ForCultureInvariant<IMedia>();
 
     [Test]

@@ -23,21 +23,32 @@ public partial class ContentExtensionsTests
         Assert.That(result, Is.EqualTo(expectedResult));
     }
 
-    [Test]
-    public void VariesByCulture_ReturnsFalse_ForMedia()
+    [TestCase(ContentVariation.Culture, true)]
+    [TestCase(ContentVariation.Segment, false)]
+    [TestCase(ContentVariation.Nothing, false)]
+    [TestCase(ContentVariation.CultureAndSegment, true)]
+    public void VariesByCulture_ReturnsCultureVariance_ForMedia(ContentVariation contentVariation, bool expectedResult)
     {
-        var contentMock = new Mock<IMedia>();
+        var contentTypeMock = new Mock<ISimpleContentType>();
+        contentTypeMock.SetupGet(m => m.Variations).Returns(contentVariation);
 
-        var result = contentMock.Object.VariesByCulture();
-        Assert.That(result, Is.False);
+        var mediaMock = new Mock<IMedia>();
+        mediaMock.SetupGet(m => m.ContentType).Returns(contentTypeMock.Object);
+
+        var result = mediaMock.Object.VariesByCulture();
+        Assert.That(result, Is.EqualTo(expectedResult));
     }
 
     [Test]
     public void VariesByCulture_ReturnsFalse_ForMembers()
     {
-        var contentMock = new Mock<IMember>();
+        var contentTypeMock = new Mock<ISimpleContentType>();
+        contentTypeMock.SetupGet(m => m.Variations).Returns(ContentVariation.Nothing);
 
-        var result = contentMock.Object.VariesByCulture();
+        var memberMock = new Mock<IMember>();
+        memberMock.SetupGet(m => m.ContentType).Returns(contentTypeMock.Object);
+
+        var result = memberMock.Object.VariesByCulture();
         Assert.That(result, Is.False);
     }
 }
