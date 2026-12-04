@@ -6,6 +6,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
@@ -39,6 +40,8 @@ internal sealed class MediaCacheServiceTests : UmbracoIntegrationTestWithContent
     private IMediaTypeService MediaTypeService => GetRequiredService<IMediaTypeService>();
 
     private IMediaService MediaService => GetRequiredService<IMediaService>();
+
+    private IPublishedContentTypeCache PublishedContentTypeCache => GetRequiredService<IPublishedContentTypeCache>();
 
     private IMediaType MediaType { get; set; }
 
@@ -87,6 +90,31 @@ internal sealed class MediaCacheServiceTests : UmbracoIntegrationTestWithContent
             const string ExpectedJson = "{\"pd\":{\"umbracoFile\":[],\"umbracoWidth\":[],\"umbracoHeight\":[],\"umbracoBytes\":[],\"umbracoExtension\":[]},\"cd\":{},\"us\":\"test-media-item\"}";
             Assert.That(mediaItemDto.Data, Is.EqualTo(ExpectedJson), "Cache data does not match expected JSON");
         }
+    }
+
+    [Test]
+    public void GetByContentType_Result_Can_Be_Enumerated_Without_An_Ambient_Scope()
+    {
+        MediaCacheService.Rebuild([MediaType.Id]);
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Media, MediaType.Key);
+        Assert.That(ScopeAccessor.AmbientScope, Is.Null);
+
+        IEnumerable<IPublishedContent> result = MediaCacheService.GetByContentType(publishedContentType);
+
+        Assert.That(result.Select(x => x.Key), Does.Contain(MediaItem.Key));
+    }
+
+    [Test]
+    public void GetByContentType_Resolves_The_Media_Type_When_The_Published_Content_Type_Cache_Is_Empty()
+    {
+        MediaCacheService.Rebuild([MediaType.Id]);
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Media, MediaType.Key);
+        PublishedContentTypeCache.ClearAll();
+
+        IPublishedContent[] result = MediaCacheService.GetByContentType(publishedContentType).ToArray();
+
+        IPublishedContent mediaItem = result.Single(x => x.Key == MediaItem.Key);
+        Assert.That(mediaItem.ItemType, Is.EqualTo(PublishedItemType.Media));
     }
 
     [Test]

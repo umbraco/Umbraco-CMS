@@ -272,7 +272,9 @@ public class CoreScope : ICoreScope
         if (ParentScope is null)
         {
             HandleScopedFileSystems();
+#pragma warning disable CS0618 // Type or member is obsolete
             HandleScopedNotifications();
+#pragma warning restore CS0618 // Type or member is obsolete
         }
         else
         {
@@ -343,6 +345,7 @@ public class CoreScope : ICoreScope
     /// <summary>
     ///     Handles the scoped notifications when the scope exits.
     /// </summary>
+    [Obsolete("Use HandleScopedNotificationsAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on HandleScopedNotificationsAsync. Scheduled for removal in Umbraco 21.")]
     protected void HandleScopedNotifications() => _notificationPublisher?.ScopeExit(Completed.HasValue && Completed.Value);
 
     /// <summary>
