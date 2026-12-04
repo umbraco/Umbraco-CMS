@@ -1060,6 +1060,7 @@ export default {
 		text: 'Tekst',
 	},
 	globalSearch: {
+		documents: 'Dokumenter',
 		navigateSearchProviders: 'Naviger søgeudbydere',
 		navigateSearchResults: 'Naviger søgeresultater',
 	},

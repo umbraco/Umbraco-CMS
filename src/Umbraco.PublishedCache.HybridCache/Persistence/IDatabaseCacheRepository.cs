@@ -248,8 +248,12 @@ internal interface IDatabaseCacheRepository
     void DeleteContentItem(int id) => DeleteContentItemAsync(id).GetAwaiter().GetResult();
 
     /// <summary>
-    /// Gets a collection of cache nodes for a collection of content type keys and entity type.
+    /// Gets the published cache nodes for a collection of content type keys and entity type.
     /// </summary>
+    /// <remarks>
+    /// Documents and elements that have never been published are excluded, and one with unpublished changes is
+    /// returned in its published state.
+    /// </remarks>
     IEnumerable<ContentCacheNode> GetContentByContentTypeKey(IEnumerable<Guid> keys, ContentCacheDataSerializerEntityType entityType);
 
     /// <summary>

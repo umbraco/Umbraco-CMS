@@ -716,7 +716,9 @@ namespace Umbraco.Cms.Infrastructure.Scoping
                     return;
                 }
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 HandleScopedNotifications();
+#pragma warning restore CS0618 // Type or member is obsolete
             }
 
             TryFinally(
