@@ -181,7 +181,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// <returns>An attempt containing the creation result and operation status.</returns>
     protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase)
         where TContentCreateResult : ContentCreateResultBase<TContent>, new()
-        => await MapCreate<TContentCreateResult>(contentCreationModelBase, null);
+        => await MapCreate<TContentCreateResult>(contentCreationModelBase, PropertyValueEditScope.Unrestricted(null));
 
     /// <summary>
     /// Maps a content creation model to a new content entity.
@@ -191,6 +191,17 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// <param name="culturesToValidate">The cultures to validate property values in, or <c>null</c> to validate all cultures.</param>
     /// <returns>An attempt containing the creation result and operation status.</returns>
     protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase, IEnumerable<string?>? culturesToValidate)
+        where TContentCreateResult : ContentCreateResultBase<TContent>, new()
+        => await MapCreate<TContentCreateResult>(contentCreationModelBase, PropertyValueEditScope.Unrestricted(culturesToValidate));
+
+    /// <summary>
+    /// Maps the property values a user is allowed to edit from a content creation model to a new content entity.
+    /// </summary>
+    /// <typeparam name="TContentCreateResult">The type of the creation result.</typeparam>
+    /// <param name="contentCreationModelBase">The content creation model.</param>
+    /// <param name="editScope">The property values the user is allowed to edit, and the scope to validate them in.</param>
+    /// <returns>An attempt containing the creation result and operation status.</returns>
+    protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase, PropertyValueEditScope editScope)
         where TContentCreateResult : ContentCreateResultBase<TContent>, new()
     {
         if (HasValidNames(contentCreationModelBase) is false)
@@ -220,7 +231,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
 
         // NOTE: property level validation errors must NOT fail the update - it must be possible to save invalid properties.
         //       instead, the error state and validation errors will be communicated in the return value.
-        Attempt<ContentValidationResult, ContentEditingOperationStatus> validationResult = await ValidatePropertiesAsync(contentCreationModelBase, contentType, culturesToValidate);
+        Attempt<ContentValidationResult, ContentEditingOperationStatus> validationResult = await ValidatePropertiesAsync(contentCreationModelBase, contentType, editScope.CulturesToValidate, editScope.ValidateCultureInvariantProperties);
 
         TContent content = New(string.Empty, parent.ParentId ?? Constants.System.Root, contentType);
         if (contentCreationModelBase.Key.HasValue)
@@ -234,7 +245,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
             return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidName, new TContentCreateResult());
         }
 
-        await UpdateExistingProperties(contentCreationModelBase, content, contentType);
+        await UpdateExistingProperties(contentCreationModelBase, content, contentType, editScope.CanEdit);
 
         return Attempt.SucceedWithStatus(validationResult.Status, new TContentCreateResult { Content = content, ValidationResult = validationResult.Result });
     }
@@ -248,7 +259,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// <returns>An attempt containing the update result and operation status.</returns>
     protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase)
         where TContentUpdateResult : ContentUpdateResultBase<TContent>, new()
-        => await MapUpdate<TContentUpdateResult>(content, contentEditingModelBase, null);
+        => await MapUpdate<TContentUpdateResult>(content, contentEditingModelBase, PropertyValueEditScope.Unrestricted(null));
 
     /// <summary>
     /// Maps a content editing model to an existing content entity for update.
@@ -259,6 +270,18 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     /// <param name="culturesToValidate">The cultures to validate property values in, or <c>null</c> to validate all cultures.</param>
     /// <returns>An attempt containing the update result and operation status.</returns>
     protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase, IEnumerable<string?>? culturesToValidate)
+        where TContentUpdateResult : ContentUpdateResultBase<TContent>, new()
+        => await MapUpdate<TContentUpdateResult>(content, contentEditingModelBase, PropertyValueEditScope.Unrestricted(culturesToValidate));
+
+    /// <summary>
+    /// Maps the property values a user is allowed to edit from a content editing model to an existing content entity for update.
+    /// </summary>
+    /// <typeparam name="TContentUpdateResult">The type of the update result.</typeparam>
+    /// <param name="content">The existing content entity to update.</param>
+    /// <param name="contentEditingModelBase">The content editing model.</param>
+    /// <param name="editScope">The property values the user is allowed to edit, and the scope to validate them in.</param>
+    /// <returns>An attempt containing the update result and operation status.</returns>
+    protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase, PropertyValueEditScope editScope)
         where TContentUpdateResult : ContentUpdateResultBase<TContent>, new()
     {
         if (HasValidNames(contentEditingModelBase) is false)
@@ -274,7 +297,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
 
         // NOTE: property level validation errors must NOT fail the update - it must be possible to save invalid properties.
         //       instead, the error state and validation errors will be communicated in the return value.
-        Attempt<ContentValidationResult, ContentEditingOperationStatus> validationResult = await ValidatePropertiesAsync(contentEditingModelBase, contentType, culturesToValidate);
+        Attempt<ContentValidationResult, ContentEditingOperationStatus> validationResult = await ValidatePropertiesAsync(contentEditingModelBase, contentType, editScope.CulturesToValidate, editScope.ValidateCultureInvariantProperties);
 
         UpdateNames(contentEditingModelBase, content, contentType);
         if (HasName(content, contentType) is false)
@@ -282,7 +305,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
             return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidName, new TContentUpdateResult { Content = content });
         }
 
-        await UpdateExistingProperties(contentEditingModelBase, content, contentType);
+        await UpdateExistingProperties(contentEditingModelBase, content, contentType, editScope.CanEdit);
         RemoveMissingProperties(contentEditingModelBase, content, contentType);
 
         return Attempt.SucceedWithStatus(validationResult.Status, new TContentUpdateResult { Content = content, ValidationResult = validationResult.Result });
@@ -798,15 +821,15 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         }
     }
 
-    private async Task UpdateExistingProperties(ContentEditingModelBase contentEditingModelBase, TContent content, TContentType contentType)
+    private async Task UpdateExistingProperties(ContentEditingModelBase contentEditingModelBase, TContent content, TContentType contentType, Func<PropertyValueModel, bool> canEdit)
     {
         // create a mapping dictionary for all content type property types by their property aliases
         Dictionary<string, IPropertyType> propertyTypesByAlias = GetPropertyTypesByAlias(contentType);
 
-        // remove any properties that do not exist on the content type
+        // remove any properties that do not exist on the content type, or that the user isn't allowed to edit
         PropertyValueModel[] propertyValues = contentEditingModelBase
             .Properties
-            .Where(propertyValue => propertyTypesByAlias.ContainsKey(propertyValue.Alias))
+            .Where(propertyValue => propertyTypesByAlias.ContainsKey(propertyValue.Alias) && canEdit(propertyValue))
             .ToArray();
 
         // update all properties on the content item
@@ -879,6 +902,14 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     private static Dictionary<string, IPropertyType> GetPropertyTypesByAlias(TContentType contentType)
         => contentType.CompositionPropertyTypes.ToDictionary(pt => pt.Alias);
 
+    /// <summary>
+    /// Gets the cultures a user is allowed to edit.
+    /// </summary>
+    /// <param name="userKey">The key of the user.</param>
+    /// <returns>The ISO codes of the cultures the user is allowed to edit.</returns>
+    protected async Task<HashSet<string>> GetAllowedCulturesForEditingUserAsync(Guid userKey)
+        => await GetAllowedCulturesForEditingUserAsync(await _userService.GetRequiredUserAsync(userKey));
+
     private async Task<HashSet<string>> GetAllowedCulturesForEditingUserAsync(IUser user)
     {
         var allowedLanguageIds = await user.CalculateAllowedLanguageIdsAsync(_languageService);
@@ -892,6 +923,82 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     protected async Task<TPublishableContent> EnsureOnlyAllowedFieldsAreUpdated<TPublishableContent>(TPublishableContent contentWithPotentialUnallowedChanges, Guid userKey)
         where TPublishableContent : IPublishableContentBase, TContent
     {
+        // EditedCultures only reflects cultures that already had a pending edit *before* this update began - it
+        // does not account for previously-published cultures being touched by this update for the first time
+        // since their last publish. Union with PublishedCultures so an already-published, previously-clean
+        // culture is still considered a candidate for reverting a disallowed edit.
+        IEnumerable<string> candidateCultures = (contentWithPotentialUnallowedChanges.EditedCultures ?? [])
+            .Union(contentWithPotentialUnallowedChanges.PublishedCultures, StringComparer.OrdinalIgnoreCase);
+
+        return (TPublishableContent)await EnsureOnlyAllowedFieldsAreUpdatedAsync(
+            contentWithPotentialUnallowedChanges,
+            userKey,
+            _ => candidateCultures);
+    }
+
+    /// <summary>
+    /// Ensures that the data sent in is overridden by the original data, in cases where the user does not have permissions to
+    /// change the data, for content that has no publishing.
+    /// </summary>
+    /// <remarks>
+    /// Without publishing, the cultures that may hold changes are those the edited or the existing content has a name in.
+    /// </remarks>
+    /// <param name="contentWithPotentialUnallowedChanges">The edited content.</param>
+    /// <param name="userKey">The key of the user editing the content.</param>
+    /// <returns>The edited content, with the values the user isn't allowed to change restored.</returns>
+    protected async Task<TContent> EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(TContent contentWithPotentialUnallowedChanges, Guid userKey)
+        => await EnsureOnlyAllowedFieldsAreUpdatedAsync(
+            contentWithPotentialUnallowedChanges,
+            userKey,
+            existingContent => contentWithPotentialUnallowedChanges.AvailableCultures
+                .Union(existingContent?.AvailableCultures ?? [], StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Gets the property values a user is allowed to edit in culture variant content, and the scope to validate them in.
+    /// </summary>
+    /// <remarks>
+    /// Property value editors can act on the values they map, for example by deleting a file that a value clears, so
+    /// values the user isn't allowed to edit must not reach them. Once the model is mapped, the stored values of those
+    /// properties are restored, so they aren't validated either.
+    /// </remarks>
+    /// <param name="contentType">The content type.</param>
+    /// <param name="cultures">The cultures to validate, or <c>null</c> for all cultures.</param>
+    /// <param name="userKey">The key of the user editing the content.</param>
+    /// <returns>The property values the user is allowed to edit, and the scope to validate them in.</returns>
+    protected async Task<PropertyValueEditScope> GetPropertyValueEditScopeAsync(TContentType contentType, IEnumerable<string?>? cultures, Guid userKey)
+    {
+        if (contentType.VariesByCulture() is false)
+        {
+            return PropertyValueEditScope.Unrestricted(cultures);
+        }
+
+        IUser user = await _userService.GetRequiredUserAsync(userKey);
+        var allowedCultures = new HashSet<string>(await GetAllowedCulturesForEditingUserAsync(user), StringComparer.OrdinalIgnoreCase);
+        var hasAccessToInvariantForVariant = user.HasAccessToInvariantForVariant();
+        var propertyTypes = contentType.CompositionPropertyTypes.ToDictionary(propertyType => propertyType.Alias);
+
+        return new PropertyValueEditScope(await GetCulturesToValidate(cultures, user), hasAccessToInvariantForVariant, CanEdit);
+
+        bool CanEdit(PropertyValueModel propertyValue)
+        {
+            if (propertyValue.Culture is not null)
+            {
+                return allowedCultures.Contains(propertyValue.Culture);
+            }
+
+            // Editors that merge partial values combine the parts the user is allowed to edit with the stored value.
+            return hasAccessToInvariantForVariant
+                || (propertyTypes.TryGetValue(propertyValue.Alias, out IPropertyType? propertyType)
+                    && _propertyEditorCollection.TryGet(propertyType.PropertyEditorAlias, out IDataEditor? dataEditor)
+                    && dataEditor.CanMergePartialPropertyValues(propertyType));
+        }
+    }
+
+    private async Task<TContent> EnsureOnlyAllowedFieldsAreUpdatedAsync(
+        TContent contentWithPotentialUnallowedChanges,
+        Guid userKey,
+        Func<TContent?, IEnumerable<string>> getCandidateCultures)
+    {
         if (contentWithPotentialUnallowedChanges.ContentType.VariesByCulture() is false)
         {
             return contentWithPotentialUnallowedChanges;
@@ -903,34 +1010,12 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         HashSet<string> allowedCultures = await GetAllowedCulturesForEditingUserAsync(user);
         var hasAccessToInvariantForVariant = user.HasAccessToInvariantForVariant();
 
-        // EditedCultures only reflects cultures that already had a pending edit *before* this update began - it
-        // does not account for previously-published cultures being touched by this update for the first time
-        // since their last publish. Union with PublishedCultures so an already-published, previously-clean
-        // culture is still considered a candidate for reverting a disallowed edit.
-        var disallowedCultures = (contentWithPotentialUnallowedChanges.EditedCultures ?? [])
-            .Union(contentWithPotentialUnallowedChanges.PublishedCultures, StringComparer.OrdinalIgnoreCase)
+        var disallowedCultures = getCandidateCultures(existingContent)
             .Where(culture => allowedCultures.Contains(culture) is false).ToList();
 
-        var variantProperties = new List<IProperty>();
-        var invariantWithVariantSupportProperties = new List<(IProperty Property, IDataEditor DataEditor)>();
-        var invariantProperties = new List<IProperty>();
-
-        // group properties in processing groups
-        foreach (IProperty property in contentWithPotentialUnallowedChanges.Properties)
-        {
-            if (property.PropertyType.VariesByCulture())
-            {
-                variantProperties.Add(property);
-            }
-            else if (_propertyEditorCollection.TryGet(property.PropertyType.PropertyEditorAlias, out IDataEditor? dataEditor) && dataEditor.CanMergePartialPropertyValues(property.PropertyType))
-            {
-                invariantWithVariantSupportProperties.Add((property, dataEditor));
-            }
-            else
-            {
-                invariantProperties.Add(property);
-            }
-        }
+        (List<IProperty> variantProperties,
+            List<(IProperty Property, IDataEditor DataEditor)> invariantWithVariantSupportProperties,
+            List<IProperty> invariantProperties) = GroupPropertiesForRestore(contentWithPotentialUnallowedChanges.Properties);
 
         // If the property varies by culture, simply overwrite the edited property value with the current property value
         // for every culture.
@@ -976,6 +1061,35 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         }
 
         return contentWithPotentialUnallowedChanges;
+    }
+
+    /// <summary>
+    /// Groups properties by how their disallowed values are restored: culture variant properties, invariant properties
+    /// whose data editor merges partial values, and other invariant properties.
+    /// </summary>
+    private (List<IProperty> Variant, List<(IProperty Property, IDataEditor DataEditor)> InvariantWithVariantSupport, List<IProperty> Invariant) GroupPropertiesForRestore(IEnumerable<IProperty> properties)
+    {
+        var variantProperties = new List<IProperty>();
+        var invariantWithVariantSupportProperties = new List<(IProperty Property, IDataEditor DataEditor)>();
+        var invariantProperties = new List<IProperty>();
+
+        foreach (IProperty property in properties)
+        {
+            if (property.PropertyType.VariesByCulture())
+            {
+                variantProperties.Add(property);
+            }
+            else if (_propertyEditorCollection.TryGet(property.PropertyType.PropertyEditorAlias, out IDataEditor? dataEditor) && dataEditor.CanMergePartialPropertyValues(property.PropertyType))
+            {
+                invariantWithVariantSupportProperties.Add((property, dataEditor));
+            }
+            else
+            {
+                invariantProperties.Add(property);
+            }
+        }
+
+        return (variantProperties, invariantWithVariantSupportProperties, invariantProperties);
     }
 
     /// <summary>
