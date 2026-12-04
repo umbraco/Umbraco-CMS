@@ -58,7 +58,15 @@ const TEST_HIDDEN_TEXT_VALUE_TYPE = 'Umb.Test.HiddenText';
 const LONG_NAME = 'A document name that is long enough to fill the whole table on its own '.repeat(4).trim();
 const LONG_SUBTITLE = 'A subtitle long enough to wrap '.repeat(6).trim();
 
-function makeItem(unique: string, name: string, subtitle: string, editorAlias = ''): UmbDocumentCollectionItemModel {
+function makeItem(
+	unique: string,
+	name: string,
+	subtitle: string,
+	{
+		editorAlias = '',
+		state = UmbDocumentVariantState.PUBLISHED,
+	}: { editorAlias?: string; state?: UmbDocumentVariantState } = {},
+): UmbDocumentCollectionItemModel {
 	return {
 		unique,
 		entityType: UMB_DOCUMENT_ENTITY_TYPE,
@@ -70,7 +78,7 @@ function makeItem(unique: string, name: string, subtitle: string, editorAlias = 
 		isTrashed: false,
 		sortOrder: 0,
 		values: [{ alias: 'subtitle', value: subtitle, editorAlias }],
-		variants: [{ culture: 'en-US', name, state: UmbDocumentVariantState.PUBLISHED, flags: [] }],
+		variants: [{ culture: 'en-US', name, state, flags: [] }],
 	};
 }
 
@@ -159,6 +167,42 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		expect(long.getBoundingClientRect().height).to.equal(short.getBoundingClientRect().height);
 	});
 
+	describe('publish state', () => {
+		// Cells render in item order. Waiting for the draft row first means the publish state has been applied
+		// to every row before the others are checked.
+		async function renderAndGetNameOpacities(states: Array<UmbDocumentVariantState>) {
+			await render(states.map((state, index) => makeItem(`${index}`, `Page ${index}`, 'Subtitle', { state })));
+			const names = getCells('umb-document-table-column-name');
+			const draftIndex = states.indexOf(UmbDocumentVariantState.DRAFT);
+			await waitUntil(() => getComputedStyle(names[draftIndex]).opacity === '0.6', 'the draft name was not dimmed');
+			return names.map((name) => getComputedStyle(name).opacity);
+		}
+
+		it('dims the name of a document that is not published, like the tree does', async () => {
+			const [draft] = await renderAndGetNameOpacities([UmbDocumentVariantState.DRAFT]);
+
+			expect(draft).to.equal('0.6');
+		});
+
+		it('does not dim the name of a published document', async () => {
+			const [, published] = await renderAndGetNameOpacities([
+				UmbDocumentVariantState.DRAFT,
+				UmbDocumentVariantState.PUBLISHED,
+			]);
+
+			expect(published).to.equal('1');
+		});
+
+		it('does not dim the name of a published document with pending changes', async () => {
+			const [, pendingChanges] = await renderAndGetNameOpacities([
+				UmbDocumentVariantState.DRAFT,
+				UmbDocumentVariantState.PUBLISHED_PENDING_CHANGES,
+			]);
+
+			expect(pendingChanges).to.equal('1');
+		});
+	});
+
 	describe('truncated values', () => {
 		const summaryAlias = 'Umb.Test.ValueSummary.LongText';
 		const hiddenTextSummaryAlias = 'Umb.Test.ValueSummary.HiddenText';
@@ -202,7 +246,7 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		});
 
 		it('shows the full text of a truncated value summary on hover, read through its shadow roots', async () => {
-			await render([makeItem('1', 'Long', LONG_SUBTITLE, TEST_VALUE_TYPE)]);
+			await render([makeItem('1', 'Long', LONG_SUBTITLE, { editorAlias: TEST_VALUE_TYPE })]);
 			await waitUntil(() => renderedSummaries.size === 1, 'the value summary did not render');
 
 			const [value] = getCells('umb-document-table-column-property-value');
@@ -211,7 +255,7 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 		});
 
 		it('leaves text that is not rendered out of the title', async () => {
-			await render([makeItem('1', 'Long', LONG_SUBTITLE, TEST_HIDDEN_TEXT_VALUE_TYPE)]);
+			await render([makeItem('1', 'Long', LONG_SUBTITLE, { editorAlias: TEST_HIDDEN_TEXT_VALUE_TYPE })]);
 			await waitUntil(() => renderedSummaries.size === 1, 'the value summary did not render');
 
 			const [value] = getCells('umb-document-table-column-property-value');
