@@ -513,8 +513,8 @@ export class UmbSearchIndexSearchBoxElement extends UmbLitElement {
 				${this._totalPages > 1
 					? html`
 							<uui-pagination
-								.current=${this._currentPage}
 								.total=${this._totalPages}
+								.current=${this._currentPage}
 								?disabled=${this._isSearching}
 								@change=${this.#onPageChange}
 								aria-label=${this.localize.term('searchManagement_paginationLabel')}></uui-pagination>

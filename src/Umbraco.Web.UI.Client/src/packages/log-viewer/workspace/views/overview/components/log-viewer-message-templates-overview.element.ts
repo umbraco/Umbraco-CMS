@@ -70,8 +70,8 @@ export class UmbLogViewerMessageTemplatesOverviewElement extends UmbLitElement {
 				</uui-table>
 				${this._total > this.#itemsPerPage
 					? html`<uui-pagination
-							.current=${this.#currentPage}
 							.total=${Math.ceil(this._total / this.#itemsPerPage)}
+							.current=${this.#currentPage}
 							firstlabel=${this.localize.term('general_first')}
 							previouslabel=${this.localize.term('general_previous')}
 							nextlabel=${this.localize.term('general_next')}

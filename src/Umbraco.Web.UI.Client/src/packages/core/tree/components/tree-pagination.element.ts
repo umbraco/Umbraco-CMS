@@ -39,8 +39,8 @@ export class UmbTreePaginationElement extends UmbLitElement {
 		if (this._totalPages <= 1) return nothing;
 
 		return html`<uui-pagination
-			.current=${this._currentPage}
 			.total=${this._totalPages}
+			.current=${this._currentPage}
 			firstlabel=${this.localize.term('general_first')}
 			previouslabel=${this.localize.term('general_previous')}
 			nextlabel=${this.localize.term('general_next')}
