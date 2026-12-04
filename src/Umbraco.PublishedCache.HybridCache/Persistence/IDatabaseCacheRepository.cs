@@ -251,8 +251,8 @@ internal interface IDatabaseCacheRepository
     /// Gets the published cache nodes for a collection of content type keys and entity type.
     /// </summary>
     /// <remarks>
-    /// Documents that have never been published are excluded, and a document with unpublished changes is returned
-    /// in its published state.
+    /// Documents and elements that have never been published are excluded, and one with unpublished changes is
+    /// returned in its published state.
     /// </remarks>
     IEnumerable<ContentCacheNode> GetContentByContentTypeKey(IEnumerable<Guid> keys, ContentCacheDataSerializerEntityType entityType);
 

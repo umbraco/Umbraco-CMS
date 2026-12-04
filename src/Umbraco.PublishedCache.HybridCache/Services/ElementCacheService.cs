@@ -445,7 +445,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
     public IEnumerable<IPublishedElement> GetByContentType(IPublishedContentType contentType)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Element);
+        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Element).ToList();
         scope.Complete();
 
         return nodes

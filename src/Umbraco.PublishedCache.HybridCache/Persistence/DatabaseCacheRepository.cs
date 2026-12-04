@@ -452,7 +452,14 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
         if (publishedOnly)
         {
-            sqlCount.InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId);
+            if (objectType == Constants.ObjectTypes.Element)
+            {
+                sqlCount.InnerJoin<ElementDto>().On<NodeDto, ElementDto>((left, right) => left.NodeId == right.NodeId);
+            }
+            else
+            {
+                sqlCount.InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId);
+            }
         }
 
         AppendContentTypeFilter(sqlCount, objectType, keys, publishedOnly);
@@ -469,7 +476,14 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
         if (publishedOnly)
         {
-            sql.Where<DocumentDto>(x => x.Published);
+            if (objectType == Constants.ObjectTypes.Element)
+            {
+                sql.Where<ElementDto>(x => x.Published);
+            }
+            else
+            {
+                sql.Where<DocumentDto>(x => x.Published);
+            }
         }
     }
 
@@ -479,7 +493,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         IEnumerable<ContentSourceDto> dtos = GetContentSourceByDocumentTypeKey(
             keys,
             GetObjectType(entityType),
-            publishedOnly: entityType == ContentCacheDataSerializerEntityType.Document);
+            publishedOnly: entityType != ContentCacheDataSerializerEntityType.Media);
 
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(entityType);

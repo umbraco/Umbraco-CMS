@@ -41,6 +41,10 @@ internal sealed class PagedContentByContentTypeTests : UmbracoIntegrationTestWit
 
     private IMediaCacheService MediaCacheService => GetRequiredService<IMediaCacheService>();
 
+    private IElementCacheService ElementCacheService => GetRequiredService<IElementCacheService>();
+
+    private IElementService ElementService => GetRequiredService<IElementService>();
+
     private IMediaService MediaService => GetRequiredService<IMediaService>();
 
     private IMediaTypeService MediaTypeService => GetRequiredService<IMediaTypeService>();
@@ -82,6 +86,32 @@ internal sealed class PagedContentByContentTypeTests : UmbracoIntegrationTestWit
         IEnumerable<IPublishedContent> result = DocumentCacheService.GetByContentType(publishedContentType);
 
         Assert.That(result.Select(x => x.Key), Is.EquivalentTo(new[] { Textpage.Key, Subpage.Key, Subpage2.Key, Subpage3.Key }));
+    }
+
+    [Test]
+    public async Task GetByContentType_Returns_All_Published_Elements_Of_The_Type_Across_Pages()
+    {
+        IContentType elementType = ContentTypeBuilder.CreateSimpleElementType();
+        await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
+        var publishedKeys = new List<Guid>();
+        for (var i = 0; i < 5; i++)
+        {
+            var element = new Element($"Published {i}", elementType);
+            ElementService.Save(element);
+            ElementService.Publish(element, ["*"]);
+            publishedKeys.Add(element.Key);
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            ElementService.Save(new Element($"Draft {i}", elementType));
+        }
+
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Element, elementType.Key);
+
+        IEnumerable<IPublishedElement> result = ElementCacheService.GetByContentType(publishedContentType);
+
+        Assert.That(result.Select(x => x.Key), Is.EquivalentTo(publishedKeys));
     }
 
     [Test]
