@@ -905,8 +905,9 @@ export abstract class UmbBlockEntryContext<
 	async requestTransferToExternalContent() {
 		if (!this.#key) return;
 		const name = this.getName();
-		const result = await this._manager?.requestTransferToExternalContent(this.#key, name);
+		const result = await this._manager?.requestTransferToExternalContent(this.#key, name, this._layout.getValue());
 		if (result) {
+			this._layout.update({ contentKey: result.unique, isExternalContent: true } as Partial<BlockLayoutType>);
 			await this.#reportTransferResult(result);
 		}
 	}
@@ -959,7 +960,10 @@ export abstract class UmbBlockEntryContext<
 
 	async requestDisconnectFromExternalContent() {
 		if (!this.#key) return;
-		await this._manager?.requestDisconnectFromExternalContent(this.#key);
+		const contentKey = await this._manager?.requestDisconnectFromExternalContent(this.#key, this._layout.getValue());
+		if (contentKey) {
+			this._layout.update({ contentKey, isExternalContent: undefined } as Partial<BlockLayoutType>);
+		}
 	}
 
 	public delete() {
