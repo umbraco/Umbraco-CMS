@@ -8,6 +8,7 @@ export * from './events/index.js';
 export * from './modals/index.js';
 export * from './property-value-cloner/index.js';
 export * from './property-value-entity-reference/index.js';
+export * from './property-value-diff/index.js';
 export * from './property-value-resolver/index.js';
 export * from './validation/index.js';
 export * from './workspace/index.js';

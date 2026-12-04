@@ -3,6 +3,7 @@ import { manifest as sourceTypeManifest } from './config/source-type/manifests.j
 import { manifest as schemaManifest } from './Umbraco.MultiNodeTreePicker.js';
 import { manifests as clipboardManifests } from './clipboard/manifests.js';
 import { manifests as conditionManifests } from './conditions/manifests.js';
+import { manifests as propertyValueDiffManifests } from './property-value-diff/manifests.js';
 import { manifests as valueSummaryManifests } from './value-summary/manifests.js';
 import type { ManifestPropertyEditorUi } from '@umbraco-cms/backoffice/property-editor';
 
@@ -53,6 +54,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 	...config,
 	schemaManifest,
 	...valueSummaryManifests,
+	...propertyValueDiffManifests,
 	{
 		type: 'propertyAction',
 		kind: 'clear',

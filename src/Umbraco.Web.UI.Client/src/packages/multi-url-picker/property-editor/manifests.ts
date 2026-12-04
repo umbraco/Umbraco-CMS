@@ -1,5 +1,6 @@
 import { manifest as schemaManifest } from './Umbraco.MultiUrlPicker.js';
 import { manifest as singleSchemaManifest } from './Umbraco.UrlPicker.Single.js';
+import { manifests as propertyValueDiffManifests } from './property-value-diff/manifests.js';
 import { manifests as valueSummaryManifests } from './value-summary/manifests.js';
 
 const settingsProperties = [
@@ -63,6 +64,7 @@ export const manifests = [
 	schemaManifest,
 	singleSchemaManifest,
 	...valueSummaryManifests,
+	...propertyValueDiffManifests,
 	{
 		type: 'propertyAction',
 		kind: 'clear',
