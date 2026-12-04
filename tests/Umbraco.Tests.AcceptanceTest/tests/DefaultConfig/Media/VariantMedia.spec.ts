@@ -37,7 +37,7 @@ test('can create media with a name for each culture', async ({umbracoApi, umbrac
   // Act
   await umbracoUi.media.clickCreateMediaWithType(mediaTypeName);
   await umbracoUi.media.enterMediaItemName(englishMediaName);
-  await umbracoUi.media.switchToCulture(danishLanguageName);
+  await umbracoUi.media.switchLanguage(danishLanguageName);
   await umbracoUi.media.enterMediaItemName(danishMediaName);
   await umbracoUi.media.clickSaveButtonAndWaitForMediaToBeCreated();
 
@@ -58,7 +58,7 @@ test('can upload a different file for each culture', async ({umbracoApi, umbraco
   await umbracoUi.media.enterMediaItemName(englishMediaName);
   await umbracoUi.media.uploadFile('./fixtures/mediaLibrary/' + englishFile);
   await umbracoUi.media.doesInputUploadFileHaveName(englishFile);
-  await umbracoUi.media.switchToCulture(danishLanguageName);
+  await umbracoUi.media.switchLanguage(danishLanguageName);
   await umbracoUi.media.enterMediaItemName(danishMediaName);
   await umbracoUi.media.uploadFile('./fixtures/mediaLibrary/' + danishFile);
   await umbracoUi.media.doesInputUploadFileHaveName(danishFile);
@@ -82,9 +82,9 @@ test('keeps a pending upload when switching culture before saving', async ({umbr
   await umbracoUi.media.enterMediaItemName(englishMediaName);
   await umbracoUi.media.uploadFile('./fixtures/mediaLibrary/' + englishFile);
   await umbracoUi.media.doesInputUploadFileHaveName(englishFile);
-  await umbracoUi.media.switchToCulture(danishLanguageName);
+  await umbracoUi.media.switchLanguage(danishLanguageName);
   await umbracoUi.media.isInputDropzoneVisible();
-  await umbracoUi.media.switchToCulture(englishLanguageName);
+  await umbracoUi.media.switchLanguage(englishLanguageName);
 
   // Assert
   await umbracoUi.media.doesInputUploadFileHaveName(englishFile);

@@ -52,7 +52,7 @@ export class MediaUiHelper extends UiBaseLocators {
     this.mediaVariantDropdown = this.mediaVariantSelector.locator('uui-popover-container #dropdown');
   }
 
-  async switchToCulture(languageName: string) {
+  async switchLanguage(languageName: string) {
     await this.click(this.mediaVariantSelector.getByRole('button', {name: 'Open version selector'}));
     const languageOption = this.mediaVariantDropdown.locator('.culture-variant').filter({hasText: languageName});
     await this.click(languageOption.locator('button.switch-button'));
