@@ -140,8 +140,9 @@ export class UmbDocumentBlueprintWorkspaceContext
 	}
 
 	/**
-	 * Override mandatory validation to filter out variants without a name before validating.
-	 * Blueprints allow partial variant data and users may only provide a name for some cultures.
+	 * Override mandatory validation to skip unnamed variants that are not being saved.
+	 * Blueprints allow partial variant data and users may only provide a name for some cultures,
+	 * but every variant that is being saved must have a name.
 	 * @param {ContentModel} saveData - The data to validate.
 	 * @param {Array<UmbVariantId>} variantIds - The variant ids to validate.
 	 * @returns {Promise<void>}
@@ -150,9 +151,10 @@ export class UmbDocumentBlueprintWorkspaceContext
 		saveData: ContentModel,
 		variantIds: Array<UmbVariantId> = [],
 	): Promise<void> {
-		const namedVariants = saveData.variants.filter((v) => v.name);
-		const filteredVariantIds = variantIds.filter((variantId) => namedVariants.some((v) => variantId.compare(v)));
-		return super.runMandatoryValidationForSaveData({ ...saveData, variants: namedVariants }, filteredVariantIds);
+		const variants = saveData.variants.filter(
+			(variant) => variant.name || variantIds.some((variantId) => variantId.compare(variant)),
+		);
+		return super.runMandatoryValidationForSaveData({ ...saveData, variants }, variantIds);
 	}
 
 	public createPropertyDatasetContext(
