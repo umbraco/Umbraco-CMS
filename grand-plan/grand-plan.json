@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "01-12-2026",
+  "updated": "04-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -71,8 +71,8 @@
     {
       "id": "A2",
       "title": "Members on the content tier",
-      "status": "planned",
-      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md.",
+      "status": "in-progress",
+      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review.",
       "dependsOn": [],
       "repositories": [
         {
@@ -112,9 +112,9 @@
         "IMemberGroupService async only (no sync GetByName, no int-keyed lookup)."
       ],
       "knownGaps": [
-        "Per-version table. AsyncContentRepositoryBase takes a TVersionDto type parameter and inserts, updates and deletes through db.Set<TVersionDto>(); members keep their columns in cmsMember, one row per node, and have no such table. Member PR 2 turns the three uses into per-kind hooks, with no new tier (decided 01-12-2026, Q3 of the member plan).",
+        "Per-version table. AsyncContentRepositoryBase takes a TVersionDto type parameter and inserts, updates and deletes through db.Set<TVersionDto>(); members keep their columns in cmsMember, one row per node, and have no such table. Member PR 2 (#24912, in review) drops the type parameter from the wide base, leaves three virtual no-op seams there and adds AsyncVersionedContentRepositoryBase, which overrides them once; media and the publishable base derive from the tier, members from the wide base (Q3 of the member plan, revised 03-12-2026 from hooks-only to the tier).",
         "Recycle bin, tree and versions on the wide contract. IAsyncContentRepository carries RecycleBinKey, the recycle bin reads, GetChildrenAsync, GetDescendantsAsync, GetRootContentAsync and the six version members for every kind, matching NPoco. Members have no recycle bin (the NPoco MemberRepository throws from RecycleBinId), no tree and one version; MemberService calls none of those members today. Decided 01-12-2026 (Q4 of the member plan): the wide contract stays whole and RecycleBinKey throws as NPoco does. Correction of the earlier note: the NPoco member PerformDeleteVersion is not a no-op, it deletes the property data and the content version row behind the base's current-version guard; nothing reaches it.",
-        "Ordering fields. AsyncContentRepositoryBase.ApplyOrdering is a static switch over a fixed field list and rejects anything else; the NPoco MemberRepository adds email, loginName, userName, failedPasswordAttempts, approved, lockedOut and three dates. Member PR 2 replaces the published selector with one per-kind ordering hook, and member PR 4 supplies the member fields.",
+        "Ordering fields. AsyncContentRepositoryBase.ApplyOrdering is a static switch over a fixed field list and rejects anything else; the NPoco MemberRepository adds email, loginName, userName, failedPasswordAttempts, approved, lockedOut and three dates. Member PR 2 (#24912, in review) replaces the published selector with one per-kind ordering hook, OrderByKindField, with an OrderByField helper; member PR 4 supplies the member fields.",
         "By-level, ancestors and recycle-bin-smells stay protected cores on the wide base; members expose none of them."
       ],
       "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
@@ -550,6 +550,10 @@
     }
   ],
   "log": [
+    {
+      "date": "04-12-2026",
+      "text": "Members (A2) in progress: PR 1 (#24906, the six member DTOs and the AddMemberDtos no-op migration) merged as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review."
+    },
     {
       "date": "01-12-2026",
       "text": "Members (A2): the user confirmed the member plan's recommendations, except the two questions on the IMemberService contract, which are asked again when the cutover PR starts. The known gaps on A2 carry the decisions (per-kind hooks for the per-version row; the wide contract stays whole)."

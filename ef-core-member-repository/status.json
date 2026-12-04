@@ -2,7 +2,7 @@
   "campaign": "Member Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
-  "updated": "03-12-2026",
+  "updated": "04-12-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo",
     "title": "Member Repository Campaign"
@@ -12,7 +12,7 @@
       "id": 1,
       "slug": "member-dtos",
       "title": "EF Core member DTOs and the no-op migration",
-      "status": "in-review",
+      "status": "merged",
       "branch": "v20/feature/ef-core-member-repository-1-member-dtos",
       "pr": "#24906",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24906",
@@ -45,40 +45,43 @@
         }
       ],
       "acceptance": "Solution builds; both snapshots list the six tables with the key and index names of the live schema; migration-plan tests pass; mapping tests green on both providers; install smoke passes.",
-      "notes": "Started 02-12-2026 on v20/feature/ef-core-member-repository-1-member-dtos, cut from fb9e6804f14. Schema read off a fresh install on SQLite and SQL Server through a throwaway test (deleted): every key, foreign key, index name and default matched the NPoco attributes plus the default naming (PK_<table>, FK_<table>_<refTable>_<refColumn>, IX_<table>_<column>). isLockedOut is a bool? (see CAMPAIGN.md section 8, 02-12-2026). Migration AddMemberDtos = 29 generated with the scaffolder's _<timestamp>_ class name fixed in the Designer files. Mapping tests: 4 green on SQLite and on SQL Server; the NULL test proven red by sabotage (non-nullable bool throws 'The data is NULL at ordinal 5'). Verification 02-12-2026: has-pending-model-changes clean on both providers; fresh --no-incremental solution build 0 errors; independent review found no must-fix (six nits applied: doc wording in Infrastructure CLAUDE.md section 12, constants in the raw SQL of the NULL test, a comment on the external member date defaults); runner: 331 integration tests green on SQLite and 337 on SQL Server (member, EF Core, migration and mapping fixtures), 473 unit; the SeparateDbContextConnectionTests teardown file-lock noise is pre-existing. Implemented, uncommitted; awaiting the ask to commit and open the draft PR."
+      "notes": "Started 02-12-2026 on v20/feature/ef-core-member-repository-1-member-dtos, cut from fb9e6804f14. Schema read off a fresh install on SQLite and SQL Server through a throwaway test (deleted): every key, foreign key, index name and default matched the NPoco attributes plus the default naming (PK_<table>, FK_<table>_<refTable>_<refColumn>, IX_<table>_<column>). isLockedOut is a bool? (see CAMPAIGN.md section 8, 02-12-2026). Migration AddMemberDtos = 29 generated with the scaffolder's _<timestamp>_ class name fixed in the Designer files. Mapping tests: 4 green on SQLite and on SQL Server; the NULL test proven red by sabotage (non-nullable bool throws 'The data is NULL at ordinal 5'). Verification 02-12-2026: has-pending-model-changes clean on both providers; fresh --no-incremental solution build 0 errors; independent review found no must-fix (six nits applied: doc wording in Infrastructure CLAUDE.md section 12, constants in the raw SQL of the NULL test, a comment on the external member date defaults); runner: 331 integration tests green on SQLite and 337 on SQL Server (member, EF Core, migration and mapping fixtures), 473 unit; the SeparateDbContextConnectionTests teardown file-lock noise is pre-existing. Implemented, uncommitted; awaiting the ask to commit and open the draft PR.",
+      "mergeCommit": "0f6b59c80a1"
     },
     {
       "id": 2,
-      "slug": "entity-version-hooks-and-ordering",
-      "title": "The wide base without a required per-version table, and per-kind ordering fields",
-      "status": "planned",
-      "branch": "v20/feature/ef-core-member-repository-2-entity-version-hooks-and-ordering",
+      "slug": "versioned-tier-and-ordering",
+      "title": "A versioned tier below the wide base, and per-kind ordering fields",
+      "status": "in-review",
+      "branch": "v20/feature/ef-core-member-repository-2-versioned-tier-and-ordering",
+      "pr": "#24912",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24912",
       "dependsOn": [],
-      "summary": "A hoist with no behaviour change: AsyncContentRepositoryBase loses the TVersionDto type parameter, the three places it touches the per-version table become per-kind hooks, and one per-kind ordering hook replaces the published selector. Members have no per-version table; this is what lets them onto the wide base.",
+      "summary": "A hoist with no behaviour change: AsyncContentRepositoryBase loses the TVersionDto type parameter and keeps three virtual no-op seams where it touched the per-version table; a new AsyncVersionedContentRepositoryBase overrides them once over db.Set<TVersionDto>(), and media and the publishable base derive from it. One per-kind ordering hook replaces the published selector. Members have no per-version table; they derive from the wide base and write nothing about versions.",
       "tasks": [
         {
           "text": "Spike on SQLite and SQL Server: non-generic wide rows with the generic rows deriving from them, GetAsync for documents, elements and media",
-          "done": false
+          "done": true
         },
         {
-          "text": "Wide base without TVersionDto; insert, update and delete of the entity-version row as per-kind hooks",
-          "done": false
+          "text": "Wide base without TVersionDto; insert, update and delete of the entity-version row as protected virtual no-op seams",
+          "done": true
         },
         {
-          "text": "Publishable base and MediaRepository implement the hooks; DocumentRepository and ElementRepository unchanged",
-          "done": false
+          "text": "AsyncVersionedContentRepositoryBase overrides the three seams once; PublishableContentRepositoryBase and MediaRepository derive from it; DocumentRepository and ElementRepository unchanged",
+          "done": true
         },
         {
           "text": "One per-kind ordering hook replaces PublishedOrderingSelector; ordering unit tests adapted",
-          "done": false
+          "done": true
         },
         {
           "text": "Document, element and media fixtures green at unchanged counts on both providers; normalised diff of the three moved methods",
-          "done": false
+          "done": true
         }
       ],
-      "acceptance": "Existing document, element and media fixtures green at unchanged counts on SQLite and SQL Server; an unknown ordering field still throws; no TVersionDto left in the wide base.",
-      "notes": "Not started. Decided 01-12-2026: per-kind hooks on the wide base, no new tier (Q3)."
+      "acceptance": "Existing document, element and media fixtures green at unchanged counts on SQLite and SQL Server; an unknown ordering field still throws; no TVersionDto left in the wide base; only AsyncVersionedContentRepositoryBase overrides the three seams.",
+      "notes": "Started 03-12-2026 on v20/feature/ef-core-member-repository-2-versioned-tier-and-ordering, cut from fb9e6804f14. Shape: the versioned tier (Q3 revised 03-12-2026). Implemented: rows two-level (ContentJoinRow / ContentJoinRow<TVersionDto>, ContentRow / ContentRow<TVersionDto>), the wide base without TVersionDto and with three virtual no-op seams, AsyncVersionedContentRepositoryBase sealing them, media and the publishable base rebased, the OrderByKindField hook with the OrderByField helper, ordering unit tests 16 green. Baseline on the parent: 506 passed, 1 skipped (SQLite); after the change and the review fixes: 506 passed, 1 skipped on SQLite and on SQL Server. Two independent reviews: no must-fix. Round 1 applied: fallback unit case, draft-pair inserts through the seam, OrderByField helper. Round 2 applied: helper renamed from OrderByKey (Key means the Guid key here), the publishable published arm extracted to an internal static OrderByPublishableField so the unit tests exercise the shipped code, a tiebreak-on-kind-field unit case, docs on the tier overrides and the row members, stale cref in ContentWriteRow. 17 ordering unit tests. Trap: a SQLite and a SQL Server test host running at the same time fail random tests on a file lock of Views/defaultTemplate.cshtml; run them one after the other. Explainer: https://claude.ai/artifact/FcKowFSpJE3JtzKH3fnFin Marked ready for review (no longer a draft) on 04-12-2026. The integration branch moved by PR 1's squash only; no v20/dev merge since the cut, so no merge audit is due."
     },
     {
       "id": 3,
@@ -302,6 +305,30 @@
     }
   ],
   "log": [
+    {
+      "date": "04-12-2026",
+      "text": "PR 1 (#24906) merged as 0f6b59c80a1. No v20/dev merge into the integration branch since PR 2 was cut, so no merge audit. PR 2 (#24912) is open and ready for review."
+    },
+    {
+      "date": "03-12-2026",
+      "text": "PR 2 committed (2aeb04a5e75), pushed and opened as draft #24912 against v18/feature/ef-core-repositories; the body is written for a reader new to the base (before/after hierarchy)."
+    },
+    {
+      "date": "03-12-2026",
+      "text": "PR 2 second independent review: no must-fix; its doc and test points applied (OrderByField rename, OrderByPublishableField internal static, tiebreak-on-kind-field case, row member docs)."
+    },
+    {
+      "date": "03-12-2026",
+      "text": "PR 2 implemented and verified: versioned tier, three no-op seams, OrderByKindField with OrderByField; document, element and media fixtures 506 passed, 1 skipped on both providers (identical to the parent baseline); 16 ordering unit tests; independent review clean with its three suggestions applied. Waiting for the go-ahead to commit and open the draft PR."
+    },
+    {
+      "date": "03-12-2026",
+      "text": "PR 2 started on v20/feature/ef-core-member-repository-2-versioned-tier-and-ordering (cut from fb9e6804f14): the versioned tier below the wide base and the per-kind ordering hook."
+    },
+    {
+      "date": "03-12-2026",
+      "text": "PR 2 reshaped before starting: a versioned tier (AsyncVersionedContentRepositoryBase) below the wide base instead of abstract hooks implemented per kind (Q3 revised, CAMPAIGN.md section 8). Explainer page: https://claude.ai/artifact/FcKowFSpJE3JtzKH3fnFin"
+    },
     {
       "date": "03-12-2026",
       "text": "PR 1 review round answered: the bot's IsApproved sentinel finding is pre-EF8 behaviour (EF Core 8+ uses the database default as the bool sentinel; verified on the built model and with insert tests on both providers, 72b810fc150); Password made a non-nullable string (5b1ba8cd93d)."
