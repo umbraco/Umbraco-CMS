@@ -11,6 +11,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Mapping;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
+using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Api.Management.Mapping.Media;
@@ -22,6 +23,7 @@ public class MediaMapDefinition : ContentMapDefinition<IMedia, MediaValueRespons
 {
     private readonly CommonMapper _commonMapper;
     private readonly MediaUrlGeneratorCollection _mediaUrlGenerators;
+    private readonly IDefaultCultureAccessor _defaultCultureAccessor;
     private ContentSettings _contentSettings;
 
     /// <summary>
@@ -38,7 +40,8 @@ public class MediaMapDefinition : ContentMapDefinition<IMedia, MediaValueRespons
             commonMapper,
             dataValueEditorFactory,
             contentSettings,
-            StaticServiceProvider.Instance.GetRequiredService<MediaUrlGeneratorCollection>())
+            StaticServiceProvider.Instance.GetRequiredService<MediaUrlGeneratorCollection>(),
+            StaticServiceProvider.Instance.GetRequiredService<IDefaultCultureAccessor>())
     {
     }
 
@@ -50,17 +53,45 @@ public class MediaMapDefinition : ContentMapDefinition<IMedia, MediaValueRespons
     /// <param name="dataValueEditorFactory">The <see cref="IDataValueEditorFactory"/> used to create data value editors.</param>
     /// <param name="contentSettings">The <see cref="IOptionsMonitor{ContentSettings}"/> providing access to content settings options.</param>
     /// <param name="mediaUrlGenerators">Used to resolve the path of a media item's stored file.</param>
-    [ActivatorUtilitiesConstructor]
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
     public MediaMapDefinition(
         PropertyEditorCollection propertyEditorCollection,
         CommonMapper commonMapper,
         IDataValueEditorFactory dataValueEditorFactory,
         IOptionsMonitor<ContentSettings> contentSettings,
         MediaUrlGeneratorCollection mediaUrlGenerators)
+        : this(
+            propertyEditorCollection,
+            commonMapper,
+            dataValueEditorFactory,
+            contentSettings,
+            mediaUrlGenerators,
+            StaticServiceProvider.Instance.GetRequiredService<IDefaultCultureAccessor>())
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Umbraco.Cms.Api.Management.Mapping.Media.MediaMapDefinition"/> class with the specified dependencies.
+    /// </summary>
+    /// <param name="propertyEditorCollection">The <see cref="PropertyEditorCollection"/> containing available property editors.</param>
+    /// <param name="commonMapper">The <see cref="CommonMapper"/> instance used for common mapping operations.</param>
+    /// <param name="dataValueEditorFactory">The <see cref="IDataValueEditorFactory"/> used to create data value editors.</param>
+    /// <param name="contentSettings">The <see cref="IOptionsMonitor{ContentSettings}"/> providing access to content settings options.</param>
+    /// <param name="mediaUrlGenerators">Used to resolve the path of a media item's stored file.</param>
+    /// <param name="defaultCultureAccessor">The accessor for the default language, whose file represents media whose file varies by culture.</param>
+    [ActivatorUtilitiesConstructor]
+    public MediaMapDefinition(
+        PropertyEditorCollection propertyEditorCollection,
+        CommonMapper commonMapper,
+        IDataValueEditorFactory dataValueEditorFactory,
+        IOptionsMonitor<ContentSettings> contentSettings,
+        MediaUrlGeneratorCollection mediaUrlGenerators,
+        IDefaultCultureAccessor defaultCultureAccessor)
         : base(propertyEditorCollection, dataValueEditorFactory)
     {
         _commonMapper = commonMapper;
         _mediaUrlGenerators = mediaUrlGenerators;
+        _defaultCultureAccessor = defaultCultureAccessor;
         _contentSettings = contentSettings.CurrentValue;
         contentSettings.OnChange(x => _contentSettings = x);
     }
@@ -123,7 +154,7 @@ public class MediaMapDefinition : ContentMapDefinition<IMedia, MediaValueRespons
     {
         target.Id = source.Key;
         target.MediaType = context.Map<MediaTypeCollectionReferenceResponseModel>(source.ContentType)!;
-        target.Extension = source.GetFileExtension(_mediaUrlGenerators);
+        target.Extension = source.GetFileExtension(_mediaUrlGenerators, _defaultCultureAccessor.DefaultCulture);
         target.SortOrder = source.SortOrder;
         target.Creator = _commonMapper.GetOwnerName(source, context);
 

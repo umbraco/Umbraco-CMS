@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Factories;
 
@@ -220,8 +221,9 @@ internal sealed class ContentBaseFactory
     /// </summary>
     /// <param name="mediaUrlGenerators">A collection of media URL generators used to resolve media URLs.</param>
     /// <param name="entity">The <see cref="IMedia"/> entity to convert to a DTO.</param>
+    /// <param name="defaultCulture">The default culture, whose file is stored as the media path when the file varies by culture.</param>
     /// <returns>A <see cref="MediaDto"/> representing the provided media entity.</returns>
-    public static MediaDto BuildDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity)
+    public static MediaDto BuildDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, string? defaultCulture)
     {
         ContentDto contentDto = BuildContentDto(entity, Constants.ObjectTypes.Media);
 
@@ -229,7 +231,7 @@ internal sealed class ContentBaseFactory
         {
             NodeId = entity.Id,
             ContentDto = contentDto,
-            MediaVersionDto = BuildMediaVersionDto(mediaUrlGenerators, entity, contentDto),
+            MediaVersionDto = BuildMediaVersionDto(mediaUrlGenerators, entity, contentDto, defaultCulture),
         };
 
         return dto;
@@ -344,17 +346,11 @@ internal sealed class ContentBaseFactory
         return dto;
     }
 
-    private static MediaVersionDto BuildMediaVersionDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, ContentDto contentDto)
+    private static MediaVersionDto BuildMediaVersionDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, ContentDto contentDto, string? defaultCulture)
     {
-        // try to get a path from the string being stored for media
+        // the stored path is the file that represents the media; the files of all cultures are held by the property data
         // TODO: only considering umbracoFile
-        string? path = null;
-
-        if (entity.Properties.TryGetValue(Constants.Conventions.Media.File, out IProperty? property)
-            && mediaUrlGenerators.TryGetMediaPath(property.PropertyType.PropertyEditorAlias, property.GetValue(), out var mediaPath))
-        {
-            path = mediaPath;
-        }
+        entity.TryGetRepresentativeMediaPath(Constants.Conventions.Media.File, mediaUrlGenerators, defaultCulture, out var path, out _);
 
         var dto = new MediaVersionDto
         {

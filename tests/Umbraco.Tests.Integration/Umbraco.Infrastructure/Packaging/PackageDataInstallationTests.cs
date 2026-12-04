@@ -11,6 +11,8 @@ using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Attributes;
+using Umbraco.Cms.Tests.Common.Builders;
+using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 using Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services.Importing;
@@ -887,6 +889,86 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
         Assert.IsNotNull(expectedTemplate);
         Assert.AreEqual(1, contents.Count);
         Assert.AreEqual(expectedTemplate.Id, contents.Single().TemplateId);
+    }
+
+    [Test]
+    public async Task Can_Import_Content_With_A_Value_For_Each_Segment()
+    {
+        IContentType contentType = await CreateSegmentVariantContentTypeAsync();
+        XElement contentXml = SerializeAndDeleteSegmentVariantContent(contentType);
+
+        IContent imported = ImportContent(contentType, contentXml);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("Default title", imported.GetValue<string>("title"));
+            Assert.AreEqual("VIP title", imported.GetValue<string>("title", segment: "vip"));
+        });
+    }
+
+    [Test]
+    public async Task Can_Import_Content_Ignoring_Segment_Values_Of_Properties_That_Do_Not_Vary_By_Segment()
+    {
+        IContentType contentType = await CreateSegmentVariantContentTypeAsync();
+        XElement contentXml = SerializeAndDeleteSegmentVariantContent(contentType);
+        contentXml.Add(new XElement("summary", new XAttribute("segment", "vip"), new XCData("VIP summary")));
+
+        IContent imported = ImportContent(contentType, contentXml);
+
+        Assert.AreEqual("Shared summary", imported.GetValue<string>("summary"));
+    }
+
+    private IContent ImportContent(IContentType contentType, XElement contentXml)
+        => PackageDataInstallation.ImportContentBase(
+            CompiledPackageContentBase.Create(new XElement("DocumentSet", contentXml)).Yield(),
+            new Dictionary<string, IContentType> { [contentType.Alias] = contentType },
+            Constants.Security.SuperUserId,
+            ContentTypeService,
+            ContentService).Single();
+
+    private async Task<IContentType> CreateSegmentVariantContentTypeAsync()
+    {
+        var contentType = new ContentTypeBuilder()
+            .WithAlias("segmentVariantPage")
+            .WithContentVariation(ContentVariation.Segment)
+            .AddPropertyType()
+                .WithAlias("title")
+                .WithName("Title")
+                .WithDataTypeId(Constants.DataTypes.Textbox)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                .WithValueStorageType(ValueStorageType.Nvarchar)
+                .WithVariations(ContentVariation.Segment)
+                .Done()
+            .AddPropertyType()
+                .WithAlias("summary")
+                .WithName("Summary")
+                .WithDataTypeId(Constants.DataTypes.Textbox)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                .WithValueStorageType(ValueStorageType.Nvarchar)
+                .WithVariations(ContentVariation.Nothing)
+                .Done()
+            .WithAllowAsRoot(true)
+            .Build();
+        await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+        return contentType;
+    }
+
+    private XElement SerializeAndDeleteSegmentVariantContent(IContentType contentType)
+    {
+        IContent content = new ContentBuilder()
+            .WithContentType(contentType)
+            .WithName("Segment variant page")
+            .Build();
+        content.SetValue("title", "Default title");
+        content.SetValue("title", "VIP title", segment: "vip");
+        content.SetValue("summary", "Shared summary");
+        ContentService.Save(content);
+
+        XElement contentXml = GetRequiredService<IEntityXmlSerializer>().Serialize(content, published: false);
+
+        // The import skips content whose key already exists.
+        ContentService.Delete(content);
+        return contentXml;
     }
 
     private async Task AddLanguages()

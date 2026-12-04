@@ -116,48 +116,7 @@ internal sealed class ImportPackageBuilderExpression : MigrationExpressionBase
                     // get the embedded resource
                     using (zipPackage)
                     {
-                        // then we need to save each file to the saved media items
-                        var mediaWithFiles = xml!.XPathSelectElements(
-                                "./umbPackage/MediaItems/MediaSet//*[@id][@mediaFilePath]")
-                            .ToDictionary(
-                                x => x.AttributeValue<Guid>("key"),
-                                x => x.AttributeValue<string>("mediaFilePath"));
-
-                        // Any existing media by GUID will not be installed by the package service, it will just be skipped
-                        // so you cannot 'update' media (or content) using a package since those are not schema type items.
-                        // This means you cannot 'update' the media file either. The installationSummary.MediaInstalled
-                        // will be empty for any existing media which means that the files will also not be updated.
-                        foreach (IMedia media in installationSummary.MediaInstalled)
-                        {
-                            if (mediaWithFiles.TryGetValue(media.Key, out var mediaFilePath))
-                            {
-                                // this is a media item that has a file, so find that file in the zip
-                                var entryPath = $"media{mediaFilePath!.EnsureStartsWith('/')}";
-                                ZipArchiveEntry? mediaEntry = zipPackage.GetEntry(entryPath);
-                                if (mediaEntry == null)
-                                {
-                                    throw new InvalidOperationException(
-                                        "No media file found in package zip for path " +
-                                        entryPath);
-                                }
-
-                                // read the media file and save it to the media item
-                                // using the current file system provider.
-                                using (Stream mediaStream = mediaEntry.Open())
-                                {
-                                    media.SetValue(
-                                        _mediaFileManager,
-                                        _mediaUrlGenerators,
-                                        _shortStringHelper,
-                                        _contentTypeBaseServiceProvider,
-                                        Constants.Conventions.Media.File,
-                                        Path.GetFileName(mediaFilePath)!,
-                                        mediaStream);
-                                }
-
-                                _mediaService.Save(media);
-                            }
-                        }
+                        ImportMediaFiles(xml!, zipPackage, installationSummary.MediaInstalled);
                     }
                 }
             }
@@ -168,5 +127,84 @@ internal sealed class ImportPackageBuilderExpression : MigrationExpressionBase
 
             Logger.LogInformation($"Package migration executed. Summary: {installationSummary}");
         }
+    }
+
+    /// <summary>
+    ///     Stores the files packaged with the installed media items.
+    /// </summary>
+    /// <param name="xml">The package data manifest.</param>
+    /// <param name="zipPackage">The package, holding the media files.</param>
+    /// <param name="installedMedia">The media items the package installed.</param>
+    /// <remarks>
+    ///     A media file that doesn't vary is referenced by the <c>mediaFilePath</c> attribute of the media item. A media
+    ///     file that varies by culture or segment is referenced by the <c>mediaFilePath</c> attribute of the property
+    ///     value of each variation, and is stored for the variations the installed media item has a value for.
+    /// </remarks>
+    internal void ImportMediaFiles(XDocument xml, ZipArchive zipPackage, IEnumerable<IMedia> installedMedia)
+    {
+        Dictionary<Guid, (string? Culture, string? Segment, string Path)[]> mediaWithFiles = xml
+            .XPathSelectElements("./umbPackage/MediaItems/MediaSet//*[@id]")
+            .ToDictionary(x => x.AttributeValue<Guid>("key"), GetPackagedMediaFiles);
+
+        // Any existing media by GUID will not be installed by the package service, it will just be skipped
+        // so you cannot 'update' media (or content) using a package since those are not schema type items.
+        // This means you cannot 'update' the media file either. The installationSummary.MediaInstalled
+        // will be empty for any existing media which means that the files will also not be updated.
+        foreach (IMedia media in installedMedia)
+        {
+            if (mediaWithFiles.TryGetValue(media.Key, out (string? Culture, string? Segment, string Path)[]? files) is false
+                || files.Length == 0)
+            {
+                continue;
+            }
+
+            foreach ((string? culture, string? segment, string mediaFilePath) in files)
+            {
+                // a variation the installed media item has no value for, for example a culture the site doesn't have
+                if ((culture is not null || segment is not null) && media.GetValue(Constants.Conventions.Media.File, culture, segment) is null)
+                {
+                    continue;
+                }
+
+                // find the file in the zip
+                var entryPath = $"media{mediaFilePath.EnsureStartsWith('/')}";
+                ZipArchiveEntry mediaEntry = zipPackage.GetEntry(entryPath)
+                    ?? throw new InvalidOperationException("No media file found in package zip for path " + entryPath);
+
+                // read the media file and save it to the media item using the current file system provider.
+                using Stream mediaStream = mediaEntry.Open();
+                media.SetValue(
+                    _mediaFileManager,
+                    _mediaUrlGenerators,
+                    _shortStringHelper,
+                    _contentTypeBaseServiceProvider,
+                    Constants.Conventions.Media.File,
+                    Path.GetFileName(mediaFilePath),
+                    mediaStream,
+                    culture,
+                    segment);
+            }
+
+            _mediaService.Save(media);
+        }
+    }
+
+    private static (string? Culture, string? Segment, string Path)[] GetPackagedMediaFiles(XElement mediaElement)
+    {
+        var files = new List<(string? Culture, string? Segment, string Path)>();
+        if (mediaElement.AttributeValue<string>("mediaFilePath") is { Length: > 0 } invariantPath)
+        {
+            files.Add((null, null, invariantPath));
+        }
+
+        files.AddRange(mediaElement
+            .Elements(Constants.Conventions.Media.File)
+            .Where(element => element.Attribute("mediaFilePath") is not null)
+            .Select(element => (
+                element.Attribute("lang")?.Value,
+                element.Attribute("segment")?.Value,
+                element.Attribute("mediaFilePath")!.Value)));
+
+        return files.ToArray();
     }
 }

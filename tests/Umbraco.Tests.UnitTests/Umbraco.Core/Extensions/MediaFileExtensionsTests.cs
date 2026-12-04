@@ -47,6 +47,31 @@ public class MediaFileExtensionsTests
         Assert.IsNull(media.GetFileExtension(CreateMediaUrlGenerators()));
     }
 
+    [TestCase("/media/en.pdf", "pdf")]
+    [TestCase(null, "docx")]
+    public void Media_Reads_The_Extension_Of_The_File_That_Represents_It_When_The_File_Varies_By_Culture(string? englishPath, string expected)
+    {
+        var propertyType = new Mock<IPropertyType>();
+        propertyType.SetupGet(pt => pt.PropertyEditorAlias).Returns(Constants.PropertyEditors.Aliases.UploadField);
+        propertyType.SetupGet(pt => pt.Variations).Returns(ContentVariation.Culture);
+
+        var property = new Mock<IProperty>();
+        property.SetupGet(p => p.Alias).Returns(Constants.Conventions.Media.File);
+        property.SetupGet(p => p.PropertyType).Returns(propertyType.Object);
+        property.Setup(p => p.GetValue("en-US", It.IsAny<string?>(), It.IsAny<bool>())).Returns(englishPath);
+        property.Setup(p => p.GetValue("da-DK", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/da.docx");
+
+        IProperty? outProperty = property.Object;
+        var properties = new Mock<IPropertyCollection>();
+        properties.Setup(p => p.TryGetValue(Constants.Conventions.Media.File, out outProperty)).Returns(true);
+
+        var media = new Mock<IMedia>();
+        media.SetupGet(m => m.Properties).Returns(properties.Object);
+        media.SetupGet(m => m.AvailableCultures).Returns(["da-DK", "en-US"]);
+
+        Assert.AreEqual(expected, media.Object.GetFileExtension(CreateMediaUrlGenerators(), "en-US"));
+    }
+
     private static MediaUrlGeneratorCollection CreateMediaUrlGenerators()
     {
         var generators = new List<IMediaUrlGenerator> { new StubMediaUrlGenerator() };
