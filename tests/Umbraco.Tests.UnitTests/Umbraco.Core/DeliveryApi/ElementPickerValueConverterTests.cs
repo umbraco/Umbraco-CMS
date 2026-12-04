@@ -1,6 +1,7 @@
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -13,11 +14,11 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.DeliveryApi;
 [TestFixture]
 public class ElementPickerValueConverterTests : PropertyValueConverterTests
 {
-    private ElementPickerValueConverter CreateValueConverter() =>
+    private ElementPickerValueConverter CreateValueConverter(IVariationContextAccessor? variationContextAccessor = null) =>
         new(
             new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory()),
             PublishedElementCacheMock.Object,
-            CreateVariationContextAccessor(),
+            variationContextAccessor ?? CreateVariationContextAccessor(),
             new ApiElementBuilder(CreateOutputExpansionStrategyAccessor()));
 
     [Test]
@@ -89,5 +90,78 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         Assert.AreEqual(2, element.Properties.Count);
         Assert.AreEqual("Delivery API value", element.Properties[DeliveryApiPropertyType.Alias]);
         Assert.AreEqual("Default value", element.Properties[DefaultPropertyType.Alias]);
+    }
+
+    [TestCase("NL-nl", "en-US", false)]
+    [TestCase("NL-nl", "nl-NL", true)]
+    [TestCase("", "en-US", true)]
+    [TestCase(null, "en-US", true)]
+    public void Preview_Filters_By_Culture_Only_When_A_Culture_Is_Requested(string? culture, string otherCulture, bool includeOtherElement)
+    {
+        IPublishedElement dutch = CreateVariant("nl-NL");
+        IPublishedElement other = CreateVariant(otherCulture);
+        Guid[] keys = [dutch.Key, other.Key];
+        PublishedElementCacheMock
+            .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
+            .Returns([dutch, other]);
+
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = culture is null ? null : new VariationContext(culture);
+        var result = (IEnumerable<IPublishedElement>)CreateValueConverter(variationContextAccessor)
+            .ConvertIntermediateToObject(
+                Mock.Of<IPublishedElement>(),
+                Mock.Of<IPublishedPropertyType>(),
+                PropertyCacheLevel.Element,
+                $"[\"{dutch.Key}\",\"{other.Key}\"]",
+                preview: true)!;
+
+        Guid[] expectedKeys = includeOtherElement ? keys : [dutch.Key];
+        Assert.That(result.Select(element => element.Key), Is.EqualTo(expectedKeys));
+        PublishedElementCacheMock.Verify(
+            cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()),
+            Times.Never());
+    }
+
+    [Test]
+    public void Preview_Omits_Missing_Draft_Variants_And_Preserves_Picked_Order()
+    {
+        IPublishedElement firstDraft = CreateVariant("nl-NL");
+        IPublishedElement otherDraft = CreateVariant("en-US");
+        IPublishedElement lastDraft = CreateVariant("nl-NL");
+        IPublishedElement otherPublished = CreateVariant("nl-NL", otherDraft.Key);
+        Guid[] keys = [firstDraft.Key, otherDraft.Key, lastDraft.Key];
+        PublishedElementCacheMock
+            .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
+            .Returns([firstDraft, otherDraft, lastDraft]);
+        PublishedElementCacheMock
+            .Setup(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()))
+            .Returns([otherPublished]);
+
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = new VariationContext("nl-NL");
+        var result = (IEnumerable<IPublishedElement>)CreateValueConverter(variationContextAccessor)
+            .ConvertIntermediateToObject(
+                Mock.Of<IPublishedElement>(),
+                Mock.Of<IPublishedPropertyType>(),
+                PropertyCacheLevel.Element,
+                $"[\"{firstDraft.Key}\",\"{otherDraft.Key}\",\"{lastDraft.Key}\"]",
+                preview: true)!;
+
+        Assert.That(result, Is.EqualTo(new[] { firstDraft, lastDraft }));
+        PublishedElementCacheMock.Verify(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never());
+    }
+
+    private static IPublishedElement CreateVariant(string isoCode, Guid? key = null)
+    {
+        var contentType = new Mock<IPublishedContentType>();
+        contentType.SetupGet(type => type.Variations).Returns(ContentVariation.Culture);
+        var element = new Mock<IPublishedElement>();
+        element.SetupGet(item => item.Key).Returns(key ?? Guid.NewGuid());
+        element.SetupGet(item => item.ContentType).Returns(contentType.Object);
+        element.SetupGet(item => item.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>(StringComparer.OrdinalIgnoreCase)
+        {
+            [isoCode] = new PublishedCultureInfo(isoCode, isoCode, null, DateTime.MinValue),
+        });
+        return element.Object;
     }
 }

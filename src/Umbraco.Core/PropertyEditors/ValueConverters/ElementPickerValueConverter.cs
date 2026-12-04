@@ -93,14 +93,21 @@ public class ElementPickerValueConverter : PropertyValueConverterBase, IDelivery
             return null;
         }
 
-        IEnumerable<IPublishedElement> elements = _publishedElementCache.GetByIds(preview, keys);
+        IReadOnlyList<IPublishedElement> elements = _publishedElementCache.GetByIds(preview, keys);
+        var culture = _variationContextAccessor.VariationContext?.Culture;
 
-        if (preview is false && _variationContextAccessor.VariationContext?.Culture is not null)
+        if (culture is null)
         {
-            elements = elements
-                .Where(element => element.IsPublished(_variationContextAccessor.VariationContext.Culture));
+            return elements.ToArray();
         }
 
-        return elements.ToArray();
+        if (preview is false)
+        {
+            return elements.Where(element => element.IsPublished(culture)).ToArray();
+        }
+
+        return culture.IsNullOrWhiteSpace()
+            ? elements.ToArray()
+            : elements.Where(element => element.IsInvariantOrHasCulture(culture)).ToArray();
     }
 }
