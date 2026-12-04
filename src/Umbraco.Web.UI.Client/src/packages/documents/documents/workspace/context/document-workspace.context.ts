@@ -27,6 +27,8 @@ import { UmbDocumentBlueprintDetailRepository } from '@umbraco-cms/backoffice/do
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
 import { UmbPreviewController } from '@umbraco-cms/backoffice/preview';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
+import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
+import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import {
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
@@ -37,6 +39,7 @@ import type { UmbContentWorkspaceContext } from '@umbraco-cms/backoffice/content
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbDocumentTypeDetailModel } from '@umbraco-cms/backoffice/document-type';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
+import type { UmbEntityVariantOptionModel } from '@umbraco-cms/backoffice/variant';
 
 type ContentModel = UmbDocumentDetailModel;
 type ContentTypeModel = UmbDocumentTypeDetailModel;
@@ -67,6 +70,7 @@ export class UmbDocumentWorkspaceContext
 	#entityContentTypeContext = new UmbEntityContentTypeEntityContext(this);
 	#documentSegmentRepository = new UmbDocumentSegmentRepository(this);
 	#previewController = new UmbPreviewController(this);
+	#localize = new UmbLocalizationController(this);
 
 	constructor(host: UmbControllerHost) {
 		super(host, {
@@ -327,14 +331,14 @@ export class UmbDocumentWorkspaceContext
 		const unique = this.getUnique();
 		if (!unique) throw new Error('Unique is missing');
 
-		let firstVariantId = UmbVariantId.CreateInvariant();
+		const activeVariant = this.splitView.getActiveVariants()[0];
+		const previewVariantId = activeVariant ? UmbVariantId.Create(activeVariant) : UmbVariantId.CreateInvariant();
 
-		// Save document (the active variant) before previewing.
-		const { selected } = await this._determineVariantOptions();
+		// Saves the variants the Save dialog would preselect, without asking, so preview stays a single click.
+		const { options, selected } = await this._determineVariantOptions();
 		if (selected.length > 0) {
-			firstVariantId = UmbVariantId.FromString(selected[0]);
-			const variantIds = [firstVariantId];
-			const saveData = await this._data.constructData(variantIds);
+			const variantIds = selected.map((variantId) => UmbVariantId.FromString(variantId));
+			const saveData = await this.constructSaveData(variantIds);
 
 			// Run mandatory validation (checks for name, etc.)
 			await this.runMandatoryValidationForSaveData(saveData, variantIds);
@@ -344,13 +348,40 @@ export class UmbDocumentWorkspaceContext
 
 			// Perform save
 			await this.performCreateOrUpdate(variantIds, saveData);
+
+			if (this.getVariesByCulture()) {
+				await this.#notifySavedVariants(options, variantIds);
+			}
 		}
 
 		await this.#previewController.preview({
 			unique,
 			urlProviderAlias,
-			culture: firstVariantId.culture,
-			segment: firstVariantId.segment,
+			culture: previewVariantId.culture,
+			segment: previewVariantId.segment,
+		});
+	}
+
+	async #notifySavedVariants(
+		options: Array<UmbEntityVariantOptionModel<UmbDocumentVariantModel>>,
+		variantIds: Array<UmbVariantId>,
+	) {
+		const cultures = [
+			...new Set(variantIds.map((variantId) => variantId.culture).filter((culture) => culture !== null)),
+		];
+		if (cultures.length === 0) return;
+
+		const names = cultures.map(
+			(culture) =>
+				options.find((option) => option.culture === culture && option.segment === null)?.language.name ?? culture,
+		);
+
+		const notificationContext = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+		notificationContext?.peek('positive', {
+			data: {
+				headline: this.#localize.term('speechBubbles_editContentSavedHeader'),
+				message: this.#localize.term('speechBubbles_editVariantSavedText', this.#localize.list(names)),
+			},
 		});
 	}
 
