@@ -16,7 +16,7 @@ partial class UmbracoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261123084601_RemoveUniqueIndexFilters";
+    public override string LastMigrationId => "20261202084415_AddMemberDtos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1185,6 +1185,202 @@ partial class UmbracoDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("umbracoElementVersion");
             });
 
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalLoginDto", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasColumnName("id");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreateDate")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("createDate")
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                b.Property<string>("LoginProvider")
+                    .IsRequired()
+                    .HasMaxLength(400)
+                    .HasColumnType("nvarchar(400)")
+                    .HasColumnName("loginProvider");
+
+                b.Property<string>("ProviderKey")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)")
+                    .HasColumnName("providerKey");
+
+                b.Property<string>("UserData")
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("userData");
+
+                b.Property<Guid>("UserOrMemberKey")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("userOrMemberKey");
+
+                b.HasKey("Id")
+                    .HasName("PK_umbracoExternalLogin");
+
+                b.HasIndex("UserOrMemberKey")
+                    .HasDatabaseName("IX_umbracoExternalLogin_userOrMemberKey");
+
+                b.HasIndex("LoginProvider", "ProviderKey")
+                    .HasDatabaseName("IX_umbracoExternalLogin_ProviderKey");
+
+                b.HasIndex("LoginProvider", "UserOrMemberKey")
+                    .IsUnique()
+                    .HasDatabaseName("IX_umbracoExternalLogin_LoginProvider");
+
+                b.ToTable("umbracoExternalLogin");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalLoginTokenDto", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasColumnName("id");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreateDate")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("createDate")
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                b.Property<int>("ExternalLoginId")
+                    .HasColumnType("int")
+                    .HasColumnName("externalLoginId");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Value")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("value");
+
+                b.HasKey("Id")
+                    .HasName("PK_umbracoExternalLoginToken");
+
+                b.HasIndex("ExternalLoginId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("IX_umbracoExternalLoginToken_Name");
+
+                b.ToTable("umbracoExternalLoginToken");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalMember2MemberGroupDto", b =>
+            {
+                b.Property<int>("ExternalMemberId")
+                    .HasColumnType("int")
+                    .HasColumnName("externalMemberId");
+
+                b.Property<int>("MemberGroupId")
+                    .HasColumnType("int")
+                    .HasColumnName("memberGroupId");
+
+                b.HasKey("ExternalMemberId", "MemberGroupId")
+                    .HasName("PK_umbracoExternalMember2MemberGroup");
+
+                b.HasIndex("MemberGroupId");
+
+                b.ToTable("umbracoExternalMember2MemberGroup");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalMemberDto", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasColumnName("id");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreateDate")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("createDate")
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasColumnName("email");
+
+                b.Property<bool>("IsApproved")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true)
+                    .HasColumnName("isApproved");
+
+                b.Property<bool>("IsLockedOut")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false)
+                    .HasColumnName("isLockedOut");
+
+                b.Property<Guid>("Key")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("key");
+
+                b.Property<DateTime?>("LastLockoutDate")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("lastLockoutDate");
+
+                b.Property<DateTime?>("LastLoginDate")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("lastLoginDate");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasColumnName("name");
+
+                b.Property<string>("ProfileData")
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("profileData");
+
+                b.Property<string>("SecurityStamp")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .HasColumnName("securityStamp");
+
+                b.Property<DateTime>("UpdateDate")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("updateDate")
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasColumnName("userName");
+
+                b.HasKey("Id")
+                    .HasName("PK_umbracoExternalMember");
+
+                b.HasIndex("Email")
+                    .HasDatabaseName("IX_umbracoExternalMember_Email");
+
+                b.HasIndex("Key")
+                    .IsUnique()
+                    .HasDatabaseName("IX_umbracoExternalMember_Key");
+
+                b.HasIndex("UserName")
+                    .HasDatabaseName("IX_umbracoExternalMember_UserName");
+
+                b.ToTable("umbracoExternalMember");
+            });
+
         modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.KeyValueDto", b =>
             {
                 b.Property<string>("Key")
@@ -1429,6 +1625,105 @@ partial class UmbracoDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_umbracoMediaVersion");
 
                 b.ToTable("umbracoMediaVersion");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.Member2MemberGroupDto", b =>
+            {
+                b.Property<int>("Member")
+                    .HasColumnType("int")
+                    .HasColumnName("Member");
+
+                b.Property<int>("MemberGroup")
+                    .HasColumnType("int")
+                    .HasColumnName("MemberGroup");
+
+                b.HasKey("Member", "MemberGroup")
+                    .HasName("PK_cmsMember2MemberGroup");
+
+                b.HasIndex("MemberGroup");
+
+                b.ToTable("cmsMember2MemberGroup");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.MemberDto", b =>
+            {
+                b.Property<int>("NodeId")
+                    .HasColumnType("int")
+                    .HasColumnName("nodeId");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasDefaultValue("")
+                    .HasColumnName("Email");
+
+                b.Property<DateTime?>("EmailConfirmedDate")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("emailConfirmedDate");
+
+                b.Property<int?>("FailedPasswordAttempts")
+                    .HasColumnType("int")
+                    .HasColumnName("failedPasswordAttempts");
+
+                b.Property<bool>("IsApproved")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true)
+                    .HasColumnName("isApproved");
+
+                b.Property<bool?>("IsLockedOut")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false)
+                    .HasColumnName("isLockedOut");
+
+                b.Property<DateTime?>("LastLockoutDate")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("lastLockoutDate");
+
+                b.Property<DateTime?>("LastLoginDate")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("lastLoginDate");
+
+                b.Property<DateTime?>("LastPasswordChangeDate")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("lastPasswordChangeDate");
+
+                b.Property<string>("LoginName")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasDefaultValue("")
+                    .HasColumnName("LoginName");
+
+                b.Property<string>("Password")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasDefaultValue("")
+                    .HasColumnName("Password");
+
+                b.Property<string>("PasswordConfig")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)")
+                    .HasColumnName("passwordConfig");
+
+                b.Property<string>("SecurityStampToken")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .HasColumnName("securityStampToken");
+
+                b.HasKey("NodeId")
+                    .HasName("PK_cmsMember");
+
+                b.HasIndex("LoginName")
+                    .HasDatabaseName("IX_cmsMember_LoginName");
+
+                b.ToTable("cmsMember");
             });
 
         modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.MemberPropertyTypeDto", b =>
@@ -2678,6 +2973,33 @@ partial class UmbracoDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalLoginTokenDto", b =>
+            {
+                b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalLoginDto", null)
+                    .WithMany()
+                    .HasForeignKey("ExternalLoginId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("FK_umbracoExternalLoginToken_umbracoExternalLogin_id");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalMember2MemberGroupDto", b =>
+            {
+                b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ExternalMemberDto", null)
+                    .WithMany()
+                    .HasForeignKey("ExternalMemberId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("FK_umbracoExternalMember2MemberGroup_umbracoExternalMember_id");
+
+                b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.NodeDto", null)
+                    .WithMany()
+                    .HasForeignKey("MemberGroupId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("FK_umbracoExternalMember2MemberGroup_umbracoNode_id");
+            });
+
         modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.LanguageDto", b =>
             {
                 b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.LanguageDto", "FallbackLanguage")
@@ -2725,6 +3047,33 @@ partial class UmbracoDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("Id")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.Member2MemberGroupDto", b =>
+            {
+                b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.MemberDto", null)
+                    .WithMany()
+                    .HasForeignKey("Member")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("FK_cmsMember2MemberGroup_cmsMember_nodeId");
+
+                b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.NodeDto", null)
+                    .WithMany()
+                    .HasForeignKey("MemberGroup")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("FK_cmsMember2MemberGroup_umbracoNode_id");
+            });
+
+        modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.MemberDto", b =>
+            {
+                b.HasOne("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.ContentDto", null)
+                    .WithMany()
+                    .HasForeignKey("NodeId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("FK_cmsMember_umbracoContent_nodeId");
             });
 
         modelBuilder.Entity("Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore.MemberPropertyTypeDto", b =>
