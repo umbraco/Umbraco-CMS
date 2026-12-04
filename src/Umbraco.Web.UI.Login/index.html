@@ -14,23 +14,23 @@
     import darkCss from '../Umbraco.Web.UI.Client/node_modules/@umbraco-ui/uui/dist/themes/dark.css?url';
     import highContrastCss from '../Umbraco.Web.UI.Client/node_modules/@umbraco-ui/uui/dist/themes/high-contrast.css?url';
     // Mirrors the theme links and stored-theme override in UmbracoLogin/Index.cshtml.
-    let theme;
+    let alias;
     try {
-      theme = localStorage.getItem('umb-theme-alias');
+      alias = localStorage.getItem('umb-theme-alias');
     } catch {}
-    const hasStoredTheme = ['umb-light-theme', 'umb-dark-theme', 'umb-high-contrast-theme'].includes(theme);
-    for (const [href, media, alias] of [
-      [darkCss, '(prefers-color-scheme: dark) and (not (prefers-contrast: more))', 'umb-dark-theme'],
-      [highContrastCss, '(prefers-contrast: more)', 'umb-high-contrast-theme'],
-    ]) {
+    const themes = {
+      'umb-dark-theme': { href: darkCss, media: 'all', scheme: 'dark' },
+      'umb-high-contrast-theme': { href: highContrastCss, media: 'all', scheme: 'light' },
+      'umb-auto-theme': { href: darkCss, media: '(prefers-color-scheme: dark)', scheme: 'auto' },
+    };
+    if (Object.hasOwn(themes, alias)) {
+      const { href, media, scheme } = themes[alias];
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
-      link.media = hasStoredTheme ? (alias === theme ? 'all' : 'not all') : media;
+      link.media = media;
       document.head.appendChild(link);
-    }
-    if (hasStoredTheme) {
-      document.documentElement.dataset.umbColorScheme = theme === 'umb-dark-theme' ? 'dark' : 'light';
+      document.documentElement.dataset.umbColorScheme = scheme;
     }
     const { startMockServiceWorker } = await import('./src/mocks/index.ts');
     await startMockServiceWorker();

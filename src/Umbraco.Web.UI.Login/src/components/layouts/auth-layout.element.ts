@@ -51,11 +51,16 @@ export class UmbAuthLayoutElement extends UmbLitElement {
 		}
 	}
 
-	// The host page sets data-umb-color-scheme when the user picked a theme in the backoffice.
+	// The host page sets data-umb-color-scheme from the theme picked in the backoffice; unset means light.
 	#darkSchemeMedia() {
-		const scheme = document.documentElement.dataset.umbColorScheme;
-		if (!scheme) return '(prefers-color-scheme: dark) and (not (prefers-contrast: more))';
-		return scheme === 'dark' ? 'all' : 'not all';
+		switch (document.documentElement.dataset.umbColorScheme) {
+			case 'dark':
+				return 'all';
+			case 'auto':
+				return '(prefers-color-scheme: dark)';
+			default:
+				return 'not all';
+		}
 	}
 
 	#renderImageContainer() {

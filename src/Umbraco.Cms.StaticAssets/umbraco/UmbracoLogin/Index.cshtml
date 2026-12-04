@@ -49,16 +49,22 @@
     <title>Umbraco</title>
 
     <link rel="stylesheet" href="~/umbraco/backoffice/css/light.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/umbraco/backoffice/css/dark.css" media="(prefers-color-scheme: dark) and (not (prefers-contrast: more))" data-umb-theme="umb-dark-theme" asp-append-version="true" />
-    <link rel="stylesheet" href="~/umbraco/backoffice/css/high-contrast.css" media="(prefers-contrast: more)" data-umb-theme="umb-high-contrast-theme" asp-append-version="true" />
+    <link rel="stylesheet" href="~/umbraco/backoffice/css/dark.css" media="not all" data-umb-theme="dark" asp-append-version="true" />
+    <link rel="stylesheet" href="~/umbraco/backoffice/css/high-contrast.css" media="not all" data-umb-theme="high-contrast" asp-append-version="true" />
     <script asp-csp-nonce>
-      // A theme picked in the backoffice (stored by its theme context) overrides the browser preference.
+      // Mirrors the theme picked in the backoffice (stored by its theme context); nothing stored means light, as in the backoffice.
       (() => {
-        let theme;
-        try { theme = localStorage.getItem('umb-theme-alias'); } catch { return; }
-        if (!['umb-light-theme', 'umb-dark-theme', 'umb-high-contrast-theme'].includes(theme)) return;
-        document.querySelectorAll('link[data-umb-theme]').forEach((link) => link.media = link.dataset.umbTheme === theme ? 'all' : 'not all');
-        document.documentElement.dataset.umbColorScheme = theme === 'umb-dark-theme' ? 'dark' : 'light';
+        let alias;
+        try { alias = localStorage.getItem('umb-theme-alias'); } catch { return; }
+        const themes = {
+          'umb-dark-theme': { link: 'dark', media: 'all', scheme: 'dark' },
+          'umb-high-contrast-theme': { link: 'high-contrast', media: 'all', scheme: 'light' },
+          'umb-auto-theme': { link: 'dark', media: '(prefers-color-scheme: dark)', scheme: 'auto' },
+        };
+        if (!Object.hasOwn(themes, alias)) return;
+        const { link, media, scheme } = themes[alias];
+        document.querySelector(`link[data-umb-theme="${link}"]`).media = media;
+        document.documentElement.dataset.umbColorScheme = scheme;
       })();
     </script>
     <style>
