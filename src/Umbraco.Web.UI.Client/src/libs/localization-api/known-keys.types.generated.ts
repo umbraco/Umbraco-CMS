@@ -339,6 +339,7 @@ declare global {
 		blockEditor_rangeAllowed: string;
 		blockEditor_rootValidationEntriesNotAllowed: string;
 		blockEditor_scaleHandlerButtonTitle: string;
+		blockEditor_setUnexpose: string;
 		blockEditor_showSizeOptions: string;
 		blockEditor_sizeOptions: string;
 		blockEditor_sizeOptionsHelp: string;
@@ -790,12 +791,15 @@ declare global {
 		create_newStyleSheetFile: string;
 		create_noDocumentTypes: string;
 		create_noDocumentTypesAllowedAtRoot: string;
+		create_noDocumentTypesAllowedAtRootWithNoSettingsAccess: string;
 		create_noDocumentTypesAtRoot: string;
 		create_noDocumentTypesCreateNew: string;
 		create_noDocumentTypesEditPermissions: string;
 		create_noDocumentTypesWithNoSettingsAccess: string;
 		create_noElementTypes: string;
 		create_noMediaTypes: string;
+		create_noMediaTypesAllowedAtRoot: string;
+		create_noMediaTypesAllowedAtRootWithNoSettingsAccess: string;
 		create_noMediaTypesEditPermissions: string;
 		create_noMediaTypesWithNoSettingsAccess: string;
 		create_updateData: string;
@@ -1013,6 +1017,9 @@ declare global {
 		editdatatype_rteWidthAndHeight: string;
 		editdatatype_selectFolder: string;
 		editdatatype_wasMoved: string;
+		elements_confirmBulkPublishDescription: string;
+		elements_confirmBulkUnpublishDescription: string;
+		elements_confirmPublishDescription: string;
 		embeddedMedia_dimensionsDescription: string;
 		emptyStates_emptyDictionaryTree: string;
 		entityDetail_forbiddenDescription: (entityType: string) => string;
@@ -1358,6 +1365,7 @@ declare global {
 		imagecropper_reset: string;
 		imagecropper_undoEditCrop: string;
 		imagecropper_updateEditCrop: string;
+		imagecropper_zoom: string;
 		installer_databaseErrorCannotConnect: string;
 		installer_databaseErrorWebConfig: string;
 		installer_databaseFound: string;
@@ -1863,6 +1871,9 @@ declare global {
 		publish_nodePublish: string;
 		publish_nodePublishAll: string;
 		publish_publishAll: string;
+		publish_publishedNotificationDescription: string;
+		publish_publishedNotificationTitle: string;
+		publish_publishedVariantNotificationDescription: string;
 		publish_publishHelp: string;
 		recycleBin_contentTrashed: string;
 		recycleBin_itemCannotBeRestored: string;

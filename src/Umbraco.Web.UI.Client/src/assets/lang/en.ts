@@ -522,6 +522,8 @@ export default {
 		noDocumentTypesCreateNew: 'Create a new Document Type',
 		noDocumentTypesAllowedAtRoot:
 			'There are no allowed Document Types available for creating content here. You must enable these in <strong>Document Types</strong> within the <strong>Settings</strong> section, by changing the <strong>Allow as root</strong> option under <strong>Structure</strong>.',
+		noDocumentTypesAllowedAtRootWithNoSettingsAccess:
+			'There are no Document Types allowed for creating content at the root.',
 		noMediaTypes:
 			'There are no allowed Media Types available for creating media here. You must enable these in <strong>Media Types</strong> within the <strong>Settings</strong> section, by editing the <strong>Allowed child node types</strong> under <strong>Structure</strong>.',
 		noMediaTypesWithNoSettingsAccess:
@@ -529,6 +531,9 @@ export default {
 		noMediaTypesEditPermissions: 'Edit permissions for this Media Type',
 		noElementTypes:
 			'There are no allowed Element Types available for creating elements here. You must enable these in <strong>Document Types</strong> within the <strong>Settings</strong> section, by editing the <strong>Allow in Library</strong> under <strong>Structure</strong>.',
+		noMediaTypesAllowedAtRoot:
+			'There are no allowed Media Types available for creating media here. You must enable these in <strong>Media Types</strong> within the <strong>Settings</strong> section, by changing the <strong>Allow at root</strong> option under <strong>Structure</strong>.',
+		noMediaTypesAllowedAtRootWithNoSettingsAccess: 'There are no Media Types allowed for creating media at the root.',
 		documentTypeWithoutTemplate: 'Document Type without a template',
 		documentTypeWithTemplate: 'Document Type with Template',
 		documentTypeWithTemplateDescription:
@@ -1428,6 +1433,9 @@ export default {
 		invalidPublishBranchPermissions: 'Insufficient user permissions to publish all descendant documents',
 		contentPublishedFailedReqCultureValidationError:
 			"Validation failed for required language '%0%'. This language was saved but not published.",
+		publishedNotificationTitle: 'Published',
+		publishedNotificationDescription: '%0% is now publicly available',
+		publishedVariantNotificationDescription: '%1% is now publicly available in %0%',
 	},
 	unpublish: {
 		inProgress: 'Unpublishing in progress - please wait...',
@@ -1437,10 +1445,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Colours',
-		colorsDescription: 'Add, remove or sort colours (and labels).',
-		showLabelTitle: 'Include labels?',
-		showLabelDescription:
-			'Displays coloured field and a label for each colour in the colour picker, rather than just a coloured field.',
+		colorsDescription:
+			'Add, remove or sort colours. Give each colour a label so assistive technology can identify it, even when labels are not shown.',
+		showLabelTitle: 'Show labels?',
+		showLabelDescription: 'Shows the label of each colour in the colour picker, rather than just the colour.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'You can only select items of type(s): %0%',
@@ -1500,7 +1508,7 @@ export default {
 		pickedTrashedItems: 'You have picked media items currently deleted or in the recycle bin',
 		trashed: 'Trashed',
 		openMedia: 'Open in Media Library',
-		changeMedia: 'Change Media Item',
+		changeMedia: 'Replace Media Item',
 		editMediaEntryLabel: 'Edit %0% on %1%',
 		confirmCancelMediaEntryCreationHeadline: 'Discard creation?',
 		confirmCancelMediaEntryCreationMessage: 'Are you sure you want to cancel the creation.',
@@ -1541,6 +1549,7 @@ export default {
 		updateEditCrop: 'Done',
 		undoEditCrop: 'Undo edits',
 		customCrop: 'User defined',
+		zoom: 'Zoom',
 	},
 	rollback: {
 		changes: 'Changes',
@@ -2931,6 +2940,7 @@ export default {
 		addSettingsElementType: 'Add settings',
 		confirmDeleteBlockTitle: 'Delete %0%?',
 		confirmDeleteBlockMessage: 'Are you sure you want to delete this %0%?',
+		setUnexpose: 'Make draft',
 		confirmDeleteBlockTypeTitle: 'Delete block configuration?',
 		confirmDeleteBlockTypeMessage: 'Are you sure you want to delete the block configuration <strong>%0%</strong>?',
 		confirmDeleteBlockTypeNotice:
@@ -3401,5 +3411,10 @@ export default {
 		'zh-cn': '中文（简体，中国）',
 		'zh-tw': '中文（正體，台灣）',
 		vi: 'Tiếng Việt',
+	},
+	elements: {
+		confirmPublishDescription: 'Publishing will make this publicly available.',
+		confirmBulkPublishDescription: 'Publishing will make the selected items publicly available.',
+		confirmBulkUnpublishDescription: 'The selected items will no longer be publicly available.',
 	},
 } as UmbLocalizationDictionary;

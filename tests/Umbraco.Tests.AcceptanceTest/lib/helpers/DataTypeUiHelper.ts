@@ -70,6 +70,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   private readonly selectAPropertyEditorBtn: Locator;
   private readonly typeToFilterTxt: Locator;
   private readonly chooseStartNodeBtn: Locator;
+  private readonly chooseElementPickerAcceptedTypesBtn: Locator;
   private readonly addBlockBtn: Locator;
   private readonly minAmountTxt: Locator;
   private readonly maxAmountTxt: Locator;
@@ -225,6 +226,8 @@ export class DataTypeUiHelper extends UiBaseLocators {
     this.chooseAllowedMediaTypesBtn = page.getByTestId('property:allowedMediaTypes').locator('#btn-add');
     this.chooseWithPlusBtn = page.getByTestId('property:mediaParentId').locator('#btn-add');
     this.chooseStartNodeBtn = page.getByTestId('property:startNodeId').locator('#btn-add');
+    // Element Picker
+    this.chooseElementPickerAcceptedTypesBtn = page.getByTestId('property:allowedContentTypes').getByLabel('Choose');
 
     // Rich Editor
     this.toolbarCheckboxes = page.getByTestId('property:toolbar').locator('uui-checkbox');
@@ -474,6 +477,10 @@ export class DataTypeUiHelper extends UiBaseLocators {
     await this.enterText(this.colorValueTxt, value);
   }
 
+  async enterColorLabel(label: string) {
+    await this.enterText(this.page.getByTestId('property:items').getByPlaceholder('Label...').getByRole('textbox').last(), label);
+  }
+
   // Date Picker
   async clickOffsetTimeToggle() {
     await this.click(this.offsetTimeToggle);
@@ -703,6 +710,18 @@ export class DataTypeUiHelper extends UiBaseLocators {
 
   async clickChooseStartNodeButton() {
     await this.click(this.chooseStartNodeBtn);
+  }
+
+  async addElementPickerAcceptedType(elementTypeName: string) {
+    await this.click(this.chooseElementPickerAcceptedTypesBtn);
+    await this.clickModalMenuItemWithName(elementTypeName);
+    await this.clickChooseModalButton();
+  }
+
+  async addElementPickerStartNode(folderName: string) {
+    await this.clickChooseStartNodeButton();
+    await this.clickModalMenuItemWithName(folderName);
+    await this.clickChooseModalButton();
   }
 
   // Richtext Editor
@@ -1225,7 +1244,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   }
 
   async clickSaveButtonAndWaitForDataTypeToBeUpdated() {
-    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.dataType, this.clickSaveButton(), ConstantHelper.statusCodes.ok);
+    return await this.clickSaveButtonAndWaitForWorkspaceToBeSaved(ConstantHelper.apiEndpoints.dataType, ConstantHelper.workspaceActions.dataTypeSave);
   }
 
   async clickConfirmToDeleteButtonAndWaitForDataTypeToBeDeleted() {

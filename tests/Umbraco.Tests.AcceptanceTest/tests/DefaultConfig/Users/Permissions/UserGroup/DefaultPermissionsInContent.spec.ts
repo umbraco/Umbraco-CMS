@@ -267,7 +267,7 @@ test('can publish content with publish permission enabled', {tag: '@release'}, a
   await umbracoUi.content.clickConfirmToPublishButton();
 
   // Assert
-  await umbracoUi.content.doesSuccessNotificationHaveText(NotificationConstantHelper.success.published);
+  await umbracoUi.content.doesSuccessNotificationHaveText(NotificationConstantHelper.success.nowPubliclyAvailable);
   expect(await umbracoApi.document.isDocumentPublished(rootDocumentId)).toBeTruthy();
 });
 
@@ -657,8 +657,8 @@ test('can not see delete button in content for userGroup with delete permission 
   await umbracoUi.content.clickActionsMenuForContent(rootDocumentName);
 
   // Assert
-  await umbracoUi.content.isPermissionInActionsMenuVisible('Delete…', false);
   await umbracoUi.content.isPermissionInActionsMenuVisible('Create…', true);
+  await umbracoUi.content.isPermissionInActionsMenuVisible('Delete…', false);
 });
 
 test('can create and update content with permission enabled', {tag: '@release'}, async ({umbracoApi, umbracoUi}) => {

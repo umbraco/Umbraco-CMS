@@ -55,6 +55,7 @@ export default {
 		}
 		return true;
 	},
+	// web-test-runner passes its config object as the second argument; only the dev config passes `true`.
 	testRunnerHtml: (testFramework, devMode) =>
 		`<html lang="en-us">
 			<head>
@@ -64,7 +65,7 @@ export default {
 				<title>Umbraco</title>
 				<base href="/" />
 				<script>
-					window.__UMBRACO_TEST_RUN_A11Y_TEST = ${(!devMode).toString()};
+					window.__UMBRACO_TEST_RUN_A11Y_TEST = ${(devMode !== true).toString()};
 				</script>
 				<script src="/node_modules/msw/lib/iife/index.js"></script>
 				<link rel="stylesheet" href="node_modules/@umbraco-ui/uui/dist/themes/light.css">
