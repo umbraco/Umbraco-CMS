@@ -22,7 +22,7 @@
 @inject IJsonSerializer JsonSerializer
 @inject Umbraco.Cms.Core.Security.ICspNonceService CspNonceService
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@addTagHelper Umbraco.Cms.Web.Common.TagHelpers.CspNonceTagHelper, Umbraco.Cms.Web.Common
+@addTagHelper Umbraco.Cms.Web.Common.TagHelpers.CspNonceTagHelper, Umbraco.Web.Common
 @{
     bool.TryParse(Context.Request.Query["umbDebug"], out var isDebug);
     var backOfficePath = HostingEnvironment.GetBackOfficePath();

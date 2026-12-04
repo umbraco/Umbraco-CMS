@@ -53,10 +53,14 @@ public class ScopedNotificationPublisherTests
             }
 
             // Ensure scope exit is not called until outermost scope is being disposed
+#pragma warning disable CS0618 // Type or member is obsolete
             notificationPublisherMock.Verify(x => x.ScopeExit(It.IsAny<bool>()), Times.Never());
+#pragma warning restore CS0618 // Type or member is obsolete
         }
 
+#pragma warning disable CS0618 // Type or member is obsolete
         notificationPublisherMock.Verify(x => x.ScopeExit(It.IsAny<bool>()), Times.Once());
+#pragma warning restore CS0618 // Type or member is obsolete
 
         // Ensure that the event aggregator isn't used directly.
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -272,8 +276,10 @@ public class ScopedNotificationPublisherTests
 
         public int PublishedCount { get; private set; }
 
+#pragma warning disable CS0672 // Member overrides obsolete member
         protected override void PublishScopedNotifications(IList<INotification> notifications)
             => PublishedCount += notifications.Count;
+#pragma warning restore CS0672 // Member overrides obsolete member
     }
 
     private ScopeProvider GetScopeProvider(out Mock<IEventAggregator> eventAggregatorMock)

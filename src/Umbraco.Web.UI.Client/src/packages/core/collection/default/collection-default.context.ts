@@ -28,6 +28,7 @@ import { UmbExtensionApiInitializer } from '@umbraco-cms/backoffice/extension-ap
 import { UmbPaginationManager, debounce } from '@umbraco-cms/backoffice/utils';
 import type { ManifestRepository } from '@umbraco-cms/backoffice/extension-registry';
 import type { UmbPagedModel } from '@umbraco-cms/backoffice/repository';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import type { UmbApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import {
@@ -68,6 +69,12 @@ export class UmbDefaultCollectionContext<
 	// TODO: replace with a state manager
 	protected _loading = new UmbObjectState<boolean>(false);
 	public readonly loading = this._loading.asObservable();
+
+	#error = new UmbBasicState<Error | undefined>(undefined);
+	/**
+	 * The error of the latest collection request, or `undefined` when it succeeded. A cancelled request is not an error.
+	 */
+	public readonly error = this.#error.asObservable();
 
 	protected _items = new UmbArrayState<CollectionItemType>([], (x) => x.unique);
 	public readonly items = this._items.asObservable();
@@ -326,9 +333,11 @@ export class UmbDefaultCollectionContext<
 
 		try {
 			const filter = this._filter.getValue();
-			const { data } = await this._repository.requestCollection(filter);
+			const { data, error } = await this._repository.requestCollection(filter);
 
 			if (requestId !== this.#latestRequestId) return;
+
+			this.#error.setValue(UmbCancelError.isUmbCancelError(error) ? undefined : error);
 
 			if (data) {
 				this._setCollectionData(data);
