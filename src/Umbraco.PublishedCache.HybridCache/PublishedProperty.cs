@@ -294,7 +294,7 @@ internal sealed class PublishedProperty : PublishedPropertyBase
     {
         private readonly Lock _locko = new();
         private string? _invariantContextCulture;
-        private ConcurrentDictionary<(CompositeStringStringKey Property, CompositeStringStringKey Context), CacheValue>? _values;
+        private ConcurrentDictionary<CacheValueKey, CacheValue>? _values;
 
         public CacheValue For(string? culture, string? segment, string? contextCulture, Fallback fallback = default)
         {
@@ -305,28 +305,29 @@ internal sealed class PublishedProperty : PublishedPropertyBase
             segment ??= string.Empty;
             contextCulture ??= string.Empty;
 
+            // CacheValues is itself a CacheValue, so it can hold one value without the dictionary. Invariant reads
+            // use it for the first context culture, so a property only ever read under one context culture never
+            // allocates the dictionary.
             bool isInvariantRead = culture.Length == 0 && segment.Length == 0 && fallback.HasPolicies is false;
             if (isInvariantRead && TryUseInvariantValue(contextCulture))
             {
                 return this;
             }
 
-            var propertyKey = new CompositeStringStringKey(culture, segment);
-            var contextKey = new CompositeStringStringKey(contextCulture, ToFallbackKey(fallback));
-            return GetOrAddValue(propertyKey, contextKey);
+            return GetOrAddValue(new CacheValueKey(culture, segment, contextCulture, ToFallbackKey(fallback)));
         }
 
-        private CacheValue GetOrAddValue(CompositeStringStringKey propertyKey, CompositeStringStringKey contextKey)
+        private CacheValue GetOrAddValue(CacheValueKey key)
         {
             if (_values == null)
             {
                 lock (_locko)
                 {
-                    _values ??= InitializeConcurrentDictionary<(CompositeStringStringKey, CompositeStringStringKey), CacheValue>();
+                    _values ??= InitializeConcurrentDictionary<CacheValueKey, CacheValue>();
                 }
             }
 
-            return _values.GetOrAdd((propertyKey, contextKey), static _ => new CacheValue());
+            return _values.GetOrAdd(key, static _ => new CacheValue());
         }
 
         private bool TryUseInvariantValue(string contextCulture)
@@ -366,6 +367,22 @@ internal sealed class PublishedProperty : PublishedPropertyBase
                 _ => string.Empty,
             };
         }
+    }
+
+    private readonly record struct CacheValueKey(string Culture, string Segment, string ContextCulture, string Fallback)
+    {
+        public bool Equals(CacheValueKey other)
+            => StringComparer.OrdinalIgnoreCase.Equals(Culture, other.Culture)
+               && StringComparer.OrdinalIgnoreCase.Equals(Segment, other.Segment)
+               && StringComparer.OrdinalIgnoreCase.Equals(ContextCulture, other.ContextCulture)
+               && Fallback == other.Fallback;
+
+        public override int GetHashCode()
+            => HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(Culture),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(Segment),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(ContextCulture),
+                Fallback);
     }
 
     private class CacheValue
