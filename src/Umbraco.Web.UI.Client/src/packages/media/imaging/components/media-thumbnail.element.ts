@@ -6,6 +6,7 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { UmbEntityUpdatedEvent } from '@umbraco-cms/backoffice/entity-action';
 import { UMB_PROPERTY_TYPE_BASED_PROPERTY_CONTEXT } from '@umbraco-cms/backoffice/content';
+import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
 
 /**
  * Displays a thumbnail for a media item, with optional server-side cropping and transparency support.
@@ -100,6 +101,8 @@ export class UmbMediaThumbnailElement extends UmbLitElement {
 
 	#dataTypeUnique?: string;
 
+	#culture?: string | null;
+
 	#hasRequestedThumbnail = false;
 
 	#latestRequest = 0;
@@ -121,6 +124,21 @@ export class UmbMediaThumbnailElement extends UmbLitElement {
 					}
 				},
 				'_observeDataType',
+			);
+		});
+
+		// Media whose file varies by culture shows the file of the culture being displayed.
+		this.consumeContext(UMB_VARIANT_CONTEXT, (context) => {
+			this.observe(
+				context?.displayCulture,
+				(culture) => {
+					if (culture === undefined || culture === this.#culture) return;
+					this.#culture = culture;
+					if (this.#hasRequestedThumbnail) {
+						this.#generateThumbnailUrl();
+					}
+				},
+				'_observeDisplayCulture',
 			);
 		});
 	}
@@ -216,6 +234,7 @@ export class UmbMediaThumbnailElement extends UmbLitElement {
 			mode: this.mode,
 			format: this.format,
 			dataTypeUnique: this.#dataTypeUnique,
+			culture: this.#culture,
 		});
 
 		// A newer request (for example after the data type resolved) supersedes this one.

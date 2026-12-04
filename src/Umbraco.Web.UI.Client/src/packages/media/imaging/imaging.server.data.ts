@@ -29,7 +29,7 @@ export class UmbImagingServerDataSource {
 	async getItems(uniques: Array<string>, imagingModel?: UmbImagingResizeModel) {
 		if (!uniques.length) throw new Error('Uniques are missing');
 
-		const { dataTypeUnique, ...resizeModel } = imagingModel ?? {};
+		const { dataTypeUnique, culture, ...resizeModel } = imagingModel ?? {};
 
 		const { data, error } = await tryExecute(
 			this.#host,
@@ -37,18 +37,18 @@ export class UmbImagingServerDataSource {
 		);
 
 		if (data) {
-			const items = data.map((item) => this.#mapper(item));
+			const items = data.map((item) => this.#mapper(item, culture));
 			return { data: items };
 		}
 
 		return { error };
 	}
 
-	#mapper(item: MediaUrlInfoResponseModel): UmbMediaUrlModel {
-		const url = item.urlInfos[0]?.url ?? undefined;
+	#mapper(item: MediaUrlInfoResponseModel, culture: string | null | undefined): UmbMediaUrlModel {
+		const cultureUrl = culture ? item.urlInfos.find((x) => x.culture === culture)?.url : undefined;
 		return {
 			unique: item.id,
-			url: url,
+			url: cultureUrl ?? item.urlInfos[0]?.url ?? undefined,
 		};
 	}
 }

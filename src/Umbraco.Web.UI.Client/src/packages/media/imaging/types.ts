@@ -12,6 +12,11 @@ export interface UmbImagingResizeModel {
 	 * Media outside the user's start nodes is only resolved when this data type ignores user start nodes.
 	 */
 	dataTypeUnique?: string;
+	/**
+	 * The culture to get the URL for, when the media file varies by culture.
+	 * The URL of the default language's file is used when the culture has none.
+	 */
+	culture?: string | null;
 }
 
 /**
@@ -21,7 +26,9 @@ export interface UmbImagingResizeModel {
  * @returns {string} The cache key
  */
 export function generateImagingCacheKey(model?: UmbImagingResizeModel): string {
-	return model ? `${model.width}x${model.height};${model.mode};${model.format};${model.dataTypeUnique}` : 'generic';
+	return model
+		? `${model.width}x${model.height};${model.mode};${model.format};${model.dataTypeUnique};${model.culture}`
+		: 'generic';
 }
 
 /**

@@ -14,6 +14,7 @@ import { UMB_MEDIA_ITEM_STORE_CONTEXT, UMB_MEDIA_URL_STORE_CONTEXT } from '@umbr
 import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 import { UmbItemStoreBase } from '@umbraco-cms/backoffice/store';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';
+import { UmbVariantContext, UmbVariantId } from '@umbraco-cms/backoffice/variant';
 
 const { http, HttpResponse } = window.MockServiceWorker;
 
@@ -42,6 +43,15 @@ class UmbTestLinkPickerLinkRefHostElement extends UmbControllerHostElementMixin(
 		new UmbTestMediaItemStore(this);
 		new UmbTestMediaUrlStore(this);
 		new UmbNotificationContext(this);
+	}
+}
+
+// A host whose variant context displays Danish, as a culture variant document being edited in Danish does.
+@customElement('umb-test-danish-link-picker-link-ref-host')
+class UmbTestDanishLinkPickerLinkRefHostElement extends UmbTestLinkPickerLinkRefHostElement {
+	constructor() {
+		super();
+		new UmbVariantContext(this).setVariantId(UmbVariantId.Create({ culture: 'da-DK', segment: null }));
 	}
 }
 
@@ -232,6 +242,43 @@ describe('UmbLinkPickerLinkRefElement', () => {
 
 			releaseSecondLookup();
 			await waitUntil(() => element.displayName === 'Name of bbbb', 'the second name was resolved');
+		});
+	});
+
+	describe('a link to culture variant media', () => {
+		it('shows the name and URL of the culture being displayed', async () => {
+			useMockHandlers(
+				http.get(MEDIA_ITEM_PATH, ({ request }) =>
+					HttpResponse.json(
+						uniquesOf(request).map((unique) => ({
+							...mediaItem(unique),
+							variants: [
+								{ culture: 'en-US', name: `English ${unique}` },
+								{ culture: 'da-DK', name: `Dansk ${unique}` },
+							],
+						})),
+					),
+				),
+				http.get(MEDIA_URLS_PATH, ({ request }) =>
+					HttpResponse.json(
+						uniquesOf(request).map((unique) => ({
+							id: unique,
+							urlInfos: [
+								{ culture: 'en-US', url: `/media/en/${unique}.jpg` },
+								{ culture: 'da-DK', url: `/media/da/${unique}.jpg` },
+							],
+						})),
+					),
+				),
+			);
+			host = await fixture(
+				html`<umb-test-danish-link-picker-link-ref-host></umb-test-danish-link-picker-link-ref-host>`,
+			);
+
+			const element = await renderRef<UmbLinkPickerMediaRefElement>('umb-link-picker-media-ref', mediaLink('aaaa'));
+
+			await waitUntil(() => detailOf(element) === '/media/da/aaaa.jpg', 'the Danish URL was resolved');
+			await waitUntil(() => element.displayName === 'Dansk aaaa', 'the Danish name was resolved');
 		});
 	});
 

@@ -11,6 +11,7 @@ import { UmbFileDropzoneItemStatus } from '@umbraco-cms/backoffice/dropzone';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UMB_SERVER_CONTEXT } from '@umbraco-cms/backoffice/server';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { UMB_TEMPORARY_FILE_STORE_CONTEXT } from '@umbraco-cms/backoffice/temporary-file';
 import { UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
 import type {
 	UmbDropzoneChangeEvent,
@@ -27,6 +28,8 @@ export class UmbInputUploadFieldElement extends UmbFormControlMixin<UmbMediaValu
 	override set value(value: UmbMediaValueType | undefined) {
 		super.value = value;
 		this.#src = value?.src ?? '';
+		this.#pendingTemporaryFileId = value?.temporaryFileId ?? undefined;
+		this.#restorePendingFile();
 		this.#setPreviewAlias();
 	}
 	override get value(): UmbMediaValueType | undefined {
@@ -39,6 +42,8 @@ export class UmbInputUploadFieldElement extends UmbFormControlMixin<UmbMediaValu
 		return undefined;
 	}
 	#src = '';
+	#pendingTemporaryFileId?: string;
+	#temporaryFileStore?: typeof UMB_TEMPORARY_FILE_STORE_CONTEXT.TYPE;
 
 	/**
 	 * @description Allowed file extensions. Allow all if empty.
@@ -65,6 +70,28 @@ export class UmbInputUploadFieldElement extends UmbFormControlMixin<UmbMediaValu
 		this.consumeContext(UMB_SERVER_CONTEXT, (context) => {
 			this._serverUrl = context?.getServerUrl() ?? '';
 		});
+
+		this.consumeContext(UMB_TEMPORARY_FILE_STORE_CONTEXT, (store) => {
+			this.#temporaryFileStore = store;
+			if (this.#restorePendingFile()) {
+				this.#setPreviewAlias();
+			}
+		});
+	}
+
+	// A pending upload made by an earlier instance of this element, for example before the user switched culture
+	// and back, is only referenced by its temporary file, and its preview URL was revoked when that instance was
+	// removed. So its file is looked up to show it again.
+	#restorePendingFile(): boolean {
+		const temporaryUnique = this.#pendingTemporaryFileId;
+		if (!temporaryUnique || this.temporaryFile?.temporaryUnique === temporaryUnique) return false;
+
+		const file = this.#temporaryFileStore?.getFile(temporaryUnique);
+		if (!file) return false;
+
+		this.temporaryFile = { temporaryUnique, file };
+		this.#src = URL.createObjectURL(file);
+		return true;
 	}
 
 	override disconnectedCallback(): void {

@@ -1,4 +1,4 @@
-import { UmbMediaUrlRepository } from '../repository/index.js';
+import { UmbMediaUrlRepository, umbGetMediaUrl } from '../repository/index.js';
 import { UMB_MEDIA_WORKSPACE_CONTEXT } from '../../workspace/constants.js';
 import type { UmbMediaUrlModel } from '../repository/types.js';
 import { getLinkableMediaUrl, renderImagePreview } from './media-link.function.js';
@@ -8,6 +8,7 @@ import { UmbRequestReloadStructureForEntityEvent } from '@umbraco-cms/backoffice
 import type { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { observeMultiple } from '@umbraco-cms/backoffice/observable-api';
 import { debounce } from '@umbraco-cms/backoffice/utils';
+import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
 
 interface UmbMediaInfoViewLink {
 	url: string | undefined;
@@ -33,8 +34,22 @@ export class UmbMediaLinksWorkspaceInfoAppElement extends UmbLitElement {
 
 	#eventContext?: typeof UMB_ACTION_EVENT_CONTEXT.TYPE;
 
+	#culture?: string | null;
+
 	constructor() {
 		super();
+
+		// Media whose file varies by culture links to the file of the culture being displayed.
+		this.consumeContext(UMB_VARIANT_CONTEXT, (context) => {
+			this.observe(
+				context?.displayCulture,
+				(culture) => {
+					this.#culture = culture;
+					this.#setLinks();
+				},
+				'_observeDisplayCulture',
+			);
+		});
 
 		this.consumeContext(UMB_MEDIA_WORKSPACE_CONTEXT, (context) => {
 			if (context) {
@@ -59,7 +74,7 @@ export class UmbMediaLinksWorkspaceInfoAppElement extends UmbLitElement {
 
 	#setLinks() {
 		const links: Array<UmbMediaInfoViewLink> = this.#urls.map((u) => {
-			const url = u.url;
+			const url = umbGetMediaUrl(u, this.#culture);
 			return { url };
 		});
 

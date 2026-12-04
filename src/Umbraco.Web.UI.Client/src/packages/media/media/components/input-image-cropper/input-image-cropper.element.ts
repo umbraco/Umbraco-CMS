@@ -2,12 +2,16 @@ import { ensureMediaNameFromFile } from '../../utils/ensure-media-name-from-file
 import type { UmbImageCropperPropertyEditorValue } from './types.js';
 import type { UmbInputImageCropperFieldElement } from './image-cropper-field.element.js';
 import { css, customElement, html, ifDefined, property, state } from '@umbraco-cms/backoffice/external/lit';
+import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import { assignToFrozenObject } from '@umbraco-cms/backoffice/observable-api';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbFileDropzoneItemStatus } from '@umbraco-cms/backoffice/dropzone';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import { UmbTemporaryFileConfigRepository } from '@umbraco-cms/backoffice/temporary-file';
+import {
+	UMB_TEMPORARY_FILE_STORE_CONTEXT,
+	UmbTemporaryFileConfigRepository,
+} from '@umbraco-cms/backoffice/temporary-file';
 import { UMB_VALIDATION_EMPTY_LOCALIZATION_KEY, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
 import type {
 	UmbDropzoneChangeEvent,
@@ -50,12 +54,16 @@ export class UmbInputImageCropperElement extends UmbFormControlMixin<
 	private _file?: UmbUploadableItem;
 
 	@state()
+	private _restoredFile?: File;
+
+	@state()
 	private _accept?: string;
 
 	@state()
 	private _loading = true;
 
 	#config = new UmbTemporaryFileConfigRepository(this);
+	#temporaryFileStore?: typeof UMB_TEMPORARY_FILE_STORE_CONTEXT.TYPE;
 
 	constructor() {
 		super();
@@ -67,6 +75,26 @@ export class UmbInputImageCropperElement extends UmbFormControlMixin<
 				return !!this.required && (!this.value || (this.value.src === '' && this.value.temporaryFileId == null));
 			},
 		);
+
+		this.consumeContext(UMB_TEMPORARY_FILE_STORE_CONTEXT, (store) => {
+			this.#temporaryFileStore = store;
+			this.#restorePendingFile();
+		});
+	}
+
+	protected override willUpdate(changedProperties: PropertyValues): void {
+		super.willUpdate(changedProperties);
+		if (changedProperties.has('value')) {
+			this.#restorePendingFile();
+		}
+	}
+
+	// A pending upload made by an earlier instance of this element, for example before the user switched culture
+	// and back, is only referenced by its temporary file, so its file is looked up to show it again.
+	#restorePendingFile() {
+		const temporaryFileId = this.value?.temporaryFileId;
+		this._restoredFile =
+			temporaryFileId && !this._file ? this.#temporaryFileStore?.getFile(temporaryFileId) : undefined;
 	}
 
 	protected override firstUpdated(): void {
@@ -140,7 +168,7 @@ export class UmbInputImageCropperElement extends UmbFormControlMixin<
 			return html`<div id="loader"><uui-loader></uui-loader></div>`;
 		}
 
-		if (this.value?.src || this._file) {
+		if (this.value?.src || this._file || this._restoredFile) {
 			return this.#renderImageCropper();
 		}
 
@@ -178,7 +206,10 @@ export class UmbInputImageCropperElement extends UmbFormControlMixin<
 
 	#renderImageCropper() {
 		return html`
-			<umb-image-cropper-field .value=${this.value} .file=${this._file?.temporaryFile?.file} @change=${this.#onChange}>
+			<umb-image-cropper-field
+				.value=${this.value}
+				.file=${this._file?.temporaryFile?.file ?? this._restoredFile}
+				@change=${this.#onChange}>
 				<uui-button slot="actions" compact label=${this.localize.term('content_uploadClear')} @click=${this.#onRemove}>
 					<uui-icon name="icon-trash"></uui-icon>
 					<umb-localize key="content_uploadClear">Clear file(s)</umb-localize>
