@@ -1,5 +1,4 @@
 import type { UmbMediaCardItemModel } from '../../types.js';
-import { resolveVariantName } from '../../item/index.js';
 import { UmbMediaPickerFolderFilter, UmbMediaPickerInputContext } from './input-media.context.js';
 import type { UmbMediaClipboardConfig } from '../../clipboard/types.js';
 import { UmbClipboardCopyRequestEvent, UmbClipboardPasteRequestEvent } from '@umbraco-cms/backoffice/clipboard';
@@ -21,7 +20,7 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbModalRouteRegistrationController } from '@umbraco-cms/backoffice/router';
 import { UmbSorterController, UmbSorterResolvePlacementAsGrid } from '@umbraco-cms/backoffice/sorter';
 import { UMB_MEDIA_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/media-type';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 import { UMB_WORKSPACE_MODAL } from '@umbraco-cms/backoffice/workspace';
 import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
 import type { UmbRepositoryItemsStatus } from '@umbraco-cms/backoffice/repository';
@@ -325,7 +324,7 @@ export class UmbInputMediaElement extends UmbFormControlMixin<string | undefined
 		// for cleaner semantics and styling (no greyed-out display, no "disabled" screen-reader announcement) and visual
 		// consistency with document refs.
 		const href = this.readonly || !this._editMediaPath ? undefined : `${this._editMediaPath}edit/${item.unique}`;
-		const name = resolveVariantName(item.variants, this._displayCulture, this._fallbackCulture);
+		const name = umbResolveVariantName(item.variants, this._displayCulture, this._fallbackCulture);
 		return html`
 			<uui-card-media
 				title=${name}

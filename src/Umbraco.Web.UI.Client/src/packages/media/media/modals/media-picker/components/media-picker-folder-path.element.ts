@@ -3,7 +3,6 @@ import type { UmbMediaDetailModel, UmbMediaItemVariantModel } from '../../../typ
 import { UmbMediaDetailRepository } from '../../../repository/index.js';
 import { UmbMediaTreeRepository } from '../../../tree/index.js';
 import { UMB_MEDIA_ROOT_ENTITY_TYPE } from '../../../entity.js';
-import { resolveVariantName } from '../../../item/index.js';
 import {
 	css,
 	html,
@@ -23,7 +22,7 @@ import {
 } from '@umbraco-cms/backoffice/media-type';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 
 const root: UmbMediaPathModel = { name: 'Media', unique: null, entityType: UMB_MEDIA_ROOT_ENTITY_TYPE };
 
@@ -89,7 +88,7 @@ export class UmbMediaPickerFolderPathElement extends UmbLitElement {
 	}
 
 	#resolveName(variants: Array<UmbMediaItemVariantModel>): string {
-		return resolveVariantName(variants, this.#displayCulture, this.#fallbackCulture);
+		return umbResolveVariantName(variants, this.#displayCulture, this.#fallbackCulture);
 	}
 
 	protected override firstUpdated(_changedProperties: PropertyValues): void {

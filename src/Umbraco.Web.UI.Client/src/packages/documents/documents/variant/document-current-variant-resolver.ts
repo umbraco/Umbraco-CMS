@@ -6,7 +6,7 @@ import {
 	mergeObservables,
 } from '@umbraco-cms/backoffice/observable-api';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
-import { UmbVariantResolver } from '@umbraco-cms/backoffice/variant';
+import { UmbVariantResolver, umbGetVariantDisplayName } from '@umbraco-cms/backoffice/variant';
 import type { UmbEntityFlag } from '@umbraco-cms/backoffice/entity-flag';
 import type { Observable } from '@umbraco-cms/backoffice/observable-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -123,22 +123,13 @@ export class UmbDocumentCurrentVariantResolver<
 	}
 
 	#setName() {
-		const variant = this.#variantResolver.getVariant();
-		if (variant?.name) {
-			this.#name.setValue(variant.name);
-			return;
-		}
-
-		// Try fallback culture first, then first variant with any name
-		const fallbackName =
-			this.#variantResolver.getFallbackVariant()?.name ?? this.#variantResolver.getVariants().find((x) => x.name)?.name;
-
-		if (fallbackName) {
-			this.#name.setValue(`(${fallbackName})`);
-			return;
-		}
-
-		this.#name.setValue('(Untitled)');
+		this.#name.setValue(
+			umbGetVariantDisplayName(
+				this.#variantResolver.getVariant(),
+				this.#variantResolver.getFallbackVariant(),
+				this.#variantResolver.getVariants(),
+			),
+		);
 	}
 
 	#setFlags() {
