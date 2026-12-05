@@ -1155,12 +1155,16 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             propertyTypes,
             contentTypeVariation);
 
-        // Build culture data dictionary from culture variation records.
+        // Build culture data dictionary from culture variation records, as for documents only when the media type varies
+        // by culture: the records of a media type that has stopped varying are kept until each item is saved again.
         // Media has no document-level culture variation table (no published/edited per culture), so we pass null.
-        Dictionary<string, CultureVariation> cultureData = BuildCultureDataDictionary(
-            allCultureDtos.Where(c => c.VersionId == content.VersionId),
-            documentCultureDtos: null,
-            published: false);
+        var variesByCulture = (contentTypeVariation & (byte)ContentVariation.Culture) > 0;
+        Dictionary<string, CultureVariation> cultureData = variesByCulture
+            ? BuildCultureDataDictionary(
+                allCultureDtos.Where(c => c.VersionId == content.VersionId),
+                documentCultureDtos: null,
+                published: false)
+            : [];
 
         var cacheData = new ContentCacheDataModel
         {
@@ -1181,22 +1185,6 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             Data = serialized.StringData,
             RawData = serialized.ByteData,
         };
-    }
-
-    /// <summary>
-    /// Builds property data dictionary from property DTOs for invariant content types (media/members).
-    /// Includes empty arrays for all defined property aliases to match original serialization behavior.
-    /// </summary>
-    private Dictionary<string, PropertyData[]> BuildPropertyDataDictionary(
-        IEnumerable<CacheRebuildPropertyDto> propertyDtos,
-        Dictionary<short, string> languageMap,
-        List<string> propertyAliases)
-    {
-        // For media and members (invariant), create PropertyTypeInfo with no variations
-        var propertyTypes = propertyAliases
-            .Select(alias => new PropertyTypeInfo { Alias = alias, Variations = 0 })
-            .ToList();
-        return BuildPropertyDataDictionary(propertyDtos, languageMap, propertyTypes, contentTypeVariation: 0);
     }
 
     /// <summary>
@@ -1375,13 +1363,12 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             return;
         }
 
-        Dictionary<int, byte>? contentTypeVariations = null;
-        Dictionary<short, string>? languageMap = null;
-        Dictionary<int, List<PropertyTypeInfo>>? propertyInfoByContentType = null;
+        Dictionary<int, byte> contentTypeVariations = [];
+        Dictionary<short, string> languageMap = [];
+        Dictionary<int, List<PropertyTypeInfo>> propertyInfoByContentType = [];
 
         Guid mediaObjectType = Constants.ObjectTypes.Media;
 
-        Dictionary<int, List<string>>? propertyAliasesByContentType = null;
 
         // Delete stale rows in batches (each its own step); the returned count of affected nodes is the
         // number to repopulate, so no separate count query is needed.
@@ -1425,12 +1412,11 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                         media,
                         propertyDtos,
                         cultureDtos,
-                        contentTypeVariations!,
-                        languageMap!,
-                        propertyInfoByContentType!,
+                        contentTypeVariations,
+                        languageMap,
+                        propertyInfoByContentType,
                         serializer))
                     .ToList();
-
 
                 BulkInsertSkipExisting(items);
 
@@ -1540,18 +1526,6 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     }
 
     /// <summary>
-    /// Gets property type aliases grouped by content type ID, including inherited and composed properties.
-    /// Used for media and members which don't need variation info.
-    /// </summary>
-    private Dictionary<int, List<string>> GetPropertyAliasesByContentType(IReadOnlyCollection<int> contentTypeIds)
-    {
-        Dictionary<int, List<PropertyTypeInfo>> propertyInfo = GetPropertyInfoByContentType(contentTypeIds);
-        return propertyInfo.ToDictionary(
-            kvp => kvp.Key,
-            kvp => kvp.Value.Select(p => p.Alias).ToList());
-    }
-
-    /// <summary>
     /// Gets the composition hierarchy for the given content type IDs.
     /// Returns a dictionary where the key is the child content type ID and the value is the set of all
     /// parent/composed content type IDs (recursively resolved).
@@ -1639,51 +1613,6 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         }
 
         return results;
-    }
-
-    /// <summary>
-    /// Builds a cache DTO for a single content item (media or member) without entity hydration.
-    /// </summary>
-    private ContentNuDto BuildCacheDtoForContent(
-        CacheRebuildContentDto content,
-        List<CacheRebuildPropertyDto> allPropertyDtos,
-        Dictionary<int, List<string>> propertyAliasesByContentType,
-        IContentCacheDataSerializer serializer)
-    {
-        // Get property aliases for this content type (including compositions).
-        List<string> propertyAliases = propertyAliasesByContentType.TryGetValue(content.ContentTypeId, out List<string>? aliases)
-            ? aliases
-            : [];
-
-        // Build property data dictionary for this content's version.
-        // Includes empty arrays for all defined property aliases to match original serialization behavior.
-        Dictionary<string, PropertyData[]> propertyData = BuildPropertyDataDictionary(
-            allPropertyDtos.Where(p => p.VersionId == content.VersionId),
-            new Dictionary<short, string>(),
-            propertyAliases);
-
-        // Media and members don't have culture data, but we include empty dict for consistency.
-        var cultureData = new Dictionary<string, CultureVariation>();
-
-        var cacheData = new ContentCacheDataModel
-        {
-            PropertyData = propertyData,
-            CultureData = cultureData,
-            UrlSegment = GenerateUrlSegment(content.Name),
-        };
-
-        ContentCacheDataSerializationResult serialized = serializer.Serialize(
-            new CacheRebuildContentAdapter(content),
-            cacheData,
-            published: false);
-
-        return new ContentNuDto
-        {
-            NodeId = content.NodeId,
-            Published = false, // Media does not have a published state
-            Data = serialized.StringData,
-            RawData = serialized.ByteData,
-        };
     }
 
     /// <summary>

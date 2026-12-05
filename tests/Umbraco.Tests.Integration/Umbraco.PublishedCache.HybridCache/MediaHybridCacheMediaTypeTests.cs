@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services.ContentTypeEditing;
@@ -63,6 +64,33 @@ internal sealed class MediaHybridCacheMediaTypeTests : UmbracoIntegrationTestWit
         // Assert
         var newMedia = await PublishedMediaHybridCache.GetByIdAsync(SubTestMedia.Key.Value);
         Assert.IsNull(newMedia.Value("testProperty"));
+    }
+
+    [Test]
+    public async Task Structural_Update_Applies_To_Media_Refreshed_After_Save()
+    {
+        // Arrange - saving the media refreshes its memory cache entry.
+        var updateResult = await MediaEditingService.UpdateAsync(
+            SubTestMedia.Key!.Value,
+            new MediaUpdateModel
+            {
+                Variants = SubTestMedia.Variants,
+                Properties = [new PropertyValueModel { Alias = "testProperty", Value = "Updated value" }],
+            },
+            Constants.Security.SuperUserKey);
+        Assert.IsTrue(updateResult.Success);
+        var oldMedia = await PublishedMediaHybridCache.GetByIdAsync(SubTestMediaId);
+        Assert.AreEqual("Updated value", oldMedia!.Value("testProperty"));
+        MediaTypeUpdateHelper mediaTypeUpdateHelper = new MediaTypeUpdateHelper();
+
+        // Act - rename the property alias, which rebuilds the cached data under the new alias.
+        var updateModel = mediaTypeUpdateHelper.CreateMediaTypeUpdateModel(CustomMediaType);
+        updateModel.Properties.Single(p => p.Alias == "testProperty").Alias = "renamedProperty";
+        await MediaTypeEditingService.UpdateAsync(CustomMediaType, updateModel, Constants.Security.SuperUserKey);
+
+        // Assert
+        var newMedia = await PublishedMediaHybridCache.GetByIdAsync(SubTestMediaId);
+        Assert.AreEqual("Updated value", newMedia!.Value("renamedProperty"));
     }
 
     [Test]

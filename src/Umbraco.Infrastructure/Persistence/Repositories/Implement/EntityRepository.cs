@@ -162,7 +162,7 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
 
         BuildVariants(entities.OfType<DocumentEntitySlim>());
         BuildVariants(entities.OfType<ElementEntitySlim>());
-        BuildMediaVariants(entities.OfType<MediaEntitySlim>());
+        BuildVariants(entities.OfType<MediaEntitySlim>());
 
         return entities;
     }
@@ -210,7 +210,7 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
 
         if (entity is MediaEntitySlim mediaEntity)
         {
-            BuildMediaVariants([mediaEntity]);
+            BuildVariants(mediaEntity);
         }
 
         return entity;
@@ -531,7 +531,7 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
 
         if (isMedia)
         {
-            BuildMediaVariants(entities.OfType<MediaEntitySlim>());
+            BuildVariants(entities.OfType<MediaEntitySlim>());
         }
 
         return entities;
@@ -791,129 +791,87 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
     }
 
     private TEntity BuildVariants<TEntity>(TEntity entity)
-        where TEntity : PublishableContentEntitySlim
+        where TEntity : ContentEntitySlim
         => BuildVariants([entity]).First();
 
     private IEnumerable<TEntity> BuildVariants<TEntity>(IEnumerable<TEntity> entities)
-        where TEntity : PublishableContentEntitySlim
+        where TEntity : ContentEntitySlim
     {
-        List<TEntity>? v = null;
         var entitiesList = entities.ToList();
-        foreach (TEntity e in entitiesList)
-        {
-            if (e.Variations.VariesByCulture())
-            {
-                (v ??= new List<TEntity>()).Add(e);
-            }
-        }
-
-        if (v == null)
+        var cultureVariantEntities = entitiesList.Where(entity => entity.Variations.VariesByCulture()).ToList();
+        if (cultureVariantEntities.Count == 0)
         {
             return entitiesList;
         }
 
-        Func<IEnumerable<int>, Sql<ISqlContext>> getVariantInfos = typeof(TEntity) == typeof(DocumentEntitySlim)
-            ? GetDocumentVariantInfos
-            : typeof(TEntity) == typeof(ElementEntitySlim)
-                ? GetElementVariantInfos
-                : throw new NotSupportedException($"The supplied entity type is not supported: {typeof(TEntity).FullName}");
-
-        // fetch all variant info dtos
-        IEnumerable<VariantInfoDto> dtos = Database.FetchByGroups<VariantInfoDto, int>(
-            v.Select(x => x.Id),
+        // Fetch the variant information of the culture variant entities, which holds a row per node and language.
+        IEnumerable<VariantInfoDto> variantInfos = Database.FetchByGroups<VariantInfoDto, int>(
+            cultureVariantEntities.Select(entity => entity.Id),
             Constants.Sql.MaxParameterCount,
-            getVariantInfos);
+            GetVariantInfosSqlFactory<TEntity>());
+        var variantInfosByNodeId = variantInfos.GroupBy(x => x.NodeId).ToDictionary(x => x.Key, x => x);
 
-        // group by node id (each group contains all languages)
-        var xdtos = dtos.GroupBy(x => x.NodeId).ToDictionary(x => x.Key, x => x);
-
-        foreach (TEntity e in v)
+        foreach (TEntity entity in cultureVariantEntities)
         {
-            // since we're only iterating on entities that vary, we must have something
-            IGrouping<int, VariantInfoDto> edtos = xdtos[e.Id];
+            if (variantInfosByNodeId.TryGetValue(entity.Id, out IGrouping<int, VariantInfoDto>? entityVariantInfos) is false)
+            {
+                continue;
+            }
 
-            e.CultureNames = edtos.Where(x => x.CultureAvailable).ToDictionary(x => x.IsoCode, x => x.Name);
-            e.PublishedCultures = edtos.Where(x => x.CulturePublished).Select(x => x.IsoCode);
-            e.EditedCultures = edtos.Where(x => x.CultureAvailable && x.CultureEdited).Select(x => x.IsoCode);
+            if (entity is PublishableContentEntitySlim publishable)
+            {
+                publishable.CultureNames = entityVariantInfos.Where(x => x.CultureAvailable).ToDictionary(x => x.IsoCode, x => x.Name);
+                publishable.PublishedCultures = entityVariantInfos.Where(x => x.CulturePublished).Select(x => x.IsoCode);
+                publishable.EditedCultures = entityVariantInfos.Where(x => x.CultureAvailable && x.CultureEdited).Select(x => x.IsoCode);
+            }
+            else
+            {
+                // Without publishing, the variant information holds only the cultures the entity has a name in.
+                entity.CultureNames = entityVariantInfos.ToDictionary(x => x.IsoCode, x => x.Name);
+            }
         }
 
         return entitiesList;
-    }
-
-    /// <summary>
-    /// Loads culture variant data for media slim entities.
-    /// Media has no publishing, so only culture names and availability are loaded
-    /// from ContentVersionCultureVariation records.
-    /// </summary>
-    private void BuildMediaVariants(IEnumerable<MediaEntitySlim> entities)
-    {
-        List<MediaEntitySlim>? v = null;
-        var entitiesList = entities.ToList();
-        foreach (MediaEntitySlim e in entitiesList)
-        {
-            if (e.Variations.VariesByCulture())
-            {
-                (v ??= new List<MediaEntitySlim>()).Add(e);
-            }
-        }
-
-        if (v == null)
-        {
-            return;
-        }
-
-        // fetch all variant info dtos
-        IEnumerable<VariantInfoDto> dtos = Database.FetchByGroups<VariantInfoDto, int>(
-            v.Select(x => x.Id),
-            Constants.Sql.MaxParameterCount,
-            GetMediaVariantInfos);
-
-        // group by node id (each group contains all languages)
-        var xdtos = dtos.GroupBy(x => x.NodeId).ToDictionary(x => x.Key, x => x);
-
-        foreach (MediaEntitySlim e in v)
-        {
-            if (xdtos.TryGetValue(e.Id, out IGrouping<int, VariantInfoDto>? edtos))
-            {
-                e.CultureNames = edtos.Where(x => x.CultureAvailable).ToDictionary(x => x.IsoCode, x => x.Name);
-            }
-        }
     }
 
     #endregion
 
     #region Sql
 
-    /// <summary>
-    /// Gets variant info for media entities. Media has no document-level culture variation table,
-    /// so we query ContentVersionCultureVariation directly (which stores per-culture names).
-    /// </summary>
+    private Func<IEnumerable<int>, Sql<ISqlContext>> GetVariantInfosSqlFactory<TEntity>()
+        where TEntity : ContentEntitySlim
+    {
+        if (typeof(TEntity) == typeof(DocumentEntitySlim))
+        {
+            return GetDocumentVariantInfos;
+        }
+
+        if (typeof(TEntity) == typeof(ElementEntitySlim))
+        {
+            return GetElementVariantInfos;
+        }
+
+        if (typeof(TEntity) == typeof(MediaEntitySlim))
+        {
+            return GetMediaVariantInfos;
+        }
+
+        throw new NotSupportedException($"The supplied entity type is not supported: {typeof(TEntity).FullName}");
+    }
+
+    // Media has no publishing, so its cultures are those with a name in the current version.
     private Sql<ISqlContext> GetMediaVariantInfos(IEnumerable<int> ids) =>
         Sql()
-            .Select<NodeDto>(x => x.NodeId)
+            .Select<ContentVersionDto>(x => Alias(x.NodeId, nameof(VariantInfoDto.NodeId)))
             .AndSelect<LanguageDto>(x => x.IsoCode)
-            .Append(", CAST(0 AS bit) AS " + SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.DocumentPublished)))
-            .Append(", CAST(0 AS bit) AS " + SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.DocumentEdited)))
-            .Append(", CASE WHEN cvcv." + SqlContext.SqlSyntax.GetQuotedColumnName("id") + " IS NOT NULL THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS " + SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.CultureAvailable)))
-            .Append(", CAST(0 AS bit) AS " + SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.CulturePublished)))
-            .Append(", CAST(0 AS bit) AS " + SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.CultureEdited)))
-            .Append(", cvcv." + SqlContext.SqlSyntax.GetQuotedColumnName("name") + " AS " + SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.Name)))
-
-            // from node x language
-            .From<NodeDto>()
-            .CrossJoin<LanguageDto>()
-
-            // join to current content version
-            .InnerJoin<ContentVersionDto>()
-            .On<NodeDto, ContentVersionDto>((node, cv) => node.NodeId == cv.NodeId && cv.Current)
-
-            // left-join to content version culture variation - matches cultures that have names set
-            .Append("LEFT JOIN " + SqlContext.SqlSyntax.GetQuotedTableName(Constants.DatabaseSchema.Tables.ContentVersionCultureVariation) + " cvcv ON cvcv."
-                + SqlContext.SqlSyntax.GetQuotedColumnName("versionId") + " = " + SqlContext.SqlSyntax.GetQuotedTableName(Constants.DatabaseSchema.Tables.ContentVersion) + "." + SqlContext.SqlSyntax.GetQuotedColumnName("id")
-                + " AND cvcv." + SqlContext.SqlSyntax.GetQuotedColumnName("languageId") + " = " + SqlContext.SqlSyntax.GetQuotedTableName(Constants.DatabaseSchema.Tables.Language) + "." + SqlContext.SqlSyntax.GetQuotedColumnName("id"))
-
-            // for selected nodes
-            .WhereIn<NodeDto>(x => x.NodeId, ids)
+            .AndSelect<ContentVersionCultureVariationDto>(x => Alias(x.Name, nameof(VariantInfoDto.Name)))
+            .From<ContentVersionDto>()
+            .InnerJoin<ContentVersionCultureVariationDto>()
+            .On<ContentVersionDto, ContentVersionCultureVariationDto>((cv, ccv) => cv.Id == ccv.VersionId)
+            .InnerJoin<LanguageDto>()
+            .On<ContentVersionCultureVariationDto, LanguageDto>((ccv, lang) => ccv.LanguageId == lang.Id)
+            .Where<ContentVersionDto>(x => x.Current)
+            .WhereIn<ContentVersionDto>(x => x.NodeId, ids)
             .OrderBy<LanguageDto>(x => x.Id);
 
     private Sql<ISqlContext> GetDocumentVariantInfos(IEnumerable<int> ids) =>

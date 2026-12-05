@@ -5,6 +5,7 @@ using NPoco;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence;
@@ -587,10 +588,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                     return GetAliasedField(SqlSyntax.GetFieldName<NodeDto>(x => x.Text!), sql);
                 }
 
-                // "variantName" alias is defined in DocumentRepository.GetBaseQuery
-                // TODO: what if it is NOT a document but a ... media or whatever?
-                // previously, we inserted the join+select *here* so we were sure to have it,
-                // but now that's not the case anymore!
+                // Each repository selects the name in the ordering culture as "variantName" in its base query.
                 return "variantName";
             }
 
@@ -1181,6 +1179,11 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
 
         protected virtual string? EnsureUniqueNodeName(int parentId, string? nodeName, int id = 0)
         {
+            if (EnsureUniqueNaming is false)
+            {
+                return nodeName;
+            }
+
             // Fetch only the siblings whose name can collide with nodeName (i.e. share its base
             // text), instead of every sibling under the parent. This is critical for flat trees
             // such as large media libraries, where "all siblings" could be the majority or all
@@ -1269,6 +1272,359 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             var id = Database.ExecuteScalar<int?>(sql);
 
             return id ?? 0;
+        }
+
+        #endregion
+
+        #region Culture variations
+
+        /// <summary>
+        ///     Gets a value indicating whether the repository ensures that entities have unique names among their siblings.
+        /// </summary>
+        /// <remarks>
+        ///     Default is to always ensure all entities have unique names.
+        /// </remarks>
+        protected virtual bool EnsureUniqueNaming { get; } = true;
+
+        /// <summary>
+        ///     Gets the SQL expression for the name of the current version in the culture joined by <see cref="LeftJoinCurrentVersionCultureVariation" />,
+        ///     coalesced to the invariant name.
+        /// </summary>
+        protected string VariantNameSqlExpression
+            => SqlContext.VisitDto<ContentVersionCultureVariationDto, NodeDto>((ccv, node) => ccv.Name ?? node.Text, "ccv").Sql;
+
+        /// <summary>
+        ///     Left joins the culture variation (aliased "ccv") of the current version (<see cref="ContentVersionDto" />) in the culture used for paging.
+        /// </summary>
+        /// <param name="sql">The SQL to add the join to.</param>
+        /// <returns>The SQL with the join.</returns>
+        /// <remarks>
+        ///     The magic "[[[ISOCODE]]]" parameter value is replaced in <see cref="GetPage{TDto}" /> by the ordering culture.
+        ///     Without an ordering culture the join matches nothing, and <see cref="VariantNameSqlExpression" /> falls back to the invariant name.
+        /// </remarks>
+        protected static Sql<ISqlContext> LeftJoinCurrentVersionCultureVariation(Sql<ISqlContext> sql)
+            => sql
+                .LeftJoin<ContentVersionCultureVariationDto>(
+                    nested => nested.InnerJoin<LanguageDto>("lang")
+                        .On<ContentVersionCultureVariationDto, LanguageDto>(
+                            (ccv, lang) => ccv.LanguageId == lang.Id && lang.IsoCode == "[[[ISOCODE]]]",
+                            "ccv",
+                            "lang"),
+                    "ccv")
+                .On<ContentVersionDto, ContentVersionCultureVariationDto>(
+                    (version, ccv) => version.Id == ccv.VersionId,
+                    aliasRight: "ccv");
+
+        /// <summary>
+        ///     Maps the clauses of a paging filter to SQL, filtering on the variant name instead of the invariant name.
+        /// </summary>
+        /// <param name="filter">The filter.</param>
+        /// <returns>The filter SQL, or <c>null</c> if there is no filter.</returns>
+        /// <remarks>
+        ///     Requires the base query to include <see cref="LeftJoinCurrentVersionCultureVariation" />.
+        /// </remarks>
+        protected Sql<ISqlContext>? GetPageFilterSql(IQuery<TEntity>? filter)
+        {
+            if (filter is null)
+            {
+                return null;
+            }
+
+            // If the clause works on "name", we need to swap the field and use the variantName instead,
+            // so that querying also works on variant content (for instance when searching a listview).
+            var nameField = SqlContext.VisitModelField<TEntity>(x => x.Name);
+
+            Sql<ISqlContext> filterSql = Sql();
+            foreach (Tuple<string, object[]> filterClause in filter.GetWhereClauses())
+            {
+                // We cannot reference an aliased field in a WHERE clause, so have to repeat the expression here.
+                var clauseSql = filterClause.Item1.Replace(nameField, VariantNameSqlExpression);
+                filterSql.Append($"AND ({clauseSql})", filterClause.Item2);
+            }
+
+            return filterSql;
+        }
+
+        /// <summary>
+        ///     Retrieves the culture variations (name and date per culture) of the content versions for the specified temporary content items.
+        /// </summary>
+        /// <typeparam name="T">The type of content base entity.</typeparam>
+        /// <param name="temps">The temporary content items whose variations should be retrieved.</param>
+        /// <returns>A dictionary mapping version IDs to their list of culture variations.</returns>
+        protected IDictionary<int, List<VersionCultureVariation>> GetVersionCultureVariations<T>(List<TempContent<T>> temps)
+            where T : class, IContentBase
+        {
+            var versions = new List<int>();
+            foreach (TempContent<T> temp in temps)
+            {
+                versions.Add(temp.VersionId);
+                if (temp.PublishedVersionId > 0)
+                {
+                    versions.Add(temp.PublishedVersionId);
+                }
+            }
+
+            if (versions.Count == 0)
+            {
+                return new Dictionary<int, List<VersionCultureVariation>>();
+            }
+
+            IEnumerable<ContentVersionCultureVariationDto> dtos =
+                Database.FetchByGroups<ContentVersionCultureVariationDto, int>(
+                    versions,
+                    Constants.Sql.MaxParameterCount,
+                    batch
+                        => Sql()
+                            .Select<ContentVersionCultureVariationDto>()
+                            .From<ContentVersionCultureVariationDto>()
+                            .WhereIn<ContentVersionCultureVariationDto>(x => x.VersionId, batch));
+
+            var variations = new Dictionary<int, List<VersionCultureVariation>>();
+
+            foreach (ContentVersionCultureVariationDto dto in dtos)
+            {
+                if (variations.TryGetValue(dto.VersionId, out List<VersionCultureVariation>? variation) is false)
+                {
+                    variations[dto.VersionId] = variation = new List<VersionCultureVariation>();
+                }
+
+                variation.Add(new VersionCultureVariation
+                {
+                    Culture = LanguageRepository.GetIsoCodeById(dto.LanguageId),
+                    Name = dto.Name,
+                    Date = dto.UpdateDate,
+                });
+            }
+
+            return variations;
+        }
+
+        /// <summary>
+        ///     Sets the culture names and dates of the current version of a content entity.
+        /// </summary>
+        /// <param name="content">The content entity to update.</param>
+        /// <param name="variations">A dictionary mapping version IDs to their culture variations.</param>
+        protected static void SetCultureInfos(IContentBase? content, IDictionary<int, List<VersionCultureVariation>> variations)
+        {
+            if (content is null || variations.TryGetValue(content.VersionId, out List<VersionCultureVariation>? variation) is false)
+            {
+                return;
+            }
+
+            foreach (VersionCultureVariation v in variation)
+            {
+                content.SetCultureInfo(v.Culture, v.Name, v.Date.EnsureUtc());
+            }
+        }
+
+        /// <summary>
+        ///     Loads the culture names and dates of the current version, for the culture variant items among the specified temporary content items.
+        /// </summary>
+        /// <typeparam name="T">The type of content base entity.</typeparam>
+        /// <param name="temps">The temporary content items.</param>
+        protected void LoadCultureInfos<T>(IEnumerable<TempContent<T>> temps)
+            where T : class, IContentBase
+        {
+            var variantTemps = temps
+                .Where(x => x.Content is not null && (x.ContentType?.VariesByCulture() ?? false))
+                .ToList();
+            if (variantTemps.Count == 0)
+            {
+                return;
+            }
+
+            IDictionary<int, List<VersionCultureVariation>> variations = GetVersionCultureVariations(variantTemps);
+            foreach (TempContent<T> temp in variantTemps)
+            {
+                SetCultureInfos(temp.Content, variations);
+            }
+        }
+
+        /// <summary>
+        ///     Builds the culture variation DTOs for the current version of a content entity.
+        /// </summary>
+        /// <param name="content">The content entity.</param>
+        /// <returns>One DTO per culture the entity has a name for.</returns>
+        private protected IEnumerable<ContentVersionCultureVariationDto> GetCultureVariationDtos(TEntity content)
+        {
+            if (content.CultureInfos is null)
+            {
+                yield break;
+            }
+
+            foreach (ContentCultureInfos cultureInfo in content.CultureInfos)
+            {
+                yield return new ContentVersionCultureVariationDto
+                {
+                    VersionId = content.VersionId,
+                    LanguageId =
+                        LanguageRepository.GetIdByIsoCode(cultureInfo.Culture) ??
+                        throw new InvalidOperationException("Not a valid culture."),
+                    Culture = cultureInfo.Culture,
+                    Name = cultureInfo.Name,
+                    UpdateDate =
+                        content.GetUpdateDate(cultureInfo.Culture) ?? DateTime.MinValue, // we *know* there is a value
+                };
+            }
+        }
+
+        /// <summary>
+        ///     Replaces the culture variations stored for the current version of a content entity.
+        /// </summary>
+        /// <param name="content">The content entity.</param>
+        protected void ReplaceCultureVariations(TEntity content)
+        {
+            Database.Execute(Sql()
+                .Delete<ContentVersionCultureVariationDto>()
+                .Where<ContentVersionCultureVariationDto>(x => x.VersionId == content.VersionId));
+
+            if (content.CultureInfos?.Count > 0)
+            {
+                Database.BulkInsertRecords(GetCultureVariationDtos(content));
+            }
+        }
+
+        /// <summary>
+        ///     Ensures that a content entity has an invariant name, and that its invariant and culture names are unique among its siblings.
+        /// </summary>
+        /// <param name="content">The content entity.</param>
+        /// <param name="cultureNameChanged">
+        ///     An optional callback, invoked with the culture and the new name whenever a culture name is changed to make it unique.
+        /// </param>
+        protected void SanitizeNames(TEntity content, Action<string, string?>? cultureNameChanged = null)
+        {
+            // A content item must have an invariant name, otherwise the invariant rows (node, content version) can't be written.
+            EnsureInvariantNameExists(content);
+
+            content.Name = EnsureUniqueNodeName(content.ParentId, content.Name, content.Id);
+
+            EnsureVariantNamesAreUnique(content, cultureNameChanged);
+        }
+
+        /// <summary>
+        ///     Called during variant name uniqueness to allow subclasses to apply additional uniqueness checks
+        ///     (e.g. URL segment collision detection). The default implementation returns the name unchanged.
+        /// </summary>
+        /// <param name="nodeName">The culture name, already unique among the sibling names.</param>
+        /// <param name="nodeId">The identifier of the content item being named.</param>
+        /// <param name="siblings">The names of the siblings in the culture.</param>
+        /// <param name="culture">The culture.</param>
+        /// <returns>The unique culture name.</returns>
+        private protected virtual string? EnsureUniqueVariantName(
+            string? nodeName, int nodeId, List<SimilarNodeName> siblings, string culture) => nodeName;
+
+        private void EnsureInvariantNameExists(TEntity content)
+        {
+            if (content.ContentType.VariesByCulture())
+            {
+                // Culture variant content must have at least one culture name. The invariant name is implicitly set from
+                // the default culture if it has a name, otherwise from any culture.
+                if (content.CultureInfos is null || content.CultureInfos.Count == 0)
+                {
+                    throw new InvalidOperationException("Cannot save content with an empty name.");
+                }
+
+                var defaultCulture = LanguageRepository.GetDefaultIsoCode();
+                content.Name = defaultCulture != null && content.CultureInfos.TryGetValue(defaultCulture, out ContentCultureInfos cultureName)
+                    ? cultureName.Name!
+                    : content.CultureInfos[0].Name!;
+            }
+            else if (string.IsNullOrWhiteSpace(content.Name))
+            {
+                throw new InvalidOperationException("Cannot save content with an empty name.");
+            }
+        }
+
+        private SqlTemplate SqlEnsureVariantNamesAreUnique => SqlContext.Templates.Get(
+            "Umbraco.Core.DomainRepository.EnsureVariantNamesAreUnique", tsql => tsql
+                .Select<ContentVersionCultureVariationDto>(x => x.Id, x => x.Name, x => x.LanguageId)
+                .From<ContentVersionCultureVariationDto>()
+                .InnerJoin<ContentVersionDto>()
+                .On<ContentVersionDto, ContentVersionCultureVariationDto>(x => x.Id, x => x.VersionId)
+                .InnerJoin<NodeDto>().On<NodeDto, ContentVersionDto>(x => x.NodeId, x => x.NodeId)
+                .Where<ContentVersionDto>(x => x.Current == SqlTemplate.Arg<bool>("current"))
+                .Where<NodeDto>(x => x.NodeObjectType == SqlTemplate.Arg<Guid>("nodeObjectType") &&
+                                     x.ParentId == SqlTemplate.Arg<int>("parentId") &&
+                                     x.NodeId != SqlTemplate.Arg<int>("id"))
+                .OrderBy<ContentVersionCultureVariationDto>(x => x.LanguageId));
+
+        private void EnsureVariantNamesAreUnique(TEntity content, Action<string, string?>? cultureNameChanged)
+        {
+            if (EnsureUniqueNaming is false || content.ContentType.VariesByCulture() is false || content.CultureInfos is null || content.CultureInfos.Count == 0)
+            {
+                return;
+            }
+
+            // Get the names per culture of the siblings.
+            Sql<ISqlContext> sql = SqlEnsureVariantNamesAreUnique.Sql(true, NodeObjectTypeId, content.ParentId, content.Id);
+            var names = Database.Fetch<CultureNodeName>(sql)
+                .GroupBy(x => x.LanguageId)
+                .ToDictionary(x => x.Key, x => x);
+
+            if (names.Count == 0)
+            {
+                return;
+            }
+
+            // Every culture name is made unique, whether or not it has changed, so saving one culture can change
+            // the name of another.
+            foreach (ContentCultureInfos cultureInfo in content.CultureInfos)
+            {
+                var langId = LanguageRepository.GetIdByIsoCode(cultureInfo.Culture);
+                if (langId.HasValue is false)
+                {
+                    continue;
+                }
+
+                if (names.TryGetValue(langId.Value, out IGrouping<int, CultureNodeName>? cultureNames) is false)
+                {
+                    continue;
+                }
+
+                // Get a unique name: literal duplicates first, then the checks of the subclass.
+                List<SimilarNodeName> otherNames =
+                    cultureNames.Select(x => new SimilarNodeName { Id = x.Id, Name = x.Name }).ToList();
+                var uniqueName = SimilarNodeName.GetUniqueName(otherNames, content.Id, cultureInfo.Name);
+                uniqueName = EnsureUniqueVariantName(uniqueName, content.Id, otherNames, cultureInfo.Culture);
+
+                if (uniqueName == content.GetCultureName(cultureInfo.Culture))
+                {
+                    continue;
+                }
+
+                content.SetCultureName(uniqueName, cultureInfo.Culture);
+                cultureNameChanged?.Invoke(cultureInfo.Culture, uniqueName);
+            }
+        }
+
+        /// <summary>
+        ///     Represents the name and date of a culture, for a content version.
+        /// </summary>
+        protected sealed class VersionCultureVariation
+        {
+            /// <summary>
+            ///     Gets or sets the culture identifier (e.g., "en-US").
+            /// </summary>
+            public string? Culture { get; set; }
+
+            /// <summary>
+            ///     Gets or sets the name of the content in the culture.
+            /// </summary>
+            public string? Name { get; set; }
+
+            /// <summary>
+            ///     Gets or sets the date and time the culture was last updated.
+            /// </summary>
+            public DateTime Date { get; set; }
+        }
+
+        private sealed class CultureNodeName
+        {
+            public int Id { get; set; }
+
+            public string? Name { get; set; }
+
+            public int LanguageId { get; set; }
         }
 
         #endregion
