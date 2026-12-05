@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
@@ -367,6 +368,26 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         var globalReloaded = (IEnumerable<IContentTypeComposition>)AppCaches.RuntimeCache.Get(allTypesCacheKey);
         Assert.IsNotNull(globalReloaded);
         Assert.AreEqual(complete, globalReloaded.Any(x => x.Key == key));
+    }
+
+    [Test]
+    public void ContentTypeCommonRepositoryNoCache()
+    {
+        const string allTypesCacheKey = "Umbraco.Core.Persistence.Repositories.Implement.ContentTypeCommonRepository::AllTypes";
+        var scopeProvider = (ScopeProvider)ScopeProvider;
+        var commonRepository = GetRequiredService<IContentTypeCommonRepository>();
+        AppCaches.RuntimeCache.Clear(allTypesCacheKey);
+
+        using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.None))
+        {
+            Assert.IsNotNull(commonRepository.GetAllTypes());
+
+            // neither the global nor the scoped cache contains the types
+            Assert.IsNull(AppCaches.RuntimeCache.Get(allTypesCacheKey));
+            Assert.IsNull(scope.IsolatedCaches.GetOrCreate<IContentTypeComposition>().Get(allTypesCacheKey));
+
+            scope.Complete();
+        }
     }
 
     public static string GetCacheIdKey<T>(object id) => $"{GetCacheTypeKey<T>()}{id}";
