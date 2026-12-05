@@ -227,6 +227,53 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task Mandatory_Properties_Are_Only_Validated_In_The_Cultures_Being_Saved()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "da-DK");
+
+        var validateResult = await MediaEditingService.ValidateCreateAsync(createModel);
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsTrue(validateResult.Success, $"Validate failed with status: {validateResult.Status}");
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+    }
+
+    [Test]
+    public async Task Mandatory_Properties_Are_Not_Validated_In_A_Culture_Without_A_Name()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "en-US", "da-DK");
+        createModel.Variants.Single(variant => variant.Culture == "da-DK").Name = string.Empty;
+        createModel.Properties = createModel.Properties.Where(property => property.Culture == "en-US").ToArray();
+
+        var validateResult = await MediaEditingService.ValidateCreateAsync(createModel);
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsTrue(validateResult.Success, $"Validate failed with status: {validateResult.Status}");
+        Assert.IsTrue(createResult.Success, $"Create failed with status: {createResult.Status}");
+    }
+
+    [Test]
+    public async Task Mandatory_Properties_Are_Validated_In_The_Cultures_Being_Saved()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.PropertyTypes.Single(propertyType => propertyType.Alias == "title").Mandatory = true;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        MediaCreateModel createModel = CreateModel(mediaType, "da-DK");
+        createModel.Properties = [];
+
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(createResult.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.PropertyValidationError, createResult.Status);
+    }
+
+    [Test]
     public async Task Cannot_Update_Culture_Variant_Media_Without_A_Mandatory_Culture()
     {
         // existing media is not required to have a newly mandatory culture until it is next saved
@@ -247,6 +294,27 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
         Assert.IsFalse(updateResult.Success);
         Assert.AreEqual(ContentEditingOperationStatus.MandatoryCultureMissing, updateResult.Status);
         Assert.AreNotEqual("Updated English", MediaService.GetById(createModel.Key.Value)!.GetCultureName("en-US"));
+    }
+
+    [TestCase("en-US", new[] { "Apple", "Zebra" })]
+    [TestCase("da-DK", new[] { "Zebra", "Apple" })]
+    public async Task Can_Sort_Children_By_Name_In_A_Culture(string culture, string[] expectedEnglishNames)
+    {
+        // The two items sort in opposite orders in the two cultures (Abe < Ørn in Danish).
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        foreach ((string English, string Danish) names in new[] { ("Apple", "Ørn"), ("Zebra", "Abe") })
+        {
+            var media = MediaService.CreateMedia("ignored", Constants.System.Root, mediaType.Alias);
+            media.SetCultureName(names.English, "en-US");
+            media.SetCultureName(names.Danish, "da-DK");
+            MediaService.Save(media);
+        }
+
+        var result = await MediaEditingService.SortByFieldAsync(null, ContentSortField.Name, Direction.Ascending, culture, Constants.Security.SuperUserKey);
+        Assert.AreEqual(ContentEditingOperationStatus.Success, result);
+
+        var sorted = MediaService.GetRootMedia().OrderBy(x => x.SortOrder).Select(x => x.GetCultureName("en-US"));
+        Assert.That(sorted, Is.EqualTo(expectedEnglishNames));
     }
 
     private static MediaCreateModel CreateModel(IMediaType mediaType, params string[] cultures)

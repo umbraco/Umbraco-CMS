@@ -375,7 +375,7 @@ public class RichTextPropertyEditor : DataEditor, IValueSchemaProvider
                 return null;
             }
 
-            richTextEditorValue.Markup = _imageSourceParser.EnsureImageSources(richTextEditorValue.Markup);
+            richTextEditorValue.Markup = _imageSourceParser.EnsureImageSources(richTextEditorValue.Markup, culture);
 
             // return json convertable object
             return CleanAndMapBlocks(richTextEditorValue, blockValue => MapBlockValueToEditor(property, blockValue, culture, segment));
@@ -415,7 +415,7 @@ public class RichTextPropertyEditor : DataEditor, IValueSchemaProvider
             Guid mediaParentId = config?.MediaParentId ?? Guid.Empty;
 
             var parseAndSavedTempImages = _pastedImages
-                .FindAndPersistPastedTempImagesAsync(richTextEditorValue.Markup, mediaParentId, userKey)
+                .FindAndPersistPastedTempImagesAsync(richTextEditorValue.Markup, mediaParentId, userKey, editorValue.Culture)
                 .GetAwaiter()
                 .GetResult();
             var editorValueWithMediaUrlsRemoved = _imageSourceParser.RemoveImageSources(parseAndSavedTempImages);
