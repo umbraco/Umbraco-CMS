@@ -812,6 +812,55 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Can_Get_All_Members_In_Batches_After_Id()
+    {
+        IMember[] members = await CreateSimpleMembersAsync(10);
+
+        const int batchSize = 3;
+        var lastId = int.MinValue;
+        var batchedMembers = new List<IMember>();
+        IMember[] batch;
+        do
+        {
+            batch = MemberService.GetBatchAfterId(lastId, batchSize).ToArray();
+            Assert.LessOrEqual(batch.Length, batchSize);
+            batchedMembers.AddRange(batch);
+            lastId = batch.Length > 0 ? batch[^1].Id : lastId;
+        }
+        while (batch.Length == batchSize);
+
+        // every member exactly once, in id order, with property values loaded
+        int[] batchedIds = batchedMembers.Select(x => x.Id).ToArray();
+        Assert.That(batchedIds, Is.Ordered.Ascending.And.Unique);
+        Assert.That(batchedIds, Is.SupersetOf(members.Select(x => x.Id)));
+        IMember saved = members[0];
+        Assert.AreEqual(saved.GetValue("title"), batchedMembers.Single(x => x.Id == saved.Id).GetValue("title"));
+    }
+
+    [Test]
+    public async Task Can_Get_Batch_Of_Members_After_Id_From_Mid_Range()
+    {
+        int[] ids = (await CreateSimpleMembersAsync(10)).Select(x => x.Id).Order().ToArray();
+
+        int[] batchIds = MemberService.GetBatchAfterId(ids[4], 3).Select(x => x.Id).ToArray();
+
+        Assert.AreEqual(ids[5..8], batchIds);
+    }
+
+    [Test]
+    public async Task Get_Batch_Of_Members_After_Last_Id_Is_Empty()
+    {
+        int lastId = (await CreateSimpleMembersAsync(3)).Max(x => x.Id);
+
+        Assert.IsEmpty(MemberService.GetBatchAfterId(lastId, 10));
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void Get_Batch_Of_Members_After_Id_Requires_Positive_Batch_Size(int batchSize)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => MemberService.GetBatchAfterId(int.MinValue, batchSize));
+
+    [Test]
     public async Task Can_Get_All_Members_Paged_With_Non_Zero_Skip()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
@@ -1635,5 +1684,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
 
         Assert.AreEqual(1, result.Total);
         Assert.AreEqual("Alice", result.Items.First().Name);
+    }
+
+    private async Task<IMember[]> CreateSimpleMembersAsync(int count)
+    {
+        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+        IMember[] members = MemberBuilder.CreateMultipleSimpleMembers(memberType, count).ToArray();
+        MemberService.Save(members);
+        return members;
     }
 }

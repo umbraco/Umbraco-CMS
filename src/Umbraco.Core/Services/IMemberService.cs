@@ -310,6 +310,26 @@ public interface IMemberService : IMembershipMemberService, IContentServiceBase<
     IEnumerable<IMember> GetAllMembers(params int[] ids);
 
     /// <summary>
+    ///     Gets a batch of members with an identifier greater than <paramref name="afterId" />, ordered by identifier.
+    /// </summary>
+    /// <param name="afterId">
+    ///     The identifier to continue after: the highest identifier of the previous batch, or <see cref="int.MinValue" />
+    ///     for the first batch.
+    /// </param>
+    /// <param name="batchSize">The maximum number of members to return.</param>
+    /// <returns>The members in the batch, ordered by identifier.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is zero or negative.</exception>
+    /// <remarks>
+    ///     Intended for enumerating all members, for example to populate a search index. Each batch is found by seeking
+    ///     on the identifier rather than by skipping the preceding rows, so the cost of a batch doesn't grow with its
+    ///     position in the set, as it does with page-index based paging.
+    /// </remarks>
+    // TODO (V18): Remove the default implementation.
+    // It is inefficient, but returns the correct data for custom implementations that don't provide this method.
+    IEnumerable<IMember> GetBatchAfterId(int afterId, int batchSize)
+        => GetAllMembers().Where(x => x.Id > afterId).OrderBy(x => x.Id).Take(batchSize);
+
+    /// <summary>
     ///     Gets <see cref="IMember" /> objects by Ids
     /// </summary>
     /// <param name="ids">Ids of the Member to retrieve</param>
