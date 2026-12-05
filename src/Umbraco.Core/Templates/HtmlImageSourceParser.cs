@@ -130,7 +130,7 @@ public sealed partial class HtmlImageSourceParser
 
             if (mediaUrl.Length == 0)
             {
-                // the media has no file to show, for example none in the requested culture. The query string on its
+                // The media has no file to show, for example none in the requested culture. The query string on its
                 // own would point the image at the page itself.
                 return match.Value.Remove(src.Index, src.Length).Insert(src.Index, "src=\"\"");
             }
