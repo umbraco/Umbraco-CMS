@@ -2445,30 +2445,13 @@ internal sealed class ContentServiceTests : UmbracoIntegrationTestWithContent
         Assert.IsEmpty(trashed);
     }
 
-    [TestCase(true, 8)]
-    [TestCase(false, 6)]
-    public void Can_Get_All_Descendants_In_Batches_After_Id(bool fromRoot, int expectedCount)
-    {
-        // a deeper level, so that the descendants aren't all children
-        ContentService.Save(ContentBuilder.CreateSimpleContent(ContentType, "Text Page 1.1", Subpage.Id));
-        ContentService.Save(ContentBuilder.CreateSimpleContent(ContentType, "Text Page 1.2", Subpage.Id));
-        ContentService.Save(ContentBuilder.CreateSimpleContent(ContentType, "Text Page 2.1", Subpage2.Id));
-        var parentId = fromRoot ? Constants.System.Root : Textpage.Id;
+    [Test]
+    public void Can_Get_All_Descendants_In_Batches_After_Id()
+        => Assert.That(GetDescendantsInBatchesAfterId(parent: null), Has.Count.EqualTo(8));
 
-        const int batchSize = 3;
-        var descendants = new List<IContent>();
-        IContent[] batch = [];
-        do
-        {
-            batch = ContentService.GetDescendantsAfterId(parentId, batch.LastOrDefault()?.Id ?? int.MinValue, batchSize, propertyAliases: null, filter: null).ToArray();
-            descendants.AddRange(batch);
-        }
-        while (batch.Length == batchSize);
-
-        var expected = ContentService.GetPagedDescendants(parentId, 0, int.MaxValue, out _, propertyAliases: null, filter: null, ordering: Ordering.By("id"));
-        Assert.That(descendants.Select(x => x.Id), Is.EqualTo(expected.Select(x => x.Id)));
-        Assert.That(descendants, Has.Count.EqualTo(expectedCount));
-    }
+    [Test]
+    public void Can_Get_Descendants_Of_Content_In_Batches_After_Id()
+        => Assert.That(GetDescendantsInBatchesAfterId(Textpage), Has.Count.EqualTo(6));
 
     [Test]
     public void Can_Get_Filtered_Descendants_In_Batches_After_Id()
@@ -2490,10 +2473,37 @@ internal sealed class ContentServiceTests : UmbracoIntegrationTestWithContent
     public void Get_Descendants_After_Id_Of_Missing_Parent_Is_Empty()
         => Assert.That(ContentService.GetDescendantsAfterId(int.MaxValue, int.MinValue, 10, propertyAliases: null, filter: null), Is.Empty);
 
-    [TestCase(0)]
-    [TestCase(-1)]
-    public void Get_Descendants_After_Id_Requires_Positive_Batch_Size(int batchSize)
-        => Assert.Throws<ArgumentOutOfRangeException>(() => ContentService.GetDescendantsAfterId(Textpage.Id, int.MinValue, batchSize, propertyAliases: null, filter: null));
+    [Test]
+    public void Get_Descendants_After_Id_Requires_Positive_Batch_Size()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => ContentService.GetDescendantsAfterId(Textpage.Id, int.MinValue, 0, propertyAliases: null, filter: null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ContentService.GetDescendantsAfterId(Textpage.Id, int.MinValue, -1, propertyAliases: null, filter: null));
+    }
+
+    // gets the descendants of the parent, or of the root if there's no parent, in batches,
+    // and checks they are the same as a single page of descendants in identifier order
+    private List<IContent> GetDescendantsInBatchesAfterId(IContent? parent)
+    {
+        // a deeper level, so that the descendants aren't all children
+        ContentService.Save(ContentBuilder.CreateSimpleContent(ContentType, "Text Page 1.1", Subpage.Id));
+        ContentService.Save(ContentBuilder.CreateSimpleContent(ContentType, "Text Page 1.2", Subpage.Id));
+        ContentService.Save(ContentBuilder.CreateSimpleContent(ContentType, "Text Page 2.1", Subpage2.Id));
+        var parentId = parent?.Id ?? Constants.System.Root;
+
+        const int batchSize = 3;
+        var descendants = new List<IContent>();
+        IContent[] batch = [];
+        do
+        {
+            batch = ContentService.GetDescendantsAfterId(parentId, batch.LastOrDefault()?.Id ?? int.MinValue, batchSize, propertyAliases: null, filter: null).ToArray();
+            descendants.AddRange(batch);
+        }
+        while (batch.Length == batchSize);
+
+        var expected = ContentService.GetPagedDescendants(parentId, 0, int.MaxValue, out _, propertyAliases: null, filter: null, ordering: Ordering.By("id"));
+        Assert.That(descendants.Select(x => x.Id), Is.EqualTo(expected.Select(x => x.Id)));
+        return descendants;
+    }
 
     [Test]
     public void Can_Empty_RecycleBin()

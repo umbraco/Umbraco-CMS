@@ -56,9 +56,8 @@ internal sealed class ContentIndexRebuildOutputTests : ContentIndexRebuildTestBa
         }
     }
 
-    [TestCase(1)]
-    [TestCase(1000)]
-    public void Published_Rebuild_Indexes_Content_Moved_Below_Later_Content_Only_Below_Published_Ancestors(int batchSize)
+    [Test]
+    public void Published_Rebuild_Indexes_Content_Moved_Below_Later_Content_Only_Below_Published_Ancestors()
     {
         IContentType contentType = ContentTypeBuilder.CreateBasicContentType("movedPage", "Moved page");
         ContentTypeService.Save(contentType);
@@ -84,7 +83,8 @@ internal sealed class ContentIndexRebuildOutputTests : ContentIndexRebuildTestBa
         ContentService.Move(moved, Create("Published parent", Constants.System.Root, publish: true).Id);
         ContentService.Move(movedBelowUnpublished, Create("Unpublished parent", Constants.System.Root, publish: false).Id);
 
-        CapturedIndex captured = Rebuild(publishedValuesOnly: true, batchSize);
+        // one item per batch, so that the moved content is in an earlier batch than its new ancestors
+        CapturedIndex captured = Rebuild(publishedValuesOnly: true, batchSize: 1);
 
         Assert.That(
             captured.ValueSets.Select(NodeName),
