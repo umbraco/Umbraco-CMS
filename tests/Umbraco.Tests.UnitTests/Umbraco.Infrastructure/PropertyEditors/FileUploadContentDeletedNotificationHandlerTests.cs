@@ -81,7 +81,7 @@ public class FileUploadContentDeletedNotificationHandlerTests
         Guid uploadPropertyTypeKey = elementType.PropertyTypes.Single(x => x.Alias == Constants.Conventions.Media.File).Key;
 
         ownedPath = manager.GetMediaPath("file.txt", _contentKey, uploadPropertyTypeKey, culture, null);
-        foreignPath = manager.GetMediaPath("secret.txt", Guid.NewGuid(), uploadPropertyTypeKey);
+        foreignPath = manager.GetMediaPath("secret.txt", Guid.NewGuid(), uploadPropertyTypeKey, culture: null, segment: null);
 
         var elementTypeCache = new Mock<IBlockEditorElementTypeCache>();
         elementTypeCache.Setup(x => x.GetMany(It.IsAny<IEnumerable<Guid>>())).Returns(new[] { elementType });

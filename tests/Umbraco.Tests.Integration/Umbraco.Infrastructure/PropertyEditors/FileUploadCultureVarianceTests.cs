@@ -98,7 +98,7 @@ internal sealed class FileUploadCultureVarianceTests : UmbracoIntegrationTest
         Assert.IsTrue(result.Success, result.Status.ToString());
 
         IContent content = result.Result.Content!;
-        var expectedPath = MediaFileManager.GetMediaPath("brochure.gif", content.Key, contentType.PropertyTypes.Single().Key);
+        var expectedPath = MediaFileManager.GetMediaPath("brochure.gif", content.Key, contentType.PropertyTypes.Single().Key, culture: null, segment: null);
         Assert.That(MediaFileManager.FileSystem.GetRelativePath(content.GetValue<string>("upload")!), Is.EqualTo(expectedPath));
     }
 
@@ -128,7 +128,7 @@ internal sealed class FileUploadCultureVarianceTests : UmbracoIntegrationTest
         // files stored before paths varied by culture use the path of the property type alone
         IContent content = await CreateContentWithSameNamedUploads();
         var propertyTypeKey = content.Properties["upload"]!.PropertyType.Key;
-        var propertyPath = MediaFileManager.GetMediaPath("legacy.gif", content.Key, propertyTypeKey);
+        var propertyPath = MediaFileManager.GetMediaPath("legacy.gif", content.Key, propertyTypeKey, culture: null, segment: null);
         MediaFileManager.FileSystem.AddFile(propertyPath, new MemoryStream(Encoding.UTF8.GetBytes("LEGACY")));
         content.SetValue("upload", MediaFileManager.FileSystem.GetUrl(propertyPath), "en-US");
         ContentService.Save(content);

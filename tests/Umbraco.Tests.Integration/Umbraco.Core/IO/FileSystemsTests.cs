@@ -38,7 +38,7 @@ internal sealed class FileSystemsTests : UmbracoIntegrationTest
     public void Can_Delete_MediaFiles()
     {
         var memoryStream = new MemoryStream(Encoding.UTF8.GetBytes("test"));
-        var virtualPath = MediaFileManager.GetMediaPath("file.txt", Guid.NewGuid(), Guid.NewGuid());
+        var virtualPath = MediaFileManager.GetMediaPath("file.txt", Guid.NewGuid(), Guid.NewGuid(), culture: null, segment: null);
         MediaFileManager.FileSystem.AddFile(virtualPath, memoryStream);
 
         // ~/media/1234/file.txt exists
@@ -126,7 +126,7 @@ internal sealed class FileSystemsTests : UmbracoIntegrationTest
         out string virtualPath,
         out string physicalPath)
     {
-        virtualPath = mediaFileManager.GetMediaPath("file.txt", Guid.NewGuid(), Guid.NewGuid());
+        virtualPath = mediaFileManager.GetMediaPath("file.txt", Guid.NewGuid(), Guid.NewGuid(), culture: null, segment: null);
         physicalPath = hostingEnvironment.MapPathWebRoot(Path.Combine("media", virtualPath));
 
         var memoryStream = new MemoryStream(Encoding.UTF8.GetBytes("test"));
