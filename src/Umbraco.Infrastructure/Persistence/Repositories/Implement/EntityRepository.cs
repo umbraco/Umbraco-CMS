@@ -797,43 +797,37 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
     private IEnumerable<TEntity> BuildVariants<TEntity>(IEnumerable<TEntity> entities)
         where TEntity : ContentEntitySlim
     {
-        List<TEntity>? v = null;
         var entitiesList = entities.ToList();
-        foreach (TEntity e in entitiesList)
-        {
-            if (e.Variations.VariesByCulture())
-            {
-                (v ??= new List<TEntity>()).Add(e);
-            }
-        }
-
-        if (v == null)
+        var cultureVariantEntities = entitiesList.Where(entity => entity.Variations.VariesByCulture()).ToList();
+        if (cultureVariantEntities.Count == 0)
         {
             return entitiesList;
         }
 
-        // fetch all variant info dtos
-        IEnumerable<VariantInfoDto> dtos = Database.FetchByGroups<VariantInfoDto, int>(
-            v.Select(x => x.Id),
+        // Fetch the variant information of the culture variant entities, which holds a row per node and language.
+        IEnumerable<VariantInfoDto> variantInfos = Database.FetchByGroups<VariantInfoDto, int>(
+            cultureVariantEntities.Select(entity => entity.Id),
             Constants.Sql.MaxParameterCount,
             GetVariantInfosSqlFactory<TEntity>());
+        var variantInfosByNodeId = variantInfos.GroupBy(x => x.NodeId).ToDictionary(x => x.Key, x => x);
 
-        // group by node id (each group contains all languages)
-        var xdtos = dtos.GroupBy(x => x.NodeId).ToDictionary(x => x.Key, x => x);
-
-        foreach (TEntity e in v)
+        foreach (TEntity entity in cultureVariantEntities)
         {
-            if (xdtos.TryGetValue(e.Id, out IGrouping<int, VariantInfoDto>? edtos) is false)
+            if (variantInfosByNodeId.TryGetValue(entity.Id, out IGrouping<int, VariantInfoDto>? entityVariantInfos) is false)
             {
                 continue;
             }
 
-            e.CultureNames = edtos.Where(x => x.CultureAvailable).ToDictionary(x => x.IsoCode, x => x.Name);
-
-            if (e is PublishableContentEntitySlim publishable)
+            if (entity is PublishableContentEntitySlim publishable)
             {
-                publishable.PublishedCultures = edtos.Where(x => x.CulturePublished).Select(x => x.IsoCode);
-                publishable.EditedCultures = edtos.Where(x => x.CultureAvailable && x.CultureEdited).Select(x => x.IsoCode);
+                publishable.CultureNames = entityVariantInfos.Where(x => x.CultureAvailable).ToDictionary(x => x.IsoCode, x => x.Name);
+                publishable.PublishedCultures = entityVariantInfos.Where(x => x.CulturePublished).Select(x => x.IsoCode);
+                publishable.EditedCultures = entityVariantInfos.Where(x => x.CultureAvailable && x.CultureEdited).Select(x => x.IsoCode);
+            }
+            else
+            {
+                // Without publishing, the variant information holds only the cultures the entity has a name in.
+                entity.CultureNames = entityVariantInfos.ToDictionary(x => x.IsoCode, x => x.Name);
             }
         }
 
@@ -871,7 +865,6 @@ internal sealed class EntityRepository : RepositoryBase, IEntityRepositoryExtend
             .Select<ContentVersionDto>(x => Alias(x.NodeId, nameof(VariantInfoDto.NodeId)))
             .AndSelect<LanguageDto>(x => x.IsoCode)
             .AndSelect<ContentVersionCultureVariationDto>(x => Alias(x.Name, nameof(VariantInfoDto.Name)))
-            .AndSelect($"CAST(1 AS bit) AS {SqlContext.SqlSyntax.GetQuotedColumnName(nameof(VariantInfoDto.CultureAvailable))}")
             .From<ContentVersionDto>()
             .InnerJoin<ContentVersionCultureVariationDto>()
             .On<ContentVersionDto, ContentVersionCultureVariationDto>((cv, ccv) => cv.Id == ccv.VersionId)
