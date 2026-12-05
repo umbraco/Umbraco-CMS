@@ -160,18 +160,18 @@ internal sealed class ImportPackageBuilderExpression : MigrationExpressionBase
 
             foreach ((string? culture, string? segment, string mediaFilePath) in files)
             {
-                // a variation the installed media item has no value for, for example a culture the site doesn't have
+                // Skip a variation the installed media item has no value for, for example a culture the site doesn't have.
                 if ((culture is not null || segment is not null) && media.GetValue(Constants.Conventions.Media.File, culture, segment) is null)
                 {
                     continue;
                 }
 
-                // find the file in the zip
+                // Find the file in the zip.
                 var entryPath = $"media{mediaFilePath.EnsureStartsWith('/')}";
                 ZipArchiveEntry mediaEntry = zipPackage.GetEntry(entryPath)
                     ?? throw new InvalidOperationException("No media file found in package zip for path " + entryPath);
 
-                // read the media file and save it to the media item using the current file system provider.
+                // Read the media file and save it to the media item using the current file system provider.
                 using Stream mediaStream = mediaEntry.Open();
                 media.SetValue(
                     _mediaFileManager,

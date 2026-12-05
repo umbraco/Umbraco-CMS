@@ -22,7 +22,7 @@ public class ResizeImageUrlFactoryTests
     [TestCase("/media/document.eps", "webp", Description = "EPS should convert to WebP")]
     [TestCase("/media/document.PDF", "webp", Description = "PDF with uppercase extension should convert to WebP")]
     [TestCase("/media/document.Pdf", "webp", Description = "PDF with mixed case extension should convert to WebP")]
-    public void CreateUrlSets_NonImageFormat_AddsWebpFormatParameter(string mediaPath, string expectedFormat)
+    public async Task CreateUrlSets_NonImageFormat_AddsWebpFormatParameter(string mediaPath, string expectedFormat)
     {
         // Arrange
         var factory = CreateFactory();
@@ -30,7 +30,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
@@ -49,7 +49,7 @@ public class ResizeImageUrlFactoryTests
     [TestCase("/media/image.tiff", Description = "TIFF should keep original format")]
     [TestCase("/media/image.JPG", Description = "JPG with uppercase extension should keep original format")]
     [TestCase("/media/image.PNG", Description = "PNG with uppercase extension should keep original format")]
-    public void CreateUrlSets_TrueImageFormat_NoFormatParameter(string mediaPath)
+    public async Task CreateUrlSets_TrueImageFormat_NoFormatParameter(string mediaPath)
     {
         // Arrange
         var factory = CreateFactory();
@@ -57,7 +57,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
@@ -69,7 +69,7 @@ public class ResizeImageUrlFactoryTests
     [TestCase("/media/document.pdf", "png", Description = "Explicitly requested PNG format overrides automatic WebP")]
     [TestCase("/media/image.jpg", "webp", Description = "Explicitly requested WebP format is honored for JPG")]
     [TestCase("/media/image.png", "jpg", Description = "Explicitly requested JPG format is honored for PNG")]
-    public void CreateUrlSets_ExplicitFormatRequested_HonorsRequestedFormat(string mediaPath, string requestedFormat)
+    public async Task CreateUrlSets_ExplicitFormatRequested_HonorsRequestedFormat(string mediaPath, string requestedFormat)
     {
         // Arrange
         var factory = CreateFactory();
@@ -77,7 +77,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200, Format: requestedFormat);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
@@ -87,7 +87,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_UrlWithQueryString_HandlesCorrectly()
+    public async Task CreateUrlSets_UrlWithQueryString_HandlesCorrectly()
     {
         // Arrange
         var factory = CreateFactory();
@@ -96,7 +96,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         // URLs with query strings are now handled correctly by stripping the query string
@@ -110,7 +110,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_UrlWithoutExtension_ReturnsEmpty()
+    public async Task CreateUrlSets_UrlWithoutExtension_ReturnsEmpty()
     {
         // Arrange
         var factory = CreateFactory();
@@ -119,7 +119,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         // Files without extensions are not in SupportedImageFileTypes, so should return empty
@@ -128,7 +128,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_SvgImage_ReturnsOriginalUrlWithoutResizing()
+    public async Task CreateUrlSets_SvgImage_ReturnsOriginalUrlWithoutResizing()
     {
         // Arrange
         var factory = CreateFactory();
@@ -137,7 +137,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
@@ -151,7 +151,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_CustomImageFileTypes_RespectsConfiguration()
+    public async Task CreateUrlSets_CustomImageFileTypes_RespectsConfiguration()
     {
         // Arrange
         var customFormats = new HashSet<string> { "jpg", "png" }; // Only JPG and PNG, not GIF
@@ -162,8 +162,8 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var gifResult = factory.CreateUrlSets([gifMedia], options).ToList();
-        var jpgResult = factory.CreateUrlSets([jpgMedia], options).ToList();
+        var gifResult = (await factory.CreateUrlSetsAsync([gifMedia], options)).ToList();
+        var jpgResult = (await factory.CreateUrlSetsAsync([jpgMedia], options)).ToList();
 
         // Assert
         // GIF should get format=webp since it's not in custom ImageFileTypes
@@ -176,7 +176,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_UnsupportedFileType_ReturnsEmpty()
+    public async Task CreateUrlSets_UnsupportedFileType_ReturnsEmpty()
     {
         // Arrange
         var factory = CreateFactory();
@@ -184,7 +184,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         // TXT is not in SupportedImageFileTypes, so should return empty
@@ -193,7 +193,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_Returns_A_Thumbnail_For_Each_Culture_Default_Culture_First_When_The_File_Varies_By_Culture()
+    public async Task CreateUrlSets_Returns_A_Thumbnail_For_Each_Culture_Default_Culture_First_When_The_File_Varies_By_Culture()
     {
         var factory = CreateFactory();
 
@@ -216,7 +216,7 @@ public class ResizeImageUrlFactoryTests
         mediaMock.SetupGet(m => m.Properties).Returns(propertiesMock.Object);
         mediaMock.SetupGet(m => m.AvailableCultures).Returns(["da-DK", "en-US"]);
 
-        var result = factory.CreateUrlSets([mediaMock.Object], new ImageResizeOptions(Height: 200, Width: 200)).Single();
+        var result = (await factory.CreateUrlSetsAsync([mediaMock.Object], new ImageResizeOptions(Height: 200, Width: 200))).Single();
 
         Assert.That(
             result.UrlInfos.Select(x => (x.Culture, x.Url)),
@@ -228,7 +228,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_MultipleMediaItems_ProcessesAllCorrectly()
+    public async Task CreateUrlSets_MultipleMediaItems_ProcessesAllCorrectly()
     {
         // Arrange
         var factory = CreateFactory();
@@ -237,7 +237,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200);
 
         // Act
-        var result = factory.CreateUrlSets([pdfMedia, jpgMedia], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([pdfMedia, jpgMedia], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(2));
@@ -252,7 +252,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_ImageResizeOptions_AppliesWidthAndHeight()
+    public async Task CreateUrlSets_ImageResizeOptions_AppliesWidthAndHeight()
     {
         // Arrange
         var factory = CreateFactory();
@@ -260,7 +260,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 300, Width: 400);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
@@ -271,7 +271,7 @@ public class ResizeImageUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_ImageResizeOptionsWithMode_AppliesMode()
+    public async Task CreateUrlSets_ImageResizeOptionsWithMode_AppliesMode()
     {
         // Arrange
         var factory = CreateFactory();
@@ -279,7 +279,7 @@ public class ResizeImageUrlFactoryTests
         var options = new ImageResizeOptions(Height: 200, Width: 200, Mode: ImageCropMode.Crop);
 
         // Act
-        var result = factory.CreateUrlSets([media], options).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media], options)).ToList();
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));

@@ -69,9 +69,14 @@ public class ResizeImageUrlFactory : IResizeImageUrlFactory
     }
 
     /// <inheritdoc />
+    [Obsolete("Please use CreateUrlSetsAsync. Scheduled for removal in Umbraco 22.")]
     public IEnumerable<MediaUrlInfoResponseModel> CreateUrlSets(IEnumerable<IMedia> mediaItems, ImageResizeOptions options)
+        => CreateUrlSetsAsync(mediaItems, options).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<MediaUrlInfoResponseModel>> CreateUrlSetsAsync(IEnumerable<IMedia> mediaItems, ImageResizeOptions options)
     {
-        var defaultCulture = _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+        var defaultCulture = await _languageService.GetDefaultIsoCodeAsync();
         return mediaItems.Select(media => new MediaUrlInfoResponseModel(media.Key, CreateUrls(media, options, defaultCulture))).ToArray();
     }
 

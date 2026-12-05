@@ -448,8 +448,8 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
             .Where<ContentVersionDto>(version => version.Current)
             .Where<PropertyDataDto>(data => data.VarcharValue == filePath || data.TextValue!.Contains(filePath));
 
-        // the text value match is a superset (for example, a JSON value referencing the path), so confirm the match
-        // by resolving the file path of each culture
+        // The text value match is a superset (for example, a JSON value referencing the path), so confirm the match
+        // by resolving the file path of each culture.
         foreach (var nodeId in Database.Fetch<int>(sql))
         {
             IMedia? media = Get(nodeId);
