@@ -34,6 +34,19 @@ internal sealed class MediaListViewService : ContentListViewServiceBase<IMedia, 
         _mediaPermissionAuthorizer = mediaPermissionAuthorizer;
     }
 
+    /// <inheritdoc />
+    [Obsolete("Please use the overload taking an order culture. Scheduled for removal in Umbraco 22.")]
+    public Task<Attempt<ListViewPagedModel<IMedia>?, ContentCollectionOperationStatus>> GetListViewItemsByKeyAsync(
+        IUser user,
+        Guid? key,
+        Guid? dataTypeKey,
+        string orderBy,
+        Direction orderDirection,
+        string? filter,
+        int skip,
+        int take)
+        => GetListViewItemsByKeyAsync(user, key, dataTypeKey, orderBy, null, orderDirection, filter, skip, take);
+
     /// <summary>
     /// Asynchronously retrieves a paged list of media items, filtered and ordered (optionally by a specific culture) according to the specified parameters.
     /// </summary>
