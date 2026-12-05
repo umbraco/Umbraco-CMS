@@ -1363,9 +1363,9 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             return;
         }
 
-        Dictionary<int, byte>? contentTypeVariations = null;
-        Dictionary<short, string>? languageMap = null;
-        Dictionary<int, List<PropertyTypeInfo>>? propertyInfoByContentType = null;
+        Dictionary<int, byte> contentTypeVariations = [];
+        Dictionary<short, string> languageMap = [];
+        Dictionary<int, List<PropertyTypeInfo>> propertyInfoByContentType = [];
 
         Guid mediaObjectType = Constants.ObjectTypes.Media;
 
@@ -1412,9 +1412,9 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                         media,
                         propertyDtos,
                         cultureDtos,
-                        contentTypeVariations!,
-                        languageMap!,
-                        propertyInfoByContentType!,
+                        contentTypeVariations,
+                        languageMap,
+                        propertyInfoByContentType,
                         serializer))
                     .ToList();
 
