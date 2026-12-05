@@ -70,16 +70,19 @@ public class MediaUrlFactory : IMediaUrlFactory
     /// by culture has a URL for each culture with a file, with the <c>Culture</c> set and the default culture first; otherwise the
     /// <c>Culture</c> is <c>null</c>. If the media is trashed, the URLs are generated accordingly.
     /// </returns>
+    [Obsolete("Please use CreateUrlsAsync. Scheduled for removal in Umbraco 22.")]
     public IEnumerable<MediaUrlInfo> CreateUrls(IMedia media)
-        => CreateUrls(media, GetDefaultCulture());
+        => CreateUrlsAsync(media).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<MediaUrlInfo>> CreateUrlsAsync(IMedia media)
+        => CreateUrls(media, await _languageService.GetDefaultIsoCodeAsync());
 
     private IEnumerable<MediaUrlInfo> CreateUrls(IMedia media, string? defaultCulture)
         => media
             .GetCultureUrls(_contentSettings, _mediaUrlGenerators, defaultCulture)
             .Select(url => new MediaUrlInfo { Culture = url.Culture, Url = CreateMediaUrl(url.Url, media.Trashed) })
             .ToArray();
-
-    private string? GetDefaultCulture() => _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
 
     private string CreateMediaUrl(string mediaUrl, bool isTrashed)
     {
@@ -97,9 +100,14 @@ public class MediaUrlFactory : IMediaUrlFactory
     /// </summary>
     /// <param name="mediaItems">The media items for which to generate URL sets.</param>
     /// <returns>An <see cref="IEnumerable{MediaUrlInfoResponseModel}"/> with URL information for each media item.</returns>
+    [Obsolete("Please use CreateUrlSetsAsync. Scheduled for removal in Umbraco 22.")]
     public IEnumerable<MediaUrlInfoResponseModel> CreateUrlSets(IEnumerable<IMedia> mediaItems)
+        => CreateUrlSetsAsync(mediaItems).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<MediaUrlInfoResponseModel>> CreateUrlSetsAsync(IEnumerable<IMedia> mediaItems)
     {
-        var defaultCulture = GetDefaultCulture();
+        var defaultCulture = await _languageService.GetDefaultIsoCodeAsync();
         return mediaItems.Select(media => new MediaUrlInfoResponseModel(media.Key, CreateUrls(media, defaultCulture))).ToArray();
     }
 }
