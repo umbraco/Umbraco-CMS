@@ -27,6 +27,7 @@ public class NodeDto
 
     public const string KeyColumnName = Constants.DatabaseSchema.Columns.UniqueIdName;
     public const string ParentIdColumnName = "parentId";
+    internal const string ParentIdNodeObjectTypeIndexName = "IX_" + TableName + "_parentId_nodeObjectType";
     public const string SortOrderColumnName = "sortOrder";
     public const string TrashedColumnName = "trashed";
     public const string NodeObjectTypeColumnName = "nodeObjectType";
@@ -61,7 +62,7 @@ public class NodeDto
     /// </summary>
     [Column(ParentIdColumnName)]
     [ForeignKey(typeof(NodeDto))]
-    [Index(IndexTypes.NonClustered, Name = "IX_" + TableName + "_parentId_nodeObjectType", ForColumns = $"{ParentIdColumnName},{NodeObjectTypeColumnName}", IncludeColumns = $"{TrashedColumnName},{UserIdColumnName},{LevelColumnName},{PathColumnName},{SortOrderColumnName},{UniqueIdColumnNameTypo},{TextColumnName},{CreateDateColumnName}")]
+    [Index(IndexTypes.NonClustered, Name = ParentIdNodeObjectTypeIndexName, ForColumns = $"{ParentIdColumnName},{NodeObjectTypeColumnName},{SortOrderColumnName}", IncludeColumns = $"{TrashedColumnName},{UserIdColumnName},{LevelColumnName},{PathColumnName},{UniqueIdColumnNameTypo},{TextColumnName},{CreateDateColumnName}")]
     public int ParentId { get; set; }
 
     /// <summary>
