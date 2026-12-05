@@ -324,7 +324,7 @@ public interface IMemberService : IMembershipMemberService, IContentServiceBase<
     ///     on the identifier rather than by skipping the preceding rows, so the cost of a batch doesn't grow with its
     ///     position in the set, as it does with page-index based paging.
     /// </remarks>
-    // TODO (V18): Remove the default implementation.
+    // TODO (V19): Remove the default implementation.
     // It is inefficient, but returns the correct data for custom implementations that don't provide this method.
     IEnumerable<IMember> GetBatchAfterId(int afterId, int batchSize)
         => GetAllMembers().Where(x => x.Id > afterId).OrderBy(x => x.Id).Take(batchSize);
