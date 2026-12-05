@@ -588,10 +588,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                     return GetAliasedField(SqlSyntax.GetFieldName<NodeDto>(x => x.Text!), sql);
                 }
 
-                // "variantName" alias is defined in DocumentRepository.GetBaseQuery
-                // TODO: what if it is NOT a document but a ... media or whatever?
-                // previously, we inserted the join+select *here* so we were sure to have it,
-                // but now that's not the case anymore!
+                // Each repository selects the name in the ordering culture as "variantName" in its base query.
                 return "variantName";
             }
 
@@ -1333,14 +1330,14 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 return null;
             }
 
-            // if the clause works on "name", we need to swap the field and use the variantName instead,
+            // If the clause works on "name", we need to swap the field and use the variantName instead,
             // so that querying also works on variant content (for instance when searching a listview).
             var nameField = SqlContext.VisitModelField<TEntity>(x => x.Name);
 
             Sql<ISqlContext> filterSql = Sql();
             foreach (Tuple<string, object[]> filterClause in filter.GetWhereClauses())
             {
-                // we cannot reference an aliased field in a WHERE clause, so have to repeat the expression here
+                // We cannot reference an aliased field in a WHERE clause, so have to repeat the expression here.
                 var clauseSql = filterClause.Item1.Replace(nameField, VariantNameSqlExpression);
                 filterSql.Append($"AND ({clauseSql})", filterClause.Item2);
             }
@@ -1386,7 +1383,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
 
             foreach (ContentVersionCultureVariationDto dto in dtos)
             {
-                if (!variations.TryGetValue(dto.VersionId, out List<VersionCultureVariation>? variation))
+                if (variations.TryGetValue(dto.VersionId, out List<VersionCultureVariation>? variation) is false)
                 {
                     variations[dto.VersionId] = variation = new List<VersionCultureVariation>();
                 }
@@ -1496,7 +1493,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         /// </param>
         protected void SanitizeNames(TEntity content, Action<string, string?>? cultureNameChanged = null)
         {
-            // a content item *must* have an invariant name, else we cannot write the invariant rows (node, content version...)
+            // A content item must have an invariant name, otherwise the invariant rows (node, content version) can't be written.
             EnsureInvariantNameExists(content);
 
             content.Name = EnsureUniqueNodeName(content.ParentId, content.Name, content.Id);
@@ -1520,8 +1517,8 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         {
             if (content.ContentType.VariesByCulture())
             {
-                // culture variant content must have at least one culture name, and the invariant name is
-                // implicitly set from the default culture if it has a name, otherwise from any culture
+                // Culture variant content must have at least one culture name. The invariant name is implicitly set from
+                // the default culture if it has a name, otherwise from any culture.
                 if (content.CultureInfos is null || content.CultureInfos.Count == 0)
                 {
                     throw new InvalidOperationException("Cannot save content with an empty name.");
@@ -1553,12 +1550,12 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
 
         private void EnsureVariantNamesAreUnique(TEntity content, Action<string, string?>? cultureNameChanged)
         {
-            if (!EnsureUniqueNaming || !content.ContentType.VariesByCulture() || content.CultureInfos is null || content.CultureInfos.Count == 0)
+            if (EnsureUniqueNaming is false || content.ContentType.VariesByCulture() is false || content.CultureInfos is null || content.CultureInfos.Count == 0)
             {
                 return;
             }
 
-            // get names per culture, at same level (ie all siblings)
+            // Get the names per culture of the siblings.
             Sql<ISqlContext> sql = SqlEnsureVariantNamesAreUnique.Sql(true, NodeObjectTypeId, content.ParentId, content.Id);
             var names = Database.Fetch<CultureNodeName>(sql)
                 .GroupBy(x => x.LanguageId)
@@ -1569,23 +1566,22 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 return;
             }
 
-            // note: the code below means we are going to unique-ify every culture names, regardless
-            // of whether the name has changed (ie the culture has been updated) - some saving culture
-            // fr-FR could cause culture en-UK name to change - not sure that is clean
+            // Every culture name is made unique, whether or not it has changed, so saving one culture can change
+            // the name of another.
             foreach (ContentCultureInfos cultureInfo in content.CultureInfos)
             {
                 var langId = LanguageRepository.GetIdByIsoCode(cultureInfo.Culture);
-                if (!langId.HasValue)
+                if (langId.HasValue is false)
                 {
                     continue;
                 }
 
-                if (!names.TryGetValue(langId.Value, out IGrouping<int, CultureNodeName>? cultureNames))
+                if (names.TryGetValue(langId.Value, out IGrouping<int, CultureNodeName>? cultureNames) is false)
                 {
                     continue;
                 }
 
-                // get a unique name (literal duplicates first, then subclass-specific checks)
+                // Get a unique name: literal duplicates first, then the checks of the subclass.
                 List<SimilarNodeName> otherNames =
                     cultureNames.Select(x => new SimilarNodeName { Id = x.Id, Name = x.Name }).ToList();
                 var uniqueName = SimilarNodeName.GetUniqueName(otherNames, content.Id, cultureInfo.Name);
@@ -1622,7 +1618,6 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             public DateTime Date { get; set; }
         }
 
-        // ReSharper disable once ClassNeverInstantiated.Local
         private sealed class CultureNodeName
         {
             public int Id { get; set; }
