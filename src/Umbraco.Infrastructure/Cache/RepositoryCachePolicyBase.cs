@@ -53,7 +53,7 @@ public abstract class RepositoryCachePolicyBase<TEntity, TId> : IRepositoryCache
             switch (ambientScope?.RepositoryCacheMode)
             {
                 case RepositoryCacheMode.Default:
-                    return _globalCache;
+                    return ambientScope is Scope scope ? scope.GetRepositoryCache<TEntity>(_globalCache) : _globalCache;
                 case RepositoryCacheMode.Scoped:
                     return ambientScope.IsolatedCaches.GetOrCreate<TEntity>();
                 case RepositoryCacheMode.None:

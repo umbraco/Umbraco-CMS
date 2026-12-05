@@ -90,7 +90,9 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
             switch (AmbientScope.RepositoryCacheMode)
             {
                 case RepositoryCacheMode.Default:
-                    return AppCaches.IsolatedCaches.GetOrCreate<TEntity>();
+                    return AmbientScope is Scope scope
+                        ? scope.GetRepositoryCache<TEntity>(GlobalIsolatedCache)
+                        : GlobalIsolatedCache;
                 case RepositoryCacheMode.Scoped:
                     return AmbientScope.IsolatedCaches.GetOrCreate<TEntity>();
                 case RepositoryCacheMode.None:
@@ -166,6 +168,8 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     /// <remarks>This method is backed by an <see cref="IAppPolicyCache" /> cache</remarks>
     public virtual void Save(TEntity entity)
     {
+        MarkCacheWritten();
+
         if (entity.HasIdentity == false)
         {
             CachePolicy.Create(entity, PersistNewItem);
@@ -181,7 +185,10 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     /// </summary>
     /// <param name="entity">The entity to delete.</param>
     public virtual void Delete(TEntity entity)
-        => CachePolicy.Delete(entity, PersistDeletedItem);
+    {
+        MarkCacheWritten();
+        CachePolicy.Delete(entity, PersistDeletedItem);
+    }
 
     /// <summary>
     ///     Gets an entity by the passed in Id utilizing the repository's cache policy
@@ -310,5 +317,19 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
         }
 
         entity.DeleteDate = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    ///     Keeps the uncommitted <typeparamref name="TEntity" /> out of the global caches for the rest of the scope.
+    /// </summary>
+    /// <remarks>
+    ///     <see cref="Save" /> and <see cref="Delete" /> call this. Call it before writing outside them.
+    /// </remarks>
+    protected void MarkCacheWritten()
+    {
+        if (AmbientScope is Scope scope)
+        {
+            scope.MarkRepositoryCacheWritten<TEntity>();
+        }
     }
 }
