@@ -1,5 +1,6 @@
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Scoping;
 
 namespace Umbraco.Cms.Infrastructure.Scoping;
@@ -15,14 +16,15 @@ namespace Umbraco.Cms.Infrastructure.Scoping;
 ///         nothing is cleared after a rollback, because the global cache only ever held committed data.
 ///     </para>
 ///     <para>
-///         Writes that change other entity types through SQL also switch those types, matching the caches the content type,
-///         data type and template cache refreshers clear.
+///         Writes that change other entity types through SQL also switch those types, matching the caches the content,
+///         content type, data type, language, template and user group cache refreshers clear.
 ///     </para>
 /// </remarks>
 internal sealed class WrittenRepositoryCaches
 {
     private static readonly Dictionary<Type, Type[]> _dependentTypes = new()
     {
+        [typeof(IContent)] = [typeof(PublicAccessEntry), typeof(IDomain)],
         [typeof(IContentType)] = [typeof(IContent), typeof(IContentTypeComposition)],
         [typeof(IMediaType)] = [typeof(IMedia), typeof(IContentTypeComposition)],
         [typeof(IMemberType)] = [typeof(IMember), typeof(IContentTypeComposition)],
@@ -36,16 +38,14 @@ internal sealed class WrittenRepositoryCaches
             typeof(IMemberType),
             typeof(IContentTypeComposition),
         ],
+        [typeof(ILanguage)] = [typeof(IDictionaryItem), typeof(IDomain), typeof(IContent), typeof(PublicAccessEntry)],
         [typeof(ITemplate)] = [typeof(IContent), typeof(IContentType), typeof(IContentTypeComposition)],
+        [typeof(IUserGroup)] = [typeof(IUser)],
     };
 
     private readonly Lock _lock = new();
     private readonly HashSet<Type> _writtenTypes = [];
-    private readonly IsolatedCaches _localCaches = new(_ => new DeepCloneAppCache(new ObjectCacheAppCache()));
     private readonly Dictionary<(Type EntityType, IAppPolicyCache GlobalCache), LocalAppCache> _caches = [];
-    private readonly HashSet<(IAppPolicyCache Cache, string Key)> _clearedKeys = [];
-    private readonly HashSet<(IAppPolicyCache Cache, string KeyStartsWith)> _clearedPrefixes = [];
-    private readonly List<Action> _otherClears = [];
 
     /// <summary>
     ///     Switches <typeparamref name="TEntity" /> and the entity types its writes change to scope-local caches.
@@ -89,7 +89,7 @@ internal sealed class WrittenRepositoryCaches
             (Type, IAppPolicyCache) key = (typeof(TEntity), globalCache);
             if (_caches.TryGetValue(key, out LocalAppCache? cache) is false)
             {
-                cache = new LocalAppCache(this, _localCaches.GetOrCreate<TEntity>(), globalCache);
+                cache = new LocalAppCache(globalCache);
                 _caches[key] = cache;
             }
 
@@ -98,90 +98,80 @@ internal sealed class WrittenRepositoryCaches
     }
 
     /// <summary>
-    ///     Clears the keys the scope-local caches touched from the global caches, when the scope completed.
+    ///     Clears the keys the scope-local caches touched from the global caches, when the scope completed, and disposes the
+    ///     scope-local caches.
     /// </summary>
     /// <param name="completed">Whether the scope completed and its transaction was committed.</param>
     public void ScopeExit(bool completed)
     {
-        if (completed is false)
-        {
-            return;
-        }
-
         lock (_lock)
         {
-            foreach ((IAppPolicyCache cache, var key) in _clearedKeys)
+            foreach (LocalAppCache cache in _caches.Values)
             {
-                cache.Clear(key);
+                if (completed)
+                {
+                    cache.ClearGlobalCache();
+                }
+
+                cache.Dispose();
             }
 
-            foreach ((IAppPolicyCache cache, var keyStartsWith) in _clearedPrefixes)
-            {
-                cache.ClearByKey(keyStartsWith);
-            }
-
-            foreach (Action clear in _otherClears)
-            {
-                clear();
-            }
-        }
-    }
-
-    private void ClearOnCompletion(IAppPolicyCache globalCache, string key)
-    {
-        lock (_lock)
-        {
-            _clearedKeys.Add((globalCache, key));
-        }
-    }
-
-    private void ClearByKeyOnCompletion(IAppPolicyCache globalCache, string keyStartsWith)
-    {
-        lock (_lock)
-        {
-            _clearedPrefixes.Add((globalCache, keyStartsWith));
-        }
-    }
-
-    private void ClearOnCompletion(Action clear)
-    {
-        lock (_lock)
-        {
-            _otherClears.Add(clear);
+            _caches.Clear();
         }
     }
 
     // Reads and writes the local cache, and records the matching clear of the global cache for every key it touches.
-    private sealed class LocalAppCache : IAppPolicyCache
+    private sealed class LocalAppCache : IAppPolicyCache, IDisposable
     {
-        private readonly WrittenRepositoryCaches _owner;
-        private readonly IAppPolicyCache _localCache;
+        private readonly Lock _lock = new();
+        private readonly DeepCloneAppCache _localCache = new(new ObjectCacheAppCache());
         private readonly IAppPolicyCache _globalCache;
+        private readonly HashSet<string> _clearedKeys = [];
+        private readonly HashSet<string> _clearedPrefixes = [];
+        private readonly List<Action<IAppPolicyCache>> _otherClears = [];
 
-        public LocalAppCache(WrittenRepositoryCaches owner, IAppPolicyCache localCache, IAppPolicyCache globalCache)
+        public LocalAppCache(IAppPolicyCache globalCache) => _globalCache = globalCache;
+
+        public void ClearGlobalCache()
         {
-            _owner = owner;
-            _localCache = localCache;
-            _globalCache = globalCache;
+            lock (_lock)
+            {
+                foreach (var key in _clearedKeys)
+                {
+                    _globalCache.Clear(key);
+                }
+
+                foreach (var keyStartsWith in _clearedPrefixes)
+                {
+                    _globalCache.ClearByKey(keyStartsWith);
+                }
+
+                foreach (Action<IAppPolicyCache> clear in _otherClears)
+                {
+                    clear(_globalCache);
+                }
+            }
         }
+
+        public void Dispose() => _localCache.Dispose();
 
         public object? Get(string key) => _localCache.Get(key);
 
         public object? Get(string key, Func<object?> factory)
         {
-            _owner.ClearOnCompletion(_globalCache, key);
+            Record(_clearedKeys, key);
             return _localCache.Get(key, factory);
         }
 
         public object? Get(string key, Func<object?> factory, TimeSpan? timeout, bool isSliding = false)
         {
-            _owner.ClearOnCompletion(_globalCache, key);
+            Record(_clearedKeys, key);
             return _localCache.Get(key, factory, timeout, isSliding);
         }
 
         public void Insert(string key, Func<object?> factory, TimeSpan? timeout = null, bool isSliding = false)
         {
-            _owner.ClearOnCompletion(_globalCache, key);
+            Record(_clearedKeys, key);
             _localCache.Insert(key, factory, timeout, isSliding);
         }
 
@@ -191,44 +181,60 @@ internal sealed class WrittenRepositoryCaches
 
         public void Clear()
         {
-            _owner.ClearOnCompletion(() => _globalCache.Clear());
+            Record(cache => cache.Clear());
             _localCache.Clear();
         }
 
         public void Clear(string key)
         {
-            _owner.ClearOnCompletion(_globalCache, key);
+            Record(_clearedKeys, key);
             _localCache.Clear(key);
         }
 
         public void ClearOfType(Type type)
         {
-            _owner.ClearOnCompletion(() => _globalCache.ClearOfType(type));
+            Record(cache => cache.ClearOfType(type));
             _localCache.ClearOfType(type);
         }
 
         public void ClearOfType<T>()
         {
-            _owner.ClearOnCompletion(() => _globalCache.ClearOfType<T>());
+            Record(cache => cache.ClearOfType<T>());
             _localCache.ClearOfType<T>();
         }
 
         public void ClearOfType<T>(Func<string, T, bool> predicate)
         {
-            _owner.ClearOnCompletion(() => _globalCache.ClearOfType(predicate));
+            Record(cache => cache.ClearOfType(predicate));
             _localCache.ClearOfType(predicate);
         }
 
         public void ClearByKey(string keyStartsWith)
         {
-            _owner.ClearByKeyOnCompletion(_globalCache, keyStartsWith);
+            Record(_clearedPrefixes, keyStartsWith);
             _localCache.ClearByKey(keyStartsWith);
         }
 
         public void ClearByRegex(string regex)
         {
-            _owner.ClearOnCompletion(() => _globalCache.ClearByRegex(regex));
+            Record(cache => cache.ClearByRegex(regex));
             _localCache.ClearByRegex(regex);
+        }
+
+        private void Record(HashSet<string> keys, string key)
+        {
+            lock (_lock)
+            {
+                keys.Add(key);
+            }
+        }
+
+        private void Record(Action<IAppPolicyCache> clear)
+        {
+            lock (_lock)
+            {
+                _otherClears.Add(clear);
+            }
         }
     }
 }

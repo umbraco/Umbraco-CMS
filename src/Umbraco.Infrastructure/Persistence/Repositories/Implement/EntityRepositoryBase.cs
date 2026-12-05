@@ -325,7 +325,7 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     /// <remarks>
     ///     <see cref="Save" /> and <see cref="Delete" /> call this. Call it before writing outside them.
     /// </remarks>
-    private protected void MarkCacheWritten()
+    protected void MarkCacheWritten()
     {
         if (AmbientScope is Scope scope)
         {

@@ -396,6 +396,45 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         Assert.AreEqual(complete, globalReloaded.Any(x => x.Key == key));
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task UserGroupWriteKeepsUsersOutOfGlobalCache(bool complete)
+    {
+        var scopeProvider = (ScopeProvider)ScopeProvider;
+        var userGroupService = GetRequiredService<IUserGroupService>();
+        var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IUser));
+        var user = (IUser)new User(GlobalSettings, "name", "email", "username", "rawPassword");
+        UserService.Save(user);
+
+        // load the committed user into the global cache
+        await UserService.GetAsync(user.Key);
+        Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUser>(user.Key)));
+
+        using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default))
+        {
+            var userGroup = new UserGroup(ShortStringHelper) { Alias = "scopedGroup", Name = "Scoped group" };
+            var result = await userGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
+            Assert.IsTrue(result.Success);
+
+            // users are read from the scope's cache after a user group write
+            var scopedCache = GetScopeCache<IUser>(scope, globalCache);
+            Assert.AreNotSame(globalCache, scopedCache);
+            await UserService.GetAsync(user.Key);
+            Assert.IsNotNull(scopedCache.Get(GetCacheIdKey<IUser>(user.Key)));
+
+            // global cache still holds the committed user
+            Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUser>(user.Key)));
+
+            if (complete)
+            {
+                scope.Complete();
+            }
+        }
+
+        // global cache has been cleared only if completed
+        Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUser>(user.Key)) is null);
+    }
+
     [Test]
     public void ContentTypeCommonRepositoryNoCache()
     {
