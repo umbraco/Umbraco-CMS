@@ -403,7 +403,7 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         var scopeProvider = (ScopeProvider)ScopeProvider;
         var userGroupService = GetRequiredService<IUserGroupService>();
         var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IUser));
-        var user = (IUser)new User(GlobalSettings, "name", "email", "username", "rawPassword");
+        var user = new User(GlobalSettings, "name", "email", "username", "rawPassword");
         UserService.Save(user);
 
         // load the committed user into the global cache

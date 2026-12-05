@@ -534,17 +534,6 @@ namespace Umbraco.Cms.Infrastructure.Scoping
             return PublishDeferredScopedNotificationsAsync(disposeException);
         }
 
-        /// <inheritdoc />
-        protected override void ChildCompleted(bool? completed)
-        {
-            if (LogUncompletedScopes && completed is not true)
-            {
-                _logger.LogWarning("Uncompleted Child Scope at\r\n {StackTrace}", Environment.StackTrace);
-            }
-
-            base.ChildCompleted(completed);
-        }
-
         /// <summary>
         ///     Switches <typeparamref name="TEntity" /> to scope-local caches for the rest of the outermost scope, when that
         ///     scope is in <see cref="RepositoryCacheMode.Default" /> mode.
@@ -568,6 +557,17 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         /// <returns>The cache to use.</returns>
         internal IAppPolicyCache GetRepositoryCache<TEntity>(IAppPolicyCache globalCache)
             => RootScope._writtenRepositoryCaches?.GetCache<TEntity>(globalCache) ?? globalCache;
+
+        /// <inheritdoc />
+        protected override void ChildCompleted(bool? completed)
+        {
+            if (LogUncompletedScopes && completed is not true)
+            {
+                _logger.LogWarning("Uncompleted Child Scope at\r\n {StackTrace}", Environment.StackTrace);
+            }
+
+            base.ChildCompleted(completed);
+        }
 
         /// <summary>
         ///     Used for testing. Ensures and gets any queued read locks.
