@@ -348,7 +348,7 @@ internal sealed class ContentBaseFactory
 
     private static MediaVersionDto BuildMediaVersionDto(MediaUrlGeneratorCollection mediaUrlGenerators, IMedia entity, ContentDto contentDto, string? defaultCulture)
     {
-        // the stored path is the file that represents the media; the files of all cultures are held by the property data
+        // The stored path is the file that represents the media. The files of all cultures are held by the property data.
         // TODO: only considering umbracoFile
         entity.TryGetRepresentativeMediaPath(Constants.Conventions.Media.File, mediaUrlGenerators, defaultCulture, out var path, out _);
 

@@ -76,6 +76,6 @@ public class ResizeImagingController : ImagingControllerBase
         IEnumerable<IMedia> items = _mediaService.GetByIds(authorizedIds);
         var options = new ImageResizeOptions(height, width, mode, format);
 
-        return Ok(_resizeImageUrlFactory.CreateUrlSets(items, options));
+        return Ok(await _resizeImageUrlFactory.CreateUrlSetsAsync(items, options));
     }
 }
