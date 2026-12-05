@@ -91,6 +91,29 @@ public class DeliveryApiContentIndexHelperTests : UmbracoIntegrationTestWithCont
         Assert.AreEqual(expectedNumberOfContentItems - 1, contentEnumerated);
     }
 
+    [Test]
+    public void Can_Enumerate_Descendants_For_Content_Index_Past_A_Batch_Of_Disallowed_Content_Types()
+    {
+        var sut = CreateDeliveryApiContentIndexHelper(["umbTextPage2"]);
+
+        var expectedNumberOfContentItems = GetExpectedNumberOfContentItems();
+
+        var contentEnumerated = 0;
+        Action<IContent[]> actionToPerform = content =>
+        {
+            contentEnumerated += content.Length;
+        };
+
+        // with one item per batch, the item of the disallowed content type is alone in its batch
+        const int pageSize = 1;
+        sut.EnumerateApplicableDescendantsForContentIndex(
+            Cms.Core.Constants.System.Root,
+            actionToPerform,
+            pageSize);
+
+        Assert.AreEqual(expectedNumberOfContentItems - 1, contentEnumerated);
+    }
+
     private DeliveryApiContentIndexHelper CreateDeliveryApiContentIndexHelper(HashSet<string>? disallowedContentTypeAliases = null)
     {
         return new DeliveryApiContentIndexHelper(

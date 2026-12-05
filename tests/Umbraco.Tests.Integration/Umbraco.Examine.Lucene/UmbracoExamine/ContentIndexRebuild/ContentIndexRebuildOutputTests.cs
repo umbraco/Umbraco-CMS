@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Examine;
 using Umbraco.Cms.Infrastructure.Persistence;
+using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Attributes;
 
@@ -53,6 +54,41 @@ internal sealed class ContentIndexRebuildOutputTests : ContentIndexRebuildTestBa
             CapturedIndex captured = Rebuild(publishedValuesOnly, batchSize);
             AssertMatchesSnapshot(snapshotName, RenderSnapshot(captured.ValueSets));
         }
+    }
+
+    [TestCase(1)]
+    [TestCase(1000)]
+    public void Published_Rebuild_Indexes_Content_Moved_Below_Later_Content_Only_Below_Published_Ancestors(int batchSize)
+    {
+        IContentType contentType = ContentTypeBuilder.CreateBasicContentType("movedPage", "Moved page");
+        ContentTypeService.Save(contentType);
+
+        IContent Create(string name, int parentId, bool publish)
+        {
+            IContent content = ContentService.Create(name, parentId, contentType);
+            ContentService.Save(content);
+            if (publish)
+            {
+                ContentService.Publish(content, ["*"]);
+            }
+
+            return content;
+        }
+
+        // created before the content they are moved below, so they come before their new ancestors in identifier order
+        IContent moved = Create("Moved", Constants.System.Root, publish: true);
+        Create("Child of moved", moved.Id, publish: true);
+        IContent movedBelowUnpublished = Create("Moved below unpublished", Constants.System.Root, publish: true);
+        Create("Child of moved below unpublished", movedBelowUnpublished.Id, publish: true);
+
+        ContentService.Move(moved, Create("Published parent", Constants.System.Root, publish: true).Id);
+        ContentService.Move(movedBelowUnpublished, Create("Unpublished parent", Constants.System.Root, publish: false).Id);
+
+        CapturedIndex captured = Rebuild(publishedValuesOnly: true, batchSize);
+
+        Assert.That(
+            captured.ValueSets.Select(NodeName),
+            Is.EquivalentTo(new[] { "Published parent", "Moved", "Child of moved" }));
     }
 
     [TestCase(1)]

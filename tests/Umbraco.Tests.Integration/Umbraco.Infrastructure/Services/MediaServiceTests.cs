@@ -735,9 +735,47 @@ internal sealed class MediaServiceTests : UmbracoIntegrationTest
         Assert.That(reused.Name, Is.EqualTo("image (1)"));
     }
 
-    private IMedia SaveMedia(IMediaType mediaType, string name)
+    [TestCase(true, 7)]
+    [TestCase(false, 4)]
+    public async Task Can_Get_All_Descendants_In_Batches_After_Id(bool fromRoot, int expectedCount)
     {
-        IMedia media = MediaBuilder.CreateSimpleMedia(mediaType, name, Constants.System.Root);
+        var mediaType = await CreateMediaType();
+        var parent = SaveMedia(mediaType, "parent");
+        var first = SaveMedia(mediaType, "first", parent.Id);
+        SaveMedia(mediaType, "second", parent.Id);
+        SaveMedia(mediaType, "first child", first.Id);
+        SaveMedia(mediaType, "third", parent.Id);
+        var other = SaveMedia(mediaType, "other");
+        SaveMedia(mediaType, "other child", other.Id);
+        var parentId = fromRoot ? Constants.System.Root : parent.Id;
+
+        const int batchSize = 2;
+        var descendants = new List<IMedia>();
+        IMedia[] batch = [];
+        do
+        {
+            batch = MediaService.GetDescendantsAfterId(parentId, batch.LastOrDefault()?.Id ?? int.MinValue, batchSize).ToArray();
+            descendants.AddRange(batch);
+        }
+        while (batch.Length == batchSize);
+
+        var expected = MediaService.GetPagedDescendants(parentId, 0, int.MaxValue, out _, ordering: Ordering.By("id"));
+        Assert.That(descendants.Select(x => x.Id), Is.EqualTo(expected.Select(x => x.Id)));
+        Assert.That(descendants, Has.Count.EqualTo(expectedCount));
+    }
+
+    [Test]
+    public void Get_Descendants_After_Id_Of_Missing_Parent_Is_Empty()
+        => Assert.That(MediaService.GetDescendantsAfterId(int.MaxValue, int.MinValue, 10), Is.Empty);
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void Get_Descendants_After_Id_Requires_Positive_Batch_Size(int batchSize)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => MediaService.GetDescendantsAfterId(Constants.System.Root, int.MinValue, batchSize));
+
+    private IMedia SaveMedia(IMediaType mediaType, string name, int parentId = Constants.System.Root)
+    {
+        IMedia media = MediaBuilder.CreateSimpleMedia(mediaType, name, parentId);
         MediaService.Save(media);
         return media;
     }

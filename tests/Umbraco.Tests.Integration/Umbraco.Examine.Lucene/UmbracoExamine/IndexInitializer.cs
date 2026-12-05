@@ -194,6 +194,10 @@ public class IndexInitializer
                 It.IsAny<Ordering>()))
             .Returns(() => allRecs);
 
+        mediaServiceMock
+            .Setup(x => x.GetDescendantsAfterId(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()))
+            .Returns((int _, int afterId, int _) => afterId == int.MinValue ? allRecs : []);
+
         //mediaServiceMock.Setup(service => service.GetPagedXmlEntries(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<int>(), out longTotalRecs))
         //    .Returns(() => allRecs.Select(x => x.ToXml()));
 

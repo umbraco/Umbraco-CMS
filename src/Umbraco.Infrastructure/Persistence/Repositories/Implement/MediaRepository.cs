@@ -180,27 +180,44 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
         string[]? propertyAliases,
         IQuery<IMedia>? filter,
         Ordering? ordering)
-    {
-
-        Sql<ISqlContext>? filterSql = null;
-
-        if (filter != null)
-        {
-            filterSql = Sql();
-            foreach (Tuple<string, object[]> clause in filter.GetWhereClauses())
-            {
-                filterSql = filterSql.Append($"AND ({clause.Item1})", clause.Item2);
-            }
-        }
-
-        return GetPage<ContentDto>(
+        => GetPage<ContentDto>(
             query,
             pageIndex,
             pageSize,
             out totalRecords,
             x => MapDtosToContent(x, propertyAliases: propertyAliases),
-            filterSql,
+            GetFilterSql(filter),
             ordering);
+
+    /// <inheritdoc />
+    public IEnumerable<IMedia> GetBatchAfterId(
+        IQuery<IMedia>? query,
+        int afterId,
+        int batchSize,
+        string[]? propertyAliases,
+        IQuery<IMedia>? filter)
+        => GetBatchAfterId<ContentDto>(
+            query,
+            afterId,
+            batchSize,
+            x => MapDtosToContent(x, propertyAliases: propertyAliases),
+            GetFilterSql(filter));
+
+    // maps the clauses of a filter to an Sql statement
+    private Sql<ISqlContext>? GetFilterSql(IQuery<IMedia>? filter)
+    {
+        if (filter == null)
+        {
+            return null;
+        }
+
+        Sql<ISqlContext> filterSql = Sql();
+        foreach (Tuple<string, object[]> clause in filter.GetWhereClauses())
+        {
+            filterSql = filterSql.Append($"AND ({clause.Item1})", clause.Item2);
+        }
+
+        return filterSql;
     }
 
     private IEnumerable<IMedia> MapDtosToContent(List<ContentDto> dtos, bool withCache = false, string[]? propertyAliases = null)
