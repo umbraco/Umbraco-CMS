@@ -174,36 +174,17 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     protected virtual string? RelateParentOnDeleteAlias => null;
 
     /// <summary>
-    /// Maps a content creation model to a new content entity.
-    /// </summary>
-    /// <typeparam name="TContentCreateResult">The type of the creation result.</typeparam>
-    /// <param name="contentCreationModelBase">The content creation model.</param>
-    /// <returns>An attempt containing the creation result and operation status.</returns>
-    protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase)
-        where TContentCreateResult : ContentCreateResultBase<TContent>, new()
-        => await MapCreate<TContentCreateResult>(contentCreationModelBase, PropertyValueEditScope.Unrestricted(null));
-
-    /// <summary>
-    /// Maps a content creation model to a new content entity.
-    /// </summary>
-    /// <typeparam name="TContentCreateResult">The type of the creation result.</typeparam>
-    /// <param name="contentCreationModelBase">The content creation model.</param>
-    /// <param name="culturesToValidate">The cultures to validate property values in, or <c>null</c> to validate all cultures.</param>
-    /// <returns>An attempt containing the creation result and operation status.</returns>
-    protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase, IEnumerable<string?>? culturesToValidate)
-        where TContentCreateResult : ContentCreateResultBase<TContent>, new()
-        => await MapCreate<TContentCreateResult>(contentCreationModelBase, PropertyValueEditScope.Unrestricted(culturesToValidate));
-
-    /// <summary>
     /// Maps the property values a user is allowed to edit from a content creation model to a new content entity.
     /// </summary>
     /// <typeparam name="TContentCreateResult">The type of the creation result.</typeparam>
     /// <param name="contentCreationModelBase">The content creation model.</param>
-    /// <param name="editScope">The property values the user is allowed to edit, and the scope to validate them in.</param>
+    /// <param name="editScope">The property values the user is allowed to edit, and the scope to validate them in, or <c>null</c> to map and validate all values.</param>
     /// <returns>An attempt containing the creation result and operation status.</returns>
-    protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase, PropertyValueEditScope editScope)
+    protected async Task<Attempt<TContentCreateResult, ContentEditingOperationStatus>> MapCreate<TContentCreateResult>(ContentCreationModelBase contentCreationModelBase, PropertyValueEditScope? editScope = null)
         where TContentCreateResult : ContentCreateResultBase<TContent>, new()
     {
+        editScope ??= PropertyValueEditScope.Unrestricted(null);
+
         if (HasValidNames(contentCreationModelBase) is false)
         {
             return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidName, new TContentCreateResult());
@@ -251,39 +232,18 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     }
 
     /// <summary>
-    /// Maps a content editing model to an existing content entity for update.
-    /// </summary>
-    /// <typeparam name="TContentUpdateResult">The type of the update result.</typeparam>
-    /// <param name="content">The existing content entity to update.</param>
-    /// <param name="contentEditingModelBase">The content editing model.</param>
-    /// <returns>An attempt containing the update result and operation status.</returns>
-    protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase)
-        where TContentUpdateResult : ContentUpdateResultBase<TContent>, new()
-        => await MapUpdate<TContentUpdateResult>(content, contentEditingModelBase, PropertyValueEditScope.Unrestricted(null));
-
-    /// <summary>
-    /// Maps a content editing model to an existing content entity for update.
-    /// </summary>
-    /// <typeparam name="TContentUpdateResult">The type of the update result.</typeparam>
-    /// <param name="content">The existing content entity to update.</param>
-    /// <param name="contentEditingModelBase">The content editing model.</param>
-    /// <param name="culturesToValidate">The cultures to validate property values in, or <c>null</c> to validate all cultures.</param>
-    /// <returns>An attempt containing the update result and operation status.</returns>
-    protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase, IEnumerable<string?>? culturesToValidate)
-        where TContentUpdateResult : ContentUpdateResultBase<TContent>, new()
-        => await MapUpdate<TContentUpdateResult>(content, contentEditingModelBase, PropertyValueEditScope.Unrestricted(culturesToValidate));
-
-    /// <summary>
     /// Maps the property values a user is allowed to edit from a content editing model to an existing content entity for update.
     /// </summary>
     /// <typeparam name="TContentUpdateResult">The type of the update result.</typeparam>
     /// <param name="content">The existing content entity to update.</param>
     /// <param name="contentEditingModelBase">The content editing model.</param>
-    /// <param name="editScope">The property values the user is allowed to edit, and the scope to validate them in.</param>
+    /// <param name="editScope">The property values the user is allowed to edit, and the scope to validate them in, or <c>null</c> to map and validate all values.</param>
     /// <returns>An attempt containing the update result and operation status.</returns>
-    protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase, PropertyValueEditScope editScope)
+    protected async Task<Attempt<TContentUpdateResult, ContentEditingOperationStatus>> MapUpdate<TContentUpdateResult>(TContent content, ContentEditingModelBase contentEditingModelBase, PropertyValueEditScope? editScope = null)
         where TContentUpdateResult : ContentUpdateResultBase<TContent>, new()
     {
+        editScope ??= PropertyValueEditScope.Unrestricted(null);
+
         if (HasValidNames(contentEditingModelBase) is false)
         {
             return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidName, new TContentUpdateResult { Content = content });
