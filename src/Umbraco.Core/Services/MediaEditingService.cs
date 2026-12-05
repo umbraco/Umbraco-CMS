@@ -90,6 +90,11 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
         }
 
+        if (await ValidateCulturesAsync(updateModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new ContentValidationResult());
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
         return mediaType is not null
             ? await ValidatePropertiesAsync(updateModel, mediaType.Key, GetSavedCultures(updateModel, mediaType))
@@ -103,6 +108,11 @@ internal sealed class MediaEditingService
         if (creationAllowedStatus != ContentEditingOperationStatus.Success)
         {
             return Attempt.FailWithStatus(creationAllowedStatus, new ContentValidationResult());
+        }
+
+        if (await ValidateCulturesAsync(createModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new ContentValidationResult());
         }
 
         IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
@@ -137,10 +147,18 @@ internal sealed class MediaEditingService
 
     private async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateInScopeAsync(MediaCreateModel createModel, Guid userKey)
     {
+        if (await ValidateCulturesAsync(createModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new MediaCreateResult());
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
-        PropertyValueEditScope editScope = mediaType is not null
-            ? await GetPropertyValueEditScopeAsync(mediaType, GetSavedCultures(createModel, mediaType), userKey)
-            : PropertyValueEditScope.Unrestricted(null);
+        if (mediaType is null)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new MediaCreateResult());
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(mediaType, GetSavedCultures(createModel, mediaType), userKey);
 
         Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel, editScope);
         if (result.Success == false)
@@ -205,10 +223,18 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new MediaUpdateResult());
         }
 
+        if (await ValidateCulturesAsync(updateModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new MediaUpdateResult { Content = media });
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
-        PropertyValueEditScope editScope = mediaType is not null
-            ? await GetPropertyValueEditScopeAsync(mediaType, GetSavedCultures(updateModel, mediaType), userKey)
-            : PropertyValueEditScope.Unrestricted(null);
+        if (mediaType is null)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new MediaUpdateResult { Content = media });
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(mediaType, GetSavedCultures(updateModel, mediaType), userKey);
 
         Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel, editScope);
         if (result.Success == false)
