@@ -396,6 +396,26 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         Assert.AreEqual(complete, globalReloaded.Any(x => x.Key == key));
     }
 
+    [Test]
+    public void ContentTypeCommonRepositoryNoCache()
+    {
+        const string allTypesCacheKey = "Umbraco.Core.Persistence.Repositories.Implement.ContentTypeCommonRepository::AllTypes";
+        var scopeProvider = (ScopeProvider)ScopeProvider;
+        var commonRepository = GetRequiredService<IContentTypeCommonRepository>();
+        AppCaches.RuntimeCache.Clear(allTypesCacheKey);
+
+        using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.None))
+        {
+            Assert.IsNotNull(commonRepository.GetAllTypes());
+
+            // neither the global nor the scoped cache contains the types
+            Assert.IsNull(AppCaches.RuntimeCache.Get(allTypesCacheKey));
+            Assert.IsNull(scope.IsolatedCaches.GetOrCreate<IContentTypeComposition>().Get(allTypesCacheKey));
+
+            scope.Complete();
+        }
+    }
+
     // Scoped mode uses the scope's isolated caches, Default mode a scope-local cache once the entity type is written
     private static IAppPolicyCache GetScopeCache<T>(Cms.Infrastructure.Scoping.IScope scope, IAppPolicyCache globalCache)
         => scope.RepositoryCacheMode == RepositoryCacheMode.Scoped
