@@ -29,7 +29,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
     [SetUp]
     public async Task SetupLanguages()
     {
-        // Create Danish language (en-US exists by default)
+        // Create Danish language (en-US exists by default).
         var langDa = new Language("da-DK", "Danish");
         await LanguageService.CreateAsync(langDa, Constants.Security.SuperUserKey);
     }
@@ -39,7 +39,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         var mediaType = MediaTypeBuilder.CreateSimpleMediaType("variantMedia", "Variant Media");
         mediaType.Variations = ContentVariation.Culture;
 
-        // Set all properties to vary by culture
+        // Set all properties to vary by culture.
         foreach (var propertyType in mediaType.PropertyTypes)
         {
             propertyType.Variations = ContentVariation.Culture;
@@ -85,15 +85,15 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
 
         MediaService.Save(media);
 
-        // Re-fetch from database to prove values were persisted
+        // Re-fetch from database to prove values were persisted.
         var fetched = MediaService.GetById(media.Key);
         Assert.IsNotNull(fetched);
 
-        // Verify culture names survived round-trip
+        // Verify culture names survived round-trip.
         Assert.AreEqual("English Media", fetched!.GetCultureName("en-US"));
         Assert.AreEqual("Danish Media", fetched.GetCultureName("da-DK"));
 
-        // Verify culture property values survived round-trip
+        // Verify culture property values survived round-trip.
         Assert.AreEqual("EN Title", fetched.GetValue("title", "en-US"));
         Assert.AreEqual("DA Title", fetched.GetValue("title", "da-DK"));
         Assert.AreEqual("EN Body", fetched.GetValue("bodyText", "en-US"));
@@ -112,13 +112,13 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media.SetValue("title", "Original DA", "da-DK");
         MediaService.Save(media);
 
-        // Re-fetch, update only EN
+        // Re-fetch, update only EN.
         var fetched = MediaService.GetById(media.Key)!;
         fetched.SetCultureName("Updated English", "en-US");
         fetched.SetValue("title", "Updated EN", "en-US");
         MediaService.Save(fetched);
 
-        // Re-fetch again and verify
+        // Re-fetch again and verify.
         var refetched = MediaService.GetById(media.Key)!;
         Assert.AreEqual("Updated EN", refetched.GetValue("title", "en-US"));
         Assert.AreEqual("Original DA", refetched.GetValue("title", "da-DK"));
@@ -164,7 +164,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
     [Test]
     public async Task Invariant_Media_Still_Works_With_No_Culture()
     {
-        // Use a standard invariant media type
+        // Use a standard invariant media type.
         var mediaType = MediaTypeBuilder.CreateSimpleMediaType("invariantMedia", "Invariant Media");
         mediaType.AllowedAsRoot = true;
         await MediaTypeService.CreateAsync(mediaType, Constants.Security.SuperUserKey);
@@ -191,7 +191,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media.SetValue("title", "Title DA", "da-DK");
         MediaService.Save(media);
 
-        // Fetch as slim entity via EntityService using the typed GetAll (which goes through the media-specific path)
+        // Fetch as slim entity via EntityService using the typed GetAll (which goes through the media-specific path).
         var entities = EntityService.GetAll(UmbracoObjectTypes.Media, new[] { media.Key }).ToList();
         Assert.AreEqual(1, entities.Count);
         Assert.IsInstanceOf<IMediaEntitySlim>(entities[0]);
@@ -276,10 +276,10 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media.SetValue("title", "Delete Me DA", "da-DK");
         MediaService.Save(media);
 
-        // Delete should not throw (culture variation records are cleaned up)
+        // Delete should not throw (culture variation records are cleaned up).
         Assert.DoesNotThrow(() => MediaService.Delete(media));
 
-        // Verify gone
+        // Verify gone.
         var fetched = MediaService.GetById(media.Key);
         Assert.IsNull(fetched);
     }
@@ -303,7 +303,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media2.SetValue("title", "Title 2 DA", "da-DK");
         MediaService.Save(media2);
 
-        // Fetch all via GetAll (batch path)
+        // Fetch all via GetAll (batch path).
         var all = MediaService.GetByIds(new[] { media1.Key, media2.Key }).ToList();
         Assert.AreEqual(2, all.Count);
 
@@ -329,12 +329,12 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media1.SetValue("title", "Title 1");
         MediaService.Save(media1);
 
-        // Second media with exact same name — should be made unique
+        // Second media with exact same name — should be made unique.
         var media2 = MediaService.CreateMedia("My Image", Constants.System.Root, mediaType.Alias);
         media2.SetValue("title", "Title 2");
         MediaService.Save(media2);
 
-        // The second should have been renamed to avoid collision
+        // The second should have been renamed to avoid collision.
         Assert.AreEqual("My Image", media1.Name);
         Assert.AreEqual("My Image (1)", media2.Name);
     }
@@ -351,7 +351,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media.SetValue("title", "DA", "da-DK");
         MediaService.Save(media);
 
-        // en-US is the default language — invariant name should come from it
+        // The default language is en-US, so the invariant name should come from it.
         Assert.AreEqual("English Name", media.Name);
     }
 
@@ -360,7 +360,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
     {
         var mediaType = await CreateCultureVariantMediaTypeAync();
 
-        // Create first media with culture names
+        // Create first media with culture names.
         var media1 = MediaService.CreateMedia("test", Constants.System.Root, mediaType.Alias);
         media1.SetCultureName("Photo", "en-US");
         media1.SetCultureName("Foto", "da-DK");
@@ -368,7 +368,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media1.SetValue("title", "Title 1 DA", "da-DK");
         MediaService.Save(media1);
 
-        // Create second media with the same culture names — should be made unique per culture
+        // Create second media with the same culture names — should be made unique per culture.
         var media2 = MediaService.CreateMedia("test", Constants.System.Root, mediaType.Alias);
         media2.SetCultureName("Photo", "en-US");
         media2.SetCultureName("Foto", "da-DK");
@@ -376,11 +376,11 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media2.SetValue("title", "Title 2 DA", "da-DK");
         MediaService.Save(media2);
 
-        // First media keeps original names
+        // First media keeps original names.
         Assert.AreEqual("Photo", media1.GetCultureName("en-US"));
         Assert.AreEqual("Foto", media1.GetCultureName("da-DK"));
 
-        // Second media should have suffixed names
+        // Second media should have suffixed names.
         Assert.AreEqual("Photo (1)", media2.GetCultureName("en-US"));
         Assert.AreEqual("Foto (1)", media2.GetCultureName("da-DK"));
     }
@@ -397,7 +397,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media1.SetValue("title", "T1 DA", "da-DK");
         MediaService.Save(media1);
 
-        // Same EN name, different DA name — only EN should clash
+        // Same EN name, different DA name — only EN should clash.
         var media2 = MediaService.CreateMedia("test", Constants.System.Root, mediaType.Alias);
         media2.SetCultureName("Photo", "en-US");
         media2.SetCultureName("Foto", "da-DK");
@@ -428,7 +428,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media2.SetValue("title", "T2 DA", "da-DK");
         MediaService.Save(media2);
 
-        // Re-fetch from database
+        // Re-fetch from database.
         var fetched = MediaService.GetById(media2.Key)!;
         Assert.AreEqual("Shared Name (1)", fetched.GetCultureName("en-US"));
         Assert.AreEqual("Delt Navn (1)", fetched.GetCultureName("da-DK"));
@@ -446,7 +446,7 @@ internal sealed class MediaServiceCultureVarianceTests : UmbracoIntegrationTest
         media.SetValue("title", "DA", "da-DK");
         MediaService.Save(media);
 
-        // Update without changing names — should NOT suffix
+        // Update without changing names — should NOT suffix.
         var fetched = MediaService.GetById(media.Key)!;
         fetched.SetValue("title", "Updated EN", "en-US");
         MediaService.Save(fetched);

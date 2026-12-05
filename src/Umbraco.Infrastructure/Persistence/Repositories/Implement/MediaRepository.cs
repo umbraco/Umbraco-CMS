@@ -178,7 +178,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
         LoadCultureInfos(temps);
 
-        // reset dirty initial properties (U4-1946)
+        // Reset dirty initial properties (U4-1946).
         foreach (TempContent<Core.Models.Media> temp in temps)
         {
             temp.Content?.ResetDirtyProperties(false);
@@ -200,7 +200,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
         LoadCultureInfos(temps);
 
-        // reset dirty initial properties (U4-1946)
+        // Reset dirty initial properties (U4-1946).
         media.ResetDirtyProperties(false);
         return media;
     }
@@ -289,7 +289,8 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
                         r.Select(x => x.NodeDto)
                             .Select(x => x.ContentVersionDto))
 
-                    // ContentRepositoryBase orders by "variantName" when ordering by name in a culture
+                    // Paged queries ordered by name in a culture order by the "variantName" column, so it must be selected.
+                    // It holds the name in that culture, or the invariant name when the item has no name in it.
                     .AndSelect(VariantNameSqlExpression + " AS variantName");
                 break;
         }
@@ -435,7 +436,6 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
     {
         entity.AddingEntity();
 
-        // ensure that the invariant and culture names exist and are unique on the same level
         SanitizeNames(entity);
 
         // ensure that strings don't contain characters that are invalid in xml
@@ -501,7 +501,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
         // persist the property data
         InsertPropertyValues(entity, 0, out _, out _);
 
-        // persist the culture variation data
+        // Persist the culture variation data.
         if (entity.CultureInfos?.Count > 0)
         {
             Database.BulkInsertRecords(GetCultureVariationDtos(entity));
@@ -527,7 +527,6 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
         if (!isMoving)
         {
-            // ensure that the invariant and culture names exist and are unique on the same level
             SanitizeNames(entity);
 
             // ensure that strings don't contain characters that are invalid in xml
