@@ -11,6 +11,7 @@ internal sealed class MemberDto
 {
     public const string TableName = Constants.DatabaseSchema.Tables.Member;
     public const string PrimaryKeyColumnName = Constants.DatabaseSchema.Columns.NodeIdName;
+    internal const string EmailIndexName = "IX_" + TableName + "_Email";
 
     /// <summary>
     /// Gets or sets the node identifier associated with the member.
@@ -26,6 +27,7 @@ internal sealed class MemberDto
     [Column("Email")]
     [Length(1000)]
     [Constraint(Default = "")]
+    [Index(IndexTypes.NonClustered, Name = EmailIndexName)]
     public string Email { get; set; } = null!;
 
     /// <summary>
