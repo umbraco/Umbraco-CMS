@@ -148,9 +148,12 @@ internal sealed class ContentEditingService
         }
 
         IContentType? contentType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
-        PropertyValueEditScope editScope = contentType is not null
-            ? await GetPropertyValueEditScopeAsync(contentType, null, userKey)
-            : PropertyValueEditScope.Unrestricted(null);
+        if (contentType is null)
+        {
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.ContentTypeNotFound), new ContentCreateResult());
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(contentType, null, userKey);
 
         Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel, editScope);
         if (result.Success == false)
@@ -215,9 +218,12 @@ internal sealed class ContentEditingService
         }
 
         IContentType? contentType = await ContentTypeService.GetAsync(content.ContentType.Key);
-        PropertyValueEditScope editScope = contentType is not null
-            ? await GetPropertyValueEditScopeAsync(contentType, null, userKey)
-            : PropertyValueEditScope.Unrestricted(null);
+        if (contentType is null)
+        {
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.ContentTypeNotFound), new ContentUpdateResult { Content = content });
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(contentType, null, userKey);
 
         Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel, editScope);
         if (result.Success == false)

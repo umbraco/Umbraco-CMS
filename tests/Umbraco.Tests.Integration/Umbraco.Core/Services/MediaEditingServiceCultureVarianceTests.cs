@@ -219,6 +219,39 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
     }
 
     [Test]
+    public async Task Cannot_Create_Culture_Variant_Media_In_A_Culture_That_Does_Not_Exist()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+
+        var result = await MediaEditingService.CreateAsync(CreateModel(mediaType, "en-US", "fr-FR"), Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.InvalidCulture, result.Status);
+    }
+
+    [Test]
+    public async Task Cannot_Update_Culture_Variant_Media_In_A_Culture_That_Does_Not_Exist()
+    {
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        var createModel = CreateModel(mediaType, "en-US");
+        var createResult = await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success);
+
+        var updateModel = new MediaUpdateModel
+        {
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "Name en-US" },
+                new VariantModel { Culture = "fr-FR", Name = "Name fr-FR" },
+            ],
+        };
+        var result = await MediaEditingService.UpdateAsync(createModel.Key!.Value, updateModel, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.InvalidCulture, result.Status);
+    }
+
+    [Test]
     public async Task Cannot_Create_Culture_Variant_Media_Without_A_Mandatory_Culture()
     {
         await MakeDanishMandatoryAsync();
