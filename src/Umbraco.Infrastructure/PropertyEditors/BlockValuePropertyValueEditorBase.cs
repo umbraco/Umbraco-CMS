@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
@@ -245,6 +244,8 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
                 {
                     ContentKey = contentKey,
                     PropertyTypeKey = propertyType.Key,
+                    Culture = editedValue?.Culture,
+                    Segment = editedValue?.Segment,
                 };
 
                 // Get the property editor to do it's conversion.

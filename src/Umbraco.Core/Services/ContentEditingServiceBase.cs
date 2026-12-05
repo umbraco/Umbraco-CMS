@@ -844,7 +844,9 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         var data = new ContentPropertyData(value, dataType?.ConfigurationObject)
         {
             ContentKey = content.Key,
-            PropertyTypeKey = propertyType.Key
+            PropertyTypeKey = propertyType.Key,
+            Culture = culture,
+            Segment = segment,
         };
 
         var currentValue = content.GetValue(propertyType.Alias, culture, segment);
