@@ -62,26 +62,25 @@ internal sealed class ContentIndexRebuildOutputTests : ContentIndexRebuildTestBa
         IContentType contentType = ContentTypeBuilder.CreateBasicContentType("movedPage", "Moved page");
         ContentTypeService.Save(contentType);
 
-        IContent Create(string name, int parentId, bool publish)
+        IContent SaveAndPublish(IContent content)
         {
-            IContent content = ContentService.Create(name, parentId, contentType);
             ContentService.Save(content);
-            if (publish)
-            {
-                ContentService.Publish(content, ["*"]);
-            }
-
+            ContentService.Publish(content, ["*"]);
             return content;
         }
 
         // created before the content they are moved below, so they come before their new ancestors in identifier order
-        IContent moved = Create("Moved", Constants.System.Root, publish: true);
-        Create("Child of moved", moved.Id, publish: true);
-        IContent movedBelowUnpublished = Create("Moved below unpublished", Constants.System.Root, publish: true);
-        Create("Child of moved below unpublished", movedBelowUnpublished.Id, publish: true);
+        IContent moved = SaveAndPublish(ContentService.Create("Moved", Constants.System.Root, contentType));
+        SaveAndPublish(ContentService.Create("Child of moved", moved.Id, contentType));
+        IContent movedBelowUnpublished = SaveAndPublish(ContentService.Create("Moved below unpublished", Constants.System.Root, contentType));
+        SaveAndPublish(ContentService.Create("Child of moved below unpublished", movedBelowUnpublished.Id, contentType));
 
-        ContentService.Move(moved, Create("Published parent", Constants.System.Root, publish: true).Id);
-        ContentService.Move(movedBelowUnpublished, Create("Unpublished parent", Constants.System.Root, publish: false).Id);
+        IContent publishedParent = SaveAndPublish(ContentService.Create("Published parent", Constants.System.Root, contentType));
+        IContent unpublishedParent = ContentService.Create("Unpublished parent", Constants.System.Root, contentType);
+        ContentService.Save(unpublishedParent);
+
+        ContentService.Move(moved, publishedParent.Id);
+        ContentService.Move(movedBelowUnpublished, unpublishedParent.Id);
 
         // one item per batch, so that the moved content is in an earlier batch than its new ancestors
         CapturedIndex captured = Rebuild(publishedValuesOnly: true, batchSize: 1);
