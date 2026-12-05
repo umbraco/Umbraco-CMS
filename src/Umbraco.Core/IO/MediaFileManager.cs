@@ -156,6 +156,7 @@ public sealed class MediaFileManager
     /// <param name="puid">The unique identifier of the property type owning the file.</param>
     /// <returns>The filesystem-relative path to the media file.</returns>
     /// <remarks>With the old media path scheme, this CREATES a new media path each time it is invoked.</remarks>
+    [Obsolete("Please use the overload taking a culture and segment. Scheduled for removal in Umbraco 22.")]
     public string GetMediaPath(string? filename, Guid cuid, Guid puid)
         => GetMediaPath(filename, cuid, puid, culture: null, segment: null);
 
@@ -202,6 +203,7 @@ public sealed class MediaFileManager
     ///     active <see cref="IMediaPathScheme" />, which owns the mapping between item/property keys and file paths;
     ///     see <see cref="IMediaPathScheme.IsFilePathOwnedBy" />.
     /// </remarks>
+    [Obsolete("Please use the overload taking a culture and segment. Scheduled for removal in Umbraco 22.")]
     public bool IsFileOwnedBy(string? pathOrUrl, Guid contentKey, Guid propertyTypeKey)
         => IsFileOwnedBy(pathOrUrl, contentKey, propertyTypeKey, culture: null, segment: null);
 
@@ -313,6 +315,7 @@ public sealed class MediaFileManager
     ///         file.
     ///     </para>
     /// </remarks>
+    [Obsolete("Please use the overload taking a culture and segment. Scheduled for removal in Umbraco 22.")]
     public string StoreFile(IContentBase content, IPropertyType? propertyType, string filename, Stream filestream, string? oldpath)
         => StoreFile(content, propertyType, filename, filestream, oldpath, culture: null, segment: null);
 
@@ -375,6 +378,7 @@ public sealed class MediaFileManager
     /// <param name="propertyType">The property type owning the copy of the media file.</param>
     /// <param name="sourcepath">The filesystem-relative path to the source media file.</param>
     /// <returns>The filesystem-relative path to the copy of the media file.</returns>
+    [Obsolete("Please use the overload taking a culture and segment. Scheduled for removal in Umbraco 22.")]
     public string? CopyFile(IContentBase content, IPropertyType propertyType, string sourcepath)
         => CopyFile(content, propertyType, sourcepath, culture: null, segment: null);
 
