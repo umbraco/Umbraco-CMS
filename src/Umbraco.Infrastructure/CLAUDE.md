@@ -553,6 +553,18 @@ using (var outer = ScopeProvider.CreateCoreScope())
 - With `Umbraco:CMS:Runtime:MigrationBehavior` set to `RollingUpgrade` (or including `IgnoreUnknown`), an earlier version of the same major keeps running against a database a newer version has already migrated, for example during a deployment slot swap.
 - So within a major, a migration may add to the schema and data (new tables, nullable or defaulted columns, new rows), but must not rename, remove or reshape anything an earlier version of that major reads. Breaking that makes the earlier version fail at runtime when it queries the changed table or data, not at boot.
 - Changes that aren't forward-compatible (renames, removals, data format changes such as rewriting stored configuration) belong in a major version, which isn't deployed as a rolling upgrade.
+- Easy to miss:
+  - **A column the new code no longer uses still stays.** Stop reading it, keep writing it while earlier versions read it, and remove it in the next major.
+  - **Tightening is breaking**: `NOT NULL`, a narrower or different type, or a new unique index, foreign key or check constraint that the earlier version's inserts can violate. So is writing nulls into a column the earlier version maps as non-nullable.
+  - **Backfills aren't one-off.** The earlier version keeps inserting rows after the migration ran, leaving new columns at their defaults and new tables unmaintained. Code reading them must treat the default as "unknown" and fall back or self-heal, indefinitely.
+  - **Enum values stored as integers or strings**: writing a value the earlier version's enum doesn't define can make it throw or misbehave on read.
+  - **Round trips**: an earlier version doing a full-row update or re-serializing JSON can reset or drop what the new version wrote. Design new data so that this is harmless.
+- See root `CLAUDE.md` §6.5 for the full list of shared state (cache instructions, L2 cache, distributed jobs, auth).
+
+**Distributed background jobs and rolling upgrades**:
+- `DistributedJobService.EnsureJobsAsync` runs at startup on every instance. It adds the jobs that version registers, updates their periods, and **deletes rows for jobs that version doesn't register**.
+- An instance that claims a due job it doesn't know marks the row as running, logs a warning and runs nothing, so the job stays blocked until `MaximumExecutionTime` passes.
+- So in a minor or patch, renaming or removing a job, or changing its period, makes earlier and newer instances undo each other on every restart. A **new** job is deleted whenever an earlier instance restarts. Treat any change to the set of distributed jobs as needing a deliberate decision.
 
 ### Repository Edge Cases
 

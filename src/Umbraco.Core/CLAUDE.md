@@ -282,6 +282,20 @@ public class MyEntityCacheRefresher : CacheRefresherBase<MyEntityCacheRefresher>
 }
 ```
 
+**Payloads are a wire contract between versions.** During a rolling upgrade, servers on an earlier release of the same major process the instructions a newer release writes, and the other way round (root `CLAUDE.md` §6.5).
+
+- `CacheInstructionService` stores the instructions written together as one batch. If any instruction throws on the receiving server, that server logs `DISTRIBUTED CACHE IS NOT UPDATED` and skips **the rest of the batch**.
+- An instruction throws when its refresher isn't registered there, or when its JSON payload doesn't deserialize there.
+- Payloads use `IJsonSerializer`, which is System.Text.Json with camelCase names and **enums as strings**. Unknown properties are ignored, but an unknown enum name (for example a new `TreeChangeTypes` flag) fails.
+
+In a minor or patch:
+
+- Only add optional payload properties.
+- Never remove, rename or retype a property.
+- Never send a new enum value in an existing property.
+- Never change a `RefresherUniqueId` or switch an existing refresher's refresh method.
+- Treat a new refresher whose instructions are sent next to existing ones as needing a deliberate decision.
+
 ## Important Base Classes and Interfaces
 
 ### Must-Know Abstractions

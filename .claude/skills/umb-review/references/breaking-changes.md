@@ -237,6 +237,39 @@ The backoffice is published as `@umbraco-cms/backoffice` with 140+ named exports
 
 ---
 
+## Rolling-Upgrade (Runtime) Compatibility
+
+Binary compatibility isn't enough. With `Umbraco:CMS:Runtime:MigrationBehavior` set to `RollingUpgrade`, an earlier release of the same major runs side by side with the PR's code against the same shared state (root `CLAUDE.md` §6.5).
+
+**Applicability:** read `version.json` on the target branch.
+
+- If the version is `X.0.0` (any prerelease suffix), the change lands in a new major and this section doesn't apply.
+- Otherwise it lands in a minor or patch and does.
+
+### What to Check, by Changed File
+
+| Changed files | Check |
+|---|---|
+| `src/Umbraco.Infrastructure/Migrations/**` (excluding `Install/`), package migrations | Only additive schema: new tables, nullable or defaulted columns, non-unique indexes, rows. Flag the fluent `Delete.*` and `Rename.*` expressions, `Alter.*` that narrows or changes a type or sets `NOT NULL`, new unique, foreign key or check constraints, and rewrites of existing stored values (property values, data type configuration). |
+| `**/Persistence/Dtos/**`, repositories, factories | Removed or renamed mapped columns. Code reading a new column that assumes the migration's backfill instead of tolerating the default (the earlier release keeps inserting rows). New enum values written to existing columns. Full-row updates that would reset data a newer release wrote. |
+| `**/Cache/Refreshers/**`, `*CacheRefresher.cs`, `JsonPayload` classes | Payload properties removed, renamed or retyped. New enum members in payload enums (for example `TreeChangeTypes`). A changed `RefresherUniqueId`. A **new** refresher whose instructions are sent next to existing ones, because an earlier release skips the rest of that instruction batch. |
+| `src/Umbraco.PublishedCache.HybridCache/**` (`ContentCacheNode`, `ContentData`, `ContentCacheDataModel`, `PropertyData`, serializers, cache keys) | Members renamed, removed, reordered or retyped. `[DataMember(Order)]` or `[JsonPropertyName]` reused or changed. Cached value meaning changed without a key change. |
+| Anything calling `IKeyValueService.SetValue` for a rebuild marker (`DocumentUrlService`, `DocumentUrlAliasService`, `DatabaseCacheRebuilder`), or renaming what a marker is derived from (for example URL segment provider class names) | A marker value change makes both releases rebuild on every boot. |
+| `IDistributedBackgroundJob` implementations | Renamed or removed jobs, or changed periods. A new job is deleted whenever an earlier instance restarts. |
+| `scope.ReadLock` / `WriteLock` / `EagerWriteLock` changes | A changed lock order on existing paths, which can deadlock across releases. |
+| Security, cookie, Data Protection, OpenIddict, `BackOfficeApplicationManager` | Changed purpose strings, cookie names, removed or newly required claims, or non-additive application descriptor changes. |
+| Management API controllers and view models | Already covered by API breaking-change rules. Also flag when an already-loaded older backoffice client would fail against the new server. |
+| `Directory.Packages.props` | Updates to OpenIddict, EF Core, NPoco, MessagePack, Lucene.NET or Examine, or ASP.NET Core Identity or Data Protection that change a persisted format or schema. |
+
+### Severity
+
+- **Critical:** a definite break, for example a dropped column, a removed payload property, or a reordered MessagePack member.
+- **Important:** a change that needs a deliberate decision, for example a new refresher or a new distributed job, or new code that relies on a backfill.
+
+The fix is usually to make the change expand only, and move the contract half to the next major with a `// TODO (V{next-major}): ...` marker.
+
+---
+
 ## Reporting Breaking Changes
 
 When a breaking change is detected, report:

@@ -370,6 +370,32 @@ public interface IMyService
   ```
 - Update ALL internal callers to use the new API - no internal code should use obsolete members
 
+### 6.5 Rolling-Upgrade Compatibility (Minor and Patch Releases)
+
+Binary compatibility protects code that compiles against Umbraco. Rolling upgrades also need **runtime** compatibility with shared state. With `Umbraco:CMS:Runtime:MigrationBehavior` set to `RollingUpgrade`, an earlier release of the same major keeps running against the database, cache instructions, L2 cache, cookies and browser sessions of a newer one, for example during a deployment slot swap or a rollback by swapping back.
+
+So in any change that ships in a minor or patch (anything except the `X.0.0` of a new major), **expand, never contract**:
+
+- **Old reads new**: an earlier release must work with whatever this change writes to shared state.
+- **New reads old**: this change must work with rows and messages the earlier release keeps writing in the old shape after the migration ran. New columns stay at their defaults, and new tables aren't maintained.
+- **Round trips are harmless**: an earlier release saving data this change wrote mustn't break it.
+- Removing, renaming and reshaping waits for the next major. Leave a `// TODO (V{next-major}): ...` at the compatibility code.
+
+Flag a change for discussion if it does any of these:
+
+- Drops or renames a table or column, or tightens nullability, types or constraints.
+- Rewrites stored data into a new format.
+- Writes new enum values that earlier releases parse.
+- Changes a cache refresher payload, or sends instructions from a new refresher.
+- Changes `ContentCacheNode`, `ContentCacheDataModel` or `PropertyData` other than by appending members.
+- Changes a rebuild marker in `umbracoKeyValue`.
+- Renames, removes or adds a distributed job, or changes a job's period.
+- Changes lock order.
+- Changes Data Protection purposes, cookies, claims or the backoffice OpenIddict application.
+- Breaks the Management API for an already-loaded backoffice client.
+
+Area details live with the code: `src/Umbraco.Infrastructure/CLAUDE.md` (migrations, distributed jobs), `src/Umbraco.Core/CLAUDE.md` §7 (cache refreshers), `src/Umbraco.PublishedCache.HybridCache/CLAUDE.md` (serialization) and `src/Umbraco.Cms.Api.Management/CLAUDE.md`.
+
 ---
 
 ## 7. Project-Specific Notes
