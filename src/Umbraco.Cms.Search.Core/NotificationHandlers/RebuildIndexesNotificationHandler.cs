@@ -47,7 +47,7 @@ internal sealed class RebuildIndexesNotificationHandler : IndexingNotificationHa
     }
 
     /// <summary>
-    /// Rebuilds every document and element index when a language is deleted.
+    /// Rebuilds every index of content that can vary by culture (documents, elements and media) when a language is deleted.
     /// </summary>
     /// <param name="notification">The notification describing the language change to react to.</param>
     public void Handle(LanguageCacheRefresherNotification notification)
@@ -61,7 +61,8 @@ internal sealed class RebuildIndexesNotificationHandler : IndexingNotificationHa
         foreach (ContentIndexRegistration indexRegistration in _options.GetContentIndexRegistrations())
         {
             if (indexRegistration.ContainedObjectTypes.Contains(UmbracoObjectTypes.Document)
-                || indexRegistration.ContainedObjectTypes.Contains(UmbracoObjectTypes.Element))
+                || indexRegistration.ContainedObjectTypes.Contains(UmbracoObjectTypes.Element)
+                || indexRegistration.ContainedObjectTypes.Contains(UmbracoObjectTypes.Media))
             {
                 _contentIndexingService.Rebuild(indexRegistration.IndexAlias, origin);
             }

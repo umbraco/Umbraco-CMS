@@ -64,6 +64,35 @@ internal sealed class MediaListViewServiceCultureVarianceTests : ContentListView
         });
     }
 
+    [TestCase(EnglishCulture, "Apple", "Apple")]
+    [TestCase(DanishCulture, "Abe", "Zebra")]
+    public async Task Can_Filter_Variant_Media_By_Name_In_Requested_Culture(string orderCulture, string filter, string expectedEnglishName)
+    {
+        // The invariant name follows the default culture (English), so a culture-blind search cannot find the Danish names.
+        IMediaType mediaType = await CreateVariantMediaTypeAsync();
+        SaveVariantMedia(mediaType, englishName: "Apple", danishName: "Ørn");
+        SaveVariantMedia(mediaType, englishName: "Zebra", danishName: "Abe");
+
+        var result = await MediaListViewService.GetListViewItemsByKeyAsync(
+            SuperUser,
+            null,
+            null,
+            "name",
+            orderCulture,
+            Direction.Ascending,
+            filter,
+            0,
+            10);
+
+        Assert.Multiple(() =>
+        {
+            Assert.IsTrue(result.Success);
+            Assert.That(
+                result.Result!.Items.Items.Select(x => x.GetCultureName(EnglishCulture)),
+                Is.EqualTo(new[] { expectedEnglishName }));
+        });
+    }
+
     private async Task<IMediaType> CreateVariantMediaTypeAsync()
     {
         IMediaType mediaType = MediaTypeBuilder.CreateSimpleMediaType("variantMedia", "Variant Media");
