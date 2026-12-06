@@ -55,8 +55,19 @@ describe('UmbSortChildrenOfMediaServerDataSource', () => {
 		expect(error).to.be.undefined;
 		expect(rootOptions).to.be.undefined;
 		expect(byIdOptions?.path?.id).to.equal('media-id');
-		expect(byIdOptions?.body).to.eql({ field: 'UpdateDate', direction: 'Descending' });
-		expect(byIdOptions?.body?.culture).to.be.undefined;
+		expect(byIdOptions?.body).to.eql({ field: 'UpdateDate', direction: 'Descending', culture: null });
+	});
+
+	it('sorts by name in the given culture', async () => {
+		const { error } = await dataSource.sortChildrenOfByField({
+			unique: 'media-id',
+			field: ContentSortFieldModel.NAME,
+			direction: UmbDirection.ASCENDING as UmbDirectionType,
+			culture: 'da-DK',
+		});
+
+		expect(error).to.be.undefined;
+		expect(byIdOptions?.body).to.eql({ field: 'Name', direction: 'Ascending', culture: 'da-DK' });
 	});
 
 	it('sorts the root via the root endpoint', async () => {
@@ -68,6 +79,6 @@ describe('UmbSortChildrenOfMediaServerDataSource', () => {
 
 		expect(error).to.be.undefined;
 		expect(byIdOptions).to.be.undefined;
-		expect(rootOptions?.body).to.eql({ field: 'Name', direction: 'Ascending' });
+		expect(rootOptions?.body).to.eql({ field: 'Name', direction: 'Ascending', culture: null });
 	});
 });

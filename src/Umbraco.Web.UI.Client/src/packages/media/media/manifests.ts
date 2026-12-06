@@ -7,6 +7,7 @@ import { manifests as entityBulkActionsManifests } from './entity-bulk-actions/m
 import { manifests as fileUploadPreviewManifests } from './components/input-upload-field/manifests.js';
 import { manifests as globalContextManifests } from './global-contexts/manifests.js';
 import { manifests as itemManifests } from './item/manifests.js';
+import { manifests as languageAccessManifests } from './language-access/manifests.js';
 import { manifests as menuManifests } from './menu/manifests.js';
 import { manifests as modalManifests } from './modals/manifests.js';
 import { manifests as propertyEditorsManifests } from './property-editors/manifests.js';
@@ -30,6 +31,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 	...fileUploadPreviewManifests,
 	...globalContextManifests,
 	...itemManifests,
+	...languageAccessManifests,
 	...menuManifests,
 	...modalManifests,
 	...propertyEditorsManifests,

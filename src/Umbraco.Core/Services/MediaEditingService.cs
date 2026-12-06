@@ -124,6 +124,29 @@ internal sealed class MediaEditingService
     /// <inheritdoc />
     public async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateAsync(MediaCreateModel createModel, Guid userKey)
     {
+        // A single scope around mapping and saving keeps an uploaded temporary file until the save completes, so the same
+        // file can be stored for several cultures of the media. The write lock is taken before anything is read, because
+        // a read lock held by the scope would deadlock concurrent saves when the save takes the write lock.
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MediaTree);
+        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await CreateInScopeAsync(createModel, userKey);
+        if (result.Success is false)
+        {
+            return result;
+        }
+
+        // A nested scope that wasn't completed, for example in a property value editor, rolls back the whole save.
+        if (scope.Complete() is false)
+        {
+            _logger.LogError("The media {MediaKey} was not saved, because an operation within the save did not complete its scope.", result.Result.Content?.Key);
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.Unknown, new MediaCreateResult());
+        }
+
+        return result;
+    }
+
+    private async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateInScopeAsync(MediaCreateModel createModel, Guid userKey)
+    {
         if (await ValidateCulturesAsync(createModel) is false)
         {
             return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new MediaCreateResult());
@@ -170,6 +193,29 @@ internal sealed class MediaEditingService
 
     /// <inheritdoc />
     public async Task<Attempt<MediaUpdateResult, ContentEditingOperationStatus>> UpdateAsync(Guid key, MediaUpdateModel updateModel, Guid userKey)
+    {
+        // A single scope around mapping and saving keeps an uploaded temporary file until the save completes, so the same
+        // file can be stored for several cultures of the media. The write lock is taken before anything is read, because
+        // a read lock held by the scope would deadlock concurrent saves when the save takes the write lock.
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MediaTree);
+        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await UpdateInScopeAsync(key, updateModel, userKey);
+        if (result.Success is false)
+        {
+            return result;
+        }
+
+        // A nested scope that wasn't completed, for example in a property value editor, rolls back the whole save.
+        if (scope.Complete() is false)
+        {
+            _logger.LogError("The media {MediaKey} was not saved, because an operation within the save did not complete its scope.", result.Result.Content?.Key);
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.Unknown, new MediaUpdateResult());
+        }
+
+        return result;
+    }
+
+    private async Task<Attempt<MediaUpdateResult, ContentEditingOperationStatus>> UpdateInScopeAsync(Guid key, MediaUpdateModel updateModel, Guid userKey)
     {
         IMedia? media = ContentService.GetById(key);
         if (media is null)
