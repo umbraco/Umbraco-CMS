@@ -252,7 +252,7 @@ Binary compatibility isn't enough. With `Umbraco:CMS:Runtime:MigrationBehavior` 
 |---|---|
 | `src/Umbraco.Infrastructure/Migrations/**` (excluding `Install/`), package migrations | Only additive schema: new tables, nullable or defaulted columns, non-unique indexes, rows. Flag the fluent `Delete.*` and `Rename.*` expressions, `Alter.*` that narrows or changes a type or sets `NOT NULL`, new unique, foreign key or check constraints, and rewrites of existing stored values (property values, data type configuration). |
 | `**/Persistence/Dtos/**`, repositories, factories | Removed or renamed mapped columns. Code reading a new column that assumes the migration's backfill instead of tolerating the default (the earlier release keeps inserting rows). New enum values written to existing columns. Full-row updates that would reset data a newer release wrote. |
-| `**/Cache/Refreshers/**`, `*CacheRefresher.cs`, `JsonPayload` classes | Payload properties removed, renamed or retyped. New enum members in payload enums (for example `TreeChangeTypes`). A changed `RefresherUniqueId`. A **new** refresher whose instructions are sent next to existing ones, because an earlier release skips the rest of that instruction batch. |
+| `**/Cache/Refreshers/**`, `*CacheRefresher.cs`, `JsonPayload` classes | Payload properties removed, renamed or retyped. New enum members in payload enums (for example `TreeChangeTypes`). A changed `RefresherUniqueId` or refresh method. A new refresher that takes over caches an existing refresher looks after: an earlier release skips the new refresher's instructions, so those caches go stale there. |
 | `src/Umbraco.PublishedCache.HybridCache/**` (`ContentCacheNode`, `ContentData`, `ContentCacheDataModel`, `PropertyData`, serializers, cache keys) | Members renamed, removed, reordered or retyped. `[DataMember(Order)]` or `[JsonPropertyName]` reused or changed. Cached value meaning changed without a key change. |
 | Anything calling `IKeyValueService.SetValue` for a rebuild marker (`DocumentUrlService`, `DocumentUrlAliasService`, `DatabaseCacheRebuilder`), or renaming what a marker is derived from (for example URL segment provider class names) | A marker value change makes both releases rebuild on every boot. |
 | `IDistributedBackgroundJob` implementations | Renamed or removed jobs, or changed periods. A new job is deleted whenever an earlier instance restarts. |
@@ -264,7 +264,7 @@ Binary compatibility isn't enough. With `Umbraco:CMS:Runtime:MigrationBehavior` 
 ### Severity
 
 - **Critical:** a definite break, for example a dropped column, a removed payload property, or a reordered MessagePack member.
-- **Important:** a change that needs a deliberate decision, for example a new refresher or a new distributed job, or new code that relies on a backfill.
+- **Important:** a change that needs a deliberate decision, for example a new distributed job, or new code that relies on a backfill.
 
 The fix is usually to make the change expand only, and move the contract half to the next major with a `// TODO (V{next-major}): ...` marker.
 

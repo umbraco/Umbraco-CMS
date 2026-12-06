@@ -386,7 +386,7 @@ Flag a change for discussion if it does any of these:
 - Drops or renames a table or column, or tightens nullability, types or constraints.
 - Rewrites stored data into a new format.
 - Writes new enum values that earlier releases parse.
-- Changes a cache refresher payload, or sends instructions from a new refresher.
+- Changes an existing cache refresher's payload, ID or refresh method.
 - Changes `ContentCacheNode`, `ContentCacheDataModel` or `PropertyData` other than by appending members.
 - Changes a rebuild marker in `umbracoKeyValue`.
 - Renames, removes or adds a distributed job, or changes a job's period.

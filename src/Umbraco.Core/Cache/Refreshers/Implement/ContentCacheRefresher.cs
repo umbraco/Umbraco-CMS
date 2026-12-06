@@ -604,6 +604,9 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             .Select(x => new DomainCacheRefresher.JsonPayload(x.Id, DomainChangeTypes.Remove)).ToArray());
     }
 
+    /// <inheritdoc/>
+    public override string? GetRefreshAllPayload() => Serialize(new JsonPayload { ChangeTypes = TreeChangeTypes.RefreshAll });
+
     // These events should never trigger. Everything should be PAYLOAD/JSON.
 
     /// <inheritdoc/>
