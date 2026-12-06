@@ -1,5 +1,6 @@
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Routing;
 
@@ -31,17 +32,26 @@ public class DefaultMediaUrlProvider : IMediaUrlProvider
         Uri current)
     {
         IPublishedProperty? prop = content.GetProperty(propertyAlias);
-
-        // get the raw source value since this is what is used by IDataEditorWithMediaPath for processing
-        var value = prop?.GetSourceValue(culture);
-        if (value == null)
+        if (prop is null)
         {
             return null;
         }
 
-        IPublishedPropertyType? propType = prop?.PropertyType;
+        // get the raw source value since this is what is used by IDataEditorWithMediaPath for processing
+        var value = prop.GetSourceValue(culture);
 
-        if (_mediaPathGenerators.TryGetMediaPath(propType?.EditorAlias, value, out var path))
+        // A segment without its own file uses the default segment's file, as published values fall back to it.
+        if (value is null && prop.PropertyType.VariesBySegment())
+        {
+            value = prop.GetSourceValue(culture, segment: string.Empty);
+        }
+
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (_mediaPathGenerators.TryGetMediaPath(prop.PropertyType.EditorAlias, value, out var path))
         {
             Uri url = _urlAssembler.AssembleUrl(path!, current, mode);
             return UrlInfo.FromUri(url, Constants.UrlProviders.Media, culture);
