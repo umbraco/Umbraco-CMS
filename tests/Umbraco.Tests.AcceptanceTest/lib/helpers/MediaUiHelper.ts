@@ -23,6 +23,8 @@ export class MediaUiHelper extends UiBaseLocators {
   private readonly mediaTreeItem: Locator;
   private readonly mediaPopoverLayout: Locator;
   private readonly mediaWorkspace: Locator;
+  private readonly mediaVariantSelector: Locator;
+  private readonly mediaVariantDropdown: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -46,6 +48,15 @@ export class MediaUiHelper extends UiBaseLocators {
     this.mediaTreeItem = page.locator('umb-media-tree-item');
     this.mediaPopoverLayout = page.locator('umb-popover-layout');
     this.mediaWorkspace = page.locator('umb-media-workspace-editor');
+    this.mediaVariantSelector = page.locator('umb-media-workspace-split-view-variant-selector');
+    this.mediaVariantDropdown = this.mediaVariantSelector.locator('uui-popover-container #dropdown');
+  }
+
+  async switchLanguage(languageName: string) {
+    await this.click(this.mediaVariantSelector.getByRole('button', {name: 'Open version selector'}));
+    const languageOption = this.mediaVariantDropdown.locator('.culture-variant').filter({hasText: languageName});
+    await this.click(languageOption.locator('button.switch-button'));
+    await expect(languageOption).toContainClass('selected');
   }
 
   async clickCreateMediaItemButton() {

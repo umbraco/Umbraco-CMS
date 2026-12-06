@@ -437,6 +437,30 @@ export class DocumentApiHelper {
     return await this.create(document);
   }
 
+  async createDocumentWithCultureNamesAndImageMediaPicker(documentTypeId: string, namesByCulture: Record<string, string>, propertyAlias: string, mediaKey: string) {
+    for (const name of Object.values(namesByCulture)) {
+      await this.ensureNameNotExists(name);
+    }
+
+    const builder = new DocumentBuilder().withDocumentTypeId(documentTypeId);
+    for (const [culture, name] of Object.entries(namesByCulture)) {
+      builder
+        .addVariant()
+          .withCulture(culture)
+          .withName(name)
+          .done();
+    }
+    builder
+      .addValue()
+        .withAlias(propertyAlias)
+        .addMediaPickerValue()
+          .withMediaKey(mediaKey)
+          .done()
+        .done();
+
+    return await this.create(builder.build());
+  }
+
   async doesImageMediaPickerContainImage(id: string, propertyAlias: string, mediaKey: string) {
     const contentData = await this.getByName(id);
     return contentData.values.some(value =>

@@ -19,7 +19,7 @@ export class MediaApiHelper {
     const jsonMedia = await rootMedia.json();
 
     for (const media of this.api.itemsOf(jsonMedia)) {
-      if (media.variants[0].name === name) {
+      if (this.hasName(media, name)) {
         if (media.hasChildren) {
           return await this.recurseDeleteChildren(media);
         }
@@ -31,6 +31,11 @@ export class MediaApiHelper {
     return null;
   }
 
+  // Media that varies by culture has a name for each culture, and is found by any of them.
+  private hasName(media, name: string) {
+    return media.variants.some((variant) => variant.name === name);
+  }
+
   async getAllAtRoot() {
     return await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/tree/media/root?skip=0&take=10000');
   }
@@ -39,7 +44,7 @@ export class MediaApiHelper {
     const items = await this.getChildren(id);
 
     for (const child of items) {
-      if (child.variants[0].name === name) {
+      if (this.hasName(child, name)) {
         if (!toDelete) {
           return await this.get(child.id);
         }
@@ -107,7 +112,7 @@ export class MediaApiHelper {
     const jsonMedia = await rootMedia.json();
 
     for (const media of this.api.itemsOf(jsonMedia)) {
-      if (media.variants[0].name === name) {
+      if (this.hasName(media, name)) {
         const found = await this.get(media.id);
         // A trashed media item can still be returned by the tree endpoint; it only "exists" in the
         // recycle bin (checked via doesMediaItemExistInRecycleBin), so don't report it as present.
@@ -314,6 +319,23 @@ export class MediaApiHelper {
       .build();
 
     return await this.create(media);
+  }
+
+  async createMediaWithCultureNames(mediaTypeId: string, namesByCulture: Record<string, string>) {
+    for (const name of Object.values(namesByCulture)) {
+      await this.ensureNameNotExists(name);
+    }
+
+    const builder = new MediaBuilder().withMediaTypeId(mediaTypeId);
+    for (const [culture, name] of Object.entries(namesByCulture)) {
+      builder
+        .addVariant()
+          .withCulture(culture)
+          .withName(name)
+          .done();
+    }
+
+    return await this.create(builder.build());
   }
 
   async createDefaultMediaWithTextstring(mediaName: string, mediaTypeName: string, textValue: string, dataTypeName: string) {
