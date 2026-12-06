@@ -197,25 +197,38 @@ internal sealed class DistributedJobServiceTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task EnsureJobsAsync_RemovesUnregisteredJobs()
+    public async Task EnsureJobsAsync_KeepsJobsNotRegisteredOnThisServer()
     {
-        // Arrange - First ensure our test job is registered
+        // Arrange - A job registered only by another server sharing the database, such as a newer release.
         await DistributedJobService.EnsureJobsAsync();
+        const string otherServerJobName = "OtherServerJob";
+        InsertJob(otherServerJobName, TimeSpan.FromHours(1));
 
-        // Add an orphaned job directly to the database (simulating a job that was removed from code)
-        var orphanedJobName = "OrphanedJob";
-        InsertJob(orphanedJobName, TimeSpan.FromHours(1));
-
-        // Verify both jobs exist
-        Assert.IsNotNull(GetJobStateOrDefault(TestJobName));
-        Assert.IsNotNull(GetJobStateOrDefault(orphanedJobName));
-
-        // Act - EnsureJobsAsync should remove the orphaned job
+        // Act
         await DistributedJobService.EnsureJobsAsync();
 
         // Assert
-        Assert.IsNotNull(GetJobStateOrDefault(TestJobName)); // Registered job still exists
-        Assert.IsNull(GetJobStateOrDefault(orphanedJobName)); // Orphaned job was removed
+        Assert.IsNotNull(GetJobStateOrDefault(TestJobName));
+        Assert.IsNotNull(GetJobStateOrDefault(otherServerJobName));
+    }
+
+    [Test]
+    public async Task TryTakeRunnableAsync_DueJobNotRegisteredOnThisServer_IsNotTaken()
+    {
+        // Arrange - Only a job registered by another server sharing the database is due.
+        await DistributedJobService.EnsureJobsAsync();
+        SetJobState(TestJobName, lastRun: DateTime.UtcNow, isRunning: false);
+        SetJobState(AlignedTestJobName, lastRun: DateTime.UtcNow, isRunning: false);
+        const string otherServerJobName = "OtherServerJob";
+        InsertJob(otherServerJobName, _testJobPeriod);
+        SetJobState(otherServerJobName, lastRun: DateTime.UtcNow - _testJobPeriod - TimeSpan.FromMinutes(1), isRunning: false);
+
+        // Act
+        var job = await DistributedJobService.TryTakeRunnableAsync();
+
+        // Assert - The job is left for the server that registers it, rather than marked as running.
+        Assert.IsNull(job);
+        Assert.IsFalse(GetJobState(otherServerJobName).IsRunning);
     }
 
     [Test]

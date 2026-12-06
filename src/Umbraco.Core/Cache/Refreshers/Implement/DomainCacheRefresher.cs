@@ -95,6 +95,9 @@ public sealed class DomainCacheRefresher : PayloadCacheRefresherBase<DomainCache
         base.Refresh(payloads);
     }
 
+    /// <inheritdoc />
+    public override string? GetRefreshAllPayload() => Serialize(new JsonPayload(0, DomainChangeTypes.RefreshAll));
+
     // these events should never trigger
     // everything should be PAYLOAD/JSON
 
