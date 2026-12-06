@@ -9,6 +9,7 @@ import type { UmbPagedModel, UmbRepositoryResponse } from '@umbraco-cms/backoffi
 import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 const FILTER_MEMORY_UNIQUE = 'UmbCollectionFilter';
+const CUSTOM_FILTER_MEMORY_UNIQUE = 'UmbCollectionCustomFilter';
 const ORDER_MEMORY_UNIQUE = 'UmbCollectionOrder';
 const PAGINATION_MEMORY_UNIQUE = 'UmbCollectionPagination';
 
@@ -18,6 +19,8 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 type UmbTestCollectionFilterModel = UmbCollectionFilterModel & {
 	orderBy?: string;
 	orderDirection?: string;
+	userStates?: Array<string>;
+	userGroupIds?: Array<string>;
 };
 
 type UmbTestCollectionItem = { unique: string };
@@ -151,6 +154,19 @@ describe('UmbDefaultCollectionContext interaction memory', () => {
 			expect(context.interactionMemory.getMemory(FILTER_MEMORY_UNIQUE)).to.be.undefined;
 		});
 
+		it('remembers custom filter fields', () => {
+			context.setFilter({ userStates: ['Active'], userGroupIds: ['group-1'] });
+			expect(context.interactionMemory.getMemory(CUSTOM_FILTER_MEMORY_UNIQUE)?.value).to.eql({
+				userStates: ['Active'],
+				userGroupIds: ['group-1'],
+			});
+		});
+
+		it('does not remember custom filter fields that match the configured defaults', () => {
+			context.setConfig({ pageSize: PAGE_SIZE, dataTypeId: 'data-type-1' });
+			expect(context.interactionMemory.getMemory(CUSTOM_FILTER_MEMORY_UNIQUE)).to.be.undefined;
+		});
+
 		it('remembers the ordering', () => {
 			context.setFilter({ orderBy: 'name', orderDirection: 'asc' });
 			expect(context.interactionMemory.getMemory(ORDER_MEMORY_UNIQUE)?.value).to.eql({
@@ -225,6 +241,17 @@ describe('UmbDefaultCollectionContext interaction memory', () => {
 			});
 
 			expect(getFilter()).to.include({ filter: 'news' });
+		});
+
+		it('applies remembered custom filter fields', () => {
+			context.interactionMemory.setMemory({
+				unique: CUSTOM_FILTER_MEMORY_UNIQUE,
+				value: { userStates: ['Active'], userGroupIds: ['group-1'] },
+			});
+			context.setConfig({ pageSize: PAGE_SIZE });
+
+			expect(getFilter().userStates).to.eql(['Active']);
+			expect(getFilter().userGroupIds).to.eql(['group-1']);
 		});
 
 		it('leaves the configured ordering alone when nothing is remembered', () => {
