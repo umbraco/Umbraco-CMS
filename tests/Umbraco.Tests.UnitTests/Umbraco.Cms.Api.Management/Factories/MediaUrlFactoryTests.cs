@@ -7,6 +7,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Api.Management.Factories;
 
@@ -18,14 +19,14 @@ public class MediaUrlFactoryTests
     private const string PropertyAlias = Constants.Conventions.Media.File;
 
     [Test]
-    public void CreateUrls_WithRecycleBinProtectionDisabled_ReturnsUrlWithoutDeletedSuffix()
+    public async Task CreateUrls_WithRecycleBinProtectionDisabled_ReturnsUrlWithoutDeletedSuffix()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: false);
         var media = CreateMediaWithUrl(MediaPath);
 
         // Act
-        var result = factory.CreateUrls(media).ToList();
+        var result = (await factory.CreateUrlsAsync(media)).ToList();
 
         // Assert
         Assert.AreEqual(1, result.Count);
@@ -34,14 +35,14 @@ public class MediaUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrls_WithRecycleBinProtectionEnabled_AndMediaNotTrashed_ReturnsUrlWithoutDeletedSuffix()
+    public async Task CreateUrls_WithRecycleBinProtectionEnabled_AndMediaNotTrashed_ReturnsUrlWithoutDeletedSuffix()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: true);
         var media = CreateMediaWithUrl(MediaPath, trashed: false);
 
         // Act
-        var result = factory.CreateUrls(media).ToList();
+        var result = (await factory.CreateUrlsAsync(media)).ToList();
 
         // Assert
         Assert.AreEqual(1, result.Count);
@@ -50,14 +51,14 @@ public class MediaUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrls_WithRecycleBinProtectionEnabled_AndMediaTrashed_ReturnsUrlWithDeletedSuffix()
+    public async Task CreateUrls_WithRecycleBinProtectionEnabled_AndMediaTrashed_ReturnsUrlWithDeletedSuffix()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: true);
         var media = CreateMediaWithUrl(MediaPath, trashed: true);
 
         // Act
-        var result = factory.CreateUrls(media).ToList();
+        var result = (await factory.CreateUrlsAsync(media)).ToList();
 
         // Assert
         Assert.AreEqual(1, result.Count);
@@ -66,14 +67,14 @@ public class MediaUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrls_WithRecycleBinProtectionDisabled_AndMediaTrashed_ReturnsUrlWithoutDeletedSuffix()
+    public async Task CreateUrls_WithRecycleBinProtectionDisabled_AndMediaTrashed_ReturnsUrlWithoutDeletedSuffix()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: false);
         var media = CreateMediaWithUrl(MediaPath, trashed: true);
 
         // Act
-        var result = factory.CreateUrls(media).ToList();
+        var result = (await factory.CreateUrlsAsync(media)).ToList();
 
         // Assert
         Assert.AreEqual(1, result.Count);
@@ -82,21 +83,21 @@ public class MediaUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrls_WithNoUrls_ReturnsEmptyCollection()
+    public async Task CreateUrls_WithNoUrls_ReturnsEmptyCollection()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: false);
         var media = CreateMediaWithUrl(null);
 
         // Act
-        var result = factory.CreateUrls(media).ToList();
+        var result = (await factory.CreateUrlsAsync(media)).ToList();
 
         // Assert
         Assert.IsEmpty(result);
     }
 
     [Test]
-    public void CreateUrls_WithMultipleUrls_ReturnsAllUrls()
+    public async Task CreateUrls_WithMultipleUrls_ReturnsAllUrls()
     {
         // Arrange
         const string secondPropertyAlias = "secondImage";
@@ -109,14 +110,15 @@ public class MediaUrlFactoryTests
         var factory = new MediaUrlFactory(
             Options.Create(contentSettings),
             mediaUrlGenerators,
-            absoluteUrlBuilder);
+            absoluteUrlBuilder,
+            CreateLanguageService());
 
         var media = CreateMediaWithMultipleUrls(
             (PropertyAlias, MediaPath),
             (secondPropertyAlias, secondMediaPath));
 
         // Act
-        var result = factory.CreateUrls(media).ToList();
+        var result = (await factory.CreateUrlsAsync(media)).ToList();
 
         // Assert
         Assert.AreEqual(2, result.Count);
@@ -125,7 +127,7 @@ public class MediaUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_WithSingleMedia_ReturnsCorrectResponseModel()
+    public async Task CreateUrlSets_WithSingleMedia_ReturnsCorrectResponseModel()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: false);
@@ -133,7 +135,7 @@ public class MediaUrlFactoryTests
         var media = CreateMediaWithUrl(MediaPath, mediaKey);
 
         // Act
-        var result = factory.CreateUrlSets([media]).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media])).ToList();
 
         // Assert
         Assert.AreEqual(1, result.Count);
@@ -143,7 +145,7 @@ public class MediaUrlFactoryTests
     }
 
     [Test]
-    public void CreateUrlSets_WithMultipleMedia_ReturnsAllMediaUrlInfos()
+    public async Task CreateUrlSets_WithMultipleMedia_ReturnsAllMediaUrlInfos()
     {
         // Arrange
         var factory = CreateFactory(enableMediaRecycleBinProtection: false);
@@ -156,7 +158,7 @@ public class MediaUrlFactoryTests
         var media2 = CreateMediaWithUrl(mediaPath2, mediaKey2);
 
         // Act
-        var result = factory.CreateUrlSets([media1, media2]).ToList();
+        var result = (await factory.CreateUrlSetsAsync([media1, media2])).ToList();
 
         // Assert
         Assert.AreEqual(2, result.Count);
@@ -177,7 +179,45 @@ public class MediaUrlFactoryTests
         return new MediaUrlFactory(
             Options.Create(contentSettings),
             mediaUrlGenerators,
-            absoluteUrlBuilder);
+            absoluteUrlBuilder,
+            CreateLanguageService());
+    }
+
+    private static ILanguageService CreateLanguageService(string defaultCulture = "en-US")
+    {
+        var mock = new Mock<ILanguageService>();
+        mock.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync(defaultCulture);
+        return mock.Object;
+    }
+
+    [Test]
+    public async Task CreateUrls_Returns_A_Url_For_Each_Culture_Default_Culture_First_When_The_File_Varies_By_Culture()
+    {
+        var factory = CreateFactory(enableMediaRecycleBinProtection: false);
+
+        var propertyTypeMock = new Mock<IPropertyType>();
+        propertyTypeMock.SetupGet(pt => pt.PropertyEditorAlias).Returns(Constants.PropertyEditors.Aliases.UploadField);
+        propertyTypeMock.SetupGet(pt => pt.Variations).Returns(ContentVariation.Culture);
+
+        var propertyMock = new Mock<IProperty>();
+        propertyMock.SetupGet(p => p.Alias).Returns(PropertyAlias);
+        propertyMock.SetupGet(p => p.PropertyType).Returns(propertyTypeMock.Object);
+        propertyMock.Setup(p => p.GetValue("da-DK", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/danish.pdf");
+        propertyMock.Setup(p => p.GetValue("en-US", It.IsAny<string?>(), It.IsAny<bool>())).Returns("/media/english.pdf");
+
+        IProperty? outProperty = propertyMock.Object;
+        var propertiesMock = new Mock<IPropertyCollection>();
+        propertiesMock.Setup(p => p.TryGetValue(PropertyAlias, out outProperty)).Returns(true);
+
+        var mediaMock = new Mock<IMedia>();
+        mediaMock.SetupGet(m => m.Properties).Returns(propertiesMock.Object);
+        mediaMock.SetupGet(m => m.AvailableCultures).Returns(["da-DK", "en-US"]);
+
+        var result = (await factory.CreateUrlsAsync(mediaMock.Object)).ToList();
+
+        Assert.That(
+            result.Select(x => (x.Culture, x.Url)),
+            Is.EqualTo(new[] { ("en-US", $"{BaseUrl}/media/english.pdf"), ("da-DK", $"{BaseUrl}/media/danish.pdf") }));
     }
 
     private static ContentSettings CreateContentSettings(bool enableMediaRecycleBinProtection, params string[] propertyAliases)
