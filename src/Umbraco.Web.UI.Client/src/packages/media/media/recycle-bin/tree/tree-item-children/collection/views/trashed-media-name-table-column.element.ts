@@ -1,10 +1,9 @@
 import type { UmbMediaRecycleBinTreeItemModel } from '../../../types.js';
 import { UMB_EDIT_MEDIA_WORKSPACE_PATH_PATTERN } from '../../../../../paths.js';
-import { resolveVariantName } from '../../../../../item/index.js';
 import { css, customElement, html, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import type { UmbTableColumn, UmbTableColumnLayoutElement, UmbTableItem } from '@umbraco-cms/backoffice/components';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 
 @customElement('umb-trashed-media-name-table-column')
 export class UmbTrashedMediaNameTableColumnElement extends UmbLitElement implements UmbTableColumnLayoutElement {
@@ -52,7 +51,7 @@ export class UmbTrashedMediaNameTableColumnElement extends UmbLitElement impleme
 
 	#updateName() {
 		this._name = this.#value
-			? resolveVariantName(this.#value.variants, this.#displayCulture, this.#fallbackCulture)
+			? umbResolveVariantName(this.#value.variants, this.#displayCulture, this.#fallbackCulture)
 			: '';
 	}
 
