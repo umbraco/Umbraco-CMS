@@ -16,7 +16,6 @@ public class DistributedJobService : IDistributedJobService
 {
     private readonly ICoreScopeProvider _coreScopeProvider;
     private readonly IDistributedJobRepository _distributedJobRepository;
-    private readonly IEnumerable<IDistributedBackgroundJob> _distributedBackgroundJobs;
     private readonly ILogger<DistributedJobService> _logger;
     private readonly DistributedJobSettings _settings;
 
@@ -60,14 +59,13 @@ public class DistributedJobService : IDistributedJobService
     {
         _coreScopeProvider = coreScopeProvider;
         _distributedJobRepository = distributedJobRepository;
-        _distributedBackgroundJobs = distributedBackgroundJobs;
         _logger = logger;
         _settings = settings.Value;
-        _clockAlignedJobNames = _distributedBackgroundJobs
+        _registeredJobsByName = GetRegisteredJobsByName(distributedBackgroundJobs, logger);
+        _clockAlignedJobNames = _registeredJobsByName.Values
             .Where(x => x.AlignToClock)
             .Select(x => x.Name)
             .ToHashSet();
-        _registeredJobsByName = _distributedBackgroundJobs.ToDictionary(x => x.Name);
     }
 
     /// <inheritdoc />
@@ -168,7 +166,7 @@ public class DistributedJobService : IDistributedJobService
         _logger.LogInformation("Registering distributed background jobs");
 
         // Pre-compute registered job data outside the lock to minimize lock hold time
-        var registeredJobsByName = _distributedBackgroundJobs.ToDictionary(x => x.Name, x => x.Period);
+        var registeredJobsByName = _registeredJobsByName.ToDictionary(x => x.Key, x => x.Value.Period);
 
         // Early exit if no registered jobs
         if (registeredJobsByName.Count is 0)
@@ -179,7 +177,7 @@ public class DistributedJobService : IDistributedJobService
 
         // Clock-aligned jobs only hit their boundaries as tightly as the poll interval allows. If the poll interval
         // is longer than the job's period, boundaries between polls are silently missed.
-        foreach (IDistributedBackgroundJob job in _distributedBackgroundJobs)
+        foreach (IDistributedBackgroundJob job in _registeredJobsByName.Values)
         {
             if (job.AlignToClock && job.Period < _settings.Period)
             {
@@ -237,5 +235,25 @@ public class DistributedJobService : IDistributedJobService
         scope.Complete();
 
         _logger.LogInformation("Completed registering distributed background jobs");
+    }
+
+    private static Dictionary<string, IDistributedBackgroundJob> GetRegisteredJobsByName(
+        IEnumerable<IDistributedBackgroundJob> distributedBackgroundJobs,
+        ILogger logger)
+    {
+        var registeredJobsByName = new Dictionary<string, IDistributedBackgroundJob>();
+        foreach (IDistributedBackgroundJob job in distributedBackgroundJobs)
+        {
+            if (registeredJobsByName.TryAdd(job.Name, job) is false)
+            {
+                logger.LogWarning(
+                    "A distributed background job with the name '{JobName}' is already registered by {RegisteredJobType}, so {JobType} is ignored.",
+                    job.Name,
+                    registeredJobsByName[job.Name].GetType(),
+                    job.GetType());
+            }
+        }
+
+        return registeredJobsByName;
     }
 }
