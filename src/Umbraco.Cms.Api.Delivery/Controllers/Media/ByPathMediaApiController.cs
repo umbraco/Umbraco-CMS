@@ -1,10 +1,13 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 
 namespace Umbraco.Cms.Api.Delivery.Controllers.Media;
@@ -14,12 +17,27 @@ public class ByPathMediaApiController : MediaApiControllerBase
 {
     private readonly IApiMediaQueryService _apiMediaQueryService;
 
+    [ActivatorUtilitiesConstructor]
+    public ByPathMediaApiController(
+        IPublishedMediaCache publishedMediaCache,
+        IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder,
+        IApiMediaQueryService apiMediaQueryService,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
+        : base(publishedMediaCache, apiMediaWithCropsResponseBuilder, publishedMediaStatusFilteringService)
+        => _apiMediaQueryService = apiMediaQueryService;
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
     public ByPathMediaApiController(
         IPublishedMediaCache publishedMediaCache,
         IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder,
         IApiMediaQueryService apiMediaQueryService)
-        : base(publishedMediaCache, apiMediaWithCropsResponseBuilder)
-        => _apiMediaQueryService = apiMediaQueryService;
+        : this(
+            publishedMediaCache,
+            apiMediaWithCropsResponseBuilder,
+            apiMediaQueryService,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
+    {
+    }
 
     /// <summary>
     ///     Gets a media item by its path.

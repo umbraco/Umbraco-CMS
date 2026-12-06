@@ -33,13 +33,15 @@ public class MediaPickerWithCropsValueConverterTests : PropertyValueConverterTes
                 PublishedUrlProvider,
                 publishedValueFallback,
                 serializer,
-                apiMediaWithCropsBuilder)
+                apiMediaWithCropsBuilder,
+                PublishedMediaStatusFilteringService)
             : new SingleMediaPickerValueConverter(
                 CacheManager.Media,
                 PublishedUrlProvider,
                 publishedValueFallback,
                 serializer,
-                apiMediaWithCropsBuilder);
+                apiMediaWithCropsBuilder,
+                PublishedMediaStatusFilteringService);
     }
 
     [Test]

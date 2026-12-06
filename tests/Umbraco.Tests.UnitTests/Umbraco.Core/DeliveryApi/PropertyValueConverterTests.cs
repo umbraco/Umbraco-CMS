@@ -45,6 +45,23 @@ public class PropertyValueConverterTests : DeliveryApiTests
 
     protected Mock<IDocumentNavigationQueryService> DocumentNavigationQueryServiceMock { get; private set; }
 
+    protected IPublishedMediaStatusFilteringService PublishedMediaStatusFilteringService => CreateMediaStatusFilteringService(CacheManager.Media);
+
+    /// <summary>
+    ///     Creates a media status filtering service that treats every media item in the cache as available.
+    /// </summary>
+    protected static IPublishedMediaStatusFilteringService CreateMediaStatusFilteringService(IPublishedMediaCache mediaCache)
+    {
+        var mock = new Mock<IPublishedMediaStatusFilteringService>();
+        mock
+            .Setup(x => x.FilterAvailable(It.IsAny<IEnumerable<Guid>>(), It.IsAny<string?>()))
+            .Returns((IEnumerable<Guid> keys, string? _) => mediaCache.GetByIds(keys.ToArray()));
+        mock
+            .Setup(x => x.IsAvailable(It.IsAny<IPublishedContent>(), It.IsAny<string?>()))
+            .Returns(true);
+        return mock.Object;
+    }
+
     [SetUp]
     public override void Setup()
     {
