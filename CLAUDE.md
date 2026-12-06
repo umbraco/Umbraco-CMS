@@ -389,7 +389,7 @@ Flag a change for discussion if it does any of these:
 - Changes an existing cache refresher's payload, ID or refresh method.
 - Changes `ContentCacheNode`, `ContentCacheDataModel` or `PropertyData` other than by appending members.
 - Changes a rebuild marker in `umbracoKeyValue`.
-- Renames, removes or adds a distributed job, or changes a job's period.
+- Changes a distributed job's period.
 - Changes lock order.
 - Changes Data Protection purposes, cookies, claims or the backoffice OpenIddict application.
 - Breaks the Management API for an already-loaded backoffice client.

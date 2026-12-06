@@ -562,9 +562,11 @@ using (var outer = ScopeProvider.CreateCoreScope())
 - See root `CLAUDE.md` §6.5 for the full list of shared state (cache instructions, L2 cache, distributed jobs, auth).
 
 **Distributed background jobs and rolling upgrades**:
-- `DistributedJobService.EnsureJobsAsync` runs at startup on every instance. It adds the jobs that version registers, updates their periods, and **deletes rows for jobs that version doesn't register**.
-- An instance that claims a due job it doesn't know marks the row as running, logs a warning and runs nothing, so the job stays blocked until `MaximumExecutionTime` passes.
-- So in a minor or patch, renaming or removing a job, or changing its period, makes earlier and newer instances undo each other on every restart. A **new** job is deleted whenever an earlier instance restarts. Treat any change to the set of distributed jobs as needing a deliberate decision.
+- Only instances with the `Single` or `SchedulingPublisher` role run distributed jobs.
+- `DistributedJobService.EnsureJobsAsync` runs the first time an instance holds that role. It adds the jobs that version registers and updates their periods. It **keeps** rows for jobs it doesn't register, because another release sharing the database may register them.
+- `TryTakeRunnableAsync` only claims jobs registered on that instance. So an earlier release holding the role leaves a newer release's new job alone instead of blocking it, and adding a job in a minor is safe.
+- **A changed period still flips** between the two releases' values on each restart, so don't change a job's period within a major.
+- Rows for jobs that are removed or renamed are never deleted automatically. If that matters, delete them with a migration in the next major.
 
 ### Repository Edge Cases
 

@@ -23,6 +23,7 @@ public class DistributedJobService : IDistributedJobService
     // Which jobs align to the clock is a startup configuration concern (changing it requires a restart), so it is
     // captured once in the constructor rather than re-evaluated on every poll.
     private readonly HashSet<string> _clockAlignedJobNames;
+    private readonly Dictionary<string, IDistributedBackgroundJob> _registeredJobsByName;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DistributedJobService"/> class.
@@ -66,6 +67,7 @@ public class DistributedJobService : IDistributedJobService
             .Where(x => x.AlignToClock)
             .Select(x => x.Name)
             .ToHashSet();
+        _registeredJobsByName = _distributedBackgroundJobs.ToDictionary(x => x.Name);
     }
 
     /// <inheritdoc />
@@ -77,9 +79,12 @@ public class DistributedJobService : IDistributedJobService
 
         DateTime utcNow = DateTime.UtcNow;
 
+        // Rows for jobs this server doesn't register are left to the servers that do, for example a newer release
+        // sharing the database during a rolling upgrade, so claiming one here would only block it.
         IEnumerable<DistributedBackgroundJobModel> jobs = _distributedJobRepository.GetAll();
         DistributedBackgroundJobModel? job = jobs.FirstOrDefault(x =>
-            IsDue(x, utcNow, _clockAlignedJobNames.Contains(x.Name))
+            _registeredJobsByName.ContainsKey(x.Name)
+            && IsDue(x, utcNow, _clockAlignedJobNames.Contains(x.Name))
             && (x.IsRunning is false || x.LastAttemptedRun < utcNow - x.Period - _settings.MaximumExecutionTime));
 
         if (job is null)
@@ -94,16 +99,8 @@ public class DistributedJobService : IDistributedJobService
         _distributedJobRepository.Update(job);
         scope.Complete();
 
-        IDistributedBackgroundJob? distributedJob = _distributedBackgroundJobs.FirstOrDefault(x => x.Name == job.Name);
-
-        if (distributedJob is null)
-        {
-            _logger.LogWarning("Could not find a distributed job with the name '{JobName}'", job.Name);
-        }
-        else
-        {
-            _logger.LogDebug("Running distributed job with the name '{JobName}'", job.Name);
-        }
+        IDistributedBackgroundJob distributedJob = _registeredJobsByName[job.Name];
+        _logger.LogDebug("Running distributed job with the name '{JobName}'", job.Name);
 
         return distributedJob;
     }
@@ -235,16 +232,6 @@ public class DistributedJobService : IDistributedJobService
         if (jobsToAdd.Count > 0)
         {
             _distributedJobRepository.Add(jobsToAdd);
-        }
-
-        // Batch delete jobs that are no longer registered
-        var jobsToRemove = existingJobs
-            .Where(x => registeredJobsByName.ContainsKey(x.Name) is false)
-            .ToList();
-
-        if (jobsToRemove.Count > 0)
-        {
-            _distributedJobRepository.Delete(jobsToRemove);
         }
 
         scope.Complete();

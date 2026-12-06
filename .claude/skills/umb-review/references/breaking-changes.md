@@ -255,7 +255,7 @@ Binary compatibility isn't enough. With `Umbraco:CMS:Runtime:MigrationBehavior` 
 | `**/Cache/Refreshers/**`, `*CacheRefresher.cs`, `JsonPayload` classes | Payload properties removed, renamed or retyped. New enum members in payload enums (for example `TreeChangeTypes`). A changed `RefresherUniqueId` or refresh method. A new refresher that takes over caches an existing refresher looks after: an earlier release skips the new refresher's instructions, so those caches go stale there. |
 | `src/Umbraco.PublishedCache.HybridCache/**` (`ContentCacheNode`, `ContentData`, `ContentCacheDataModel`, `PropertyData`, serializers, cache keys) | Members renamed, removed, reordered or retyped. `[DataMember(Order)]` or `[JsonPropertyName]` reused or changed. Cached value meaning changed without a key change. |
 | Anything calling `IKeyValueService.SetValue` for a rebuild marker (`DocumentUrlService`, `DocumentUrlAliasService`, `DatabaseCacheRebuilder`), or renaming what a marker is derived from (for example URL segment provider class names) | A marker value change makes both releases rebuild on every boot. |
-| `IDistributedBackgroundJob` implementations | Renamed or removed jobs, or changed periods. A new job is deleted whenever an earlier instance restarts. |
+| `IDistributedBackgroundJob` implementations | Changed periods, which flip between releases on each restart. Adding, removing or renaming a job is safe, because instances only claim the jobs they register. |
 | `scope.ReadLock` / `WriteLock` / `EagerWriteLock` changes | A changed lock order on existing paths, which can deadlock across releases. |
 | Security, cookie, Data Protection, OpenIddict, `BackOfficeApplicationManager` | Changed purpose strings, cookie names, removed or newly required claims, or non-additive application descriptor changes. |
 | Management API controllers and view models | Already covered by API breaking-change rules. Also flag when an already-loaded older backoffice client would fail against the new server. |
@@ -264,7 +264,7 @@ Binary compatibility isn't enough. With `Umbraco:CMS:Runtime:MigrationBehavior` 
 ### Severity
 
 - **Critical:** a definite break, for example a dropped column, a removed payload property, or a reordered MessagePack member.
-- **Important:** a change that needs a deliberate decision, for example a new distributed job, or new code that relies on a backfill.
+- **Important:** a change that needs a deliberate decision, for example new code that relies on a backfill.
 
 The fix is usually to make the change expand only, and move the contract half to the next major with a `// TODO (V{next-major}): ...` marker.
 
