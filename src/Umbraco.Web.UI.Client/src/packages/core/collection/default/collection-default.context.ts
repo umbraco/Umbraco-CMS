@@ -403,6 +403,18 @@ export class UmbDefaultCollectionContext<
 		return this._filter.getValue() as UmbCollectionMemorizedFilter & UmbCollectionFilterRecord;
 	}
 
+	#applyCustomFilterMemory(
+		memorized: UmbCollectionMemorizedFilter & UmbCollectionFilterRecord,
+		filter: UmbCollectionFilterRecord,
+		customFilterMemory: UmbCollectionFilterRecord | undefined,
+	): void {
+		if (!customFilterMemory) return;
+		for (const [key, value] of Object.entries(customFilterMemory)) {
+			if (NON_CUSTOM_FILTER_KEYS[key] || jsonStringComparison(filter[key], value)) continue;
+			memorized[key] = value;
+		}
+	}
+
 	/**
 	 * Returns the filter fields that have no dedicated memory, excluding values that match the configured defaults.
 	 * @returns {UmbCollectionFilterRecord} The custom filter fields to remember.
@@ -410,17 +422,16 @@ export class UmbDefaultCollectionContext<
 	#getCustomFilter(): UmbCollectionFilterRecord {
 		const filter = this.#getFilterValue();
 		const defaults = { ...this.#defaultFilter, ...this.#config } as UmbCollectionFilterRecord;
-		const customFilter: UmbCollectionFilterRecord = {};
+		return Object.fromEntries(
+			Object.entries(filter).filter(([key, value]) => this.#isCustomFilterValue(key, value, defaults)),
+		);
+	}
 
-		for (const [key, value] of Object.entries(filter)) {
-			if (NON_CUSTOM_FILTER_KEYS[key] || value === undefined) continue;
-			if (jsonStringComparison(value, defaults[key])) continue;
-			const isEmpty = value === '' || (Array.isArray(value) && value.length === 0);
-			if (defaults[key] === undefined && isEmpty) continue;
-			customFilter[key] = value;
-		}
-
-		return customFilter;
+	#isCustomFilterValue(key: string, value: unknown, defaults: UmbCollectionFilterRecord): boolean {
+		if (NON_CUSTOM_FILTER_KEYS[key] || value === undefined) return false;
+		if (jsonStringComparison(value, defaults[key])) return false;
+		const isEmpty = value === '' || (Array.isArray(value) && value.length === 0);
+		return defaults[key] !== undefined || !isEmpty;
 	}
 
 	// TODO: The filter, order and pagination memories below would ideally live in the managers owning that state, like
@@ -527,12 +538,7 @@ export class UmbDefaultCollectionContext<
 			memorized.filter = filterMemory.filter;
 		}
 
-		if (customFilterMemory) {
-			for (const [key, value] of Object.entries(customFilterMemory)) {
-				if (NON_CUSTOM_FILTER_KEYS[key] || jsonStringComparison(filter[key], value)) continue;
-				memorized[key] = value;
-			}
-		}
+		this.#applyCustomFilterMemory(memorized, filter, customFilterMemory);
 
 		if (orderMemory?.orderBy !== undefined && orderMemory.orderBy !== filter.orderBy) {
 			memorized.orderBy = orderMemory.orderBy;
