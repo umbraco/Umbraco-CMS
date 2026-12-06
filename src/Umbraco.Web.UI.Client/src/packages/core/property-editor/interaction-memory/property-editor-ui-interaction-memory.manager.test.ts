@@ -5,6 +5,7 @@ import { expect } from '@open-wc/testing';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbInteractionMemoryContext } from '@umbraco-cms/backoffice/interaction-memory';
+import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -154,8 +155,10 @@ describe('UmbPropertyEditorUiInteractionMemoryManager', () => {
 						value: 'differentValue',
 					},
 				]);
-				manager.setPropertyEditorConfig(firstConfig, 'shared');
-				secondManager.setPropertyEditorConfig(secondConfig, 'shared');
+				manager.setPropertyEditorConfig(firstConfig);
+				manager.setMemoryKey('shared');
+				secondManager.setPropertyEditorConfig(secondConfig);
+				secondManager.setMemoryKey('shared');
 
 				const receivedMemories = new Promise((resolve) => {
 					secondManager.memoriesForPropertyEditor.subscribe((memories) => {
@@ -178,9 +181,11 @@ describe('UmbPropertyEditorUiInteractionMemoryManager', () => {
 						value: 'differentValue',
 					},
 				]);
-				manager.setPropertyEditorConfig(config, 'start-node-a');
-				secondManager.setPropertyEditorConfig(config, 'start-node-b');
-				const observedMemories: Array<Array<(typeof childMemories)[number]>> = [];
+				manager.setPropertyEditorConfig(config);
+				manager.setMemoryKey('start-node-a');
+				secondManager.setPropertyEditorConfig(config);
+				secondManager.setMemoryKey('start-node-b');
+				const observedMemories: Array<Array<UmbInteractionMemoryModel>> = [];
 				secondManager.memoriesForPropertyEditor.subscribe((memories) => observedMemories.push(memories));
 
 				await manager.saveMemoriesForPropertyEditor(childMemories);
@@ -188,6 +193,34 @@ describe('UmbPropertyEditorUiInteractionMemoryManager', () => {
 				expect(observedMemories.some((memories) => memories.length > 0)).to.be.false;
 				expect(interactionMemoryContext.memory.getAllMemories().map((memory) => memory.unique)).to.eql([
 					'TestPrefixPropertyEditorUi-start-node-a',
+				]);
+			});
+
+			it('keeps an explicit memory key when the config is set afterwards', async () => {
+				const updatedConfig = new UmbPropertyEditorConfigCollection([
+					{
+						alias: 'updatedAlias',
+						value: 'updatedValue',
+					},
+				]);
+				manager.setMemoryKey('shared');
+				manager.setPropertyEditorConfig(updatedConfig);
+
+				await manager.saveMemoriesForPropertyEditor(childMemories);
+
+				expect(interactionMemoryContext.memory.getAllMemories().map((memory) => memory.unique)).to.eql([
+					'TestPrefixPropertyEditorUi-shared',
+				]);
+			});
+
+			it('falls back to the config when the explicit memory key is cleared', async () => {
+				manager.setMemoryKey('shared');
+				manager.setMemoryKey(undefined);
+
+				await manager.saveMemoriesForPropertyEditor(childMemories);
+
+				expect(interactionMemoryContext.memory.getAllMemories().map((memory) => memory.unique)).to.not.eql([
+					'TestPrefixPropertyEditorUi-shared',
 				]);
 			});
 

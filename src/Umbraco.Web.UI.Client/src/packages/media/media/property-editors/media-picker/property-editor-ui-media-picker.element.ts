@@ -26,7 +26,8 @@ export class UmbPropertyEditorUIMediaPickerElement
 {
 	public set config(config: UmbPropertyEditorConfigCollection | undefined) {
 		const startNodeId = config?.getValueByAlias<string>('startNodeId') ?? '';
-		this.#interactionMemoryManager.setPropertyEditorConfig(config, this.#getInteractionMemoryKey(startNodeId));
+		this.#interactionMemoryManager.setPropertyEditorConfig(config);
+		this.#interactionMemoryManager.setMemoryKey(this.#getInteractionMemoryKey(startNodeId));
 
 		if (!config) return;
 

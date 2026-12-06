@@ -26,7 +26,8 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 	memoriesForPropertyEditor = this.#memories.asObservable();
 
 	#interactionMemoryContext?: typeof UMB_INTERACTION_MEMORY_CONTEXT.TYPE;
-	#memoryKey?: number | string;
+	#configHashCode?: number;
+	#explicitMemoryKey?: string;
 	#memoryUniquePrefix: string;
 	#init?: Promise<unknown>;
 	#warnedAboutMissingConfig = false;
@@ -47,11 +48,23 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 	/**
 	 * Sets the property editor config, used to create a unique hash for the interaction memory.
 	 * @param {(UmbPropertyEditorConfigCollection | undefined)} config - The property editor configuration.
-	 * @param {string} [memoryKey] - An optional key for sharing memories between differently configured property editors.
 	 * @memberof UmbPropertyEditorUiInteractionMemoryManager
 	 */
-	setPropertyEditorConfig(config: UmbPropertyEditorConfigCollection | undefined, memoryKey?: string) {
-		this.#setMemoryKey(config, memoryKey);
+	setPropertyEditorConfig(config: UmbPropertyEditorConfigCollection | undefined) {
+		const configString = config ? JSON.stringify(config.toObject()) : '';
+		this.#configHashCode = simpleHashCode(configString);
+		this.#observeInteractionMemory();
+	}
+
+	/**
+	 * Sets an explicit key for the interaction memory, replacing the one derived from the property editor config.
+	 * Property editors that set the same key share their memories, regardless of how they are otherwise configured.
+	 * The key takes precedence over the config, regardless of the order in which the two are set.
+	 * @param {(string | undefined)} memoryKey - The key to share memories under, or `undefined` to fall back to the config.
+	 * @memberof UmbPropertyEditorUiInteractionMemoryManager
+	 */
+	setMemoryKey(memoryKey: string | undefined) {
+		this.#explicitMemoryKey = memoryKey;
 		this.#observeInteractionMemory();
 	}
 
@@ -82,6 +95,10 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 		this.#interactionMemoryContext?.memory.deleteMemory(this.#getInteractionMemoryUnique());
 	}
 
+	get #memoryKey(): number | string | undefined {
+		return this.#explicitMemoryKey ?? this.#configHashCode;
+	}
+
 	#hasMemoryKey(): boolean {
 		if (this.#memoryKey !== undefined) return true;
 
@@ -110,10 +127,5 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 			},
 			'observeMemory',
 		);
-	}
-
-	#setMemoryKey(config: UmbPropertyEditorConfigCollection | undefined, memoryKey?: string) {
-		const configString = config ? JSON.stringify(config.toObject()) : '';
-		this.#memoryKey = memoryKey ?? simpleHashCode(configString);
 	}
 }
