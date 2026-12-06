@@ -406,8 +406,10 @@ export class UmbDefaultCollectionContext<
 	#applyCustomFilterMemory(
 		memorized: UmbCollectionMemorizedFilter & UmbCollectionFilterRecord,
 		filter: UmbCollectionFilterRecord,
-		customFilterMemory: UmbCollectionFilterRecord | undefined,
 	): void {
+		const customFilterMemory = this.interactionMemory.getMemory(CUSTOM_FILTER_MEMORY_UNIQUE)?.value as
+			| UmbCollectionFilterRecord
+			| undefined;
 		if (!customFilterMemory) return;
 		for (const [key, value] of Object.entries(customFilterMemory)) {
 			if (NON_CUSTOM_FILTER_KEYS[key] || jsonStringComparison(filter[key], value)) continue;
@@ -526,9 +528,6 @@ export class UmbDefaultCollectionContext<
 
 		const filter = this.#getFilterValue();
 		const filterMemory = this.interactionMemory.getMemory(FILTER_MEMORY_UNIQUE)?.value;
-		const customFilterMemory = this.interactionMemory.getMemory(CUSTOM_FILTER_MEMORY_UNIQUE)?.value as
-			| UmbCollectionFilterRecord
-			| undefined;
 		const orderMemory = this.interactionMemory.getMemory(ORDER_MEMORY_UNIQUE)?.value;
 		const paginationMemory = this.interactionMemory.getMemory(PAGINATION_MEMORY_UNIQUE)?.value;
 
@@ -538,7 +537,7 @@ export class UmbDefaultCollectionContext<
 			memorized.filter = filterMemory.filter;
 		}
 
-		this.#applyCustomFilterMemory(memorized, filter, customFilterMemory);
+		this.#applyCustomFilterMemory(memorized, filter);
 
 		if (orderMemory?.orderBy !== undefined && orderMemory.orderBy !== filter.orderBy) {
 			memorized.orderBy = orderMemory.orderBy;
