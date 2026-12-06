@@ -90,6 +90,11 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
         }
 
+        if (await ValidateCulturesAsync(updateModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new ContentValidationResult());
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
         return mediaType is not null
             ? await ValidatePropertiesAsync(updateModel, mediaType.Key, GetSavedCultures(updateModel, mediaType))
@@ -105,6 +110,11 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(creationAllowedStatus, new ContentValidationResult());
         }
 
+        if (await ValidateCulturesAsync(createModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new ContentValidationResult());
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
         return mediaType is not null
             ? await ValidatePropertiesAsync(createModel, createModel.ContentTypeKey, GetSavedCultures(createModel, mediaType))
@@ -114,10 +124,20 @@ internal sealed class MediaEditingService
     /// <inheritdoc />
     public async Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>> CreateAsync(MediaCreateModel createModel, Guid userKey)
     {
+        if (await ValidateCulturesAsync(createModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new MediaCreateResult());
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
-        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(
-            createModel,
-            mediaType is not null ? GetSavedCultures(createModel, mediaType) : null);
+        if (mediaType is null)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new MediaCreateResult());
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(mediaType, GetSavedCultures(createModel, mediaType), userKey);
+
+        Attempt<MediaCreateResult, ContentEditingOperationStatus> result = await MapCreate<MediaCreateResult>(createModel, editScope);
         if (result.Success == false)
         {
             return result;
@@ -134,9 +154,9 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(validationStatus, new MediaCreateResult { ValidationResult = validationResult });
         }
 
-        IMedia media = result.Result.Content!;
+        IMedia media = await EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(result.Result.Content!, userKey);
 
-        if (await HasAllMandatoryCulturesAsync(media) is false)
+        if (await HasAllMandatoryCulturesAsync(media, userKey) is false)
         {
             return Attempt.FailWithStatus(ContentEditingOperationStatus.MandatoryCultureMissing, new MediaCreateResult { Content = media });
         }
@@ -157,11 +177,20 @@ internal sealed class MediaEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new MediaUpdateResult());
         }
 
+        if (await ValidateCulturesAsync(updateModel) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new MediaUpdateResult { Content = media });
+        }
+
         IMediaType? mediaType = await ContentTypeService.GetAsync(media.ContentType.Key);
-        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(
-            media,
-            updateModel,
-            mediaType is not null ? GetSavedCultures(updateModel, mediaType) : null);
+        if (mediaType is null)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.ContentTypeNotFound, new MediaUpdateResult { Content = media });
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(mediaType, GetSavedCultures(updateModel, mediaType), userKey);
+
+        Attempt<MediaUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<MediaUpdateResult>(media, updateModel, editScope);
         if (result.Success == false)
         {
             return result;
@@ -172,7 +201,9 @@ internal sealed class MediaEditingService
         ContentEditingOperationStatus validationStatus = result.Status;
         ContentValidationResult validationResult = result.Result.ValidationResult;
 
-        if (await HasAllMandatoryCulturesAsync(media) is false)
+        media = await EnsureOnlyAllowedFieldsAreUpdatedWithoutPublishing(media, userKey);
+
+        if (await HasAllMandatoryCulturesAsync(media, userKey) is false)
         {
             return Attempt.FailWithStatus(ContentEditingOperationStatus.MandatoryCultureMissing, new MediaUpdateResult { Content = media });
         }
@@ -271,21 +302,23 @@ internal sealed class MediaEditingService
     }
 
     /// <summary>
-    ///     Determines whether culture variant media has a variant for every mandatory language.
+    ///     Determines whether culture variant media has a variant for every mandatory language the user is allowed to edit.
     /// </summary>
     /// <remarks>
-    ///     Media has no publishing, so the requirement that applies to publishing documents applies when saving media.
+    ///     Media has no publishing, so the requirement that applies to publishing documents applies when saving media. A
+    ///     user can't add a variant in a language they aren't allowed to edit, so those languages aren't required.
     /// </remarks>
-    private async Task<bool> HasAllMandatoryCulturesAsync(IMedia media)
+    private async Task<bool> HasAllMandatoryCulturesAsync(IMedia media, Guid userKey)
     {
         if (media.ContentType.VariesByCulture() is false)
         {
             return true;
         }
 
+        var allowedCultures = new HashSet<string>(await GetAllowedCulturesForEditingUserAsync(userKey), StringComparer.OrdinalIgnoreCase);
         IEnumerable<ILanguage> languages = await _languageService.GetAllAsync();
         return languages
-            .Where(language => language.IsMandatory)
+            .Where(language => language.IsMandatory && allowedCultures.Contains(language.IsoCode))
             .All(language => media.IsCultureAvailable(language.IsoCode));
     }
 
