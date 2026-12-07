@@ -68,7 +68,7 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
 
     private async Task<Attempt<ITreeEntity?, DictionaryImportOperationStatus>> ImportAsync(Guid fileKey, Guid? parentKey, Guid userKey, bool allowFolders)
     {
-        using var scope = _scopeProvider.CreateScope();
+        await using var scope = _scopeProvider.CreateScope();
         _temporaryFileService.EnlistDeleteIfScopeCompletes(fileKey, _scopeProvider);
 
         TemporaryFileModel? temporaryFile = await _temporaryFileService.GetAsync(fileKey);

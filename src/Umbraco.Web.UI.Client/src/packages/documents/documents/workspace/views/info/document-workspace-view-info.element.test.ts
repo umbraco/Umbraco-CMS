@@ -12,6 +12,7 @@ import { UMB_ITEM_PICKER_MODAL, UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/b
 import type { UmbItemPickerModalData, UmbItemPickerModel } from '@umbraco-cms/backoffice/modal';
 import { UmbObjectState, UmbStringState } from '@umbraco-cms/backoffice/observable-api';
 import { UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/section';
+import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
 
 // Template ids from the default mock data set: "Child" is nested under the "Test" layout.
 const LAYOUT_TEMPLATE_ID = '9a84c0b3-03b4-4dd4-84ac-706740ac0f71';
@@ -23,7 +24,8 @@ class UmbTestDocumentWorkspaceContext {
 	#host: HTMLElement;
 
 	#ownerContentType = new UmbObjectState<
-		{ name: string; icon: string; allowedTemplates: Array<{ id: string }> } | undefined
+		| { entityType: string; unique: string; name: string; icon: string; allowedTemplates: Array<{ id: string }> }
+		| undefined
 	>(undefined);
 	readonly structure = { ownerContentType: this.#ownerContentType.asObservable() };
 
@@ -54,6 +56,8 @@ class UmbTestDocumentWorkspaceContext {
 
 	setAllowedTemplates(ids: Array<string>) {
 		this.#ownerContentType.setValue({
+			entityType: UMB_DOCUMENT_TYPE_ENTITY_TYPE,
+			unique: this.getContentTypeUnique(),
 			name: 'Page',
 			icon: 'icon-document',
 			allowedTemplates: ids.map((id) => ({ id })),
@@ -203,7 +207,11 @@ describe('UmbDocumentWorkspaceViewInfoElement', () => {
 			context.setAllowedTemplates([]);
 			await element.updateComplete;
 
-			const ref = element.shadowRoot!.querySelector<HTMLElement & { readonly: boolean }>('uui-ref-node-document-type')!;
+			const ref = element.shadowRoot!.querySelector<HTMLElement & { readonly: boolean }>('umb-entity-item-ref')!;
+			await waitUntil(
+				() => ref.shadowRoot?.querySelector('umb-default-item-ref'),
+				'document type reference did not render',
+			);
 			await waitUntil(() => ref.hasAttribute('readonly'), 'document type reference is not read-only');
 			const readOnlyHeight = ref.getBoundingClientRect().height;
 

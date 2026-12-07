@@ -265,6 +265,8 @@ export default {
 	},
 	collection: {
 		noItemsTitle: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 		addCollectionConfiguration: 'Add collection',
 		cardViewLabel: 'Cards',
 		gridViewLabel: 'Grid',
@@ -412,6 +414,7 @@ export default {
 		sharedAcrossCultures: 'Shared across cultures',
 		sharedAcrossSegments: 'Shared across segments',
 		shared: 'Shared',
+		draft: 'Draft',
 	},
 	blueprints: {
 		chooseDocumentType: 'Choose Document Type',
@@ -1447,10 +1450,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Colours',
-		colorsDescription: 'Add, remove or sort colours (and labels).',
-		showLabelTitle: 'Include labels?',
-		showLabelDescription:
-			'Displays coloured field and a label for each colour in the colour picker, rather than just a coloured field.',
+		colorsDescription:
+			'Add, remove or sort colours. Give each colour a label so assistive technology can identify it, even when labels are not shown.',
+		showLabelTitle: 'Show labels?',
+		showLabelDescription: 'Shows the label of each colour in the colour picker, rather than just the colour.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'You can only select items of type(s): %0%',
@@ -1551,6 +1554,7 @@ export default {
 		updateEditCrop: 'Done',
 		undoEditCrop: 'Undo edits',
 		customCrop: 'User defined',
+		zoom: 'Zoom',
 	},
 	rollback: {
 		changes: 'Changes',
@@ -1572,6 +1576,8 @@ export default {
 		versions: 'Versions',
 		currentDraftVersion: 'Current draft version',
 		currentPublishedVersion: 'Current published version',
+		noSelectedVersionMessage: 'No selected version',
+		noVersionsAvailableMessage: 'No versions available',
 	},
 	scripts: {
 		editscript: 'Edit script file',
@@ -2212,11 +2218,15 @@ export default {
 		tableViewLabel: 'Table',
 		children: 'Children',
 		noItems: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	picker: {
 		browseTab: 'Browse',
 		searchTab: 'Search',
 		selectedCount: (count: number) => `${count} ${count === 1 ? 'item' : 'items'} selected`,
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	update: {
 		updateAvailable: 'New update ready',
@@ -3379,6 +3389,7 @@ export default {
 		fr: 'Français',
 		'fr-fr': 'Français (France)',
 		'fr-ch': 'Français (Suisse)',
+		'fr-ca': 'Français (Canada)',
 		he: 'עברית',
 		'he-il': 'עברית (ישראל)',
 		hr: 'Hrvatski',

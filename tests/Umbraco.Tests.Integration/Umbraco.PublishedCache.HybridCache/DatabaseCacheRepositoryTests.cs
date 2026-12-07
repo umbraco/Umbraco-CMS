@@ -717,21 +717,40 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         => AssertRebuildDoesNotOverwriteRowSavedDuringRebuild();
 
     [Test]
-    public void GetContentByContentTypeKey_With_Keys_Returns_Matching_Nodes()
+    public async Task GetContentByContentTypeKey_With_Keys_Returns_Matching_Nodes()
     {
         // Exercises the batched ForNodes helpers (GetContentMetadataForNodes,
         // GetPropertyDataForNodes, etc.) used by the rebuild/document-type lookup pipeline.
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+
         using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var nodes = DatabaseCacheRepository
             .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
             .ToList();
 
-        // The 4 non-trashed documents created by the fixture must all surface.
+        // The 4 non-trashed documents created by the fixture must all surface once published.
         var returnedKeys = nodes.Select(n => n.Key).ToHashSet();
         Assert.That(returnedKeys, Does.Contain(Textpage.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage2.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage3.Key));
+    }
+
+    [Test]
+    public async Task GetContentByContentTypeKey_Excludes_Trashed_Content()
+    {
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+        Assert.That(ContentService.MoveToRecycleBin(ContentService.GetById(Subpage3.Key)!).Success, Is.True);
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var returnedKeys = DatabaseCacheRepository
+            .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
+            .Select(n => n.Key)
+            .ToList();
+
+        Assert.That(returnedKeys, Is.EquivalentTo(new[] { Textpage.Key, Subpage.Key, Subpage2.Key }));
     }
 
     private void AssertRebuildDoesNotOverwriteRowSavedDuringRebuild()

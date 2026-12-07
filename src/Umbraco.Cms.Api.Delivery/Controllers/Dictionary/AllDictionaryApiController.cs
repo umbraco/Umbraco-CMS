@@ -10,7 +10,7 @@ namespace Umbraco.Cms.Api.Delivery.Controllers.Dictionary;
 /// <summary>
 ///     Serves the dictionary translations for a culture.
 /// </summary>
-[ApiVersion("1.0")]
+[ApiVersion("2.0")]
 public class AllDictionaryApiController : DictionaryApiControllerBase
 {
     /// <summary>
@@ -33,7 +33,7 @@ public class AllDictionaryApiController : DictionaryApiControllerBase
     /// <param name="keyPrefix">An optional prefix that the dictionary item keys must start with.</param>
     /// <returns>The translations by dictionary item key.</returns>
     [HttpGet]
-    [MapToApiVersion("1.0")]
+    [MapToApiVersion("2.0")]
     [ProducesResponseType(typeof(ApiDictionaryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [EndpointSummary("Gets dictionary translations.")]
