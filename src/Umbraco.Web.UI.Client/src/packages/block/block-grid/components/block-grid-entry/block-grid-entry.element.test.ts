@@ -59,18 +59,59 @@ describe('UmbBlockGridEntryElement', () => {
 		it('keeps an entry active briefly after the pointer leaves it', async () => {
 			const pointer = (type: string) => child.dispatchEvent(new PointerEvent(type));
 
-			pointer('pointerenter');
+			pointer('pointermove');
 			pointer('pointerleave');
 			await aTimeout(50);
 			expect(child.hasAttribute('ui-active')).to.be.true;
 
-			pointer('pointerenter');
+			pointer('pointermove');
 			await aTimeout(300);
 			expect(child.hasAttribute('ui-active')).to.be.true;
 
 			pointer('pointerleave');
 			await aTimeout(300);
 			expect(child.hasAttribute('ui-active')).to.be.false;
+		});
+
+		describe('on an inline create button inside it', () => {
+			let button: HTMLElement;
+
+			beforeEach(() => {
+				button = document.createElement('uui-button-inline-create');
+				child.appendChild(button);
+			});
+
+			it('shows the frame of no entry for the pointer', async () => {
+				const pointer = (target: HTMLElement) =>
+					target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
+
+				pointer(child);
+				await aTimeout(50);
+				expect(child.hasAttribute('ui-active')).to.be.true;
+
+				pointer(button);
+				await aTimeout(300);
+				expect(child.hasAttribute('ui-active')).to.be.false;
+				expect(parent.hasAttribute('ui-active')).to.be.false;
+
+				pointer(child);
+				await aTimeout(50);
+				expect(child.hasAttribute('ui-active')).to.be.true;
+			});
+
+			it('shows the frame of no entry for focus', async () => {
+				const focus = (target: HTMLElement) =>
+					target.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+
+				focus(child);
+				await aTimeout(50);
+				expect(child.hasAttribute('ui-active')).to.be.true;
+
+				focus(button);
+				await aTimeout(50);
+				expect(child.hasAttribute('ui-active')).to.be.false;
+				expect(parent.hasAttribute('ui-active')).to.be.false;
+			});
 		});
 
 		it('moves focus to the containing entry when its name is clicked', async () => {
@@ -202,6 +243,19 @@ describe('UmbBlockGridEntryElement', () => {
 			state._showActions = true;
 			entry.requestUpdate();
 			await entry.updateComplete;
+		});
+
+		it('shows no frame while the pointer is on its own inline create button', async () => {
+			entry.dispatchEvent(new PointerEvent('pointermove'));
+			await aTimeout(50);
+			expect(entry.hasAttribute('ui-active')).to.be.true;
+
+			entry
+				.shadowRoot!.querySelector('uui-button-inline-create')!
+				.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
+			await aTimeout(300);
+
+			expect(entry.hasAttribute('ui-active')).to.be.false;
 		});
 
 		it('puts the frame and the actions before the block view in the tab order', () => {

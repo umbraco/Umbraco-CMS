@@ -320,7 +320,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 
 	override connectedCallback(): void {
 		super.connectedCallback();
-		this.addEventListener('pointerenter', this.#onPointerEnter);
+		this.addEventListener('pointermove', this.#onPointerMove);
 		this.addEventListener('pointerleave', this.#onPointerLeave);
 		this.addEventListener('focusin', this.#onFocusIn);
 		this.addEventListener('focusout', this.#onFocusOut);
@@ -387,12 +387,19 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 
 	readonly #applyLeave = debounce(() => this.#context.setHovered(false), UMB_BLOCK_GRID_ENTRY_HOVER_GRACE_MS);
 
-	readonly #onPointerEnter = () => {
+	readonly #isOnInlineCreate = (event: Event) =>
+		event.composedPath().some((target) => target instanceof Element && target.localName === 'uui-button-inline-create');
+
+	readonly #onPointerMove = (event: PointerEvent) => {
+		if (this.#isOnInlineCreate(event)) {
+			this.#applyLeave();
+			return;
+		}
 		this.#applyLeave.cancel();
 		this.#context.setHovered(true);
 	};
 	readonly #onPointerLeave = () => this.#applyLeave();
-	readonly #onFocusIn = () => this.#context.setFocusWithin(true);
+	readonly #onFocusIn = (event: FocusEvent) => this.#context.setFocusWithin(!this.#isOnInlineCreate(event));
 	readonly #onFocusOut = (event: FocusEvent) => {
 		const next = event.relatedTarget as Node | null;
 		if (!next || !this.contains(next)) this.#context.setFocusWithin(false);
@@ -400,7 +407,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 
 	override disconnectedCallback(): void {
 		super.disconnectedCallback();
-		this.removeEventListener('pointerenter', this.#onPointerEnter);
+		this.removeEventListener('pointermove', this.#onPointerMove);
 		this.removeEventListener('pointerleave', this.#onPointerLeave);
 		this.removeEventListener('focusin', this.#onFocusIn);
 		this.removeEventListener('focusout', this.#onFocusOut);
