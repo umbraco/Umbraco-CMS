@@ -25,7 +25,7 @@ export function umbParseValueListOptions(items: unknown): Array<UmbValueListOpti
 
 		if (item && typeof item === 'object' && typeof item.value === 'string') {
 			const label = item.label || item.name;
-			options.push({ value: item.value, label: typeof label === 'string' ? label : '' });
+			options.push({ value: item.value, label: typeof label === 'string' ? label : item.value });
 		}
 	}
 
