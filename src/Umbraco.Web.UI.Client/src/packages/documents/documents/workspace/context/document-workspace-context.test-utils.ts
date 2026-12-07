@@ -3,7 +3,8 @@ import { manifests as documentDetailRepositoryManifests } from '../../repository
 import { UmbDocumentTypeDetailStore } from '../../../document-types/repository/detail/document-type-detail.store.js';
 import { UmbDataTypeDetailStore } from '../../../../data-type/repository/detail/data-type-detail.store.js';
 import { UmbDataTypeItemStore } from '../../../../data-type/repository/item/data-type-item.store.js';
-import { manifests as userPermissionConditionManifests } from '../../user-permissions/document/conditions/manifests.js';
+import { manifests as documentPermissionManifests } from '../../permissions/manifests.js';
+import { UmbCurrentUserDocumentPermissionSourceController } from '../../permissions/current-user/current-user-document-permission-source.controller.js';
 import { manifests as dataTypeItemManifests } from '../../../../data-type/repository/item/manifests.js';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
 import type { UmbModalContextClassArgs, UmbModalToken } from '@umbraco-cms/backoffice/modal';
@@ -20,7 +21,7 @@ import type { UmbLanguageDetailModel } from '@umbraco-cms/backoffice/language';
 
 export const TEST_MANIFESTS = [
 	...documentDetailRepositoryManifests,
-	...userPermissionConditionManifests,
+	...documentPermissionManifests,
 	...dataTypeItemManifests,
 ];
 
@@ -81,6 +82,7 @@ export class UmbTestDocumentWorkspaceHostElement extends UmbControllerHostElemen
 		new UmbMockModalManagerContext(this);
 		new UmbNotificationContext(this);
 		new UmbCurrentUserStore(this);
+		new UmbCurrentUserDocumentPermissionSourceController(this);
 		new UmbContextProviderController(this, UMB_APP_LANGUAGE_CONTEXT, this.#appLanguageContext as never);
 	}
 
