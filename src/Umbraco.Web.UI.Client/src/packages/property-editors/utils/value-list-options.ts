@@ -9,7 +9,7 @@ export interface UmbValueListOption {
 /**
  * Reads the configured items of a value list into options.
  * An item is either a plain string, used as the value, or an object holding a `value` and a `label` (or a `name`).
- * A plain string is both the value and the label. The label of an object without one is empty. Items without a string value are skipped.
+ * A plain string is both the value and the label. An object without a label uses its value as the label. Items without a string value are skipped.
  * @param {unknown} items - The configured items.
  * @returns {Array<UmbValueListOption>} The options, in the order of the items.
  */
