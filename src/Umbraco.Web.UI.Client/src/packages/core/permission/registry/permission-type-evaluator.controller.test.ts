@@ -24,7 +24,6 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 			alias: 'Test.PermissionTypeEvaluator',
 			name: 'Test Permission Type Evaluator',
 			forPermissionType: 'test-type',
-			forPermissionVerbs: [READ, UPDATE],
 			api: evaluator,
 		};
 	});

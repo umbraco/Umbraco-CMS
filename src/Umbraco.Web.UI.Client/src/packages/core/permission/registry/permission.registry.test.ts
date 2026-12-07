@@ -37,18 +37,21 @@ describe('UmbPermissionRegistry', () => {
 		umbExtensionsRegistry.unregisterMany(aliases);
 	});
 
-	function registerEvaluator(forPermissionVerbs: Array<string>, forPermissionType = TEST_TYPE) {
+	/**
+	 * Registers an evaluator for the type, and a permission of the type that mentions the verbs, so that checks of
+	 * those verbs involve the evaluator.
+	 * @param {Array<string>} mentionedVerbs - The verbs a permission of the type mentions.
+	 * @param {string} forPermissionType - The type the evaluator reads.
+	 * @returns {ReturnType<typeof createTestEvaluatorClass>} The evaluator class.
+	 */
+	function registerEvaluator(mentionedVerbs: Array<string>, forPermissionType = TEST_TYPE) {
 		const api = createTestEvaluatorClass();
 		const alias = `Test.PermissionTypeEvaluator.${aliases.length}`;
-		umbExtensionsRegistry.register({
-			type: 'permissionTypeEvaluator',
-			alias,
-			name: alias,
-			forPermissionType,
-			forPermissionVerbs,
-			api,
-		});
+		umbExtensionsRegistry.register({ type: 'permissionTypeEvaluator', alias, name: alias, forPermissionType, api });
 		aliases.push(alias);
+		if (mentionedVerbs.length > 0) {
+			registry.setSource(`Test.Mention.${alias}`, [{ type: forPermissionType, allow: mentionedVerbs }]);
+		}
 		return api;
 	}
 
@@ -176,9 +179,7 @@ describe('UmbPermissionRegistry', () => {
 
 				it('lets a deny win over an allow from another source', async () => {
 					registry.setSource('Test.Allow', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
-					registry.setSource('Test.Deny', [
-						{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: [READ], denyReason: LOCKED },
-					]);
+					registry.setSource('Test.Deny', [{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: [READ], denyReason: LOCKED }]);
 
 					expect(await getResult({ allOf: [READ] })).to.deep.equal({ permitted: false, denyReasons: [LOCKED] });
 				});
@@ -298,9 +299,7 @@ describe('UmbPermissionRegistry', () => {
 				});
 
 				it('lets a global deny decide without waiting for evaluators', async () => {
-					registry.setSource('Test.Global', [
-						{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: [READ], denyReason: LOCKED },
-					]);
+					registry.setSource('Test.Global', [{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: [READ], denyReason: LOCKED }]);
 					registerEvaluator([READ]);
 
 					expect(await getResult({ allOf: [READ] })).to.deep.equal({ permitted: false, denyReasons: [LOCKED] });
@@ -325,7 +324,7 @@ describe('UmbPermissionRegistry', () => {
 					expect(await result).to.deep.equal({ permitted: false, denyReasons: [] });
 				});
 
-				it('ignores verdicts for verbs the evaluator does not list', async () => {
+				it("ignores verdicts for verbs its type's permissions don't mention", async () => {
 					const evaluator = registerEvaluator([READ]);
 					const result = getResult({ allOf: [READ, DELETE] });
 					await waitFor(() => evaluator.instances.length === 1);
@@ -376,19 +375,19 @@ describe('UmbPermissionRegistry', () => {
 					expect(resolved?.permitted).to.be.false;
 				});
 
-				it('gives an evaluator the permissions of its type, and asks only for the requested verbs it lists', async () => {
+				it('gives an evaluator the permissions of its type, and asks for every requested verb', async () => {
 					const ownPermission = { type: TEST_TYPE, allow: [READ] };
 					registry.setSource('Test.Source', [
 						ownPermission,
 						{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] },
 						{ type: OTHER_TYPE, allow: [READ] },
 					]);
-					const evaluator = registerEvaluator([READ, UPDATE]);
+					const evaluator = registerEvaluator([]);
 					getResult({ oneOf: [READ, DELETE] });
 					await waitFor(() => evaluator.instances[0]?.askedVerbs !== undefined);
 
 					expect(evaluator.instances[0].permissionsWhenAsked).to.deep.equal([ownPermission]);
-					expect(evaluator.instances[0].askedVerbs).to.deep.equal([READ]);
+					expect(evaluator.instances[0].askedVerbs).to.deep.equal([READ, DELETE]);
 				});
 
 				it('creates the evaluators on the host', async () => {
@@ -399,7 +398,7 @@ describe('UmbPermissionRegistry', () => {
 					expect(evaluator.instances[0].getHostElement()).to.equal(host);
 				});
 
-				it('never creates an evaluator that lists none of the requested verbs', async () => {
+				it("never creates an evaluator whose type's permissions mention none of the requested verbs", async () => {
 					const evaluator = registerEvaluator([UPDATE]);
 					registry.setSource('Test.Global', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
 
@@ -415,10 +414,10 @@ describe('UmbPermissionRegistry', () => {
 						alias,
 						name: alias,
 						forPermissionType: TEST_TYPE,
-						forPermissionVerbs: [READ],
 						api: () => Promise.reject(new Error('Not found')),
 					});
 					aliases.push(alias);
+					registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ] }]);
 
 					await withoutConsoleError(async () => {
 						expect((await getResult({ allOf: [READ] })).permitted).to.be.false;
@@ -492,14 +491,66 @@ describe('UmbPermissionRegistry', () => {
 		});
 
 		it('gives an evaluator its permissions again when they change, and not when other types change', async () => {
-			const evaluator = registerEvaluator([READ]);
+			const allowing = { type: TEST_TYPE, allow: [READ] };
+			registry.setSource('Test.Source', [allowing]);
+			const evaluator = registerEvaluator([]);
 			observeResults({ allOf: [READ] });
 			await waitFor(() => evaluator.instances[0]?.askedVerbs !== undefined);
-			const permission = { type: TEST_TYPE, deny: [READ] };
-			registry.setSource('Test.Source', [permission]);
+			const denying = { type: TEST_TYPE, deny: [READ] };
+			registry.setSource('Test.Source', [denying]);
 			registry.setSource('Test.Other', [{ type: OTHER_TYPE, allow: [READ] }]);
 
-			expect(evaluator.instances[0].receivedPermissions).to.deep.equal([[], [permission]]);
+			expect(evaluator.instances[0].receivedPermissions).to.deep.equal([[allowing], [denying]]);
+		});
+
+		it('creates an evaluator once a permission of its type mentions a requested verb', async () => {
+			const evaluator = registerEvaluator([]);
+			observeResults({ allOf: [READ] });
+			await new Promise((resolve) => setTimeout(resolve, 20));
+
+			expect(evaluator.instances).to.have.lengthOf(0);
+
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ] }]);
+			await waitFor(() => evaluator.instances.length === 1);
+		});
+
+		it('involves an evaluator for a verb that only a deny of its type mentions', async () => {
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, deny: [READ] }]);
+			const evaluator = registerEvaluator([]);
+			observeResults({ allOf: [READ] });
+
+			await waitFor(() => evaluator.instances.length === 1);
+		});
+
+		it("destroys the evaluator once its type's permissions mention none of the requested verbs, and decides without it", async () => {
+			registry.setSource('Test.Global', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ] }]);
+			const evaluator = registerEvaluator([]);
+			const results = observeResults({ allOf: [READ] });
+			await waitFor(() => evaluator.instances.length === 1);
+			evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: false } });
+
+			expect(results.at(-1)?.permitted).to.be.false;
+
+			registry.removeSource('Test.Source');
+
+			expect(evaluator.instances[0].destroyed).to.be.true;
+			expect(results.at(-1)?.permitted).to.be.true;
+		});
+
+		it("counts a verdict once its type's permissions mention the verb, keeping the evaluator", async () => {
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ] }]);
+			const evaluator = registerEvaluator([]);
+			const results = observeResults({ allOf: [READ, UPDATE] });
+			await waitFor(() => evaluator.instances.length === 1);
+			evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: true }, [UPDATE]: { permitted: true } });
+
+			expect(results.at(-1)?.permitted).to.be.false;
+
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ, UPDATE] }]);
+
+			expect(results.at(-1)?.permitted).to.be.true;
+			expect(evaluator.instances).to.have.lengthOf(1);
 		});
 
 		it('uses an evaluator that is registered after the check started', async () => {
@@ -541,7 +592,7 @@ describe('UmbPermissionRegistry', () => {
 			expect(results.at(-1)?.permitted).to.be.true;
 		});
 
-		it('stops passing permissions on to the evaluator of an unregistered manifest', async () => {
+		it('stops passing permissions on to the evaluator of an unregistered manifest, and does not create it again', async () => {
 			const errors: Array<unknown> = [];
 			const onError = (event: ErrorEvent) => {
 				errors.push(event.error);
@@ -550,14 +601,17 @@ describe('UmbPermissionRegistry', () => {
 			window.addEventListener('error', onError);
 
 			try {
-				const evaluator = registerEvaluator([READ]);
+				const allowing = { type: TEST_TYPE, allow: [READ] };
+				registry.setSource('Test.Source', [allowing]);
+				const evaluator = registerEvaluator([]);
 				observeResults({ allOf: [READ] });
 				await waitFor(() => evaluator.instances[0]?.askedVerbs !== undefined);
 				umbExtensionsRegistry.unregister(aliases[0]);
 				registry.setSource('Test.Source', [{ type: TEST_TYPE, deny: [READ] }]);
 				await new Promise((resolve) => setTimeout(resolve, 20));
 
-				expect(evaluator.instances[0].receivedPermissions).to.deep.equal([[]]);
+				expect(evaluator.instances[0].receivedPermissions).to.deep.equal([[allowing]]);
+				expect(evaluator.instances).to.have.lengthOf(1);
 			} finally {
 				window.removeEventListener('error', onError);
 			}
