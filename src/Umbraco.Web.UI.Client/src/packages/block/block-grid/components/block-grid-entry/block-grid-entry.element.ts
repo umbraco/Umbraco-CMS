@@ -722,6 +722,10 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				z-index: 0;
 			}
 
+			umb-entity-frame {
+				z-index: 2;
+			}
+
 			#invalidLocation {
 				position: absolute;
 				top: -1em;
@@ -798,15 +802,14 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				--umb-entity-frame-opacity: 0;
 				--umb-entity-frame-color: var(--uui-color-interactive-emphasis);
 				--umb-entity-frame-contrast-color: var(--uui-color-interactive-contrast);
-				--umb-block-grid-entry-tab-pointer-events: none;
 
 				height: 100%;
 			}
 
 			:host([ui-active]) .umb-block-grid__block {
 				--umb-entity-frame-opacity: 1;
+				--umb-entity-frame-tab-pointer-events: auto;
 				--umb-block-scale-handler-opacity: 1;
-				--umb-block-grid-entry-tab-pointer-events: auto;
 			}
 
 			umb-entity-frame uui-button {
@@ -819,7 +822,6 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				--uui-button-padding-right-factor: 0;
 				--uui-button-height: auto;
 				font-size: inherit;
-				pointer-events: var(--umb-block-grid-entry-tab-pointer-events, none);
 			}
 
 			umb-entity-frame uui-button:hover {
