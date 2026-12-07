@@ -2,7 +2,10 @@ import { onInit } from './entry-point.js';
 import { UMB_GLOBAL_PERMISSION_TYPE } from './permission/constants.js';
 import { umbPermissionRegistry } from './permission/registry/permission.registry.js';
 import type { UmbPermission } from './permission/types.js';
+import { UMB_SERVER_CONTEXT } from './server/server.context-token.js';
 import { aTimeout, expect } from '@open-wc/testing';
+import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
+import { of } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -22,6 +25,10 @@ describe('core entry point', () => {
 		host = new UmbTestCoreEntryPointHostElement();
 		document.body.appendChild(host);
 		await host.updateComplete;
+		new UmbContextProviderController(host, UMB_SERVER_CONTEXT, {
+			serverInformation: of({ environmentPermissions: { denied: ['Test.Denied'] } }),
+			getHostElement: () => host,
+		} as unknown as typeof UMB_SERVER_CONTEXT.TYPE);
 		subscription = umbPermissionRegistry
 			.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE)
 			.subscribe((value) => (permissions = value));
@@ -39,7 +46,7 @@ describe('core entry point', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('sets the globalPermission manifests as permissions on init', async () => {
+	it('sets the globalPermission manifests and the environment denies as permissions on init', async () => {
 		onInit(host, umbExtensionsRegistry);
 		await aTimeout(0);
 
@@ -49,5 +56,6 @@ describe('core entry point', () => {
 			deny: undefined,
 			denyReason: undefined,
 		});
+		expect(permissions.some((permission) => permission.deny?.includes('Test.Denied'))).to.be.true;
 	});
 });

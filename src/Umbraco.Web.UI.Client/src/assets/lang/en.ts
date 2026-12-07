@@ -2973,6 +2973,10 @@ export default {
 		FileWriting: 'File writing',
 		MediaFolderCreation: 'Media folder creation',
 	},
+	environmentPermissions: {
+		deniedTitle: 'Not available in this environment',
+		deniedDetail: "This environment doesn't allow this change.",
+	},
 	treeSearch: {
 		searchResult: 'item returned',
 		searchResults: 'items returned',
