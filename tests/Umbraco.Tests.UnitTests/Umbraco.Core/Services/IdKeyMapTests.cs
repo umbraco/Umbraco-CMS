@@ -155,7 +155,7 @@ public class IdKeyMapTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public void Adds_Pair_Read_Inside_A_Scope_Only_When_The_Scope_Completes(bool complete)
+    public void Can_Resolve_Pair_Read_Inside_A_Scope_Only_After_The_Scope_Completes(bool complete)
     {
         var key = Guid.NewGuid();
         IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
@@ -179,7 +179,7 @@ public class IdKeyMapTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public void Adds_Pair_Populated_Inside_A_Scope_Only_When_The_Scope_Completes(bool complete)
+    public void Can_Resolve_Pair_Populated_Inside_A_Scope_Only_After_The_Scope_Completes(bool complete)
     {
         var key = Guid.NewGuid();
         IdKeyMap idKeyMap = GetIdKeyMap(out _, out Mock<ICoreScopeProvider> scopeProvider);
