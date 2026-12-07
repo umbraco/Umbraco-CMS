@@ -3,7 +3,9 @@
 
 using System.Text.Json;
 using NUnit.Framework;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Extensions;
@@ -58,6 +60,93 @@ public class DictionaryItemTests
             .Build();
 
         Assert.DoesNotThrow(() => JsonSerializer.Serialize(item));
+    }
+
+#pragma warning disable CS0618 // Type or member is obsolete
+    [Test]
+    public void Setting_A_Container_Clears_The_Parent_Item()
+    {
+        var item = new DictionaryItem(Guid.NewGuid(), "Item");
+        var containerKey = Guid.NewGuid();
+
+        item.ContainerKey = containerKey;
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(containerKey, item.ContainerKey);
+            Assert.IsNull(item.ParentId);
+        });
+    }
+
+    [Test]
+    public void Setting_A_Parent_Item_Clears_The_Container()
+    {
+        var item = new DictionaryItem("Item") { ContainerKey = Guid.NewGuid() };
+        var parentKey = Guid.NewGuid();
+
+        item.ParentId = parentKey;
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(parentKey, item.ParentId);
+            Assert.IsNull(item.ContainerKey);
+        });
+    }
+
+    [Test]
+    public void Clearing_The_Container_Keeps_The_Parent_Item()
+    {
+        var parentKey = Guid.NewGuid();
+        var item = new DictionaryItem(parentKey, "Item");
+
+        item.ContainerKey = null;
+
+        Assert.AreEqual(parentKey, item.ParentId);
+    }
+
+    [Test]
+    public void Clearing_The_Parent_Item_Keeps_The_Container()
+    {
+        var containerKey = Guid.NewGuid();
+        var item = new DictionaryItem("Item") { ContainerKey = containerKey };
+
+        item.ParentId = null;
+
+        Assert.AreEqual(containerKey, item.ContainerKey);
+    }
+#pragma warning restore CS0618 // Type or member is obsolete
+
+    [Test]
+    public void New_Item_Is_Located_At_The_Tree_Root()
+    {
+        ITreeEntity item = new DictionaryItem("Item");
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(Constants.System.Root, item.ParentId);
+            Assert.IsFalse(item.Trashed);
+        });
+    }
+
+    [Test]
+    public void Tree_Parent_Is_Resolved_From_The_Assigned_Parent_Entity()
+    {
+        ITreeEntity item = new DictionaryItem("Item");
+        var container = new EntityContainer(Constants.ObjectTypes.DictionaryItem) { Id = 1234 };
+
+        item.SetParent(container);
+
+        Assert.AreEqual(1234, item.ParentId);
+    }
+
+    [Test]
+    public void Tree_Parent_Without_Identity_Cannot_Be_Resolved()
+    {
+        ITreeEntity item = new DictionaryItem("Item");
+
+        item.SetParent(new EntityContainer(Constants.ObjectTypes.DictionaryItem));
+
+        Assert.Throws<InvalidOperationException>(() => _ = item.ParentId);
     }
 
     [TestCase("en-AU", "en-AU value")]

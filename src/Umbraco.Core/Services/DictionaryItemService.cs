@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services.OperationStatus;
@@ -15,6 +14,7 @@ namespace Umbraco.Cms.Core.Services;
 internal sealed class DictionaryItemService : RepositoryService, IDictionaryItemService
 {
     private readonly IDictionaryRepository _dictionaryRepository;
+    private readonly IDictionaryItemContainerRepository _dictionaryItemContainerRepository;
     private readonly IAuditService _auditService;
     private readonly ILanguageService _languageService;
     private readonly IUserIdKeyResolver _userIdKeyResolver;
@@ -26,6 +26,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <param name="loggerFactory">The logger factory.</param>
     /// <param name="eventMessagesFactory">The event messages factory.</param>
     /// <param name="dictionaryRepository">The dictionary repository.</param>
+    /// <param name="dictionaryItemContainerRepository">The dictionary item container repository.</param>
     /// <param name="auditService">The audit service.</param>
     /// <param name="languageService">The language service.</param>
     /// <param name="userIdKeyResolver">The user ID key resolver.</param>
@@ -34,12 +35,14 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
         ILoggerFactory loggerFactory,
         IEventMessagesFactory eventMessagesFactory,
         IDictionaryRepository dictionaryRepository,
+        IDictionaryItemContainerRepository dictionaryItemContainerRepository,
         IAuditService auditService,
         ILanguageService languageService,
         IUserIdKeyResolver userIdKeyResolver)
         : base(provider, loggerFactory, eventMessagesFactory)
     {
         _dictionaryRepository = dictionaryRepository;
+        _dictionaryItemContainerRepository = dictionaryItemContainerRepository;
         _auditService = auditService;
         _languageService = languageService;
         _userIdKeyResolver = userIdKeyResolver;
@@ -116,16 +119,16 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<IDictionaryItem>> GetChildrenAsync(Guid parentId)
-        => await GetByQueryAsync(Query<IDictionaryItem>().Where(x => x.ParentId == parentId));
+    public Task<IEnumerable<IDictionaryItem>> GetChildrenAsync(Guid parentId)
+        => GetChildrenOfParentAsync(parentId);
 
     /// <summary>
     /// Counts the number of child dictionary items under a specified parent.
     /// </summary>
     /// <param name="parentId">The parent dictionary item ID.</param>
     /// <returns>The number of child dictionary items.</returns>
-    public async Task<int> CountChildrenAsync(Guid parentId)
-        => await CountByQueryAsync(Query<IDictionaryItem>().Where(x => x.ParentId == parentId));
+    public Task<int> CountChildrenAsync(Guid parentId)
+        => CountChildrenOfParentAsync(parentId);
 
     /// <inheritdoc />
     public Task<IEnumerable<IDictionaryItem>> GetDescendantsAsync(Guid? parentId, string? filter = null)
@@ -138,15 +141,30 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<IDictionaryItem>> GetAtRootAsync()
-        => await GetByQueryAsync(Query<IDictionaryItem>().Where(x => x.ParentId == null));
+    /// <remarks>
+    /// Includes the items located in a dictionary item container, as they have no parent dictionary item.
+    /// </remarks>
+    public Task<IEnumerable<IDictionaryItem>> GetAtRootAsync()
+        => GetChildrenOfParentAsync(null);
 
     /// <summary>
     /// Counts the number of root dictionary items.
     /// </summary>
     /// <returns>The number of root dictionary items.</returns>
-    public async Task<int> CountRootAsync()
-        => await CountByQueryAsync(Query<IDictionaryItem>().Where(x => x.ParentId == null));
+    /// <remarks>
+    /// Includes the items located in a dictionary item container, as they have no parent dictionary item.
+    /// </remarks>
+    public Task<int> CountRootAsync()
+        => CountChildrenOfParentAsync(null);
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyDictionary<string, string>> GetTranslationsAsync(string isoCode)
+    {
+        using (ScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            return Task.FromResult(_dictionaryRepository.GetTranslations(isoCode));
+        }
+    }
 
     /// <inheritdoc/>
     public Task<bool> ExistsAsync(string key)
@@ -254,13 +272,19 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// The parent can be a dictionary item or a dictionary item container, or <c>null</c> for the root.
+    /// </remarks>
     public async Task<Attempt<IDictionaryItem, DictionaryItemOperationStatus>> MoveAsync(
         IDictionaryItem dictionaryItem,
         Guid? parentId,
         Guid userKey)
     {
         // same parent? then just ignore this operation, assume success.
-        if (dictionaryItem.ParentId == parentId)
+#pragma warning disable CS0618 // Type or member is obsolete
+        Guid? currentParentKey = dictionaryItem.ParentId ?? dictionaryItem.ContainerKey;
+#pragma warning restore CS0618 // Type or member is obsolete
+        if (currentParentKey == parentId)
         {
             return Attempt.SucceedWithStatus(DictionaryItemOperationStatus.Success, dictionaryItem);
         }
@@ -273,12 +297,17 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
 
         await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
-            IDictionaryItem? parent = parentId.HasValue ? _dictionaryRepository.Get(parentId.Value) : null;
-
-            // validate parent if applicable
-            if (parentId.HasValue && parent == null)
+            IDictionaryItem? parent = null;
+            EntityContainer? container = null;
+            if (parentId.HasValue)
             {
-                return Attempt.FailWithStatus(DictionaryItemOperationStatus.ParentNotFound, dictionaryItem);
+                parent = _dictionaryRepository.Get(parentId.Value);
+                container = parent is null ? _dictionaryItemContainerRepository.Get(parentId.Value) : null;
+
+                if (parent is null && container is null)
+                {
+                    return Attempt.FailWithStatus(DictionaryItemOperationStatus.ParentNotFound, dictionaryItem);
+                }
             }
 
             // ensure we don't move a dictionary item underneath one of its own descendants
@@ -291,10 +320,21 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
                 }
             }
 
-            dictionaryItem.ParentId = parentId;
+            var originalPath = dictionaryItem.Path;
+            if (container is not null)
+            {
+                dictionaryItem.ContainerKey = container.Key;
+            }
+            else
+            {
+                dictionaryItem.ContainerKey = null;
+#pragma warning disable CS0618 // Type or member is obsolete
+                dictionaryItem.ParentId = parent?.Key;
+#pragma warning restore CS0618 // Type or member is obsolete
+            }
 
             EventMessages eventMessages = EventMessagesFactory.Get();
-            var moveEventInfo = new MoveEventInfo<IDictionaryItem>(dictionaryItem, string.Empty, parentId);
+            var moveEventInfo = new MoveEventInfo<IDictionaryItem>(dictionaryItem, originalPath, parentId);
             var movingNotification = new DictionaryItemMovingNotification(moveEventInfo, eventMessages);
             if (await scope.Notifications.PublishCancelableAsync(movingNotification))
             {
@@ -315,16 +355,15 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     }
 
     /// <summary>
-    /// Counts dictionary items matching the specified query.
+    /// Counts the dictionary items whose parent is the specified dictionary item.
     /// </summary>
-    /// <param name="query">The query to execute.</param>
-    /// <returns>The count of matching dictionary items.</returns>
-    private Task<int> CountByQueryAsync(IQuery<IDictionaryItem> query)
+    /// <param name="parentKey">The key of the parent dictionary item, or <c>null</c> for the items without a parent dictionary item.</param>
+    /// <returns>The number of dictionary items.</returns>
+    private Task<int> CountChildrenOfParentAsync(Guid? parentKey)
     {
         using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
-            var items = _dictionaryRepository.Count(query);
-            return Task.FromResult(items);
+            return Task.FromResult(_dictionaryRepository.CountChildren(parentKey));
         }
     }
 
@@ -352,10 +391,10 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
                 return Attempt.FailWithStatus(status, dictionaryItem);
             }
 
-            // validate the parent
-            if (HasValidParent(dictionaryItem) == false)
+            DictionaryItemOperationStatus locationStatus = ValidateLocation(dictionaryItem);
+            if (locationStatus != DictionaryItemOperationStatus.Success)
             {
-                return Attempt.FailWithStatus(DictionaryItemOperationStatus.ParentNotFound, dictionaryItem);
+                return Attempt.FailWithStatus(locationStatus, dictionaryItem);
             }
 
             // do we have an item key collision (item keys must be unique)?
@@ -389,15 +428,15 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     }
 
     /// <summary>
-    /// Gets dictionary items matching the specified query.
+    /// Gets the dictionary items whose parent is the specified dictionary item.
     /// </summary>
-    /// <param name="query">The query to execute.</param>
-    /// <returns>A collection of dictionary items matching the query.</returns>
-    private Task<IEnumerable<IDictionaryItem>> GetByQueryAsync(IQuery<IDictionaryItem> query)
+    /// <param name="parentKey">The key of the parent dictionary item, or <c>null</c> for the items without a parent dictionary item.</param>
+    /// <returns>A collection of dictionary items.</returns>
+    private Task<IEnumerable<IDictionaryItem>> GetChildrenOfParentAsync(Guid? parentKey)
     {
         using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
-            IDictionaryItem[] items = _dictionaryRepository.Get(query).ToArray();
+            IDictionaryItem[] items = _dictionaryRepository.GetChildren(parentKey).ToArray();
             return Task.FromResult<IEnumerable<IDictionaryItem>>(items);
         }
     }
@@ -419,12 +458,34 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
             message);
 
     /// <summary>
-    /// Validates that the dictionary item has a valid parent.
+    /// Validates that the parent dictionary item or the container of the dictionary item exists, and that only one of them is set.
     /// </summary>
     /// <param name="dictionaryItem">The dictionary item to validate.</param>
-    /// <returns><c>true</c> if the parent is valid or no parent is specified; otherwise, <c>false</c>.</returns>
-    private bool HasValidParent(IDictionaryItem dictionaryItem)
-        => dictionaryItem.ParentId.HasValue == false || _dictionaryRepository.Get(dictionaryItem.ParentId.Value) != null;
+    /// <returns>The status of the validation.</returns>
+    private DictionaryItemOperationStatus ValidateLocation(IDictionaryItem dictionaryItem)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete
+        Guid? parentKey = dictionaryItem.ParentId;
+#pragma warning restore CS0618 // Type or member is obsolete
+        Guid? containerKey = dictionaryItem.ContainerKey;
+
+        if (parentKey.HasValue && containerKey.HasValue)
+        {
+            return DictionaryItemOperationStatus.ParentAndContainerBothSet;
+        }
+
+        if (parentKey.HasValue && _dictionaryRepository.Get(parentKey.Value) is null)
+        {
+            return DictionaryItemOperationStatus.ParentNotFound;
+        }
+
+        if (containerKey.HasValue && _dictionaryItemContainerRepository.Get(containerKey.Value) is null)
+        {
+            return DictionaryItemOperationStatus.ContainerNotFound;
+        }
+
+        return DictionaryItemOperationStatus.Success;
+    }
 
     /// <summary>
     /// Removes translations for languages that no longer exist.

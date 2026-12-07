@@ -10,4 +10,9 @@ public enum DictionaryImportOperationStatus
     InvalidFileContent,
     InvalidFileType,
     TemporaryFileNotFound,
+
+    /// <summary>
+    /// The import target cannot contain the imported content, for example a dictionary item folder imported under a dictionary item.
+    /// </summary>
+    InvalidParent,
 }

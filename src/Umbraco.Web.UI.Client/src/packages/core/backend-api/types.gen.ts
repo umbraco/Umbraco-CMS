@@ -102,6 +102,11 @@ export type BatchResponseModelDataTypeTreeItemResponseModel = {
     items: Array<DataTypeTreeItemResponseModel>;
 };
 
+export type BatchResponseModelDictionaryTreeItemResponseModel = {
+    total: number;
+    items: Array<DictionaryTreeItemResponseModel>;
+};
+
 export type BatchResponseModelDocumentBlueprintTreeItemResponseModel = {
     total: number;
     items: Array<DocumentBlueprintTreeItemResponseModel>;
@@ -758,6 +763,17 @@ export type DictionaryOverviewResponseModel = {
     id: string;
     parent?: null | ReferenceByIdModel;
     translatedIsoCodes: Array<string>;
+};
+
+export type DictionaryTreeItemResponseModel = {
+    isFolder: boolean;
+    noAccess: boolean;
+    parentIsFolder: boolean;
+    name: string;
+    id: string;
+    parent?: null | ReferenceByIdModel;
+    flags: Array<FlagModel>;
+    hasChildren: boolean;
 };
 
 export enum DirectionModel {
@@ -2166,6 +2182,11 @@ export type PagedDictionaryOverviewResponseModel = {
     items: Array<DictionaryOverviewResponseModel>;
 };
 
+export type PagedDictionaryTreeItemResponseModel = {
+    total: number;
+    items: Array<DictionaryTreeItemResponseModel>;
+};
+
 export type PagedDocumentBlueprintTreeItemResponseModel = {
     total: number;
     items: Array<DocumentBlueprintTreeItemResponseModel>;
@@ -2843,6 +2864,12 @@ export type SubsetDataTypeTreeItemResponseModel = {
     items: Array<DataTypeTreeItemResponseModel>;
 };
 
+export type SubsetDictionaryTreeItemResponseModel = {
+    totalBefore: number;
+    totalAfter: number;
+    items: Array<DictionaryTreeItemResponseModel>;
+};
+
 export type SubsetDocumentBlueprintTreeItemResponseModel = {
     totalBefore: number;
     totalAfter: number;
@@ -3072,7 +3099,9 @@ export enum UmbracoObjectTypesModel {
     ID_RESERVATION = 'IdReservation',
     ELEMENT = 'Element',
     ELEMENT_CONTAINER = 'ElementContainer',
-    ELEMENT_RECYCLE_BIN = 'ElementRecycleBin'
+    ELEMENT_RECYCLE_BIN = 'ElementRecycleBin',
+    DICTIONARY = 'Dictionary',
+    DICTIONARY_CONTAINER = 'DictionaryContainer'
 }
 
 export type UnlockUsersRequestModel = {
@@ -4806,6 +4835,222 @@ export type PutDictionaryByIdMoveResponses = {
     200: unknown;
 };
 
+export type PostDictionaryFolderData = {
+    body: CreateFolderRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/dictionary/folder';
+};
+
+export type PostDictionaryFolderErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostDictionaryFolderError = PostDictionaryFolderErrors[keyof PostDictionaryFolderErrors];
+
+export type PostDictionaryFolderResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
+
+export type DeleteDictionaryFolderByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/dictionary/folder/{id}';
+};
+
+export type DeleteDictionaryFolderByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteDictionaryFolderByIdError = DeleteDictionaryFolderByIdErrors[keyof DeleteDictionaryFolderByIdErrors];
+
+export type DeleteDictionaryFolderByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetDictionaryFolderByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/dictionary/folder/{id}';
+};
+
+export type GetDictionaryFolderByIdErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetDictionaryFolderByIdError = GetDictionaryFolderByIdErrors[keyof GetDictionaryFolderByIdErrors];
+
+export type GetDictionaryFolderByIdResponses = {
+    /**
+     * OK
+     */
+    200: FolderResponseModel;
+};
+
+export type GetDictionaryFolderByIdResponse = GetDictionaryFolderByIdResponses[keyof GetDictionaryFolderByIdResponses];
+
+export type PutDictionaryFolderByIdData = {
+    body: UpdateFolderResponseModel;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/dictionary/folder/{id}';
+};
+
+export type PutDictionaryFolderByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutDictionaryFolderByIdError = PutDictionaryFolderByIdErrors[keyof PutDictionaryFolderByIdErrors];
+
+export type PutDictionaryFolderByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetDictionaryFolderByIdExportData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/dictionary/folder/{id}/export';
+};
+
+export type GetDictionaryFolderByIdExportErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetDictionaryFolderByIdExportError = GetDictionaryFolderByIdExportErrors[keyof GetDictionaryFolderByIdExportErrors];
+
+export type GetDictionaryFolderByIdExportResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type GetDictionaryFolderByIdExportResponse = GetDictionaryFolderByIdExportResponses[keyof GetDictionaryFolderByIdExportResponses];
+
+export type PutDictionaryFolderByIdMoveData = {
+    body: MoveFolderRequestModel;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/dictionary/folder/{id}/move';
+};
+
+export type PutDictionaryFolderByIdMoveErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutDictionaryFolderByIdMoveError = PutDictionaryFolderByIdMoveErrors[keyof PutDictionaryFolderByIdMoveErrors];
+
+export type PutDictionaryFolderByIdMoveResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PostDictionaryImportData = {
     body: ImportDictionaryRequestModel;
     path?: never;
@@ -4984,6 +5229,191 @@ export type GetTreeDictionaryRootResponses = {
 };
 
 export type GetTreeDictionaryRootResponse = GetTreeDictionaryRootResponses[keyof GetTreeDictionaryRootResponses];
+
+export type GetTreeDictionaryAncestors20Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        descendantId?: string;
+    };
+    url: '/umbraco/management/api/v2/tree/dictionary/ancestors';
+};
+
+export type GetTreeDictionaryAncestors20Errors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionaryAncestors20Responses = {
+    /**
+     * OK
+     */
+    200: Array<DictionaryTreeItemResponseModel>;
+};
+
+export type GetTreeDictionaryAncestors20Response = GetTreeDictionaryAncestors20Responses[keyof GetTreeDictionaryAncestors20Responses];
+
+export type GetTreeDictionaryBatch20Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v2/tree/dictionary/batch';
+};
+
+export type GetTreeDictionaryBatch20Errors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionaryBatch20Responses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelDictionaryTreeItemResponseModel;
+};
+
+export type GetTreeDictionaryBatch20Response = GetTreeDictionaryBatch20Responses[keyof GetTreeDictionaryBatch20Responses];
+
+export type GetTreeDictionaryChildren20Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        parentId?: string;
+        skip?: number;
+        take?: number;
+        foldersOnly?: boolean;
+    };
+    url: '/umbraco/management/api/v2/tree/dictionary/children';
+};
+
+export type GetTreeDictionaryChildren20Errors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionaryChildren20Responses = {
+    /**
+     * OK
+     */
+    200: PagedDictionaryTreeItemResponseModel;
+};
+
+export type GetTreeDictionaryChildren20Response = GetTreeDictionaryChildren20Responses[keyof GetTreeDictionaryChildren20Responses];
+
+export type GetTreeDictionaryRoot20Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        skip?: number;
+        take?: number;
+        foldersOnly?: boolean;
+    };
+    url: '/umbraco/management/api/v2/tree/dictionary/root';
+};
+
+export type GetTreeDictionaryRoot20Errors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionaryRoot20Responses = {
+    /**
+     * OK
+     */
+    200: PagedDictionaryTreeItemResponseModel;
+};
+
+export type GetTreeDictionaryRoot20Response = GetTreeDictionaryRoot20Responses[keyof GetTreeDictionaryRoot20Responses];
+
+export type GetTreeDictionarySearch20Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        query?: string;
+        skip?: number;
+        take?: number;
+        itemKind?: TreeItemKindModel;
+    };
+    url: '/umbraco/management/api/v2/tree/dictionary/search';
+};
+
+export type GetTreeDictionarySearch20Errors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionarySearch20Responses = {
+    /**
+     * OK
+     */
+    200: PagedDictionaryTreeItemResponseModel;
+};
+
+export type GetTreeDictionarySearch20Response = GetTreeDictionarySearch20Responses[keyof GetTreeDictionarySearch20Responses];
+
+export type GetTreeDictionarySiblings20Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        target?: string;
+        before?: number;
+        after?: number;
+        foldersOnly?: boolean;
+    };
+    url: '/umbraco/management/api/v2/tree/dictionary/siblings';
+};
+
+export type GetTreeDictionarySiblings20Errors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionarySiblings20Responses = {
+    /**
+     * OK
+     */
+    200: SubsetDictionaryTreeItemResponseModel;
+};
+
+export type GetTreeDictionarySiblings20Response = GetTreeDictionarySiblings20Responses[keyof GetTreeDictionarySiblings20Responses];
 
 export type PutDocumentByIdValidateData = {
     body: ValidateUpdateDocumentRequestModel;

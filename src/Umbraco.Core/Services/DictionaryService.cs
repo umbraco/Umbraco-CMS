@@ -42,9 +42,13 @@ public class DictionaryService : IDictionaryService
 
         ids.Add(dictionary.Id);
 
-        if (dictionary.ParentId.HasValue)
+        // TODO (V21): Calculate the path from the tree parent when the parent dictionary item key is removed.
+#pragma warning disable CS0618 // Type or member is obsolete
+        Guid? parentKey = dictionary.ParentId;
+#pragma warning restore CS0618 // Type or member is obsolete
+        if (parentKey.HasValue)
         {
-            await GetParentIdAsync(dictionary.ParentId.Value, ids);
+            await GetParentIdAsync(parentKey.Value, ids);
         }
     }
 }

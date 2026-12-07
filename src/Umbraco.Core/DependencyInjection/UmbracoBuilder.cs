@@ -295,6 +295,7 @@ namespace Umbraco.Cms.Core.DependencyInjection
             Services.AddUnique<IUserService, UserService>();
             Services.AddUnique<IWebProfilerService, WebProfilerService>();
             Services.AddUnique<IDictionaryItemService, DictionaryItemService>();
+            Services.AddUnique<IDictionaryItemContainerService, DictionaryItemContainerService>();
             Services.AddUnique<IDataTypeContainerService, DataTypeContainerService>();
             Services.AddUnique<IContentTypeContainerService, ContentTypeContainerService>();
             Services.AddUnique<IContentTypeSchemaService, ContentTypeSchemaService>();

@@ -19,7 +19,8 @@ test('can create a dictionary item', async ({umbracoApi, umbracoUi}) => {
   await umbracoUi.dictionary.goToSection(ConstantHelper.sections.dictionary);
 
   // Act
-  await umbracoUi.dictionary.clickCreateLink();
+  await umbracoUi.dictionary.clickCreateButtonAtRoot();
+  await umbracoUi.dictionary.clickCreateDictionaryItemOptionButton();
   await umbracoUi.dictionary.enterDictionaryName(dictionaryName);
   await umbracoUi.dictionary.clickSaveButtonAndWaitForDictionaryToBeCreated();
 
@@ -52,26 +53,33 @@ test('can delete a dictionary item', async ({umbracoApi, umbracoUi}) => {
   expect(await umbracoApi.dictionary.doesNameExist(dictionaryName)).toBeFalsy();
 });
 
-test('can create a dictionary item in a dictionary', {tag: '@smoke'}, async ({umbracoApi, umbracoUi}) => {
+// Dictionary items are grouped with folders, so the backoffice no longer creates an item below another item
+test('cannot create a dictionary item in a dictionary', async ({umbracoApi, umbracoUi}) => {
   // Arrange
   await umbracoApi.dictionary.ensureNameNotExists(parentDictionaryName);
-  let parentDictionaryId = await umbracoApi.dictionary.create(parentDictionaryName);
+  await umbracoApi.dictionary.create(parentDictionaryName);
   await umbracoUi.dictionary.goToSection(ConstantHelper.sections.dictionary);
 
   // Act
   await umbracoUi.dictionary.clickActionsMenuForDictionary(parentDictionaryName);
-  await umbracoUi.dictionary.clickCreateActionMenuOption();
-  await umbracoUi.dictionary.enterDictionaryName(dictionaryName);
-  await umbracoUi.dictionary.clickSaveButtonAndWaitForDictionaryToBeCreated();
 
   // Assert
-  await umbracoUi.dictionary.isErrorNotificationVisible(false);
-  const dictionaryChildren = await umbracoApi.dictionary.getChildren(parentDictionaryId);
-  expect(dictionaryChildren[0].name).toEqual(dictionaryName);
-  await umbracoUi.dictionary.goToSection(ConstantHelper.sections.dictionary, true, true);
-  // Verify the new dictionary item displays in the list
-  await expect.poll(() => umbracoUi.dictionary.doesDictionaryListHaveText(dictionaryName)).toBeTruthy();
-  // Verify the new dictionary item displays in the tree
+  await umbracoUi.dictionary.isCreateActionMenuOptionVisible(false);
+
+  // Clean
+  await umbracoApi.dictionary.ensureNameNotExists(parentDictionaryName);
+});
+
+test('can show an existing dictionary item in a dictionary', async ({umbracoApi, umbracoUi}) => {
+  // Arrange
+  await umbracoApi.dictionary.ensureNameNotExists(parentDictionaryName);
+  const parentDictionaryId = await umbracoApi.dictionary.create(parentDictionaryName);
+  await umbracoApi.dictionary.create(dictionaryName, [], parentDictionaryId);
+
+  // Act
+  await umbracoUi.dictionary.goToSection(ConstantHelper.sections.dictionary);
+
+  // Assert
   await umbracoUi.dictionary.reloadTree(parentDictionaryName);
   await umbracoUi.dictionary.isDictionaryTreeItemVisible(dictionaryName);
 

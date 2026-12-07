@@ -221,6 +221,7 @@ public sealed class UdiParser
             { Constants.UdiEntityType.DataType, UdiType.GuidUdi },
             { Constants.UdiEntityType.DataTypeContainer, UdiType.GuidUdi },
             { Constants.UdiEntityType.DictionaryItem, UdiType.GuidUdi },
+            { Constants.UdiEntityType.DictionaryItemContainer, UdiType.GuidUdi },
             { Constants.UdiEntityType.Document, UdiType.GuidUdi },
             { Constants.UdiEntityType.DocumentBlueprint, UdiType.GuidUdi },
             { Constants.UdiEntityType.DocumentBlueprintContainer, UdiType.GuidUdi },

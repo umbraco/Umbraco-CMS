@@ -743,6 +743,8 @@ export const KNOWN_LOCALIZATION_KEYS: readonly UmbKnownLocalizationKey[] = [
 	'create_compositionDescription',
 	'create_createContentBlueprint',
 	'create_createUnder',
+	'create_dictionaryItem',
+	'create_dictionaryItemDescription',
 	'create_documentType',
 	'create_documentTypeDescription',
 	'create_documentTypeWithoutTemplate',

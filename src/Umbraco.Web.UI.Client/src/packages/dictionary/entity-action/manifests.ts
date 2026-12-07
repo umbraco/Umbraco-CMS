@@ -1,27 +1,13 @@
 import { UMB_DICTIONARY_ENTITY_TYPE, UMB_DICTIONARY_ROOT_ENTITY_TYPE } from '../entity.js';
+import { UMB_DICTIONARY_FOLDER_ENTITY_TYPE } from '../tree/folder/entity.js';
 import { UMB_DICTIONARY_DETAIL_REPOSITORY_ALIAS, UMB_DICTIONARY_ITEM_REPOSITORY_ALIAS } from '../repository/index.js';
+import { manifests as createManifests } from './create/manifests.js';
 import { manifests as moveManifests } from './move-to/manifests.js';
-import {
-	UMB_ENTITY_ACTION_GROUP_CREATE,
-	UMB_ENTITY_ACTION_GROUP_IMPORT_EXPORT,
-} from '@umbraco-cms/backoffice/entity-action';
+import { UMB_ENTITY_ACTION_GROUP_IMPORT_EXPORT } from '@umbraco-cms/backoffice/entity-action';
+import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
 
-export const manifests: Array<UmbExtensionManifest> = [
-	{
-		type: 'entityAction',
-		kind: 'default',
-		alias: 'Umb.EntityAction.Dictionary.Create',
-		group: UMB_ENTITY_ACTION_GROUP_CREATE,
-		name: 'Create Dictionary Entity Action',
-		weight: 1200,
-		api: () => import('./create/create.action.js'),
-		forEntityTypes: [UMB_DICTIONARY_ENTITY_TYPE, UMB_DICTIONARY_ROOT_ENTITY_TYPE],
-		meta: {
-			icon: 'icon-add',
-			label: '#actions_createFor',
-			additionalOptions: true,
-		},
-	},
+export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
+	...createManifests,
 	{
 		type: 'entityAction',
 		kind: 'default',
@@ -45,7 +31,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		name: 'Import Dictionary Entity Action',
 		weight: 300,
 		api: () => import('./import/import.action.js'),
-		forEntityTypes: [UMB_DICTIONARY_ENTITY_TYPE, UMB_DICTIONARY_ROOT_ENTITY_TYPE],
+		forEntityTypes: [UMB_DICTIONARY_ENTITY_TYPE, UMB_DICTIONARY_FOLDER_ENTITY_TYPE, UMB_DICTIONARY_ROOT_ENTITY_TYPE],
 		meta: {
 			icon: 'icon-page-up',
 			label: '#actions_import',

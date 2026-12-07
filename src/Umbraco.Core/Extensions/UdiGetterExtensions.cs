@@ -84,6 +84,10 @@ public static class UdiGetterExtensions
         {
             entityType = Constants.UdiEntityType.ElementContainer;
         }
+        else if (entity.ContainedObjectType == Constants.ObjectTypes.DictionaryItem)
+        {
+            entityType = Constants.UdiEntityType.DictionaryItemContainer;
+        }
         else
         {
             throw new NotSupportedException($"Contained object type {entity.ContainedObjectType} is not supported.");

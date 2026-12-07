@@ -11,7 +11,7 @@ public class CreateDictionaryItemRequestModel : DictionaryItemModelBase
     public Guid? Id { get; set; }
 
     /// <summary>
-    /// Gets or sets a reference to the parent dictionary item, if any.
+    ///     Gets or sets the parent, which is a dictionary item or a dictionary folder, or <c>null</c> for the root.
     /// </summary>
     public ReferenceByIdModel? Parent { get; set; }
 }

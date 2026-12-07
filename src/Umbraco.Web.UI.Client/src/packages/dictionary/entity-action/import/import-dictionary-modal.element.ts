@@ -86,7 +86,10 @@ export class UmbImportDictionaryModalLayout extends UmbModalBaseElement<
 		const items: Array<UmbDictionaryItemPreview> = [];
 		const list: Array<Element> = [];
 		nodeList.forEach((node) => {
-			if (node.nodeType === Node.ELEMENT_NODE && node.nodeName === 'DictionaryItem') {
+			if (
+				node.nodeType === Node.ELEMENT_NODE &&
+				(node.nodeName === 'DictionaryItem' || node.nodeName === 'DictionaryFolder')
+			) {
 				list.push(node as Element);
 			}
 		});

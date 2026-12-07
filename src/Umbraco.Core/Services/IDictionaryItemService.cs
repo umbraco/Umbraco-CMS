@@ -1,6 +1,6 @@
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services.OperationStatus;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Services;
 
@@ -65,6 +65,18 @@ public interface IDictionaryItemService
     /// </summary>
     /// <returns>An enumerable list of <see cref="IDictionaryItem" /> objects</returns>
     Task<IEnumerable<IDictionaryItem>> GetAtRootAsync();
+
+    /// <summary>
+    ///     Gets the translations of the dictionary items for a language, by dictionary item key.
+    /// </summary>
+    /// <param name="isoCode">The ISO code of the language.</param>
+    /// <returns>
+    ///     The translations by case-insensitive dictionary item key. Dictionary items without a translation for the
+    ///     language are not included.
+    /// </returns>
+    // TODO (V21): Remove the default implementation.
+    async Task<IReadOnlyDictionary<string, string>> GetTranslationsAsync(string isoCode)
+        => (await GetDescendantsAsync(null)).ToTranslations(isoCode);
 
     /// <summary>
     ///     Checks if a <see cref="IDictionaryItem" /> with given key exists

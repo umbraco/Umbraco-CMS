@@ -34,6 +34,11 @@ public static partial class Constants
         public const string DictionaryItem = "dictionary-item";
 
         /// <summary>
+        ///     The entity type for dictionary items containers (folders).
+        /// </summary>
+        public const string DictionaryItemContainer = "dictionary-item-container";
+
+        /// <summary>
         ///     The entity type for documents (content items).
         /// </summary>
         public const string Document = "document";

@@ -94,9 +94,24 @@ public interface IPackageDataInstallation
     /// </summary>
     /// <param name="dictionaryItemElement">The XML element representing the dictionary item.</param>
     /// <param name="userId">The id of the user performing the import.</param>
-    /// <param name="parentId">The optional parent id for the dictionary item.</param>
+    /// <param name="parentId">The optional key of the parent dictionary item or dictionary item folder.</param>
     /// <returns>An enumerable collection of imported <see cref="IDictionaryItem"/> objects.</returns>
     IEnumerable<IDictionaryItem> ImportDictionaryItem(XElement dictionaryItemElement, int userId, Guid? parentId);
+
+    /// <summary>
+    ///     Imports a dictionary item folder with its sub folders and dictionary items from an <see cref="XElement"/>.
+    /// </summary>
+    /// <remarks>
+    ///     Folders and dictionary items that already exist (by key) are reused in their current location. A missing
+    ///     folder is matched by name within its parent folder before a new one is created.
+    /// </remarks>
+    /// <param name="dictionaryFolderElement">The XML element representing the dictionary item folder.</param>
+    /// <param name="userId">The id of the user performing the import.</param>
+    /// <param name="parentKey">The optional key of the parent dictionary item folder; <c>null</c> to import at the root.</param>
+    /// <returns>The imported folder, or <c>null</c> if it could not be imported.</returns>
+    // TODO (V21): Remove the default implementation.
+    EntityContainer? ImportDictionaryFolder(XElement dictionaryFolderElement, int userId, Guid? parentKey)
+        => throw new NotImplementedException();
 
     /// <summary>
     /// Imports and saves the 'Languages' part of a package xml as a list of <see cref="ILanguage"/>

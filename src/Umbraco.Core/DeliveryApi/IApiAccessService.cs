@@ -19,4 +19,9 @@ public interface IApiAccessService
     ///     Retrieves information on whether or not the API currently allows access to media.
     /// </summary>
     bool HasMediaAccess() => false;
+
+    /// <summary>
+    ///     Retrieves information on whether or not the API currently allows access to dictionary items.
+    /// </summary>
+    bool HasDictionaryAccess() => false;
 }

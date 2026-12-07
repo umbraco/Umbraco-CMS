@@ -61,6 +61,10 @@ public static class UdiEntityTypeHelper
                 return Constants.UdiEntityType.Element;
             case UmbracoObjectTypes.ElementContainer:
                 return Constants.UdiEntityType.ElementContainer;
+            case UmbracoObjectTypes.Dictionary:
+                return Constants.UdiEntityType.DictionaryItem;
+            case UmbracoObjectTypes.DictionaryContainer:
+                return Constants.UdiEntityType.DictionaryItemContainer;
         }
 
         throw new NotSupportedException(
@@ -121,6 +125,10 @@ public static class UdiEntityTypeHelper
                 return UmbracoObjectTypes.Element;
             case Constants.UdiEntityType.ElementContainer:
                 return UmbracoObjectTypes.ElementContainer;
+            case Constants.UdiEntityType.DictionaryItem:
+                return UmbracoObjectTypes.Dictionary;
+            case Constants.UdiEntityType.DictionaryItemContainer:
+                return UmbracoObjectTypes.DictionaryContainer;
         }
 
         throw new NotSupportedException(

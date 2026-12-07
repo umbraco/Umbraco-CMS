@@ -94,6 +94,15 @@ public interface IEntityXmlSerializer
     XElement Serialize(IDictionaryItem dictionaryItem, bool includeChildren);
 
     /// <summary>
+    ///     Exports a dictionary item folder to xml as an <see cref="XElement" />, including its sub folders and the
+    ///     dictionary items they contain.
+    /// </summary>
+    /// <param name="dictionaryFolder">The dictionary item folder to export.</param>
+    /// <returns><see cref="XElement" /> containing the xml representation of the folder and its contents.</returns>
+    // TODO (V21): Remove the default implementation.
+    XElement SerializeDictionaryFolder(EntityContainer dictionaryFolder) => throw new NotImplementedException();
+
+    /// <summary>
     ///     Exports an <see cref="IStylesheet"/> to an <see cref="XElement"/>.
     /// </summary>
     /// <param name="stylesheet">The stylesheet to serialize.</param>

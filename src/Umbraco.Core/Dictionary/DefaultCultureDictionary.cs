@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
@@ -83,19 +82,14 @@ internal sealed class DefaultCultureDictionary : ICultureDictionary
     {
         get
         {
-            IDictionaryItem? found = _dictionaryItemService.GetAsync(key).GetAwaiter().GetResult();
-            if (found == null)
+            var isoCode = Language?.IsoCode;
+            if (isoCode is null)
             {
                 return string.Empty;
             }
 
-            IDictionaryTranslation? byLang = found.Translations.FirstOrDefault(IsCurrentLanguage);
-            if (byLang == null)
-            {
-                return string.Empty;
-            }
-
-            return byLang.Value;
+            IReadOnlyDictionary<string, string> translations = _dictionaryItemService.GetTranslationsAsync(isoCode).GetAwaiter().GetResult();
+            return translations.TryGetValue(key, out var value) ? value : string.Empty;
         }
     }
 

@@ -56,6 +56,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
         private readonly IMemberTypeService _memberTypeService;
         private readonly IElementService _elementService;
         private readonly IElementContainerService _elementContainerService;
+        private readonly IDictionaryItemContainerService _dictionaryItemContainerService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PackageDataInstallation"/> class.
@@ -87,6 +88,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
         /// <param name="dataTypeContainerService">The data type container service for resolving data type folders.</param>
         /// <param name="elementService">The element service for installing element instances.</param>
         /// <param name="elementContainerService">The element container service for managing element folders.</param>
+        /// <param name="dictionaryItemContainerService">The dictionary item container service for managing dictionary folders.</param>
         public PackageDataInstallation(
             IDataValueEditorFactory dataValueEditorFactory,
             ILogger<PackageDataInstallation> logger,
@@ -114,7 +116,8 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             IMemberTypeService memberTypeService,
             IDataTypeContainerService dataTypeContainerService,
             IElementService elementService,
-            IElementContainerService elementContainerService)
+            IElementContainerService elementContainerService,
+            IDictionaryItemContainerService dictionaryItemContainerService)
         {
             _dataValueEditorFactory = dataValueEditorFactory;
             _logger = logger;
@@ -143,6 +146,71 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             _userIdKeyResolver = userIdKeyResolver;
             _elementService = elementService;
             _elementContainerService = elementContainerService;
+            _dictionaryItemContainerService = dictionaryItemContainerService;
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PackageDataInstallation"/> class.
+        /// </summary>
+        [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 21.")]
+        public PackageDataInstallation(
+            IDataValueEditorFactory dataValueEditorFactory,
+            ILogger<PackageDataInstallation> logger,
+            IPartialViewService partialViewService,
+            IPartialViewFolderService partialViewFolderService,
+            ILanguageService languageService,
+            IDictionaryItemService dictionaryItemService,
+            IUserIdKeyResolver userIdKeyResolver,
+            IDataTypeService dataTypeService,
+            IEntityService entityService,
+            IContentTypeService contentTypeService,
+            IContentService contentService,
+            PropertyEditorCollection propertyEditors,
+            IScopeProvider scopeProvider,
+            IShortStringHelper shortStringHelper,
+            IConfigurationEditorJsonSerializer serializer,
+            IMediaService mediaService,
+            IMediaTypeService mediaTypeService,
+            ITemplateContentParserService templateContentParserService,
+            ITemplateService templateService,
+            IStylesheetService stylesheetService,
+            IStylesheetFolderService stylesheetFolderService,
+            IScriptService scriptService,
+            IScriptFolderService scriptFolderService,
+            IMemberTypeService memberTypeService,
+            IDataTypeContainerService dataTypeContainerService,
+            IElementService elementService,
+            IElementContainerService elementContainerService)
+            : this(
+                dataValueEditorFactory,
+                logger,
+                partialViewService,
+                partialViewFolderService,
+                languageService,
+                dictionaryItemService,
+                userIdKeyResolver,
+                dataTypeService,
+                entityService,
+                contentTypeService,
+                contentService,
+                propertyEditors,
+                scopeProvider,
+                shortStringHelper,
+                serializer,
+                mediaService,
+                mediaTypeService,
+                templateContentParserService,
+                templateService,
+                stylesheetService,
+                stylesheetFolderService,
+                scriptService,
+                scriptFolderService,
+                memberTypeService,
+                dataTypeContainerService,
+                elementService,
+                elementContainerService,
+                StaticServiceProvider.Instance.GetRequiredService<IDictionaryItemContainerService>())
+        {
         }
 
         /// <summary>
@@ -1862,12 +1930,103 @@ namespace Umbraco.Cms.Infrastructure.Packaging
         /// </summary>
         /// <param name="dictionaryItemElement">The <see cref="XElement"/> representing the dictionary item to import, including its translations.</param>
         /// <param name="userId">The identifier of the user performing the import operation.</param>
-        /// <param name="parentId">The optional unique identifier of the parent dictionary item, if this item is a child; otherwise, <c>null</c>.</param>
+        /// <param name="parentId">
+        ///     The optional unique identifier of the parent dictionary item or dictionary item folder; <c>null</c> to import
+        ///     at the root.
+        /// </param>
         /// <returns>An <see cref="IEnumerable{IDictionaryItem}"/> containing the imported dictionary item(s), including any nested child items.</returns>
         public IEnumerable<IDictionaryItem> ImportDictionaryItem(XElement dictionaryItemElement, int userId, Guid? parentId)
         {
             var languages = _languageService.GetAllAsync().GetAwaiter().GetResult().ToList();
-            return ImportDictionaryItem(dictionaryItemElement, languages, parentId, userId);
+            Guid? containerKey = null;
+            if (parentId.HasValue && _dictionaryItemContainerService.GetAsync(parentId.Value).GetAwaiter().GetResult() is not null)
+            {
+                containerKey = parentId;
+                parentId = null;
+            }
+
+            return ImportDictionaryItem(dictionaryItemElement, languages, parentId, containerKey, userId);
+        }
+
+        /// <inheritdoc />
+        public EntityContainer? ImportDictionaryFolder(XElement dictionaryFolderElement, int userId, Guid? parentKey)
+        {
+            var languages = _languageService.GetAllAsync().GetAwaiter().GetResult().ToList();
+            return ImportDictionaryFolder(dictionaryFolderElement, languages, parentKey, ResolveUserKey(userId), userId);
+        }
+
+        private EntityContainer? ImportDictionaryFolder(
+            XElement dictionaryFolderElement,
+            List<ILanguage> languages,
+            Guid? parentKey,
+            Guid userKey,
+            int userId)
+        {
+            Guid key = dictionaryFolderElement.RequiredAttributeValue<Guid>("Key");
+            var name = dictionaryFolderElement.Attribute("Name")?.Value;
+            if (name.IsNullOrWhiteSpace())
+            {
+                _logger.LogWarning("Skipped dictionary folder {Key} during import because it has no name", key);
+                return null;
+            }
+
+            EntityContainer? folder = GetOrCreateDictionaryFolder(key, name!, parentKey, userKey);
+            if (folder is null)
+            {
+                return null;
+            }
+
+            foreach (XElement childFolderElement in dictionaryFolderElement.Elements("DictionaryFolder"))
+            {
+                ImportDictionaryFolder(childFolderElement, languages, folder.Key, userKey, userId);
+            }
+
+            foreach (XElement dictionaryItemElement in dictionaryFolderElement.Elements("DictionaryItem"))
+            {
+                ImportDictionaryItem(dictionaryItemElement, languages, null, folder.Key, userId);
+            }
+
+            return folder;
+        }
+
+        private EntityContainer? GetOrCreateDictionaryFolder(Guid key, string name, Guid? parentKey, Guid userKey)
+        {
+            // An existing folder is reused where it is, the same way an existing dictionary item is updated but not moved.
+            EntityContainer? folder = _dictionaryItemContainerService.GetAsync(key).GetAwaiter().GetResult();
+            if (folder is not null)
+            {
+                return folder;
+            }
+
+            var parentId = Constants.System.Root;
+            if (parentKey.HasValue)
+            {
+                EntityContainer? parent = _dictionaryItemContainerService.GetAsync(parentKey.Value).GetAwaiter().GetResult();
+                if (parent is null)
+                {
+                    _logger.LogWarning("Skipped dictionary folder {Key} during import because its parent folder {ParentKey} does not exist", key, parentKey);
+                    return null;
+                }
+
+                parentId = parent.Id;
+            }
+
+            folder = _dictionaryItemContainerService.GetAllAsync().GetAwaiter().GetResult()
+                .FirstOrDefault(x => x.ParentId == parentId && name.InvariantEquals(x.Name));
+            if (folder is not null)
+            {
+                return folder;
+            }
+
+            Attempt<EntityContainer?, EntityContainerOperationStatus> result = _dictionaryItemContainerService
+                .CreateAsync(key, name, parentKey, userKey).GetAwaiter().GetResult();
+            if (result.Success is false)
+            {
+                _logger.LogWarning("Failed to create dictionary folder {Key} during import: {Status}", key, result.Status);
+                return null;
+            }
+
+            return result.Result;
         }
 
         private IReadOnlyList<IDictionaryItem> ImportDictionaryItems(
@@ -1879,7 +2038,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             var items = new List<IDictionaryItem>();
             foreach (XElement dictionaryItemElement in dictionaryItemElementList)
             {
-                items.AddRange(ImportDictionaryItem(dictionaryItemElement, languages, parentId, userId));
+                items.AddRange(ImportDictionaryItem(dictionaryItemElement, languages, parentId, null, userId));
             }
 
             return items;
@@ -1889,6 +2048,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             XElement dictionaryItemElement,
             List<ILanguage> languages,
             Guid? parentId,
+            Guid? containerKey,
             int userId)
         {
             var items = new List<IDictionaryItem>();
@@ -1905,7 +2065,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             }
             else
             {
-                dictionaryItem = CreateNewDictionaryItem(key, itemName!, dictionaryItemElement, languages, parentId);
+                dictionaryItem = CreateNewDictionaryItem(key, itemName!, dictionaryItemElement, languages, parentId, containerKey);
             }
 
             Guid currentUserKey = ResolveUserKey(userId);
@@ -1955,11 +2115,12 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             string itemName,
             XElement dictionaryItemElement,
             List<ILanguage> languages,
-            Guid? parentId)
+            Guid? parentId,
+            Guid? containerKey)
         {
             DictionaryItem dictionaryItem = parentId.HasValue
                 ? new DictionaryItem(parentId.Value, itemName)
-                : new DictionaryItem(itemName);
+                : new DictionaryItem(itemName) { ContainerKey = containerKey };
             dictionaryItem.Key = itemId;
 
             var translations = new List<IDictionaryTranslation>();

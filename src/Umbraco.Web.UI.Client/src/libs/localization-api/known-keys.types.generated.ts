@@ -770,6 +770,8 @@ declare global {
 		create_compositionDescription: string;
 		create_createContentBlueprint: string;
 		create_createUnder: string;
+		create_dictionaryItem: string;
+		create_dictionaryItemDescription: string;
 		create_documentType: string;
 		create_documentTypeDescription: string;
 		create_documentTypeWithoutTemplate: string;

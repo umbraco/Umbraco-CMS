@@ -18,5 +18,9 @@ public sealed class DictionaryItemDeletedDistributedCacheNotificationHandler : D
 
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IDictionaryItem> entities, IDictionary<string, object?> state)
-        => _distributedCache.RemoveDictionaryCache(entities);
+    {
+        IDictionaryItem[] dictionaryItems = entities.ToArray();
+        _distributedCache.RemoveDictionaryCache(dictionaryItems);
+        _distributedCache.RemoveDictionaryTreeCache(dictionaryItems.Select(item => item.Key));
+    }
 }
