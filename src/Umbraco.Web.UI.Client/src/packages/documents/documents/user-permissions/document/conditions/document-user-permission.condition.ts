@@ -7,7 +7,11 @@ import type { UmbConditionControllerArguments, UmbExtensionCondition } from '@um
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { DocumentPermissionPresentationModel } from '@umbraco-cms/backoffice/external/backend-api';
 import { UmbConditionBase } from '@umbraco-cms/backoffice/extension-registry';
+import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 
+/**
+ * @deprecated Deprecated since v17. Use `Umb.Condition.Permission` (`UMB_PERMISSION_CONDITION_ALIAS`) instead. Scheduled for removal in Umbraco 22.
+ */
 export class UmbDocumentUserPermissionCondition
 	extends UmbConditionBase<UmbDocumentUserPermissionConditionConfig>
 	implements UmbExtensionCondition
@@ -26,6 +30,12 @@ export class UmbDocumentUserPermissionCondition
 		args: UmbConditionControllerArguments<UmbDocumentUserPermissionConditionConfig>,
 	) {
 		super(host, args);
+
+		new UmbDeprecation({
+			deprecated: 'The condition `Umb.Condition.UserPermission.Document` is deprecated.',
+			removeInVersion: '22.0.0',
+			solution: 'Use `Umb.Condition.Permission` with the same `allOf`/`oneOf` config instead.',
+		}).warn();
 
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
 			this.observe(

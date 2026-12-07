@@ -1,5 +1,8 @@
 import type { UmbConditionConfigBase } from '@umbraco-cms/backoffice/extension-api';
 
+/**
+ * @deprecated Deprecated since v17. Use `Umb.Condition.Permission` (`UMB_PERMISSION_CONDITION_ALIAS`) instead. Scheduled for removal in Umbraco 22.
+ */
 export type UmbDocumentUserPermissionConditionConfig =
 	UmbConditionConfigBase<'Umb.Condition.UserPermission.Document'> & {
 		/**
