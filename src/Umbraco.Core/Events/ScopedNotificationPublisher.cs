@@ -65,7 +65,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     Cancelable notifications published on scope exit can't cancel the operation, and their handlers run after the change.
     /// </remarks>
     [Obsolete("Cancelable notifications are published to the publisher's handler type only, so they no longer need to be deferred to scope exit. Use the constructor without publishCancelableNotificationOnScopeExit. Scheduled for removal in Umbraco 21.")]
-    public ScopedNotificationPublisher(IEventAggregator eventAggregator, bool publishCancelableNotificationOnScopeExit = false)
+    public ScopedNotificationPublisher(IEventAggregator eventAggregator, bool publishCancelableNotificationOnScopeExit)
         : this(eventAggregator)
         => _publishCancelableNotificationOnScopeExit = publishCancelableNotificationOnScopeExit;
 
@@ -199,17 +199,11 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     the customization is kept. Override both methods to customize publishing and keep it asynchronous.
     /// </remarks>
     protected virtual Task PublishScopedNotificationsAsync(IList<INotification> notifications, CancellationToken cancellationToken)
-    {
-        if (_publishScopedNotificationsIsOverridden)
-        {
 #pragma warning disable CS0618 // Type or member is obsolete
-            PublishScopedNotifications(notifications);
+        => _publishScopedNotificationsIsOverridden
+            ? PublishSynchronously(() => PublishScopedNotifications(notifications))
+            : _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notifications, cancellationToken);
 #pragma warning restore CS0618 // Type or member is obsolete
-            return Task.CompletedTask;
-        }
-
-        return _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notifications, cancellationToken);
-    }
 
     /// <summary>
     ///     Publishes a cancelable notification immediately.
@@ -236,16 +230,16 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     Override both methods to customize publishing and keep it asynchronous.
     /// </remarks>
     protected virtual Task PublishCancelableNotificationAsync(ICancelableNotification notification)
-    {
-        if (_publishCancelableNotificationIsOverridden)
-        {
 #pragma warning disable CS0618 // Type or member is obsolete
-            PublishCancelableNotification(notification);
+        => _publishCancelableNotificationIsOverridden
+            ? PublishSynchronously(() => PublishCancelableNotification(notification))
+            : _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notification);
 #pragma warning restore CS0618 // Type or member is obsolete
-            return Task.CompletedTask;
-        }
 
-        return _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notification);
+    private static Task PublishSynchronously(Action publish)
+    {
+        publish();
+        return Task.CompletedTask;
     }
 
     /// <summary>
