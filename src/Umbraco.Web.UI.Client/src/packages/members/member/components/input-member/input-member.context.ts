@@ -42,6 +42,11 @@ export class UmbMemberPickerInputContext extends UmbPickerInputContext<
 			search: {
 				providerAlias: UMB_MEMBER_SEARCH_PROVIDER_ALIAS,
 				...pickerData?.search,
+				// The search narrows to at most one member type, so its results can include members of other types.
+				pickableFilter: this._combinePickableFilters(
+					(item: UmbMemberSearchItemModel) => this.#pickableFilter(item, args?.allowedContentTypes),
+					pickerData?.search?.pickableFilter,
+				),
 				// pass allowedContentTypes to the search request args
 				queryParams: {
 					allowedContentTypes: args?.allowedContentTypes,
@@ -54,7 +59,7 @@ export class UmbMemberPickerInputContext extends UmbPickerInputContext<
 	}
 
 	#pickableFilter = (
-		item: UmbMemberDetailModel,
+		item: UmbMemberDetailModel | UmbMemberSearchItemModel,
 		allowedContentTypes?: Array<{ unique: string; entityType: UmbMemberTypeEntityType }>,
 	): boolean => {
 		if (allowedContentTypes && allowedContentTypes.length > 0) {

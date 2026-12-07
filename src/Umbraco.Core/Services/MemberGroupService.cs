@@ -65,7 +65,9 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var savingNotification = new MemberGroupSavingNotification(memberGroup, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -139,7 +141,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? existingMemberGroup = await GetAsync(memberGroup.Key);
         if (existingMemberGroup is not null)
         {
@@ -170,7 +172,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? memberGroup = _memberGroupRepository.Get(key);
 
         if (memberGroup is null)
@@ -203,7 +205,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IMemberGroup? existingMemberGroup = await GetByNameAsync(memberGroup.Name!);
 
