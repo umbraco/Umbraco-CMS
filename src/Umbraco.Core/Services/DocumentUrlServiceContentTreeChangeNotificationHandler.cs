@@ -19,8 +19,8 @@ public class DocumentUrlServiceContentTreeChangeNotificationHandler
     /// <summary>
     /// Initializes a new instance of the <see cref="DocumentUrlServiceContentTreeChangeNotificationHandler"/> class.
     /// </summary>
-    /// <param name="documentUrlService">No longer used.</param>
-    /// <param name="documentUrlAliasService">No longer used.</param>
+    /// <param name="documentUrlService">The document URL service; no longer used.</param>
+    /// <param name="documentUrlAliasService">The document URL alias service; no longer used.</param>
     public DocumentUrlServiceContentTreeChangeNotificationHandler(
         IDocumentUrlService documentUrlService,
         IDocumentUrlAliasService documentUrlAliasService)
