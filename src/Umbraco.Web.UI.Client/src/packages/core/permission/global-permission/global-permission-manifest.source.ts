@@ -6,7 +6,7 @@ import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbExtensionsManifestInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 
-export const UMB_GLOBAL_PERMISSION_MANIFEST_SOURCE_KEY = 'Umb.GlobalPermissionManifest';
+const UMB_GLOBAL_PERMISSION_MANIFEST_SOURCE_KEY = 'Umb.GlobalPermissionManifest';
 
 /**
  * Sets the `globalPermission` manifests whose conditions are met as `'global'` permissions in the permission registry.
