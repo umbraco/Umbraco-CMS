@@ -72,7 +72,7 @@
       "id": "A2",
       "title": "Members on the content tier",
       "status": "in-progress",
-      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review; PR 3 (#24935, the EF Core member group repository, additive) open as a draft since 04-12-2026, reviewed locally and updated on 07-12-2026.",
+      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review; PR 3 (#24935, the EF Core member group repository, additive) ready for review since 07-12-2026, after a local review and the review bot's.",
       "dependsOn": [],
       "repositories": [
         {
@@ -555,9 +555,17 @@
     {
       "where": "TemplateRepository.PersistNewItemAsync",
       "what": "Leaves the inserted NodeDto tracked for the rest of the scope. NodeDto.UniqueId is an alternate key in the EF model, so a template deleted and saved again with the same key in one scope should collide in the change tracker, as member groups did until member PR 3 detached the node. Not reproduced against this repository."
+    },
+    {
+      "where": "Repository cache policies (and the member group by-name cache)",
+      "what": "In the default cache mode entries are written to the global cache inside the still uncommitted scope, and nothing clears them when the scope rolls back, so a rolled-back create or read leaves an entry for a row that does not exist until it expires. Confirmed for the member group by-name cache on 07-12-2026 and documented there in member PR 3; a fix belongs in the policies."
     }
   ],
   "log": [
+    {
+      "date": "07-12-2026",
+      "text": "Members (A2): PR 3 (#24935) is ready for review, with the review bot's two suggestions handled. One more loose end from it: repository caches are filled before the scope commits."
+    },
     {
       "date": "07-12-2026",
       "text": "Members (A2): PR 3 (#24935) reviewed locally and updated (detached insert node, unknown member keys skipped and logged, three more tests); still a draft. Two loose ends recorded from that review: RedirectUrlRepository's cache policy and the node TemplateRepository leaves tracked after an insert."

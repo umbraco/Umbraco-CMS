@@ -1,6 +1,6 @@
 # Campaign: Member repositories and service from NPoco to EF Core
 
-**Status on 07-12-2026: in progress.** PR 1 (#24906) merged on 04-12-2026 as `0f6b59c80a1`. PR 2 (#24912) is open and ready for review; PR 3 (#24935) is open as a draft and was reviewed locally and updated on 07-12-2026 (second commit `a546ab53974`); neither has a human review yet. PRs 4 to 7 are not started. The user confirmed the plan's recommendations on 01-12-2026, except Q6 and Q7 (§8), which they asked to be asked about when PR 6 comes up; Q3 was revised on 03-12-2026.
+**Status on 07-12-2026: in progress.** PR 1 (#24906) merged on 04-12-2026 as `0f6b59c80a1`. PR 2 (#24912) is open and ready for review; PR 3 (#24935) is open and ready for review since 07-12-2026: reviewed locally and updated (second commit `a546ab53974`), then reviewed by the review bot (approved with suggestions) and updated again (third commit `1bcbd4b6b8d`); neither has a human review yet. PRs 4 to 7 are not started. The user confirmed the plan's recommendations on 01-12-2026, except Q6 and Q7 (§8), which they asked to be asked about when PR 6 comes up; Q3 was revised on 03-12-2026.
 
 Status board (live): https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo (rendered from `status.json` next to this file; the same URL is stored there under `artifact.url`).
 Written 01-12-2026 on `v18/feature/ef-core-repositories` at `fb9e6804f14` (the merge of `origin/v20/dev` into the integration branch, done the same day). Dates in this file are DD-MM-YYYY.
@@ -395,7 +395,7 @@ As built (draft #24935; first commit `fa77b1d6b1c` on the integration head `0f6b
 - Cache: `AsyncGuidReadRepositoryCachePolicy`, not the default policy, which keys writes by int id and reads by Guid and served stale entries once a real cache was on. The by-name cache is kept, and the repository clears it on every write.
 - Link rows inserted through the context are detached afterwards: set-based deletes leave them tracked, and adding the same link again in one scope threw.
 - Lookups over keys and names are batched by `Constants.Sql.MaxParameterCount`; statements that carry two runtime-sized lists give each half of it; link inserts go in chunks of 1 000.
-- Tests: `AsyncMemberGroupRepositoryTest` (28 in the first commit, 31 after the second) and `AsyncMemberGroupRepositoryCacheTest` (4, with a real cache). The first commit was green on SQLite and SQL Server with the existing member fixtures still green on both; after the second commit the two fixtures are green on SQLite and SQL Server.
+- Tests: `AsyncMemberGroupRepositoryTest` (28 in the first commit, 31 after the second) and `AsyncMemberGroupRepositoryCacheTest` (4, with a real cache). The first commit was green on SQLite and SQL Server with the existing member fixtures still green on both; after the second commit the two fixtures are green on SQLite and SQL Server. The third commit adds a fifth cache test: 36 of 36 on SQLite, SQL Server left to the pipeline.
 - §4b change 8 is confirmed (see there). Change 5 has no test: the id coincidence it removes cannot be arranged.
 
 Review round of 07-12-2026 (reviewed locally, verdict approved with suggestions; second commit `a546ab53974`, pushed the same day):
@@ -404,6 +404,11 @@ Review round of 07-12-2026 (reviewed locally, verdict approved with suggestions;
 - A read loads the creator, which the NPoco factory never did, so a group that is read and saved again keeps `nodeUser` (NPoco cleared it). Already so in the first commit; now pinned by a test and listed in the PR description.
 - New tests: the creator survives a read and save; a name several groups match resolves to the first created for by-name reads, assign and replace; delete and save again in one scope. Rewritten: the unknown-key cases (they also assert the warning, through a mocked logger the fixture registers) and the batching test.
 - Left out as nice-to-have: streaming `missingLinks` and splitting `AssignRolesCoreAsync`, which CodeScene flags (§9).
+
+Review bot round of 07-12-2026 (the PR was marked ready; verdict approved with suggestions; third commit `1bcbd4b6b8d`, pushed the same day):
+- Suggestion 1, the by-name lookup is cached before the scope commits: documented, not guarded (§8). The contract and the repository remarks say an entry can outlive a scope that rolls back, and that `GetByNamesAsync` always reads the database. A new cache test pins the latter; a temporary test confirmed the scenario (a rolled-back scope left no row, yet the group was still served by name).
+- Suggestion 2, one query per role name in `ResolveGroupIdsAsync`: left as it is, which the reviewer offered. A batched lookup returns rows, not which requested name each one matched, and deciding that in .NET would mean re-implementing the database's collation.
+- No reply was posted on the review threads.
 
 ### PR 4: `AsyncMemberRepository` (additive, no consumers switched)
 
@@ -447,7 +452,7 @@ Acceptance: as PR 5, for the filter repository.
 
 Before starting: ask the user about Q6 and Q7 (§8). On 01-12-2026 they confirmed every other recommendation and asked to be asked about these two when this PR comes up. Show them the old-to-new table below; the behaviour changes that shape it (§4b changes 1, 2, 3 and 9) are confirmed, but belong in the same conversation.
 
-Also settle here: the member group repository skips member keys no member has and does not report which (PR 3, 07-12-2026). `AssignedMemberRolesNotification`, `RemovedMemberRolesNotification` and the audit entry would still list every key the service was given, so decide whether the service resolves the members first and passes on only the ones that exist.
+Also settle here: the member group repository skips member keys no member has and does not report which (PR 3, 07-12-2026). `AssignedMemberRolesNotification`, `RemovedMemberRolesNotification` and the audit entry would still list every key the service was given, so decide whether the service resolves the members first and passes on only the ones that exist. And the check for whether a role exists, made before creating it, must go through `GetByNamesAsync`, never `GetByNameAsync`: the by-name lookup is cached before the scope commits and can return a group a rolled-back scope never committed (PR 3, review bot round).
 
 The large one. Keep the commits in the order below so each can be reviewed on its own, and plan for a follow-up PR (6b) for whatever the review finds.
 
@@ -583,6 +588,7 @@ Decided:
 | 07-12-2026 | PR 3: assign and replace skip a key no member has, log the skipped keys as one warning and write the roles for the members that exist. A role name no group has still throws, and is checked first so the warning is only logged when the write goes ahead. Supersedes the 04-12-2026 row for member keys. | The user's decision while going through the review of #24935: someone may change the roles of hundreds or thousands of members, and one member that is not found must not abandon the whole operation. The repository does not report what it skipped; PR 6 decides what the role notifications list. |
 | 07-12-2026 | PR 3: the node a save inserts is detached from the change tracker. | `NodeDto.UniqueId` is an alternate key in the EF model (foreign keys of other tables point at it), the context lives for the whole scope and deletes are set-based, so a group deleted and saved again with its key in one scope collided with the node the tracker still held. Found in the local review of 07-12-2026 and reproduced red first. `TemplateRepository` inserts nodes the same way (grand plan, loose ends). |
 | 07-12-2026 | PR 3: a read loads the group's creator, so a group that is read and saved again keeps it. | The NPoco factory never loaded the creator, so its next save cleared `nodeUser`. Already so in the first commit; pinned by a test and added to the PR description on 07-12-2026. |
+| 07-12-2026 | PR 3: the by-name cache is filled before the scope commits; that limit is documented on the contract and the repository, not guarded. `GetByNamesAsync` stays uncached and is the lookup for deciding during a write whether a role exists. | Raised by the review bot. The shared cache policy does the same for entries by key in every repository, and the NPoco repository does it for names, so a guard for names alone would add scope-context plumbing to one repository for a gap the platform has everywhere. Chosen by the assistant in line with "match the NPoco repositories for now"; the user had the guard offered and asked for the commit. |
 
 ## 9. Follow-up backlog (not this campaign)
 
@@ -600,6 +606,7 @@ Decided:
 - `GetByNameAsync` on the member group repository reads its name cache directly, so it skips the cross-server version check the cache policy runs before its own reads. The NPoco repository does the same. Seen in the review of PR 3 on 07-12-2026.
 - `AssignRolesCoreAsync` builds the full members × groups list before inserting it in chunks, and CodeScene flags its complexity. Streaming the missing links and extracting the read of the existing links would address both; left out of PR 3 as nice-to-have.
 - Outside this campaign, recorded on the grand plan as loose ends on 07-12-2026: `RedirectUrlRepository` is Guid-keyed on the default cache policy, and `TemplateRepository.PersistNewItemAsync` leaves its inserted node tracked. Neither is verified to fail.
+- Repository caches are filled inside uncommitted scopes in the default cache mode, and nothing clears them on a rollback: the cache policies for entries by key, and the member group repository's by-name cache. A fix belongs in the cache policies; on the grand plan as a loose end (07-12-2026).
 
 ## 10. Working across machines (personal handover area)
 
