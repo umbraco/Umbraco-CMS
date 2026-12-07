@@ -204,11 +204,20 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
 
             NodeDto node = MemberGroupFactory.BuildNodeDto(entity);
             db.Nodes.Add(node);
-            await db.SaveChangesAsync();
+            try
+            {
+                await db.SaveChangesAsync();
 
-            // The node id is only known once inserted, so the path is completed afterwards on the tracked node.
-            node.Path = string.Concat(Constants.System.RootString, ",", node.NodeId);
-            await db.SaveChangesAsync();
+                // The node id is only known once inserted, so the path is completed afterwards on the tracked node.
+                node.Path = string.Concat(Constants.System.RootString, ",", node.NodeId);
+                await db.SaveChangesAsync();
+            }
+            finally
+            {
+                // The context lives for the whole scope and updates and deletes are set-based, so a node the tracker
+                // still holds would collide with a node of the same key added later in the scope.
+                db.Entry(node).State = EntityState.Detached;
+            }
 
             entity.Id = node.NodeId;
             entity.ResetDirtyProperties();
@@ -306,18 +315,23 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
     private Task AssignRolesCoreAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, bool replace, CancellationToken cancellationToken) =>
         AmbientScope.ExecuteWithContextAsync(async db =>
         {
-            Dictionary<Guid, int> memberIdsByKey = await ResolveMemberIdsAsync(db, memberKeys, cancellationToken);
-            Guid[] unknownKeys = [.. memberKeys.Distinct().Where(key => !memberIdsByKey.ContainsKey(key))];
-            if (unknownKeys.Length > 0)
-            {
-                throw new InvalidOperationException($"No member has the key(s) {string.Join(", ", unknownKeys)}.");
-            }
-
             Dictionary<string, int> groupIdsByName = await ResolveGroupIdsAsync(db, roleNames, cancellationToken);
             string[] unknownNames = [.. roleNames.Distinct(StringComparer.Ordinal).Where(name => !groupIdsByName.ContainsKey(name))];
             if (unknownNames.Length > 0)
             {
                 throw new InvalidOperationException($"No member group has the name(s) {string.Join(", ", unknownNames)}.");
+            }
+
+            // A key no member has is skipped rather than refused, so one missing member does not stop a large
+            // assignment for all the others.
+            Dictionary<Guid, int> memberIdsByKey = await ResolveMemberIdsAsync(db, memberKeys, cancellationToken);
+            Guid[] unknownKeys = [.. memberKeys.Distinct().Where(key => !memberIdsByKey.ContainsKey(key))];
+            if (unknownKeys.Length > 0)
+            {
+                Logger.LogWarning(
+                    "Skipped {Count} member key(s) no member has while assigning roles: {MemberKeys}",
+                    unknownKeys.Length,
+                    unknownKeys);
             }
 
             List<int> memberIds = [.. memberIdsByKey.Values];

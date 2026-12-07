@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
@@ -8,6 +10,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
+using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
@@ -19,6 +22,8 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
 {
     private const int CreatorUserId = -1;
+
+    private readonly Mock<ILogger<AsyncMemberGroupRepository>> _logger = new();
 
     private IMemberType? _memberType;
 
@@ -34,6 +39,9 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
     private IExternalMemberService ExternalMemberService => GetRequiredService<IExternalMemberService>();
 
     private IRelationService RelationService => GetRequiredService<IRelationService>();
+
+    protected override void CustomTestSetup(IUmbracoBuilder builder)
+        => builder.Services.AddUnique<ILogger<AsyncMemberGroupRepository>>(_ => _logger.Object);
 
     [Test]
     public async Task Save_Of_A_New_Group_Writes_A_Root_Level_Node_Of_The_Member_Group_Type()
@@ -76,6 +84,25 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
             Assert.That(node.UserId, Is.Null);
             Assert.That(fetched!.Name, Is.EqualTo("Authors"));
             Assert.That(fetched.CreatorId, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task A_Group_Read_And_Saved_Again_Keeps_Its_Creator()
+    {
+        IMemberGroup group = await CreateGroupAsync("Editors");
+
+        IMemberGroup fetched = (await WithRepositoryAsync(repository => repository.GetAsync(group.Key, CancellationToken.None)))!;
+        fetched.Name = "Authors";
+        await WithRepositoryAsync(repository => repository.SaveAsync(fetched, CancellationToken.None));
+
+        NodeDto node = await ExecuteAsync(db => db.Nodes.SingleAsync(candidate => candidate.NodeId == group.Id));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fetched.CreatorId, Is.EqualTo(CreatorUserId));
+            Assert.That(node.Text, Is.EqualTo("Authors"));
+            Assert.That(node.UserId, Is.EqualTo(CreatorUserId), "saving a group that was read must not clear its creator");
         });
     }
 
@@ -230,23 +257,29 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Assign_And_Replace_Throw_For_A_Key_No_Member_Has_And_Write_Nothing(bool replace)
+    public async Task Assign_And_Replace_Skip_A_Key_No_Member_Has_And_Write_For_The_Members_That_Exist(bool replace)
     {
         IMemberGroup editors = await CreateGroupAsync("Editors");
-        await CreateGroupAsync("Authors");
+        IMemberGroup authors = await CreateGroupAsync("Authors");
         IMember member = await CreateMemberAsync("mapped");
         await WithRepositoryAsync(repository => repository.AssignRolesAsync([member.Key], ["Editors"], CancellationToken.None));
         Guid unknownKey = Guid.NewGuid();
 
-        InvalidOperationException exception = await CompleteScopeAndCatchAsync(repository => replace
-            ? repository.ReplaceRolesAsync([member.Key, unknownKey], ["Authors"], CancellationToken.None)
-            : repository.AssignRolesAsync([member.Key, unknownKey], ["Authors"], CancellationToken.None));
+        await WithRepositoryAsync(repository => replace
+            ? repository.ReplaceRolesAsync([unknownKey, member.Key], ["Authors"], CancellationToken.None)
+            : repository.AssignRolesAsync([unknownKey, member.Key], ["Authors"], CancellationToken.None));
 
-        Assert.Multiple(async () =>
-        {
-            Assert.That(exception.Message, Does.Contain(unknownKey.ToString()));
-            Assert.That(await ReadLinkedGroupIdsAsync(member.Id), Is.EqualTo(new[] { editors.Id }), "the known member's links are untouched when a key is unknown, even though the scope completed");
-        });
+        int[] expected = replace ? new[] { authors.Id } : new[] { editors.Id, authors.Id };
+        Assert.That(await ReadLinkedGroupIdsAsync(member.Id), Is.EqualTo(expected), "a key no member has must not stop the roles being written for the members that exist");
+        _logger.Verify(
+            logger => logger.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains(unknownKey.ToString())),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once,
+            "the skipped key is logged");
     }
 
     [Test]
@@ -405,6 +438,43 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task A_Group_Deleted_And_Saved_Again_In_One_Scope_Does_Not_Collide_With_The_Tracked_Node()
+    {
+        Guid key = Guid.NewGuid();
+
+        await WithRepositoryAsync(async repository =>
+        {
+            var first = new MemberGroup { Key = key, Name = "Editors", CreatorId = CreatorUserId };
+            await repository.SaveAsync(first, CancellationToken.None);
+            await repository.DeleteAsync(first, CancellationToken.None);
+            await repository.SaveAsync(new MemberGroup { Key = key, Name = "Authors", CreatorId = CreatorUserId }, CancellationToken.None);
+        });
+
+        string? name = await ExecuteAsync(db => db.Nodes.Where(node => node.UniqueId == key).Select(node => node.Text).SingleAsync());
+        Assert.That(name, Is.EqualTo("Authors"));
+    }
+
+    [Test]
+    public async Task A_Name_Several_Groups_Match_Resolves_To_The_First_Created()
+    {
+        IMemberGroup firstCreated = await CreateGroupAsync("Editors");
+        await CreateGroupAsync("editors");
+        IMember assigned = await CreateMemberAsync("assigned");
+        IMember replaced = await CreateMemberAsync("replaced");
+
+        IMemberGroup? byName = await WithRepositoryAsync(repository => repository.GetByNameAsync("editors", CancellationToken.None));
+        await WithRepositoryAsync(repository => repository.AssignRolesAsync([assigned.Key], ["editors"], CancellationToken.None));
+        await WithRepositoryAsync(repository => repository.ReplaceRolesAsync([replaced.Key], ["editors"], CancellationToken.None));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(byName!.Key, Is.EqualTo(firstCreated.Key), "the first created group wins, not the one spelled exactly like the name");
+            Assert.That(await ReadLinkedGroupIdsAsync(assigned.Id), Is.EqualTo(new[] { firstCreated.Id }));
+            Assert.That(await ReadLinkedGroupIdsAsync(replaced.Id), Is.EqualTo(new[] { firstCreated.Id }));
+        });
+    }
+
+    [Test]
     public async Task DissociateRolesAsync_Removes_The_Links_To_Every_Group_The_Name_Matches()
     {
         await CreateGroupAsync("Editors");
@@ -493,18 +563,17 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
     {
         IMemberGroup editors = await CreateGroupAsync("Editors");
         IMember member = await CreateMemberAsync("mapped");
-        await WithRepositoryAsync(repository => repository.AssignRolesAsync([member.Key], ["Editors"], CancellationToken.None));
-        List<Guid> manyKeys = [.. Enumerable.Range(0, Constants.Sql.MaxParameterCount + 500).Select(_ => Guid.NewGuid())];
+        List<Guid> manyKeys = [.. Enumerable.Range(0, Constants.Sql.MaxParameterCount + 500).Select(_ => Guid.NewGuid()), member.Key];
 
-        InvalidOperationException? unknownKeys = Assert.ThrowsAsync<InvalidOperationException>(() =>
-            WithRepositoryAsync(repository => repository.AssignRolesAsync(manyKeys, ["Editors"], CancellationToken.None)));
-        await WithRepositoryAsync(repository => repository.DissociateRolesAsync([.. manyKeys, member.Key], ["Editors"], CancellationToken.None));
+        await WithRepositoryAsync(repository => repository.AssignRolesAsync(manyKeys, ["Editors"], CancellationToken.None));
+        List<int> afterAssign = await ReadLinkedGroupIdsAsync(member.Id);
+        await WithRepositoryAsync(repository => repository.DissociateRolesAsync(manyKeys, ["Editors"], CancellationToken.None));
+        List<int> afterDissociate = await ReadLinkedGroupIdsAsync(member.Id);
 
-        Assert.Multiple(async () =>
+        Assert.Multiple(() =>
         {
-            Assert.That(unknownKeys!.Message, Does.StartWith("No member has the key"), "the keys are resolved in batches, not rejected by the database");
-            Assert.That(await ReadLinkedGroupIdsAsync(member.Id), Is.Empty);
-            Assert.That(editors.HasIdentity, Is.True);
+            Assert.That(afterAssign, Is.EqualTo(new[] { editors.Id }), "the keys are resolved in batches, so the member in the last batch is found");
+            Assert.That(afterDissociate, Is.Empty);
         });
     }
 

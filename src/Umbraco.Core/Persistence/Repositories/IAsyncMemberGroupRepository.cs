@@ -51,20 +51,23 @@ public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, I
     ///     Assigns roles to members, adding only the links that are missing. The database's collation decides which
     ///     group a role name means, as in <see cref="GetByNameAsync" />.
     /// </summary>
-    /// <param name="memberKeys">The keys of the members.</param>
+    /// <param name="memberKeys">
+    ///     The keys of the members. A key no member has is skipped, so one missing member does not stop the roles
+    ///     being assigned to the others.
+    /// </param>
     /// <param name="roleNames">The names of the roles.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <exception cref="InvalidOperationException">A role name no group has, or a key no member has.</exception>
+    /// <exception cref="InvalidOperationException">A role name no group has.</exception>
     Task AssignRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Replaces every role of the members with the given roles, as <see cref="GetByNameAsync" /> resolves them; an
     ///     empty set of roles leaves the members with no roles.
     /// </summary>
-    /// <param name="memberKeys">The keys of the members.</param>
+    /// <param name="memberKeys">The keys of the members. A key no member has is skipped.</param>
     /// <param name="roleNames">The names of the roles the members end up with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <exception cref="InvalidOperationException">A role name no group has, or a key no member has.</exception>
+    /// <exception cref="InvalidOperationException">A role name no group has.</exception>
     Task ReplaceRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
     /// <summary>
