@@ -72,13 +72,9 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         }
     }
 
-    // Same selection as RepositoryCachePolicyBase.Cache
-    private IAppPolicyCache GetCache() => AmbientScope switch
-    {
-        { RepositoryCacheMode: RepositoryCacheMode.Scoped } scope => scope.IsolatedCaches.GetOrCreate<IContentTypeComposition>(),
-        { RepositoryCacheMode: RepositoryCacheMode.None } => NoAppCache.Instance,
-        _ => _appCaches.RuntimeCache,
-    };
+    private IAppPolicyCache GetCache() => AmbientScope is { } scope
+        ? RepositoryCacheSelector.Select<IContentTypeComposition>(scope, _appCaches.RuntimeCache)
+        : _appCaches.RuntimeCache;
 
     private IEnumerable<IContentTypeComposition> GetAllTypesInternal()
     {

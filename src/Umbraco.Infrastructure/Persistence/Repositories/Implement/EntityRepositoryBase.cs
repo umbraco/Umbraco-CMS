@@ -83,23 +83,7 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     ///     Gets the isolated cache.
     /// </summary>
     /// <remarks>Depends on the ambient scope cache mode.</remarks>
-    protected IAppPolicyCache IsolatedCache
-    {
-        get
-        {
-            switch (AmbientScope.RepositoryCacheMode)
-            {
-                case RepositoryCacheMode.Default:
-                    return AppCaches.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.Scoped:
-                    return AmbientScope.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.None:
-                    return NoAppCache.Instance;
-                default:
-                    throw new Exception("oops: cache mode.");
-            }
-        }
-    }
+    protected IAppPolicyCache IsolatedCache => RepositoryCacheSelector.Select<TEntity>(AmbientScope, GlobalIsolatedCache);
 
     /// <summary>
     ///     Gets the default <see cref="RepositoryCachePolicyOptions" />
