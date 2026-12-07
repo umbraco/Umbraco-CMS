@@ -169,6 +169,13 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
     /// <returns></returns>
     public TEntity? Get(string alias) => PerformGet(alias);
 
+    /// <inheritdoc />
+    public override void Save(TEntity entity)
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        base.Save(entity);
+    }
+
     protected override IEnumerable<TEntity> PerformGetAll(params int[]? ids)
     {
         IEnumerable<TEntity>? result = GetAllWithFullCachePolicy();
@@ -202,7 +209,6 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
 
     protected void PersistNewBaseContentType(IContentTypeComposition entity)
     {
-        MarkCacheWritten<IContentTypeComposition>();
         ValidateVariations(entity);
 
         ContentTypeDto dto = ContentTypeFactory.BuildContentTypeDto(entity);
@@ -364,7 +370,6 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
 
     protected void PersistUpdatedBaseContentType(IContentTypeComposition entity)
     {
-        MarkCacheWritten<IContentTypeComposition>();
         CorrectPropertyTypeVariations(entity);
         ValidateVariations(entity);
 
