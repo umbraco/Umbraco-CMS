@@ -15,6 +15,7 @@ import type {
 import { _resolveIsWritableVariant } from './content-writable-variant.function.js';
 import { UmbContentDetailValidationPathTranslator } from './content-detail-validation-path-translator.js';
 import { UmbContentValidationToHintsManager } from './content-validation-to-hints.manager.js';
+import { UmbVariantValidationToHintsManager } from './variant-validation-to-hints.manager.js';
 import { UmbContentDetailWorkspaceTypeTransformController } from './content-detail-workspace-type-transform.controller.js';
 import { UmbContentTypeVarianceChangeRedirectController } from './content-type-variance-change-redirect.controller.js';
 import { mergeObservables, observeMultiple, UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
@@ -145,7 +146,7 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 {
 	public readonly IS_CONTENT_WORKSPACE_CONTEXT = true as const;
 
-	public readonly readOnlyGuard = new UmbReadOnlyVariantGuardManager(this);
+	public override readonly readOnlyGuard = new UmbReadOnlyVariantGuardManager(this);
 
 	public readonly nameWriteGuard = new UmbVariantNameWriteGuardManager(this);
 
@@ -334,6 +335,8 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 			this.validationContext,
 			this.view.hints,
 		);
+
+		new UmbVariantValidationToHintsManager(this, this.validationContext, this.view.hints);
 
 		new UmbContentDetailWorkspaceTypeTransformController(this as any, this._data);
 		this.contentTypeVarianceChangeRedirect = new UmbContentTypeVarianceChangeRedirectController(this);
@@ -925,10 +928,23 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 		const variantsWithoutAName = saveData.variants.filter((x) => !x.name);
 		if (variantsWithoutAName.length > 0) {
 			variantsWithoutAName.forEach((variant) => {
+				const variantId = UmbVariantId.CreateFromPartial(variant);
+				const key = 'umbMissingVariantName_' + variantId.toString();
+				// 'client' messages are owned by the form control, so this check owns its message and removes it once a name is set.
 				this.validationContext.messages.addMessage(
-					'client',
-					`$.variants[${UmbDataPathVariantQuery(variant)}].name`,
+					'custom',
+					`$.variants[${UmbDataPathVariantQuery(variantId)}].name`,
 					UMB_VALIDATION_EMPTY_LOCALIZATION_KEY,
+					key,
+				);
+				this.observe(
+					this.name(variantId),
+					(name) => {
+						if (!name) return;
+						this.validationContext.messages.removeMessageByKey(key);
+						this.removeUmbControllerByAlias(key);
+					},
+					key,
 				);
 			});
 			throw new Error(

@@ -39,6 +39,7 @@ import {ExternalLoginUiHelpers} from "./differentAppSettingsHelpers/ExternalLogi
 import {LibraryUiHelper} from "./LibraryUiHelper";
 import {PreviewUiHelper} from "./PreviewUiHelper";
 import {BackofficeSearchUiHelper} from "./BackofficeSearchUiHelper";
+import {SearchManagementUiHelper} from './SearchManagementUiHelper';
 
 export class UiHelpers {
   page: Page;
@@ -80,6 +81,7 @@ export class UiHelpers {
   library: LibraryUiHelper;
   preview: PreviewUiHelper;
   backofficeSearch: BackofficeSearchUiHelper;
+  searchManagement: SearchManagementUiHelper;
   private readonly sectionLinks: Locator;
 
   constructor(page: Page) {
@@ -123,10 +125,22 @@ export class UiHelpers {
     this.library = new LibraryUiHelper(this.page);
     this.preview = new PreviewUiHelper(this.page);
     this.backofficeSearch = new BackofficeSearchUiHelper(this.page);
+    this.searchManagement = new SearchManagementUiHelper(this.page);
   }
 
   async goToBackOffice() {
     await this.page.goto(umbracoConfig.environment.baseUrl + '/umbraco');
+  }
+
+  // Opens the backoffice the way another site links to it: in a new tab, which a script is allowed to close.
+  async goToBackOfficeInNewTab() {
+    const backOfficeUrl = umbracoConfig.environment.baseUrl + '/umbraco';
+    await this.page.setContent(`<a href="${backOfficeUrl}" target="_blank">Open the backoffice</a>`);
+    const [backOfficeTab] = await Promise.all([
+      this.page.context().waitForEvent('page'),
+      this.page.getByRole('link', {name: 'Open the backoffice'}).click(),
+    ]);
+    return backOfficeTab;
   }
 
   async waitForTimeout(timeout: number) {

@@ -1,6 +1,8 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Collections.Concurrent;
+using System.Reflection;
 using Umbraco.Cms.Core.Notifications;
 
 namespace Umbraco.Cms.Core.Events;
@@ -26,10 +28,13 @@ public class ScopedNotificationPublisher : ScopedNotificationPublisher<INotifica
 public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotificationPublisher
     where TNotificationHandler : INotificationHandler
 {
+    private static readonly ConcurrentDictionary<Type, bool> _publishScopedNotificationsIsOverriddenByType = new();
+
     private readonly IEventAggregator _eventAggregator;
     private readonly List<INotification> _notificationOnScopeCompleted = new List<INotification>();
     private readonly bool _publishCancelableNotificationOnScopeExit;
     private readonly Lock _locker = new();
+    private readonly bool _publishScopedNotificationsIsOverridden;
     private bool _isSuppressed;
 
     /// <summary>
@@ -41,9 +46,15 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     {
         _eventAggregator = eventAggregator;
         _publishCancelableNotificationOnScopeExit |= publishCancelableNotificationOnScopeExit;
+
+        // A subclass that customizes the synchronous publishing keeps getting called when the scope exits asynchronously.
+        _publishScopedNotificationsIsOverridden = _publishScopedNotificationsIsOverriddenByType.GetOrAdd(GetType(), static type => type
+            .GetMethod(nameof(PublishScopedNotifications), BindingFlags.Instance | BindingFlags.NonPublic, [typeof(IList<INotification>)])?
+            .DeclaringType != typeof(ScopedNotificationPublisher<TNotificationHandler>));
     }
 
     /// <inheritdoc />
+    [Obsolete("Use PublishCancelableAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on PublishCancelableAsync. Scheduled for removal in Umbraco 21.")]
     public bool PublishCancelable(ICancelableNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
@@ -105,6 +116,7 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     }
 
     /// <inheritdoc />
+    [Obsolete("Use ScopeExitAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on ScopeExitAsync. Scheduled for removal in Umbraco 21.")]
     public void ScopeExit(bool completed)
     {
         try
@@ -112,6 +124,22 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
             if (completed)
             {
                 PublishScopedNotifications(_notificationOnScopeCompleted);
+            }
+        }
+        finally
+        {
+            _notificationOnScopeCompleted.Clear();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ScopeExitAsync(bool completed, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (completed)
+            {
+                await PublishScopedNotificationsAsync(_notificationOnScopeCompleted, cancellationToken);
             }
         }
         finally
@@ -138,8 +166,38 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     Publishes all pending scoped notifications.
     /// </summary>
     /// <param name="notifications">The notifications to publish.</param>
+    /// <remarks>
+    ///     Called when the scope exits synchronously. A subclass that customizes publishing should also override
+    ///     <see cref="PublishScopedNotificationsAsync" />; while only this method is overridden, it is also used when the
+    ///     scope exits asynchronously, so the notifications are published synchronously.
+    /// </remarks>
+    [Obsolete("Override PublishScopedNotificationsAsync as well, and keep this override for scopes that are still disposed synchronously. Scheduled for removal in Umbraco 21.")]
     protected virtual void PublishScopedNotifications(IList<INotification> notifications)
         => _eventAggregator.Publish<INotification, TNotificationHandler>(notifications);
+
+    /// <summary>
+    ///     Publishes all pending scoped notifications asynchronously.
+    /// </summary>
+    /// <param name="notifications">The notifications to publish.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     Called when the scope exits asynchronously. When a subclass overrides <see cref="PublishScopedNotifications" />
+    ///     but not this method, the default implementation calls that override instead of publishing asynchronously, so
+    ///     the customization is kept. Override both methods to customize publishing and keep it asynchronous.
+    /// </remarks>
+    protected virtual Task PublishScopedNotificationsAsync(IList<INotification> notifications, CancellationToken cancellationToken)
+    {
+        if (_publishScopedNotificationsIsOverridden)
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            PublishScopedNotifications(notifications);
+#pragma warning restore CS0618 // Type or member is obsolete
+            return Task.CompletedTask;
+        }
+
+        return _eventAggregator.PublishAsync<INotification, TNotificationHandler>(notifications, cancellationToken);
+    }
 
     /// <summary>
     ///     A disposable class that suppresses notifications until disposed.

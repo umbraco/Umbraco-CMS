@@ -31,9 +31,10 @@ export class UmbDefaultItemRefElement extends UmbEntityItemRefFrameMixin(UmbLitE
 				?selectable=${this.selectable}
 				readonly>
 				<slot name="actions" slot="actions"></slot>
+				<slot name="detail" slot="detail"></slot>
 				${this.#renderIcon(this.item)}
 			</uui-ref-node>
-			${this.renderEntityFrame(name)}
+			${this.renderEntityFrame()}
 		`;
 	}
 

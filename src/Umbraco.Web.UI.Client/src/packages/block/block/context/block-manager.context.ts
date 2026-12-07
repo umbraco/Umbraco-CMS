@@ -486,6 +486,12 @@ export abstract class UmbBlockManagerContext<
 		);
 	}
 
+	/**
+	 * Observe the first layout entry that references the given content key.
+	 * A content key can be referenced by more than one layout entry, so this does not identify a specific entry.
+	 * @param {string} contentKey The content key to look up.
+	 * @returns {Observable<BlockLayoutType | undefined>} The first matching layout entry.
+	 */
 	layoutOf(contentKey: string) {
 		return this._layouts.asObservablePart((source) => source.find((x) => x.contentKey === contentKey));
 	}
@@ -651,14 +657,29 @@ export abstract class UmbBlockManagerContext<
 	setOneLayout(layoutData: BlockLayoutType, _originData?: BlockOriginDataType) {
 		this._layouts.appendOne(layoutData);
 	}
+	#isExternalContentKey(contentKey: string) {
+		return this._collectExternalContentKeys(this._layouts.getValue()).includes(contentKey);
+	}
+
+	/**
+	 * Set the content of a block. Ignored for external content, which belongs to the element it references and is not stored in the block value.
+	 * @param {UmbBlockDataModel} contentData The content to set.
+	 */
 	setOneContent(contentData: UmbBlockDataModel) {
+		if (this.#isExternalContentKey(contentData.key)) return;
 		this.#contents.appendOne(contentData);
 	}
 	setOneSettings(settingsData: UmbBlockDataModel) {
 		this.#settings.appendOne(settingsData);
 	}
+
+	/**
+	 * Mark the content of a block as exposed for a variant. Ignored for external content, which does not keep an exposed state.
+	 * @param {string} contentKey The key of the content.
+	 * @param {UmbVariantId} variantId The variant to expose it for.
+	 */
 	setOneExpose(contentKey: string, variantId: UmbVariantId) {
-		if (!variantId) return;
+		if (!variantId || this.#isExternalContentKey(contentKey)) return;
 		this.#exposes.appendOne({ contentKey, ...variantId.toObject() });
 	}
 
@@ -676,6 +697,15 @@ export abstract class UmbBlockManagerContext<
 		this.#settings.remove(settingsKeys);
 	}
 
+	/**
+	 * Removes the expose of a block for a single variant, leaving its content and the exposes of other variants untouched.
+	 * @param {string} contentKey - The content key of the block.
+	 * @param {UmbVariantId} variantId - The variant to remove the expose for.
+	 */
+	removeOneExpose(contentKey: string, variantId: UmbVariantId) {
+		if (!variantId) return;
+		this.#exposes.filter((x) => !(x.contentKey === contentKey && variantId.culture === x.culture));
+	}
 	removeExposesOf(contentKey: string) {
 		this.#exposes.filter((x) => x.contentKey !== contentKey);
 	}
@@ -704,13 +734,15 @@ export abstract class UmbBlockManagerContext<
 	 * Nothing is transferred when the user lacks access to a language the block holds data in.
 	 * @param {string} key the block layout key.
 	 * @param name
+	 * @param {BlockLayoutType} [layout] the block's layout, for a block that is not in the root layouts (for example inside an area).
+	 * The caller then applies the swap to the layout, as only the root layouts are updated here.
 	 * @returns {Promise<UmbBlockTransferToExternalContentResult | undefined>} The outcome, or `undefined` when nothing was transferred.
 	 */
 	async requestTransferToExternalContent(
 		key: string,
 		name?: string,
+		layout: BlockLayoutType | undefined = this._layouts.getValue().find((x) => x.key === key),
 	): Promise<UmbBlockTransferToExternalContentResult | undefined> {
-		const layout = this._layouts.getValue().find((x) => x.key === key);
 		if (!layout) return;
 		const contentKey = layout.contentKey;
 		const content = this.getContentOf(contentKey);
@@ -856,9 +888,14 @@ export abstract class UmbBlockManagerContext<
 	/**
 	 * Request to disconnect a block from external content (Element Library).
 	 * @param {string} key the block layout key.
+	 * @param {BlockLayoutType} [layout] the block's layout, for a block that is not in the root layouts (for example inside an area).
+	 * The caller then applies the swap to the layout, as only the root layouts are updated here.
+	 * @returns {Promise<string | undefined>} The key of the new local content, or `undefined` when nothing was disconnected.
 	 */
-	async requestDisconnectFromExternalContent(key: string) {
-		const layout = this._layouts.getValue().find((x) => x.key === key);
+	async requestDisconnectFromExternalContent(
+		key: string,
+		layout: BlockLayoutType | undefined = this._layouts.getValue().find((x) => x.key === key),
+	): Promise<string | undefined> {
 		if (!layout) return;
 		const elementKey = layout.contentKey;
 
@@ -900,6 +937,7 @@ export abstract class UmbBlockManagerContext<
 		if (this.getStructure(contentTypeKey)) {
 			this.#setInitialBlockExpose(newContent);
 		}
+		return newContent.key;
 	}
 
 	/**

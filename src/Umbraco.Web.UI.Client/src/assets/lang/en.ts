@@ -82,6 +82,17 @@ export default {
 		loadMore: 'Load more',
 		showMore: 'Show more',
 	},
+	actionGroups: {
+		clipboard: 'Clipboard',
+		create: 'Create',
+		edit: 'Edit',
+		importExport: 'Import and export',
+		notifications: 'Notifications',
+		other: 'Other',
+		publishing: 'Publishing',
+		routing: 'Routing',
+		structure: 'Structure',
+	},
 	actionCategories: {
 		content: 'Content',
 		administration: 'Administration',
@@ -254,6 +265,8 @@ export default {
 	},
 	collection: {
 		noItemsTitle: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 		addCollectionConfiguration: 'Add collection',
 		cardViewLabel: 'Cards',
 		gridViewLabel: 'Grid',
@@ -401,6 +414,7 @@ export default {
 		sharedAcrossCultures: 'Shared across cultures',
 		sharedAcrossSegments: 'Shared across segments',
 		shared: 'Shared',
+		draft: 'Draft',
 	},
 	blueprints: {
 		chooseDocumentType: 'Choose Document Type',
@@ -511,6 +525,8 @@ export default {
 		noDocumentTypesCreateNew: 'Create a new Document Type',
 		noDocumentTypesAllowedAtRoot:
 			'There are no allowed Document Types available for creating content here. You must enable these in <strong>Document Types</strong> within the <strong>Settings</strong> section, by changing the <strong>Allow as root</strong> option under <strong>Structure</strong>.',
+		noDocumentTypesAllowedAtRootWithNoSettingsAccess:
+			'There are no Document Types allowed for creating content at the root.',
 		noMediaTypes:
 			'There are no allowed Media Types available for creating media here. You must enable these in <strong>Media Types</strong> within the <strong>Settings</strong> section, by editing the <strong>Allowed child node types</strong> under <strong>Structure</strong>.',
 		noMediaTypesWithNoSettingsAccess:
@@ -518,6 +534,9 @@ export default {
 		noMediaTypesEditPermissions: 'Edit permissions for this Media Type',
 		noElementTypes:
 			'There are no allowed Element Types available for creating elements here. You must enable these in <strong>Document Types</strong> within the <strong>Settings</strong> section, by editing the <strong>Allow in Library</strong> under <strong>Structure</strong>.',
+		noMediaTypesAllowedAtRoot:
+			'There are no allowed Media Types available for creating media here. You must enable these in <strong>Media Types</strong> within the <strong>Settings</strong> section, by changing the <strong>Allow at root</strong> option under <strong>Structure</strong>.',
+		noMediaTypesAllowedAtRootWithNoSettingsAccess: 'There are no Media Types allowed for creating media at the root.',
 		documentTypeWithoutTemplate: 'Document Type without a template',
 		documentTypeWithTemplate: 'Document Type with Template',
 		documentTypeWithTemplateDescription:
@@ -1254,7 +1273,8 @@ export default {
 		userFailedLogin: "Oops! We couldn't log you in. Please check your credentials and try again.",
 		userLockedOut: 'Your account has been locked out. Please try again later.',
 		receivedErrorFromServer: 'Received an error from the server',
-		passwordResetUnavailable: 'Sorry, password reset is not currently available. Please try again later or contact your administrator.',
+		passwordResetUnavailable:
+			'Sorry, password reset is not currently available. Please try again later or contact your administrator.',
 		resetCodeExpired: 'The link you have clicked on is invalid or has expired',
 		userInviteWelcomeMessage:
 			"Hello there and welcome to Umbraco! In just 1 minute you'll be good to go, we just need you to setup a password.",
@@ -1416,6 +1436,9 @@ export default {
 		invalidPublishBranchPermissions: 'Insufficient user permissions to publish all descendant documents',
 		contentPublishedFailedReqCultureValidationError:
 			"Validation failed for required language '%0%'. This language was saved but not published.",
+		publishedNotificationTitle: 'Published',
+		publishedNotificationDescription: '%0% is now publicly available',
+		publishedVariantNotificationDescription: '%1% is now publicly available in %0%',
 	},
 	unpublish: {
 		inProgress: 'Unpublishing in progress - please wait...',
@@ -1425,10 +1448,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Colours',
-		colorsDescription: 'Add, remove or sort colours (and labels).',
-		showLabelTitle: 'Include labels?',
-		showLabelDescription:
-			'Displays coloured field and a label for each colour in the colour picker, rather than just a coloured field.',
+		colorsDescription:
+			'Add, remove or sort colours. Give each colour a label so assistive technology can identify it, even when labels are not shown.',
+		showLabelTitle: 'Show labels?',
+		showLabelDescription: 'Shows the label of each colour in the colour picker, rather than just the colour.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'You can only select items of type(s): %0%',
@@ -1488,7 +1511,7 @@ export default {
 		pickedTrashedItems: 'You have picked media items currently deleted or in the recycle bin',
 		trashed: 'Trashed',
 		openMedia: 'Open in Media Library',
-		changeMedia: 'Change Media Item',
+		changeMedia: 'Replace Media Item',
 		editMediaEntryLabel: 'Edit %0% on %1%',
 		confirmCancelMediaEntryCreationHeadline: 'Discard creation?',
 		confirmCancelMediaEntryCreationMessage: 'Are you sure you want to cancel the creation.',
@@ -1529,6 +1552,7 @@ export default {
 		updateEditCrop: 'Done',
 		undoEditCrop: 'Undo edits',
 		customCrop: 'User defined',
+		zoom: 'Zoom',
 	},
 	rollback: {
 		changes: 'Changes',
@@ -1550,6 +1574,8 @@ export default {
 		versions: 'Versions',
 		currentDraftVersion: 'Current draft version',
 		currentPublishedVersion: 'Current published version',
+		noSelectedVersionMessage: 'No selected version',
+		noVersionsAvailableMessage: 'No versions available',
 	},
 	scripts: {
 		editscript: 'Edit script file',
@@ -1986,6 +2012,9 @@ export default {
 		elementTypeOnlyAllowedInLibrarySupport:
 			'This is only applicable for an Element Type that is allowed in the Library.',
 		propertyHasChanges: 'You have made changes to this property. Are you sure you want to discard them?',
+		confirmPropertyAliasChangeHeadline: 'Changing the alias may cause data loss',
+		confirmPropertyAliasChangeMessage:
+			'Existing content for <strong>%0%</strong> will be removed where it is used as embedded content, such as in a local Block.',
 		displaySettingsHeadline: 'Appearance',
 		displaySettingsLabelOnLeft: 'Label to the left',
 		displaySettingsLabelOnTop: 'Label above (full-width)',
@@ -2187,11 +2216,15 @@ export default {
 		tableViewLabel: 'Table',
 		children: 'Children',
 		noItems: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	picker: {
 		browseTab: 'Browse',
 		searchTab: 'Search',
 		selectedCount: (count: number) => `${count} ${count === 1 ? 'item' : 'items'} selected`,
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	update: {
 		updateAvailable: 'New update ready',
@@ -2314,7 +2347,8 @@ export default {
 		languagesHelp: 'Limit the languages users have access to edit',
 		allowAccessToAllLanguages: 'Allow access to all languages',
 		allowAccessToInvariantForVariant: 'Allow editing shared content',
-		invariantForVariantHelp: 'Allows editing of content shared across languages. *Does not apply to culture-invariant content.*',
+		invariantForVariantHelp:
+			'Allows editing of content shared across languages. *Does not apply to culture-invariant content.*',
 		allowAccessToAllDocuments: 'Allow access to all documents',
 		allowAccessToAllElements: 'Allow access to all elements',
 		allowAccessToAllDocumentBlueprints: 'Allow access to all document blueprints',
@@ -2474,6 +2508,7 @@ export default {
 		customValidation: 'Custom validation',
 		entriesShort: 'Minimum %0% entries, requires <strong>%1%</strong> more.',
 		entriesExceed: 'Maximum %0% entries, you have entered <strong>%1%</strong> too many.',
+		itemMissingValueMessage: 'Item %0% is missing a value',
 		entriesAreasMismatch: 'The content amount requirements are not met for one or more areas.',
 		minimumOnlyWhenInUse:
 			'The minimum applies once items have been added. To require a value, mark the property as mandatory.',
@@ -2914,6 +2949,7 @@ export default {
 		addSettingsElementType: 'Add settings',
 		confirmDeleteBlockTitle: 'Delete %0%?',
 		confirmDeleteBlockMessage: 'Are you sure you want to delete this %0%?',
+		setUnexpose: 'Make draft',
 		confirmDeleteBlockTypeTitle: 'Delete block configuration?',
 		confirmDeleteBlockTypeMessage: 'Are you sure you want to delete the block configuration <strong>%0%</strong>?',
 		confirmDeleteBlockTypeNotice:
@@ -3233,50 +3269,50 @@ export default {
 		invalidTimeZone: 'The selected time zone is not valid',
 	},
 	searchExamine: {
-	  showFields: 'Show Fields',
-	  invariantCulture: 'Invariant',
-	  headline: 'Search Document Fields',
-	  filterPlaceholder: 'Filter fields by name or value...',
-	  filterLabel: 'Filter fields by name or value',
-	  fieldCount: (count: number) => {
-	    switch (count) {
-	      case 1:
-	        return '1 field';
-	      default:
-	        return `${count} fields`;
-	    }
-	  },
-	  tableColumnName: 'Name',
-	  tableColumnValue: 'Value',
-	  copyValue: 'Copy value',
-	  seeMore: 'See more',
-	  seeLess: 'See less',
-	  noFieldsMatch: 'No fields match your filter.',
-	  noFields: 'This document has no indexed fields.',
-	  loadError: 'Failed to load document fields. Please try again.',
-	  valueIndex: (index: number) => `Value ${index}`,
-	  fieldType: (type: string) => {
-	    switch (type) {
-	      case 'keywords':
-	        return 'Keyword (exact match)';
-	      case 'texts':
-	        return 'Full Text';
-	      case 'textsr1':
-	        return 'Full Text (Boost: High)';
-	      case 'textsr2':
-	        return 'Full Text (Boost: Medium)';
-	      case 'textsr3':
-	        return 'Full Text (Boost: Low)';
-	      case 'integers':
-	        return 'Integer';
-	      case 'decimals':
-	        return 'Decimal';
-	      case 'datetimeoffsets':
-	        return 'Date/Time';
-	      default:
-	        return type;
-	    }
-	  },
+		showFields: 'Show Fields',
+		invariantCulture: 'Invariant',
+		headline: 'Search Document Fields',
+		filterPlaceholder: 'Filter fields by name or value...',
+		filterLabel: 'Filter fields by name or value',
+		fieldCount: (count: number) => {
+			switch (count) {
+				case 1:
+					return '1 field';
+				default:
+					return `${count} fields`;
+			}
+		},
+		tableColumnName: 'Name',
+		tableColumnValue: 'Value',
+		copyValue: 'Copy value',
+		seeMore: 'See more',
+		seeLess: 'See less',
+		noFieldsMatch: 'No fields match your filter.',
+		noFields: 'This document has no indexed fields.',
+		loadError: 'Failed to load document fields. Please try again.',
+		valueIndex: (index: number) => `Value ${index}`,
+		fieldType: (type: string) => {
+			switch (type) {
+				case 'keywords':
+					return 'Keyword (exact match)';
+				case 'texts':
+					return 'Full Text';
+				case 'textsr1':
+					return 'Full Text (Boost: High)';
+				case 'textsr2':
+					return 'Full Text (Boost: Medium)';
+				case 'textsr3':
+					return 'Full Text (Boost: Low)';
+				case 'integers':
+					return 'Integer';
+				case 'decimals':
+					return 'Decimal';
+				case 'datetimeoffsets':
+					return 'Date/Time';
+				default:
+					return type;
+			}
+		},
 	},
 	searchManagement: {
 		treeHeader: 'Search',
@@ -3330,6 +3366,7 @@ export default {
 		cultureSelectLabel: 'Culture',
 		searchDisabled: 'Search unavailable. Index status:',
 		searchError: 'Search failed. Try again.',
+		searchNotAllowed: 'You do not have permission to search this index.',
 	},
 	uiCulture: {
 		ar: 'العربية',
@@ -3350,6 +3387,7 @@ export default {
 		fr: 'Français',
 		'fr-fr': 'Français (France)',
 		'fr-ch': 'Français (Suisse)',
+		'fr-ca': 'Français (Canada)',
 		he: 'עברית',
 		'he-il': 'עברית (ישראל)',
 		hr: 'Hrvatski',
@@ -3383,5 +3421,10 @@ export default {
 		'zh-cn': '中文（简体，中国）',
 		'zh-tw': '中文（正體，台灣）',
 		vi: 'Tiếng Việt',
+	},
+	elements: {
+		confirmPublishDescription: 'Publishing will make this publicly available.',
+		confirmBulkPublishDescription: 'Publishing will make the selected items publicly available.',
+		confirmBulkUnpublishDescription: 'The selected items will no longer be publicly available.',
 	},
 } as UmbLocalizationDictionary;

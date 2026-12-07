@@ -110,15 +110,29 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
             Schedules = schedules,
         };
 
-        return await PublishAsync(key, cultureAndSchedule, userKey);
+        return await RunInWritePathAsync(
+            () => PublishAsync(key, cultureAndSchedule, userKey),
+            callerIsInScope: _coreScopeProvider.Context is not null);
     }
+
+    /// <summary>
+    /// Runs the publish once the caller may enter the write path. Runs it directly unless a derived service gates it.
+    /// </summary>
+    /// <param name="publish">The publish to run.</param>
+    /// <param name="callerIsInScope">Whether the caller is already inside a scope.</param>
+    /// <returns>The publish result.</returns>
+    // TODO (V20): Remove once the content tree lock can be awaited, so that waiting for it no longer holds a thread.
+    protected virtual Task<Attempt<ContentPublishingResult, ContentPublishingOperationStatus>> RunInWritePathAsync(
+        Func<Task<Attempt<ContentPublishingResult, ContentPublishingOperationStatus>>> publish,
+        bool callerIsInScope)
+        => publish();
 
     private async Task<Attempt<ContentPublishingResult, ContentPublishingOperationStatus>> PublishAsync(
         Guid key,
         CultureAndScheduleModel cultureAndSchedule,
         Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockId);
         TContent? content = _contentService.GetById(key);
         if (content is null)
@@ -296,7 +310,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
     /// <inheritdoc/>
     public async Task<Attempt<ContentPublishingOperationStatus>> UnpublishAsync(Guid key, ISet<string>? cultures, Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         TContent? content = _contentService.GetById(key);
         if (content is null)
         {
@@ -379,7 +393,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
 
     private async Task<Attempt<ContentPublishingOperationStatus>> UnpublishMultipleCultures(TContent content, ISet<string> cultures, int userId)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         if (content.ContentType.VariesByCulture() is false)
         {

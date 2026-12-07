@@ -1,7 +1,8 @@
-import { css, customElement, html, ifDefined, property } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, ifDefined, nothing, property } from '@umbraco-cms/backoffice/external/lit';
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UUICardElement } from '@umbraco-cms/backoffice/external/uui';
+import { UmbEntityItemRefFrameMixin } from '@umbraco-cms/backoffice/entity-item';
 
 /**
  * @element umb-template-card
@@ -11,12 +12,21 @@ import { UUICardElement } from '@umbraco-cms/backoffice/external/uui';
  */
 // TOOD: Consider if this should be select in the 'persisted'-select style when it is selected as a default. (But its should not use the runtime-selection style)
 @customElement('umb-template-card')
-export class UmbTemplateCardElement extends UmbElementMixin(UUICardElement) {
+export class UmbTemplateCardElement extends UmbEntityItemRefFrameMixin(UmbElementMixin(UUICardElement)) {
 	@property({ type: String })
 	name = '';
 
 	@property({ type: Boolean, reflect: true })
 	default = false;
+
+	/**
+	 * Sets the card to readonly mode, meaning it can't be made the default template but can still be opened.
+	 * @type {boolean}
+	 * @attr
+	 * @default
+	 */
+	@property({ type: Boolean, reflect: true })
+	readonly = false;
 
 	#id = '';
 
@@ -48,6 +58,10 @@ export class UmbTemplateCardElement extends UmbElementMixin(UUICardElement) {
 		return this.#id;
 	}
 
+	protected override get isEntityFrameNavigable() {
+		return !this.disabled;
+	}
+
 	#setSelection(e: KeyboardEvent) {
 		e.preventDefault();
 		e.stopPropagation();
@@ -63,17 +77,24 @@ export class UmbTemplateCardElement extends UmbElementMixin(UUICardElement) {
 	override render() {
 		return html`
 			<div id="card">
-				${this.href ? this.#renderLink() : this.#renderButton()}
-				<uui-button
-					id="bottom"
-					label=${this.localize.term('settings_defaulttemplate')}
-					look=${this.default ? 'default' : 'secondary'}
-					?disabled=${this.default}
-					@click=${this.#setSelection}>
-					${this.localize.term(this.default ? 'settings_defaulttemplate' : 'grid_setAsDefault')}
-				</uui-button>
+				${this.href ? this.#renderLink() : this.#renderButton()} ${this.#renderDefaultButton()}
 				<slot name="actions"></slot>
+				${this.renderEntityFrame()}
 			</div>
+		`;
+	}
+
+	#renderDefaultButton() {
+		if (this.readonly && !this.default) return nothing;
+		return html`
+			<uui-button
+				id="bottom"
+				label=${this.localize.term('settings_defaulttemplate')}
+				look=${this.default ? 'default' : 'secondary'}
+				?disabled=${this.default || this.readonly}
+				@click=${this.#setSelection}>
+				${this.localize.term(this.default ? 'settings_defaulttemplate' : 'grid_setAsDefault')}
+			</uui-button>
 		`;
 	}
 
@@ -105,7 +126,7 @@ export class UmbTemplateCardElement extends UmbElementMixin(UUICardElement) {
 	}
 
 	static override readonly styles = [
-		...UUICardElement.styles,
+		...super.styles,
 		css`
 			:host {
 				display: contents;
@@ -123,6 +144,8 @@ export class UmbTemplateCardElement extends UmbElementMixin(UUICardElement) {
 				border: 1px solid var(--uui-color-border);
 				background-color: var(--uui-color-surface);
 				padding: var(--uui-size-4);
+
+				--umb-entity-frame-offset: -1px;
 			}
 
 			#bottom {

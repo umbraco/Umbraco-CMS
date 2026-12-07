@@ -272,7 +272,9 @@ public class CoreScope : ICoreScope
         if (ParentScope is null)
         {
             HandleScopedFileSystems();
+#pragma warning disable CS0618 // Type or member is obsolete
             HandleScopedNotifications();
+#pragma warning restore CS0618 // Type or member is obsolete
         }
         else
         {
@@ -280,6 +282,20 @@ public class CoreScope : ICoreScope
         }
 
         _disposed = true;
+    }
+
+    /// <summary>
+    ///     Disposes the scope asynchronously.
+    /// </summary>
+    /// <remarks>
+    ///     The default implementation disposes synchronously; implementations override it to publish the pending
+    ///     scoped notifications asynchronously.
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
+    public virtual ValueTask DisposeAsync()
+    {
+        Dispose();
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>
@@ -329,7 +345,16 @@ public class CoreScope : ICoreScope
     /// <summary>
     ///     Handles the scoped notifications when the scope exits.
     /// </summary>
+    [Obsolete("Use HandleScopedNotificationsAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on HandleScopedNotificationsAsync. Scheduled for removal in Umbraco 21.")]
     protected void HandleScopedNotifications() => _notificationPublisher?.ScopeExit(Completed.HasValue && Completed.Value);
+
+    /// <summary>
+    ///     Asynchronously handles the scoped notifications when the scope exits, publishing them when the scope
+    ///     completed and discarding them otherwise.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task HandleScopedNotificationsAsync()
+        => _notificationPublisher?.ScopeExitAsync(Completed.HasValue && Completed.Value) ?? Task.CompletedTask;
 
     /// <summary>
     ///     Ensures that this scope and all ancestor scopes have not been disposed.
