@@ -17,6 +17,8 @@ public sealed class IndexDocumentDto
 {
     public const string TableName = Constants.DatabaseSchema.Tables.IndexDocument;
     public const string PrimaryKeyColumnName = "id";
+    public const string ContentUpdateDateColumnName = "contentUpdateDate";
+    public const string UnstampedContentUpdateDate = "1970-01-01 00:00:00";
 
     /// <summary>
     /// Gets or sets the unique identifier for the index document.
@@ -42,4 +44,12 @@ public sealed class IndexDocumentDto
     /// </summary>
     [Column("fields")]
     public required byte[] Fields { get; set; }
+
+    /// <summary>
+    /// Gets or sets the update date of the content item the document was collected from. Defaults to the Unix epoch,
+    /// which marks a document that is not stamped.
+    /// </summary>
+    [Column(ContentUpdateDateColumnName)]
+    [Constraint(Default = UnstampedContentUpdateDate)]
+    public DateTime ContentUpdateDate { get; set; }
 }
