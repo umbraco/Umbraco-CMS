@@ -51,6 +51,31 @@ public class ContentMapDefinitionTests
         CollectionAssert.AreEqual(new string?[] { null, "da-DK", "en-US" }, variants);
     }
 
+    [Test]
+    public void MapVariantViewModels_Omits_Invariant_Variant_For_Culture_Varying_Content_Unless_Included()
+    {
+        IContent content = CreateContent(["en-US", "da-DK"]);
+
+        var variants = CreateMapDefinition(includeInvariantVariant: false).MapVariants(content)
+            .Select(variant => variant.Culture)
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[] { "da-DK", "en-US" }, variants);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void MapVariantViewModels_Returns_Single_Invariant_Variant_For_Content_Without_Cultures(bool includeInvariantVariant)
+    {
+        IContent content = CreateContent([]);
+
+        var variants = CreateMapDefinition(includeInvariantVariant).MapVariants(content)
+            .Select(variant => variant.Culture)
+            .ToArray();
+
+        CollectionAssert.AreEqual(new string?[] { null }, variants);
+    }
+
     internal static IContent CreateContent(string[] cultures, params IProperty[] properties)
     {
         var propertyCollection = new Mock<IPropertyCollection>();
@@ -89,15 +114,18 @@ public class ContentMapDefinitionTests
         return new PropertyEditorCollection(new DataEditorCollection(() => [editor.Object]));
     }
 
-    private static TestContentMapDefinition CreateMapDefinition()
-        => new(CreatePropertyEditorCollection(), Mock.Of<IDataValueEditorFactory>());
+    private static TestContentMapDefinition CreateMapDefinition(bool includeInvariantVariant = true)
+        => new(CreatePropertyEditorCollection(), Mock.Of<IDataValueEditorFactory>(), includeInvariantVariant);
 
     private sealed class TestContentMapDefinition : ContentMapDefinition<IContent, DocumentValueResponseModel, DocumentVariantResponseModel>
     {
-        public TestContentMapDefinition(PropertyEditorCollection propertyEditorCollection, IDataValueEditorFactory dataValueEditorFactory)
+        private readonly bool _includeInvariantVariant;
+
+        public TestContentMapDefinition(PropertyEditorCollection propertyEditorCollection, IDataValueEditorFactory dataValueEditorFactory, bool includeInvariantVariant)
             : base(propertyEditorCollection, dataValueEditorFactory)
-        {
-        }
+            => _includeInvariantVariant = includeInvariantVariant;
+
+        protected override bool IncludeInvariantVariantForCultureVaryingContent => _includeInvariantVariant;
 
         public IEnumerable<DocumentValueResponseModel> MapValues(IEnumerable<IProperty> properties)
             => MapValueViewModels(properties);

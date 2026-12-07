@@ -17,7 +17,7 @@ public class PublishableVariantStateHelperTests
     [TestCase(true, false, true, PublishableVariantState.Trashed)]
     public void Culture_Invariant_Content_State(bool edited, bool published, bool trashed, PublishableVariantState expectedResult)
     {
-        var content = Mock.Of<IContent>(c => c.Id == 1 && c.Published == published && c.Edited == edited && c.Trashed == trashed);
+        var content = Mock.Of<IContent>(c => c.Id == 1 && c.ContentType.Variations == ContentVariation.Nothing && c.Published == published && c.Edited == edited && c.Trashed == trashed);
         Assert.AreEqual(expectedResult, PublishableVariantStateHelper.GetState(content, culture: null));
     }
 
@@ -27,7 +27,7 @@ public class PublishableVariantStateHelperTests
     [TestCase(true, true)]
     public void Culture_Invariant_Content_Not_Created_State(bool edited, bool published)
     {
-        var content = Mock.Of<IContent>(c => c.Id == 0 && c.Published == published && c.Edited == edited);
+        var content = Mock.Of<IContent>(c => c.Id == 0 && c.ContentType.Variations == ContentVariation.Nothing && c.Published == published && c.Edited == edited);
         Assert.AreEqual(PublishableVariantState.NotCreated, PublishableVariantStateHelper.GetState(content, culture: null));
     }
 
@@ -37,9 +37,9 @@ public class PublishableVariantStateHelperTests
     [TestCase(true, true, PublishableVariantState.PublishedPendingChanges)]
     public void Culture_Invariant_Content_Uses_Edited_Not_InvariantEdited(bool edited, bool published, PublishableVariantState expectedResult)
     {
-        // AvailableCultures is empty (invariant content), so the invariant slot's state must come from
+        // the content type does not vary by culture, so the invariant slot's state must come from
         // Edited - InvariantEdited is set to the opposite value to prove it is not consulted here.
-        var content = Mock.Of<IContent>(c => c.Id == 1 && c.Published == published && c.Edited == edited && c.InvariantEdited == !edited);
+        var content = Mock.Of<IContent>(c => c.Id == 1 && c.ContentType.Variations == ContentVariation.Nothing && c.Published == published && c.Edited == edited && c.InvariantEdited == !edited);
         Assert.AreEqual(expectedResult, PublishableVariantStateHelper.GetState(content, culture: null));
     }
 
@@ -55,6 +55,7 @@ public class PublishableVariantStateHelperTests
         const string culture = "en";
         var content = Mock.Of<IContent>(c =>
             c.Id == 1
+            && c.ContentType.Variations == ContentVariation.Culture
             && c.AvailableCultures == new[] { culture }
             && c.InvariantEdited == invariantEdited
             && c.Edited == !invariantEdited
@@ -74,6 +75,7 @@ public class PublishableVariantStateHelperTests
         const string culture = "en";
         var content = Mock.Of<IContent>(c =>
             c.Id == 1
+            && c.ContentType.Variations == ContentVariation.Culture
             && c.AvailableCultures == new[] { culture }
             && c.EditedCultures == (edited ? new[] { culture } : Enumerable.Empty<string>())
             && c.Published == published
@@ -91,6 +93,7 @@ public class PublishableVariantStateHelperTests
         const string culture = "en";
         var content = Mock.Of<IContent>(c =>
             c.Id == 1
+            && c.ContentType.Variations == ContentVariation.Culture
             && c.AvailableCultures == new[] { culture }
             && c.EditedCultures == (edited ? new[] { culture } : Enumerable.Empty<string>())
             && c.Published == published

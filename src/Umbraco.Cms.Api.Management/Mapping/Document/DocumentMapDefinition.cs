@@ -32,6 +32,9 @@ public class DocumentMapDefinition : ContentMapDefinition<IContent, DocumentValu
         : base(propertyEditorCollection, dataValueEditorFactory)
         => _commonMapper = commonMapper;
 
+    /// <inheritdoc />
+    protected override bool IncludeInvariantVariantForCultureVaryingContent => true;
+
     /// <summary>
     /// Configures the object mappings for document-related models in the Umbraco CMS API.
     /// This method registers mappings between <see cref="IContent"/> and various document response models,

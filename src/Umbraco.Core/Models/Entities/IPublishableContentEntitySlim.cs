@@ -36,8 +36,14 @@ public interface IPublishableContentEntitySlim : IContentEntitySlim
     ///     Gets a value indicating whether an invariant property has been edited.
     /// </summary>
     /// <remarks>
-    ///     Distinct from <see cref="Edited" />: this reflects only invariant property values, never
-    ///     a specific culture's own values.
+    ///     <para>
+    ///         Distinct from <see cref="Edited" />: this reflects only invariant property values, never
+    ///         a specific culture's own values.
+    ///     </para>
+    ///     <para>
+    ///         Only populated for content that varies by culture. For content that does not, <see cref="Edited" />
+    ///         is the authoritative signal.
+    ///     </para>
     /// </remarks>
     bool InvariantEdited { get; }
 }

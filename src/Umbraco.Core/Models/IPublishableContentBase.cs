@@ -23,8 +23,15 @@ public interface IPublishableContentBase : IContentBase
     ///     Gets a value indicating whether an invariant property has been edited.
     /// </summary>
     /// <remarks>
-    ///     Distinct from <see cref="Edited" />: this reflects only invariant property values, never
-    ///     a specific culture's own values. Set directly by persistence, mirroring <see cref="Edited" />.
+    ///     <para>
+    ///         Distinct from <see cref="Edited" />: this reflects only invariant property values, never
+    ///         a specific culture's own values. Set directly by persistence, mirroring <see cref="Edited" />.
+    ///     </para>
+    ///     <para>
+    ///         Only tracked for content that varies by culture. For content that does not vary by culture this
+    ///         is not maintained once the content is published, and <see cref="Edited" /> is the authoritative
+    ///         signal; <see cref="IsCultureEdited" /> applies that rule for the invariant case.
+    ///     </para>
     /// </remarks>
     bool InvariantEdited { get; set; }
 

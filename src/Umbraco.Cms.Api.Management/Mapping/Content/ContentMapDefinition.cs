@@ -81,21 +81,27 @@ public abstract class ContentMapDefinition<TContent, TValueViewModel, TVariantVi
             .ToArray();
     }
 
+    /// <summary>
+    ///     Gets a value indicating whether the variants of culture-varying content include one more variant, not bound to a
+    ///     culture or segment, representing the invariant part of the content.
+    /// </summary>
+    /// <remarks>
+    ///     Defaults to <c>false</c>. Override to <c>true</c> for content that tracks its invariant state distinctly from
+    ///     any culture's own state.
+    /// </remarks>
+    protected virtual bool IncludeInvariantVariantForCultureVaryingContent => false;
+
     protected IEnumerable<TVariantViewModel> MapVariantViewModels(TContent source, VariantViewModelMapping? additionalVariantMapping = null)
     {
-        var availableCultures = source.AvailableCultures.ToArray();
-        var cultures = availableCultures.DefaultIfEmpty(null).ToArray();
+        string[] availableCultures = source.AvailableCultures.ToArray();
 
-        var variants = cultures
+        var variants = availableCultures
             .Select(culture => CreateVariantViewModel(source, culture, additionalVariantMapping))
             .ToList();
 
-        // for culture-varying publishable content (documents, elements), also include a single invariant
-        // (culture = null, segment = null) entry representing the content's invariant properties, distinct
-        // from any specific culture or segment. Media has no invariant-edited concept, so it's excluded.
-        if (availableCultures.Length > 0 && source is IPublishableContentBase)
+        if (availableCultures.Length == 0 || IncludeInvariantVariantForCultureVaryingContent)
         {
-            variants.Add(CreateVariantViewModel(source, null,  additionalVariantMapping));
+            variants.Add(CreateVariantViewModel(source, null, additionalVariantMapping));
         }
 
         return variants

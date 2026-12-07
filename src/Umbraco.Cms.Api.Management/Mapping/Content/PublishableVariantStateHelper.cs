@@ -11,7 +11,7 @@ internal static class PublishableVariantStateHelper
         => GetState(
             content,
             culture,
-            content.AvailableCultures.Any() ? content.InvariantEdited : content.Edited,
+            content.ContentType.VariesByCulture() ? content.InvariantEdited : content.Edited,
             content.Published,
             content.Trashed,
             content.AvailableCultures,
