@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Umbraco.Cms.Core.Models;
 
 namespace Umbraco.Extensions;
@@ -17,6 +18,30 @@ public static class DictionaryItemExtensions
     {
         IDictionaryTranslation? trans = d.Translations.FirstOrDefault(x => x.LanguageIsoCode == isoCode);
         return trans == null ? string.Empty : trans.Value;
+    }
+
+    /// <summary>
+    ///     Gets the translations of dictionary items for a language, by dictionary item key.
+    /// </summary>
+    /// <param name="items">The dictionary items.</param>
+    /// <param name="isoCode">The ISO code of the language.</param>
+    /// <returns>
+    ///     The translations by case-insensitive dictionary item key. Dictionary items without a translation for the
+    ///     language are not included, and when keys differ only by case the first dictionary item wins.
+    /// </returns>
+    public static IReadOnlyDictionary<string, string> ToTranslations(this IEnumerable<IDictionaryItem> items, string isoCode)
+    {
+        var translations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (IDictionaryItem item in items)
+        {
+            IDictionaryTranslation? translation = item.Translations.FirstOrDefault(x => x.LanguageIsoCode == isoCode);
+            if (translation is not null)
+            {
+                translations.TryAdd(item.ItemKey, translation.Value);
+            }
+        }
+
+        return translations.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

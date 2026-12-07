@@ -51,6 +51,7 @@ internal class ConfigureUmbracoDeliveryApiOpenApiOptions : ConfigureUmbracoOpenA
         options.AddOperationTransformer<MimeTypesTransformer>();
         options.AddOperationTransformer<ContentApiTransformer>();
         options.AddOperationTransformer<MediaApiTransformer>();
+        options.AddOperationTransformer<DictionaryApiTransformer>();
 
         if (_deliveryApiSettings.OpenApi.GenerateContentTypeSchemas)
         {

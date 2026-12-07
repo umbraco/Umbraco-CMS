@@ -211,4 +211,20 @@ public enum UmbracoObjectTypes
     [UmbracoObjectType(Constants.ObjectTypes.Strings.ElementRecycleBin)]
     [FriendlyName("Element Recycle Bin")]
     ElementRecycleBin,
+
+    /// <summary>
+    ///     Dictionary
+    /// </summary>
+    [UmbracoObjectType(Constants.ObjectTypes.Strings.DictionaryItem, typeof(IDictionaryItem))]
+    [FriendlyName("Dictionary")]
+    [UmbracoUdiType(Constants.UdiEntityType.DictionaryItem)]
+    Dictionary,
+
+    /// <summary>
+    ///     Dictionary
+    /// </summary>
+    [UmbracoObjectType(Constants.ObjectTypes.Strings.DictionaryItemContainer)]
+    [FriendlyName("Dictionary Container")]
+    [UmbracoUdiType(Constants.UdiEntityType.DictionaryItemContainer)]
+    DictionaryContainer,
 }

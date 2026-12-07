@@ -38,6 +38,13 @@ public abstract class DictionaryControllerBase : ManagementApiControllerBase
                 .WithTitle("Invalid parent")
                 .WithDetail("The targeted parent dictionary item is not valid for this dictionary item operation.")
                 .Build()),
+            DictionaryItemOperationStatus.ContainerNotFound => NotFound(problemDetailsBuilder
+                .WithTitle("The dictionary folder could not be found")
+                .Build()),
+            DictionaryItemOperationStatus.ParentAndContainerBothSet => BadRequest(problemDetailsBuilder
+                .WithTitle("Invalid location")
+                .WithDetail("A dictionary item can be placed below a dictionary item or in a dictionary folder, not both.")
+                .Build()),
             _ => StatusCode(StatusCodes.Status500InternalServerError, problemDetailsBuilder
                 .WithTitle("Unknown dictionary operation status.")
                 .Build()),

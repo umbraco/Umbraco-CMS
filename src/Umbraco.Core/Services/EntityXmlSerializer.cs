@@ -26,6 +26,7 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
     private readonly IDataTypeContainerService _dataTypeContainerService;
     private readonly IIdKeyMap _idKeyMap;
     private readonly IDictionaryItemService _dictionaryItemService;
+    private readonly IDictionaryItemContainerService _dictionaryItemContainerService;
     private readonly IMediaService _mediaService;
     private readonly IElementContainerService _elementContainerService;
     private readonly PropertyEditorCollection _propertyEditors;
@@ -51,6 +52,7 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
     /// <param name="idKeyMap">The cached id-to-key map used to resolve int data type IDs to GUID keys.</param>
     /// <param name="elementContainerService">The element container service used to resolve an element's ancestor folders.</param>
     /// <param name="templateService">The template service for template lookups.</param>
+    /// <param name="dictionaryItemContainerService">The dictionary item container service used to export dictionary folders.</param>
     public EntityXmlSerializer(
         IContentService contentService,
         IMediaService mediaService,
@@ -65,7 +67,8 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
         IDataTypeContainerService dataTypeContainerService,
         IIdKeyMap idKeyMap,
         IElementContainerService elementContainerService,
-        ITemplateService templateService)
+        ITemplateService templateService,
+        IDictionaryItemContainerService dictionaryItemContainerService)
     {
         _contentTypeService = contentTypeService;
         _mediaService = mediaService;
@@ -81,6 +84,7 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
         _dataTypeContainerService = dataTypeContainerService;
         _idKeyMap = idKeyMap;
         _templateService = templateService;
+        _dictionaryItemContainerService = dictionaryItemContainerService;
     }
 
     /// <inheritdoc />
@@ -333,6 +337,40 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
                     xml.Add(Serialize(child, true));
                 }
             }
+        }
+
+        return xml;
+    }
+
+    /// <inheritdoc />
+    public XElement SerializeDictionaryFolder(EntityContainer dictionaryFolder)
+    {
+        if (dictionaryFolder.ContainedObjectType != Constants.ObjectTypes.DictionaryItem)
+        {
+            throw new ArgumentException("The container is not a dictionary item folder.", nameof(dictionaryFolder));
+        }
+
+        EntityContainer[] folders = _dictionaryItemContainerService.GetAllAsync().GetAwaiter().GetResult().ToArray();
+        IDictionaryItem[] items = _dictionaryItemService.GetDescendantsAsync(null).GetAwaiter().GetResult().ToArray();
+
+        return SerializeDictionaryFolder(dictionaryFolder, folders, items);
+    }
+
+    private XElement SerializeDictionaryFolder(EntityContainer folder, EntityContainer[] folders, IDictionaryItem[] items)
+    {
+        var xml = new XElement(
+            "DictionaryFolder",
+            new XAttribute("Key", folder.Key),
+            new XAttribute("Name", folder.Name ?? string.Empty));
+
+        foreach (EntityContainer childFolder in folders.Where(x => x.ParentId == folder.Id).OrderBy(x => x.Name))
+        {
+            xml.Add(SerializeDictionaryFolder(childFolder, folders, items));
+        }
+
+        foreach (IDictionaryItem item in items.Where(x => x.ContainerKey == folder.Key).OrderBy(x => x.ItemKey))
+        {
+            xml.Add(Serialize(item, true));
         }
 
         return xml;

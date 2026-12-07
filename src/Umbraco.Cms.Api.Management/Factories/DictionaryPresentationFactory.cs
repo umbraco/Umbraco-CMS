@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Core.Models;
@@ -16,11 +18,36 @@ public class DictionaryPresentationFactory : IDictionaryPresentationFactory
 {
     private readonly IUmbracoMapper _umbracoMapper;
     private readonly ILanguageService _languageService;
+    private readonly IDictionaryItemContainerService _dictionaryItemContainerService;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DictionaryPresentationFactory"/> class.
+    /// </summary>
+    /// <param name="umbracoMapper">The Umbraco mapper.</param>
+    /// <param name="languageService">The language service.</param>
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 21.")]
     public DictionaryPresentationFactory(IUmbracoMapper umbracoMapper, ILanguageService languageService)
+        : this(
+            umbracoMapper,
+            languageService,
+            StaticServiceProvider.Instance.GetRequiredService<IDictionaryItemContainerService>())
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DictionaryPresentationFactory"/> class.
+    /// </summary>
+    /// <param name="umbracoMapper">The Umbraco mapper.</param>
+    /// <param name="languageService">The language service.</param>
+    /// <param name="dictionaryItemContainerService">The dictionary item container service, used to resolve a dictionary folder as parent.</param>
+    public DictionaryPresentationFactory(
+        IUmbracoMapper umbracoMapper,
+        ILanguageService languageService,
+        IDictionaryItemContainerService dictionaryItemContainerService)
     {
         _umbracoMapper = umbracoMapper;
         _languageService = languageService;
+        _dictionaryItemContainerService = dictionaryItemContainerService;
     }
 
     /// <summary>
@@ -69,6 +96,13 @@ public class DictionaryPresentationFactory : IDictionaryPresentationFactory
     public async Task<IDictionaryItem> MapCreateModelToDictionaryItemAsync(CreateDictionaryItemRequestModel createDictionaryItemUpdateModel)
     {
         IDictionaryItem updated = _umbracoMapper.Map<IDictionaryItem>(createDictionaryItemUpdateModel)!;
+
+        // The parent can be a dictionary item or a dictionary folder.
+        Guid? parentKey = createDictionaryItemUpdateModel.Parent?.Id;
+        if (parentKey.HasValue && await _dictionaryItemContainerService.GetAsync(parentKey.Value) is not null)
+        {
+            updated.ContainerKey = parentKey.Value;
+        }
 
         await MapTranslations(updated, createDictionaryItemUpdateModel.Translations);
 

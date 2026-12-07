@@ -1,7 +1,6 @@
 import { UMB_DICTIONARY_COLLECTION_REPOSITORY_ALIAS } from './repository/index.js';
 import { manifests as collectionRepositoryManifests } from './repository/manifests.js';
 import { manifests as collectionViewManifests } from './views/manifests.js';
-import { manifests as collectionActionManifests } from './action/manifests.js';
 import { UMB_DICTIONARY_COLLECTION_ALIAS } from './constants.js';
 import type { ManifestCollection } from '@umbraco-cms/backoffice/collection';
 
@@ -20,5 +19,4 @@ export const manifests: Array<UmbExtensionManifest> = [
 	collectionManifest,
 	...collectionRepositoryManifests,
 	...collectionViewManifests,
-	...collectionActionManifests,
 ];

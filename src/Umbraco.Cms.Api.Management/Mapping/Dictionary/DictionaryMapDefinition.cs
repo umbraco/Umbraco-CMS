@@ -39,14 +39,14 @@ public class DictionaryMapDefinition : IMapDefinition
         target.Translation = source.Value;
     }
 
-    // Umbraco.Code.MapAll -Id -Key -CreateDate -UpdateDate -ParentId -Translations
+    // Umbraco.Code.MapAll -Id -Key -CreateDate -UpdateDate -ParentId -ContainerKey -Translations -Name -CreatorId -Level -Path -SortOrder
     private void Map(UpdateDictionaryItemRequestModel source, IDictionaryItem target, MapperContext context)
     {
         target.ItemKey = source.Name;
         target.DeleteDate = null;
     }
 
-    // Umbraco.Code.MapAll -Id -CreateDate -UpdateDate -Translations
+    // Umbraco.Code.MapAll -Id -CreateDate -UpdateDate -Translations -ContainerKey -Name -CreatorId -Level -Path -SortOrder
     private void Map(CreateDictionaryItemRequestModel source, IDictionaryItem target, MapperContext context)
     {
         if (source.Id is not null)

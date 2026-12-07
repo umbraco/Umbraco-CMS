@@ -47,6 +47,7 @@ internal class EntityContainerRepository : EntityRepositoryBase<int, EntityConta
             Constants.ObjectTypes.MemberTypeContainer,
             Constants.ObjectTypes.DocumentBlueprintContainer,
             Constants.ObjectTypes.ElementContainer,
+            Constants.ObjectTypes.DictionaryItemContainer,
         };
         NodeObjectTypeId = containerObjectType;
         if (allowedContainers.Contains(NodeObjectTypeId) == false)

@@ -83,6 +83,16 @@ public static partial class Constants
         public static readonly Guid ElementContainer = new(Strings.ElementContainer);
 
         /// <summary>
+        ///     The GUID identifier for the Dictionary item object type.
+        /// </summary>
+        public static readonly Guid DictionaryItem = new(Strings.DictionaryItem);
+
+        /// <summary>
+        ///     The GUID identifier for the Dictionary item container object type.
+        /// </summary>
+        public static readonly Guid DictionaryItemContainer = new(Strings.DictionaryItemContainer);
+
+        /// <summary>
         ///     The GUID identifier for the media type object type.
         /// </summary>
         public static readonly Guid Media = new(Strings.Media);
@@ -167,6 +177,16 @@ public static partial class Constants
         public static class Strings
         {
             // ReSharper disable MemberHidesStaticFromOuterClass
+
+            /// <summary>
+            ///     The string GUID for the dictionary object type.
+            /// </summary>
+            public const string DictionaryItem = "98C3A75E-E04E-4986-B72E-105E431669B1";
+
+            /// <summary>
+            ///     The string GUID for the dictionary container object type.
+            /// </summary>
+            public const string DictionaryItemContainer = "C344F215-A013-4778-8B74-37B2318379A5";
 
             /// <summary>
             ///     The string GUID for the data type container object type.

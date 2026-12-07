@@ -384,6 +384,7 @@
     dataTypeFolder: '/umbraco/management/api/v1/data-type/folder',
     dictionary: '/umbraco/management/api/v1/dictionary',
     dictionaryImport: '/umbraco/management/api/v1/dictionary/import',
+    dictionaryFolder: '/umbraco/management/api/v1/dictionary/folder',
     language: '/umbraco/management/api/v1/language',
     logViewerSavedSearch: '/umbraco/management/api/v1/log-viewer/saved-search',
     media: '/umbraco/management/api/v1/media',

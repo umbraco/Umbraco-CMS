@@ -407,6 +407,7 @@ public static partial class UmbracoBuilderExtensions
         builder
             .AddNotificationHandler<DictionaryItemDeletedNotification, DictionaryItemDeletedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<DictionaryItemSavedNotification, DictionaryItemSavedDistributedCacheNotificationHandler>()
+            .AddNotificationHandler<DictionaryItemMovedNotification, DictionaryItemMovedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<LanguageSavedNotification, LanguageSavedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<MemberSavedNotification, MemberSavedDistributedCacheNotificationHandler>()
@@ -436,6 +437,7 @@ public static partial class UmbracoBuilderExtensions
             .AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>()
             .AddNotificationHandler<ElementTreeChangeNotification, ElementTreeChangeDistributedCacheNotificationHandler>()
             .AddNotificationHandler<EntityContainerDeletedNotification, ElementContainerDeletedDistributedCacheNotificationHandler>()
+            .AddNotificationHandler<EntityContainerDeletedNotification, DictionaryItemContainerDeletedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<ContentTypeMovedNotification, ContentTypeMovedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<MediaTypeMovedNotification, MediaTypeMovedDistributedCacheNotificationHandler>()
             .AddNotificationHandler<MemberTypeMovedNotification, MemberTypeMovedDistributedCacheNotificationHandler>()

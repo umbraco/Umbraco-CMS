@@ -62,34 +62,33 @@ export class DictionaryApiHelper {
     return this.api.itemsOf(items);
   }
 
-  private async recurseDeleteChildren(id: string) {
-    const items = await this.getChildren(id);
-
-    for (const child of items) {
-      if (child.isContainer || child.hasChildren) {
-        await this.recurseDeleteChildren(child.id);
-      } else {
-        await this.delete(child.id);
-      }
-    }
-    return await this.delete(id);
+  // The version 2.0 tree contains dictionary folders as well as dictionary items.
+  private async getTreeRoot() {
+    const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v2/tree/dictionary/root?skip=0&take=10000');
+    return this.api.itemsOf(await response.json());
   }
 
-  private async recurseChildren(name: string, id: string, toDelete: boolean) {
-    const items = await this.getChildren(id);
+  private async getTreeChildren(id: string) {
+    const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v2/tree/dictionary/children?parentId=' + id + '&skip=0&take=10000');
+    return this.api.itemsOf(await response.json());
+  }
 
-    for (const child of items) {
-      if (child.name === name) {
-        if (!toDelete) {
-          return await this.get(child.id);
-        }
-        if (child.isContainer || child.hasChildren) {
-          return await this.recurseDeleteChildren(child.id);
-        } else {
-          return await this.delete(child.id);
-        }
-      } else if (child.isContainer || child.hasChildren) {
-        const result = await this.recurseChildren(name, child.id, toDelete);
+  private async deleteTreeItem(treeItem) {
+    if (treeItem.hasChildren) {
+      for (const child of await this.getTreeChildren(treeItem.id)) {
+        await this.deleteTreeItem(child);
+      }
+    }
+    return treeItem.isFolder ? await this.deleteFolder(treeItem.id) : await this.delete(treeItem.id);
+  }
+
+  private async findTreeItemByName(name: string, treeItems) {
+    for (const treeItem of treeItems) {
+      if (treeItem.name === name) {
+        return treeItem;
+      }
+      if (treeItem.hasChildren) {
+        const result = await this.findTreeItemByName(name, await this.getTreeChildren(treeItem.id));
         if (result) {
           return result;
         }
@@ -99,20 +98,11 @@ export class DictionaryApiHelper {
   }
 
   async getByName(name: string) {
-    const rootDictionary = await this.getAllAtRoot();
-    const jsonDictionary = await rootDictionary.json();
-
-    for (const dictionaryItem of this.api.itemsOf(jsonDictionary)) {
-      if (dictionaryItem.name === name) {
-        return this.get(dictionaryItem.id);
-      } else if (dictionaryItem.isContainer || dictionaryItem.hasChildren) {
-        const result = await this.recurseChildren(name, dictionaryItem.id, false);
-        if (result) {
-          return result;
-        }
-      }
+    const treeItem = await this.findTreeItemByName(name, await this.getTreeRoot());
+    if (!treeItem) {
+      return false;
     }
-    return false;
+    return treeItem.isFolder ? await this.getFolder(treeItem.id) : await this.get(treeItem.id);
   }
 
   async doesNameExist(name: string) {
@@ -120,21 +110,42 @@ export class DictionaryApiHelper {
   }
 
   async ensureNameNotExists(name: string) {
-    const rootDictionary = await this.getAllAtRoot();
-    const jsonDictionary = await rootDictionary.json();
-
-    for (const dictionaryItem of this.api.itemsOf(jsonDictionary)) {
-      if (dictionaryItem.name === name) {
-        if (dictionaryItem.isContainer || dictionaryItem.hasChildren) {
-          await this.recurseDeleteChildren(dictionaryItem.id);
-        }
-        await this.delete(dictionaryItem.id);
-      } else {
-        if (dictionaryItem.isContainer || dictionaryItem.hasChildren) {
-          await this.recurseChildren(name, dictionaryItem.id, true);
-        }
+    // Repeated so that leftovers with the same name are removed too; bounded so a failing delete cannot loop forever
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const treeItem = await this.findTreeItemByName(name, await this.getTreeRoot());
+      if (!treeItem) {
+        return;
       }
+      await this.deleteTreeItem(treeItem);
     }
+  }
+
+  async createFolder(name: string, parentId?: string) {
+    const folder = {
+      "name": name,
+      "parent": parentId ? {"id": parentId} : null
+    }
+    const response = await this.api.post(this.api.baseUrl + '/umbraco/management/api/v1/dictionary/folder', folder);
+    // Returns the id of the created folder
+    return this.api.getIdFromLocation(response);
+  }
+
+  async getFolder(id: string) {
+    const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/dictionary/folder/' + id);
+    return await response.json();
+  }
+
+  async doesFolderExist(id: string) {
+    const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/dictionary/folder/' + id);
+    return response.status() === 200;
+  }
+
+  async deleteFolder(id: string) {
+    return await this.api.delete(this.api.baseUrl + '/umbraco/management/api/v1/dictionary/folder/' + id);
+  }
+
+  async getTreeChildrenNames(parentId: string) {
+    return (await this.getTreeChildren(parentId)).map((child) => child.name);
   }
 
   async export(id: string, includeChildren: boolean) {

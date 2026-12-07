@@ -16,6 +16,11 @@ export class DictionaryUiHelper extends UiBaseLocators {
   private readonly dictionaryCollection: Locator;
   private readonly exportModalBtn: Locator;
   private readonly importModalBtn: Locator;
+  private readonly createDictionaryItemOptionBtn: Locator;
+  private readonly createDictionaryFolderOptionBtn: Locator;
+  private readonly dictionarySidebarHeader: Locator;
+  private readonly createAtRootBtn: Locator;
+  private readonly actionMenuAtRootBtn: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -32,6 +37,46 @@ export class DictionaryUiHelper extends UiBaseLocators {
     this.emptySearchResultMessage = page.locator('#empty-state');
     this.dictionaryTree = page.locator('umb-tree[alias="Umb.Tree.Dictionary"]');
     this.dictionaryCollection = page.locator('umb-dictionary-collection');
+    this.createDictionaryItemOptionBtn = this.createOptionActionListModal.locator('umb-ref-item').getByText('Dictionary item...', {exact: true});
+    this.createDictionaryFolderOptionBtn = this.createOptionActionListModal.locator('umb-ref-item', {hasText: 'Folder'});
+    this.dictionarySidebarHeader = page.locator('[data-mark="section-sidebar-app:Umb.SidebarMenu.Translation"]');
+    this.createAtRootBtn = this.dictionarySidebarHeader.getByTestId('entity-action:Umb.EntityAction.Dictionary.Create');
+    this.actionMenuAtRootBtn = this.dictionarySidebarHeader.getByTestId('open-dropdown');
+  }
+
+  // The dictionary tree hides its root, so the root actions live in the section sidebar header
+  async clickCreateButtonAtRoot() {
+    await this.click(this.createAtRootBtn);
+  }
+
+  async clickActionsMenuAtRoot() {
+    await this.hover(this.dictionarySidebarHeader);
+    await this.click(this.actionMenuAtRootBtn);
+  }
+
+  async clickCreateDictionaryItemOptionButton() {
+    await this.click(this.createDictionaryItemOptionBtn);
+  }
+
+  async clickCreateDictionaryFolderOptionButton() {
+    await this.click(this.createDictionaryFolderOptionBtn);
+  }
+
+  async clickCreateFolderButtonAndWaitForFolderToBeCreated() {
+    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.dictionaryFolder, this.clickCreateFolderButton(), ConstantHelper.statusCodes.created);
+  }
+
+  // Exports the dictionary folder that the actions menu is open for and returns the downloaded file name
+  async exportDictionaryFolder() {
+    const [download] = await Promise.all([
+      this.page.waitForEvent('download'),
+      this.clickExportActionMenuOption(),
+    ]);
+    return download.suggestedFilename();
+  }
+
+  async isCreateActionMenuOptionVisible(isVisible: boolean = true) {
+    await this.isAnyVisible(this.openEntityAction.getByTestId(/^entity-action:.*Create$/), isVisible);
   }
 
   async clickCreateDictionaryItemButton() {

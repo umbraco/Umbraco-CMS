@@ -551,6 +551,8 @@ export default {
 			"Defines a re-usable set of properties that can be included in the definition of multiple other Document Types. For example, a set of 'Common Page Settings'.",
 		folder: 'Folder',
 		folderDescription: 'Used to organise items and other folders. Keep items structured and easy to access.',
+		dictionaryItem: 'Dictionary item',
+		dictionaryItemDescription: 'A key with a translation for each language.',
 		newFolder: 'Folder',
 		newDataType: 'Data Type',
 		newDataTypeDescription: 'Used to define a configuration for a Property Type on a Content Type.',

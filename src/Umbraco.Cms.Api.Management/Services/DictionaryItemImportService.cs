@@ -4,19 +4,20 @@ using Umbraco.Cms.Api.Management.Services.OperationStatus;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.TemporaryFile;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Packaging;
 using Umbraco.Extensions;
-using File = System.IO.File;
 using IScopeProvider = Umbraco.Cms.Infrastructure.Scoping.IScopeProvider;
 
 namespace Umbraco.Cms.Api.Management.Services;
 
 internal sealed class DictionaryItemImportService : IDictionaryItemImportService
 {
+    private const string DictionaryFolderElementName = "DictionaryFolder";
+
     private readonly IDictionaryItemService _dictionaryItemService;
+    private readonly IDictionaryItemContainerService _dictionaryItemContainerService;
     private readonly IPackageDataInstallation _packageDataInstallation;
     private readonly ILogger<DictionaryItemImportService> _logger;
     private readonly ITemporaryFileService _temporaryFileService;
@@ -28,6 +29,7 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
     /// which is responsible for importing dictionary items into the Umbraco CMS.
     /// </summary>
     /// <param name="dictionaryItemService">Service for managing dictionary items.</param>
+    /// <param name="dictionaryItemContainerService">Service for managing dictionary item folders.</param>
     /// <param name="packageDataInstallation">Service for handling package data installation.</param>
     /// <param name="logger">The logger used for logging import operations.</param>
     /// <param name="temporaryFileService">Service for handling temporary files during import.</param>
@@ -35,6 +37,7 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
     /// <param name="scopeProvider">Provider for managing database transaction scopes.</param>
     public DictionaryItemImportService(
         IDictionaryItemService dictionaryItemService,
+        IDictionaryItemContainerService dictionaryItemContainerService,
         IPackageDataInstallation packageDataInstallation,
         ILogger<DictionaryItemImportService> logger,
         ITemporaryFileService temporaryFileService,
@@ -42,6 +45,7 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
         IScopeProvider scopeProvider)
     {
         _dictionaryItemService = dictionaryItemService;
+        _dictionaryItemContainerService = dictionaryItemContainerService;
         _packageDataInstallation = packageDataInstallation;
         _logger = logger;
         _temporaryFileService = temporaryFileService;
@@ -49,17 +53,20 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
         _scopeProvider = scopeProvider;
     }
 
-    /// <summary>
-    /// Asynchronously imports a dictionary item from a temporary UDT (Umbraco Dictionary Translation) file.
-    /// </summary>
-    /// <param name="fileKey">The unique identifier of the temporary UDT file to import.</param>
-    /// <param name="parentKey">The optional unique identifier of the parent dictionary item, if any.</param>
-    /// <param name="userKey">The unique identifier of the user performing the import.</param>
-    /// <returns>
-    /// A <see cref="Task{TResult}"/> representing the asynchronous operation. The result is an <see cref="Attempt{IDictionaryItem?, DictionaryImportOperationStatus}"/>,
-    /// which contains the imported dictionary item (if successful) and the status of the import operation.
-    /// </returns>
+    /// <inheritdoc />
     public async Task<Attempt<IDictionaryItem?, DictionaryImportOperationStatus>> ImportDictionaryItemFromUdtFileAsync(Guid fileKey, Guid? parentKey, Guid userKey)
+    {
+        Attempt<ITreeEntity?, DictionaryImportOperationStatus> result = await ImportAsync(fileKey, parentKey, userKey, allowFolders: false);
+        return result.Success
+            ? Attempt.SucceedWithStatus(result.Status, result.Result as IDictionaryItem)
+            : Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(result.Status, null);
+    }
+
+    /// <inheritdoc />
+    public Task<Attempt<ITreeEntity?, DictionaryImportOperationStatus>> ImportFromUdtFileAsync(Guid temporaryFileKey, Guid? parentKey, Guid userKey)
+        => ImportAsync(temporaryFileKey, parentKey, userKey, allowFolders: true);
+
+    private async Task<Attempt<ITreeEntity?, DictionaryImportOperationStatus>> ImportAsync(Guid fileKey, Guid? parentKey, Guid userKey, bool allowFolders)
     {
         using var scope = _scopeProvider.CreateScope();
         _temporaryFileService.EnlistDeleteIfScopeCompletes(fileKey, _scopeProvider);
@@ -68,36 +75,51 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
 
         if (temporaryFile is null)
         {
-            return Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.TemporaryFileNotFound, null);
+            return Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.TemporaryFileNotFound, null);
         }
-
-
 
         if (".udt".InvariantEquals(Path.GetExtension(temporaryFile.FileName)) == false)
         {
-            return Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.InvalidFileType, null);
+            return Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.InvalidFileType, null);
         }
 
-        if (parentKey.HasValue && await _dictionaryItemService.GetAsync(parentKey.Value) == null)
+        var parentIsFolder = false;
+        if (parentKey.HasValue)
         {
-            return Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.ParentNotFound, null);
+            parentIsFolder = await _dictionaryItemContainerService.GetAsync(parentKey.Value) is not null;
+            if (parentIsFolder is false && await _dictionaryItemService.GetAsync(parentKey.Value) is null)
+            {
+                return Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.ParentNotFound, null);
+            }
         }
 
         // load the UDT file from disk
         (XDocument Document, DictionaryImportOperationStatus Status) loadResult = await LoadUdtFileAsync(temporaryFile);
         if (loadResult.Status != DictionaryImportOperationStatus.Success)
         {
-            return Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(loadResult.Status, null);
+            return Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(loadResult.Status, null);
         }
 
-        // import the UDT file
-        (IDictionaryItem? DictionaryItem, DictionaryImportOperationStatus Status) importResult = await ImportUdtFile(loadResult.Document, userKey, parentKey, temporaryFile);
+        XElement root = loadResult.Document.Root!;
+        var isFolder = root.Name.LocalName == DictionaryFolderElementName;
+        if (isFolder && allowFolders is false)
+        {
+            return Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.InvalidFileContent, null);
+        }
+
+        // folders can only be placed at the root or in another folder
+        if (isFolder && parentKey.HasValue && parentIsFolder is false)
+        {
+            return Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(DictionaryImportOperationStatus.InvalidParent, null);
+        }
+
+        (ITreeEntity? Entity, DictionaryImportOperationStatus Status) importResult = await ImportUdtFile(root, isFolder, userKey, parentKey, temporaryFile);
 
         scope.Complete();
 
         return importResult.Status == DictionaryImportOperationStatus.Success
-            ? Attempt.SucceedWithStatus(DictionaryImportOperationStatus.Success, importResult.DictionaryItem)
-            : Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(importResult.Status, null);
+            ? Attempt.SucceedWithStatus(DictionaryImportOperationStatus.Success, importResult.Entity)
+            : Attempt.FailWithStatus<ITreeEntity?, DictionaryImportOperationStatus>(importResult.Status, null);
     }
 
     private async Task<(XDocument Document, DictionaryImportOperationStatus Status)> LoadUdtFileAsync(TemporaryFileModel temporaryFileModel)
@@ -118,20 +140,16 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
         }
     }
 
-    private async Task<(IDictionaryItem? DictionaryItem, DictionaryImportOperationStatus Status)> ImportUdtFile(XDocument udtFileContent, Guid userKey, Guid? parentKey, TemporaryFileModel temporaryFileModel)
+    private async Task<(ITreeEntity? Entity, DictionaryImportOperationStatus Status)> ImportUdtFile(XElement root, bool isFolder, Guid userKey, Guid? parentKey, TemporaryFileModel temporaryFileModel)
     {
-        if (udtFileContent.Root == null)
-        {
-            return (null, DictionaryImportOperationStatus.InvalidFileContent);
-        }
-
         try
         {
             var currentUserId = (await _userService.GetRequiredUserAsync(userKey)).Id;
-            IEnumerable<IDictionaryItem> dictionaryItems = _packageDataInstallation.ImportDictionaryItem(udtFileContent.Root, currentUserId, parentKey);
-            IDictionaryItem? importedDictionaryItem = dictionaryItems.FirstOrDefault();
-            return importedDictionaryItem != null
-                ? (importedDictionaryItem, DictionaryImportOperationStatus.Success)
+            ITreeEntity? imported = isFolder
+                ? _packageDataInstallation.ImportDictionaryFolder(root, currentUserId, parentKey)
+                : _packageDataInstallation.ImportDictionaryItem(root, currentUserId, parentKey).FirstOrDefault();
+            return imported != null
+                ? (imported, DictionaryImportOperationStatus.Success)
                 : (null, DictionaryImportOperationStatus.InvalidFileContent);
         }
         catch (Exception ex)

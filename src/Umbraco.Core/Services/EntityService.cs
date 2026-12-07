@@ -56,6 +56,7 @@ public class EntityService : RepositoryService, IEntityService
             { typeof(IMemberGroup).FullName!, UmbracoObjectTypes.MemberGroup },
             { typeof(ITemplate).FullName!, UmbracoObjectTypes.Template },
             { typeof(IElement).FullName!, UmbracoObjectTypes.Element },
+            { typeof(IDictionaryItem).FullName!, UmbracoObjectTypes.Dictionary },
         };
     }
 

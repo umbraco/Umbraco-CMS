@@ -700,6 +700,117 @@
         ]
       }
     },
+    "/umbraco/delivery/api/v2/dictionary": {
+      "get": {
+        "tags": [
+          "Dictionary"
+        ],
+        "summary": "Gets dictionary translations.",
+        "description": "Gets the dictionary translations for the culture requested by the Accept-Language header, or the default language, optionally limited to the keys starting with the provided prefix.",
+        "operationId": "GetDictionary2_0",
+        "parameters": [
+          {
+            "name": "keyPrefix",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Defines the language of the translations to return. The default language is used when omitted.",
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "Default": {
+                "value": ""
+              },
+              "English culture": {
+                "value": "en-us"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiDictionaryResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/umbraco/delivery/api/v2/dictionary/item/{key}": {
+      "get": {
+        "tags": [
+          "Dictionary"
+        ],
+        "summary": "Gets a dictionary translation.",
+        "description": "Gets the translation of the dictionary item with the provided key, for the culture requested by the Accept-Language header or the default language.",
+        "operationId": "GetDictionaryItemByKey2_0",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Defines the language of the translations to return. The default language is used when omitted.",
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "Default": {
+                "value": ""
+              },
+              "English culture": {
+                "value": "en-us"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiDictionaryItemResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          }
+        ]
+      }
+    },
     "/umbraco/delivery/api/v2/media": {
       "get": {
         "tags": [
@@ -1155,6 +1266,43 @@
   },
   "components": {
     "schemas": {
+      "ApiDictionaryItemResponseModel": {
+        "required": [
+          "key",
+          "culture",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "culture": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiDictionaryResponseModel": {
+        "required": [
+          "culture",
+          "translations"
+        ],
+        "type": "object",
+        "properties": {
+          "culture": {
+            "type": "string"
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ApiImageCropperValueModel": {
         "required": [
           "url",
@@ -2196,6 +2344,9 @@
   "tags": [
     {
       "name": "Content"
+    },
+    {
+      "name": "Dictionary"
     },
     {
       "name": "Media"

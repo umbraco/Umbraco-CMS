@@ -117,7 +117,10 @@ export type UmbMockDataTypeModel = DataTypeResponseModel &
 export type UmbMockDictionaryModel = DictionaryItemResponseModel &
 	NamedEntityTreeItemResponseModel &
 	DictionaryItemItemResponseModel &
-	DictionaryOverviewResponseModel;
+	DictionaryOverviewResponseModel & {
+		/** Mock-only: whether the entry is a dictionary folder rather than a dictionary item. */
+		isFolder?: boolean;
+	};
 
 export type UmbMockDocumentModel = DocumentResponseModel &
 	DocumentTreeItemResponseModel &

@@ -16,6 +16,7 @@ public sealed class EntityContainer : TreeEntityBase, IUmbracoEntity
         { Constants.ObjectTypes.MediaType, Constants.ObjectTypes.MediaTypeContainer },
         { Constants.ObjectTypes.MemberType, Constants.ObjectTypes.MemberTypeContainer },
         { Constants.ObjectTypes.Element, Constants.ObjectTypes.ElementContainer },
+        { Constants.ObjectTypes.DictionaryItem, Constants.ObjectTypes.DictionaryItemContainer },
     }.ToFrozenDictionary();
 
     /// <summary>

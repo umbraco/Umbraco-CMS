@@ -1,12 +1,14 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Umbraco.Cms.Api.Management.Controllers.Dictionary.Folder;
 using Umbraco.Cms.Api.Management.Permissions;
 using Umbraco.Cms.Api.Management.Services;
 using Umbraco.Cms.Api.Management.Services.OperationStatus;
 using Umbraco.Cms.Api.Management.ViewModels.Dictionary;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Security;
 
 namespace Umbraco.Cms.Api.Management.Controllers.Dictionary;
@@ -57,18 +59,27 @@ public class ImportDictionaryController : DictionaryControllerBase
         CancellationToken cancellationToken,
         ImportDictionaryRequestModel importDictionaryRequestModel)
     {
-        Attempt<IDictionaryItem?, DictionaryImportOperationStatus> result = await _dictionaryItemImportService
-            .ImportDictionaryItemFromUdtFileAsync(
+        Attempt<ITreeEntity?, DictionaryImportOperationStatus> result = await _dictionaryItemImportService
+            .ImportFromUdtFileAsync(
                 importDictionaryRequestModel.TemporaryFile.Id,
                 importDictionaryRequestModel.Parent?.Id,
                 CurrentUserKey(_backOfficeSecurityAccessor));
 
-        return result.Success
-            ? CreatedAtId<ByKeyDictionaryController>(controller => nameof(controller.ByKey), result.Result!.Key)
-            : OperationStatusResult(result.Status, problemDetailsBuilder => result.Status switch
+        if (result.Success)
+        {
+            return result.Result is EntityContainer folder
+                ? CreatedAtId<ByKeyDictionaryFolderController>(controller => nameof(controller.ByKey), folder.Key)
+                : CreatedAtId<ByKeyDictionaryController>(controller => nameof(controller.ByKey), result.Result!.Key);
+        }
+
+        return OperationStatusResult(result.Status, problemDetailsBuilder => result.Status switch
             {
                 DictionaryImportOperationStatus.ParentNotFound => NotFound(problemDetailsBuilder
                     .WithTitle("The parent dictionary item could not be found.")
+                    .Build()),
+                DictionaryImportOperationStatus.InvalidParent => BadRequest(problemDetailsBuilder
+                    .WithTitle("Invalid parent")
+                    .WithDetail("A dictionary folder can only be imported at the root or into another dictionary folder.")
                     .Build()),
                 DictionaryImportOperationStatus.TemporaryFileNotFound => NotFound(problemDetailsBuilder
                     .WithTitle("The temporary file with specified id could not be found.")

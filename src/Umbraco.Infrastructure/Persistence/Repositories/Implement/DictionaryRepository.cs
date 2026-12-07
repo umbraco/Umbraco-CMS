@@ -22,7 +22,6 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// </summary>
 internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictionaryItem>, IDictionaryRepository
 {
-    private readonly ILoggerFactory _loggerFactory;
     private readonly ILanguageRepository _languageRepository;
     private readonly IOptionsMonitor<DictionarySettings> _dictionarySettings;
 
@@ -50,7 +49,6 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         IOptionsMonitor<DictionarySettings> dictionarySettings)
         : base(scopeAccessor, cache, logger, repositoryCacheVersionService, cacheSyncService)
     {
-        _loggerFactory = loggerFactory;
         _languageRepository = languageRepository;
         _dictionarySettings = dictionarySettings;
     }
@@ -61,16 +59,39 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
     /// <param name="uniqueId">The unique identifier of the dictionary item.</param>
     /// <returns>The dictionary item if found; otherwise, null.</returns>
     public IDictionaryItem? Get(Guid uniqueId)
+        => FindCached(x => x.Key == uniqueId);
+
+    /// <inheritdoc />
+    public IDictionaryItem? GetByNodeId(int nodeId)
     {
-        var uniqueIdRepo = new DictionaryByUniqueIdRepository(
-            this,
-            ScopeAccessor,
-            AppCaches,
-            _loggerFactory.CreateLogger<DictionaryByUniqueIdRepository>(),
-            RepositoryCacheVersionService,
-            CacheSyncService);
-        return uniqueIdRepo.Get(uniqueId);
+        // The path of a dictionary item ends with the identifier of its own node.
+        var pathSuffix = $",{nodeId}";
+        return FindCached(x => x.Path.EndsWith(pathSuffix, StringComparison.Ordinal));
     }
+
+    /// <inheritdoc />
+    public IEnumerable<IDictionaryItem> GetChildren(Guid? parentKey)
+        => FindAllCached(x => HasParent(x, parentKey));
+
+    /// <inheritdoc />
+    public int CountChildren(Guid? parentKey)
+        => GetAllCached().Count(x => HasParent(x, parentKey));
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     Cached per language in the isolated cache of dictionary items, so the cache refresher clears it on all servers.
+    /// </remarks>
+    public IReadOnlyDictionary<string, string> GetTranslations(string isoCode)
+        => IsolatedCache.GetCacheItem(
+               TranslationsCacheKeyPrefix + isoCode,
+               () => GetAllCached().ToTranslations(isoCode),
+               RepositoryCacheConstants.DefaultCacheDuration,
+               isSliding: true)
+           ?? GetAllCached().ToTranslations(isoCode);
+
+    private const string TranslationsCacheKeyPrefix = "uRepo_DictionaryTranslations_";
+
+    private void ClearTranslationsCache() => IsolatedCache.ClearByKey(TranslationsCacheKeyPrefix);
 
     /// <summary>
     /// Retrieves multiple dictionary items by their unique identifiers.
@@ -79,14 +100,13 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
     /// <returns>An enumerable collection of dictionary items matching the specified unique identifiers.</returns>
     public IEnumerable<IDictionaryItem> GetMany(params Guid[] uniqueIds)
     {
-        var uniqueIdRepo = new DictionaryByUniqueIdRepository(
-            this,
-            ScopeAccessor,
-            AppCaches,
-            _loggerFactory.CreateLogger<DictionaryByUniqueIdRepository>(),
-            RepositoryCacheVersionService,
-            CacheSyncService);
-        return uniqueIdRepo.GetMany(uniqueIds);
+        if (uniqueIds.Length == 0)
+        {
+            return GetMany(Array.Empty<int>());
+        }
+
+        var keys = uniqueIds.ToHashSet();
+        return FindAllCached(x => keys.Contains(x.Key));
     }
 
     /// <summary>
@@ -94,17 +114,9 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
     /// </summary>
     /// <param name="key">The string key of the dictionary item.</param>
     /// <returns>The dictionary item if found; otherwise, <c>null</c>.</returns>
+    /// <remarks>The key is matched case-insensitively, as by the unique index on the key.</remarks>
     public IDictionaryItem? Get(string key)
-    {
-        var keyRepo = new DictionaryByKeyRepository(
-            this,
-            ScopeAccessor,
-            AppCaches,
-            _loggerFactory.CreateLogger<DictionaryByKeyRepository>(),
-            RepositoryCacheVersionService,
-            CacheSyncService);
-        return keyRepo.Get(key);
-    }
+        => FindCached(x => string.Equals(x.ItemKey, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Retrieves dictionary items corresponding to the specified keys.
@@ -113,15 +125,39 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
     /// <returns>An enumerable collection of dictionary items matching the provided keys.</returns>
     public IEnumerable<IDictionaryItem> GetManyByKeys(string[] keys)
     {
-        var keyRepo = new DictionaryByKeyRepository(
-            this,
-            ScopeAccessor,
-            AppCaches,
-            _loggerFactory.CreateLogger<DictionaryByKeyRepository>(),
-            RepositoryCacheVersionService,
-            CacheSyncService);
-        return keyRepo.GetMany(keys);
+        if (keys.Length == 0)
+        {
+            return GetMany(Array.Empty<int>());
+        }
+
+        var itemKeys = keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return FindAllCached(x => itemKeys.Contains(x.ItemKey));
     }
+
+    // Null when the scope does not use the repository cache, and the policy is replaced by one that doesn't cache.
+    private FullDataSetRepositoryCachePolicy<IDictionaryItem, int>? TypedCachePolicy
+        => CachePolicy as FullDataSetRepositoryCachePolicy<IDictionaryItem, int>;
+
+    private IDictionaryItem? FindCached(Func<IDictionaryItem, bool> predicate)
+        => TypedCachePolicy is { } policy
+            ? policy.FindCached(predicate, PerformGetAll)
+            : PerformGetAll(Array.Empty<int>()).FirstOrDefault(predicate);
+
+    private IDictionaryItem[] FindAllCached(Func<IDictionaryItem, bool> predicate)
+        => TypedCachePolicy is { } policy
+            ? policy.FindAllCached(predicate, PerformGetAll)
+            : PerformGetAll(Array.Empty<int>()).Where(predicate).ToArray();
+
+    // Not cloned, so the entities must not be modified or returned.
+    private IEnumerable<IDictionaryItem> GetAllCached()
+        => TypedCachePolicy is { } policy
+            ? policy.GetAllCached(PerformGetAll)
+            : PerformGetAll(Array.Empty<int>());
+
+    private static bool HasParent(IDictionaryItem item, Guid? parentKey)
+#pragma warning disable CS0618 // Type or member is obsolete
+        => item.ParentId == parentKey;
+#pragma warning restore CS0618 // Type or member is obsolete
 
     /// <summary>
     /// Gets a dictionary mapping of dictionary item keys to their unique identifiers.
@@ -144,10 +180,28 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
     /// </returns>
     public IEnumerable<IDictionaryItem> GetDictionaryItemDescendants(Guid? parentId, string? filter = null)
     {
+        // Without a filter, the descendants are found in the cache by the path of the parent. A filter also excludes
+        // the descendants of non-matching items, which is resolved in the database by looking up children level by level.
+        if (filter.IsNullOrWhiteSpace())
+        {
+            if (parentId.HasValue is false)
+            {
+                return GetMany(Array.Empty<int>()).OrderBy(DictionaryItemOrdering);
+            }
+
+            IDictionaryItem? parent = Get(parentId.Value);
+            if (parent is null)
+            {
+                return [];
+            }
+
+            var descendantPathPrefix = parent.Path + ",";
+            return FindAllCached(x => x.Path.StartsWith(descendantPathPrefix, StringComparison.Ordinal))
+                .OrderBy(DictionaryItemOrdering);
+        }
+
         IDictionary<int, ILanguage> languageIsoCodeById = GetLanguagesById();
 
-        // This methods will look up children at each level, since we do not store a path for dictionary (ATM), we need to do a recursive
-        // lookup to get descendants. Currently this is the most efficient way to do it
         Func<Guid[], IEnumerable<IEnumerable<IDictionaryItem>>> getItemsFromParents = guids =>
         {
             return guids.InGroupsOf(Constants.Sql.MaxParameterCount)
@@ -163,9 +217,9 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
                     // so order by it to keep each dictionary item's translations contiguous.
                     sql.OrderBy<DictionaryDto>(x => x.PrimaryKey);
 
-                    return Database
-                        .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql)
-                        .Select(dto => ConvertFromDto(dto, languageIsoCodeById));
+                    return ConvertFromDtos(
+                        Database.FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql),
+                        languageIsoCodeById);
                 });
         };
 
@@ -180,9 +234,9 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
             // so order by it to keep each dictionary item's translations contiguous.
             sql.OrderBy<DictionaryDto>(x => x.PrimaryKey);
 
-            return Database
-                .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql)
-                .Select(dto => ConvertFromDto(dto, languageIsoCodeById))
+            return ConvertFromDtos(
+                    Database.FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql),
+                    languageIsoCodeById)
                 .OrderBy(DictionaryItemOrdering);
         }
 
@@ -235,24 +289,26 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
     }
 
     protected override IRepositoryCachePolicy<IDictionaryItem, int> CreateCachePolicy()
-    {
-        var options = new RepositoryCachePolicyOptions
-        {
-            // allow zero to be cached
-            GetAllCacheAllowZeroCount = true
-        };
-
-        return new SingleItemsOnlyRepositoryCachePolicy<IDictionaryItem, int>(
+        => new FullDataSetRepositoryCachePolicy<IDictionaryItem, int>(
             GlobalIsolatedCache,
             ScopeAccessor,
-            options,
             RepositoryCacheVersionService,
-            CacheSyncService);
+            CacheSyncService,
+            x => x.Id,
+            /*expires:*/ true);
+
+    private IReadOnlyList<IDictionaryItem> ConvertFromDtos(IEnumerable<DictionaryDto> dtos, IDictionary<int, ILanguage> languagesById)
+    {
+        DictionaryDto[] dtoArray = dtos as DictionaryDto[] ?? dtos.ToArray();
+        Dictionary<int, NodeDto> nodesById = GetNodesWithParents(dtoArray);
+        return dtoArray.Select(dto => ConvertFromDto(dto, nodesById, languagesById)).ToArray();
     }
 
-    private static IDictionaryItem ConvertFromDto(DictionaryDto dto, IDictionary<int, ILanguage> languagesById)
+    private static IDictionaryItem ConvertFromDto(DictionaryDto dto, IReadOnlyDictionary<int, NodeDto> nodesById, IDictionary<int, ILanguage> languagesById)
     {
-        IDictionaryItem entity = DictionaryItemFactory.BuildEntity(dto);
+        NodeDto? nodeDto = dto.NodeId.HasValue ? nodesById.GetValueOrDefault(dto.NodeId.Value) : null;
+        NodeDto? parentNodeDto = nodeDto is not null ? nodesById.GetValueOrDefault(nodeDto.ParentId) : null;
+        IDictionaryItem entity = DictionaryItemFactory.BuildEntity(dto, nodeDto, parentNodeDto);
 
         entity.Translations = dto.LanguageTextDtos.EmptyNull()
             .Where(x => x.LanguageId > 0)
@@ -262,7 +318,208 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
             .WhereNotNull()
             .ToList();
 
+        // Translations are part of the loaded state, not a change.
+        ((EntityBase)entity).ResetDirtyProperties(false);
+
         return entity;
+    }
+
+    /// <summary>
+    ///     Gets the nodes of the specified dictionary items and of their tree parents, by node identifier.
+    /// </summary>
+    private Dictionary<int, NodeDto> GetNodesWithParents(IReadOnlyCollection<DictionaryDto> dtos)
+    {
+        Dictionary<int, NodeDto> nodesById = FetchNodes(dtos.Where(x => x.NodeId.HasValue).Select(x => x.NodeId!.Value).Distinct());
+
+        int[] missingParentIds = nodesById.Values
+            .Select(x => x.ParentId)
+            .Where(id => id > 0 && nodesById.ContainsKey(id) is false)
+            .Distinct()
+            .ToArray();
+
+        foreach (KeyValuePair<int, NodeDto> parent in FetchNodes(missingParentIds))
+        {
+            nodesById[parent.Key] = parent.Value;
+        }
+
+        return nodesById;
+    }
+
+    private Dictionary<int, NodeDto> FetchNodes(IEnumerable<int> nodeIds)
+    {
+        int[] ids = nodeIds as int[] ?? nodeIds.ToArray();
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        return Database
+            .FetchByGroups<NodeDto, int>(
+                ids,
+                Constants.Sql.MaxParameterCount,
+                batch => Sql().SelectAll().From<NodeDto>().WhereIn<NodeDto>(x => x.NodeId, batch))
+            .ToDictionary(x => x.NodeId);
+    }
+
+    private NodeDto? GetNode(int nodeId)
+        => Database.FirstOrDefault<NodeDto>(Sql().SelectAll().From<NodeDto>().Where<NodeDto>(x => x.NodeId == nodeId));
+
+    private NodeDto? GetNode(Guid uniqueId, Guid nodeObjectType)
+        => Database.FirstOrDefault<NodeDto>(Sql()
+            .SelectAll()
+            .From<NodeDto>()
+            .Where<NodeDto>(x => x.UniqueId == uniqueId && x.NodeObjectType == nodeObjectType));
+
+    /// <summary>
+    ///     Resolves the node of the tree parent of a dictionary item.
+    /// </summary>
+    /// <param name="entity">The dictionary item.</param>
+    /// <param name="byKeys">
+    ///     <c>true</c> to resolve the parent from <see cref="IDictionaryItem.ParentId" /> and <see cref="IDictionaryItem.ContainerKey" />;
+    ///     <c>false</c> to resolve it from <see cref="ITreeEntity.ParentId" />.
+    /// </param>
+    /// <returns>The node of the parent, or <c>null</c> when the item is located at the root.</returns>
+    private NodeDto? ResolveParentNode(IDictionaryItem entity, bool byKeys)
+    {
+        if (byKeys)
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            Guid? parentKey = entity.ParentId;
+#pragma warning restore CS0618 // Type or member is obsolete
+            if (parentKey.HasValue)
+            {
+                return GetNode(parentKey.Value, Constants.ObjectTypes.DictionaryItem)
+                       ?? throw new InvalidOperationException($"Could not find the parent dictionary item with key {parentKey.Value}.");
+            }
+
+            if (entity.ContainerKey.HasValue)
+            {
+                return GetNode(entity.ContainerKey.Value, Constants.ObjectTypes.DictionaryItemContainer)
+                       ?? throw new InvalidOperationException($"Could not find the dictionary item container with key {entity.ContainerKey.Value}.");
+            }
+
+            return null;
+        }
+
+        var parentId = ((ITreeEntity)entity).ParentId;
+        if (parentId == Constants.System.Root)
+        {
+            return null;
+        }
+
+        NodeDto parentNode = GetNode(parentId)
+                             ?? throw new InvalidOperationException($"Could not find the parent node with id {parentId}.");
+        if (parentNode.NodeObjectType != Constants.ObjectTypes.DictionaryItem
+            && parentNode.NodeObjectType != Constants.ObjectTypes.DictionaryItemContainer)
+        {
+            throw new InvalidOperationException($"The node with id {parentId} is not a dictionary item or a dictionary item container.");
+        }
+
+        return parentNode;
+    }
+
+    private int GetNextSortOrder(int parentId)
+        => Database.ExecuteScalar<int>(Sql()
+            .SelectCount()
+            .From<NodeDto>()
+            .Where<NodeDto>(x => x.ParentId == parentId && x.NodeObjectType == Constants.ObjectTypes.DictionaryItem));
+
+    private NodeDto InsertNode(IDictionaryItem entity)
+    {
+        // A new item is placed by key, unless only its tree parent has been set.
+        var byKeys = ((ITreeEntity)entity).ParentId == Constants.System.Root
+                     || entity.IsPropertyDirty(nameof(IDictionaryItem.ContainerKey))
+#pragma warning disable CS0618 // Type or member is obsolete
+                     || entity.ParentId.HasValue;
+#pragma warning restore CS0618 // Type or member is obsolete
+        NodeDto? parentNode = ResolveParentNode(entity, byKeys);
+        var parentId = parentNode?.NodeId ?? Constants.System.Root;
+
+        var nodeDto = new NodeDto
+        {
+            CreateDate = entity.CreateDate,
+            Level = Convert.ToInt16((parentNode?.Level ?? 0) + 1),
+            NodeObjectType = Constants.ObjectTypes.DictionaryItem,
+            ParentId = parentId,
+            Path = parentNode?.Path ?? Constants.System.RootString,
+            SortOrder = GetNextSortOrder(parentId),
+            Text = DictionaryItemFactory.GetNodeText(entity.ItemKey),
+            UserId = ((ITreeEntity)entity).CreatorId,
+            UniqueId = entity.Key,
+        };
+
+        Database.Insert(nodeDto);
+        nodeDto.Path = $"{nodeDto.Path},{nodeDto.NodeId}";
+        Database.Update(nodeDto);
+
+        DictionaryItemFactory.ApplyNode(entity, nodeDto, parentNode);
+        return nodeDto;
+    }
+
+    private NodeDto UpdateNode(IDictionaryItem entity)
+    {
+        NodeDto nodeDto = GetNode(entity.Key, Constants.ObjectTypes.DictionaryItem)
+                          ?? throw new InvalidOperationException($"Could not find the node of the dictionary item with key {entity.Key}.");
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        var keysChanged = entity.IsPropertyDirty(nameof(IDictionaryItem.ParentId))
+                          || entity.IsPropertyDirty(nameof(IDictionaryItem.ContainerKey));
+#pragma warning restore CS0618 // Type or member is obsolete
+        var treeParentChanged = entity.IsPropertyDirty(DictionaryItem.TreeParentIdPropertyName);
+
+        NodeDto? parentNode = keysChanged || treeParentChanged
+            ? ResolveParentNode(entity, byKeys: keysChanged)
+            : GetCurrentParentNode(nodeDto);
+        var parentId = parentNode?.NodeId ?? Constants.System.Root;
+
+        if (parentId != nodeDto.ParentId)
+        {
+            MoveNode(nodeDto, parentNode);
+        }
+        else if (entity.IsPropertyDirty(nameof(ITreeEntity.Path)) || entity.IsPropertyDirty(nameof(ITreeEntity.Level)))
+        {
+            // An ancestor container has moved, and the container service has computed the new position.
+            nodeDto.Path = entity.Path;
+            nodeDto.Level = Convert.ToInt16(entity.Level);
+        }
+
+        nodeDto.Text = DictionaryItemFactory.GetNodeText(entity.ItemKey);
+        Database.Update(nodeDto);
+
+        DictionaryItemFactory.ApplyNode(entity, nodeDto, parentNode);
+        return nodeDto;
+
+        NodeDto? GetCurrentParentNode(NodeDto node) => node.ParentId == Constants.System.Root ? null : GetNode(node.ParentId);
+    }
+
+    private void MoveNode(NodeDto nodeDto, NodeDto? parentNode)
+    {
+        if (parentNode is not null && $",{parentNode.Path},".Contains($",{nodeDto.NodeId},"))
+        {
+            throw new InvalidOperationException("A dictionary item cannot be moved below itself or one of its descendants.");
+        }
+
+        var originalPath = nodeDto.Path;
+        var originalLevel = nodeDto.Level;
+
+        nodeDto.ParentId = parentNode?.NodeId ?? Constants.System.Root;
+        nodeDto.Path = $"{parentNode?.Path ?? Constants.System.RootString},{nodeDto.NodeId}";
+        nodeDto.Level = Convert.ToInt16((parentNode?.Level ?? 0) + 1);
+        nodeDto.SortOrder = GetNextSortOrder(nodeDto.ParentId);
+
+        var levelDelta = nodeDto.Level - originalLevel;
+        var descendantPathPrefix = originalPath + ",";
+        List<NodeDto> descendants = Database.Fetch<NodeDto>(Sql()
+            .SelectAll()
+            .From<NodeDto>()
+            .Where<NodeDto>(x => x.NodeObjectType == Constants.ObjectTypes.DictionaryItem && x.Path.StartsWith(descendantPathPrefix)));
+
+        foreach (NodeDto descendant in descendants)
+        {
+            descendant.Path = nodeDto.Path + descendant.Path[originalPath.Length..];
+            descendant.Level = Convert.ToInt16(descendant.Level + levelDelta);
+            Database.Update(descendant);
+        }
     }
 
     #region Overrides of RepositoryBase<int,DictionaryItem>
@@ -282,18 +539,7 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
             return null;
         }
 
-        IDictionaryItem entity = ConvertFromDto(dto, GetLanguagesById());
-
-        // reset dirty initial properties (U4-1946)
-        ((EntityBase)entity).ResetDirtyProperties(false);
-
-        return entity;
-    }
-
-    private IEnumerable<IDictionaryItem> GetRootDictionaryItems()
-    {
-        IQuery<IDictionaryItem> query = Query<IDictionaryItem>().Where(x => x.ParentId == null);
-        return Get(query);
+        return ConvertFromDtos([dto], GetLanguagesById())[0];
     }
 
     private sealed class DictionaryItemKeyIdDto
@@ -309,184 +555,6 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         public Guid Id { get; set; }
     }
 
-    private sealed class DictionaryByUniqueIdRepository : SimpleGetRepository<Guid, IDictionaryItem, DictionaryDto>
-    {
-        private readonly DictionaryRepository _dictionaryRepository;
-        private readonly IRepositoryCacheVersionService _repositoryCacheVersionService;
-        private readonly ICacheSyncService _cacheSyncService;
-        private readonly IDictionary<int, ILanguage> _languagesById;
-
-        private string QuotedColumn(string columnName) => $"{QuoteTableName(DictionaryDto.TableName)}.{QuoteColumnName(columnName)}";
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.DictionaryRepository.DictionaryByUniqueIdRepository"/> class.
-        /// </summary>
-        /// <param name="dictionaryRepository">The parent <see cref="DictionaryRepository"/> used for dictionary item operations.</param>
-        /// <param name="scopeAccessor">Provides access to the current database scope.</param>
-        /// <param name="cache">The <see cref="AppCaches"/> instance for managing application-level caching.</param>
-        /// <param name="logger">The <see cref="ILogger{TCategoryName}"/> instance for logging repository activity.</param>
-        /// <param name="repositoryCacheVersionService">Service for managing repository cache versioning.</param>
-        /// <param name="cacheSyncService">Service for synchronizing cache across distributed environments.</param>
-        public DictionaryByUniqueIdRepository(
-            DictionaryRepository dictionaryRepository,
-            IScopeAccessor scopeAccessor,
-            AppCaches cache,
-            ILogger<DictionaryByUniqueIdRepository> logger,
-            IRepositoryCacheVersionService repositoryCacheVersionService,
-            ICacheSyncService cacheSyncService)
-            : base(
-                scopeAccessor,
-                cache,
-                logger,
-                repositoryCacheVersionService,
-                cacheSyncService)
-        {
-            _dictionaryRepository = dictionaryRepository;
-            _repositoryCacheVersionService = repositoryCacheVersionService;
-            _cacheSyncService = cacheSyncService;
-            _languagesById = dictionaryRepository.GetLanguagesById();
-        }
-
-        protected override IEnumerable<DictionaryDto> PerformFetch(Sql sql) =>
-            Database
-                .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql);
-
-        protected override Sql<ISqlContext> GetBaseQuery(bool isCount) => _dictionaryRepository.GetBaseQuery(isCount);
-
-        protected override string GetBaseWhereClause() =>
-            $"{QuotedColumn("id")} = @id";
-
-        protected override IDictionaryItem ConvertToEntity(DictionaryDto dto) =>
-            ConvertFromDto(dto, _languagesById);
-
-        protected override object GetBaseWhereClauseArguments(Guid id) => new { id };
-
-        protected override string GetWhereInClauseForGetAll() =>
-            $"{QuotedColumn("id")} in (@ids)";
-
-        protected override IRepositoryCachePolicy<IDictionaryItem, Guid> CreateCachePolicy()
-        {
-            var options = new RepositoryCachePolicyOptions
-            {
-                // allow zero to be cached
-                GetAllCacheAllowZeroCount = true
-            };
-
-            return new SingleItemsOnlyRepositoryCachePolicy<IDictionaryItem, Guid>(
-                GlobalIsolatedCache,
-                ScopeAccessor,
-                options,
-                _repositoryCacheVersionService,
-                _cacheSyncService);
-        }
-
-        protected override IEnumerable<IDictionaryItem> PerformGetAll(params Guid[]? ids)
-        {
-            Sql<ISqlContext> sql = GetBaseQuery(false).Where<DictionaryDto>(x => x.PrimaryKey > 0);
-            if (ids?.Any() ?? false)
-            {
-                sql.WhereIn<DictionaryDto>(x => x.UniqueId, ids);
-            }
-
-            // FetchOneToMany requires translations for the same dictionary item to be contiguous.
-            sql.OrderBy<DictionaryDto>(x => x.PrimaryKey);
-
-            return Database
-                .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql)
-                .Select(ConvertToEntity);
-        }
-    }
-
-    private sealed class DictionaryByKeyRepository : SimpleGetRepository<string, IDictionaryItem, DictionaryDto>
-    {
-        private readonly DictionaryRepository _dictionaryRepository;
-        private readonly IRepositoryCacheVersionService _repositoryCacheVersionService;
-        private readonly ICacheSyncService _cacheSyncService;
-        private readonly IDictionary<int, ILanguage> _languagesById;
-
-        private string QuotedColumn(string columnName) => $"{QuoteTableName(DictionaryDto.TableName)}.{QuoteColumnName(columnName)}";
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.DictionaryRepository.DictionaryByKeyRepository"/> class.
-        /// </summary>
-        /// <param name="dictionaryRepository">The parent <see cref="DictionaryRepository"/> instance.</param>
-        /// <param name="scopeAccessor">The <see cref="IScopeAccessor"/> used to manage database scopes.</param>
-        /// <param name="cache">The <see cref="AppCaches"/> instance for application-level caching.</param>
-        /// <param name="logger">The <see cref="ILogger{DictionaryByKeyRepository}"/> instance for logging.</param>
-        /// <param name="repositoryCacheVersionService">The <see cref="IRepositoryCacheVersionService"/> for managing cache versions.</param>
-        /// <param name="cacheSyncService">The <see cref="ICacheSyncService"/> for synchronizing cache across instances.</param>
-        public DictionaryByKeyRepository(
-            DictionaryRepository dictionaryRepository,
-            IScopeAccessor scopeAccessor,
-            AppCaches cache,
-            ILogger<DictionaryByKeyRepository> logger,
-            IRepositoryCacheVersionService repositoryCacheVersionService,
-            ICacheSyncService cacheSyncService)
-            : base(
-                scopeAccessor,
-                cache,
-                logger,
-                repositoryCacheVersionService,
-                cacheSyncService)
-        {
-            _dictionaryRepository = dictionaryRepository;
-            _repositoryCacheVersionService = repositoryCacheVersionService;
-            _cacheSyncService = cacheSyncService;
-            _languagesById = dictionaryRepository.GetLanguagesById();
-        }
-
-        protected override IEnumerable<DictionaryDto> PerformFetch(Sql sql) =>
-            Database
-                .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql);
-
-        protected override Sql<ISqlContext> GetBaseQuery(bool isCount) => _dictionaryRepository.GetBaseQuery(isCount);
-
-        protected override string GetBaseWhereClause() =>
-            $"{QuotedColumn("key")} = @id";
-
-        protected override IDictionaryItem ConvertToEntity(DictionaryDto dto) =>
-            ConvertFromDto(dto, _languagesById);
-
-        protected override object GetBaseWhereClauseArguments(string? id) => new { id };
-
-        protected override string GetWhereInClauseForGetAll() =>
-            $"{QuotedColumn("key")} IN (@ids)";
-
-        protected override IRepositoryCachePolicy<IDictionaryItem, string> CreateCachePolicy()
-        {
-            var options = new RepositoryCachePolicyOptions
-            {
-                // allow null to be cached
-                CacheNullValues = true,
-                // allow zero to be cached
-                GetAllCacheAllowZeroCount = true
-            };
-
-            return new SingleItemsOnlyRepositoryCachePolicy<IDictionaryItem, string>(
-                GlobalIsolatedCache,
-                ScopeAccessor,
-                options,
-                _repositoryCacheVersionService,
-                _cacheSyncService);
-        }
-
-        protected override IEnumerable<IDictionaryItem> PerformGetAll(params string[]? ids)
-        {
-            Sql<ISqlContext> sql = GetBaseQuery(false).Where<DictionaryDto>(x => x.PrimaryKey > 0);
-            if (ids?.Any() ?? false)
-            {
-                sql.WhereIn<DictionaryDto>(x => x.Key, ids);
-            }
-
-            // FetchOneToMany requires translations for the same dictionary item to be contiguous.
-            sql.OrderBy<DictionaryDto>(x => x.PrimaryKey);
-
-            return Database
-                .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql)
-                .Select(ConvertToEntity);
-        }
-    }
-
     protected override IEnumerable<IDictionaryItem> PerformGetAll(params int[]? ids)
     {
         Sql<ISqlContext> sql = GetBaseQuery(false).Where<DictionaryDto>(x => x.PrimaryKey > 0);
@@ -498,11 +566,9 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         // FetchOneToMany requires translations for the same dictionary item to be contiguous.
         sql.OrderBy<DictionaryDto>(x => x.PrimaryKey);
 
-        IDictionary<int, ILanguage> languageIsoCodeById = GetLanguagesById();
-
-        return Database
-            .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql)
-            .Select(dto => ConvertFromDto(dto, languageIsoCodeById));
+        return ConvertFromDtos(
+            Database.FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql),
+            GetLanguagesById());
     }
 
     protected override IEnumerable<IDictionaryItem> PerformGetByQuery(IQuery<IDictionaryItem> query)
@@ -514,11 +580,9 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         // FetchOneToMany requires translations for the same dictionary item to be contiguous.
         sql.OrderBy<DictionaryDto>(x => x.PrimaryKey);
 
-        IDictionary<int, ILanguage> languageIsoCodeById = GetLanguagesById();
-
-        return Database
-            .FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql)
-            .Select(dto => ConvertFromDto(dto, languageIsoCodeById));
+        return ConvertFromDtos(
+            Database.FetchOneToMany<DictionaryDto>(x => x.LanguageTextDtos, sql),
+            GetLanguagesById());
     }
 
     #endregion
@@ -563,7 +627,8 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
             translation.Value = translation.Value.ToValidXmlString();
         }
 
-        DictionaryDto dto = DictionaryItemFactory.BuildDto(dictionaryItem);
+        NodeDto nodeDto = InsertNode(dictionaryItem);
+        DictionaryDto dto = DictionaryItemFactory.BuildDto(dictionaryItem, nodeDto.NodeId);
 
         var id = Convert.ToInt32(Database.Insert(dto));
         dictionaryItem.Id = id;
@@ -578,6 +643,7 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         }
 
         dictionaryItem.ResetDirtyProperties();
+        ClearTranslationsCache();
     }
 
     protected override void PersistUpdatedItem(IDictionaryItem entity)
@@ -589,7 +655,8 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
             translation.Value = translation.Value.ToValidXmlString();
         }
 
-        DictionaryDto dto = DictionaryItemFactory.BuildDto(entity);
+        NodeDto nodeDto = UpdateNode(entity);
+        DictionaryDto dto = DictionaryItemFactory.BuildDto(entity, nodeDto.NodeId);
 
         Database.Update(dto);
 
@@ -610,10 +677,7 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         }
 
         entity.ResetDirtyProperties();
-
-        // Clear the cache entries that exist by uniqueid/item key
-        IsolatedCache.Clear(RepositoryCacheKeys.GetKey<IDictionaryItem, string>(entity.ItemKey));
-        IsolatedCache.Clear(RepositoryCacheKeys.GetKey<IDictionaryItem, Guid>(entity.Key));
+        ClearTranslationsCache();
     }
 
     protected override void PersistDeletedItem(IDictionaryItem entity)
@@ -622,11 +686,8 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
 
         DeleteEntity(entity.Key);
 
-        // Clear the cache entries that exist by uniqueid/item key
-        IsolatedCache.Clear(RepositoryCacheKeys.GetKey<IDictionaryItem, string>(entity.ItemKey));
-        IsolatedCache.Clear(RepositoryCacheKeys.GetKey<IDictionaryItem, Guid>(entity.Key));
-
         entity.DeleteDate = DateTime.UtcNow;
+        ClearTranslationsCache();
     }
 
     private void RecursiveDelete(Guid parentId)
@@ -642,10 +703,6 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
             RecursiveDelete(dto.UniqueId);
 
             DeleteEntity(dto.UniqueId);
-
-            // Clear the cache entries that exist by uniqueid/item key
-            IsolatedCache.Clear(RepositoryCacheKeys.GetKey<IDictionaryItem, string>(dto.Key));
-            IsolatedCache.Clear(RepositoryCacheKeys.GetKey<IDictionaryItem, Guid>(dto.UniqueId));
         }
     }
 
@@ -659,6 +716,11 @@ internal sealed class DictionaryRepository : EntityRepositoryBase<int, IDictiona
         sql = SqlContext.Sql()
             .Delete<DictionaryDto>()
             .Where<DictionaryDto>(c => c.UniqueId == key);
+        Database.Execute(sql);
+
+        sql = SqlContext.Sql()
+            .Delete<NodeDto>()
+            .Where<NodeDto>(c => c.UniqueId == key && c.NodeObjectType == Constants.ObjectTypes.DictionaryItem);
         Database.Execute(sql);
     }
 

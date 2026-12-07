@@ -14,6 +14,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 			treeRepositoryAlias: UMB_DICTIONARY_TREE_REPOSITORY_ALIAS,
 			moveRepositoryAlias: UMB_MOVE_DICTIONARY_REPOSITORY_ALIAS,
 			treeAlias: UMB_DICTIONARY_TREE_ALIAS,
+			foldersOnly: true,
 		},
 	},
 	...repositoryManifests,

@@ -460,6 +460,30 @@ public static class DistributedCacheExtensions
 
     #endregion
 
+    #region DictionaryTreeCacheRefresher
+
+    /// <summary>
+    ///     Invalidates the id/key map for the specified deleted dictionary items or dictionary folders.
+    /// </summary>
+    /// <param name="dc">The distributed cache.</param>
+    /// <param name="deletedKeys">The keys of the dictionary items or dictionary folders that were deleted.</param>
+    public static void RemoveDictionaryTreeCache(this DistributedCache dc, IEnumerable<Guid> deletedKeys)
+    {
+        DictionaryTreeCacheRefresher.JsonPayload[] payloads = deletedKeys
+            .Distinct()
+            .Select(key => new DictionaryTreeCacheRefresher.JsonPayload(key))
+            .ToArray();
+
+        if (payloads.Length == 0)
+        {
+            return;
+        }
+
+        dc.RefreshByPayload(DictionaryTreeCacheRefresher.UniqueId, payloads);
+    }
+
+    #endregion
+
     #region ElementContainerCacheRefresher
 
     /// <summary>

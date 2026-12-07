@@ -43,5 +43,15 @@ public enum DictionaryItemOperationStatus
     /// <summary>
     ///     The specified parent dictionary item is invalid.
     /// </summary>
-    InvalidParent
+    InvalidParent,
+
+    /// <summary>
+    ///     The specified dictionary item container was not found.
+    /// </summary>
+    ContainerNotFound,
+
+    /// <summary>
+    ///     Both the parent and container are set, which is not allowed.
+    /// </summary>
+    ParentAndContainerBothSet
 }
