@@ -1,0 +1,148 @@
+using Microsoft.Extensions.Logging;
+using NPoco;
+using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Sync;
+using Umbraco.Cms.Infrastructure.Persistence;
+using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
+using Umbraco.Cms.Infrastructure.Scoping;
+using Umbraco.Extensions;
+
+namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_10_0;
+
+/// <summary>
+/// Recomputes the URL segments of the documents that are missing URL segment rows, once, when
+/// <see cref="RepairDocumentUrlSegmentsAndAliases"/> has requested it.
+/// </summary>
+/// <remarks>
+/// Only documents with a missing row are recomputed, rather than every document as a full URL rebuild does. A row that
+/// holds an outdated segment cannot be found this way, because only the segment providers can tell what the segment
+/// should be; a full rebuild remains the way to correct those.
+/// </remarks>
+// TODO (V21): Remove, together with RepairDocumentUrlSegmentsAndAliases and its re-applications in later migration
+// plans, once no supported upgrade path includes them.
+internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INotificationAsyncHandler<UmbracoApplicationStartingNotification>
+{
+    /// <summary>
+    /// The key of the flag that requests the repair: <see cref="bool.TrueString"/> while it is pending,
+    /// <see cref="bool.FalseString"/> once it has run, and absent when it has never been requested.
+    /// </summary>
+    internal const string RepairRequestKey = "UmbracoUrlGenerationRepairMissing";
+
+    private readonly IRuntimeState _runtimeState;
+    private readonly IServerRoleAccessor _serverRoleAccessor;
+    private readonly IKeyValueService _keyValueService;
+    private readonly IScopeProvider _scopeProvider;
+    private readonly IContentService _contentService;
+    private readonly IDocumentUrlService _documentUrlService;
+    private readonly ILogger<RepairMissingDocumentUrlSegmentsNotificationHandler> _logger;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RepairMissingDocumentUrlSegmentsNotificationHandler"/> class.
+    /// </summary>
+    /// <param name="runtimeState">The runtime state.</param>
+    /// <param name="serverRoleAccessor">The server role accessor.</param>
+    /// <param name="keyValueService">The key value service.</param>
+    /// <param name="scopeProvider">The scope provider.</param>
+    /// <param name="contentService">The content service.</param>
+    /// <param name="documentUrlService">The document URL service.</param>
+    /// <param name="logger">The logger.</param>
+    public RepairMissingDocumentUrlSegmentsNotificationHandler(
+        IRuntimeState runtimeState,
+        IServerRoleAccessor serverRoleAccessor,
+        IKeyValueService keyValueService,
+        IScopeProvider scopeProvider,
+        IContentService contentService,
+        IDocumentUrlService documentUrlService,
+        ILogger<RepairMissingDocumentUrlSegmentsNotificationHandler> logger)
+    {
+        _runtimeState = runtimeState;
+        _serverRoleAccessor = serverRoleAccessor;
+        _keyValueService = keyValueService;
+        _scopeProvider = scopeProvider;
+        _contentService = contentService;
+        _documentUrlService = documentUrlService;
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public async Task HandleAsync(UmbracoApplicationStartingNotification notification, CancellationToken cancellationToken)
+    {
+        // A subscriber leaves the persisted URL segments to the publisher, as it does for the URL rebuild.
+        if (_runtimeState.Level != RuntimeLevel.Run
+            || _serverRoleAccessor.CurrentServerRole is ServerRole.Subscriber
+            || _keyValueService.GetValue(RepairRequestKey) != bool.TrueString)
+        {
+            return;
+        }
+
+        await using IScope scope = _scopeProvider.CreateScope();
+        scope.ReadLock(Constants.Locks.ContentTree);
+
+        Guid[] documentKeys = scope.Database.Fetch<Guid>(BuildMissingUrlSegmentsQuery(scope.SqlContext)).ToArray();
+        foreach (IEnumerable<Guid> group in documentKeys.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            IContent[] documents = _contentService.GetByIds(group).ToArray();
+            await _documentUrlService.CreateOrUpdateUrlSegmentsAsync(documents);
+        }
+
+        if (documentKeys.Length > 0)
+        {
+            _logger.LogWarning("Repaired the URL segments of {DocumentCount} documents that were missing them.", documentKeys.Length);
+        }
+
+        _keyValueService.SetValue(RepairRequestKey, bool.FalseString);
+        scope.Complete();
+    }
+
+    /// <summary>
+    /// Builds the query for the keys of the documents that are missing URL segment rows they should have.
+    /// </summary>
+    /// <remarks>
+    /// Selects documents that are not trashed and have no draft row, invariant documents that are published without a
+    /// published row, and culture variant documents with a published culture that has no published row for its
+    /// language. A culture variant document's rows are per language, so one with a row without a language is selected
+    /// too. The result may include documents whose segments turn out to be complete once computed, but must not leave
+    /// out a document with a missing row.
+    /// </remarks>
+    internal static Sql<ISqlContext> BuildMissingUrlSegmentsQuery(ISqlContext sqlContext)
+    {
+        ISqlSyntaxProvider syntax = sqlContext.SqlSyntax;
+        string Table(string name) => syntax.GetQuotedTableName(name);
+        string Column(string name) => syntax.GetQuotedColumnName(name);
+
+        var nodeKey = $"n.{Column(NodeDto.KeyColumnName)}";
+        var urlRows = $"SELECT 1 FROM {Table(DocumentUrlDto.TableName)} u WHERE u.{Column(DocumentUrlDto.UniqueIdColumnName)} = {nodeKey}";
+        var publishedUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 0";
+
+        return sqlContext.Sql(
+            $"""
+             SELECT {nodeKey}
+             FROM {Table(NodeDto.TableName)} n
+             INNER JOIN {Table(DocumentDto.TableName)} d ON d.{Column(DocumentDto.PrimaryKeyColumnName)} = n.{Column(NodeDto.IdColumnName)}
+             INNER JOIN {Table(ContentDto.TableName)} c ON c.{Column(ContentDto.PrimaryKeyColumnName)} = n.{Column(NodeDto.IdColumnName)}
+             INNER JOIN {Table(ContentTypeDto.TableName)} ct ON ct.{Column(ContentTypeDto.NodeIdColumnName)} = c.{Column(ContentDto.ContentTypeIdColumnName)}
+             WHERE n.{Column(NodeDto.NodeObjectTypeColumnName)} = @0
+             AND n.{Column(NodeDto.TrashedColumnName)} = 0
+             AND (
+                 NOT EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 1)
+                 OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) = 0
+                     AND d.{Column(DocumentDto.PublishedColumnName)} = 1
+                     AND NOT EXISTS ({publishedUrlRows}))
+                 OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) <> 0
+                     AND (EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} IS NULL)
+                          OR EXISTS (
+                             SELECT 1 FROM {Table(DocumentCultureVariationDto.TableName)} v
+                             WHERE v.{Column(Constants.DatabaseSchema.Columns.NodeIdName)} = n.{Column(NodeDto.IdColumnName)}
+                             AND v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
+                             AND NOT EXISTS ({publishedUrlRows}
+                                 AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")})))))
+             """,
+            Constants.ObjectTypes.Document,
+            (int)ContentVariation.Culture);
+    }
+}

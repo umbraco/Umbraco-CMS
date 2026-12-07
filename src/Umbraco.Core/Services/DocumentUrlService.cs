@@ -31,16 +31,6 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
     /// </summary>
     public const string RebuildKey = "UmbracoUrlGeneration";
 
-    /// <summary>
-    /// The key of the flag that requests a one-off repair of documents with missing URL segment rows at the next
-    /// start-up.
-    /// </summary>
-    /// <remarks>
-    /// The value is <see cref="bool.TrueString"/> while the repair is pending and <see cref="bool.FalseString"/> once it
-    /// has run; the key is absent when a repair has never been requested.
-    /// </remarks>
-    public const string RepairMissingUrlSegmentsKey = "UmbracoUrlGenerationRepairMissing";
-
     private readonly ILogger<DocumentUrlService> _logger;
     private readonly IDocumentUrlRepository _documentUrlRepository;
     private readonly IDocumentRepository _documentRepository;
@@ -308,18 +298,10 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
         }
 
         await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
-        if (SkipDatabaseWrites() is false)
+        if (SkipDatabaseWrites() is false && ShouldRebuildUrls())
         {
-            if (ShouldRebuildUrls())
-            {
-                _logger.LogInformation("Rebuilding all document URLs.");
-                await RebuildAllUrlsAsync();
-                ClearRepairMissingUrlSegmentsRequest();
-            }
-            else if (IsRepairOfMissingUrlSegmentsRequested())
-            {
-                await RepairMissingUrlSegmentsAsync();
-            }
+            _logger.LogInformation("Rebuilding all document URLs.");
+            await RebuildAllUrlsAsync();
         }
 
         _logger.LogInformation("Caching document URLs.");
@@ -369,56 +351,6 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
     private string? GetPersistedRebuildValue() => _keyValueService.GetValue(RebuildKey);
 
     private string GetCurrentRebuildValue() => string.Join("|", _urlSegmentProviderCollection.Select(x => x.GetType().Name));
-
-    private bool IsRepairOfMissingUrlSegmentsRequested()
-        => _keyValueService.GetValue(RepairMissingUrlSegmentsKey) == bool.TrueString;
-
-    private void ClearRepairMissingUrlSegmentsRequest()
-    {
-        if (IsRepairOfMissingUrlSegmentsRequested())
-        {
-            _keyValueService.SetValue(RepairMissingUrlSegmentsKey, bool.FalseString);
-        }
-    }
-
-    /// <summary>
-    /// Recomputes and persists the URL segments of the documents that are missing rows, rather than of every document
-    /// as <see cref="RebuildAllUrlsAsync"/> does.
-    /// </summary>
-    /// <remarks>
-    /// Runs once at start-up when requested through <see cref="RepairMissingUrlSegmentsKey"/>. A row that holds an
-    /// outdated segment cannot be found this way, because only the segment providers can tell what the segment should
-    /// be; a full rebuild remains the way to correct those.
-    /// </remarks>
-    private async Task RepairMissingUrlSegmentsAsync()
-    {
-        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
-        scope.ReadLock(Constants.Locks.ContentTree);
-
-        Guid[] documentKeys = _documentUrlRepository.GetDocumentKeysWithMissingUrlSegments().ToArray();
-        if (documentKeys.Length > 0)
-        {
-            Dictionary<string, ILanguage> languageDictionary = await GetLanguageDictionaryAsync();
-            scope.WriteLock(Constants.Locks.DocumentUrls);
-
-            foreach (IEnumerable<Guid> group in documentKeys.InGroupsOf(Constants.Sql.MaxParameterCount))
-            {
-                IContent[] documents = _documentRepository.GetMany(group.ToArray()).ToArray();
-                var toSave = new List<PublishedDocumentUrlSegment>();
-                foreach (IContent document in documents)
-                {
-                    CollectUrlSegments(document, languageDictionary, toSave, scopeContext: null);
-                }
-
-                PersistUrlSegments(documents.Select(x => x.Key), toSave);
-            }
-
-            _logger.LogWarning("Repaired the URL segments of {DocumentCount} documents that were missing them.", documentKeys.Length);
-        }
-
-        _keyValueService.SetValue(RepairMissingUrlSegmentsKey, bool.FalseString);
-        scope.Complete();
-    }
 
     /// <inheritdoc/>
     public async Task RebuildAllUrlsAsync()

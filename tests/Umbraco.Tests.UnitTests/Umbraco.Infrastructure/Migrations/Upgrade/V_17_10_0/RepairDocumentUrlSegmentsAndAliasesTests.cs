@@ -22,11 +22,11 @@ public class RepairDocumentUrlSegmentsAndAliasesTests
     public async Task FirstRun_RequestsTheUrlSegmentRepair_AndTheAliasRebuild()
     {
         var keyValueService = new Mock<IKeyValueService>();
-        keyValueService.Setup(x => x.GetValue(DocumentUrlService.RepairMissingUrlSegmentsKey)).Returns((string?)null);
+        keyValueService.Setup(x => x.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey)).Returns((string?)null);
 
         await CreateMigration(keyValueService.Object).RunAsync();
 
-        keyValueService.Verify(x => x.SetValue(DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString), Times.Once);
+        keyValueService.Verify(x => x.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString), Times.Once);
         keyValueService.Verify(x => x.SetValue(DocumentUrlAliasService.RebuildKey, string.Empty), Times.Once);
     }
 
@@ -35,7 +35,7 @@ public class RepairDocumentUrlSegmentsAndAliasesTests
     public async Task LaterRun_RequestsNothing(string existingValue)
     {
         var keyValueService = new Mock<IKeyValueService>();
-        keyValueService.Setup(x => x.GetValue(DocumentUrlService.RepairMissingUrlSegmentsKey)).Returns(existingValue);
+        keyValueService.Setup(x => x.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey)).Returns(existingValue);
 
         await CreateMigration(keyValueService.Object).RunAsync();
 

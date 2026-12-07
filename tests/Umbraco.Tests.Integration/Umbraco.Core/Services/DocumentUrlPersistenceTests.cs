@@ -14,12 +14,15 @@ using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.DistributedLocking;
+using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_10_0;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 using Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Scoping;
+using IScope = Umbraco.Cms.Infrastructure.Scoping.IScope;
+using IScopeProvider = Umbraco.Cms.Infrastructure.Scoping.IScopeProvider;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Core.Services;
 
@@ -375,7 +378,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task InitAsync_WhenRepairIsRequested_RestoresMissingRows_AndClearsTheRequest()
+    public async Task Repair_WhenRequested_RestoresMissingRows_AndRecordsThatItRan()
     {
         Content invariantPage = CreatePage("Invariant Page");
         Assert.That(ContentService.Publish(invariantPage, AllCultures).Success, Is.True);
@@ -390,22 +393,22 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         KeepOnly(invariantPage.Key, x => x.IsDraft);
         KeepOnly(variantPage.Key, x => x.IsDraft || x.LanguageId != french.Id);
         KeepOnly(draftOnlyPage.Key, _ => false);
-        KeyValueService.SetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString);
+        KeyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString);
 
-        await DocumentUrlService.InitAsync(false, CancellationToken.None);
+        await RunRepairAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(RowsFor(invariantPage.Key), Is.EquivalentTo(expectedInvariant));
             Assert.That(RowsFor(variantPage.Key), Is.EquivalentTo(expectedVariant));
             Assert.That(RowsFor(draftOnlyPage.Key), Is.EquivalentTo(expectedDraftOnly));
-            Assert.That(KeyValueService.GetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey), Is.EqualTo(bool.FalseString));
+            Assert.That(KeyValueService.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey), Is.EqualTo(bool.FalseString));
             Assert.That(DocumentUrlService.GetUrlSegment(variantPage.Key, FrenchIsoCode, isDraft: false), Is.EqualTo("nom-francais"));
         });
     }
 
     [Test]
-    public async Task InitAsync_WhenRepairIsRequested_ReplacesRowsWithoutALanguage_OfAVariantDocument()
+    public async Task Repair_WhenRequested_ReplacesRowsWithoutALanguage_OfAVariantDocument()
     {
         (_, _, Content variantPage) = await CreatePublishedVariantPageAsync();
         List<(int? LanguageId, bool IsDraft, string UrlSegment)> expected = RowsFor(variantPage.Key);
@@ -424,62 +427,44 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
             scope.Complete();
         }
 
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
-        {
-            Assert.That(DocumentUrlRepository.GetDocumentKeysWithMissingUrlSegments(), Is.EqualTo(new[] { variantPage.Key }));
-        }
+        Assert.That(DocumentKeysWithMissingUrlSegments(), Is.EqualTo(new[] { variantPage.Key }));
 
-        KeyValueService.SetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString);
-
-        await DocumentUrlService.InitAsync(false, CancellationToken.None);
+        KeyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString);
+        await RunRepairAsync();
 
         Assert.That(RowsFor(variantPage.Key), Is.EquivalentTo(expected));
     }
 
     [Test]
-    public async Task InitAsync_WithoutARepairRequest_LeavesMissingRowsAlone()
+    public async Task Repair_WhenItHasAlreadyRun_LeavesMissingRowsAlone()
     {
         Content page = CreatePage("My Page");
         Assert.That(ContentService.Publish(page, AllCultures).Success, Is.True);
         KeepOnly(page.Key, x => x.IsDraft);
+        KeyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.FalseString);
 
-        await DocumentUrlService.InitAsync(false, CancellationToken.None);
+        await RunRepairAsync();
 
         Assert.That(SegmentsFor(page.Key, isDraft: false), Is.Empty, "The repair is a one-off that only runs when requested.");
     }
 
     [Test]
-    public async Task InitAsync_OnASubscriber_KeepsTheRepairRequestForAnotherServer()
+    public async Task Repair_OnASubscriber_KeepsTheRequestForAnotherServer()
     {
         Content page = CreatePage("My Page");
         Assert.That(ContentService.Publish(page, AllCultures).Success, Is.True);
         KeepOnly(page.Key, x => x.IsDraft);
-        KeyValueService.SetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString);
+        KeyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString);
         ServerRoleAccessor.CurrentServerRole = ServerRole.Subscriber;
 
-        await DocumentUrlService.InitAsync(false, CancellationToken.None);
+        await RunRepairAsync();
 
         Assert.That(SegmentsFor(page.Key, isDraft: false), Is.Empty);
-        Assert.That(KeyValueService.GetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey), Is.EqualTo(bool.TrueString));
+        Assert.That(KeyValueService.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey), Is.EqualTo(bool.TrueString));
     }
 
     [Test]
-    public async Task InitAsync_WhenAFullRebuildIsDue_RebuildsAndClearsTheRepairRequest()
-    {
-        Content page = CreatePage("My Page");
-        Assert.That(ContentService.Publish(page, AllCultures).Success, Is.True);
-        KeepOnly(page.Key, x => x.IsDraft);
-        KeyValueService.SetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString);
-        KeyValueService.SetValue(Cms.Core.Services.DocumentUrlService.RebuildKey, string.Empty);
-
-        await DocumentUrlService.InitAsync(false, CancellationToken.None);
-
-        Assert.That(SegmentsFor(page.Key, isDraft: false), Is.EqualTo(new[] { "my-page" }));
-        Assert.That(KeyValueService.GetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey), Is.EqualTo(bool.FalseString));
-    }
-
-    [Test]
-    public async Task GetDocumentKeysWithMissingUrlSegments_ReturnsNothing_WhenTheRowsAreComplete()
+    public async Task MissingUrlSegmentsQuery_ReturnsNothing_WhenTheRowsAreComplete()
     {
         Content published = CreatePage("Published");
         Assert.That(ContentService.Publish(published, AllCultures).Success, Is.True);
@@ -489,10 +474,17 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         Assert.That(ContentService.Publish(trashed, AllCultures).Success, Is.True);
         Assert.That(ContentService.MoveToRecycleBin(trashed).Success, Is.True);
 
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
-        {
-            Assert.That(DocumentUrlRepository.GetDocumentKeysWithMissingUrlSegments(), Is.Empty);
-        }
+        Assert.That(DocumentKeysWithMissingUrlSegments(), Is.Empty);
+    }
+
+    private Task RunRepairAsync()
+        => ActivatorUtilities.CreateInstance<RepairMissingDocumentUrlSegmentsNotificationHandler>(Services)
+            .HandleAsync(new UmbracoApplicationStartingNotification(RuntimeLevel.Run, false), CancellationToken.None);
+
+    private List<Guid> DocumentKeysWithMissingUrlSegments()
+    {
+        using IScope scope = GetRequiredService<IScopeProvider>().CreateScope(autoComplete: true);
+        return scope.Database.Fetch<Guid>(RepairMissingDocumentUrlSegmentsNotificationHandler.BuildMissingUrlSegmentsQuery(scope.SqlContext));
     }
 
     private Content CreatePage(string name, int? parentId = null)
@@ -692,8 +684,6 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
             ThrowIfFailing();
             inner.DeleteByDocumentKey(select);
         }
-
-        public IEnumerable<Guid> GetDocumentKeysWithMissingUrlSegments() => inner.GetDocumentKeysWithMissingUrlSegments();
 
         private void ThrowIfFailing()
         {

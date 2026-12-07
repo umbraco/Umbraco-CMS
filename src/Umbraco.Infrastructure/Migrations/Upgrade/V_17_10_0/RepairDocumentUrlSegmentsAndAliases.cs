@@ -30,12 +30,12 @@ public class RepairDocumentUrlSegmentsAndAliases : AsyncMigrationBase
     /// <inheritdoc />
     protected override Task MigrateAsync()
     {
-        if (_keyValueService.GetValue(DocumentUrlService.RepairMissingUrlSegmentsKey) is not null)
+        if (_keyValueService.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey) is not null)
         {
             return Task.CompletedTask;
         }
 
-        _keyValueService.SetValue(DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString);
+        _keyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString);
         _keyValueService.SetValue(DocumentUrlAliasService.RebuildKey, string.Empty);
         return Task.CompletedTask;
     }

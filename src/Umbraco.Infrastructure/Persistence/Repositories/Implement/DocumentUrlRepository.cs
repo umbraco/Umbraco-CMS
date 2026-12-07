@@ -3,7 +3,6 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
-using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
@@ -114,46 +113,6 @@ public class DocumentUrlRepository : IDocumentUrlRepository
         {
             Database.Execute(Database.SqlContext.Sql().Delete<DocumentUrlDto>().WhereIn<DocumentUrlDto>(x => x.UniqueId, group));
         }
-    }
-
-    /// <inheritdoc/>
-    public IEnumerable<Guid> GetDocumentKeysWithMissingUrlSegments()
-    {
-        ISqlSyntaxProvider syntax = Database.SqlContext.SqlSyntax;
-        string Table(string name) => syntax.GetQuotedTableName(name);
-        string Column(string name) => syntax.GetQuotedColumnName(name);
-
-        var nodeKey = $"n.{Column(NodeDto.KeyColumnName)}";
-        var urlRows = $"SELECT 1 FROM {Table(DocumentUrlDto.TableName)} u WHERE u.{Column(DocumentUrlDto.UniqueIdColumnName)} = {nodeKey}";
-        var publishedUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 0";
-
-        Sql<ISqlContext> sql = Database.SqlContext.Sql(
-            $"""
-             SELECT {nodeKey}
-             FROM {Table(NodeDto.TableName)} n
-             INNER JOIN {Table(DocumentDto.TableName)} d ON d.{Column(DocumentDto.PrimaryKeyColumnName)} = n.{Column(NodeDto.IdColumnName)}
-             INNER JOIN {Table(ContentDto.TableName)} c ON c.{Column(ContentDto.PrimaryKeyColumnName)} = n.{Column(NodeDto.IdColumnName)}
-             INNER JOIN {Table(ContentTypeDto.TableName)} ct ON ct.{Column(ContentTypeDto.NodeIdColumnName)} = c.{Column(ContentDto.ContentTypeIdColumnName)}
-             WHERE n.{Column(NodeDto.NodeObjectTypeColumnName)} = @0
-             AND n.{Column(NodeDto.TrashedColumnName)} = 0
-             AND (
-                 NOT EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 1)
-                 OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) = 0
-                     AND d.{Column(DocumentDto.PublishedColumnName)} = 1
-                     AND NOT EXISTS ({publishedUrlRows}))
-                 OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) <> 0
-                     AND (EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} IS NULL)
-                          OR EXISTS (
-                             SELECT 1 FROM {Table(DocumentCultureVariationDto.TableName)} v
-                             WHERE v.{Column(Constants.DatabaseSchema.Columns.NodeIdName)} = n.{Column(NodeDto.IdColumnName)}
-                             AND v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
-                             AND NOT EXISTS ({publishedUrlRows}
-                                 AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")})))))
-             """,
-            Constants.ObjectTypes.Document,
-            (int)ContentVariation.Culture);
-
-        return Database.Fetch<Guid>(sql);
     }
 
     private PublishedDocumentUrlSegment BuildModel(DocumentUrlDto dto) =>
