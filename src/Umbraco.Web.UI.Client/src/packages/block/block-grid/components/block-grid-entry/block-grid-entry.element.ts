@@ -390,15 +390,23 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 	readonly #isOnInlineCreate = (event: Event) =>
 		event.composedPath().some((target) => target instanceof Element && target.localName === 'uui-button-inline-create');
 
+	#pointerOnInlineCreate?: boolean;
+
 	readonly #onPointerMove = (event: PointerEvent) => {
-		if (this.#isOnInlineCreate(event)) {
+		const onInlineCreate = this.#isOnInlineCreate(event);
+		if (onInlineCreate === this.#pointerOnInlineCreate) return;
+		this.#pointerOnInlineCreate = onInlineCreate;
+		if (onInlineCreate) {
 			this.#applyLeave();
 			return;
 		}
 		this.#applyLeave.cancel();
 		this.#context.setHovered(true);
 	};
-	readonly #onPointerLeave = () => this.#applyLeave();
+	readonly #onPointerLeave = () => {
+		this.#pointerOnInlineCreate = undefined;
+		this.#applyLeave();
+	};
 	readonly #onFocusIn = (event: FocusEvent) => this.#context.setFocusWithin(!this.#isOnInlineCreate(event));
 	readonly #onFocusOut = (event: FocusEvent) => {
 		const next = event.relatedTarget as Node | null;

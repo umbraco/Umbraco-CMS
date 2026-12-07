@@ -99,6 +99,22 @@ describe('UmbBlockGridEntryElement', () => {
 				expect(child.hasAttribute('ui-active')).to.be.true;
 			});
 
+			it('hides the frame while the pointer keeps moving on it', async () => {
+				const pointer = (target: HTMLElement) =>
+					target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
+
+				pointer(child);
+				await aTimeout(50);
+				expect(child.hasAttribute('ui-active')).to.be.true;
+
+				for (let i = 0; i < 4; i++) {
+					pointer(button);
+					await aTimeout(100);
+				}
+
+				expect(child.hasAttribute('ui-active')).to.be.false;
+			});
+
 			it('shows the frame of no entry for focus', async () => {
 				const focus = (target: HTMLElement) =>
 					target.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
