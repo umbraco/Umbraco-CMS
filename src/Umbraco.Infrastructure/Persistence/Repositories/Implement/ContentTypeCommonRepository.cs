@@ -5,7 +5,6 @@ using Umbraco.Cms.Core.Exceptions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Persistence.Repositories;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Factories;
@@ -65,10 +64,10 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         // Cache refreshers call this after the scope has exited, so always clear the global cache
         _appCaches.RuntimeCache.Clear(CacheKey);
 
-        if (AmbientScope is { RepositoryCacheMode: RepositoryCacheMode.Scoped } scope
-            && scope.IsolatedCaches.Get<IContentTypeComposition>() is { Success: true, Result: IAppPolicyCache scopedCache })
+        IAppPolicyCache cache = GetCache();
+        if (cache != _appCaches.RuntimeCache)
         {
-            scopedCache.Clear(CacheKey);
+            cache.Clear(CacheKey);
         }
     }
 

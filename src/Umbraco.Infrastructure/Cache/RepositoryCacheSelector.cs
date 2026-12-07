@@ -2,6 +2,7 @@
 // See LICENSE for more details.
 
 using Umbraco.Cms.Core.Scoping;
+using Umbraco.Cms.Infrastructure.Scoping;
 using IScope = Umbraco.Cms.Infrastructure.Scoping.IScope;
 
 namespace Umbraco.Cms.Core.Cache;
@@ -18,14 +19,15 @@ internal static class RepositoryCacheSelector
     /// <param name="scope">The ambient scope.</param>
     /// <param name="globalCache">The global cache used in <see cref="RepositoryCacheMode.Default" /> mode.</param>
     /// <returns>
-    ///     The global cache in <see cref="RepositoryCacheMode.Default" /> mode, the scope's isolated cache in
+    ///     In <see cref="RepositoryCacheMode.Default" /> mode, the global cache, or a scope-local cache once
+    ///     <typeparamref name="TEntity" /> was written in the scope. The scope's isolated cache in
     ///     <see cref="RepositoryCacheMode.Scoped" /> mode, or a cache that doesn't cache in <see cref="RepositoryCacheMode.None" /> mode.
     /// </returns>
     /// <exception cref="NotSupportedException">There is no scope, or its cache mode is not supported.</exception>
     public static IAppPolicyCache Select<TEntity>(IScope? scope, IAppPolicyCache globalCache)
         => scope?.RepositoryCacheMode switch
         {
-            RepositoryCacheMode.Default => globalCache,
+            RepositoryCacheMode.Default => scope is Scope concreteScope ? concreteScope.GetRepositoryCache<TEntity>(globalCache) : globalCache,
             RepositoryCacheMode.Scoped => scope.IsolatedCaches.GetOrCreate<TEntity>(),
             RepositoryCacheMode.None => NoAppCache.Instance,
             _ => throw new NotSupportedException($"Repository cache mode {scope?.RepositoryCacheMode} is not supported."),
