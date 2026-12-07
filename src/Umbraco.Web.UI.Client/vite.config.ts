@@ -57,5 +57,9 @@ export default defineConfig({
 			},
 		},
 	},
+	css: {
+		// An inline config stops Vite searching up the directory tree for a PostCSS config, which delays the first CSS request.
+		postcss: { plugins: [] },
+	},
 	plugins,
 });
