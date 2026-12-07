@@ -45,6 +45,16 @@ describe('UmbEntityFrameElement', () => {
 		expect(projected?.textContent?.trim()).to.equal('Slotted');
 	});
 
+	it('keeps the tab click-through unless the consumer opts in', () => {
+		const tab = element.shadowRoot!.querySelector('.tab')!;
+		expect(getComputedStyle(element).pointerEvents).to.equal('none');
+		expect(getComputedStyle(tab).pointerEvents).to.equal('none');
+
+		element.style.setProperty('--umb-entity-frame-tab-pointer-events', 'auto');
+		expect(getComputedStyle(element).pointerEvents).to.equal('none');
+		expect(getComputedStyle(tab).pointerEvents).to.equal('auto');
+	});
+
 	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
 		it('passes the a11y audit', async () => {
 			await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
