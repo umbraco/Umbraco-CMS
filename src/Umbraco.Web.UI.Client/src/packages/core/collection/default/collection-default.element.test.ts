@@ -132,3 +132,72 @@ describe('UmbCollectionDefaultElement failing to load', () => {
 		expect(queryEmptyState()).to.not.exist;
 	});
 });
+
+describe('UmbCollectionDefaultElement loading again after its first load', () => {
+	let element: UmbCollectionDefaultElement;
+	let context: UmbFakeCollectionContext;
+
+	const setLoading = async (value: boolean) => {
+		context.setLoading(value);
+		await aTimeout(0);
+		await element.updateComplete;
+	};
+
+	// Booleans keep a failing assertion from serialising the whole element into its message.
+	const hasLoadingIndicator = () => element.shadowRoot?.querySelector('#loading-indicator') !== null;
+	const hasInitialLoader = () => element.shadowRoot?.querySelector('umb-view-loader') !== null;
+	const hasView = () => element.shadowRoot?.querySelector('#view') !== null;
+	const isViewBusy = () => element.shadowRoot?.querySelector('#view')?.getAttribute('aria-busy') === 'true';
+
+	beforeEach(async () => {
+		const host = await fixture<UmbTestLoadErrorCollectionHostElement>(
+			html`<umb-test-load-error-collection-host>
+				<umb-collection-default></umb-collection-default>
+			</umb-test-load-error-collection-host>`,
+		);
+
+		context = new UmbFakeCollectionContext(host);
+		host.provideContext(UMB_COLLECTION_CONTEXT, context as never);
+
+		element = host.querySelector('umb-collection-default') as UmbCollectionDefaultElement;
+
+		context.setTotalItems(1);
+		await setLoading(true);
+		await setLoading(false);
+	});
+
+	it('shows only the initial loader during its first load', async () => {
+		const host = await fixture<UmbTestLoadErrorCollectionHostElement>(
+			html`<umb-test-load-error-collection-host>
+				<umb-collection-default></umb-collection-default>
+			</umb-test-load-error-collection-host>`,
+		);
+		const firstLoadContext = new UmbFakeCollectionContext(host);
+		host.provideContext(UMB_COLLECTION_CONTEXT, firstLoadContext as never);
+		const firstLoadElement = host.querySelector('umb-collection-default') as UmbCollectionDefaultElement;
+
+		firstLoadContext.setLoading(true);
+		await aTimeout(0);
+		await firstLoadElement.updateComplete;
+
+		expect(firstLoadElement.shadowRoot?.querySelector('umb-view-loader') !== null).to.be.true;
+		expect(firstLoadElement.shadowRoot?.querySelector('#loading-indicator') !== null).to.be.false;
+	});
+
+	it('shows a loading indicator and keeps the current items while it loads again', async () => {
+		await setLoading(true);
+
+		expect(hasLoadingIndicator()).to.be.true;
+		expect(isViewBusy()).to.be.true;
+		expect(hasView()).to.be.true;
+		expect(hasInitialLoader()).to.be.false;
+	});
+
+	it('removes the loading indicator once loading again has finished', async () => {
+		await setLoading(true);
+		await setLoading(false);
+
+		expect(hasLoadingIndicator()).to.be.false;
+		expect(isViewBusy()).to.be.false;
+	});
+});
