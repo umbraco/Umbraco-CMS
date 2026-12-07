@@ -25,6 +25,9 @@ export interface UmbPermissionConfig {
 export interface UmbPermissionResult {
 	/** `undefined` until every evaluator involved has answered. */
 	permitted: boolean | undefined;
-	/** Why the result is denied. Empty unless `permitted` is `false`, and empty when nothing allows a verb. */
+	/**
+	 * Why the verbs were denied. Also empty when a verb is denied only because nothing allows it, so decide on
+	 * `permitted`.
+	 */
 	denyReasons: Array<UmbPermissionDenyReason>;
 }
