@@ -43,6 +43,9 @@ public abstract class RepositoryCachePolicyBase<TEntity, TId> : IRepositoryCache
     {
     }
 
+    /// <summary>
+    ///     Gets the cache to read and write, depending on the ambient scope's <see cref="Scoping.RepositoryCacheMode" />.
+    /// </summary>
     protected IAppPolicyCache Cache => RepositoryCacheSelector.Select<TEntity>(_scopeAccessor.AmbientScope, _globalCache);
 
     /// <inheritdoc />
