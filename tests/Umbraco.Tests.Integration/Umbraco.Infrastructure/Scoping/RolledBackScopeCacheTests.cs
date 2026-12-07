@@ -19,8 +19,6 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
 {
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
-    private IIdKeyMap IdKeyMap => GetRequiredService<IIdKeyMap>();
-
     protected override void ConfigureTestServices(IServiceCollection services)
     {
         // The caches the web runtime uses, so repository reads are actually cached.
@@ -91,7 +89,7 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
             IContentType? inScope = await ContentTypeService.GetAsync(key);
             Assert.IsNotNull(inScope);
             inScope!.Name = "Renamed in rolled back scope";
-            ContentTypeService.Save(inScope);
+            Assert.IsTrue((await ContentTypeService.UpdateAsync(inScope, Constants.Security.SuperUserKey)).Success);
 
             _ = ContentTypeService.GetAll().ToArray();
         }
@@ -101,7 +99,8 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
         Assert.AreEqual("Created", contentType!.Name);
 
         contentType.Name = "Renamed";
-        Assert.DoesNotThrow(() => ContentTypeService.Save(contentType));
+        var updateResult = await ContentTypeService.UpdateAsync(contentType, Constants.Security.SuperUserKey);
+        Assert.IsTrue(updateResult.Success, updateResult.Result.ToString());
         Assert.AreEqual("Renamed", (await ContentTypeService.GetAsync(key))!.Name);
     }
 
