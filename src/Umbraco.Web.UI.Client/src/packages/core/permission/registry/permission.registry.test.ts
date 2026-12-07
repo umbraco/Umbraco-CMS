@@ -4,9 +4,11 @@ import { UmbPermissionRegistry } from './permission.registry.js';
 import {
 	createTestEvaluatorClass,
 	UmbTestPermissionHostElement,
+	UmbTestSubscriptionCountingPermissionRegistry,
 	waitFor,
 	withoutConsoleError,
 } from './permission.test-utils.js';
+import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -675,6 +677,55 @@ describe('UmbPermissionRegistry', () => {
 			await waitFor(() => evaluator.instances.length === 2);
 
 			expect(evaluator.instances[0]).to.not.equal(evaluator.instances[1]);
+		});
+	});
+
+	describe('releasing the registry', () => {
+		let counting: UmbTestSubscriptionCountingPermissionRegistry;
+
+		beforeEach(() => {
+			counting = new UmbTestSubscriptionCountingPermissionRegistry();
+			registry = counting;
+		});
+
+		function observeOnHost(config: UmbPermissionConfig) {
+			const observer = new (class extends UmbControllerBase {})(host);
+			observer.observe(registry.permissionResult(host, config), () => {}, null);
+		}
+
+		it('lets go of the registry once nobody observes a permission result', () => {
+			const subscription = registry.permissionResult(host, { allOf: [READ] }).subscribe();
+
+			expect(counting.openSubscriptions).to.be.greaterThan(0);
+
+			subscription.unsubscribe();
+
+			expect(counting.openSubscriptions).to.equal(0);
+		});
+
+		it('lets go of the registry once the host of an observed permission result is destroyed', async () => {
+			const evaluator = registerEvaluator([READ]);
+			observeOnHost({ allOf: [READ] });
+			await waitFor(() => evaluator.instances.length === 1);
+
+			expect(counting.openSubscriptions).to.be.greaterThan(0);
+
+			host.destroy();
+
+			expect(counting.openSubscriptions).to.equal(0);
+		});
+
+		it('lets go of the registry once getPermissionResult has answered', async () => {
+			const evaluator = registerEvaluator([READ]);
+			const result = registry.getPermissionResult(host, { allOf: [READ] });
+			await waitFor(() => evaluator.instances.length === 1);
+
+			expect(counting.openSubscriptions).to.be.greaterThan(0);
+
+			evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: true } });
+			await result;
+
+			expect(counting.openSubscriptions).to.equal(0);
 		});
 	});
 });
