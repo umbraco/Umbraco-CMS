@@ -1,7 +1,6 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Umbraco.Cms.Api.Management.Services;
 using Umbraco.Cms.Api.Management.ViewModels.Member.Item;
 using Umbraco.Cms.Api.Management.ViewModels.Search;
@@ -56,7 +55,6 @@ public class SearchApiController : SearchControllerBase
     /// <param name="take">The maximum number of results to return.</param>
     /// <returns>The search results, or an error if the index alias is missing or could not be resolved.</returns>
     [HttpPost("search")]
-    [ValidateAntiForgeryToken]
     [MapToApiVersion("1.0")]
     [ProducesResponseType<SearchResultResponseModel>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
