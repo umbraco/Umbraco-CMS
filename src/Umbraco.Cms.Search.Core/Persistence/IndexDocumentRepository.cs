@@ -57,7 +57,8 @@ public class IndexDocumentRepository : IIndexDocumentRepository
         Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
             .Select<IndexDocumentDto>()
             .From<IndexDocumentDto>()
-            .Where<IndexDocumentDto>(x => x.Key == id && x.Published == published);
+            .Where<IndexDocumentDto>(x => x.Key == id && x.Published == published)
+            .OrderByDescending<IndexDocumentDto>(x => x.Id);
 
         IndexDocumentDto? documentDto = await _scopeAccessor.AmbientScope.Database.FirstOrDefaultAsync<IndexDocumentDto>(sql);
 

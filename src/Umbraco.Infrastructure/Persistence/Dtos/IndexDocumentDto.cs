@@ -18,6 +18,14 @@ public sealed class IndexDocumentDto
     public const string TableName = Constants.DatabaseSchema.Tables.IndexDocument;
     public const string PrimaryKeyColumnName = "id";
     public const string ContentUpdateDateColumnName = "contentUpdateDate";
+
+    /// <summary>
+    /// The column default, and the value migrations match on, for a document that is not stamped (the Unix epoch).
+    /// </summary>
+    /// <remarks>
+    /// SQL Server reads a <c>yyyy-MM-dd</c> literal for <c>datetime</c> according to the session's date format, so the
+    /// day and month must stay equal for it to be read the same way everywhere.
+    /// </remarks>
     public const string UnstampedContentUpdateDate = "1970-01-01 00:00:00";
 
     /// <summary>

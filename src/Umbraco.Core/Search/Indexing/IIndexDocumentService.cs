@@ -12,6 +12,8 @@ public interface IIndexDocumentService
     /// </summary>
     /// <remarks>
     /// This is effectively an upsert: existing snapshots are deleted and the new one inserted within a single scope.
+    /// Implementations are expected to replace rather than add, so at most one snapshot exists per content key and
+    /// published state.
     /// </remarks>
     /// <param name="indexDocument">The document to persist.</param>
     Task AddAsync(IndexDocument indexDocument);

@@ -52,7 +52,7 @@ public class ContentIndexingConcurrencyTests : ContentTestBase
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task Change_Made_While_Previous_Change_Is_Being_Indexed_Is_Not_Overwritten_By_It(bool published)
+    public async Task Can_Index_Latest_Content_When_Changed_While_Previous_Change_Is_Being_Indexed(bool published)
     {
         IContentType contentType = new ContentTypeBuilder()
             .WithAlias("noProperties")
