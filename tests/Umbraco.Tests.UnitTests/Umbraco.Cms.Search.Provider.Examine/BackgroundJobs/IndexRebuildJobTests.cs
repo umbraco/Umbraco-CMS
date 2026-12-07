@@ -209,14 +209,14 @@ public class IndexRebuildJobTests
 
     private sealed class NoopIndexer : IIndexer
     {
-        public Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection)
+        public Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
-        public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids) => Task.CompletedTask;
+        public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task ResetAsync(string indexAlias) => Task.CompletedTask;
+        public Task ResetAsync(string indexAlias, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<IndexMetadata> GetMetadataAsync(string indexAlias) => throw new NotImplementedException();
+        public Task<IndexMetadata> GetMetadataAsync(string indexAlias, CancellationToken cancellationToken) => throw new NotImplementedException();
     }
 
     private sealed class NoopSearcher : ISearcher
@@ -232,7 +232,8 @@ public class IndexRebuildJobTests
             AccessContext? accessContext = null,
             int skip = 0,
             int take = 10,
-            int maxSuggestions = 0)
+            int maxSuggestions = 0,
+            CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
     }
 

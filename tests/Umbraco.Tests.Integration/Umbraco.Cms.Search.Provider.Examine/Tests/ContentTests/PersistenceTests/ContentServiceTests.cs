@@ -92,7 +92,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
     {
         await TestSetup(publish);
         using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-        IndexDocument? doc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+        IndexDocument? doc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
         Assert.That(doc, Is.Not.Null);
     }
 
@@ -107,7 +107,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
         // Verify initial document exists
         using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(initialDoc, Is.Not.Null);
             initialFields = initialDoc!.Fields;
         }
@@ -130,7 +130,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
         using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was updated
-            IndexDocument? updatedDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? updatedDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(updatedDoc, Is.Not.Null);
             Assert.That(updatedDoc!.Fields, Is.Not.EqualTo(initialFields));
             Assert.That(FieldsContainText(updatedDoc.Fields, "Updated Root Document"), Is.True);
@@ -147,7 +147,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
         // Verify initial document exists
         using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(initialDoc, Is.Not.Null);
         }
 
@@ -161,7 +161,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
         using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was removed
-            IndexDocument? deletedDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? deletedDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(deletedDoc, Is.Null);
         }
     }
