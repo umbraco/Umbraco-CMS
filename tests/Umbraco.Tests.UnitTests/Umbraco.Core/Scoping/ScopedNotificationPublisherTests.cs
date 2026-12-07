@@ -338,7 +338,9 @@ public class ScopedNotificationPublisherTests
     [Test]
     public async Task Publishing_Cancelable_Notification_On_Scope_Exit_Publishes_To_Matching_Handlers_When_The_Scope_Exits()
     {
+#pragma warning disable CS0618 // Type or member is obsolete
         var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(CreateEventAggregator(out List<string> handled), true);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         await publisher.PublishCancelableAsync(new TestCancelableNotification());
 

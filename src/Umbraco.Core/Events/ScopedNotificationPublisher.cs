@@ -43,11 +43,9 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
     ///     Initializes a new instance of the <see cref="ScopedNotificationPublisher{TNotificationHandler}" /> class.
     /// </summary>
     /// <param name="eventAggregator">The event aggregator.</param>
-    /// <param name="publishCancelableNotificationOnScopeExit">A value indicating whether cancelable notifications should be published on scope exit.</param>
-    public ScopedNotificationPublisher(IEventAggregator eventAggregator, bool publishCancelableNotificationOnScopeExit = false)
+    public ScopedNotificationPublisher(IEventAggregator eventAggregator)
     {
         _eventAggregator = eventAggregator;
-        _publishCancelableNotificationOnScopeExit |= publishCancelableNotificationOnScopeExit;
 
         // A subclass that customizes the synchronous publishing keeps getting called when the scope exits asynchronously.
         _publishScopedNotificationsIsOverridden = _publishScopedNotificationsIsOverriddenByType.GetOrAdd(GetType(), static type => type
@@ -57,6 +55,19 @@ public class ScopedNotificationPublisher<TNotificationHandler> : IScopedNotifica
             .GetMethod(nameof(PublishCancelableNotification), BindingFlags.Instance | BindingFlags.NonPublic, [typeof(ICancelableNotification)])?
             .DeclaringType != typeof(ScopedNotificationPublisher<TNotificationHandler>));
     }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ScopedNotificationPublisher{TNotificationHandler}" /> class.
+    /// </summary>
+    /// <param name="eventAggregator">The event aggregator.</param>
+    /// <param name="publishCancelableNotificationOnScopeExit">A value indicating whether cancelable notifications should be published on scope exit.</param>
+    /// <remarks>
+    ///     Cancelable notifications published on scope exit can't cancel the operation, and their handlers run after the change.
+    /// </remarks>
+    [Obsolete("Cancelable notifications are published to the publisher's handler type only, so they no longer need to be deferred to scope exit. Use the constructor without publishCancelableNotificationOnScopeExit. Scheduled for removal in Umbraco 21.")]
+    public ScopedNotificationPublisher(IEventAggregator eventAggregator, bool publishCancelableNotificationOnScopeExit = false)
+        : this(eventAggregator)
+        => _publishCancelableNotificationOnScopeExit = publishCancelableNotificationOnScopeExit;
 
     /// <inheritdoc />
     [Obsolete("Use PublishCancelableAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on PublishCancelableAsync. Scheduled for removal in Umbraco 21.")]

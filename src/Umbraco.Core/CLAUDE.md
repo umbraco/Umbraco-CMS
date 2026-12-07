@@ -142,9 +142,10 @@ Umbraco Deploy installs exactly such a publisher on its restore/import scopes, a
 filters handlers with `.Where(x => x is TNotificationHandler)`.
 
 The filter applies to cancelable notifications (`*SavingNotification`, `*DeletingNotification`) too:
-they are published immediately, before the operation, to the publisher's handler type only (unless the
-publisher is created with `publishCancelableNotificationOnScopeExit`). So a distributed-cache handler can
-still read data before the change and cancel the operation in these scopes.
+they are published immediately, before the operation, to the publisher's handler type only. So a
+distributed-cache handler can still read data before the change and cancel the operation in these scopes.
+The obsolete `publishCancelableNotificationOnScopeExit` constructor parameter defers them to scope exit
+instead, where they can't cancel and their handlers read data after the change.
 
 If a handler must run for **every** change — especially durable database writes that back the
 in-memory cache — implement `IDistributedCacheNotificationHandler` (sync) or
