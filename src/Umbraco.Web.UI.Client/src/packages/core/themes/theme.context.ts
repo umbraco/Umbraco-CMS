@@ -79,12 +79,7 @@ export class UmbThemeContext extends UmbContextBase {
 					await this.#attachTheme(theme);
 					return;
 				}
-				// We could not load a theme for this alias, so we remove the theme.
-				// Themes from packages can be registered after this context is created, so only forget
-				// the stored alias when the theme is registered without CSS (e.g. the Light theme).
-				if (theme) {
-					localStorage.removeItem(LOCAL_STORAGE_KEY);
-				}
+				// Keep the stored alias: a theme without CSS is still a choice, and package themes may register later.
 				this.#detachTheme();
 			},
 		);
