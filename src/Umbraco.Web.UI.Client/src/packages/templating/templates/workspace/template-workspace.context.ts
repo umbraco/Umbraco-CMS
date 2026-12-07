@@ -3,6 +3,7 @@ import type { UmbTemplateItemModel, UmbTemplateDetailRepository } from '../repos
 import { UMB_TEMPLATE_DETAIL_REPOSITORY_ALIAS, UmbTemplateItemRepository } from '../repository/index.js';
 import { UMB_TEMPLATE_ENTITY_TYPE } from '../entity.js';
 import { UMB_EDIT_TEMPLATE_WORKSPACE_PATH_PATTERN } from '../paths.js';
+import { UMB_TEMPLATE_PERMISSION_CREATE, UMB_TEMPLATE_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UMB_TEMPLATE_WORKSPACE_ALIAS } from './manifests.js';
 import { UmbTemplateWorkspaceEditorElement } from './template-workspace-editor.element.js';
 import type { UmbRoutableWorkspaceContext, UmbSubmittableWorkspaceContext } from '@umbraco-cms/backoffice/workspace';
@@ -10,6 +11,7 @@ import {
 	UmbEntityNamedDetailWorkspaceContextBase,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -42,6 +44,11 @@ export class UmbTemplateWorkspaceContext
 			workspaceAlias: UMB_TEMPLATE_WORKSPACE_ALIAS,
 			entityType: UMB_TEMPLATE_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_TEMPLATE_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_TEMPLATE_PERMISSION_CREATE,
+			update: UMB_TEMPLATE_PERMISSION_UPDATE,
 		});
 
 		this.consumeContext(UMB_SERVER_CONTEXT, (context) => {
