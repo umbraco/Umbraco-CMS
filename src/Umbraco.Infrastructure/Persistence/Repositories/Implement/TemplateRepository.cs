@@ -847,7 +847,6 @@ internal sealed class TemplateRepository : EntityRepositoryBase<int, ITemplate>,
         }
     }
 
-
     // Deleting a template removes it from content types and documents
     private void MarkContentTypesWritten()
     {
@@ -855,5 +854,6 @@ internal sealed class TemplateRepository : EntityRepositoryBase<int, ITemplate>,
         MarkCacheWritten<IContentType>();
         MarkCacheWritten<IContent>();
     }
+
     #endregion
 }

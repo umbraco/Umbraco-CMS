@@ -489,7 +489,6 @@ internal sealed class LanguageRepository : EntityRepositoryBase<int, ILanguage>,
         return fallbackLanguageId;
     }
 
-
     // Dictionary translations, domains and content variants are built with their languages
     private void MarkVariantsWritten()
     {
@@ -498,5 +497,6 @@ internal sealed class LanguageRepository : EntityRepositoryBase<int, ILanguage>,
         MarkCacheWritten<IContent>();
         MarkCacheWritten<PublicAccessEntry>();
     }
+
     #endregion
 }
