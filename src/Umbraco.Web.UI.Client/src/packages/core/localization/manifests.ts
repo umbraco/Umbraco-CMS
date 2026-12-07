@@ -121,6 +121,13 @@ export const manifests: Array<ManifestLocalization> = [
 	},
 	{
 		type: 'localization',
+		alias: 'Umb.Localization.FR_CA',
+		name: 'French (Canada) Backoffice UI Localization',
+		meta: { culture: 'fr-CA' },
+		js: () => import('../../../assets/lang/fr-ca.js'),
+	},
+	{
+		type: 'localization',
 		alias: 'Umb.Localization.HE',
 		name: 'Hebrew Backoffice UI Localization',
 		meta: { culture: 'he' },
