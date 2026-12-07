@@ -5,10 +5,6 @@ using Umbraco.Cms.Search.Provider.Examine.Configuration;
 
 // Deliberately in the global namespace: the JsonSchemaGenerate MSBuild task resolves this type by its bare
 // name (TypeName="UmbracoSearchExamineSchema" in the .csproj), which only works unqualified.
-//
-// TODO (V19.1): restore 'required' and remove `null!` once Umbraco.JsonSchema.Extensions >= 0.6.0 and remove the following comment.
-// The properties are deliberately not `required`: the generator would emit them as required in the schema, and
-// editors would then warn about missing configuration that has defaults.
 
 /// <summary>
 /// Describes this provider's own slice of the configuration tree, for generating its
@@ -19,7 +15,7 @@ internal sealed class UmbracoSearchExamineSchema // NOSONAR: deliberately global
     /// <summary>
     /// Gets or sets the configuration for this provider.
     /// </summary>
-    public UmbracoDefinition Umbraco { get; set; } = null!;
+    public required UmbracoDefinition Umbraco { get; set; }
 
     /// <summary>
     /// Configuration container for all Umbraco products.
@@ -29,7 +25,7 @@ internal sealed class UmbracoSearchExamineSchema // NOSONAR: deliberately global
         /// <summary>
         /// Gets or sets the configuration of Umbraco CMS.
         /// </summary>
-        public UmbracoCmsDefinition CMS { get; set; } = null!;
+        public required UmbracoCmsDefinition CMS { get; set; }
     }
 
     /// <summary>
@@ -40,7 +36,7 @@ internal sealed class UmbracoSearchExamineSchema // NOSONAR: deliberately global
         /// <summary>
         /// Gets or sets the configuration of Umbraco Search providers.
         /// </summary>
-        public SearchDefinition Search { get; set; } = null!;
+        public required SearchDefinition Search { get; set; }
     }
 
     /// <summary>
@@ -51,6 +47,6 @@ internal sealed class UmbracoSearchExamineSchema // NOSONAR: deliberately global
         /// <summary>
         /// Gets or sets the configuration of the Examine search provider.
         /// </summary>
-        public ExamineSearchProviderSettings Examine { get; set; } = null!;
+        public required ExamineSearchProviderSettings Examine { get; set; }
     }
 }
