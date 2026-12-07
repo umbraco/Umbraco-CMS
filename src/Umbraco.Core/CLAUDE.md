@@ -213,12 +213,23 @@ public class MyService
 
         scope.Complete(); // Commit transaction
     }
+
+    public async Task DoWorkAsync()
+    {
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
+
+        // Do database work
+        // Access repositories
+
+        scope.Complete(); // Commit transaction
+    }
 }
 ```
 
 **Key points**:
 - Scopes manage transactions and cache lifetime
 - Must call `scope.Complete()` to commit
+- In `async` members, dispose scopes with `await using`: the outermost scope then publishes its scoped notifications asynchronously. A plain `using` still compiles and works, but blocks the thread on every async notification handler
 - Scopes can be nested (innermost controls transaction)
 - `RepositoryCacheMode` controls caching behavior
 
@@ -430,7 +441,7 @@ public class MyService
 
     public async Task UpdateContentAsync(Guid key)
     {
-        using var scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         IContent? content = _contentService.GetById(key);
         if (content == null)

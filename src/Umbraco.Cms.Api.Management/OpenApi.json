@@ -7510,6 +7510,60 @@
         ]
       }
     },
+    "/umbraco/management/api/v1/tree/document/ancestors/batch": {
+      "get": {
+        "tags": [
+          "Document"
+        ],
+        "summary": "Gets the ancestors of multiple document tree items.",
+        "description": "Gets the ancestors of each document tree item identified by the provided Ids, ordered from the root down and excluding the item itself. Items outside the start nodes of the current user are omitted, and ancestors above a start node are flagged as no access.",
+        "operationId": "GetTreeDocumentAncestorsBatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "dataTypeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponseModelDocumentTreeAncestorsResponseModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The resource is protected and requires an authentication token"
+          },
+          "403": {
+            "description": "The authenticated user does not have access to this resource"
+          }
+        },
+        "security": [
+          {
+            "Backoffice-User": [ ]
+          }
+        ]
+      }
+    },
     "/umbraco/management/api/v1/tree/document/batch": {
       "get": {
         "tags": [
@@ -41679,6 +41733,25 @@
           }
         }
       },
+      "BatchResponseModelDocumentTreeAncestorsResponseModel": {
+        "required": [
+          "total",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentTreeAncestorsResponseModel"
+            }
+          }
+        }
+      },
       "BatchResponseModelDocumentTreeItemResponseModel": {
         "required": [
           "total",
@@ -44850,6 +44923,25 @@
           }
         }
       },
+      "DocumentTreeAncestorsResponseModel": {
+        "required": [
+          "id",
+          "ancestors"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ancestors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentTreeItemResponseModel"
+            }
+          }
+        }
+      },
       "DocumentTreeItemResponseModel": {
         "required": [
           "isProtected",
@@ -46479,6 +46571,20 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "EnvironmentPermissionsResponseModel": {
+        "required": [
+          "denied"
+        ],
+        "type": "object",
+        "properties": {
+          "denied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -52284,7 +52390,8 @@
           "assemblyVersion",
           "baseUtcOffset",
           "runtimeMode",
-          "isDebugMode"
+          "isDebugMode",
+          "environmentPermissions"
         ],
         "type": "object",
         "properties": {
@@ -52302,6 +52409,9 @@
           },
           "isDebugMode": {
             "type": "boolean"
+          },
+          "environmentPermissions": {
+            "$ref": "#/components/schemas/EnvironmentPermissionsResponseModel"
           }
         }
       },

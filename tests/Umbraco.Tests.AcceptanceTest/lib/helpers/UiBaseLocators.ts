@@ -636,7 +636,7 @@ export class UiBaseLocators extends BasePage {
     );
 
     // Block
-    this.blockTypeCard = page.locator("uui-card-block-type");
+    this.blockTypeCard = page.locator("umb-block-type-card");
 
     // User & User Group
     this.allowAccessToAllElementsBtn = page.getByText('Allow access to all elements');
