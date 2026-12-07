@@ -15,9 +15,9 @@ export interface UmbPermissionTypeEvaluatorApi<MetaType = unknown> extends UmbAp
 	setPermissions(permissions: Array<UmbPermission<MetaType>>): void;
 
 	/**
-	 * Verdicts for the requested verbs, all from `forPermissionVerbs`. `undefined` while the answer isn't known yet.
-	 * Leave out verbs you have no opinion on. A permitting verdict grants the verb, so an evaluator that only
-	 * restricts never returns `permitted: true`.
+	 * Verdicts for the requested verbs. `undefined` while the answer isn't known yet. Grant a verb with
+	 * `permitted: true`, deny it with `permitted: false`, and leave out verbs you neither grant nor deny: a verb nobody
+	 * grants is denied by default.
 	 * @param {Array<string>} verbs - The verbs to give verdicts for.
 	 * @returns {Observable<Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined>} The verdicts, by verb.
 	 */

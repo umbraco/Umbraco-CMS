@@ -16,20 +16,23 @@ interface UmbPermissionVerbResult {
 }
 
 interface UmbPermissionEvaluatorVerdicts {
-	manifest: ManifestPermissionTypeEvaluator;
+	alias: string;
+	/** The requested verbs its type's permissions mention. Only its verdicts for these count. */
+	verbs: Array<string>;
 	/** `undefined` until the evaluator has answered. */
 	verdicts: Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined;
 }
 
 /**
- * Checks the verbs of one config where they are asked. Keeps an evaluator for each evaluator manifest that lists a
- * requested verb, and decides the result from the global permissions and the evaluators' verdicts.
+ * Checks the verbs of one config where they are asked. Keeps an evaluator for each evaluator manifest whose type's
+ * permissions mention a requested verb, and decides the result from the global permissions and the evaluators' verdicts.
  */
 export class UmbPermissionCheckController extends UmbControllerBase {
 	#registry: UmbPermissionRegistry;
 	#verbs: Array<string>;
+	#manifestAliases = new Set<string>();
 	#evaluators = new Map<string, UmbPermissionTypeEvaluatorController>();
-	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts>([], (entry) => entry.manifest.alias);
+	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts>([], (entry) => entry.alias);
 
 	readonly result: Observable<UmbPermissionResult>;
 	readonly #determinedResult: Observable<UmbPermissionResult | undefined>;
@@ -40,9 +43,7 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		this.#verbs = [...new Set([...(config.allOf ?? []), ...(config.oneOf ?? [])])];
 
 		this.observe(
-			umbExtensionsRegistry.byTypeAndFilter('permissionTypeEvaluator', (manifest) =>
-				manifest.forPermissionVerbs.some((verb) => this.#verbs.includes(verb)),
-			),
+			umbExtensionsRegistry.byType('permissionTypeEvaluator'),
 			(manifests) => this.#gotManifests(manifests),
 			null,
 		);
@@ -68,31 +69,58 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	}
 
 	#gotManifests(manifests: Array<ManifestPermissionTypeEvaluator>) {
-		this.#evaluators.forEach((evaluator, alias) => {
+		this.#manifestAliases.forEach((alias) => {
 			if (manifests.some((manifest) => manifest.alias === alias)) return;
 			this.removeUmbControllerByAlias(this.#permissionsObserverAlias(alias));
-			this.removeUmbControllerByAlias(this.#verdictsObserverAlias(alias));
-			evaluator.destroy();
-			this.#evaluators.delete(alias);
-			this.#evaluatorVerdicts.removeOne(alias);
+			this.#removeEvaluator(alias);
+			this.#manifestAliases.delete(alias);
 		});
 
 		manifests.forEach((manifest) => {
-			if (this.#evaluators.has(manifest.alias)) return;
-			const verbs = this.#verbs.filter((verb) => manifest.forPermissionVerbs.includes(verb));
-			const evaluator = new UmbPermissionTypeEvaluatorController(this, manifest, verbs);
-			this.#evaluators.set(manifest.alias, evaluator);
+			if (this.#manifestAliases.has(manifest.alias)) return;
+			this.#manifestAliases.add(manifest.alias);
 			this.observe(
 				this.#registry.permissionsOfType(manifest.forPermissionType),
-				(permissions) => evaluator.setPermissions(permissions),
+				(permissions) => this.#gotPermissions(manifest, permissions),
 				this.#permissionsObserverAlias(manifest.alias),
 			);
-			this.observe(
-				evaluator.verdicts,
-				(verdicts) => this.#evaluatorVerdicts.appendOne({ manifest, verdicts }),
-				this.#verdictsObserverAlias(manifest.alias),
-			);
 		});
+	}
+
+	#gotPermissions(manifest: ManifestPermissionTypeEvaluator, permissions: Array<UmbPermission>) {
+		const verbs = this.#verbs.filter((verb) =>
+			permissions.some((permission) => permission.allow?.includes(verb) || permission.deny?.includes(verb)),
+		);
+		if (verbs.length === 0) {
+			this.#removeEvaluator(manifest.alias);
+			return;
+		}
+
+		const existing = this.#evaluators.get(manifest.alias);
+		if (existing) {
+			existing.setPermissions(permissions);
+			this.#evaluatorVerdicts.updateOne(manifest.alias, { verbs });
+			return;
+		}
+
+		const evaluator = new UmbPermissionTypeEvaluatorController(this, manifest, this.#verbs);
+		this.#evaluators.set(manifest.alias, evaluator);
+		evaluator.setPermissions(permissions);
+		this.#evaluatorVerdicts.appendOne({ alias: manifest.alias, verbs, verdicts: undefined });
+		this.observe(
+			evaluator.verdicts,
+			(verdicts) => this.#evaluatorVerdicts.updateOne(manifest.alias, { verdicts }),
+			this.#verdictsObserverAlias(manifest.alias),
+		);
+	}
+
+	#removeEvaluator(alias: string) {
+		const evaluator = this.#evaluators.get(alias);
+		if (!evaluator) return;
+		this.removeUmbControllerByAlias(this.#verdictsObserverAlias(alias));
+		evaluator.destroy();
+		this.#evaluators.delete(alias);
+		this.#evaluatorVerdicts.removeOne(alias);
 	}
 
 	#permissionsObserverAlias(alias: string) {
@@ -104,9 +132,9 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	}
 
 	/**
-	 * Decides one verb: a global deny blocks it; otherwise the verdicts of the evaluators that list it decide, and
-	 * a global allow decides when none of them has a verdict. A denying verdict decides before pending evaluators
-	 * have answered.
+	 * Decides one verb: a global deny blocks it; otherwise the verdicts of the evaluators whose type's permissions
+	 * mention it decide, and a global allow decides when none of them has a verdict. A denying verdict decides before
+	 * pending evaluators have answered.
 	 * @param {string} verb - The verb to decide.
 	 * @param {Array<UmbPermission>} globalPermissions - The permissions of the global type.
 	 * @param {Array<UmbPermissionEvaluatorVerdicts>} evaluators - The verdicts of the evaluators.
@@ -125,7 +153,7 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 			};
 		}
 
-		const listing = evaluators.filter((evaluator) => evaluator.manifest.forPermissionVerbs.includes(verb));
+		const listing = evaluators.filter((evaluator) => evaluator.verbs.includes(verb));
 		const verdicts = listing.flatMap((evaluator) => {
 			const verdict = evaluator.verdicts?.[verb];
 			return verdict ? [verdict] : [];
@@ -218,6 +246,7 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	override destroy(): void {
 		super.destroy();
 		this.#evaluators.clear();
+		this.#manifestAliases.clear();
 		this.#evaluatorVerdicts.destroy();
 	}
 }

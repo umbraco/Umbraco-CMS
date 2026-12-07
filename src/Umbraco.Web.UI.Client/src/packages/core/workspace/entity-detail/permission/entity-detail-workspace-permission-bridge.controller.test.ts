@@ -20,6 +20,8 @@ const CREATE = 'Test.EntityDetailWorkspace.Create';
 const UPDATE = 'Test.EntityDetailWorkspace.Update';
 const SOURCE = 'Test.EntityDetailWorkspacePermission';
 const EVALUATOR_ALIAS = 'Test.EntityDetailWorkspacePermission.Evaluator';
+const EVALUATOR_TYPE = 'Test.EntityDetailWorkspacePermission.Type';
+const EVALUATOR_SOURCE = 'Test.EntityDetailWorkspacePermission.EvaluatorType';
 const UNIQUE = 'umbEntityDetailWorkspacePermission';
 const LOCKED: UmbPermissionDenyReason = { title: 'Locked', detail: 'Unlock it first' };
 const ARCHIVED: UmbPermissionDenyReason = { title: 'Archived', detail: 'Restore it first' };
@@ -62,6 +64,7 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 		umbPermissionRegistry.removeSource(SOURCE);
+		umbPermissionRegistry.removeSource(EVALUATOR_SOURCE);
 		umbExtensionsRegistry.unregister(EVALUATOR_ALIAS);
 	});
 
@@ -87,10 +90,10 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			type: 'permissionTypeEvaluator',
 			alias: EVALUATOR_ALIAS,
 			name: EVALUATOR_ALIAS,
-			forPermissionType: 'Test.EntityDetailWorkspacePermission.Type',
-			forPermissionVerbs: verbs,
+			forPermissionType: EVALUATOR_TYPE,
 			api,
 		});
+		umbPermissionRegistry.setSource(EVALUATOR_SOURCE, [{ type: EVALUATOR_TYPE, allow: verbs }]);
 		return api;
 	}
 
