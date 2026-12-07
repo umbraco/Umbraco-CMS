@@ -5,10 +5,7 @@ import {
 	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from '../constants.js';
 import { UmbTestDocumentPermissionHostElement } from '../document-permission.test-utils.js';
-import {
-	UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY,
-	UmbCurrentUserDocumentPermissionSourceController,
-} from './current-user-document-permission-source.controller.js';
+import { UmbCurrentUserDocumentPermissionSourceController } from './current-user-document-permission-source.controller.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import { umbPermissionRegistry, type UmbPermission } from '@umbraco-cms/backoffice/permission';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -35,7 +32,6 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 	afterEach(() => {
 		subscription.unsubscribe();
 		source?.destroy();
-		umbPermissionRegistry.removeSource(UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY);
 		document.body.innerHTML = '';
 	});
 

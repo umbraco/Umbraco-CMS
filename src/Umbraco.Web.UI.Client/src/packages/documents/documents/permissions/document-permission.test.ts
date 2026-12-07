@@ -6,10 +6,7 @@ import {
 } from './constants.js';
 import { UmbTestDocumentPermissionHostElement } from './document-permission.test-utils.js';
 import { manifests } from './manifests.js';
-import {
-	UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY,
-	UmbCurrentUserDocumentPermissionSourceController,
-} from './current-user/current-user-document-permission-source.controller.js';
+import { UmbCurrentUserDocumentPermissionSourceController } from './current-user/current-user-document-permission-source.controller.js';
 import type { UmbDocumentPermissionMeta } from './types.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -52,7 +49,6 @@ describe('Document permissions', () => {
 
 	afterEach(() => {
 		source.destroy();
-		umbPermissionRegistry.removeSource(UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY);
 		umbPermissionRegistry.removeSource(PACKAGE_SOURCE);
 		document.body.innerHTML = '';
 	});

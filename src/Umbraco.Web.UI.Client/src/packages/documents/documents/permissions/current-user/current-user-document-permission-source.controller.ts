@@ -6,7 +6,7 @@ import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UMB_CURRENT_USER_CONTEXT, type UmbCurrentUserModel } from '@umbraco-cms/backoffice/current-user';
 import { umbPermissionRegistry, type UmbPermission } from '@umbraco-cms/backoffice/permission';
 
-export const UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY = 'Umb.CurrentUserPermission.Document';
+const UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY = 'Umb.CurrentUserPermission.Document';
 
 /**
  * Sets the document permissions the current user's groups grant in the permission registry: the default permissions,
