@@ -15,6 +15,7 @@ using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Infrastructure.Serialization;
 using Umbraco.Cms.Infrastructure.Sync;
+using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 
@@ -433,6 +434,40 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         // global cache has been cleared only if completed
         Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUser>(user.Key)) is null);
+    }
+
+    [TestCase(true, RepositoryCacheMode.Scoped)]
+    [TestCase(false, RepositoryCacheMode.Scoped)]
+    [TestCase(true, RepositoryCacheMode.Default)]
+    [TestCase(false, RepositoryCacheMode.Default)]
+    public async Task RecycleBinSmellsCache(bool complete, RepositoryCacheMode cacheMode)
+    {
+        var scopeProvider = (ScopeProvider)ScopeProvider;
+        var contentTypeService = GetRequiredService<IContentTypeService>();
+        var contentService = GetRequiredService<IContentService>();
+        AppCaches.RuntimeCache.Clear(CacheKeys.ContentRecycleBinCacheKey);
+
+        using (var scope = scopeProvider.CreateScope(repositoryCacheMode: cacheMode))
+        {
+            var contentType = ContentTypeBuilder.CreateBasicContentType();
+            Assert.IsTrue((await contentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey)).Success);
+
+            var content = ContentBuilder.CreateBasicContent(contentType);
+            contentService.Save(content);
+            contentService.MoveToRecycleBin(content);
+            Assert.IsTrue(contentService.RecycleBinSmells());
+
+            // only the scoped cache contains the flag
+            Assert.IsNull(AppCaches.RuntimeCache.Get(CacheKeys.ContentRecycleBinCacheKey));
+            Assert.IsNotNull(GetScopeCache<IContent>(scope, AppCaches.RuntimeCache).Get(CacheKeys.ContentRecycleBinCacheKey));
+
+            if (complete)
+            {
+                scope.Complete();
+            }
+        }
+
+        Assert.AreEqual(complete, contentService.RecycleBinSmells());
     }
 
     [Test]

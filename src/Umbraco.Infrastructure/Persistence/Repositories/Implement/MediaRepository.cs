@@ -664,7 +664,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
     /// <returns><c>true</c> if the recycle bin contains any media items; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _cache.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<IMedia>(AmbientScope, _cache.RuntimeCache);
         var cacheKey = CacheKeys.MediaRecycleBinCacheKey;
 
         // always cache either true or false
