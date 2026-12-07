@@ -39,6 +39,10 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     // belong to two entries at once.
     private readonly Dictionary<int, TypedId<Guid>> _id2Key = [];
     private readonly Dictionary<Guid, TypedId<int>> _key2Id = [];
+
+    // Defines the key under which this map enlists its buffer of pairs read inside a scope in that scope's context. It's
+    // unique per instance, so each map enlists its own buffer and only its own buffer's pairs are added to it, even when
+    // more than one map is used inside the same scope.
     private readonly string _scopeBufferKey = $"{nameof(IdKeyMap)}_{Guid.NewGuid()}";
 
     // note - for pure read-only we might want to *not* enforce a transaction?
@@ -195,6 +199,8 @@ public class IdKeyMap : IIdKeyMap, IDisposable
                 return PopulateAndGetIdForKey(key, umbracoObjectType);
 #endif
 
+        // Captured before the lookup below creates its own scope: without an ambient scope, that read commits on its own, so
+        // its pair can go straight into the map.
         IScopeContext? scopeContext = _scopeProvider.Context;
         if (GetScopeBuffer(scopeContext)?.TryGetId(key, umbracoObjectType, out var bufferedId) is true)
         {
@@ -265,6 +271,8 @@ public class IdKeyMap : IIdKeyMap, IDisposable
             return;
         }
 
+        // A caller can't always tell whether a pair it holds is committed (a cache filled by a read inside an open
+        // transaction can hold rows that are later rolled back), so pairs supplied inside a scope wait for it to complete too.
         IScopeContext? scopeContext = _scopeProvider.Context;
         if (scopeContext is not null)
         {
@@ -319,6 +327,7 @@ public class IdKeyMap : IIdKeyMap, IDisposable
             }
         }
 
+        // Pairs supplied inside a scope wait for it to complete, as in the overload taking a collection.
         IScopeContext? scopeContext = _scopeProvider.Context;
         if (scopeContext is not null)
         {
@@ -408,6 +417,8 @@ public class IdKeyMap : IIdKeyMap, IDisposable
                 return PopulateAndGetKeyForId(id, umbracoObjectType);
 #endif
 
+        // Captured before the lookup below creates its own scope: without an ambient scope, that read commits on its own, so
+        // its pair can go straight into the map.
         IScopeContext? scopeContext = _scopeProvider.Context;
         if (GetScopeBuffer(scopeContext)?.TryGetKey(id, umbracoObjectType, out Guid bufferedKey) is true)
         {
@@ -540,7 +551,9 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     private ScopeBuffer? GetScopeBuffer(IScopeContext? scopeContext)
         => scopeContext?.GetEnlisted<ScopeBuffer>(_scopeBufferKey);
 
-    // A pair read from the database inside a scope can be uncommitted, so it's only added once the scope completes
+    // A pair read from the database inside a scope can be uncommitted, so it's only added once the scope completes. The
+    // scope context exits after the transaction commits and before the scope's notifications are published, so a cache
+    // refresher that clears a pair still runs after the pair is added.
     private ScopeBuffer? GetOrEnlistScopeBuffer(IScopeContext scopeContext)
         => scopeContext.Enlist(_scopeBufferKey, () => new ScopeBuffer(), (completed, buffer) =>
         {
