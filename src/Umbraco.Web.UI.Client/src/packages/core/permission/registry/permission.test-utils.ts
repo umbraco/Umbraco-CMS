@@ -1,9 +1,11 @@
 import type { UmbPermissionTypeEvaluatorApi, UmbPermissionTypeEvaluatorVerdict } from '../evaluator/types.js';
 import type { UmbPermission } from '../types.js';
+import { UmbPermissionRegistry } from './permission.registry.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbControllerHostElementMixin, type UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbBasicState, umbMarkAsStatefulObservable } from '@umbraco-cms/backoffice/observable-api';
+import { tap } from '@umbraco-cms/backoffice/external/rxjs';
 
 @customElement('umb-test-permission-host')
 export class UmbTestPermissionHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -67,5 +69,24 @@ export async function withoutConsoleError(callback: () => Promise<void>) {
 		await callback();
 	} finally {
 		console.error = originalError;
+	}
+}
+
+/**
+ * A permission registry that counts the open subscriptions to `permissionsOfType()`, to show whether checks let go of
+ * the registry when nobody observes them any more.
+ */
+export class UmbTestSubscriptionCountingPermissionRegistry extends UmbPermissionRegistry {
+	openSubscriptions = 0;
+
+	override permissionsOfType(type: string) {
+		return umbMarkAsStatefulObservable(
+			super.permissionsOfType(type).pipe(
+				tap({
+					subscribe: () => this.openSubscriptions++,
+					finalize: () => this.openSubscriptions--,
+				}),
+			),
+		);
 	}
 }
