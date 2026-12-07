@@ -405,6 +405,38 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task InitAsync_WhenRepairIsRequested_ReplacesRowsWithoutALanguage_OfAVariantDocument()
+    {
+        (_, _, Content variantPage) = await CreatePublishedVariantPageAsync();
+        List<(int? LanguageId, bool IsDraft, string UrlSegment)> expected = RowsFor(variantPage.Key);
+
+        // Leave only rows without a language, as a variant document has after the rewrite that follows changing its
+        // content type from invariant to variant never happened. Each kind of row is still present, so only the
+        // language tells that the document's rows are missing.
+        using (ICoreScope scope = CoreScopeProvider.CreateCoreScope())
+        {
+            DocumentUrlRepository.DeleteByDocumentKey([variantPage.Key]);
+            DocumentUrlRepository.Save(
+            [
+                new PublishedDocumentUrlSegment { DocumentKey = variantPage.Key, NullableLanguageId = null, IsDraft = false, IsPrimary = true, UrlSegment = "invariant-name" },
+                new PublishedDocumentUrlSegment { DocumentKey = variantPage.Key, NullableLanguageId = null, IsDraft = true, IsPrimary = true, UrlSegment = "invariant-name" },
+            ]);
+            scope.Complete();
+        }
+
+        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            Assert.That(DocumentUrlRepository.GetDocumentKeysWithMissingUrlSegments(), Is.EqualTo(new[] { variantPage.Key }));
+        }
+
+        KeyValueService.SetValue(Cms.Core.Services.DocumentUrlService.RepairMissingUrlSegmentsKey, bool.TrueString);
+
+        await DocumentUrlService.InitAsync(false, CancellationToken.None);
+
+        Assert.That(RowsFor(variantPage.Key), Is.EquivalentTo(expected));
+    }
+
+    [Test]
     public async Task InitAsync_WithoutARepairRequest_LeavesMissingRowsAlone()
     {
         Content page = CreatePage("My Page");

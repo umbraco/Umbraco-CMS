@@ -31,6 +31,8 @@ public interface IDocumentUrlRepository
     /// <returns>
     ///     The keys of documents that are not trashed and have no draft URL segment row, or that are published
     ///     (in at least one culture, for a culture variant document) without a published URL segment row for it.
+    ///     A culture variant document's rows are per language, so one that has a row without a language is included
+    ///     as well.
     /// </returns>
     /// <remarks>
     ///     The result identifies candidates for a repair: it may include documents whose segments turn out to be

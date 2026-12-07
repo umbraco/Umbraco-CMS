@@ -142,13 +142,13 @@ public class DocumentUrlRepository : IDocumentUrlRepository
                      AND d.{Column(DocumentDto.PublishedColumnName)} = 1
                      AND NOT EXISTS ({publishedUrlRows}))
                  OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) <> 0
-                     AND EXISTS (
-                         SELECT 1 FROM {Table(DocumentCultureVariationDto.TableName)} v
-                         WHERE v.{Column(Constants.DatabaseSchema.Columns.NodeIdName)} = n.{Column(NodeDto.IdColumnName)}
-                         AND v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
-                         AND NOT EXISTS ({publishedUrlRows}
-                             AND (u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")}
-                                  OR u.{Column(DocumentUrlDto.LanguageIdColumnName)} IS NULL)))))
+                     AND (EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} IS NULL)
+                          OR EXISTS (
+                             SELECT 1 FROM {Table(DocumentCultureVariationDto.TableName)} v
+                             WHERE v.{Column(Constants.DatabaseSchema.Columns.NodeIdName)} = n.{Column(NodeDto.IdColumnName)}
+                             AND v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
+                             AND NOT EXISTS ({publishedUrlRows}
+                                 AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")})))))
              """,
             Constants.ObjectTypes.Document,
             (int)ContentVariation.Culture);
