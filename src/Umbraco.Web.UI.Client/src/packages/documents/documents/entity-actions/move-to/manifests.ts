@@ -5,6 +5,7 @@ import { UMB_DOCUMENT_SEARCH_PROVIDER_ALIAS } from '../../search/constants.js';
 import { UMB_MOVE_DOCUMENT_REPOSITORY_ALIAS } from './repository/index.js';
 import { manifests as repositoryManifests } from './repository/manifests.js';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -22,7 +23,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
 				allOf: [UMB_DOCUMENT_PERMISSION_MOVE],
 			},
 			{

@@ -7,6 +7,7 @@ import { UMB_BULK_DUPLICATE_DOCUMENT_REPOSITORY_ALIAS } from './repository/const
 import { manifests as repositoryManifests } from './repository/manifests.js';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
 import { UMB_COLLECTION_ALIAS_CONDITION } from '@umbraco-cms/backoffice/collection';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -27,7 +28,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 				match: UMB_DOCUMENT_COLLECTION_ALIAS,
 			},
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
 				allOf: [UMB_DOCUMENT_PERMISSION_DUPLICATE],
 			},
 			{

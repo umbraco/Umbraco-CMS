@@ -14,6 +14,7 @@ import {
 	UMB_ENTITY_IS_TRASHED_CONDITION_ALIAS,
 } from '@umbraco-cms/backoffice/recycle-bin';
 import { UMB_ENTITY_HAS_CHILDREN_CONDITION_ALIAS } from '@umbraco-cms/backoffice/entity-action';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -31,7 +32,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
 				allOf: [UMB_DOCUMENT_PERMISSION_DELETE],
 			},
 			{
@@ -53,7 +54,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
 				allOf: [UMB_DOCUMENT_PERMISSION_MOVE],
 			},
 			{
@@ -72,7 +73,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
 				allOf: [UMB_DOCUMENT_PERMISSION_DELETE],
 			},
 			{

@@ -11,6 +11,7 @@ import { manifests as moveManifests } from './move-to/manifests.js';
 import { manifests as sortChildrenOfManifests } from './sort-children-of/manifests.js';
 import { manifests as notificationManifests } from './notifications/manifests.js';
 import { UMB_ENTITY_IS_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 const entityActions: Array<UmbExtensionManifest> = [
 	{
@@ -27,7 +28,7 @@ const entityActions: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
 				allOf: [UMB_DOCUMENT_PERMISSION_DELETE],
 			},
 			{
