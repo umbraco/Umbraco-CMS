@@ -5,9 +5,11 @@ import { UmbPermissionRegistry } from './permission.registry.js';
 import {
 	createTestEvaluatorClass,
 	UmbTestPermissionHostElement,
+	UmbTestSubscriptionCountingPermissionRegistry,
 	waitFor,
 	withoutConsoleError,
 } from './permission.test-utils.js';
+import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -592,6 +594,48 @@ describe('UmbPermissionCheckController', () => {
 			await new Promise((resolve) => setTimeout(resolve, 20));
 
 			expect(evaluator.instances).to.have.lengthOf(0);
+		});
+	});
+
+	describe('releasing the registry', () => {
+		let counting: UmbTestSubscriptionCountingPermissionRegistry;
+
+		beforeEach(() => {
+			counting = new UmbTestSubscriptionCountingPermissionRegistry();
+			registry = counting;
+		});
+
+		it('lets go of the registry once nobody observes the result', () => {
+			const subscription = createCheck({ allOf: [READ] }).result.subscribe();
+
+			expect(counting.openSubscriptions).to.be.greaterThan(0);
+
+			subscription.unsubscribe();
+
+			expect(counting.openSubscriptions).to.equal(0);
+		});
+
+		it('lets go of the registry once it is destroyed', async () => {
+			const evaluator = registerEvaluator([READ]);
+			const check = createCheck({ allOf: [READ] });
+			const observer = new (class extends UmbControllerBase {})(host);
+			observer.observe(check.result, () => {}, null);
+			await waitFor(() => evaluator.instances.length === 1);
+
+			expect(counting.openSubscriptions).to.be.greaterThan(0);
+
+			check.destroy();
+			observer.destroy();
+
+			expect(counting.openSubscriptions).to.equal(0);
+		});
+
+		it('lets go of the registry once getDeterminedResult has resolved and nothing else observes', async () => {
+			registry.setSource('Test.Global', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+
+			await createCheck({ allOf: [READ] }).getDeterminedResult();
+
+			expect(counting.openSubscriptions).to.equal(0);
 		});
 	});
 });
