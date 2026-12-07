@@ -13,10 +13,10 @@ export interface UmbEntityDetailWorkspacePermissionBridgeControllerArgs {
 }
 
 /**
- * Bridges the permission registry's results to the entity-detail workspace's `readOnlyGuard` and `forbidden` state;
- * read those, not this controller. Adds a read-only rule while saving is denied (the create verb for a new entity, the
- * update verb for an existing one) and a forbidden state while creating a new entity is denied. Nothing changes while
- * a result is still undetermined.
+ * Applies the permission registry's results to the entity-detail workspace: a read-only rule while saving is denied
+ * (the create verb for a new entity, the update verb for an existing one), and the forbidden state while creating is
+ * denied. Nothing changes while a result is undetermined. Read the workspace's `readOnlyGuard` and `forbidden` state,
+ * not this controller.
  */
 export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbControllerBase {
 	#workspaceContext?: typeof UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT.TYPE;

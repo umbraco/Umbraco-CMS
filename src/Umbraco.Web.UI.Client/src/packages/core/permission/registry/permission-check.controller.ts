@@ -48,8 +48,6 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 			null,
 		);
 
-		// TODO: Needs #24455 to be merged first. Until then the derived observables below stay subscribed to the
-		// registry's sources after this check is destroyed, which keeps the check and its host in memory.
 		this.result = mergeObservables(
 			[registry.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE), this.#evaluatorVerdicts.asObservable()],
 			([globalPermissions, evaluators]) =>

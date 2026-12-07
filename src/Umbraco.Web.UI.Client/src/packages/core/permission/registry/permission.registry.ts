@@ -50,8 +50,8 @@ export class UmbPermissionRegistry {
 	}
 
 	/**
-	 * The result for the verbs in the config. Creates a check on the host, which runs the evaluators that list a
-	 * requested verb and lives until the host is destroyed. Each call creates its own check.
+	 * The result for the verbs in the config. Creates a check on the host that lives until the host is destroyed; each
+	 * call creates its own.
 	 * @param {UmbControllerHost} host - Where the verbs are checked.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
 	 * @returns {Observable<UmbPermissionResult>} The result. Updates whenever the permissions or the verdicts change.
@@ -61,8 +61,8 @@ export class UmbPermissionRegistry {
 	}
 
 	/**
-	 * The first determined result for the verbs in the config. The check it creates on the host is destroyed once it
-	 * has answered.
+	 * The first result for the verbs in the config where `permitted` isn't `undefined`. The check it creates on the host
+	 * is destroyed once it has answered.
 	 * @param {UmbControllerHost} host - Where the verbs are checked.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
 	 * @returns {Promise<UmbPermissionResult>} The result.
