@@ -13,6 +13,7 @@ import { css, customElement, html, property, LitElement } from '@umbraco-cms/bac
  * @cssprop --umb-entity-frame-color - Accent colour for the border and tab background. Defaults to `--uui-color-focus`.
  * @cssprop --umb-entity-frame-contrast-color - Text colour for the tab. Defaults to `--uui-color-selected-contrast`. Override when using a custom `--umb-entity-frame-color` that does not pair with the default contrast token.
  * @cssprop --umb-entity-frame-opacity - Opacity of the border and tab. Defaults to `1`. Set to `0` on the parent and toggle to `1` on `:hover` / `:focus-within` to gate visibility.
+ * @cssprop --umb-entity-frame-tab-pointer-events - Pointer events of the tab. Defaults to `none`, so a hidden tab does not take the pointer from what is below it. Set to `auto` on the parent while the frame is shown, to make the tab clickable.
  * @augments {LitElement}
  */
 @customElement('umb-entity-frame')
@@ -72,6 +73,7 @@ export class UmbEntityFrameElement extends LitElement {
 				border-radius: var(--uui-border-radius) var(--uui-border-radius) 0 0;
 				font-size: var(--uui-type-small-size);
 				line-height: 1.125;
+				pointer-events: var(--umb-entity-frame-tab-pointer-events, none);
 			}
 
 			.tab::before {
