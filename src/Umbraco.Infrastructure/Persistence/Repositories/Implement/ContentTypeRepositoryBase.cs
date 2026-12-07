@@ -195,12 +195,14 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
 
     protected override void PersistDeletedItem(TEntity entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
         base.PersistDeletedItem(entity);
         CommonRepository.ClearCache(); // always
     }
 
     protected void PersistNewBaseContentType(IContentTypeComposition entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
         ValidateVariations(entity);
 
         ContentTypeDto dto = ContentTypeFactory.BuildContentTypeDto(entity);
@@ -362,6 +364,7 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
 
     protected void PersistUpdatedBaseContentType(IContentTypeComposition entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
         CorrectPropertyTypeVariations(entity);
         ValidateVariations(entity);
 

@@ -307,11 +307,20 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     /// <remarks>
     ///     <see cref="Save" /> and <see cref="Delete" /> call this. Call it before writing outside them.
     /// </remarks>
-    protected void MarkCacheWritten()
+    protected void MarkCacheWritten() => MarkCacheWritten<TEntity>();
+
+    /// <summary>
+    ///     Keeps the uncommitted <typeparamref name="TOther" /> out of the global caches for the rest of the scope.
+    /// </summary>
+    /// <typeparam name="TOther">The cached entity type the write changes.</typeparam>
+    /// <remarks>
+    ///     Call it before SQL that changes the rows another cached entity type is built from.
+    /// </remarks>
+    protected void MarkCacheWritten<TOther>()
     {
         if (AmbientScope is Scope scope)
         {
-            scope.MarkRepositoryCacheWritten<TEntity>();
+            scope.MarkRepositoryCacheWritten<TOther>();
         }
     }
 }

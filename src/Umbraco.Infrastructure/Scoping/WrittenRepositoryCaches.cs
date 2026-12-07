@@ -1,6 +1,4 @@
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Scoping;
 
 namespace Umbraco.Cms.Infrastructure.Scoping;
@@ -16,39 +14,17 @@ namespace Umbraco.Cms.Infrastructure.Scoping;
 ///         nothing is cleared after a rollback, because the global cache only ever held committed data.
 ///     </para>
 ///     <para>
-///         Writes that change other entity types through SQL also switch those types, matching the caches the content,
-///         content type, data type, language, template and user group cache refreshers clear.
+///         Repositories whose SQL changes the rows other entity types are built from mark those types too, before the write.
 ///     </para>
 /// </remarks>
 internal sealed class WrittenRepositoryCaches
 {
-    private static readonly Dictionary<Type, Type[]> _dependentTypes = new()
-    {
-        [typeof(IContent)] = [typeof(PublicAccessEntry), typeof(IDomain)],
-        [typeof(IContentType)] = [typeof(IContent), typeof(IContentTypeComposition)],
-        [typeof(IMediaType)] = [typeof(IMedia), typeof(IContentTypeComposition)],
-        [typeof(IMemberType)] = [typeof(IMember), typeof(IContentTypeComposition)],
-        [typeof(IDataType)] =
-        [
-            typeof(IContent),
-            typeof(IContentType),
-            typeof(IMedia),
-            typeof(IMediaType),
-            typeof(IMember),
-            typeof(IMemberType),
-            typeof(IContentTypeComposition),
-        ],
-        [typeof(ILanguage)] = [typeof(IDictionaryItem), typeof(IDomain), typeof(IContent), typeof(PublicAccessEntry)],
-        [typeof(ITemplate)] = [typeof(IContent), typeof(IContentType), typeof(IContentTypeComposition)],
-        [typeof(IUserGroup)] = [typeof(IUser)],
-    };
-
     private readonly Lock _lock = new();
     private readonly HashSet<Type> _writtenTypes = [];
     private readonly Dictionary<(Type EntityType, IAppPolicyCache GlobalCache), LocalAppCache> _caches = [];
 
     /// <summary>
-    ///     Switches <typeparamref name="TEntity" /> and the entity types its writes change to scope-local caches.
+    ///     Switches <typeparamref name="TEntity" /> to scope-local caches.
     /// </summary>
     /// <typeparam name="TEntity">The written entity type.</typeparam>
     public void MarkWritten<TEntity>()
@@ -56,10 +32,6 @@ internal sealed class WrittenRepositoryCaches
         lock (_lock)
         {
             _writtenTypes.Add(typeof(TEntity));
-            if (_dependentTypes.TryGetValue(typeof(TEntity), out Type[]? dependentTypes))
-            {
-                _writtenTypes.UnionWith(dependentTypes);
-            }
         }
     }
 

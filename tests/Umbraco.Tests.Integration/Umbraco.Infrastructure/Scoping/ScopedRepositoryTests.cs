@@ -18,6 +18,7 @@ using Umbraco.Cms.Infrastructure.Sync;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Scoping;
 
@@ -434,6 +435,42 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         // global cache has been cleared only if completed
         Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUser>(user.Key)) is null);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task UserWriteKeepsUserGroupsOutOfGlobalCache(bool complete)
+    {
+        var scopeProvider = (ScopeProvider)ScopeProvider;
+        var userGroupService = GetRequiredService<IUserGroupService>();
+        var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IUserGroup));
+        var userGroup = new UserGroup(ShortStringHelper) { Alias = "committedGroup", Name = "Committed group" };
+        Assert.IsTrue((await userGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey)).Success);
+
+        // load the committed user group into the global cache
+        await userGroupService.GetAsync(userGroup.Id);
+        Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)));
+
+        using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default))
+        {
+            var user = new User(GlobalSettings, "name", "email", "username", "rawPassword");
+            user.AddGroup(userGroup.ToReadOnlyGroup());
+            UserService.Save(user);
+
+            // the group's user count is read from the scope's cache after a user write
+            Assert.AreNotSame(globalCache, GetScopeCache<IUserGroup>(scope, globalCache));
+
+            // global cache still holds the committed user group
+            Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)));
+
+            if (complete)
+            {
+                scope.Complete();
+            }
+        }
+
+        // global cache has been cleared only if completed
+        Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)) is null);
     }
 
     [TestCase(true, RepositoryCacheMode.Scoped)]

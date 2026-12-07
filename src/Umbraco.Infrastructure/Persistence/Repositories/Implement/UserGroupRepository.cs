@@ -167,6 +167,7 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
     public void AddOrUpdateGroupWithUsers(IUserGroup userGroup, int[]? userIds)
     {
         MarkCacheWritten();
+        MarkCacheWritten<IUser>();
         _userGroupWithUsersRepository.Save(new UserGroupWithUsers(userGroup, userIds));
     }
 
@@ -245,6 +246,7 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
     public void ReplaceGroupPermissions(int groupId, ISet<string> permissions, params int[] entityIds)
     {
         MarkCacheWritten();
+        MarkCacheWritten<IUser>();
         _permissionRepository.ReplacePermissions(groupId, permissions, entityIds);
     }
 
@@ -257,6 +259,7 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
     public void AssignGroupPermission(int groupId, string permission, params int[] entityIds)
     {
         MarkCacheWritten();
+        MarkCacheWritten<IUser>();
         _permissionRepository.AssignPermission(groupId, permission, entityIds);
     }
 
@@ -599,8 +602,17 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
         entity.ResetDirtyProperties();
     }
 
+    /// <inheritdoc />
+    protected override void PersistDeletedItem(IUserGroup entity)
+    {
+        // Users are built with their groups
+        MarkCacheWritten<IUser>();
+        base.PersistDeletedItem(entity);
+    }
+
     protected override void PersistUpdatedItem(IUserGroup entity)
     {
+        MarkCacheWritten<IUser>();
         entity.UpdatingEntity();
 
         UserGroupDto userGroupDto = UserGroupFactory.BuildDto(entity);
