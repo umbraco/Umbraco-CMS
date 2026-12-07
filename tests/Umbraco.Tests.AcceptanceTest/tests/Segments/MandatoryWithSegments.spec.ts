@@ -48,7 +48,7 @@ test('cannot publish segment-only content when the mandatory default segment val
   expect(await umbracoApi.document.isDocumentPublished(documentId)).toBeFalsy();
 });
 
-// v18 publishes an empty mandatory segment value (#24558); the validation fix (#24559) is only on v19.
+// TODO (V18): unskip once #24559 is backported - v18 publishes an empty mandatory segment value (#24558).
 test.skip('cannot publish segment-only content when the mandatory VIP segment value is empty', async ({umbracoApi, umbracoUi}) => {
   // Arrange
   const documentId = await umbracoApi.document.createDocumentWithMultipleSegmentValues(contentName, documentTypeId, dataTypeName, editorAlias, [
