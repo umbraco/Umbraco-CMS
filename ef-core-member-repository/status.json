@@ -2,7 +2,7 @@
   "campaign": "Member Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
-  "updated": "04-12-2026",
+  "updated": "07-12-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo",
     "title": "Member Repository Campaign"
@@ -81,14 +81,16 @@
         }
       ],
       "acceptance": "Existing document, element and media fixtures green at unchanged counts on SQLite and SQL Server; an unknown ordering field still throws; no TVersionDto left in the wide base; only AsyncVersionedContentRepositoryBase overrides the three seams.",
-      "notes": "Started 03-12-2026 on v20/feature/ef-core-member-repository-2-versioned-tier-and-ordering, cut from fb9e6804f14. Shape: the versioned tier (Q3 revised 03-12-2026). Implemented: rows two-level (ContentJoinRow / ContentJoinRow<TVersionDto>, ContentRow / ContentRow<TVersionDto>), the wide base without TVersionDto and with three virtual no-op seams, AsyncVersionedContentRepositoryBase sealing them, media and the publishable base rebased, the OrderByKindField hook with the OrderByField helper, ordering unit tests 16 green. Baseline on the parent: 506 passed, 1 skipped (SQLite); after the change and the review fixes: 506 passed, 1 skipped on SQLite and on SQL Server. Two independent reviews: no must-fix. Round 1 applied: fallback unit case, draft-pair inserts through the seam, OrderByField helper. Round 2 applied: helper renamed from OrderByKey (Key means the Guid key here), the publishable published arm extracted to an internal static OrderByPublishableField so the unit tests exercise the shipped code, a tiebreak-on-kind-field unit case, docs on the tier overrides and the row members, stale cref in ContentWriteRow. 17 ordering unit tests. Trap: a SQLite and a SQL Server test host running at the same time fail random tests on a file lock of Views/defaultTemplate.cshtml; run them one after the other. Explainer: https://claude.ai/artifact/FcKowFSpJE3JtzKH3fnFin Marked ready for review (no longer a draft) on 04-12-2026. The integration branch moved by PR 1's squash only; no v20/dev merge since the cut, so no merge audit is due."
+      "notes": "Started 03-12-2026 on v20/feature/ef-core-member-repository-2-versioned-tier-and-ordering, cut from fb9e6804f14. Shape: the versioned tier (Q3 revised 03-12-2026). Implemented: rows two-level (ContentJoinRow / ContentJoinRow<TVersionDto>, ContentRow / ContentRow<TVersionDto>), the wide base without TVersionDto and with three virtual no-op seams, AsyncVersionedContentRepositoryBase sealing them, media and the publishable base rebased, the OrderByKindField hook with the OrderByField helper, ordering unit tests 16 green. Baseline on the parent: 506 passed, 1 skipped (SQLite); after the change and the review fixes: 506 passed, 1 skipped on SQLite and on SQL Server. Two independent reviews: no must-fix. Round 1 applied: fallback unit case, draft-pair inserts through the seam, OrderByField helper. Round 2 applied: helper renamed from OrderByKey (Key means the Guid key here), the publishable published arm extracted to an internal static OrderByPublishableField so the unit tests exercise the shipped code, a tiebreak-on-kind-field unit case, docs on the tier overrides and the row members, stale cref in ContentWriteRow. 17 ordering unit tests. Trap: a SQLite and a SQL Server test host running at the same time fail random tests on a file lock of Views/defaultTemplate.cshtml; run them one after the other. Explainer: https://claude.ai/artifact/FcKowFSpJE3JtzKH3fnFin Marked ready for review (no longer a draft) on 04-12-2026. The integration branch moved by PR 1's squash only; no v20/dev merge since the cut, so no merge audit is due. State on 07-12-2026: unchanged since 03-12-2026. Open and ready for review, head 317eaf0367e; the bot review approved with one suggestion (the duplicated inheritdoc, removed in 317eaf0367e); no human review yet. The branch still predates the PR 1 merge and GitHub reports it mergeable. The CodeScene check fails; it also failed on #24906 and #24824, which merged."
     },
     {
       "id": 3,
       "slug": "member-group-repository",
       "title": "AsyncMemberGroupRepository (additive, no consumers switched)",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-3-member-group-repository",
+      "pr": "#24935",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24935",
       "dependsOn": [
         1
       ],
@@ -96,27 +98,31 @@
       "tasks": [
         {
           "text": "IAsyncMemberGroupRepository contract: keys and names only, no CreateIfNotExists, no notifications",
-          "done": false
+          "done": true
         },
         {
           "text": "AsyncMemberGroupRepository on AsyncEntityRepositoryBase; EF Core builders in MemberGroupFactory",
-          "done": false
+          "done": true
         },
         {
           "text": "Role links with batching and case-insensitive role names",
-          "done": false
+          "done": true
         },
         {
           "text": "Delete clauses, including the external-member links (red test against the NPoco repository first)",
-          "done": false
+          "done": true
         },
         {
           "text": "AsyncMemberGroupRepositoryTest green on SQLite and SQL Server",
-          "done": false
+          "done": true
+        },
+        {
+          "text": "Review round of 07-12-2026: detach the inserted node, skip unknown member keys with a warning, three more tests",
+          "done": true
         }
       ],
       "acceptance": "New fixture green on both providers; existing member group tests still green; no int id, IQuery or out parameter on the new contract.",
-      "notes": "Not started. Decided 01-12-2026: one cutover in PR 6, so this repository is additive scaffolding (Q5); behaviour changes 5 and 8 are taken, 8 only if its red test fails on the NPoco repository (Q8)."
+      "notes": "Started 04-12-2026. Branch built as the integration head (0f6b59c80a1, PR 1 merged) plus PR 2's two commits cherry-picked (PR 2's own branch still predates the PR 1 merge), so the branch has the DTOs and the tier. Stacked on PR 2: target PR 2's branch once that branch is rebased on the integration head, or the integration branch if PR 2 has merged by then. Implemented 04-12-2026: IAsyncMemberGroupRepository (Core), AsyncMemberGroupRepository (EF Core, after TemplateRepository), EF Core MemberGroupFactory, DI line. AsyncMemberGroupRepositoryTest: 12 tests, green on SQLite with the existing member fixtures (126 passed). Change 8 observed on both providers by a temporary NPoco test (FK violation on the group delete), then removed. Change 5 has no test (the id coincidence cannot be arranged). Review round (04-12-2026): two must-fix found and fixed red-first: the Guid cache policy (AsyncGuidReadRepositoryCachePolicy; the default policy keyed writes by int id) and detaching inserted link rows (set-based deletes leave tracked rows; re-add in one scope threw). Added GetByNamesAsync, oldest-wins on duplicate names, and more tests. Second review (no must-fix): role names resolved one lookup per name with the GetByNameAsync query, ordinal de-duplication only (SQLite's NOCASE folds ASCII only, so a .NET case-insensitive pre-dedupe could drop the matching spelling); detach in a finally; the write-nothing tests complete their scope. Final: 21 tests in the main fixture plus 3 in the cache-enabled fixture, green on both providers; the existing member fixtures 114 green on both providers; full non-incremental build clean. Third review (04-12-2026): four must-fixes applied red-first (dissociate covers every same-named group; username lookup de-duplicated; save and delete by key among member groups only; name cache cleared on every write). 25 tests in the main fixture plus 4 in the cache fixture, 29 green on SQLite; 143 green on SQL Server with the existing member fixtures. Fourth review (04-12-2026): no must-fix against the intent; save of a missing row now throws (red first), link inserts chunked by 1 000, parameter-limit tests added, docs say \"the database's collation decides\" and \"lowest id\". 32 member group tests green on SQLite; 146 member tests green on SQL Server. Committed as fa77b1d6b1c and opened as draft #24935 on 04-12-2026. The branch is the integration head (0f6b59c80a1) plus this one commit: PR 3 needs nothing from PR 2, so the cherry-picked PR 2 commits were dropped before the first push and the PR is independent of #24912. Re-verified on the rebased branch: 146 member tests green on SQLite and on SQL Server. State on 07-12-2026: still a draft with the one commit fa77b1d6b1c (6 files, 1 294 added lines; 28 tests in AsyncMemberGroupRepositoryTest and 4 in AsyncMemberGroupRepositoryCacheTest), mergeable, no review yet (the review bot does not run on drafts). SonarCloud's gate passed. The CodeScene check fails on AssignRolesCoreAsync (Bumpy Road Ahead, Complex Method) and on duplication in the test fixture; the same check failed on #24906 and #24824, which merged. Reviewed locally on 07-12-2026 (approved with suggestions) and updated the same day with a second commit, a546ab53974: the node a save inserts is detached from the change tracker (a group deleted and saved again with its key in one scope collided on NodeDto.UniqueId, an alternate key in the EF model; reproduced red first); by the user's decision, assign and replace log and skip a key no member has instead of throwing and still write for the members that exist (a role name no group has still throws); three new tests (the creator survives a read and save, a name several groups match resolves to the first created, delete and save again in one scope) and two rewritten. 31 tests in AsyncMemberGroupRepositoryTest and 4 in AsyncMemberGroupRepositoryCacheTest, green on SQLite and SQL Server. The PR description was updated to match. Left out: streaming missingLinks and splitting AssignRolesCoreAsync."
     },
     {
       "id": 4,
@@ -270,7 +276,7 @@
         }
       ],
       "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
-      "notes": "Not started. Ask the user about Q6 and Q7 (the IMemberService contract and its leaving the shared membership interfaces) before starting: on 01-12-2026 they asked to be asked when this PR comes up. Decided the same day: the identity user id stays the int id (Q10) and behaviour changes 1, 2, 3, 4, 7 and 9 are taken (Q8)."
+      "notes": "Not started. Ask the user about Q6 and Q7 (the IMemberService contract and its leaving the shared membership interfaces) before starting: on 01-12-2026 they asked to be asked when this PR comes up. Decided the same day: the identity user id stays the int id (Q10) and behaviour changes 1, 2, 3, 4, 7 and 9 are taken (Q8). From PR 3 (07-12-2026): the member group repository skips member keys no member has and does not report which, so decide here whether the service resolves the members first, so that the role notifications and the audit list only the members that exist."
     },
     {
       "id": 7,
@@ -305,6 +311,38 @@
     }
   ],
   "log": [
+    {
+      "date": "07-12-2026",
+      "text": "PR 3 (#24935) reviewed locally and updated with a second commit, a546ab53974: the inserted group node is detached from the change tracker, unknown member keys are logged and skipped on assign and replace (the user's decision; the plan's 04-12-2026 row is superseded for member keys), and three tests were added. Both member group fixtures are green on SQLite and SQL Server. The PR description was updated. Still a draft."
+    },
+    {
+      "date": "07-12-2026",
+      "text": "Campaign branch caught up with the board: the PR 3 entries of 04-12-2026 had been published from the home machine but not committed. State on GitHub today: PR 1 merged; PR 2 (#24912) open and ready for review, no human review yet; PR 3 (#24935) open as a draft, no review yet. v20/dev has moved since the last merge-up (4c867f28031 to 3eaef10f2c2) and is not merged into the integration branch."
+    },
+    {
+      "date": "04-12-2026",
+      "text": "PR 3 opened as draft #24935 (fa77b1d6b1c), based directly on the integration branch and independent of PR 2 (#24912)."
+    },
+    {
+      "date": "04-12-2026",
+      "text": "PR 3 fourth review applied: save of a missing group throws, chunked link inserts, batching proven past the parameter limit on SQL Server. 146 member tests green on SQL Server."
+    },
+    {
+      "date": "04-12-2026",
+      "text": "PR 3 third review: four must-fixes found and fixed red-first. 29 member group tests green on SQLite, 143 member tests green on SQL Server."
+    },
+    {
+      "date": "04-12-2026",
+      "text": "PR 3 second review clean (no must-fix); role names now resolved per name by the database's collation. 24 tests green on both providers. Waiting for the go-ahead to commit and open the draft PR."
+    },
+    {
+      "date": "04-12-2026",
+      "text": "PR 3 review: the base cache policy keys writes by int id and reads by Guid (stale reads with a real cache), and inserted link rows stayed tracked (re-add in one scope threw). Both reproduced red first and fixed; GetByNamesAsync added for the service."
+    },
+    {
+      "date": "04-12-2026",
+      "text": "PR 3 started on v20/feature/ef-core-member-repository-3-member-group-repository: the integration head with PR 2's commits cherry-picked on top."
+    },
     {
       "date": "04-12-2026",
       "text": "PR 1 (#24906) merged as 0f6b59c80a1. No v20/dev merge into the integration branch since PR 2 was cut, so no merge audit. PR 2 (#24912) is open and ready for review."

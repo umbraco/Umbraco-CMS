@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "04-12-2026",
+  "updated": "07-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -72,7 +72,7 @@
       "id": "A2",
       "title": "Members on the content tier",
       "status": "in-progress",
-      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review.",
+      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review; PR 3 (#24935, the EF Core member group repository, additive) open as a draft since 04-12-2026, reviewed locally and updated on 07-12-2026.",
       "dependsOn": [],
       "repositories": [
         {
@@ -547,9 +547,25 @@
     {
       "where": "Async-prefixed names outside the content tier",
       "what": "Several Async names have no sync twin left and are not tied to a migration: the content type repository and service bases (IAsyncContentTypeRepositoryBase.cs :13 carries its own TODO), the editing and list-view service bases, AsyncContentNavigationServiceBase. One rename sweep; the member campaign renames only the content tier."
+    },
+    {
+      "where": "RedirectUrlRepository",
+      "what": "Guid-keyed, but still on the default cache policy, which files a written entity under its int id and reads by Guid. Member PR 3 hit exactly that for member groups and moved to AsyncGuidReadRepositoryCachePolicy. Not verified to fail here (most of its public members are custom queries); check with a cache-enabled fixture."
+    },
+    {
+      "where": "TemplateRepository.PersistNewItemAsync",
+      "what": "Leaves the inserted NodeDto tracked for the rest of the scope. NodeDto.UniqueId is an alternate key in the EF model, so a template deleted and saved again with the same key in one scope should collide in the change tracker, as member groups did until member PR 3 detached the node. Not reproduced against this repository."
     }
   ],
   "log": [
+    {
+      "date": "07-12-2026",
+      "text": "Members (A2): PR 3 (#24935) reviewed locally and updated (detached insert node, unknown member keys skipped and logged, three more tests); still a draft. Two loose ends recorded from that review: RedirectUrlRepository's cache policy and the node TemplateRepository leaves tracked after an insert."
+    },
+    {
+      "date": "07-12-2026",
+      "text": "Members (A2): PR 3 (#24935, AsyncMemberGroupRepository as additive scaffolding, 32 tests on both providers) is open as a draft since 04-12-2026; PR 2 (#24912) is still in review with no human review yet. One finding of PR 3 is a defect of the NPoco repository confirmed on both providers: deleting a member group fails on a foreign key when an external member holds the group; the EF Core repository removes those links."
+    },
     {
       "date": "04-12-2026",
       "text": "Members (A2) in progress: PR 1 (#24906, the six member DTOs and the AddMemberDtos no-op migration) merged as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review."
