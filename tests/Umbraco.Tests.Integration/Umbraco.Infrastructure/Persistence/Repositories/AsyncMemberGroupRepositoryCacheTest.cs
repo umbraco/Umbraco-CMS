@@ -80,6 +80,18 @@ internal sealed class AsyncMemberGroupRepositoryCacheTest : UmbracoIntegrationTe
     }
 
     [Test]
+    public async Task GetByNamesAsync_Reads_The_Database_Even_When_The_Name_Is_Cached()
+    {
+        IMemberGroup group = await CreateGroupAsync("Editors");
+        await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+        await ExecuteAsync(db => db.Nodes.Where(node => node.NodeId == group.Id).ExecuteDeleteAsync());
+
+        IEnumerable<IMemberGroup> byNames = await WithRepositoryAsync(repository => repository.GetByNamesAsync(["Editors"], CancellationToken.None));
+
+        Assert.That(byNames, Is.Empty, "a caller deciding whether a role exists must not be answered from the name cache");
+    }
+
+    [Test]
     public async Task GetByNameAsync_After_The_Repository_Deletes_Or_Renames_The_Group_Does_Not_Serve_It()
     {
         IMemberGroup deleted = await CreateGroupAsync("Editors");

@@ -71,7 +71,9 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
     /// <remarks>
     ///     The result is cached by name. Every save and delete through this repository clears the name entries; on
     ///     other servers they are cleared by the cache refresher for member groups, which runs when the caller's
-    ///     member group notifications are published.
+    ///     member group notifications are published. An entry is written as soon as the group is read, as the cache
+    ///     policy does for entries by key, so a scope that reads a group it has just created and then rolls back
+    ///     leaves that group cached until the entry expires or the member group cache is refreshed.
     /// </remarks>
     public async Task<IMemberGroup?> GetByNameAsync(string name, CancellationToken cancellationToken)
     {
