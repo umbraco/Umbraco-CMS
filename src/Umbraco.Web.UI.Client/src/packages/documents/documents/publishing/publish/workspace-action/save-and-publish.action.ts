@@ -1,8 +1,8 @@
 import { UMB_DOCUMENT_PERMISSION_PUBLISH, UMB_DOCUMENT_PERMISSION_UPDATE } from '../../../permissions/constants.js';
 import { UMB_DOCUMENT_PUBLISHING_WORKSPACE_CONTEXT } from '../../workspace-context/constants.js';
-import { UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS, UMB_DOCUMENT_WORKSPACE_CONTEXT } from '../../../constants.js';
+import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from '../../../constants.js';
 import { UmbWorkspaceActionBase, type UmbWorkspaceActionArgs } from '@umbraco-cms/backoffice/workspace';
-import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
+import { umbPermissionRegistry } from '@umbraco-cms/backoffice/permission';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 
 export class UmbDocumentSaveAndPublishWorkspaceAction extends UmbWorkspaceActionBase {
@@ -13,25 +13,14 @@ export class UmbDocumentSaveAndPublishWorkspaceAction extends UmbWorkspaceAction
 		// for the variant-picker modal (when present) before showing the spinner.
 		this.setExecuting(false);
 
-		/* The action is disabled by default because the onChange callback
-		 will first be triggered when the condition is changed to permitted */
 		this.disable();
-
-		// Resolve the condition by alias, so a condition registered in its place is honoured here too.
-		createExtensionApiByAlias(this, UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS, [
-			{
-				config: {
-					allOf: [UMB_DOCUMENT_PERMISSION_UPDATE, UMB_DOCUMENT_PERMISSION_PUBLISH],
-				},
-				onChange: (permitted: boolean) => {
-					if (permitted) {
-						this.enable();
-					} else {
-						this.disable();
-					}
-				},
-			},
-		]);
+		this.observe(
+			umbPermissionRegistry.permissionResult(this, {
+				allOf: [UMB_DOCUMENT_PERMISSION_UPDATE, UMB_DOCUMENT_PERMISSION_PUBLISH],
+			}),
+			({ permitted }) => (permitted === true ? this.enable() : this.disable()),
+			null,
+		);
 	}
 
 	async hasAdditionalOptions() {
