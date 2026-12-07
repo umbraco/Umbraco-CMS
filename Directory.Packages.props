@@ -46,7 +46,7 @@
   </ItemGroup>
   <!-- Umbraco packages -->
   <ItemGroup>
-    <PackageVersion Include="Umbraco.JsonSchema.Extensions" Version="0.5.0" />
+    <PackageVersion Include="Umbraco.JsonSchema.Extensions" Version="0.6.0" />
   </ItemGroup>
   <!-- Third-party packages -->
   <ItemGroup>
