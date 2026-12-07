@@ -5,7 +5,6 @@ using Umbraco.Cms.Core.Exceptions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Persistence.Repositories;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Factories;
@@ -72,14 +71,9 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         }
     }
 
-    // Same selection as RepositoryCachePolicyBase.Cache
-    private IAppPolicyCache GetCache() => AmbientScope switch
-    {
-        { RepositoryCacheMode: RepositoryCacheMode.Scoped } scope => scope.IsolatedCaches.GetOrCreate<IContentTypeComposition>(),
-        { RepositoryCacheMode: RepositoryCacheMode.None } => NoAppCache.Instance,
-        Scope scope => scope.GetRepositoryCache<IContentTypeComposition>(_appCaches.RuntimeCache),
-        _ => _appCaches.RuntimeCache,
-    };
+    private IAppPolicyCache GetCache() => AmbientScope is { } scope
+        ? RepositoryCacheSelector.Select<IContentTypeComposition>(scope, _appCaches.RuntimeCache)
+        : _appCaches.RuntimeCache;
 
     private IEnumerable<IContentTypeComposition> GetAllTypesInternal()
     {
