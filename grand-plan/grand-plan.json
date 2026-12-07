@@ -72,7 +72,7 @@
       "id": "A2",
       "title": "Members on the content tier",
       "status": "in-progress",
-      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review; PR 3 (#24935, the EF Core member group repository, additive) ready for review since 07-12-2026, after a local review and the review bot's.",
+      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review; PR 3 (#24935, the EF Core member group repository, additive) ready for review since 07-12-2026, after a local review and the review bot's. PR 4 (#24977, the EF Core member repository, additive) open as a draft since 07-12-2026, stacked on PR 2 and PR 3.",
       "dependsOn": [],
       "repositories": [
         {
@@ -553,8 +553,8 @@
       "what": "Guid-keyed, but still on the default cache policy, which files a written entity under its int id and reads by Guid. Member PR 3 hit exactly that for member groups and moved to AsyncGuidReadRepositoryCachePolicy. Not verified to fail here (most of its public members are custom queries); check with a cache-enabled fixture."
     },
     {
-      "where": "TemplateRepository.PersistNewItemAsync",
-      "what": "Leaves the inserted NodeDto tracked for the rest of the scope. NodeDto.UniqueId is an alternate key in the EF model, so a template deleted and saved again with the same key in one scope should collide in the change tracker, as member groups did until member PR 3 detached the node. Not reproduced against this repository."
+      "where": "AsyncContentRepositoryBase and TemplateRepository: rows left tracked after an insert",
+      "what": "The wide content base and TemplateRepository leave the rows they insert tracked for the rest of the scope. NodeDto.UniqueId is an alternate key in the EF model, so saving, deleting and saving again with the same key in one scope collides in the change tracker: reproduced on 07-12-2026 for members (which now detach their own rows, as member groups do) and for media through a temporary probe; not reproduced for templates. The rows that stay tracked also make many saves in one scope scan a growing tracker. Detach in the base."
     },
     {
       "where": "Repository cache policies (and the member group by-name cache)",
@@ -562,6 +562,10 @@
     }
   ],
   "log": [
+    {
+      "date": "07-12-2026",
+      "text": "Members (A2): PR 4 (#24977, the EF Core member repository) opened as a draft, stacked on PR 2 and PR 3. The tracked-rows loose end now covers the wide content base: the collision is reproduced for media."
+    },
     {
       "date": "07-12-2026",
       "text": "Members (A2): PR 3 (#24935) is ready for review, with the review bot's two suggestions handled. One more loose end from it: repository caches are filled before the scope commits."

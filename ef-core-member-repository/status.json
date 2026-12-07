@@ -132,45 +132,52 @@
       "id": 4,
       "slug": "member-repository",
       "title": "AsyncMemberRepository (additive, no consumers switched)",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-4-member-repository",
       "dependsOn": [
         1,
-        2
+        2,
+        3
       ],
       "summary": "IAsyncMemberRepository and AsyncMemberRepository, a thin subclass of the wide base holding what the cmsMember row needs: password and security stamp rules, the changed-column update, the username cache, the login fast path and the member queries. Its own fixture on both providers; nothing consumes it yet.",
       "tasks": [
         {
           "text": "IAsyncMemberRepository contract with the member-only members",
-          "done": false
+          "done": true
         },
         {
           "text": "Rows, base query and hooks; RecycleBinKey throws as the NPoco RecycleBinId does",
-          "done": false
+          "done": true
         },
         {
           "text": "Member builders over EF Core rows in ContentBaseFactory",
-          "done": false
+          "done": true
         },
         {
           "text": "Persist overrides: password, password configuration, security stamp, changed columns only, login-properties update",
-          "done": false
+          "done": true
         },
         {
           "text": "Delete clauses and the username cache (async policy, identical cache key)",
-          "done": false
+          "done": true
         },
         {
           "text": "Member ordering fields and the member queries (by group, in role, find by match type, filter page, counts)",
-          "done": false
+          "done": true
         },
         {
           "text": "AsyncMemberRepositoryTest: the NPoco fixture's cases ported plus one test per behaviour 1 to 22; sabotage proofs for 6, 7, 9 and 12",
-          "done": false
+          "done": true
+        },
+        {
+          "text": "Independent review and fix round; SQLite and SQL Server green; draft PR opened",
+          "done": true
         }
       ],
       "acceptance": "New fixture green on SQLite and SQL Server; document, element and media fixtures still green; no int id, IQuery or out total on the contract or the class.",
-      "notes": "Not started. Decided 01-12-2026: the wide contract stays whole and RecycleBinKey throws as NPoco does (Q4); the member delete removes external logins itself (Q2); behaviour changes 5 and 6 are taken (Q8)."
+      "notes": "Built on 07-12-2026 in three phases with an independent review, and opened as draft #24977 the same day. Branch: the integration head 0f6b59c80a1, PR 2's two commits, PR 3's three commits and one commit of its own, 689ba82ec68, stacked on both at the user's request; the draft targets the integration branch and says only the last commit is PR 4's. 118 integration cases in two fixtures (one with a real cache) and 21 unit cases for the ordering tiebreaks; green on SQLite and SQL Server; existing member, media, document and element fixtures green on SQLite; solution builds. Three questions wait for the user in the PR description: members of every same-named group or of one; matching by the column's collation or forced case-insensitive as NPoco; ExistsAsync(string) or ExistsByUsernameAsync. Found on the way: the wide base leaves inserted rows tracked, so save, delete, save again with the same key in one scope fails for media too (the member repository detaches its own rows). Decided 01-12-2026: the wide contract stays whole and RecycleBinKey throws as NPoco does (Q4); the member delete removes external logins itself (Q2); behaviour changes 5 and 6 are taken (Q8).",
+      "pr": "#24977",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24977"
     },
     {
       "id": 5,
@@ -315,6 +322,14 @@
     }
   ],
   "log": [
+    {
+      "date": "07-12-2026",
+      "text": "PR 4 (AsyncMemberRepository) built, reviewed and opened as draft #24977, stacked on PR 2 and PR 3. Green on SQLite and SQL Server. Three questions for the user are in the PR description."
+    },
+    {
+      "date": "07-12-2026",
+      "text": "PR 4 (AsyncMemberRepository) started on a local branch cut from the integration head with PR 2's two commits cherry-picked."
+    },
     {
       "date": "07-12-2026",
       "text": "PR 3 (#24935) marked ready for review; the review bot approved with two suggestions. Third commit 1bcbd4b6b8d: the by-name cache's limit (filled before the scope commits) is documented and GetByNamesAsync is pinned as uncached; the per-name role lookup is left as it is. 36 of 36 on SQLite."
