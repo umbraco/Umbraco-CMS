@@ -1,11 +1,13 @@
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Changes;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
@@ -16,10 +18,10 @@ using Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Scoping;
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Core.Services;
 
 /// <summary>
-/// Integration tests that verify the end-to-end behavior of
-/// <see cref="DocumentUrlServiceContentTreeChangeNotificationHandler"/>:
-/// the handler writes URL segments and aliases to the database on publish,
-/// while the cache-only variants (<c>UpdateUrlSegmentCacheAsync</c> /
+/// Integration tests that verify the end-to-end behavior of the URL persistence on publish:
+/// <see cref="DocumentUrlServiceContentTreeChangeNotificationHandler"/> writes URL segments to the database after
+/// the commit and <see cref="DocumentUrlAliasContentRefreshNotificationHandler"/> writes URL aliases inside the
+/// content transaction, while the cache-only variants (<c>UpdateUrlSegmentCacheAsync</c> /
 /// <c>UpdateAliasCacheAsync</c> etc.) leave the database unchanged.
 /// </summary>
 [TestFixture]
@@ -38,6 +40,8 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
 
     private IContentService ContentService => GetRequiredService<IContentService>();
 
+    private IEventAggregator EventAggregator => GetRequiredService<IEventAggregator>();
+
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();
@@ -48,14 +52,21 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
 
     private Content RootPage { get; set; } = null!;
 
+    private MutableServerRoleAccessor _serverRoleAccessor = null!;
+
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
+        _serverRoleAccessor = new MutableServerRoleAccessor();
+        builder.Services.AddUnique<IServerRoleAccessor>(_serverRoleAccessor);
         builder.Services.AddUnique<IServerMessenger, ScopedRepositoryTests.LocalServerMessenger>();
         builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, DocumentUrlServiceInitializerNotificationHandler>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, DocumentUrlAliasServiceInitializerNotificationHandler>();
         // DocumentUrlServiceContentTreeChangeNotificationHandler is globally registered via UmbracoBuilder.cs
     }
+
+    [TearDown]
+    public void ResetServerRole() => _serverRoleAccessor.CurrentServerRole = ServerRole.Single;
 
     [SetUp]
     public async Task SetUpTestData()
@@ -119,6 +130,43 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
         return (ContentType)contentType;
     }
 
+    private ContentType CreateCultureVariantContentTypeWithUrlAlias(int templateId)
+    {
+        var contentType = new ContentTypeBuilder()
+            .WithAlias("variantTestPageWithAlias")
+            .WithName("Variant Test Page With Alias")
+            .WithContentVariation(ContentVariation.Culture)
+            .AddPropertyGroup()
+                .WithAlias("content")
+                .WithName("Content")
+                .WithSortOrder(1)
+                .WithSupportsPublishing(true)
+                .AddPropertyType()
+                    .WithAlias("title")
+                    .WithName("Title")
+                    .WithSortOrder(1)
+                    .Done()
+                .AddPropertyType()
+                    .WithAlias(Constants.Conventions.Content.UrlAlias)
+                    .WithName("URL Alias")
+                    .WithSortOrder(2)
+                    .WithDataTypeId(Constants.DataTypes.Textbox)
+                    .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                    .WithValueStorageType(ValueStorageType.Nvarchar)
+                    .WithVariations(ContentVariation.Culture)
+                    .Done()
+                .Done()
+            .AddAllowedTemplate()
+                .WithId(templateId)
+                .WithAlias("variantTemplate")
+                .WithName("Variant Template")
+                .Done()
+            .WithDefaultTemplateId(templateId)
+            .Build();
+
+        return (ContentType)contentType;
+    }
+
     private List<PublishedDocumentUrlSegment> GetDbSegments(Guid documentKey)
     {
         using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
@@ -126,6 +174,22 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
             return DocumentUrlRepository.GetAll()
                 .Where(r => r.DocumentKey == documentKey)
                 .ToList();
+        }
+    }
+
+    private void DeleteDbSegments(Guid documentKey)
+    {
+        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            DocumentUrlRepository.DeleteByDocumentKey(new[] { documentKey });
+        }
+    }
+
+    private void DeleteDbAliases(Guid documentKey)
+    {
+        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            DocumentUrlAliasRepository.DeleteByDocumentKey(new[] { documentKey });
         }
     }
 
@@ -137,6 +201,143 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
                 .Where(r => r.DocumentKey == documentKey)
                 .ToList();
         }
+    }
+
+    /// <summary>
+    /// When operations run under a scoped notification publisher restricted to
+    /// <see cref="IDistributedCacheNotificationHandler"/>, the handler must still persist URL segments and
+    /// aliases to the database; otherwise the data only reaches the in-memory cache and routing is lost on restart.
+    /// </summary>
+    [Test]
+    public void Publish_UnderDistributedCacheOnlyPublisher_StillWritesUrlSegmentsAndAliasesToDatabase()
+    {
+        var page = ContentBuilder.CreateSimpleContent(ContentType, "Distributed Cache Page", RootPage.Id);
+        page.SetValue(Constants.Conventions.Content.UrlAlias, "distributed-cache-alias");
+
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(EventAggregator);
+        using (ICoreScope scope = CoreScopeProvider.CreateCoreScope(scopedNotificationPublisher: publisher))
+        {
+            ContentService.Save(page, -1);
+            ContentService.Publish(page, []);
+            scope.Complete();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                GetDbSegments(page.Key),
+                Is.Not.Empty,
+                "URL segments must be persisted to the database even when publishing under a distributed-cache-only notification publisher.");
+            Assert.That(
+                GetDbAliases(page.Key).Any(a => a.Alias == "distributed-cache-alias"),
+                Is.True,
+                "URL aliases must be persisted to the database even when publishing under a distributed-cache-only notification publisher.");
+        });
+    }
+
+    /// <summary>
+    /// The elected <see cref="ServerRole.Subscriber"/> role can be held by an instance that serves the backoffice,
+    /// for example a second backoffice replica behind a load balancer, or the surviving instance during a rolling
+    /// deployment. A publish handled there is the only write anyone makes for that change (other servers only
+    /// refresh their in-memory cache from the instruction), so it must still persist URL segments and aliases;
+    /// otherwise the document is unroutable on every server after its next restart.
+    /// </summary>
+    [Test]
+    public void Publish_OnElectedSubscriber_StillWritesUrlSegmentsAndAliasesToDatabase()
+    {
+        _serverRoleAccessor.CurrentServerRole = ServerRole.Subscriber;
+
+        var page = ContentBuilder.CreateSimpleContent(ContentType, "Subscriber Page", RootPage.Id);
+        page.SetValue(Constants.Conventions.Content.UrlAlias, "subscriber-alias");
+        ContentService.Save(page, -1);
+        ContentService.Publish(page, []);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                GetDbSegments(page.Key).Any(s => s.IsDraft is false),
+                Is.True,
+                "The published URL segment must be persisted when the publish is handled by an instance holding the Subscriber role.");
+            Assert.That(
+                GetDbSegments(page.Key).Any(s => s.IsDraft),
+                Is.True,
+                "The draft URL segment must be persisted when the publish is handled by an instance holding the Subscriber role.");
+            Assert.That(
+                GetDbAliases(page.Key).Any(a => a.Alias == "subscriber-alias"),
+                Is.True,
+                "URL aliases must be persisted when the publish is handled by an instance holding the Subscriber role.");
+        });
+    }
+
+    /// <summary>
+    /// When a content type variation change is dispatched under a scoped notification publisher restricted to
+    /// <see cref="IDistributedCacheNotificationHandler"/> (as Umbraco Deploy does on its restore/import scopes),
+    /// <see cref="DocumentUrlServiceContentTypeChangedNotificationHandler"/> must still rebuild and persist URL
+    /// segments and aliases to the database; otherwise routing data is lost on the next restart.
+    /// </summary>
+    [Test]
+    public async Task ContentTypeVariationChange_UnderDistributedCacheOnlyPublisher_StillWritesUrlSegmentsAndAliasesToDatabase()
+    {
+        // Arrange — a culture-variant content type with a published variant page, so the content-tree-change
+        // handler persists URL segments and aliases to the database on publish.
+        var template = TemplateBuilder.CreateTextPageTemplate("variantTemplate");
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var variantContentType = CreateCultureVariantContentTypeWithUrlAlias(template.Id);
+        await ContentTypeService.CreateAsync(variantContentType, Constants.Security.SuperUserKey);
+
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+
+        var page = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(isoCode, "Variant Page")
+            .Build();
+        page.SetValue(Constants.Conventions.Content.UrlAlias, "variation-change-alias", isoCode);
+        page.ParentId = RootPage.Id;
+        ContentService.Save(page, -1);
+        ContentService.Publish(page, [isoCode]);
+
+        // Pre-condition: publish persisted segments and the alias.
+        Assert.That(
+            GetDbSegments(page.Key),
+            Is.Not.Empty,
+            "Pre-condition: publish must have written URL segments.");
+        Assert.That(
+            GetDbAliases(page.Key).Any(a => a.Alias == "variation-change-alias"),
+            Is.True,
+            "Pre-condition: publish must have written the URL alias.");
+
+        // Clear the persisted rows so the handler's rebuild is observable (without this, the assertions
+        // below would pass regardless of whether the handler ran).
+        DeleteDbSegments(page.Key);
+        DeleteDbAliases(page.Key);
+        Assert.That(GetDbSegments(page.Key), Is.Empty, "Pre-condition: segments cleared before dispatch.");
+        Assert.That(GetDbAliases(page.Key), Is.Empty, "Pre-condition: aliases cleared before dispatch.");
+
+        // Act — dispatch a content type variation change under a distributed-cache-only notification publisher.
+        var notification = new ContentTypeChangedNotification(
+            new ContentTypeChange<IContentType>(variantContentType, ContentTypeChangeTypes.RefreshMain | ContentTypeChangeTypes.VariationChanged),
+            new EventMessages());
+
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(EventAggregator);
+        using (ICoreScope scope = CoreScopeProvider.CreateCoreScope(scopedNotificationPublisher: publisher))
+        {
+            scope.Notifications.Publish(notification);
+            scope.Complete();
+        }
+
+        // Assert — the handler ran under the distributed-cache-only publisher and re-persisted to the database.
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                GetDbSegments(page.Key),
+                Is.Not.Empty,
+                "URL segments must be persisted to the database when a content type variation change is dispatched under a distributed-cache-only notification publisher.");
+            Assert.That(
+                GetDbAliases(page.Key).Any(a => a.Alias == "variation-change-alias"),
+                Is.True,
+                "URL aliases must be persisted to the database when a content type variation change is dispatched under a distributed-cache-only notification publisher.");
+        });
     }
 
     /// <summary>
@@ -163,7 +364,7 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
     /// the alias to the database without any manual call to <c>CreateOrUpdateAliasesAsync</c>.
     /// </summary>
     [Test]
-    public void Publish_WithUrlAlias_WritesAliasesToDatabase_ViaNotificationHandler()
+    public void Publish_WithUrlAlias_WritesAliasesToDatabase_InsideTheContentTransaction()
     {
         var page = ContentBuilder.CreateSimpleContent(ContentType, "Alias Page", RootPage.Id);
         page.SetValue(Constants.Conventions.Content.UrlAlias, "my-integration-alias");
@@ -171,11 +372,22 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
         ContentService.Publish(page, []);
 
         var aliases = GetDbAliases(page.Key);
+        int publishedCacheRows;
+        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        {
+            publishedCacheRows = scope.Database.ExecuteScalar<int>(
+                $"SELECT COUNT(*) FROM {Constants.DatabaseSchema.Tables.NodeData} WHERE nodeId = @0",
+                page.Id);
+        }
 
         Assert.That(
             aliases,
             Is.Not.Empty,
-            "The ContentTreeChangeNotification handler must write URL aliases to the database on publish.");
+            "The URL aliases must be written to the database as part of the publish.");
+        Assert.That(
+            publishedCacheRows,
+            Is.GreaterThan(0),
+            "The published content cache row is written from the same ContentRefreshNotification and must be there too.");
         Assert.That(
             aliases.Any(a => a.Alias == "my-integration-alias"),
             Is.True,
@@ -417,5 +629,10 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
                 Does.Contain(child.Key),
                 "Child alias must be resolvable after UpdateAliasCacheWithDescendantsAsync.");
         });
+    }
+
+    private sealed class MutableServerRoleAccessor : IServerRoleAccessor
+    {
+        public ServerRole CurrentServerRole { get; set; } = ServerRole.Single;
     }
 }

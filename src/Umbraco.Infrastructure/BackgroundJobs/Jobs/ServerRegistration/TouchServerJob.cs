@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Hosting;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
+using Umbraco.Cms.Infrastructure.Sync;
 
 namespace Umbraco.Cms.Infrastructure.BackgroundJobs.Jobs.ServerRegistration;
 
@@ -33,6 +34,7 @@ public class TouchServerJob : RecurringBackgroundJobBase
     private readonly IServerRoleAccessor _serverRoleAccessor;
     private readonly IDisposable? _onChangeRegistration;
     private GlobalSettings _globalSettings;
+    private Task? _inFlightTouch;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="TouchServerJob" /> class.
@@ -71,46 +73,37 @@ public class TouchServerJob : RecurringBackgroundJobBase
     /// <returns>
     /// A completed task when the job has finished running.
     /// </returns>
-    public override Task RunJobAsync(CancellationToken cancellationToken)
+    public override async Task RunJobAsync(CancellationToken cancellationToken)
     {
         // If the IServerRoleAccessor has been changed away from ElectedServerRoleAccessor this task no longer makes sense,
         // since all it's used for is to allow the ElectedServerRoleAccessor
         // to figure out what role a given server has, so we just stop this task.
         if (_serverRoleAccessor is not ElectedServerRoleAccessor)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        var serverAddress = _hostingEnvironment.ApplicationMainUrl?.ToString();
-        if (string.IsNullOrWhiteSpace(serverAddress))
+        // If a previous touch is still running (e.g. blocked on a hung database connection after a timeout),
+        // skip starting another. This bounds us to a single in-flight call instead of accumulating blocked
+        // thread-pool threads (each contending for the servers lock), and logs the stall once rather than on
+        // every interval until it recovers.
+        if (_inFlightTouch is { IsCompleted: false })
         {
-            // No application URL is known yet: either detection is off (WebRouting:ApplicationUrlDetection is
-            // None with no UmbracoApplicationUrl set), or detection is on but no request has been served yet.
-            // Register with the machine name as a placeholder so server-role election can still proceed (uniqueness
-            // comes from the server identity, not this address). If a URL is later detected from a request, the next
-            // touch overwrites the placeholder.
-            serverAddress = Environment.MachineName;
-            _logger.LogDebug(
-                "No application URL available; registering server with placeholder address {ServerAddress}.",
-                serverAddress);
-        }
-        else
-        {
-            _logger.LogDebug("Registering server with application URL {ServerAddress}.", serverAddress);
+            return;
         }
 
-        try
-        {
-            _serverRegistrationService.TouchServer(
-                serverAddress,
-                _globalSettings.DatabaseServerRegistrar.StaleServerTimeout);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to update server record in database.");
-        }
-
-        return Task.CompletedTask;
+        // IServerRegistrationService.TouchServer() runs a synchronous database write and cannot observe the
+        // cancellation token, so a hung connection would otherwise block this job's recurring loop indefinitely
+        // and silently stop server-registration heartbeats until the process is recycled. BoundedServerTouch
+        // offloads it to the thread pool and bounds the wait so the loop survives and keeps touching; it hands
+        // back the raw, unbounded task so we can keep detecting an overlapping stalled attempt below.
+        // (See InstructionProcessJob for the same offload pattern and the ExecutionContext.SuppressFlow rationale.)
+        _inFlightTouch = await BoundedServerTouch.TryTouchAsync(
+            _serverRegistrationService,
+            _hostingEnvironment,
+            _globalSettings,
+            _logger,
+            cancellationToken);
     }
 
     /// <inheritdoc />

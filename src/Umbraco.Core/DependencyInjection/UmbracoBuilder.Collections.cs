@@ -7,10 +7,13 @@ using Umbraco.Cms.Core.DeliveryApi;
 using Umbraco.Cms.Core.DynamicRoot.Origin;
 using Umbraco.Cms.Core.DynamicRoot.QuerySteps;
 using Umbraco.Cms.Core.Editors;
+using Umbraco.Cms.Core.Factories;
 using Umbraco.Cms.Core.HealthChecks;
 using Umbraco.Cms.Core.HealthChecks.NotificationMethods;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Core.Media.EmbedProviders;
+using Umbraco.Cms.Core.Permissions;
+using Umbraco.Cms.Core.Permissions.Configurators;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.ServerEvents;
@@ -67,6 +70,11 @@ public static partial class UmbracoBuilderExtensions
             .Append<NearestDescendantOrSelfDynamicRootQueryStep>()
             .Append<FurthestDescendantOrSelfDynamicRootQueryStep>();
 
+        builder.MachineIdentityProviders()
+            .Append<ConfiguredMachineIdentityProvider>()
+            .Append<AzureWebsiteInstanceIdMachineIdentityProvider>()
+            .Append<DefaultMachineIdentityProvider>();
+
         builder.Components();
         builder.PartialViewSnippets();
         builder.DataValueReferenceFactories();
@@ -108,6 +116,8 @@ public static partial class UmbracoBuilderExtensions
         builder.WebhookEvents().AddCms(true, webhookPayloadType);
 
         builder.ContentTypeFilters();
+        builder.EnvironmentPermissionsConfigurators()
+            .Add<ProductionRuntimeModeEnvironmentPermissionsConfigurator>();
     }
 
     /// <summary>
@@ -131,6 +141,22 @@ public static partial class UmbracoBuilderExtensions
     /// <returns>The <see cref="EventSourceAuthorizerCollectionBuilder" />.</returns>
     public static EventSourceAuthorizerCollectionBuilder EventSourceAuthorizers(this IUmbracoBuilder builder)
         => builder.WithCollectionBuilder<EventSourceAuthorizerCollectionBuilder>();
+
+    /// <summary>
+    ///     Gets the environment permissions configurators collection builder.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <returns>The <see cref="EnvironmentPermissionsConfiguratorCollectionBuilder" />.</returns>
+    public static EnvironmentPermissionsConfiguratorCollectionBuilder EnvironmentPermissionsConfigurators(this IUmbracoBuilder builder)
+        => builder.WithCollectionBuilder<EnvironmentPermissionsConfiguratorCollectionBuilder>();
+
+    /// <summary>
+    ///     Gets the server event access filters collection builder.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <returns>The <see cref="ServerEventAccessFilterCollectionBuilder" />.</returns>
+    public static ServerEventAccessFilterCollectionBuilder ServerEventAccessFilters(this IUmbracoBuilder builder)
+        => builder.WithCollectionBuilder<ServerEventAccessFilterCollectionBuilder>();
 
     /// <summary>
     /// Gets the editor validators collection builder.
@@ -298,4 +324,12 @@ public static partial class UmbracoBuilderExtensions
     /// <returns>The <see cref="ContentTypeFilterCollectionBuilder" />.</returns>
     public static ContentTypeFilterCollectionBuilder ContentTypeFilters(this IUmbracoBuilder builder)
         => builder.WithCollectionBuilder<ContentTypeFilterCollectionBuilder>();
+
+    /// <summary>
+    ///     Gets the machine identity providers collection builder.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <returns>The <see cref="MachineIdentityProviderCollectionBuilder" />.</returns>
+    public static MachineIdentityProviderCollectionBuilder MachineIdentityProviders(this IUmbracoBuilder builder)
+        => builder.WithCollectionBuilder<MachineIdentityProviderCollectionBuilder>();
 }

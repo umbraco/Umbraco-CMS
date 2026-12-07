@@ -21,14 +21,18 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Relations;
 internal sealed class ContentRelationsUpdate :
     IDistributedCacheNotificationHandler<ContentSavedNotification>,
     IDistributedCacheNotificationHandler<ContentPublishedNotification>,
+    IDistributedCacheNotificationHandler<ContentUnpublishedNotification>,
     IDistributedCacheNotificationHandler<MediaSavedNotification>,
     IDistributedCacheNotificationHandler<MemberSavedNotification>
 {
+    private const int PersistRelationsChunkSize = 200;
+
     private readonly IScopeProvider _scopeProvider;
     private readonly DataValueReferenceFactoryCollection _dataValueReferenceFactories;
     private readonly PropertyEditorCollection _propertyEditors;
     private readonly IRelationRepository _relationRepository;
     private readonly IRelationTypeRepository _relationTypeRepository;
+    private readonly IEntityRepository _entityRepository;
     private readonly ILogger<ContentRelationsUpdate> _logger;
 
     /// <summary>
@@ -40,6 +44,7 @@ internal sealed class ContentRelationsUpdate :
         PropertyEditorCollection propertyEditors,
         IRelationRepository relationRepository,
         IRelationTypeRepository relationTypeRepository,
+        IEntityRepository entityRepository,
         ILogger<ContentRelationsUpdate> logger)
     {
         _scopeProvider = scopeProvider;
@@ -47,6 +52,7 @@ internal sealed class ContentRelationsUpdate :
         _propertyEditors = propertyEditors;
         _relationRepository = relationRepository;
         _relationTypeRepository = relationTypeRepository;
+        _entityRepository = entityRepository;
         _logger = logger;
     }
 
@@ -63,6 +69,12 @@ internal sealed class ContentRelationsUpdate :
     public void Handle(IEnumerable<ContentPublishedNotification> notifications) => PersistRelations(notifications.SelectMany(x => x.PublishedEntities));
 
     /// <inheritdoc/>
+    public void Handle(ContentUnpublishedNotification notification) => PersistRelations(notification.UnpublishedEntities, checkNodeExists: true);
+
+    /// <inheritdoc/>
+    public void Handle(IEnumerable<ContentUnpublishedNotification> notifications) => PersistRelations(notifications.SelectMany(x => x.UnpublishedEntities), checkNodeExists: true);
+
+    /// <inheritdoc/>
     public void Handle(MediaSavedNotification notification) => PersistRelations(notification.SavedEntities);
 
     /// <inheritdoc/>
@@ -74,21 +86,55 @@ internal sealed class ContentRelationsUpdate :
     /// <inheritdoc/>
     public void Handle(IEnumerable<MemberSavedNotification> notifications) => PersistRelations(notifications.SelectMany(x => x.SavedEntities));
 
-    private void PersistRelations(IEnumerable<IContentBase> entities)
+    private void PersistRelations(IEnumerable<IContentBase> entities, bool checkNodeExists = false)
     {
-        using IScope scope = _scopeProvider.CreateScope();
-        foreach (IContentBase entity in entities)
+        IContentBase[] entitiesAsArray = entities as IContentBase[] ?? entities.ToArray();
+        if (entitiesAsArray.Length == 0)
         {
-            PersistRelations(scope, entity);
+            return;
         }
 
-        scope.Complete();
+        // The write lock is held until each transaction commits, so a single transaction for a large batch (for
+        // example, publishing many items at once) would hold it long enough for a concurrent relation update to time
+        // out waiting for it. Committing in chunks bounds how long it is held. Losing atomicity across the whole batch
+        // is acceptable: this already runs after the triggering operation has committed, so it was never atomic with
+        // it, and relations are derived data that are rebuilt in full the next time an item is saved.
+        foreach (IEnumerable<IContentBase> chunk in entitiesAsArray.InGroupsOf(PersistRelationsChunkSize))
+        {
+            using IScope scope = _scopeProvider.CreateScope();
+
+            // This is a transaction of its own, so the write lock must be taken before anything is read, otherwise a
+            // database that serializes writers (such as SQLite) can refuse the first write once another connection
+            // has committed since this transaction started reading.
+            scope.WriteLock(Constants.Locks.Relations);
+
+            foreach (IContentBase entity in chunk)
+            {
+                PersistRelations(scope, entity, checkNodeExists);
+            }
+
+            scope.Complete();
+        }
     }
 
-    private void PersistRelations(IScope scope, IContentBase entity)
+    private void PersistRelations(IScope scope, IContentBase entity, bool checkNodeExists)
     {
+        // ContentService.DeleteOfTypes raises ContentUnpublishedNotification for content it then permanently
+        // deletes within the same scope, so the node may already be gone by the time this runs - persisting
+        // relations for it would violate the umbracoRelation FK constraint (#23331). Only the unpublish
+        // handlers opt into this check (the one known caller with this pattern); save/publish fire far more
+        // often, so they skip the extra lookup.
+        if (checkNodeExists && _entityRepository.Exists(entity.Id) is false)
+        {
+            return;
+        }
+
+        // Track PublishedValue only for entities that have a published state and are currently published.
+        // For unpublished entities (or entities without a published state) we only track EditedValue to avoid stale PublishedValue relations.
+        var trackPublishedValues = entity is IContent { Published: true };
+
         // Get all references and automatic relation type aliases.
-        ISet<UmbracoEntityReference> references = _dataValueReferenceFactories.GetAllReferences(entity.Properties, _propertyEditors);
+        ISet<UmbracoEntityReference> references = _dataValueReferenceFactories.GetAllReferences(entity.Properties, _propertyEditors, trackPublishedValues);
         ISet<string> automaticRelationTypeAliases = _dataValueReferenceFactories.GetAllAutomaticRelationTypesAliases(_propertyEditors);
 
         if (references.Count == 0)
@@ -128,34 +174,7 @@ internal sealed class ContentRelationsUpdate :
         }).ToDictionary(x => x.UniqueId, x => x.NodeId);
 
         // Get all valid relations.
-        var relations = new List<(int ChildId, int RelationTypeId)>(references.Count);
-        foreach (UmbracoEntityReference reference in references)
-        {
-            if (string.IsNullOrEmpty(reference.RelationTypeAlias))
-            {
-                // Reference does not specify a relation type alias, so skip adding a relation.
-                _logger.LogDebug("The reference to {Udi} does not specify a relation type alias, so it will not be saved as relation.", reference.Udi);
-            }
-            else if (automaticRelationTypeAliases.Contains(reference.RelationTypeAlias) is false)
-            {
-                // Returning a reference that doesn't use an automatic relation type is an issue that should be fixed in code.
-                _logger.LogError("The reference to {Udi} uses a relation type {RelationTypeAlias} that is not an automatic relation type.", reference.Udi, reference.RelationTypeAlias);
-            }
-            else if (relationTypeLookup.TryGetValue(reference.RelationTypeAlias, out IRelationType? relationType) is false)
-            {
-                // A non-existent relation type could be caused by an environment issue (e.g. it was manually removed).
-                _logger.LogWarning("The reference to {Udi} uses a relation type {RelationTypeAlias} that does not exist.", reference.Udi, reference.RelationTypeAlias);
-            }
-            else if (reference.Udi is not GuidUdi udi || !keysLookup.TryGetValue(udi.Guid, out var id))
-            {
-                // Relations only support references to items that are stored in the NodeDto table (because of foreign key constraints).
-                _logger.LogInformation("The reference to {Udi} can not be saved as relation, because it doesn't have a node ID.", reference.Udi);
-            }
-            else
-            {
-                relations.Add((id, relationType.Id));
-            }
-        }
+        List<(int ChildId, int RelationTypeId)> relations = ResolveValidRelations(references, automaticRelationTypeAliases, relationTypeLookup, keysLookup);
 
         // Get all existing relations (optimize for adding new and keeping existing relations).
         IQuery<IRelation> query = scope.SqlContext.Query<IRelation>()
@@ -217,6 +236,44 @@ internal sealed class ContentRelationsUpdate :
             .WhereIn(x => x.RelationTypeId, relationTypeIds);
 
         return _relationRepository.GetPagedRelationsByQuery(query, 0, int.MaxValue, out _, null).ToArray();
+    }
+
+    private List<(int ChildId, int RelationTypeId)> ResolveValidRelations(
+        ISet<UmbracoEntityReference> references,
+        ISet<string> automaticRelationTypeAliases,
+        Dictionary<string, IRelationType> relationTypeLookup,
+        Dictionary<Guid, int> keysLookup)
+    {
+        var relations = new List<(int ChildId, int RelationTypeId)>(references.Count);
+        foreach (UmbracoEntityReference reference in references)
+        {
+            if (string.IsNullOrEmpty(reference.RelationTypeAlias))
+            {
+                // Reference does not specify a relation type alias, so skip adding a relation.
+                _logger.LogDebug("The reference to {Udi} does not specify a relation type alias, so it will not be saved as relation.", reference.Udi);
+            }
+            else if (automaticRelationTypeAliases.Contains(reference.RelationTypeAlias) is false)
+            {
+                // Returning a reference that doesn't use an automatic relation type is an issue that should be fixed in code.
+                _logger.LogError("The reference to {Udi} uses a relation type {RelationTypeAlias} that is not an automatic relation type.", reference.Udi, reference.RelationTypeAlias);
+            }
+            else if (relationTypeLookup.TryGetValue(reference.RelationTypeAlias, out IRelationType? relationType) is false)
+            {
+                // A non-existent relation type could be caused by an environment issue (e.g. it was manually removed).
+                _logger.LogWarning("The reference to {Udi} uses a relation type {RelationTypeAlias} that does not exist.", reference.Udi, reference.RelationTypeAlias);
+            }
+            else if (reference.Udi is not GuidUdi udi || !keysLookup.TryGetValue(udi.Guid, out var id))
+            {
+                // Relations only support references to items that are stored in the NodeDto table (because of foreign key constraints).
+                _logger.LogInformation("The reference to {Udi} can not be saved as relation, because it doesn't have a node ID.", reference.Udi);
+            }
+            else
+            {
+                relations.Add((id, relationType.Id));
+            }
+        }
+
+        return relations;
     }
 
     private sealed class NodeIdKey

@@ -3,7 +3,7 @@ import { UmbRollbackRepository } from '../repository/rollback.repository.js';
 import { UmbDocumentDetailRepository } from '../../repository/index.js';
 import type { UmbDocumentDetailModel } from '../../types.js';
 import type { UmbRollbackModalData, UmbRollbackModalValue } from './types.js';
-import { diffWords, type UmbDiffChange } from '@umbraco-cms/backoffice/utils';
+import { diffWords, UMB_DATE_TIME_FORMAT_OPTIONS, type UmbDiffChange } from '@umbraco-cms/backoffice/utils';
 import { css, customElement, html, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
@@ -62,13 +62,6 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 	#rollbackRepository = new UmbRollbackRepository(this);
 	#userItemRepository = new UmbUserItemRepository(this);
 
-	#localizeDateOptions: Intl.DateTimeFormatOptions = {
-		day: 'numeric',
-		month: 'long',
-		hour: 'numeric',
-		minute: '2-digit',
-	};
-
 	#currentDocument: UmbDocumentDetailModel | undefined;
 	#currentAppCulture: string | undefined;
 	#currentDatasetCulture: string | undefined;
@@ -104,7 +97,9 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 			this.#currentDocument = data;
 			const itemVariants = this.#currentDocument?.variants ?? [];
 
-			this._isInvariant = itemVariants.length === 1 && new UmbVariantId(itemVariants[0].culture).isInvariant();
+			// A document is culture invariant when none of its variants carry a culture. It may still hold
+			// several variants, as any segment adds one.
+			this._isInvariant = itemVariants.every((variant) => UmbVariantId.Create(variant).isCultureInvariant());
 			this.#selectCulture();
 
 			const cultures = itemVariants.map((x) => x.culture).filter((x) => x !== null) as string[];
@@ -192,7 +187,9 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 			name: data.variants.find((x) => x.culture === this._selectedCulture)?.name || data.variants[0].name,
 			id: data.id,
 			properties: data.values
-				.filter((x) => x.culture === this._selectedCulture || !x.culture) // When invariant, culture is undefined or null.
+				// When invariant, culture is undefined or null. Segment values are overrides of the default
+				// segment value, so only the default segment is shown here.
+				.filter((x) => (x.culture === this._selectedCulture || !x.culture) && !x.segment)
 				.map((value: any) => {
 					return {
 						alias: value.alias,
@@ -298,7 +295,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 
 	#renderVersions() {
 		if (!this._versions.length) {
-			return html`<uui-box headline=${this.localize.term('rollback_versions')}>No versions available</uui-box>`;
+			return html`<uui-box headline=${this.localize.term('rollback_versions')}><umb-localize key="rollback_noVersionsAvailableMessage">No versions available</umb-localize></uui-box>`;
 		}
 
 		return html` <uui-box id="versions-box" headline=${this.localize.term('rollback_versions')}>
@@ -313,7 +310,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 							class="rollback-item ${this._selectedVersion?.id === item.id ? 'active' : ''}">
 							<div>
 								<p class="rollback-item-date">
-									<umb-localize-date date="${item.date}" .options=${this.#localizeDateOptions}></umb-localize-date>
+									<umb-localize-date date="${item.date}" .options=${UMB_DATE_TIME_FORMAT_OPTIONS}></umb-localize-date>
 								</p>
 								<p>${item.user}</p>
 								<p>${item.isCurrentlyPublishedVersion ? this.localize.term('rollback_currentPublishedVersion') : ''}</p>
@@ -334,9 +331,11 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 	async #setDiffs() {
 		if (!this._selectedVersion) return;
 
+		// When invariant, culture is undefined or null. Segment values are overrides of the default segment
+		// value, so only the default segment is diffed.
 		const currentPropertyValues = this.#currentDocument?.values.filter(
-			(x) => x.culture === this._selectedCulture || !x.culture,
-		); // When invariant, culture is undefined or null.
+			(x) => (x.culture === this._selectedCulture || !x.culture) && !x.segment,
+		);
 
 		if (!currentPropertyValues) {
 			throw new Error('Current property values are not set');
@@ -372,7 +371,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 		if (!this._selectedVersion)
 			return html`
 				<uui-box id="box-right" style="display: flex; align-items: center; justify-content: center;"
-					>No selected version</uui-box
+					><umb-localize key="rollback_noSelectedVersionMessage">No selected version</umb-localize></uui-box
 				>
 			`;
 
@@ -424,7 +423,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 
 	get currentVersionHeader() {
 		return (
-			this.localize.date(this._selectedVersion?.date ?? new Date(), this.#localizeDateOptions) +
+			this.localize.date(this._selectedVersion?.date ?? new Date(), UMB_DATE_TIME_FORMAT_OPTIONS) +
 			' - ' +
 			this._selectedVersion?.user
 		);
@@ -432,7 +431,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 
 	override render() {
 		return html`
-			<umb-body-layout headline="Rollback">
+			<umb-body-layout headline=${this.localize.term('actions_rollback')}>
 				<div id="main">
 					<div id="box-left">
 						${this._availableVariants.length

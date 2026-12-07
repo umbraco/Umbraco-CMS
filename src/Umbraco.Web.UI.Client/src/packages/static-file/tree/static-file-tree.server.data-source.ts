@@ -27,9 +27,9 @@ export class UmbStaticFileTreeServerDataSource extends UmbTreeServerDataSourceBa
 	UmbStaticFileTreeItemModel
 > {
 	/**
-	 * Creates an instance of UmbStylesheetTreeServerDataSource.
+	 * Creates an instance of UmbStaticFileTreeServerDataSource.
 	 * @param {UmbControllerHost} host - The controller host for this controller to be appended to
-	 * @memberof UmbStylesheetTreeServerDataSource
+	 * @memberof UmbStaticFileTreeServerDataSource
 	 */
 	constructor(host: UmbControllerHost) {
 		super(host, {
@@ -71,7 +71,7 @@ const mapper = (item: FileSystemTreeItemPresentationModel): UmbStaticFileTreeIte
 		unique: serializer.toUnique(item.path),
 		parent: {
 			unique: item.parent ? serializer.toUnique(item.parent.path) : null,
-			entityType: item.parent ? UMB_STATIC_FILE_ENTITY_TYPE : UMB_STATIC_FILE_ROOT_ENTITY_TYPE,
+			entityType: item.parent ? UMB_STATIC_FILE_FOLDER_ENTITY_TYPE : UMB_STATIC_FILE_ROOT_ENTITY_TYPE,
 		},
 		entityType: item.isFolder ? UMB_STATIC_FILE_FOLDER_ENTITY_TYPE : UMB_STATIC_FILE_ENTITY_TYPE,
 		name: item.name,
