@@ -27,11 +27,6 @@ public class NodeDto
 
     public const string KeyColumnName = Constants.DatabaseSchema.Columns.UniqueIdName;
     public const string ParentIdColumnName = "parentId";
-    /// <summary>
-    /// The name of the index on the parent, object type and sort order, used when children of a parent are queried
-    /// or the highest sort order under a parent is found.
-    /// </summary>
-    internal const string ParentIdNodeObjectTypeSortOrderIndexName = "IX_" + TableName + "_parentId_nodeObjectType_sortOrder";
     public const string SortOrderColumnName = "sortOrder";
     public const string TrashedColumnName = "trashed";
     public const string NodeObjectTypeColumnName = "nodeObjectType";
@@ -42,6 +37,11 @@ public class NodeDto
     public const string CreateDateColumnName = "createDate";
     public const string UniqueIdColumnNameTypo = "uniqueID";
 
+    /// <summary>
+    /// The name of the index on the parent, object type and sort order, used when children of a parent are queried
+    /// or the highest sort order under a parent is found.
+    /// </summary>
+    internal const string ParentIdNodeObjectTypeSortOrderIndexName = "IX_" + TableName + "_parentId_nodeObjectType_sortOrder";
 
     private int? _userId;
 

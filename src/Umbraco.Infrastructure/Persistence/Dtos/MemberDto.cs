@@ -11,6 +11,7 @@ internal sealed class MemberDto
 {
     public const string TableName = Constants.DatabaseSchema.Tables.Member;
     public const string PrimaryKeyColumnName = Constants.DatabaseSchema.Columns.NodeIdName;
+
     /// <summary>
     /// The name of the index on the email, used when members are looked up by email.
     /// </summary>
