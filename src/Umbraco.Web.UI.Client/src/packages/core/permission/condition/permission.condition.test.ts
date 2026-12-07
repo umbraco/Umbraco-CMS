@@ -85,10 +85,12 @@ describe('UmbPermissionCondition', () => {
 			alias: EVALUATOR_ALIAS,
 			name: EVALUATOR_ALIAS,
 			forPermissionType: 'test-type',
-			forPermissionVerbs: [READ],
 			api: evaluator,
 		});
-		umbPermissionRegistry.setSource(SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [UPDATE] }]);
+		umbPermissionRegistry.setSource(SOURCE, [
+			{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [UPDATE] },
+			{ type: 'test-type', allow: [READ] },
+		]);
 		const { condition, changes } = createCondition({ allOf: [READ, UPDATE] });
 		await waitFor(() => evaluator.instances.length === 1);
 

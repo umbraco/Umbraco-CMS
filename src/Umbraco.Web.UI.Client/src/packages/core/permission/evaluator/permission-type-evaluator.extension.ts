@@ -3,13 +3,11 @@ import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 
 export interface ManifestPermissionTypeEvaluator extends ManifestApi<UmbPermissionTypeEvaluatorApi> {
 	type: 'permissionTypeEvaluator';
-	/** The type of the permissions it receives. */
-	forPermissionType: string;
 	/**
-	 * Every verb it may give a verdict for. The registry only creates it when one of these is checked, and ignores
-	 * verdicts for verbs not listed. Listing too many only costs performance.
+	 * The type of the permissions it receives. The registry creates it where a checked verb is mentioned in the `allow`
+	 * or `deny` of a permission of this type, and only counts its verdicts for those verbs.
 	 */
-	forPermissionVerbs: Array<string>;
+	forPermissionType: string;
 }
 
 declare global {
