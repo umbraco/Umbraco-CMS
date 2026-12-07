@@ -61,10 +61,7 @@ public class AddIndexesForNodeAndMemberLookups : AsyncMigrationBase
         CreateIndexIfNotExists<NodeDto>(NodeDto.ParentIdNodeObjectTypeSortOrderIndexName);
 
         // The new index leads on the same columns, so the previous one is redundant once it exists.
-        if (IndexExists(PreviousParentIdNodeObjectTypeIndexName))
-        {
-            Delete.Index(PreviousParentIdNodeObjectTypeIndexName).OnTable(NodeDto.TableName).Do();
-        }
+        DeleteIndex<NodeDto>(PreviousParentIdNodeObjectTypeIndexName);
     }
 
     private void CreateIndexIfNotExists<TDto>(string indexName)
