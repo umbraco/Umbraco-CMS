@@ -98,7 +98,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals);
                 pendingRemovals.Clear();
 
-                var updated = await UpdateIndexAsync(indexInfosAsArray, change, content, cancellationToken);
+                var updated = await UpdateIndexAsync(indexInfosAsArray, change, content, fromCache: false, cancellationToken);
                 if (updated is false)
                 {
                     pendingRemovals.Add(change);
@@ -180,7 +180,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 {
                     break;
                 }
-                await UpdateIndexAsync([indexInfo], ContentChange.Member(member.Key, ChangeImpact.Refresh, ContentState.Draft), member, cancellationToken);
+                await UpdateIndexAsync([indexInfo], ContentChange.Member(member.Key, ChangeImpact.Refresh, ContentState.Draft), member, fromCache: true, cancellationToken);
             }
             pageIndex++;
         }
@@ -192,7 +192,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
         }
     }
 
-    private async Task<bool> UpdateIndexAsync(ContentIndexInfo[] indexInfos, ContentChange change, IContentBase content, CancellationToken cancellationToken)
+    private async Task<bool> UpdateIndexAsync(ContentIndexInfo[] indexInfos, ContentChange change, IContentBase content, bool fromCache, CancellationToken cancellationToken)
     {
         ContentIndexInfo[] applicableIndexInfos = indexInfos.Where(info => info.ContainedObjectTypes.Contains(change.ObjectType)).ToArray();
         if(applicableIndexInfos.Length is 0)
@@ -200,7 +200,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
             return true;
         }
 
-        var result = await UpdateIndexAsync(applicableIndexInfos, content, change.ObjectType, cancellationToken);
+        var result = await UpdateIndexAsync(applicableIndexInfos, content, change.ObjectType, fromCache, cancellationToken);
 
         if (change.ChangeImpact is ChangeImpact.RefreshWithDescendants)
         {
@@ -237,13 +237,13 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
     {
         foreach (T descendant in descendants)
         {
-            await UpdateIndexAsync(indexInfos, descendant, objectType, cancellationToken);
+            await UpdateIndexAsync(indexInfos, descendant, objectType, fromCache: true, cancellationToken);
         }
     }
 
-    private async Task<bool> UpdateIndexAsync(ContentIndexInfo[] indexInfos, IContentBase content, UmbracoObjectTypes objectType, CancellationToken cancellationToken)
+    private async Task<bool> UpdateIndexAsync(ContentIndexInfo[] indexInfos, IContentBase content, UmbracoObjectTypes objectType, bool fromCache, CancellationToken cancellationToken)
     {
-        IndexField[]? fields = (await _contentIndexingDataCollectionService.CollectAsync(content, false, cancellationToken))?.ToArray();
+        IndexField[]? fields = (await _contentIndexingDataCollectionService.CollectAsync(content, false, fromCache, cancellationToken))?.ToArray();
         if (fields is null)
         {
             return false;
@@ -352,7 +352,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 break;
             }
 
-            await UpdateIndexAsync(indexInfos, element, UmbracoObjectTypes.Element, cancellationToken);
+            await UpdateIndexAsync(indexInfos, element, UmbracoObjectTypes.Element, fromCache: true, cancellationToken);
         }
     }
 
@@ -393,7 +393,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 break;
             }
 
-            await UpdateIndexAsync(indexInfos, GetContentChange(rootContent), rootContent, cancellationToken);
+            await UpdateIndexAsync(indexInfos, GetContentChange(rootContent), rootContent, fromCache: true, cancellationToken);
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -418,7 +418,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 {
                     break;
                 }
-                await UpdateIndexAsync(indexInfos, GetContentChange(content), content, cancellationToken);
+                await UpdateIndexAsync(indexInfos, GetContentChange(content), content, fromCache: true, cancellationToken);
             }
             pageIndex++;
         }

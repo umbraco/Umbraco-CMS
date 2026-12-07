@@ -102,7 +102,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                 ContentIndexInfo[] applicableIndexInfos = indexInfosAsArray
                     .Where(info => info.ContainedObjectTypes.Contains(change.ObjectType))
                     .ToArray();
-                await ReindexAsync(applicableIndexInfos, content, change.ObjectType, change.ChangeImpact is ChangeImpact.RefreshWithDescendants, cancellationToken);
+                await ReindexAsync(applicableIndexInfos, content, change.ObjectType, change.ChangeImpact is ChangeImpact.RefreshWithDescendants, fromCache: false, cancellationToken);
             }
         }
 
@@ -126,7 +126,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                     return;
                 }
 
-                await ReindexAsync(indexInfos, content, UmbracoObjectTypes.Document, true, cancellationToken);
+                await ReindexAsync(indexInfos, content, UmbracoObjectTypes.Document, true, fromCache: true, cancellationToken);
             }
         }
 
@@ -140,7 +140,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                     return;
                 }
 
-                await ReindexAsync(indexInfos, media, UmbracoObjectTypes.Media, true, cancellationToken);
+                await ReindexAsync(indexInfos, media, UmbracoObjectTypes.Media, true, fromCache: true, cancellationToken);
             }
         }
 
@@ -165,7 +165,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                         return;
                     }
 
-                    await ReindexAsync(indexInfos, member, UmbracoObjectTypes.Member, false, cancellationToken);
+                    await ReindexAsync(indexInfos, member, UmbracoObjectTypes.Member, false, fromCache: true, cancellationToken);
                 }
 
                 pageIndex++;
@@ -174,10 +174,10 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
         }
     }
 
-    private async Task ReindexAsync(ContentIndexInfo[] indexInfos, IContentBase content, UmbracoObjectTypes objectType, bool forceReindexDescendants, CancellationToken cancellationToken)
+    private async Task ReindexAsync(ContentIndexInfo[] indexInfos, IContentBase content, UmbracoObjectTypes objectType, bool forceReindexDescendants, bool fromCache, CancellationToken cancellationToken)
     {
         // index the content
-        Variation[] indexedVariants = await UpdateIndexAsync(indexInfos, content, objectType, cancellationToken);
+        Variation[] indexedVariants = await UpdateIndexAsync(indexInfos, content, objectType, fromCache, cancellationToken);
         if (indexedVariants.Any() is false)
         {
             // we likely got here because a removal triggered a "refresh branch" notification, now we
@@ -206,7 +206,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                     continue;
                 }
 
-                Variation[] indexedVariants = await UpdateIndexAsync(indexInfos, descendant, objectType, cancellationToken);
+                Variation[] indexedVariants = await UpdateIndexAsync(indexInfos, descendant, objectType, fromCache: true, cancellationToken);
                 if (indexedVariants.Any() is false)
                 {
                     // no variants to index, make sure this is removed from the index and skip any descendants moving forward
@@ -240,7 +240,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
         }
     }
 
-    private async Task<Variation[]> UpdateIndexAsync(ContentIndexInfo[] indexInfos, IContentBase content, UmbracoObjectTypes objectType, CancellationToken cancellationToken)
+    private async Task<Variation[]> UpdateIndexAsync(ContentIndexInfo[] indexInfos, IContentBase content, UmbracoObjectTypes objectType, bool fromCache, CancellationToken cancellationToken)
     {
         Variation[] variations = objectType is UmbracoObjectTypes.Document
             ? RoutablePublishedVariations(content)
@@ -250,7 +250,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
             return [];
         }
 
-        IEnumerable<IndexField>? fields = await _contentIndexingDataCollectionService.CollectAsync(content, true, cancellationToken);
+        IEnumerable<IndexField>? fields = await _contentIndexingDataCollectionService.CollectAsync(content, true, fromCache, cancellationToken);
         if (fields is null)
         {
             return [];

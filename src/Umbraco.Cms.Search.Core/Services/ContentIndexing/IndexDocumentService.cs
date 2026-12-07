@@ -28,6 +28,7 @@ public class IndexDocumentService : IIndexDocumentService
     public async Task AddAsync(IndexDocument indexDocument)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await _indexDocumentRepository.DeleteAsync([indexDocument.Key], indexDocument.Published);
         await _indexDocumentRepository.AddAsync(indexDocument);
         scope.Complete();
     }

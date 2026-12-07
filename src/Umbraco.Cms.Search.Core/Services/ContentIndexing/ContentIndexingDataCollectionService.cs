@@ -28,12 +28,20 @@ internal sealed class ContentIndexingDataCollectionService : IContentIndexingDat
     }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<IndexField>?> CollectAsync(IContentBase content, bool published, CancellationToken cancellationToken)
+    [Obsolete("Please use the overload taking fromCache. Scheduled for removal in Umbraco 21.")]
+    public Task<IEnumerable<IndexField>?> CollectAsync(IContentBase content, bool published, CancellationToken cancellationToken)
+        => CollectAsync(content, published, fromCache: true, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<IndexField>?> CollectAsync(IContentBase content, bool published, bool fromCache, CancellationToken cancellationToken)
     {
-        IndexDocument? document = await _indexDocumentService.GetAsync(content.Key, published);
-        if (document is not null)
+        if (fromCache)
         {
-            return document.Fields;
+            IndexDocument? document = await _indexDocumentService.GetAsync(content.Key, published);
+            if (document is not null)
+            {
+                return document.Fields;
+            }
         }
 
         ISystemFieldsContentIndexer[] systemFieldsIndexers = _contentIndexers.OfType<ISystemFieldsContentIndexer>().ToArray();
