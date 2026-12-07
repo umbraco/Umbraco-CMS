@@ -157,7 +157,8 @@ internal sealed class CacheNodeFactory : ICacheNodeFactory
             {
                 foreach (ContentCultureInfos cultureInfo in infos)
                 {
-                    var cultureIsDraft = !published && publishableContent is not null && publishableContent.IsCultureEdited(cultureInfo.Culture);
+                    var cultureIsDraft = !published && publishableContent is not null
+                                         && (publishableContent.IsCultureEdited(cultureInfo.Culture) || publishableContent.InvariantEdited);
                     cultureData[cultureInfo.Culture] = new CultureVariation
                     {
                         Name = cultureInfo.Name,

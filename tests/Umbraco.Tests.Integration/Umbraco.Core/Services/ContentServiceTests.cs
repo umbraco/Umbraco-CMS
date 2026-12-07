@@ -17,6 +17,8 @@ using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Infrastructure.HybridCache;
+using Umbraco.Cms.Infrastructure.HybridCache.Factories;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
@@ -1126,6 +1128,71 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
             var documentDto = scope.Database.Fetch<DocumentDto>("WHERE nodeId = @0", content.Id).Single();
             Assert.IsTrue(documentDto.InvariantEdited);
         }
+    }
+
+    [Test]
+    public async Task Publish_Branch_Republishes_Culture_Variant_Content_With_Only_A_Pending_Invariant_Edit()
+    {
+        IContent content = await CreatePublishedCultureVariantContentWithPendingInvariantEditAsync();
+
+        PublishResult[] results = ContentService.PublishBranch(content, PublishBranchFilter.Default, ["*"]).ToArray();
+
+        Assert.AreEqual(1, results.Length);
+        Assert.AreEqual(PublishResultType.SuccessPublishCulture, results[0].Result);
+
+        content = ContentService.GetById(content.Id)!;
+        Assert.IsFalse(content.IsCultureEdited(null));
+        Assert.AreEqual("hello", content.GetValue("metakeywords", published: true));
+    }
+
+    [Test]
+    public async Task Draft_Cache_Node_Flags_Every_Culture_As_Draft_When_Only_An_Invariant_Property_Is_Edited()
+    {
+        IContent content = await CreatePublishedCultureVariantContentWithPendingInvariantEditAsync();
+
+        ContentCacheNode draftNode = GetRequiredService<ICacheNodeFactory>().ToContentCacheNode(content, preview: true);
+
+        Assert.IsNotNull(draftNode.Data?.CultureInfos);
+        Assert.IsTrue(draftNode.Data!.CultureInfos!.Values.Any());
+        Assert.IsTrue(draftNode.Data.CultureInfos.Values.All(x => x.IsDraft));
+    }
+
+    private async Task<IContent> CreatePublishedCultureVariantContentWithPendingInvariantEditAsync()
+    {
+        var langGb = new LanguageBuilder()
+            .WithCultureInfo("en-GB")
+            .WithIsDefault(true)
+            .Build();
+        var langFr = new LanguageBuilder()
+            .WithCultureInfo("fr-FR")
+            .Build();
+
+        await LanguageService.CreateAsync(langFr, Constants.Security.SuperUserKey);
+        await LanguageService.CreateAsync(langGb, Constants.Security.SuperUserKey);
+
+        var contentType = ContentTypeBuilder.CreateMetaContentType();
+        contentType.Variations = ContentVariation.Culture;
+        foreach (var prop in contentType.PropertyTypes)
+        {
+            prop.Variations = ContentVariation.Culture;
+        }
+
+        contentType.PropertyTypes.Single(x => x.Alias == "metakeywords").Variations = ContentVariation.Nothing;
+
+        await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+
+        IContent content = new Content("content", Constants.System.Root, contentType);
+        content.SetCultureName("content-en", langGb.IsoCode);
+        content.SetCultureName("content-fr", langFr.IsoCode);
+
+        Assert.IsTrue(ContentService.Save(content).Success);
+        Assert.IsTrue(ContentService.Publish(content, [langGb.IsoCode, langFr.IsoCode]).Success);
+
+        content = ContentService.GetById(content.Id)!;
+        content.SetValue("metakeywords", "hello");
+        Assert.IsTrue(ContentService.Save(content).Success);
+
+        return ContentService.GetById(content.Id)!;
     }
 
     [Test]
