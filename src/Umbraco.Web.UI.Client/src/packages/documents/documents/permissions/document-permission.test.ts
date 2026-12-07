@@ -9,7 +9,7 @@ import { manifests } from './manifests.js';
 import {
 	UMB_CURRENT_USER_DOCUMENT_PERMISSION_SOURCE_KEY,
 	UmbCurrentUserDocumentPermissionSourceController,
-} from './source/current-user-document-permission-source.controller.js';
+} from './current-user/current-user-document-permission-source.controller.js';
 import type { UmbDocumentPermissionMeta } from './types.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -77,12 +77,32 @@ describe('Document permissions', () => {
 		expect(await permitted({ allOf: [READ, UPDATE] })).to.be.true;
 	});
 
-	it('denies a document verb the user is not granted, even when a global permission allows it', async () => {
+	it('denies a document verb the user is not granted', async () => {
+		setUser(WRITER);
+		host.setDocument('document');
+
+		expect(await permitted({ allOf: [DELETE] })).to.be.false;
+	});
+
+	it('grants a document verb the user is not granted when a global permission allows it', async () => {
 		setUser(WRITER);
 		setPackagePermissions([{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [DELETE] }]);
 		host.setDocument('document');
 
-		expect(await permitted({ allOf: [DELETE] })).to.be.false;
+		expect(await permitted({ allOf: [DELETE] })).to.be.true;
+	});
+
+	it('does not involve the document evaluator for a verb no document permission mentions', async () => {
+		setUser(WRITER);
+		setPackagePermissions([{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [DOCUMENT_TYPE_CREATE] }]);
+		const results: Array<boolean | undefined> = [];
+		const subscription = umbPermissionRegistry
+			.permissionResult(host, { allOf: [DOCUMENT_TYPE_CREATE] })
+			.subscribe((result) => results.push(result.permitted));
+		await aTimeout(20);
+		subscription.unsubscribe();
+
+		expect(results).to.deep.equal([true]);
 	});
 
 	it("applies a document's own permission to it and its descendants", async () => {

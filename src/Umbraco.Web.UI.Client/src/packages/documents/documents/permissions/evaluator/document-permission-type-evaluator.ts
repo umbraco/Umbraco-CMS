@@ -32,13 +32,14 @@ const DOCUMENT_ENTITY_TYPES = [
 ];
 
 /**
- * Decides document permission verbs for the document in context, from the permissions of the document permission type.
+ * Grants and denies document permission verbs for the document in context, from the permissions of the document
+ * permission type. A verb it neither grants nor denies gets no verdict, so it is denied by default.
  *
- * - Allows come from the nearest permission on the document's path (the document and its ancestors) that has an
+ * - Grants come from the nearest permission on the document's path (the document and its ancestors) that has an
  *   `allow` list, even an empty one; without one, from the permissions without `meta.document` (the defaults).
  * - A deny on the document or an ancestor, or without `meta.document`, denies the verb.
- * - Outside the current user's document start nodes every verb is denied. At the content and recycle bin roots the
- *   path is empty, so only root access passes and the defaults decide.
+ * - Outside the current user's document start nodes it grants nothing. At the content and recycle bin roots the path
+ *   is empty, so only root access passes and the defaults decide.
  * - Without a document entity in context it gives no verdict. It answers `undefined` until it knows the entity and
  *   the current user.
  */
@@ -114,7 +115,72 @@ export class UmbDocumentPermissionTypeEvaluator
 				this.#startNodes.asObservable(),
 			],
 			([permissions, entity, ancestorUniques, startNodes]) =>
-				documentVerdicts(verbs, permissions, entity, ancestorUniques, startNodes),
+				this.#getVerdicts(verbs, permissions, entity, ancestorUniques, startNodes),
+		);
+	}
+
+	/**
+	 * Grants or denies each verb for the entity in context.
+	 * @param {Array<string>} verbs - The verbs to give verdicts for.
+	 * @param {Array<UmbDocumentPermission>} permissions - The permissions of the document permission type.
+	 * @param {UmbDocumentPermissionEntity | null | undefined} entity - `null` without an entity context, `undefined` while unknown.
+	 * @param {Array<string>} ancestorUniques - The uniques of the entity's ancestors.
+	 * @param {UmbDocumentPermissionStartNodes | undefined} startNodes - `undefined` while unknown.
+	 * @returns {Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined} The verdicts, `undefined` while unknown.
+	 */
+	#getVerdicts(
+		verbs: Array<string>,
+		permissions: Array<UmbDocumentPermission>,
+		entity: UmbDocumentPermissionEntity | null | undefined,
+		ancestorUniques: Array<string>,
+		startNodes: UmbDocumentPermissionStartNodes | undefined,
+	): Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined {
+		if (entity === undefined) return undefined;
+		if (entity === null || !DOCUMENT_ENTITY_TYPES.includes(entity.entityType)) return {};
+		if (startNodes === undefined) return undefined;
+
+		const path =
+			entity.entityType === UMB_DOCUMENT_ENTITY_TYPE && entity.unique !== null
+				? [...ancestorUniques, entity.unique]
+				: [];
+		const isWithinStartNodes = startNodes.hasRootAccess || path.some((unique) => startNodes.uniques.includes(unique));
+		const allowed = this.#getAllowedVerbs(permissions, path);
+
+		const verdicts: Record<string, UmbPermissionTypeEvaluatorVerdict> = {};
+		for (const verb of verbs) {
+			const denying = permissions.filter(
+				(permission) =>
+					permission.deny?.includes(verb) &&
+					(permission.meta?.document === undefined || path.includes(permission.meta.document.unique)),
+			);
+			if (denying.length > 0) {
+				const denyReasons = denying
+					.map((permission) => permission.denyReason)
+					.filter((reason): reason is UmbPermissionDenyReason => reason !== undefined);
+				verdicts[verb] = { permitted: false, denyReasons };
+			} else if (isWithinStartNodes && allowed.has(verb)) {
+				verdicts[verb] = { permitted: true };
+			}
+		}
+		return verdicts;
+	}
+
+	/**
+	 * Gets the allowed verbs: from the nearest permissions on the path that have an `allow` list, otherwise the defaults.
+	 * @param {Array<UmbDocumentPermission>} permissions - The permissions of the document permission type.
+	 * @param {Array<string>} path - The uniques of the document's ancestors and the document, root first.
+	 * @returns {Set<string>} The allowed verbs.
+	 */
+	#getAllowedVerbs(permissions: Array<UmbDocumentPermission>, path: Array<string>): Set<string> {
+		const allowing = permissions.filter((permission) => permission.allow !== undefined);
+		for (const unique of [...path].reverse()) {
+			const nearest = allowing.filter((permission) => permission.meta?.document.unique === unique);
+			if (nearest.length > 0) return new Set(nearest.flatMap((permission) => permission.allow ?? []));
+		}
+		return new Set(
+			allowing
+				.filter((permission) => permission.meta?.document === undefined)
+				.flatMap((permission) => permission.allow ?? []),
 		);
 	}
 
@@ -126,69 +192,6 @@ export class UmbDocumentPermissionTypeEvaluator
 		this.#ancestorUniques.destroy();
 		this.#startNodes.destroy();
 	}
-}
-
-/**
- * Gives the verdicts for the verbs from everything the evaluator reads.
- * @param {Array<string>} verbs - The verbs to give verdicts for.
- * @param {Array<UmbDocumentPermission>} permissions - The permissions of the document permission type.
- * @param {UmbDocumentPermissionEntity | null | undefined} entity - The entity in context; `null` without an entity context, `undefined` while unknown.
- * @param {Array<string>} ancestorUniques - The uniques of the entity's ancestors.
- * @param {UmbDocumentPermissionStartNodes | undefined} startNodes - The current user's document start nodes; `undefined` while unknown.
- * @returns {Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined} The verdicts by verb, or `undefined` while unknown.
- */
-function documentVerdicts(
-	verbs: Array<string>,
-	permissions: Array<UmbDocumentPermission>,
-	entity: UmbDocumentPermissionEntity | null | undefined,
-	ancestorUniques: Array<string>,
-	startNodes: UmbDocumentPermissionStartNodes | undefined,
-): Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined {
-	if (entity === undefined) return undefined;
-	if (entity === null || !DOCUMENT_ENTITY_TYPES.includes(entity.entityType)) return {};
-	if (startNodes === undefined) return undefined;
-
-	const path =
-		entity.entityType === UMB_DOCUMENT_ENTITY_TYPE && entity.unique !== null ? [...ancestorUniques, entity.unique] : [];
-	const isWithinStartNodes = startNodes.hasRootAccess || path.some((unique) => startNodes.uniques.includes(unique));
-	const allowed = allowedVerbs(permissions, path);
-
-	const verdicts: Record<string, UmbPermissionTypeEvaluatorVerdict> = {};
-	for (const verb of verbs) {
-		const denying = permissions.filter(
-			(permission) =>
-				permission.deny?.includes(verb) &&
-				(permission.meta?.document === undefined || path.includes(permission.meta.document.unique)),
-		);
-		if (denying.length > 0) {
-			const denyReasons = denying
-				.map((permission) => permission.denyReason)
-				.filter((reason): reason is UmbPermissionDenyReason => reason !== undefined);
-			verdicts[verb] = { permitted: false, denyReasons };
-		} else {
-			verdicts[verb] = { permitted: isWithinStartNodes && allowed.has(verb) };
-		}
-	}
-	return verdicts;
-}
-
-/**
- * Gets the allowed verbs: from the nearest permissions on the path that have an `allow` list, otherwise the defaults.
- * @param {Array<UmbDocumentPermission>} permissions - The permissions of the document permission type.
- * @param {Array<string>} path - The uniques of the document's ancestors and the document, root first.
- * @returns {Set<string>} The allowed verbs.
- */
-function allowedVerbs(permissions: Array<UmbDocumentPermission>, path: Array<string>): Set<string> {
-	const allowing = permissions.filter((permission) => permission.allow !== undefined);
-	for (const unique of [...path].reverse()) {
-		const nearest = allowing.filter((permission) => permission.meta?.document.unique === unique);
-		if (nearest.length > 0) return new Set(nearest.flatMap((permission) => permission.allow ?? []));
-	}
-	return new Set(
-		allowing
-			.filter((permission) => permission.meta?.document === undefined)
-			.flatMap((permission) => permission.allow ?? []),
-	);
 }
 
 export { UmbDocumentPermissionTypeEvaluator as api };

@@ -17,7 +17,7 @@ export const UMB_DOCUMENT_PERMISSION_CULTURE_AND_HOSTNAMES = 'Umb.Document.Cultu
 export const UMB_DOCUMENT_PERMISSION_PUBLIC_ACCESS = 'Umb.Document.PublicAccess';
 export const UMB_DOCUMENT_PERMISSION_ROLLBACK = 'Umb.Document.Rollback';
 
-/** Every document permission verb. The document permission type decides these verbs wherever a document is in context. */
+/** Every document permission verb. The current user's document permissions are limited to these verbs. */
 export const UMB_DOCUMENT_PERMISSIONS = [
 	UMB_DOCUMENT_PERMISSION_CREATE,
 	UMB_DOCUMENT_PERMISSION_READ,
