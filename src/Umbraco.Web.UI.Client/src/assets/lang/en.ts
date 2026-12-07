@@ -2410,7 +2410,7 @@ export default {
 		minimumRange: "The range between low and high values must be at least '%0%'.",
 		invalidExtensions: 'One or more of the extensions are invalid.',
 		allowedExtensions: 'Allowed extensions are:',
-		aliasInvalidFormat: 'Special characters are not allowed in alias',
+		aliasInvalidFormat: 'Alias must start with a letter and contain only letters, numbers and underscores',
 		disallowedExtensions: 'Disallowed extensions are:',
 	},
 	healthcheck: {

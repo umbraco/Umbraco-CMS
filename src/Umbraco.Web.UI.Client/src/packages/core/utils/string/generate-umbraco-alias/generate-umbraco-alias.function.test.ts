@@ -42,6 +42,13 @@ describe('generateAlias', () => {
 		expect(generateAlias('你好')).to.equal('');
 	});
 
+	it('removes hyphens and camelCases the words around them', () => {
+		expect(generateAlias('my-document-type')).to.equal('myDocumentType');
+		expect(generateAlias('-my--alias-')).to.equal('myAlias');
+		expect(generateAlias('Long\u2013Form \u2014 Article')).to.equal('longFormArticle');
+		expect(generateAlias('-')).to.equal('');
+	});
+
 	it('starts with a letter', () => {
 		expect(generateAlias('2026 Report')).to.equal('report');
 		expect(generateAlias('① Hello')).to.equal('hello');

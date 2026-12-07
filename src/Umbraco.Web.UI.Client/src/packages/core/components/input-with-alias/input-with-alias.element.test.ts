@@ -1,0 +1,37 @@
+import { UmbInputWithAliasElement } from './input-with-alias.element.js';
+import { expect, fixture, html } from '@open-wc/testing';
+
+describe('UmbInputWithAliasElement', () => {
+	let element: UmbInputWithAliasElement;
+
+	beforeEach(async () => {
+		element = await fixture(html`<umb-input-with-alias label="Name" value="My Name"></umb-input-with-alias>`);
+	});
+
+	it('is defined with its own class', () => {
+		expect(element).to.be.instanceOf(UmbInputWithAliasElement);
+	});
+
+	describe('alias validation', () => {
+		it('accepts a valid alias', async () => {
+			element.alias = 'myAlias_2';
+			await element.updateComplete;
+			expect(element.checkValidity()).to.be.true;
+		});
+
+		for (const alias of ['my-alias', '-myAlias', 'myAlias-', 'my--alias', 'my-alias-two']) {
+			it(`rejects a hyphen in "${alias}" by default`, async () => {
+				element.alias = alias;
+				await element.updateComplete;
+				expect(element.checkValidity()).to.be.false;
+			});
+		}
+
+		it('accepts a hyphen when the alias pattern allows it', async () => {
+			element.aliasPattern = '^[A-Za-z][A-Za-z0-9_-]*$';
+			element.alias = 'my-alias';
+			await element.updateComplete;
+			expect(element.checkValidity()).to.be.true;
+		});
+	});
+});
