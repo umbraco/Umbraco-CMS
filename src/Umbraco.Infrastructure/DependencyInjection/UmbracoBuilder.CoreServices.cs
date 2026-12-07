@@ -97,7 +97,7 @@ public static partial class UmbracoBuilderExtensions
         builder.AddNotificationAsyncHandler<RuntimeUnattendedUpgradeNotification, UnattendedUpgrader>();
         builder.AddNotificationAsyncHandler<RuntimePremigrationsUpgradeNotification, PremigrationUpgrader>();
 
-        // TODO (V21): Remove with RepairMissingDocumentUrlSegmentsNotificationHandler.
+        // TODO (V22): Remove with RepairMissingDocumentUrlSegmentsNotificationHandler.
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, Migrations.Upgrade.V_17_10_0.RepairMissingDocumentUrlSegmentsNotificationHandler>();
         builder.Services.AddSingleton<IMigrationCoordinator, MigrationCoordinator>();
 

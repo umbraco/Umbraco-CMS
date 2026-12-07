@@ -23,7 +23,7 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_10_0;
 /// holds an outdated segment cannot be found this way, because only the segment providers can tell what the segment
 /// should be; a full rebuild remains the way to correct those.
 /// </remarks>
-// TODO (V21): Remove, together with RepairDocumentUrlSegmentsAndAliases and its re-applications in later migration
+// TODO (V22): Remove, together with RepairDocumentUrlSegmentsAndAliases and its re-applications in later migration
 // plans, once no supported upgrade path includes them.
 internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INotificationAsyncHandler<UmbracoApplicationStartingNotification>
 {
