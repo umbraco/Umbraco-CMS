@@ -1826,7 +1826,7 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
     /// <returns><c>true</c> if the content recycle bin contains one or more items; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _appCaches.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<IContent>(AmbientScope, _appCaches.RuntimeCache);
         var cacheKey = CacheKeys.ContentRecycleBinCacheKey;
 
         // always cache either true or false
