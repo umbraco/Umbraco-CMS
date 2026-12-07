@@ -1,4 +1,5 @@
 using Umbraco.Cms.Core.Models;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Services;
 
@@ -62,6 +63,40 @@ public interface IDocumentUrlService
     /// </summary>
     /// <param name="documents">The document collection.</param>
     Task CreateOrUpdateUrlSegmentsAsync(IEnumerable<IContent> documents);
+
+    /// <summary>
+    /// Persists the URL segments of a document from the document itself, taking the locks that order the write against
+    /// saves and against <see cref="RebuildAllUrlsAsync"/>.
+    /// </summary>
+    /// <param name="document">The document whose URL segments to persist.</param>
+    /// <returns>A task that completes when the URL segments are persisted.</returns>
+    // TODO (V20): Remove the default implementation.
+    Task PersistUrlSegmentsAsync(IContent document)
+        => PersistUrlSegmentsAsync(document, contentTreeWriteLockHeld: false);
+
+    /// <summary>
+    /// Persists the URL segments of a document from the document itself.
+    /// </summary>
+    /// <param name="document">The document whose URL segments to persist.</param>
+    /// <param name="contentTreeWriteLockHeld">
+    /// True only when the caller holds the content tree write lock, as the transaction that persists
+    /// <paramref name="document"/> does; the write then needs no lock of its own. Any other caller passes false
+    /// and the implementation takes the content tree read lock and the document URL write lock itself.
+    /// </param>
+    /// <remarks>
+    /// The CMS calls this from the document repository's refresh notification, inside the transaction that persists
+    /// <paramref name="document"/> and before the document's published flag reflects a publish or unpublish in
+    /// progress, so implementations must read the published state from <see cref="IContent.PublishedState"/>.
+    /// Implementations must work from <paramref name="document"/> itself: inside the content transaction the
+    /// repository caches still hold the document as it was before the save, so loading it by key would persist the
+    /// previous segments. Only the database is written; the in-memory cache is updated by the content cache
+    /// refresher once the transaction has committed. The default implementation only keeps implementations written
+    /// before this member compiling; it is not a correct implementation of the contract.
+    /// </remarks>
+    /// <returns>A task that completes when the URL segments are persisted.</returns>
+    // TODO (V20): Remove the default implementation.
+    Task PersistUrlSegmentsAsync(IContent document, bool contentTreeWriteLockHeld)
+        => CreateOrUpdateUrlSegmentsAsync(document.Yield());
 
     /// <summary>
     /// Deletes all URLs from the cache for a collection of document keys.
