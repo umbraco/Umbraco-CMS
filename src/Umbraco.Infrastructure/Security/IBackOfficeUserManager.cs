@@ -39,14 +39,7 @@ public interface IBackOfficeUserManager : IUmbracoUserManager<BackOfficeIdentity
     /// <param name="currentUser">The principal representing the user initiating the notification, typically an administrator or system process.</param>
     /// <param name="userId">The unique identifier of the user for whom the password reset was requested.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    // TODO (V20): Remove the default implementation.
-    Task NotifyForgotPasswordRequestedAsync(IPrincipal currentUser, string userId)
-    {
-#pragma warning disable CS0618 // Type or member is obsolete
-        NotifyForgotPasswordRequested(currentUser, userId);
-#pragma warning restore CS0618 // Type or member is obsolete
-        return Task.CompletedTask;
-    }
+    Task NotifyForgotPasswordRequestedAsync(IPrincipal currentUser, string userId);
 
     /// <summary>
     /// Notifies the system that a user's password has been changed as a result of completing the forgot password process.
@@ -54,14 +47,7 @@ public interface IBackOfficeUserManager : IUmbracoUserManager<BackOfficeIdentity
     /// <param name="currentUser">The principal representing the user performing the notification action.</param>
     /// <param name="userId">The unique identifier of the user whose password was changed.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    // TODO (V20): Remove the default implementation.
-    Task NotifyForgotPasswordChangedAsync(IPrincipal currentUser, string userId)
-    {
-#pragma warning disable CS0618 // Type or member is obsolete
-        NotifyForgotPasswordChanged(currentUser, userId);
-#pragma warning restore CS0618 // Type or member is obsolete
-        return Task.CompletedTask;
-    }
+    Task NotifyForgotPasswordChangedAsync(IPrincipal currentUser, string userId);
 
     /// <summary>
     /// Notifies the system that a logout operation has succeeded for a specified user.
@@ -69,9 +55,5 @@ public interface IBackOfficeUserManager : IUmbracoUserManager<BackOfficeIdentity
     /// <param name="currentUser">The principal representing the user performing the logout.</param>
     /// <param name="userId">The optional identifier of the user who logged out; may be <c>null</c>.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains a <see cref="SignOutSuccessResult"/> representing the outcome of the logout notification.</returns>
-    // TODO (V20): Remove the default implementation.
-    Task<SignOutSuccessResult> NotifyLogoutSuccessAsync(IPrincipal currentUser, string? userId)
-#pragma warning disable CS0618 // Type or member is obsolete
-        => Task.FromResult(NotifyLogoutSuccess(currentUser, userId));
-#pragma warning restore CS0618 // Type or member is obsolete
+    Task<SignOutSuccessResult> NotifyLogoutSuccessAsync(IPrincipal currentUser, string? userId);
 }
