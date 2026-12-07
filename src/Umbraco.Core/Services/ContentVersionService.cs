@@ -288,8 +288,10 @@ internal sealed class ContentVersionService : IContentVersionService
             {
                 EventMessages messages = _eventMessagesFactory.Get();
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(
                         new ContentDeletingVersionsNotification(version.ContentId, messages, version.VersionId)))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     if (_logger.IsEnabled(LogLevel.Debug))
                     {
