@@ -45,8 +45,12 @@ describe('UmbEntityFrameElement', () => {
 		expect(projected?.textContent?.trim()).to.equal('Slotted');
 	});
 
-	it('lets pointer events reach the tab while the frame itself stays click-through', () => {
+	it('keeps the tab click-through unless the consumer opts in', () => {
 		const tab = element.shadowRoot!.querySelector('.tab')!;
+		expect(getComputedStyle(element).pointerEvents).to.equal('none');
+		expect(getComputedStyle(tab).pointerEvents).to.equal('none');
+
+		element.style.setProperty('--umb-entity-frame-tab-pointer-events', 'auto');
 		expect(getComputedStyle(element).pointerEvents).to.equal('none');
 		expect(getComputedStyle(tab).pointerEvents).to.equal('auto');
 	});
