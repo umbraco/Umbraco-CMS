@@ -71,6 +71,12 @@ describe('ufm-localize', () => {
 		expect(element.shadowRoot?.textContent).to.include('{#ufmLocalizeTest_markup}');
 	});
 
+	it('sanitises the markup it renders, including an alias that has no term', async () => {
+		const element = await renderLocalize('<img src=data:, onerror=console.log(1)>');
+
+		expect(element.shadowRoot?.innerHTML).to.not.include('onerror');
+	});
+
 	it('re-resolves its term when the term set changes after first render', async () => {
 		const element = await renderLocalize('ufmLocalizeTest_late');
 		expect(element.shadowRoot?.textContent?.trim()).to.equal('ufmLocalizeTest_late');

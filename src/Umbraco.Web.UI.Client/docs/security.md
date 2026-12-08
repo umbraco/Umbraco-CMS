@@ -180,8 +180,9 @@ umbConfirmModal(this, {
 });
 ```
 
-**`<ufm-localize>` (UFM's `{#key}` token)**: renders its resolved term via `unsafeHTML`, matching `<umb-localize>`. Safe
-because a term is always developer-authored, never database content, and no arguments are passed to `term()`.
+**`<ufm-localize>` (UFM's `{#key}` token)**: renders its resolved term via `unsafeHTML`, so a term can contain markup as
+with `<umb-localize>`. The value is sanitised with the UFM DOMPurify config first (`umbUfmSanitize`), because a key with
+no term resolves to the alias itself, which is author-supplied token text.
 
 **Attribute Binding**:
 

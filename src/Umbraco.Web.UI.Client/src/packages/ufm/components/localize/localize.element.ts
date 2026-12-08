@@ -1,3 +1,4 @@
+import { umbUfmSanitize } from '../../contexts/ufm-sanitize.js';
 import { UmbUfmElementBase } from '../ufm-element-base.js';
 import { css, customElement, property, unsafeHTML } from '@umbraco-cms/backoffice/external/lit';
 import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
@@ -17,10 +18,11 @@ export class UmbUfmLocalizeElement extends UmbUfmElementBase {
 		}
 	}
 
-	// A term is developer-authored, not database content, so rendering it as markup mirrors <umb-localize>.
+	// A term may contain markup, as with <umb-localize>. It is sanitised because, when no term exists, the
+	// alias itself (author-supplied token text) is what gets rendered.
 	override render() {
 		const value = super.render();
-		return typeof value === 'string' ? unsafeHTML(value) : value;
+		return typeof value === 'string' ? unsafeHTML(umbUfmSanitize(value)) : value;
 	}
 
 	static override readonly styles = [
