@@ -4,6 +4,7 @@ import { UMB_DOCUMENT_TYPE_PERMISSION_CREATE } from '../../permissions/constants
 import { manifests as folderManifests } from './folder/manifests.js';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
+import { UMB_TEMPLATE_PERMISSION_CREATE } from '@umbraco-cms/backoffice/template';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
 	{
@@ -60,6 +61,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 			description: '#create_documentTypeWithTemplateDescription',
 			additionalOptions: true,
 		},
+		conditions: [{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_TEMPLATE_PERMISSION_CREATE] }],
 	},
 	{
 		type: 'entityCreateOptionAction',
