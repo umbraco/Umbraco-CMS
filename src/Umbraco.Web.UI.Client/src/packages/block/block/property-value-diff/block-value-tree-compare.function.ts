@@ -1,7 +1,7 @@
 import {
-	UMB_BLOCK_VALUE_TREE_ROOT,
 	umbBlockValueTreeContainerId,
 	umbBlockValueTreeDescendantsOf,
+	umbBlockValueTreeRootOf,
 	type UmbBlockValueTree,
 	type UmbBlockValueTreeBlock,
 	type UmbBlockValueTreeContainer,
@@ -81,30 +81,56 @@ function pairReplacedBlocks(
 ): Map<string, string> {
 	const beforeKeyByAfterKey = new Map<string, string>();
 	const afterKeyByBeforeKey = new Map<string, string>();
-	if (!options.similarity) return beforeKeyByAfterKey;
+	const similarity = options.similarity;
+	if (!similarity) return beforeKeyByAfterKey;
 	const threshold = options.threshold ?? 0.8;
 	const removed = [...before.blocks.values()].filter((x) => !after.blocks.has(x.key));
-	for (const block of after.blocks.values()) {
-		if (before.blocks.has(block.key)) continue;
-		let best: string | undefined;
-		let bestScore = 0;
-		for (const candidate of removed) {
-			if (afterKeyByBeforeKey.has(candidate.key) || candidate.contentTypeKey !== block.contentTypeKey) continue;
-			if ((candidate.external || block.external) && candidate.contentKey !== block.contentKey) continue;
-			// Parents are paired before their children, so a block in a replaced parent can still be paired.
-			if (containerIdOf(before, candidate, afterKeyByBeforeKey) !== containerIdOf(after, block)) continue;
-			const score = options.similarity(candidate, block);
-			if (score > bestScore) {
-				best = candidate.key;
-				bestScore = score;
-			}
-		}
-		if (best && bestScore >= threshold) {
-			beforeKeyByAfterKey.set(block.key, best);
-			afterKeyByBeforeKey.set(best, block.key);
+	const added = [...after.blocks.values()].filter((x) => !before.blocks.has(x.key));
+	for (const block of added) {
+		// Parents are paired before their children, so a block in a replaced parent can still be paired.
+		const candidates = removed.filter(
+			(candidate) =>
+				!afterKeyByBeforeKey.has(candidate.key) &&
+				isSameKindOfBlock(candidate, block) &&
+				containerIdOf(before, candidate, afterKeyByBeforeKey) === containerIdOf(after, block),
+		);
+		const best = mostSimilar(candidates, (candidate) => similarity(candidate, block));
+		if (best && best.score >= threshold) {
+			beforeKeyByAfterKey.set(block.key, best.key);
+			afterKeyByBeforeKey.set(best.key, block.key);
 		}
 	}
 	return beforeKeyByAfterKey;
+}
+
+/**
+ * Whether a removed block could be the same block as an added one: of the same element type, and showing the same
+ * library element when either shows one.
+ * @param {UmbBlockValueTreeBlock} removed - The removed block.
+ * @param {UmbBlockValueTreeBlock} added - The added block.
+ * @returns {boolean} True if the blocks could be paired.
+ */
+function isSameKindOfBlock(removed: UmbBlockValueTreeBlock, added: UmbBlockValueTreeBlock): boolean {
+	if (removed.contentTypeKey !== added.contentTypeKey) return false;
+	return !(removed.external || added.external) || removed.contentKey === added.contentKey;
+}
+
+/**
+ * The block most like another, of those with any likeness.
+ * @param {Array<UmbBlockValueTreeBlock>} candidates - The blocks to choose from.
+ * @param {(candidate: UmbBlockValueTreeBlock) => number} score - How alike a block is, from 0 to 1.
+ * @returns {{ key: string; score: number } | undefined} The key and score of the block, if any.
+ */
+function mostSimilar(
+	candidates: Array<UmbBlockValueTreeBlock>,
+	score: (candidate: UmbBlockValueTreeBlock) => number,
+): { key: string; score: number } | undefined {
+	let best: { key: string; score: number } | undefined;
+	for (const candidate of candidates) {
+		const candidateScore = score(candidate);
+		if (candidateScore > (best?.score ?? 0)) best = { key: candidate.key, score: candidateScore };
+	}
+	return best;
 }
 
 /**
@@ -134,31 +160,65 @@ function keyMaps(before: UmbBlockValueTree, after: UmbBlockValueTree, replaced: 
 function findMovedBlocks(before: UmbBlockValueTree, after: UmbBlockValueTree, keys: UmbBlockKeyMaps): Set<string> {
 	const moved = new Set<string>();
 	for (const key of after.blocks.keys()) {
-		const beforeKey = keys.beforeKeyOf(key);
-		if (!beforeKey) continue;
-		const beforeContainer = containerIdOf(before, before.blocks.get(beforeKey)!, keys.afterKeyByBeforeKey);
-		if (beforeContainer !== containerIdOf(after, after.blocks.get(key)!)) moved.add(key);
+		if (changedContainer(before, after, keys, key)) moved.add(key);
 	}
 	for (const container of after.containers.values()) {
-		const beforeContainer = before.containers.get(containerIdIn(container, keys.beforeKeyByAfterKey));
-		if (!beforeContainer) continue;
-		const stayed = container.keys.filter((key) => {
-			const beforeKey = keys.beforeKeyOf(key);
-			return beforeKey !== undefined && beforeContainer.keys.includes(beforeKey);
-		});
-		const stayedBeforeKeys = stayed.map((x) => keys.beforeKeyOf(x)!);
-		const kept = umbLongestCommonSubsequence(
-			beforeContainer.keys.filter((key) => stayedBeforeKeys.includes(key)),
-			stayedBeforeKeys,
-		);
-		for (const key of stayed) {
-			const beforeKey = keys.beforeKeyOf(key)!;
-			// A block still at the same position has not moved, though others moved around it.
-			const samePosition = before.blocks.get(beforeKey)!.index === after.blocks.get(key)!.index;
-			if (!kept.has(beforeKey) && !samePosition) moved.add(key);
-		}
+		for (const key of outOfOrderIn(before, after, keys, container)) moved.add(key);
 	}
 	return moved;
+}
+
+/**
+ * Whether a block in both trees is in another container in the second tree.
+ * @param {UmbBlockValueTree} before - The first tree.
+ * @param {UmbBlockValueTree} after - The second tree.
+ * @param {UmbBlockKeyMaps} keys - The keys of the blocks in both trees.
+ * @param {string} key - The after key of the block.
+ * @returns {boolean} True if the block is in both trees and changed container.
+ */
+function changedContainer(
+	before: UmbBlockValueTree,
+	after: UmbBlockValueTree,
+	keys: UmbBlockKeyMaps,
+	key: string,
+): boolean {
+	const beforeKey = keys.beforeKeyOf(key);
+	if (!beforeKey) return false;
+	const beforeContainer = containerIdOf(before, before.blocks.get(beforeKey)!, keys.afterKeyByBeforeKey);
+	return beforeContainer !== containerIdOf(after, after.blocks.get(key)!);
+}
+
+/**
+ * The blocks that stayed in a container but fell out of the longest run of blocks that kept their order, and are
+ * not at their old position: a block still at the same position has not moved, though others moved around it.
+ * @param {UmbBlockValueTree} before - The first tree.
+ * @param {UmbBlockValueTree} after - The second tree.
+ * @param {UmbBlockKeyMaps} keys - The keys of the blocks in both trees.
+ * @param {UmbBlockValueTreeContainer} container - The container in the second tree.
+ * @returns {Array<string>} The after keys of the blocks.
+ */
+function outOfOrderIn(
+	before: UmbBlockValueTree,
+	after: UmbBlockValueTree,
+	keys: UmbBlockKeyMaps,
+	container: UmbBlockValueTreeContainer,
+): Array<string> {
+	const beforeContainer = before.containers.get(containerIdIn(container, keys.beforeKeyByAfterKey));
+	if (!beforeContainer) return [];
+	const stayed = container.keys
+		.map((key) => ({ key, beforeKey: keys.beforeKeyOf(key) }))
+		.filter(
+			(x): x is { key: string; beforeKey: string } => !!x.beforeKey && beforeContainer.keys.includes(x.beforeKey),
+		);
+	const stayedBeforeKeys = stayed.map((x) => x.beforeKey);
+	const kept = umbLongestCommonSubsequence(
+		beforeContainer.keys.filter((key) => stayedBeforeKeys.includes(key)),
+		stayedBeforeKeys,
+	);
+	return stayed
+		.filter((x) => !kept.has(x.beforeKey))
+		.filter((x) => before.blocks.get(x.beforeKey)!.index !== after.blocks.get(x.key)!.index)
+		.map((x) => x.key);
 }
 
 /**
@@ -256,7 +316,7 @@ function depthFirstOrder(tree: UmbBlockValueTree): Map<string, number> {
 			tree.childContainers.get(key)?.forEach(walk);
 		}
 	};
-	walk(tree.containers.get(UMB_BLOCK_VALUE_TREE_ROOT));
+	walk(umbBlockValueTreeRootOf(tree));
 	return order;
 }
 

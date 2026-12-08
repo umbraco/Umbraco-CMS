@@ -1,7 +1,5 @@
-import {
-	UMB_RICH_TEXT_DIFF_MARKUP_ALIAS,
-	UmbBlockRtePropertyValueDiffApi,
-} from './property-value-diff-block-rte.api.js';
+import { UMB_RICH_TEXT_DIFF_MARKUP_ALIAS } from './constants.js';
+import { UmbBlockRtePropertyValueDiffApi } from './property-value-diff-block-rte.api.js';
 import { expect } from '@open-wc/testing';
 import { UmbBlockPropertyValueDiffApi } from '@umbraco-cms/backoffice/block';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

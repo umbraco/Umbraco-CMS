@@ -60,27 +60,35 @@ export class UmbMultiUrlPickerPropertyValueDiffApi
 		};
 	}
 
+	/**
+	 * The names of the documents and media that links without a name of their own point to.
+	 * @param {Array<UmbLinkPickerLink>} links - The links.
+	 * @param {string | null} culture - The culture to name documents in.
+	 * @returns {Promise<Map<string, string>>} The names, by unique.
+	 */
 	async #names(links: Array<UmbLinkPickerLink>, culture: string | null): Promise<Map<string, string>> {
+		const loaders: Record<string, UmbLinkNamesLoader> = {
+			[UMB_DOCUMENT_ENTITY_TYPE]: async (uniques) =>
+				((await this.#documents.requestItems(uniques)).data ?? []).map((x) => [
+					x.unique,
+					(x.variants.find((v) => v.culture === culture) ?? x.variants[0])?.name,
+				]),
+			[UMB_MEDIA_ENTITY_TYPE]: async (uniques) =>
+				((await this.#media.requestItems(uniques)).data ?? []).map((x) => [x.unique, x.name]),
+		};
+		const unnamed = links.filter((x) => !x.name && x.unique);
 		const names = new Map<string, string>();
-		const uniques = (type: string) => [
-			...new Set(links.filter((x) => !x.name && x.unique && x.type === type).map((x) => x.unique!)),
-		];
-		const documents = uniques(UMB_DOCUMENT_ENTITY_TYPE);
-		if (documents.length) {
-			const { data } = await this.#documents.requestItems(documents);
-			for (const item of data ?? []) {
-				const variant = item.variants.find((x) => x.culture === culture) ?? item.variants[0];
-				if (variant?.name) names.set(item.unique, variant.name);
-			}
-		}
-		const media = uniques(UMB_MEDIA_ENTITY_TYPE);
-		if (media.length) {
-			const { data } = await this.#media.requestItems(media);
-			for (const item of data ?? []) if (item.name) names.set(item.unique, item.name);
+		for (const [type, load] of Object.entries(loaders)) {
+			const uniques = [...new Set(unnamed.filter((x) => x.type === type).map((x) => x.unique!))];
+			if (!uniques.length) continue;
+			for (const [unique, name] of await load(uniques)) if (name) names.set(unique, name);
 		}
 		return names;
 	}
 }
+
+/** Loads the names of the items of one type that links point to, by unique. */
+type UmbLinkNamesLoader = (uniques: Array<string>) => Promise<Array<[string, string | undefined]>>;
 
 /**
  * The links of a Multi URL Picker value, given as an array or as JSON. Exported for tests.

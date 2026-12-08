@@ -1,8 +1,10 @@
 import type { UmbBlockDataModel, UmbBlockValueType } from '../types.js';
 import type { UmbPropertyValueDiffModel, UmbPropertyValueEntriesDiffModel } from '@umbraco-cms/backoffice/property';
 
-export const UMB_TEST_TEXT_BLOCK_TYPE = '00000000-0000-4000-8000-0000000000a1';
-export const UMB_TEST_SECTION_BLOCK_TYPE = '00000000-0000-4000-8000-0000000000a2';
+export const umbTestBlockTypes = {
+	text: '00000000-0000-4000-8000-0000000000a1',
+	section: '00000000-0000-4000-8000-0000000000a2',
+} as const;
 
 /** A block of a test value: its text is held in a `headline` value. */
 export interface UmbTestBlock {
@@ -71,7 +73,7 @@ function dataOf(block: UmbTestBlock): UmbBlockDataModel {
 		};
 		values.push(value('body', 'Umbraco.RichText', { markup, blocks }));
 	}
-	return { key: block.key, contentTypeKey: block.type ?? UMB_TEST_TEXT_BLOCK_TYPE, values };
+	return { key: block.key, contentTypeKey: block.type ?? umbTestBlockTypes.text, values };
 }
 
 /**

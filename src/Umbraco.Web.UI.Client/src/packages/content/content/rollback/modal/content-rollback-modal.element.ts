@@ -357,9 +357,14 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 	#onToggleDiffByPart(event: Event) {
 		this._diffByPart = (event.target as HTMLInputElement).checked;
 		// The comparison by part is only made when asked for.
-		if (this._diffByPart && !this.#diffsByPart && this._showDiff && this._selectedVersion) {
+		if (this.#needsDiffsByPart()) {
 			void this.#setDiffs();
 		}
+	}
+
+	#needsDiffsByPart(): boolean {
+		if (!this._diffByPart || this.#diffsByPart) return false;
+		return this._showDiff && !!this._selectedVersion;
 	}
 
 	#trimQuotes(str: string): string {

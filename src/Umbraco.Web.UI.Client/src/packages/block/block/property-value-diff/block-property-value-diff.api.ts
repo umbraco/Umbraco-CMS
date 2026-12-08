@@ -2,8 +2,13 @@ import type { UmbBlockValueType } from '../types.js';
 import { buildBlockLabelValueObject } from '../workspace/block-workspace-label-value.function.js';
 import { UmbBlockDiffSchemaController, type UmbBlockDiffElementTypeModel } from './block-diff-schema.controller.js';
 import {
-	UMB_BLOCK_VALUE_TREE_ROOT,
+	UMB_BLOCK_DIFF_LIBRARY_ELEMENT_ALIAS,
+	UMB_BLOCK_DIFF_SETTINGS_ALIAS_PREFIX,
+	UMB_BLOCK_DIFF_SIZE_ALIAS,
+} from './constants.js';
+import {
 	umbBlockValueTreeDescendantsOf,
+	umbBlockValueTreeRootOf,
 	umbBuildBlockValueTree,
 	umbIsBlockValue,
 	umbRichTextBlocksOf,
@@ -11,7 +16,7 @@ import {
 	type UmbBlockValueTreeBlock,
 	type UmbBlockValueTreeValue,
 } from './block-value-tree.function.js';
-import { umbCompareBlockValueTrees } from './block-value-tree-compare.function.js';
+import { umbCompareBlockValueTrees, type UmbBlockValueTreeChange } from './block-value-tree-compare.function.js';
 import { umbTextSimilarity } from './text-similarity.function.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
@@ -32,13 +37,6 @@ import {
 
 const EXCERPT_LENGTH = 60;
 
-/** The alias of the change to which library element a block shows. */
-export const UMB_BLOCK_DIFF_LIBRARY_ELEMENT_ALIAS = '$content';
-/** The alias of the change to the size of a block. */
-export const UMB_BLOCK_DIFF_SIZE_ALIAS = '$size';
-/** Put before the alias of a setting of a block. */
-export const UMB_BLOCK_DIFF_SETTINGS_ALIAS_PREFIX = '$settings.';
-
 /** The groups the changes to a block are shown in, in this order. */
 const UMB_BLOCK_DIFF_GROUP = { libraryElement: 0, content: 1, size: 2, settings: 3 } as const;
 type UmbBlockDiffGroup = (typeof UMB_BLOCK_DIFF_GROUP)[keyof typeof UMB_BLOCK_DIFF_GROUP];
@@ -58,6 +56,29 @@ interface UmbBlockDiffSide {
 }
 
 type UmbBlockDiffPropertyModel = UmbPropertyValueDiffPropertyModel & { group: UmbBlockDiffGroup; order: number };
+
+/** What names the values of a block, and how to report the changes to them. */
+interface UmbBlockDiffValuesReport {
+	/** The element type that names and orders the values. */
+	elementType: UmbBlockDiffElementTypeModel | undefined;
+	culture: string | null;
+	/** The group the changes are shown in. */
+	group: UmbBlockDiffGroup;
+	/** Put before each alias. */
+	aliasPrefix?: string;
+	/** Makes the label from the name of the property. */
+	label?: (name: string) => string;
+}
+
+type UmbBlockValueTreeAddedOrRemoved = Extract<UmbBlockValueTreeChange, { kind: 'added' | 'removed' }>;
+type UmbBlockValueTreeKeptOrReplaced = Extract<UmbBlockValueTreeChange, { kind: 'kept' | 'replaced' }>;
+
+/** An added or removed block's content being read into lines. */
+interface UmbBlockDiffContentWalk {
+	side: UmbBlockDiffSide;
+	culture: string | null;
+	lines: Array<UmbPropertyValueDiffContentLineModel>;
+}
 
 /**
  * Compares two block values block by block: what changed in each block, and which blocks were added, removed,
@@ -99,36 +120,67 @@ export class UmbBlockPropertyValueDiffApi
 
 		const entries: Array<UmbPropertyValueDiffEntryModel> = [];
 		for (const change of changes) {
-			if (change.kind === 'added' || change.kind === 'removed') {
-				const side = change.kind === 'added' ? after : before;
-				const block = side.tree.blocks.get(change.kind === 'added' ? change.after : change.before)!;
-				entries.push({
-					key: block.key,
-					kind: change.kind,
-					path: await this.#path(side, block),
-					label: await this.#label(side, block),
-					properties: [],
-					content: await this.#content(side, block, culture),
-					descendants: change.descendants,
-				});
-				continue;
-			}
-			const from = before.tree.blocks.get(change.before)!;
-			const to = after.tree.blocks.get(change.after)!;
-			const properties = await this.#properties(from, to, culture);
-			if (!properties.length && !change.moved && change.kind === 'kept') continue;
-			entries.push({
-				key: to.key,
-				kind: change.kind === 'replaced' ? 'replaced' : properties.length ? 'changed' : 'moved',
-				path: await this.#path(after, to),
-				label: await this.#label(after, to),
-				properties,
-				move: change.moved
-					? { from: await this.#position(before, from, after), to: await this.#position(after, to, after) }
-					: undefined,
-			});
+			const entry =
+				change.kind === 'added' || change.kind === 'removed'
+					? await this.#addedOrRemovedEntry(change.kind === 'added' ? after : before, change, culture)
+					: await this.#keptEntry(before, after, change, culture);
+			if (entry) entries.push(entry);
 		}
 		return { type: 'entries', changed: entries.length > 0, entries };
+	}
+
+	/**
+	 * The entry of a block that is only in one of the values, with what it holds.
+	 * @param {UmbBlockDiffSide} side - The value holding the block.
+	 * @param {UmbBlockValueTreeAddedOrRemoved} change - The block that was added or removed.
+	 * @param {string | null} culture - The culture.
+	 * @returns {Promise<UmbPropertyValueDiffEntryModel>} The entry.
+	 */
+	async #addedOrRemovedEntry(
+		side: UmbBlockDiffSide,
+		change: UmbBlockValueTreeAddedOrRemoved,
+		culture: string | null,
+	): Promise<UmbPropertyValueDiffEntryModel> {
+		const block = side.tree.blocks.get(change.kind === 'added' ? change.after : change.before)!;
+		return {
+			key: block.key,
+			kind: change.kind,
+			path: await this.#path(side, block),
+			label: await this.#label(side, block),
+			properties: [],
+			content: await this.#content(side, block, culture),
+			descendants: change.descendants,
+		};
+	}
+
+	/**
+	 * The entry of a block that is in both values, if it changed or moved.
+	 * @param {UmbBlockDiffSide} before - The first value.
+	 * @param {UmbBlockDiffSide} after - The second value.
+	 * @param {UmbBlockValueTreeKeptOrReplaced} change - How the block relates to the other value.
+	 * @param {string | null} culture - The culture.
+	 * @returns {Promise<UmbPropertyValueDiffEntryModel | undefined>} The entry, or nothing for a block that did not change.
+	 */
+	async #keptEntry(
+		before: UmbBlockDiffSide,
+		after: UmbBlockDiffSide,
+		change: UmbBlockValueTreeKeptOrReplaced,
+		culture: string | null,
+	): Promise<UmbPropertyValueDiffEntryModel | undefined> {
+		const from = before.tree.blocks.get(change.before)!;
+		const to = after.tree.blocks.get(change.after)!;
+		const properties = await this.#properties(from, to, culture);
+		if (!properties.length && !change.moved && change.kind === 'kept') return undefined;
+		return {
+			key: to.key,
+			kind: change.kind === 'replaced' ? 'replaced' : properties.length ? 'changed' : 'moved',
+			path: await this.#path(after, to),
+			label: await this.#label(after, to),
+			properties,
+			move: change.moved
+				? { from: await this.#position(before, from, after), to: await this.#position(after, to, after) }
+				: undefined,
+		};
 	}
 
 	async toText(
@@ -137,7 +189,7 @@ export class UmbBlockPropertyValueDiffApi
 	): Promise<string> {
 		const culture = args.culture ?? null;
 		const side = await this.#readSide(umbBuildBlockValueTree(value, culture), culture, args.dataTypeUnique);
-		const root = side.tree.containers.get(UMB_BLOCK_VALUE_TREE_ROOT)!;
+		const root = umbBlockValueTreeRootOf(side.tree);
 		const lines: Array<string> = [];
 		for (const key of root.keys) {
 			const name = (await this.#elementTypeOf(side.tree.blocks.get(key)!))?.name;
@@ -202,9 +254,10 @@ export class UmbBlockPropertyValueDiffApi
 				order: 0,
 			});
 		}
-		const contentType = await this.#elementTypeOf(to);
 		properties.push(
-			...(await this.#compareValues(from.values, to.values, contentType, culture, {
+			...(await this.#compareValues(from.values, to.values, {
+				elementType: await this.#elementTypeOf(to),
+				culture,
 				group: UMB_BLOCK_DIFF_GROUP.content,
 			})),
 		);
@@ -219,9 +272,10 @@ export class UmbBlockPropertyValueDiffApi
 				order: 0,
 			});
 		}
-		const settingsType = to.settingsTypeKey ? await this.schema.elementType(to.settingsTypeKey) : undefined;
 		properties.push(
-			...(await this.#compareValues(from.settings, to.settings, settingsType, culture, {
+			...(await this.#compareValues(from.settings, to.settings, {
+				elementType: to.settingsTypeKey ? await this.schema.elementType(to.settingsTypeKey) : undefined,
+				culture,
 				group: UMB_BLOCK_DIFF_GROUP.settings,
 				aliasPrefix: UMB_BLOCK_DIFF_SETTINGS_ALIAS_PREFIX,
 				label: (name) => this.#localize.term('blockEditor_diffSetting', name),
@@ -236,46 +290,61 @@ export class UmbBlockPropertyValueDiffApi
 	 * Compares the values of a block, each with the comparison of its editor.
 	 * @param {Array<UmbBlockValueTreeValue>} before - The values in the first value.
 	 * @param {Array<UmbBlockValueTreeValue>} after - The values in the second value.
-	 * @param {UmbBlockDiffElementTypeModel | undefined} elementType - The element type that names and orders them.
-	 * @param {string | null} culture - The culture.
-	 * @param {object} report - How to report the changes.
-	 * @param {UmbBlockDiffGroup} report.group - The group they are shown in.
-	 * @param {string} [report.aliasPrefix] - Put before each alias.
-	 * @param {(name: string) => string} [report.label] - Makes the label from the name of the property.
+	 * @param {UmbBlockDiffValuesReport} report - What names the values, and how to report the changes.
 	 * @returns {Promise<Array<UmbBlockDiffPropertyModel>>} The values that changed.
 	 */
 	async #compareValues(
 		before: Array<UmbBlockValueTreeValue>,
 		after: Array<UmbBlockValueTreeValue>,
-		elementType: UmbBlockDiffElementTypeModel | undefined,
-		culture: string | null,
-		report: { group: UmbBlockDiffGroup; aliasPrefix?: string; label?: (name: string) => string },
+		report: UmbBlockDiffValuesReport,
 	): Promise<Array<UmbBlockDiffPropertyModel>> {
 		const properties: Array<UmbBlockDiffPropertyModel> = [];
 		const aliases = [...new Set([...before.map((x) => x.alias), ...after.map((x) => x.alias)])];
 		for (const alias of aliases) {
-			const beforeValue = before.find((x) => x.alias === alias);
-			const afterValue = after.find((x) => x.alias === alias);
-			if ((beforeValue && isOnlyBlocks(beforeValue)) || (afterValue && isOnlyBlocks(afterValue))) continue;
-			const property = elementType?.properties.get(alias);
-			const diff = await this.#values.diff({
-				before: withoutBlocks(beforeValue?.value),
-				after: withoutBlocks(afterValue?.value),
-				editorAlias: afterValue?.editorAlias ?? beforeValue?.editorAlias ?? '',
-				dataTypeUnique: property?.dataTypeUnique,
-				culture,
-			});
-			if (!diff.changed) continue;
-			const name = property?.name ?? alias;
-			properties.push({
-				alias: `${report.aliasPrefix ?? ''}${alias}`,
-				label: report.label ? report.label(name) : name,
-				diff,
-				group: report.group,
-				order: property?.order ?? 0,
-			});
+			const property = await this.#compareValue(
+				alias,
+				before.find((x) => x.alias === alias),
+				after.find((x) => x.alias === alias),
+				report,
+			);
+			if (property) properties.push(property);
 		}
 		return properties;
+	}
+
+	/**
+	 * Compares one value of a block with the comparison of its editor. A value holding only blocks is left out, as
+	 * its blocks are compared as blocks.
+	 * @param {string} alias - The alias of the value.
+	 * @param {UmbBlockValueTreeValue | undefined} before - The value in the first value, if any.
+	 * @param {UmbBlockValueTreeValue | undefined} after - The value in the second value, if any.
+	 * @param {UmbBlockDiffValuesReport} report - What names the value, and how to report the change.
+	 * @returns {Promise<UmbBlockDiffPropertyModel | undefined>} The change, if the value changed.
+	 */
+	async #compareValue(
+		alias: string,
+		before: UmbBlockValueTreeValue | undefined,
+		after: UmbBlockValueTreeValue | undefined,
+		report: UmbBlockDiffValuesReport,
+	): Promise<UmbBlockDiffPropertyModel | undefined> {
+		if ([before, after].some((x) => x && isOnlyBlocks(x))) return undefined;
+		const property = report.elementType?.properties.get(alias);
+		const diff = await this.#values.diff({
+			before: withoutBlocks(before?.value),
+			after: withoutBlocks(after?.value),
+			editorAlias: after?.editorAlias ?? before?.editorAlias ?? '',
+			dataTypeUnique: property?.dataTypeUnique,
+			culture: report.culture,
+		});
+		if (!diff.changed) return undefined;
+		const name = property?.name ?? alias;
+		return {
+			alias: `${report.aliasPrefix ?? ''}${alias}`,
+			label: report.label?.(name) ?? name,
+			diff,
+			group: report.group,
+			order: property?.order ?? 0,
+		};
 	}
 
 	/**
@@ -374,33 +443,62 @@ export class UmbBlockPropertyValueDiffApi
 		block: UmbBlockValueTreeBlock,
 		culture: string | null,
 	): Promise<Array<UmbPropertyValueDiffContentLineModel>> {
-		const lines: Array<UmbPropertyValueDiffContentLineModel> = [];
-		const walk = async (current: UmbBlockValueTreeBlock, depth: number) => {
-			const elementType = await this.#elementTypeOf(current);
-			const orderOf = (alias: string) => elementType?.properties.get(alias)?.order ?? 0;
-			const ordered = [...current.values].sort((a, b) => orderOf(a.alias) - orderOf(b.alias));
-			for (const value of ordered) {
-				if (!isOnlyBlocks(value)) {
-					const text = await this.#toText(value, elementType, culture);
-					if (text.trim()) {
-						lines.push({ depth, label: elementType?.properties.get(value.alias)?.name ?? value.alias, text });
-					}
-				}
-				const container = value.containerId ? side.tree.containers.get(value.containerId) : undefined;
-				for (const key of container?.keys ?? []) await walkChild(key, depth);
-			}
-			for (const container of side.tree.childContainers.get(current.key) ?? []) {
-				if (container.areaKey === undefined) continue;
-				for (const key of container.keys) await walkChild(key, depth);
-			}
-		};
-		const walkChild = async (key: string, depth: number) => {
-			const child = side.tree.blocks.get(key)!;
-			lines.push({ depth, part: await this.#label(side, child) });
-			await walk(child, depth + 1);
-		};
-		await walk(block, 0);
-		return lines;
+		const walk: UmbBlockDiffContentWalk = { side, culture, lines: [] };
+		await this.#addContent(walk, block, 0);
+		return walk.lines;
+	}
+
+	/**
+	 * Adds the lines of a block's content: each of its values, followed by the blocks nested in it, and then the
+	 * blocks in its areas.
+	 * @param {UmbBlockDiffContentWalk} walk - The content being read.
+	 * @param {UmbBlockValueTreeBlock} block - The block.
+	 * @param {number} depth - How deep the block's values are nested.
+	 */
+	async #addContent(walk: UmbBlockDiffContentWalk, block: UmbBlockValueTreeBlock, depth: number) {
+		const elementType = await this.#elementTypeOf(block);
+		const orderOf = (alias: string) => elementType?.properties.get(alias)?.order ?? 0;
+		const ordered = [...block.values].sort((a, b) => orderOf(a.alias) - orderOf(b.alias));
+		for (const value of ordered) {
+			await this.#addValueLine(walk, value, elementType, depth);
+			const container = value.containerId ? walk.side.tree.containers.get(value.containerId) : undefined;
+			await this.#addNestedBlocks(walk, container?.keys ?? [], depth);
+		}
+		const areas = (walk.side.tree.childContainers.get(block.key) ?? []).filter((x) => x.areaKey !== undefined);
+		for (const area of areas) await this.#addNestedBlocks(walk, area.keys, depth);
+	}
+
+	/**
+	 * Adds the line of a value of a block, unless it holds only blocks or has no text.
+	 * @param {UmbBlockDiffContentWalk} walk - The content being read.
+	 * @param {UmbBlockValueTreeValue} value - The value.
+	 * @param {UmbBlockDiffElementTypeModel | undefined} elementType - The element type that names the value.
+	 * @param {number} depth - How deep the value is nested.
+	 */
+	async #addValueLine(
+		walk: UmbBlockDiffContentWalk,
+		value: UmbBlockValueTreeValue,
+		elementType: UmbBlockDiffElementTypeModel | undefined,
+		depth: number,
+	) {
+		if (isOnlyBlocks(value)) return;
+		const text = await this.#toText(value, elementType, walk.culture);
+		if (!text.trim()) return;
+		walk.lines.push({ depth, label: elementType?.properties.get(value.alias)?.name ?? value.alias, text });
+	}
+
+	/**
+	 * Adds the blocks nested in a block, each named and followed by what it holds.
+	 * @param {UmbBlockDiffContentWalk} walk - The content being read.
+	 * @param {Array<string>} keys - The keys of the nested blocks.
+	 * @param {number} depth - How deep the blocks are nested.
+	 */
+	async #addNestedBlocks(walk: UmbBlockDiffContentWalk, keys: Array<string>, depth: number) {
+		for (const key of keys) {
+			const child = walk.side.tree.blocks.get(key)!;
+			walk.lines.push({ depth, part: await this.#label(walk.side, child) });
+			await this.#addContent(walk, child, depth + 1);
+		}
 	}
 
 	async #toText(

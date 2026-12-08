@@ -1,3 +1,4 @@
+import { UMB_RICH_TEXT_DIFF_MARKUP_ALIAS } from './constants.js';
 import { umbHtmlToText } from './html-to-text.function.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
@@ -13,9 +14,6 @@ import { UmbBlockPropertyValueDiffApi, umbRichTextBlocksOf } from '@umbraco-cms/
 
 // The tags that place a block in the markup. The blocks are compared as blocks, so the tags are left out of the text.
 const BLOCK_TAG = /<umb-rte-block(?:-inline)?\b[^>]*>(?:[\s\S]*?<\/umb-rte-block(?:-inline)?>)?/g;
-
-/** The alias of the change to the text of a rich text value that holds blocks. */
-export const UMB_RICH_TEXT_DIFF_MARKUP_ALIAS = 'markup';
 
 /**
  * Compares two rich text values by the text a reader sees, and the blocks in them block by block. When only the

@@ -1,6 +1,8 @@
-import { umbBuildBlockValueTree, umbRichTextBlocksOf, UMB_BLOCK_VALUE_TREE_ROOT } from './block-value-tree.function.js';
-import { UMB_TEST_SECTION_BLOCK_TYPE as SECTION, umbTestBlockGrid } from './block-value.test-utils.js';
+import { umbBlockValueTreeRootOf, umbBuildBlockValueTree, umbRichTextBlocksOf } from './block-value-tree.function.js';
+import { umbTestBlockGrid, umbTestBlockTypes } from './block-value.test-utils.js';
 import { expect } from '@open-wc/testing';
+
+const SECTION = umbTestBlockTypes.section;
 
 describe('umbBuildBlockValueTree', () => {
 	it('reads the blocks of areas, block values and rich text as nested blocks', () => {
@@ -9,7 +11,7 @@ describe('umbBuildBlockValueTree', () => {
 				{ key: 's', type: SECTION, areas: { left: [{ key: 'a' }] }, nested: [{ key: 'n' }], richText: [{ key: 'r' }] },
 			]),
 		);
-		expect(tree.containers.get(UMB_BLOCK_VALUE_TREE_ROOT)?.keys).to.deep.equal(['s']);
+		expect(umbBlockValueTreeRootOf(tree).keys).to.deep.equal(['s']);
 		expect(['a', 'n', 'r'].map((key) => tree.blocks.get(key)?.parentKey)).to.deep.equal(['s', 's', 's']);
 		expect(tree.childContainers.get('s')?.map((x) => x.valueAlias ?? x.areaKey)).to.deep.equal([
 			'items',

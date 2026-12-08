@@ -1,12 +1,10 @@
 import { umbBuildBlockValueTree, type UmbBlockValueTree } from './block-value-tree.function.js';
 import { umbCompareBlockValueTrees, type UmbBlockValueTreeChange } from './block-value-tree-compare.function.js';
 import { umbTextSimilarity } from './text-similarity.function.js';
-import {
-	UMB_TEST_SECTION_BLOCK_TYPE as SECTION,
-	umbTestBlockGrid,
-	type UmbTestBlock,
-} from './block-value.test-utils.js';
+import { umbTestBlockTypes, umbTestBlockGrid, type UmbTestBlock } from './block-value.test-utils.js';
 import { expect } from '@open-wc/testing';
+
+const SECTION = umbTestBlockTypes.section;
 
 // The text a test compares blocks by: their own text values only, a simplification of what the block diff reads.
 const ownText = (tree: UmbBlockValueTree, key: string) =>

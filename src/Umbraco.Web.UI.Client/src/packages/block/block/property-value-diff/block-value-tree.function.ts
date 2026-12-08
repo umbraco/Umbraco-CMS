@@ -51,7 +51,7 @@ export interface UmbBlockValueTree {
 	childContainers: Map<string, Array<UmbBlockValueTreeContainer>>;
 }
 
-export const UMB_BLOCK_VALUE_TREE_ROOT = 'root';
+const ROOT_CONTAINER_ID = 'root';
 
 const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
 
@@ -70,8 +70,17 @@ interface UmbBlockValueTreeLayoutEntry extends Omit<UmbBlockLayoutBaseModel, 'ke
  * @returns {string} The id.
  */
 export function umbBlockValueTreeContainerId(slot: UmbBlockValueTreeSlot): string {
-	if (!slot.parentKey) return UMB_BLOCK_VALUE_TREE_ROOT;
+	if (!slot.parentKey) return ROOT_CONTAINER_ID;
 	return slot.areaKey !== undefined ? `${slot.parentKey}#${slot.areaKey}` : `${slot.parentKey}/${slot.valueAlias}`;
+}
+
+/**
+ * The container of the blocks at the top level of the property.
+ * @param {UmbBlockValueTree} tree - The tree.
+ * @returns {UmbBlockValueTreeContainer} The container.
+ */
+export function umbBlockValueTreeRootOf(tree: UmbBlockValueTree): UmbBlockValueTreeContainer {
+	return tree.containers.get(ROOT_CONTAINER_ID)!;
 }
 
 /**
@@ -160,26 +169,11 @@ export function umbBuildBlockValueTree(value: unknown, culture: string | null = 
 	) {
 		for (const entry of entries) {
 			if (!entry?.contentKey) continue;
-			// A layout without placement keys, or with an empty one, knows each block by its content.
-			const key = entry.key && entry.key !== EMPTY_GUID ? entry.key : entry.contentKey;
-			const external = entry.isExternalContent === true;
+			const key = placementKeyOf(entry);
 			const data = content.get(entry.contentKey);
-			if ((!data && !external) || tree.blocks.has(key)) continue;
+			if ((!data && entry.isExternalContent !== true) || tree.blocks.has(key)) continue;
 			const settingsData = entry.settingsKey ? settings.get(entry.settingsKey) : undefined;
-			const block: UmbBlockValueTreeBlock = {
-				key,
-				contentKey: entry.contentKey,
-				external: external || undefined,
-				contentTypeKey: data?.contentTypeKey ?? '',
-				settingsTypeKey: settingsData?.contentTypeKey,
-				containerId: container.id,
-				parentKey: container.parentKey,
-				index: container.keys.length,
-				columnSpan: entry.columnSpan,
-				rowSpan: entry.columnSpan !== undefined ? (entry.rowSpan ?? 1) : undefined,
-				values: [],
-				settings: [],
-			};
+			const block = newBlock(entry, container, data, settingsData);
 			container.keys.push(key);
 			tree.blocks.set(key, block);
 			block.values = data ? readBlockValues(block, data, true) : [];
@@ -214,6 +208,45 @@ export function umbBuildBlockValueTree(value: unknown, culture: string | null = 
 				return item;
 			});
 	}
+}
+
+/**
+ * The key of a placement. A layout without placement keys, or with an empty one, knows each block by its content.
+ * @param {UmbBlockValueTreeLayoutEntry} entry - The layout entry.
+ * @returns {string} The key.
+ */
+function placementKeyOf(entry: UmbBlockValueTreeLayoutEntry): string {
+	return entry.key && entry.key !== EMPTY_GUID ? entry.key : entry.contentKey;
+}
+
+/**
+ * A block of the tree, placed at the end of its container, before its values are read.
+ * @param {UmbBlockValueTreeLayoutEntry} entry - The layout entry.
+ * @param {UmbBlockValueTreeContainer} container - The container.
+ * @param {UmbBlockDataModel | undefined} data - The content of the block; none for an element of the library.
+ * @param {UmbBlockDataModel | undefined} settingsData - The settings of the block, if any.
+ * @returns {UmbBlockValueTreeBlock} The block.
+ */
+function newBlock(
+	entry: UmbBlockValueTreeLayoutEntry,
+	container: UmbBlockValueTreeContainer,
+	data: UmbBlockDataModel | undefined,
+	settingsData: UmbBlockDataModel | undefined,
+): UmbBlockValueTreeBlock {
+	return {
+		key: placementKeyOf(entry),
+		contentKey: entry.contentKey,
+		external: entry.isExternalContent === true || undefined,
+		contentTypeKey: data?.contentTypeKey ?? '',
+		settingsTypeKey: settingsData?.contentTypeKey,
+		containerId: container.id,
+		parentKey: container.parentKey,
+		index: container.keys.length,
+		columnSpan: entry.columnSpan,
+		rowSpan: entry.columnSpan === undefined ? undefined : (entry.rowSpan ?? 1),
+		values: [],
+		settings: [],
+	};
 }
 
 /**

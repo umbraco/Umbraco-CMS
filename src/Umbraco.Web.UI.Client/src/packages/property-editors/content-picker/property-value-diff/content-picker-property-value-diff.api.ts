@@ -1,5 +1,9 @@
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
-import { UMB_DOCUMENT_ENTITY_TYPE, UmbDocumentItemRepository } from '@umbraco-cms/backoffice/document';
+import {
+	UMB_DOCUMENT_ENTITY_TYPE,
+	UmbDocumentItemRepository,
+	type UmbDocumentItemModel,
+} from '@umbraco-cms/backoffice/document';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_MEDIA_ENTITY_TYPE, UmbMediaItemRepository } from '@umbraco-cms/backoffice/media';
 import { UMB_MEMBER_ENTITY_TYPE, UmbMemberItemRepository } from '@umbraco-cms/backoffice/member';
@@ -60,28 +64,35 @@ export class UmbContentPickerPropertyValueDiffApi extends UmbControllerBase impl
 	}
 
 	async #names(references: Array<UmbPickedReference>, culture: string | null): Promise<Map<string, string>> {
+		const loaders: Record<string, UmbPickedNamesLoader> = {
+			[UMB_DOCUMENT_ENTITY_TYPE]: async (uniques) =>
+				((await this.#documents.requestItems(uniques)).data ?? []).map((x) => [x.unique, documentNameOf(x, culture)]),
+			[UMB_MEDIA_ENTITY_TYPE]: async (uniques) =>
+				((await this.#media.requestItems(uniques)).data ?? []).map((x) => [x.unique, x.name]),
+			[UMB_MEMBER_ENTITY_TYPE]: async (uniques) =>
+				((await this.#members.requestItems(uniques)).data ?? []).map((x) => [x.unique, x.name]),
+		};
 		const names = new Map<string, string>();
-		const uniques = (type: string) => [...new Set(references.filter((x) => x.type === type).map((x) => x.unique))];
-		const documents = uniques(UMB_DOCUMENT_ENTITY_TYPE);
-		if (documents.length) {
-			const { data } = await this.#documents.requestItems(documents);
-			for (const item of data ?? []) {
-				const variant = item.variants.find((x) => x.culture === culture) ?? item.variants[0];
-				if (variant?.name) names.set(item.unique, variant.name);
-			}
-		}
-		const media = uniques(UMB_MEDIA_ENTITY_TYPE);
-		if (media.length) {
-			const { data } = await this.#media.requestItems(media);
-			for (const item of data ?? []) if (item.name) names.set(item.unique, item.name);
-		}
-		const members = uniques(UMB_MEMBER_ENTITY_TYPE);
-		if (members.length) {
-			const { data } = await this.#members.requestItems(members);
-			for (const item of data ?? []) if (item.name) names.set(item.unique, item.name);
+		for (const [type, load] of Object.entries(loaders)) {
+			const uniques = [...new Set(references.filter((x) => x.type === type).map((x) => x.unique))];
+			if (!uniques.length) continue;
+			for (const [unique, name] of await load(uniques)) if (name) names.set(unique, name);
 		}
 		return names;
 	}
+}
+
+/** Loads the names of picked items of one type, by unique. */
+type UmbPickedNamesLoader = (uniques: Array<string>) => Promise<Array<[string, string | undefined]>>;
+
+/**
+ * The name of a document in a culture, else in its first variant.
+ * @param {UmbDocumentItemModel} item - The document item.
+ * @param {string | null} culture - The culture.
+ * @returns {string | undefined} The name.
+ */
+function documentNameOf(item: UmbDocumentItemModel, culture: string | null): string | undefined {
+	return (item.variants.find((x) => x.culture === culture) ?? item.variants[0])?.name;
 }
 
 /**

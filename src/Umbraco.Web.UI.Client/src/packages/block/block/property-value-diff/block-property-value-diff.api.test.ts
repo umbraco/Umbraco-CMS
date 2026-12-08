@@ -1,21 +1,16 @@
-import {
-	UMB_BLOCK_DIFF_LIBRARY_ELEMENT_ALIAS,
-	UMB_BLOCK_DIFF_SIZE_ALIAS,
-	UmbBlockPropertyValueDiffApi,
-} from './block-property-value-diff.api.js';
+import { UmbBlockPropertyValueDiffApi } from './block-property-value-diff.api.js';
+import { UMB_BLOCK_DIFF_LIBRARY_ELEMENT_ALIAS, UMB_BLOCK_DIFF_SIZE_ALIAS } from './constants.js';
 import {
 	UmbBlockDiffSchemaController,
 	type UmbBlockDiffBlockConfigModel,
 	type UmbBlockDiffElementTypeModel,
 } from './block-diff-schema.controller.js';
-import {
-	UMB_TEST_TEXT_BLOCK_TYPE as TEXT,
-	umbExpectEntries,
-	umbTestBlockGrid as grid,
-} from './block-value.test-utils.js';
+import { umbTestBlockTypes, umbExpectEntries, umbTestBlockGrid as grid } from './block-value.test-utils.js';
 import { expect } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
+
+const TEXT = umbTestBlockTypes.text;
 
 @customElement('umb-test-block-diff-host')
 class UmbTestBlockDiffHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
