@@ -1,4 +1,6 @@
-﻿using Umbraco.Cms.Core.Models;
+﻿using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Search.Indexing;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Extensions;
@@ -11,13 +13,18 @@ namespace Umbraco.Cms.Infrastructure.Search.PropertyValueHandlers;
 internal sealed class KeywordStringPropertyValueHandler : IPropertyValueHandler, ICorePropertyValueHandler
 {
     private readonly IJsonSerializer _jsonSerializer;
+    private readonly ILogger<KeywordStringPropertyValueHandler> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KeywordStringPropertyValueHandler"/> class.
     /// </summary>
     /// <param name="jsonSerializer">The JSON serializer used to deserialize JSON-stored multi-value selections.</param>
-    public KeywordStringPropertyValueHandler(IJsonSerializer jsonSerializer)
-        => _jsonSerializer = jsonSerializer;
+    /// <param name="logger">The logger used to report stored values that cannot be deserialized.</param>
+    public KeywordStringPropertyValueHandler(IJsonSerializer jsonSerializer, ILogger<KeywordStringPropertyValueHandler> logger)
+    {
+        _jsonSerializer = jsonSerializer;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public bool CanHandle(IPropertyType propertyType)
@@ -36,10 +43,29 @@ internal sealed class KeywordStringPropertyValueHandler : IPropertyValueHandler,
         }
 
         var keywords = value.DetectIsJson()
-            ? _jsonSerializer.Deserialize<string[]>(value)
+            ? ParseJsonValue(value, property, culture, segment, contentContext)
             : [value];
         return keywords?.Length > 0
             ? [new IndexField(property.Alias, new IndexValue { Keywords = keywords }, culture, segment)]
             : [];
+    }
+
+    private string[]? ParseJsonValue(string value, IProperty property, string? culture, string? segment, IContentBase contentContext)
+    {
+        try
+        {
+            return _jsonSerializer.Deserialize<string[]>(value);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to deserialize keyword value for property {PropertyAlias} of content {ContentKey} (Culture: {Culture}, Segment: {Segment}) - skipped indexing of property value.",
+                property.Alias,
+                contentContext.Key,
+                culture,
+                segment);
+            return null;
+        }
     }
 }

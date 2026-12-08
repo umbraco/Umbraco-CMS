@@ -153,7 +153,8 @@ public class VariantDocumentTests : IndexTestBase
                     Culture: null,
                     Segment: null),
             ],
-            null)));
+            null,
+            CancellationToken.None)));
 
         ISearchResult result = GetIndex(indexAlias).Searcher.CreateQuery().All().Execute()
             .Single(x => x.Id == DocumentIdHelper.CalculateDocumentId(key, null));

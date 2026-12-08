@@ -749,6 +749,10 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				z-index: 0;
 			}
 
+			umb-entity-frame {
+				z-index: 2;
+			}
+
 			#invalidLocation {
 				position: absolute;
 				top: -1em;
@@ -836,6 +840,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				&:hover,
 				&:focus-within {
 					--umb-entity-frame-opacity: 1;
+					--umb-entity-frame-tab-pointer-events: auto;
 					--umb-block-scale-handler-opacity: 1;
 				}
 			}
