@@ -49,7 +49,7 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <param name="username">The username to look for; the database's collation decides what matches.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><c>true</c> if a member has that username; otherwise, <c>false</c>.</returns>
-    Task<bool> ExistsAsync(string username, CancellationToken cancellationToken);
+    Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Gets the number of members in the given account state.

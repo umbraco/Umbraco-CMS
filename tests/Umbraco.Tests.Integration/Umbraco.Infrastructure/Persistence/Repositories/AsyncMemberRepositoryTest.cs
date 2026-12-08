@@ -279,6 +279,60 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         Assert.Throws<NotSupportedException>(() => _ = Repository.RecycleBinKey);
 
     [Test]
+    public async Task GetRootContentAsync_Returns_Every_Member()
+    {
+        Member johnny = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        Member jane = await SaveNewMemberAsync("Jane Doe", "jane");
+        MemberService.AddRole("Editors");
+
+        IEnumerable<IMember> members = await WithRepositoryAsync(repository => repository.GetRootContentAsync(CancellationToken.None));
+
+        Assert.That(members.Select(member => member.Key), Is.EquivalentTo(new[] { johnny.Key, jane.Key }));
+    }
+
+    [Test]
+    public async Task Recycle_Bin_Reads_Are_Empty()
+    {
+        await SaveNewMemberAsync("Johnny Hefty", "hefty");
+
+        (IEnumerable<IMember> all, PagedModel<IMember> page) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.GetRecycleBinAsync(CancellationToken.None),
+            await repository.GetPagedRecycleBinAsync(0, 100, Ordering.By("name"), CancellationToken.None)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(all, Is.Empty);
+            Assert.That(page.Total, Is.Zero);
+            Assert.That(page.Items, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task A_Member_Has_No_Children_Or_Descendants()
+    {
+        Member johnny = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await SaveNewMemberAsync("Jane Doe", "jane");
+
+        (PagedModel<IMember> children, PagedModel<IMember> descendants, int childCount, int descendantCount) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.GetChildrenAsync(johnny.Key, 0, 100, null, Ordering.By("name"), CancellationToken.None),
+            await repository.GetDescendantsAsync(johnny.Key, 0, 100, Ordering.By("name"), CancellationToken.None),
+            await repository.CountChildrenAsync(johnny.Key, CancellationToken.None),
+            await repository.CountDescendantsAsync(johnny.Key, CancellationToken.None)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(children.Total, Is.Zero);
+            Assert.That(children.Items, Is.Empty);
+            Assert.That(descendants.Total, Is.Zero);
+            Assert.That(descendants.Items, Is.Empty);
+            Assert.That(childCount, Is.Zero);
+            Assert.That(descendantCount, Is.Zero);
+        });
+    }
+
+    [Test]
     public void DeleteVersionAsync_Refuses_The_Current_Version()
     {
         IMember member = CreateMember("Johnny Hefty", "hefty");
@@ -1035,15 +1089,15 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task ExistsAsync_Is_True_Only_For_The_Username_Of_A_Member()
+    public async Task ExistsByUsernameAsync_Is_True_Only_For_The_Username_Of_A_Member()
     {
         await SaveNewMemberAsync("Johnny Hefty", "hefty");
 
         (bool known, bool partOfOne, bool unknown) = await WithRepositoryAsync(async repository =>
         (
-            await repository.ExistsAsync("hefty", CancellationToken.None),
-            await repository.ExistsAsync("heft", CancellationToken.None),
-            await repository.ExistsAsync("nobody", CancellationToken.None)));
+            await repository.ExistsByUsernameAsync("hefty", CancellationToken.None),
+            await repository.ExistsByUsernameAsync("heft", CancellationToken.None),
+            await repository.ExistsByUsernameAsync("nobody", CancellationToken.None)));
 
         Assert.Multiple(() =>
         {
@@ -1060,7 +1114,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
 
         (bool exists, IMember? byUsername, IEnumerable<IMember> byEmail, IEnumerable<Guid> keys) = await WithRepositoryAsync(async repository =>
         (
-            await repository.ExistsAsync("hEFTY", CancellationToken.None),
+            await repository.ExistsByUsernameAsync("hEFTY", CancellationToken.None),
             await repository.GetByUsernameAsync("hEFTY", CancellationToken.None),
             await repository.GetByEmailAsync("hefty@EXAMPLE.com", CancellationToken.None),
             await repository.GetKeysByUsernamesAsync(["hEFTY"], CancellationToken.None)));
@@ -1492,6 +1546,27 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
                 await FilterAsync(new MemberFilter { MemberTypeId = _memberType.Key, MemberGroupName = "Editors", IsApproved = true, IsLockedOut = false }),
                 Is.EqualTo("1: m2"),
                 "a member must meet every criterion given");
+        });
+    }
+
+    [Test]
+    public async Task GetPagedByFilterAsync_Treats_A_Member_Without_A_Lockout_State_As_Not_Locked_Out()
+    {
+        Member lockedOut = await SaveNewMemberAsync("Locked out", "locked-out", member => member.IsLockedOut = true);
+        Member notLockedOut = await SaveNewMemberAsync("Not locked out", "not-locked-out");
+        Member withoutLockoutState = await SaveNewMemberAsync("Without a lockout state", "without-lockout-state");
+        Member[] members = [lockedOut, notLockedOut, withoutLockoutState];
+        await ExecuteAsync(db => db.Members
+            .Where(row => row.NodeId == withoutLockoutState.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.IsLockedOut, (bool?)null)));
+
+        PagedModel<IMember> lockedOutPage = await GetPageByFilterAsync(new MemberFilter { IsLockedOut = true });
+        PagedModel<IMember> notLockedOutPage = await GetPageByFilterAsync(new MemberFilter { IsLockedOut = false });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That($"{lockedOutPage.Total}: {Labels(lockedOutPage.Items, members)}", Is.EqualTo("1: m1"));
+            Assert.That($"{notLockedOutPage.Total}: {Labels(notLockedOutPage.Items, members)}", Is.EqualTo("2: m2,m3"));
         });
     }
 

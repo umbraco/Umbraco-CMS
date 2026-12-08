@@ -80,6 +80,26 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task GetByUsernameAsync_After_A_Username_Change_Finds_The_Member_Only_By_Its_New_Username()
+    {
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetByUsernameAsync("hefty", CancellationToken.None));
+
+        member.Username = "renamed";
+        await SaveAsync(member);
+        (IMember? byThePreviousUsername, IMember? byTheNewUsername) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.GetByUsernameAsync("hefty", CancellationToken.None),
+            await repository.GetByUsernameAsync("renamed", CancellationToken.None)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byThePreviousUsername, Is.Null);
+            Assert.That(byTheNewUsername?.Key, Is.EqualTo(member.Key));
+        });
+    }
+
+    [Test]
     public async Task GetByUsernameAsync_After_A_Delete_Returns_Null()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");

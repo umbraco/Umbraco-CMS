@@ -162,7 +162,7 @@ internal sealed class AsyncMemberRepository
             ReadAsync(db, OrderBySortOrder(BuildMemberQuery(db).Where(joined => joined.Member.Email == email)), cancellationToken));
 
     /// <inheritdoc />
-    public Task<bool> ExistsAsync(string username, CancellationToken cancellationToken) =>
+    public Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken) =>
         AmbientScope.ExecuteWithContextAsync(db =>
             db.Members.AnyAsync(member => member.LoginName == username, cancellationToken));
 
@@ -421,12 +421,24 @@ internal sealed class AsyncMemberRepository
             await UpdateNodeRowAsync(db, item, nodeDto);
             await UpdateContentRowAsync(db, item, contentDto);
             await UpdateVersionRowsAsync(db, item, contentVersionDto, version.PreventCleanup, publishing: false);
+
+            string? previousUsername = item.IsPropertyDirty(nameof(item.Username))
+                ? await db.Members.Where(row => row.NodeId == item.Id).Select(row => row.LoginName).SingleOrDefaultAsync()
+                : null;
+
             await UpdateMemberRowAsync(db, item);
             await PersistUpdatedPropertyDataAsync(db, item, item.VersionId, publishedVersionId: 0);
 
             await SetEntityTagsAsync(item);
             await OnUowRefreshedEntityAsync(item, CancellationToken.None);
             await ClearCachedMemberAsync(item);
+
+            // The member is no longer the one with its previous username, so a lookup by it must not be served
+            // the member cached there.
+            if (previousUsername is not null && previousUsername != item.Username)
+            {
+                await UsernameCachePolicy.DeleteByUsernameAsync(previousUsername);
+            }
 
             item.ResetDirtyProperties();
 
@@ -631,7 +643,10 @@ internal sealed class AsyncMemberRepository
 
         if (filter.IsLockedOut is bool isLockedOut)
         {
-            members = members.Where(joined => joined.Member.IsLockedOut == isLockedOut);
+            // A row that holds no lockout value is not locked out.
+            members = isLockedOut
+                ? members.Where(joined => joined.Member.IsLockedOut == true)
+                : members.Where(joined => joined.Member.IsLockedOut != true);
         }
 
         if (filter.Filter is not null)
