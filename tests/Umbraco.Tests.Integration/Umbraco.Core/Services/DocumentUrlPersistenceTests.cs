@@ -371,7 +371,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         IContent document = ContentService.GetById(page.Id)!;
         Locks.Clear();
 
-        await DocumentUrlService.PersistUrlSegmentsAsync(document);
+        await DocumentUrlService.PersistUrlSegmentsAsync(document, contentTreeWriteLockHeld: false);
 
         AssertContentTreeReadLockPrecedesDocumentUrlsWriteLock();
         Assert.That(SegmentsFor(page.Key, isDraft: false), Is.EqualTo(new[] { "my-page" }));

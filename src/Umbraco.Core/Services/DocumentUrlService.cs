@@ -709,10 +709,6 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
     }
 
     /// <inheritdoc/>
-    public Task PersistUrlSegmentsAsync(IContent document)
-        => PersistUrlSegmentsAsync(document, contentTreeWriteLockHeld: false);
-
-    /// <inheritdoc/>
     public async Task PersistUrlSegmentsAsync(IContent document, bool contentTreeWriteLockHeld)
     {
         if (document.Blueprint)
@@ -720,13 +716,12 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
             return;
         }
 
-        // Every writer of the URL segment table is ordered by the content tree lock. A caller that holds it
-        // exclusively (the transaction persisting the document) cannot overlap any other writer, so its write needs no
-        // lock of its own; taking the DocumentUrls lock there would add a global lock to every save and order it after
-        // the content tree lock, the reverse of the order the rebuild uses. Every other caller takes the content tree
-        // lock shared, which keeps the write from overlapping a save, and the DocumentUrls lock, which keeps it from
-        // overlapping the rebuild, in the rebuild's order. An ambient scope says nothing about which locks are held,
-        // so only the caller's word is trusted.
+        // Every writer of the URL segment table takes the content tree lock first. A caller that holds it exclusively
+        // (the transaction persisting the document) cannot overlap any other writer, so taking the DocumentUrls lock
+        // as well would only hold a second global lock until every save commits. Every other caller takes the content
+        // tree lock shared, which keeps the write from overlapping a save, and then the DocumentUrls lock, which keeps
+        // it from overlapping another such caller, in the order the rebuild uses. An ambient scope says nothing about
+        // which locks are held, so only the caller's word is trusted.
         await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (contentTreeWriteLockHeld is false)
         {

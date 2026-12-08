@@ -62,20 +62,14 @@ public interface IDocumentUrlService
     /// Creates or updates the URL segments for a collection of documents.
     /// </summary>
     /// <param name="documents">The document collection.</param>
+    /// <remarks>
+    /// Writes the URL segments to the database and updates the in-memory cache of this server. Use this to write URL
+    /// segments from code outside the transaction that persists the documents.
+    /// </remarks>
     Task CreateOrUpdateUrlSegmentsAsync(IEnumerable<IContent> documents);
 
     /// <summary>
-    /// Persists the URL segments of a document from the document itself, taking the locks that order the write against
-    /// saves and against <see cref="RebuildAllUrlsAsync"/>.
-    /// </summary>
-    /// <param name="document">The document whose URL segments to persist.</param>
-    /// <returns>A task that completes when the URL segments are persisted.</returns>
-    // TODO (V20): Remove the default implementation.
-    Task PersistUrlSegmentsAsync(IContent document)
-        => PersistUrlSegmentsAsync(document, contentTreeWriteLockHeld: false);
-
-    /// <summary>
-    /// Persists the URL segments of a document from the document itself.
+    /// Persists the URL segments of a document from the document itself, without updating the in-memory cache.
     /// </summary>
     /// <param name="document">The document whose URL segments to persist.</param>
     /// <param name="contentTreeWriteLockHeld">
@@ -84,6 +78,8 @@ public interface IDocumentUrlService
     /// and the implementation takes the content tree read lock and the document URL write lock itself.
     /// </param>
     /// <remarks>
+    /// To write URL segments from other code, call <see cref="CreateOrUpdateUrlSegmentsAsync(IEnumerable{IContent})"/>,
+    /// which also updates the in-memory cache.
     /// The CMS calls this from the document repository's refresh notification, inside the transaction that persists
     /// <paramref name="document"/> and before the document's published flag reflects a publish or unpublish in
     /// progress, so implementations must read the published state from <see cref="IContent.PublishedState"/>.
