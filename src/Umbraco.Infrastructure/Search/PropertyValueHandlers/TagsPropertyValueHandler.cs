@@ -1,4 +1,6 @@
-﻿using Umbraco.Cms.Core.Cache;
+﻿using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Search.Indexing;
@@ -15,16 +17,19 @@ internal sealed class TagsPropertyValueHandler : IPropertyValueHandler, ICorePro
 {
     private readonly IJsonSerializer _jsonSerializer;
     private readonly IDataTypeConfigurationCache _dataTypeConfigurationCache;
+    private readonly ILogger<TagsPropertyValueHandler> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TagsPropertyValueHandler"/> class.
     /// </summary>
     /// <param name="jsonSerializer">The JSON serializer used to deserialize JSON-stored tag values.</param>
     /// <param name="dataTypeConfigurationCache">The cache used to resolve the property's tag configuration (storage type and delimiter).</param>
-    public TagsPropertyValueHandler(IJsonSerializer jsonSerializer, IDataTypeConfigurationCache dataTypeConfigurationCache)
+    /// <param name="logger">The logger used to report stored values that cannot be deserialized.</param>
+    public TagsPropertyValueHandler(IJsonSerializer jsonSerializer, IDataTypeConfigurationCache dataTypeConfigurationCache, ILogger<TagsPropertyValueHandler> logger)
     {
         _jsonSerializer = jsonSerializer;
         _dataTypeConfigurationCache = dataTypeConfigurationCache;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -34,13 +39,13 @@ internal sealed class TagsPropertyValueHandler : IPropertyValueHandler, ICorePro
     /// <inheritdoc />
     public IEnumerable<IndexField> GetIndexFields(IProperty property, string? culture, string? segment, bool published, IContentBase contentContext)
     {
-        var values = ParsePropertyValue(property, culture, segment, published);
+        var values = ParsePropertyValue(property, culture, segment, published, contentContext);
         return values?.Length > 0
             ? [new IndexField(property.Alias, new IndexValue { Keywords = values }, culture, segment)]
             : [];
     }
 
-    private string[]? ParsePropertyValue(IProperty property, string? culture, string? segment, bool published)
+    private string[]? ParsePropertyValue(IProperty property, string? culture, string? segment, bool published, IContentBase contentContext)
     {
         var value = property.GetValue(culture, segment, published) as string;
         if (value.IsNullOrWhiteSpace())
@@ -54,9 +59,28 @@ internal sealed class TagsPropertyValueHandler : IPropertyValueHandler, ICorePro
 
         return tagConfiguration.StorageType switch
         {
-            TagsStorageType.Json when value.DetectIsJson() => _jsonSerializer.Deserialize<string[]>(value),
+            TagsStorageType.Json when value.DetectIsJson() => ParseJsonValue(value, property, culture, segment, contentContext),
             TagsStorageType.Csv => value.Split(tagConfiguration.Delimiter, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             _ => null
         };
+    }
+
+    private string[]? ParseJsonValue(string value, IProperty property, string? culture, string? segment, IContentBase contentContext)
+    {
+        try
+        {
+            return _jsonSerializer.Deserialize<string[]>(value);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to deserialize tags value for property {PropertyAlias} of content {ContentKey} (Culture: {Culture}, Segment: {Segment}) - skipped indexing of property value.",
+                property.Alias,
+                contentContext.Key,
+                culture,
+                segment);
+            return null;
+        }
     }
 }

@@ -95,7 +95,8 @@ public class SearchApiControllerTests
                 It.IsAny<AccessContext?>(),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
-                It.IsAny<int>()))
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SearchResult(documents.Length, documents, []));
 
     private void SetupEntities(UmbracoObjectTypes objectType, params IEntitySlim[] entities)
@@ -105,7 +106,7 @@ public class SearchApiControllerTests
 
     private async Task<SearchDocumentResponseModel[]> SearchAsync(string? culture)
     {
-        IActionResult actionResult = await _controller.Search(new SearchRequestModel { IndexAlias = IndexAlias, Query = "test", Culture = culture });
+        IActionResult actionResult = await _controller.Search(CancellationToken.None, new SearchRequestModel { IndexAlias = IndexAlias, Query = "test", Culture = culture });
 
         var okResult = actionResult as OkObjectResult;
         Assert.That(okResult, Is.Not.Null);

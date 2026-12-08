@@ -96,7 +96,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                     continue;
                 }
 
-                await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals);
+                await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals, cancellationToken);
                 pendingRemovals.Clear();
 
                 ContentIndexInfo[] applicableIndexInfos = indexInfosAsArray
@@ -106,13 +106,13 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
             }
         }
 
-        await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals);
+        await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals, cancellationToken);
     }
 
     /// <inheritdoc />
     public async Task RebuildAsync(ContentIndexInfo indexInfo, CancellationToken cancellationToken)
     {
-        await indexInfo.Indexer.ResetAsync(indexInfo.IndexAlias);
+        await indexInfo.Indexer.ResetAsync(indexInfo.IndexAlias, cancellationToken);
 
         ContentIndexInfo[] indexInfos = [indexInfo];
 
@@ -182,7 +182,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
         {
             // we likely got here because a removal triggered a "refresh branch" notification, now we
             // need to delete every last culture of this content and all descendants
-            await RemoveFromIndexAsync(indexInfos, content.Key);
+            await RemoveFromIndexAsync(indexInfos, content.Key, cancellationToken);
             return;
         }
 
@@ -211,7 +211,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                 {
                     // no variants to index, make sure this is removed from the index and skip any descendants moving forward
                     // (the index implementation is responsible for deleting descendants at index level)
-                    await RemoveFromIndexAsync(indexInfos, descendant.Key);
+                    await RemoveFromIndexAsync(indexInfos, descendant.Key, cancellationToken);
                     removedDescendantIds.Add(descendant.Id);
                 }
             }
@@ -261,7 +261,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
         fields = fields.Where(field => variations.Any(v => (field.Culture is null || v.Culture == field.Culture) && (field.Segment is null || v.Segment == field.Segment))).ToArray();
 
         ContentProtection? contentProtection = objectType is UmbracoObjectTypes.Document
-            ? await _contentProtectionProvider.GetContentProtectionAsync(content)
+            ? await _contentProtectionProvider.GetContentProtectionAsync(content, cancellationToken)
             : null;
 
         foreach (ContentIndexInfo indexInfo in indexInfos)
@@ -273,16 +273,16 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                 continue;
             }
 
-            await indexInfo.Indexer.AddOrUpdateAsync(indexInfo.IndexAlias, content.Key, objectType, variations, notification.Fields, contentProtection);
+            await indexInfo.Indexer.AddOrUpdateAsync(indexInfo.IndexAlias, content.Key, objectType, variations, notification.Fields, contentProtection, cancellationToken);
         }
 
         return variations;
     }
 
-    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, Guid id)
-        => await RemoveFromIndexAsync(indexInfos, [id]);
+    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, Guid id, CancellationToken cancellationToken)
+        => await RemoveFromIndexAsync(indexInfos, [id], cancellationToken);
 
-    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, IReadOnlyCollection<Guid> ids)
+    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         if (ids.Count is 0)
         {
@@ -291,11 +291,11 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
 
         foreach (ContentIndexInfo indexInfo in indexInfos)
         {
-            await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, ids);
+            await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, ids, cancellationToken);
         }
     }
 
-    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, IReadOnlyCollection<ContentChange> contentChanges)
+    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, IReadOnlyCollection<ContentChange> contentChanges, CancellationToken cancellationToken)
     {
         if (contentChanges.Count is 0)
         {
@@ -310,7 +310,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                 .ToArray();
             if (keys.Length > 0)
             {
-                await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, keys);
+                await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, keys, cancellationToken);
             }
         }
     }

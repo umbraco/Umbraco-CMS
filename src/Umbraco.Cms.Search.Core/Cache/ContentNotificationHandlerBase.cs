@@ -62,12 +62,12 @@ internal abstract class ContentNotificationHandlerBase<TPayload>
     /// <param name="ids">The keys of the entities to flush.</param>
     /// <param name="published">Whether to flush the published or draft index document cache.</param>
     protected void FlushDocumentIndexCache(Guid[] ids, bool published)
-        => _indexDocumentService.DeleteAsync(ids, published).GetAwaiter().GetResult();
+        => _indexDocumentService.DeleteAsync(ids, published, CancellationToken.None).GetAwaiter().GetResult();
 
     /// <summary>
     /// Removes the given cultures from the index document change-detection cache.
     /// </summary>
     /// <param name="isoCodes">The ISO codes of the deleted languages.</param>
     protected void RemoveLanguageFromDocumentIndexCache(IReadOnlyCollection<string> isoCodes)
-        => _indexDocumentService.DeleteCulturesAsync(isoCodes).GetAwaiter().GetResult();
+        => _indexDocumentService.DeleteCulturesAsync(isoCodes, CancellationToken.None).GetAwaiter().GetResult();
 }
