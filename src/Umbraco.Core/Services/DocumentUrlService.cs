@@ -729,8 +729,9 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
             scope.WriteLock(Constants.Locks.DocumentUrls);
         }
 
-        // Unlike the URL aliases, every save is written: the draft segments can change with any draft edit, as a
-        // segment provider may read any property. Saving rows that have not changed only reads them.
+        // Rows are written for every save, not only when the name or published state changes: a segment provider may
+        // read any property, so any edit can change the segments. This is cheap when nothing changed: the repository
+        // compares the rows with those already stored and only writes the differences.
         var toSave = new List<PublishedDocumentUrlSegment>();
         CollectUrlSegments(document, await GetLanguageDictionaryAsync(), toSave, scopeContext: null);
         PersistUrlSegments(document.Key.Yield(), toSave);
