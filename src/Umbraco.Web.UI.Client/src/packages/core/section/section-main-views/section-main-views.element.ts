@@ -6,7 +6,7 @@ import type { ManifestDashboard } from '@umbraco-cms/backoffice/dashboard';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbExtensionsManifestInitializer, createExtensionElement } from '@umbraco-cms/backoffice/extension-api';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import { encodeFilePath } from '@umbraco-cms/backoffice/utils';
+import { toCamelCase } from '@umbraco-cms/backoffice/utils';
 import { UmbViewController } from '@umbraco-cms/backoffice/view';
 import type { UmbObserverController } from '@umbraco-cms/backoffice/observable-api';
 import type { UmbVariantHint } from '@umbraco-cms/backoffice/hint';
@@ -102,7 +102,7 @@ export class UmbSectionMainViewElement extends UmbLitElement {
 
 	#constructViewPath(manifest: ManifestSectionView) {
 		const viewName = manifest.meta.label ?? manifest.name ?? manifest.alias;
-		return 'view/' + (manifest.meta.pathname ? manifest.meta.pathname : encodeFilePath(viewName));
+		return 'view/' + (manifest.meta.pathname ? manifest.meta.pathname : toCamelCase(viewName));
 	}
 
 	#getViewName(view: ManifestSectionView) {
