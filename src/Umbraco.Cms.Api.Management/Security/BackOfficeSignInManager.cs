@@ -2,13 +2,17 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Security;
 using Umbraco.Extensions;
 
@@ -24,6 +28,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
     private readonly IBackOfficeExternalLoginProviders _externalLogins;
     private readonly GlobalSettings _globalSettings;
     private readonly BackOfficeUserManager _userManager;
+    private readonly IUserService _userService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Umbraco.Cms.Api.Management.Security.BackOfficeSignInManager"/> class.
@@ -41,6 +46,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
     /// <param name="securitySettings">The <see cref="IOptions{SecuritySettings}"/> accessor for security settings.</param>
     /// <param name="backOfficeAuthenticationTypeSettings">The <see cref="IOptions{BackOfficeAuthenticationTypeSettings}"/> accessor for back office authentication type settings.</param>
     /// <param name="requestCache">The <see cref="IRequestCache"/> for caching request data.</param>
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 20.")]
     public BackOfficeSignInManager(
         BackOfficeUserManager userManager,
         IHttpContextAccessor contextAccessor,
@@ -55,6 +61,56 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         IOptions<SecuritySettings> securitySettings,
         IOptions<BackOfficeAuthenticationTypeSettings> backOfficeAuthenticationTypeSettings,
         IRequestCache requestCache)
+        : this(
+            userManager,
+            contextAccessor,
+            externalLogins,
+            claimsFactory,
+            optionsAccessor,
+            globalSettings,
+            logger,
+            schemes,
+            confirmation,
+            eventAggregator,
+            securitySettings,
+            backOfficeAuthenticationTypeSettings,
+            requestCache,
+            StaticServiceProvider.Instance.GetRequiredService<IUserService>())
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Umbraco.Cms.Api.Management.Security.BackOfficeSignInManager"/> class.
+    /// </summary>
+    /// <param name="userManager">The <see cref="BackOfficeUserManager"/> responsible for managing back office users.</param>
+    /// <param name="contextAccessor">The <see cref="IHttpContextAccessor"/> used to access the current HTTP context.</param>
+    /// <param name="externalLogins">The <see cref="IBackOfficeExternalLoginProviders"/> for handling external login providers.</param>
+    /// <param name="claimsFactory">The <see cref="IUserClaimsPrincipalFactory{BackOfficeIdentityUser}"/> for creating claims principals.</param>
+    /// <param name="optionsAccessor">The <see cref="IOptions{IdentityOptions}"/> accessor for identity options.</param>
+    /// <param name="globalSettings">The <see cref="IOptions{GlobalSettings}"/> accessor for global settings.</param>
+    /// <param name="logger">The <see cref="ILogger{TCategoryName}"/> instance for logging.</param>
+    /// <param name="schemes">The <see cref="IAuthenticationSchemeProvider"/> for authentication schemes.</param>
+    /// <param name="confirmation">The <see cref="IUserConfirmation{BackOfficeIdentityUser}"/> service for user confirmation.</param>
+    /// <param name="eventAggregator">The <see cref="IEventAggregator"/> for publishing and subscribing to events.</param>
+    /// <param name="securitySettings">The <see cref="IOptions{SecuritySettings}"/> accessor for security settings.</param>
+    /// <param name="backOfficeAuthenticationTypeSettings">The <see cref="IOptions{BackOfficeAuthenticationTypeSettings}"/> accessor for back office authentication type settings.</param>
+    /// <param name="requestCache">The <see cref="IRequestCache"/> for caching request data.</param>
+    /// <param name="userService">The <see cref="IUserService"/> used to remove a user created for a refused external login.</param>
+    public BackOfficeSignInManager(
+        BackOfficeUserManager userManager,
+        IHttpContextAccessor contextAccessor,
+        IBackOfficeExternalLoginProviders externalLogins,
+        IUserClaimsPrincipalFactory<BackOfficeIdentityUser> claimsFactory,
+        IOptions<IdentityOptions> optionsAccessor,
+        IOptions<GlobalSettings> globalSettings,
+        ILogger<SignInManager<BackOfficeIdentityUser>> logger,
+        IAuthenticationSchemeProvider schemes,
+        IUserConfirmation<BackOfficeIdentityUser> confirmation,
+        IEventAggregator eventAggregator,
+        IOptions<SecuritySettings> securitySettings,
+        IOptions<BackOfficeAuthenticationTypeSettings> backOfficeAuthenticationTypeSettings,
+        IRequestCache requestCache,
+        IUserService userService)
         : base(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation, securitySettings, requestCache)
     {
         _userManager = userManager;
@@ -62,6 +118,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         _eventAggregator = eventAggregator;
         _backOfficeAuthenticationTypeSettings = backOfficeAuthenticationTypeSettings;
         _globalSettings = globalSettings.Value;
+        _userService = userService;
     }
 
     protected override bool AllowConcurrentLoginsEnabled => SecuritySettings.GetUserAllowConcurrentLogins();
@@ -301,7 +358,41 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
+
+            // The user was created above for this login only, so a refusal must not leave it behind.
+            await DeleteUserCreatedForRefusedLoginAsync(autoLinkUser, loginInfo);
             return ExternalLoginSignInResult.NotAllowed;
+        }
+    }
+
+    private async Task DeleteUserCreatedForRefusedLoginAsync(BackOfficeIdentityUser createdUser, ExternalLoginInfo loginInfo)
+    {
+        try
+        {
+            IUser? user = await _userService.GetAsync(createdUser.Key);
+            if (user is null)
+            {
+                Logger.LogError(
+                    "Could not find the user created for a login refused by external authentication provider '{LoginProvider}'. User key: '{UserKey}'",
+                    loginInfo.LoginProvider,
+                    createdUser.Key);
+                return;
+            }
+
+            _userService.Delete(user, true);
+            Logger.LogInformation(
+                "Removed the user created for a login refused by external authentication provider '{LoginProvider}'. User id: '{UserId}', key: '{UserKey}'",
+                loginInfo.LoginProvider,
+                user.Id,
+                user.Key);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Could not remove the user created for a login refused by external authentication provider '{LoginProvider}'. User key: '{UserKey}'",
+                loginInfo.LoginProvider,
+                createdUser.Key);
         }
     }
 
