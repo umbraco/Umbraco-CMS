@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
@@ -10,8 +11,10 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Security;
 using Umbraco.Extensions;
 
@@ -26,6 +29,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
     private readonly IBackOfficeExternalLoginProviders _externalLogins;
     private readonly GlobalSettings _globalSettings;
     private readonly BackOfficeUserManager _userManager;
+    private readonly IUserService _userService;
 
     public BackOfficeSignInManager(
         BackOfficeUserManager userManager,
@@ -39,13 +43,46 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         IUserConfirmation<BackOfficeIdentityUser> confirmation,
         IEventAggregator eventAggregator,
         IOptions<SecuritySettings> securitySettings,
-        IRequestCache requestCache)
+        IRequestCache requestCache,
+        IUserService userService)
         : base(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation, securitySettings, requestCache)
     {
         _userManager = userManager;
         _externalLogins = externalLogins;
         _eventAggregator = eventAggregator;
         _globalSettings = globalSettings.Value;
+        _userService = userService;
+    }
+
+    [Obsolete("Use the non-obsolete constructor.")]
+    public BackOfficeSignInManager(
+        BackOfficeUserManager userManager,
+        IHttpContextAccessor contextAccessor,
+        IBackOfficeExternalLoginProviders externalLogins,
+        IUserClaimsPrincipalFactory<BackOfficeIdentityUser> claimsFactory,
+        IOptions<IdentityOptions> optionsAccessor,
+        IOptions<GlobalSettings> globalSettings,
+        ILogger<SignInManager<BackOfficeIdentityUser>> logger,
+        IAuthenticationSchemeProvider schemes,
+        IUserConfirmation<BackOfficeIdentityUser> confirmation,
+        IEventAggregator eventAggregator,
+        IOptions<SecuritySettings> securitySettings,
+        IRequestCache requestCache)
+        : this(
+            userManager,
+            contextAccessor,
+            externalLogins,
+            claimsFactory,
+            optionsAccessor,
+            globalSettings,
+            logger,
+            schemes,
+            confirmation,
+            eventAggregator,
+            securitySettings,
+            requestCache,
+            StaticServiceProvider.Instance.GetRequiredService<IUserService>())
+    {
     }
 
     [Obsolete("Use non-obsolete constructor. This is scheduled for removal in V15.")]
@@ -333,7 +370,43 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
+
+            // The user was created above for this login only, so a refusal must not leave it behind.
+            DeleteUserCreatedForRefusedLogin(autoLinkUser, loginInfo);
             return ExternalLoginSignInResult.NotAllowed;
+        }
+    }
+
+    private void DeleteUserCreatedForRefusedLogin(BackOfficeIdentityUser createdUser, ExternalLoginInfo loginInfo)
+    {
+        try
+        {
+            IUser? user = int.TryParse(createdUser.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var userId)
+                ? _userService.GetUserById(userId)
+                : null;
+            if (user is null)
+            {
+                Logger.LogError(
+                    "Could not find the user created for a login refused by external authentication provider '{LoginProvider}'. User id: '{UserId}'",
+                    loginInfo.LoginProvider,
+                    createdUser.Id);
+                return;
+            }
+
+            _userService.Delete(user, true);
+            Logger.LogInformation(
+                "Removed the user created for a login refused by external authentication provider '{LoginProvider}'. User id: '{UserId}', key: '{UserKey}'",
+                loginInfo.LoginProvider,
+                user.Id,
+                user.Key);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Could not remove the user created for a login refused by external authentication provider '{LoginProvider}'. User id: '{UserId}'",
+                loginInfo.LoginProvider,
+                createdUser.Id);
         }
     }
 
