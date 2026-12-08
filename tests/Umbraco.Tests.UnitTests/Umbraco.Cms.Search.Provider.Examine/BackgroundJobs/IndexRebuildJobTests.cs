@@ -181,6 +181,30 @@ public class IndexRebuildJobTests
         _contentIndexingService.Verify(x => x.Rebuild(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
+    [Test]
+    public async Task Skips_An_Index_Whose_Existence_Cannot_Be_Determined_And_Checks_The_Remaining_Indexes()
+    {
+        const string lockedIndexAlias = "LockedIndex";
+
+        var lockedIndex = new Mock<IIndex>();
+        lockedIndex
+            .Setup(x => x.IndexExists())
+            .Throws(new IOException("The process cannot access the file because it is being used by another process."));
+        IIndex lockedIndexObject = lockedIndex.Object;
+        _activeIndexManager.Setup(x => x.ResolveActiveIndexName(lockedIndexAlias)).Returns(lockedIndexAlias);
+        _examineManager.Setup(x => x.TryGetIndex(lockedIndexAlias, out lockedIndexObject)).Returns(true);
+
+        IIndex missingIndex = CreateIndex(exists: false);
+        _examineManager.Setup(x => x.TryGetIndex(PhysicalIndexName, out missingIndex)).Returns(true);
+
+        IndexRebuildJob sut = null!;
+        Assert.DoesNotThrow(() => sut = CreateSut(lockedIndexAlias, IndexAlias));
+        await sut.RunJobAsync(CancellationToken.None);
+
+        _contentIndexingService.Verify(x => x.Rebuild(IndexAlias, CurrentOrigin), Times.Once);
+        _contentIndexingService.Verify(x => x.Rebuild(lockedIndexAlias, It.IsAny<string>()), Times.Never);
+    }
+
     private static IIndex CreateIndex(bool exists)
     {
         var index = new Mock<IIndex>();
@@ -188,12 +212,17 @@ public class IndexRebuildJobTests
         return index.Object;
     }
 
-    private IndexRebuildJob CreateSut()
+    private IndexRebuildJob CreateSut() => CreateSut(IndexAlias);
+
+    private IndexRebuildJob CreateSut(params string[] indexAliases)
     {
         var indexOptions = new IndexOptions();
-        indexOptions.RegisterContentIndex<NoopIndexer, NoopSearcher, NoopContentChangeStrategy>(
-            IndexAlias,
-            UmbracoObjectTypes.Document);
+        foreach (var indexAlias in indexAliases)
+        {
+            indexOptions.RegisterContentIndex<NoopIndexer, NoopSearcher, NoopContentChangeStrategy>(
+                indexAlias,
+                UmbracoObjectTypes.Document);
+        }
 
         var originProvider = new Mock<IOriginProvider>();
         originProvider.Setup(x => x.GetCurrent()).Returns(CurrentOrigin);
