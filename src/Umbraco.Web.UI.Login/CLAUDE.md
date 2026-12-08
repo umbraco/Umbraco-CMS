@@ -46,7 +46,7 @@ This project builds the login single-page application:
 
 1. **Web Component** - `<umb-auth>` custom element for authentication
 2. **Authentication Flows** - Login, MFA, password reset, user invitation
-3. **Localization** - Multi-language support (en, de, da, nb, nl, sv)
+3. **Localization** - Multi-language support (en, de, da, fr, nb, nl, sv)
 4. **API Integration** - Direct `fetch()` for login/MFA; `SecurityService`/`UserService` from `@umbraco-cms/backoffice/external/backend-api` for other operations
 
 ### Folder Structure
@@ -73,7 +73,7 @@ Umbraco.Web.UI.Login/
 │   ├── controllers/
 │   │   └── slim-backoffice-initializer.ts  # Minimal backoffice bootstrap
 │   ├── localization/
-│   │   ├── lang/                     # Language files (da, de, en, en-us, nb, nl, sv)
+│   │   ├── lang/                     # Language files (da, de, en, en-us, fr, fr-ca, nb, nl, sv)
 │   │   └── manifests.ts              # Localization registration
 │   ├── mocks/                        # MSW mock handlers for development
 │   │   ├── handlers/
@@ -147,7 +147,7 @@ Main `<umb-auth>` web component.
 | `disable-local-login` | boolean | Disables local login, external only |
 | `background-image` | string | Login page background URL |
 | `logo-image` | string | Logo URL |
-| `logo-image-alternative` | string | Alternative logo (dark mode) |
+| `logo-image-alternative` | string | Logo for light backgrounds, shown on the page background (swapped for `logo-image` in dark mode) |
 | `username-is-email` | boolean | Use email as username |
 | `allow-password-reset` | boolean | Show password reset link |
 | `allow-user-invite` | boolean | Enable user invitation flow |
@@ -180,7 +180,7 @@ Authentication state and API methods:
 
 ### Localization
 
-Supported languages: English (en, en-us), Danish (da), German (de), Norwegian Bokmål (nb), Dutch (nl), Swedish (sv).
+Supported languages: English (en, en-us), Danish (da), German (de), French (fr, fr-ca), Norwegian Bokmål (nb), Dutch (nl), Swedish (sv).
 
 ---
 
@@ -204,6 +204,10 @@ Development uses MSW for API mocking. Run `npm run dev` to start with mocks enab
 ### Shadow DOM Limitation
 
 Chrome doesn't support autofill in shadow DOM inputs. The login form is created in light DOM via `#initializeForm()` and inserted with `insertAdjacentElement()`. See Chromium intent-to-ship discussion linked in code.
+
+### Theming
+
+The login screen mirrors the theme picked in the backoffice (`localStorage` key `umb-theme-alias`, written by the backoffice theme context), so the two never disagree. The page loads the UUI `light.css`, plus `dark.css` and `high-contrast.css` with `media="not all"`. An inline script in `<head>` switches on the stored theme's stylesheet and sets `data-umb-color-scheme` on `<html>` (`dark`, `light` or `auto`), which the layout reads to pick the logo. Nothing stored, or a theme the page doesn't know, means light, as in the backoffice. The Auto theme (`umb-auto-theme`) puts `dark.css` behind `(prefers-color-scheme: dark)`. The script lives in `Umbraco.Cms.StaticAssets/umbraco/UmbracoLogin/Index.cshtml` and is mirrored in `index.html` for the dev server. Component styles use UUI colour tokens, not hard-coded colours.
 
 ### Slim Backoffice Controller
 
