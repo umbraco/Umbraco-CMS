@@ -35,7 +35,8 @@ public class CustomIndexDataTests : TestBase
                     Culture: null,
                     Segment: null)
             ],
-            protection: null);
+            protection: null,
+            CancellationToken.None);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump("My_Data");
 

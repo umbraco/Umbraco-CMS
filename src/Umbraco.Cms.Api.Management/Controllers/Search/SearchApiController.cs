@@ -49,6 +49,7 @@ public class SearchApiController : SearchControllerBase
     /// <summary>
     /// Executes a search against the index specified in the request.
     /// </summary>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <param name="request">The search request, including index alias, query, culture and segment.</param>
     /// <param name="skip">The number of results to skip for pagination.</param>
     /// <param name="take">The maximum number of results to return.</param>
@@ -58,7 +59,7 @@ public class SearchApiController : SearchControllerBase
     [ProducesResponseType<SearchResultResponseModel>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Search([FromBody] SearchRequestModel request, int skip = 0, int take = 100)
+    public async Task<IActionResult> Search(CancellationToken cancellationToken, [FromBody] SearchRequestModel request, int skip = 0, int take = 100)
     {
         if (string.IsNullOrWhiteSpace(request.IndexAlias))
         {
@@ -78,7 +79,8 @@ public class SearchApiController : SearchControllerBase
             segment: request.Segment,
             accessContext: AccessContext.BypassProtection(),
             skip: skip,
-            take: take);
+            take: take,
+            cancellationToken: cancellationToken);
 
         // set the variation context so EntityService renders the correct culture variant
         _variationContextAccessor.VariationContext = new VariationContext(request.Culture);

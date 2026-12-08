@@ -17,7 +17,7 @@ public class HealthStatusTests : SearcherTestBase
     {
         IIndexer indexer = GetRequiredService<IIndexer>();
 
-        HealthStatus status = (await indexer.GetMetadataAsync(IndexAlias)).HealthStatus;
+        HealthStatus status = (await indexer.GetMetadataAsync(IndexAlias, CancellationToken.None)).HealthStatus;
 
         Assert.That(status, Is.EqualTo(HealthStatus.Healthy));
     }
@@ -29,9 +29,9 @@ public class HealthStatusTests : SearcherTestBase
         IIndexer indexer = GetRequiredService<IIndexer>();
 
         // Reset to ensure index exists but is empty
-        await indexer.ResetAsync(IndexAlias);
+        await indexer.ResetAsync(IndexAlias, CancellationToken.None);
 
-        HealthStatus status = (await indexer.GetMetadataAsync(IndexAlias)).HealthStatus;
+        HealthStatus status = (await indexer.GetMetadataAsync(IndexAlias, CancellationToken.None)).HealthStatus;
 
         Assert.That(status, Is.EqualTo(HealthStatus.Empty));
     }
@@ -42,7 +42,7 @@ public class HealthStatusTests : SearcherTestBase
     {
         IIndexer indexer = GetRequiredService<IIndexer>();
 
-        HealthStatus status = (await indexer.GetMetadataAsync("NonExistentIndex")).HealthStatus;
+        HealthStatus status = (await indexer.GetMetadataAsync("NonExistentIndex", CancellationToken.None)).HealthStatus;
 
         Assert.That(status, Is.EqualTo(HealthStatus.Unknown));
     }

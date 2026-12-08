@@ -92,7 +92,7 @@ internal sealed class ExternalMemberIndexingService
             ExternalMemberIdentity[] members = (await _externalMemberService.GetByKeysAsync(memberKeys)).ToArray();
             foreach (ExternalMemberIdentity member in members)
             {
-                await UpdateIndexAsync(indexInfos, member);
+                await UpdateIndexAsync(indexInfos, member, cancellationToken);
             }
 
             var pendingRemovals = new List<Guid>(removedMemberKeys);
@@ -105,7 +105,7 @@ internal sealed class ExternalMemberIndexingService
 
             foreach (ContentIndexInfo indexInfo in indexInfos)
             {
-                await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, pendingRemovals);
+                await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, pendingRemovals, cancellationToken);
             }
         });
     }
@@ -138,7 +138,7 @@ internal sealed class ExternalMemberIndexingService
             members = (await _externalMemberService.GetAllAsync(skip, PageSize)).Items.ToArray();
             foreach (ExternalMemberIdentity member in members)
             {
-                await UpdateIndexAsync(indexInfos, member);
+                await UpdateIndexAsync(indexInfos, member, cancellationToken);
             }
 
             skip += PageSize;
@@ -159,7 +159,7 @@ internal sealed class ExternalMemberIndexingService
             : null;
     }
 
-    private async Task UpdateIndexAsync(ContentIndexInfo[] indexInfos, ExternalMemberIdentity member)
+    private async Task UpdateIndexAsync(ContentIndexInfo[] indexInfos, ExternalMemberIdentity member, CancellationToken cancellationToken)
     {
         IndexField[] fields = GetIndexFields(member).ToArray();
         Variation[] variations = [new(null, null)];
@@ -172,7 +172,7 @@ internal sealed class ExternalMemberIndexingService
                 continue;
             }
 
-            await indexInfo.Indexer.AddOrUpdateAsync(indexInfo.IndexAlias, member.Key, UmbracoObjectTypes.Member, variations, notification.Fields, null);
+            await indexInfo.Indexer.AddOrUpdateAsync(indexInfo.IndexAlias, member.Key, UmbracoObjectTypes.Member, variations, notification.Fields, null, cancellationToken);
         }
     }
 

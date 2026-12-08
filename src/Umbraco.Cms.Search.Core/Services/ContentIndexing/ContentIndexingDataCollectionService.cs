@@ -30,7 +30,7 @@ internal sealed class ContentIndexingDataCollectionService : IContentIndexingDat
     /// <inheritdoc />
     public async Task<IEnumerable<IndexField>?> CollectAsync(IContentBase content, bool published, CancellationToken cancellationToken)
     {
-        IndexDocument? document = await _indexDocumentService.GetAsync(content.Key, published);
+        IndexDocument? document = await _indexDocumentService.GetAsync(content.Key, published, cancellationToken);
         if (document is not null)
         {
             return document.Fields;
@@ -81,12 +81,14 @@ internal sealed class ContentIndexingDataCollectionService : IContentIndexingDat
 
         IndexField[] fieldsArray = fieldsByIdentifier.Values.ToArray();
 
-        await _indexDocumentService.AddAsync(new IndexDocument()
-        {
-            Key = content.Key,
-            Fields = fieldsArray,
-            Published = published,
-        });
+        await _indexDocumentService.AddAsync(
+            new IndexDocument()
+            {
+                Key = content.Key,
+                Fields = fieldsArray,
+                Published = published,
+            },
+            cancellationToken);
 
         return fieldsArray;
     }
