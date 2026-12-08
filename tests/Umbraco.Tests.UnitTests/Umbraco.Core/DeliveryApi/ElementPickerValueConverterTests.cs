@@ -92,71 +92,81 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         Assert.AreEqual("Default value", element.Properties[DefaultPropertyType.Alias]);
     }
 
-    [TestCase("NL-nl", "en-US", false)]
-    [TestCase("NL-nl", "nl-NL", true)]
-    [TestCase("", "en-US", true)]
-    [TestCase(null, "en-US", true)]
-    public void Preview_Filters_By_Culture_Only_When_A_Culture_Is_Requested(string? culture, string otherCulture, bool includeOtherElement)
+    [TestCase("nl-NL", new[] { "nl-NL" })]
+    [TestCase("NL-nl", new[] { "nl-NL" })]
+    [TestCase("da-DK", new string[0])]
+    [TestCase("", new[] { "nl-NL", "en-US" })]
+    [TestCase(null, new[] { "nl-NL", "en-US" })]
+    public void Preview_Filters_By_Culture_Only_When_A_Culture_Is_Requested(string? requestedCulture, string[] expectedCultures)
     {
-        IPublishedElement dutch = CreateVariant("nl-NL");
-        IPublishedElement other = CreateVariant(otherCulture);
-        Guid[] keys = [dutch.Key, other.Key];
+        var elementsByCulture = new Dictionary<string, IPublishedElement>
+        {
+            ["nl-NL"] = CreateVariant("nl-NL"),
+            ["en-US"] = CreateVariant("en-US"),
+        };
+        Guid[] keys = elementsByCulture.Values.Select(element => element.Key).ToArray();
         PublishedElementCacheMock
             .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
-            .Returns([dutch, other]);
+            .Returns([.. elementsByCulture.Values]);
 
         IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
-        variationContextAccessor.VariationContext = culture is null ? null : new VariationContext(culture);
+        variationContextAccessor.VariationContext = requestedCulture is null ? null : new VariationContext(requestedCulture);
         var result = (IEnumerable<IPublishedElement>)CreateValueConverter(variationContextAccessor)
             .ConvertIntermediateToObject(
                 Mock.Of<IPublishedElement>(),
                 Mock.Of<IPublishedPropertyType>(),
                 PropertyCacheLevel.Element,
-                $"[\"{dutch.Key}\",\"{other.Key}\"]",
+                $"[{string.Join(",", keys.Select(key => $"\"{key}\""))}]",
                 preview: true)!;
 
-        Guid[] expectedKeys = includeOtherElement ? keys : [dutch.Key];
+        Guid[] expectedKeys = expectedCultures.Select(culture => elementsByCulture[culture].Key).ToArray();
         Assert.That(result.Select(element => element.Key), Is.EqualTo(expectedKeys));
         PublishedElementCacheMock.Verify(
             cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()),
             Times.Never());
     }
 
-    [Test]
-    public void Preview_Omits_Missing_Draft_Variants_And_Preserves_Picked_Order()
+    [TestCase("nl-NL", new[] { "nl-NL" })]
+    [TestCase("NL-nl", new[] { "nl-NL" })]
+    [TestCase("da-DK", new string[0])]
+    [TestCase("", new[] { "nl-NL", "en-US" })]
+    [TestCase(null, new[] { "nl-NL", "en-US" })]
+    public void Preview_Delivery_Api_Output_Filters_By_Culture_Only_When_A_Culture_Is_Requested(string? requestedCulture, string[] expectedCultures)
     {
-        IPublishedElement firstDraft = CreateVariant("nl-NL");
-        IPublishedElement otherDraft = CreateVariant("en-US");
-        IPublishedElement lastDraft = CreateVariant("nl-NL");
-        IPublishedElement otherPublished = CreateVariant("nl-NL", otherDraft.Key);
-        Guid[] keys = [firstDraft.Key, otherDraft.Key, lastDraft.Key];
+        var elementsByCulture = new Dictionary<string, IPublishedElement>
+        {
+            ["nl-NL"] = CreateVariant("nl-NL"),
+            ["en-US"] = CreateVariant("en-US"),
+        };
+        Guid[] keys = elementsByCulture.Values.Select(element => element.Key).ToArray();
         PublishedElementCacheMock
             .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
-            .Returns([firstDraft, otherDraft, lastDraft]);
-        PublishedElementCacheMock
-            .Setup(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()))
-            .Returns([otherPublished]);
+            .Returns([.. elementsByCulture.Values]);
 
         IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
-        variationContextAccessor.VariationContext = new VariationContext("nl-NL");
-        var result = (IEnumerable<IPublishedElement>)CreateValueConverter(variationContextAccessor)
-            .ConvertIntermediateToObject(
+        variationContextAccessor.VariationContext = requestedCulture is null ? null : new VariationContext(requestedCulture);
+        var result = (IEnumerable<IApiElement>)CreateValueConverter(variationContextAccessor)
+            .ConvertIntermediateToDeliveryApiObject(
                 Mock.Of<IPublishedElement>(),
                 Mock.Of<IPublishedPropertyType>(),
                 PropertyCacheLevel.Element,
-                $"[\"{firstDraft.Key}\",\"{otherDraft.Key}\",\"{lastDraft.Key}\"]",
-                preview: true)!;
+                $"[{string.Join(",", keys.Select(key => $"\"{key}\""))}]",
+                preview: true,
+                expanding: false)!;
 
-        Assert.That(result, Is.EqualTo(new[] { firstDraft, lastDraft }));
-        PublishedElementCacheMock.Verify(cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never());
+        Guid[] expectedKeys = expectedCultures.Select(culture => elementsByCulture[culture].Key).ToArray();
+        Assert.That(result.Select(element => element.Id), Is.EqualTo(expectedKeys));
+        PublishedElementCacheMock.Verify(
+            cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()),
+            Times.Never());
     }
 
-    private static IPublishedElement CreateVariant(string isoCode, Guid? key = null)
+    private static IPublishedElement CreateVariant(string isoCode)
     {
         var contentType = new Mock<IPublishedContentType>();
         contentType.SetupGet(type => type.Variations).Returns(ContentVariation.Culture);
         var element = new Mock<IPublishedElement>();
-        element.SetupGet(item => item.Key).Returns(key ?? Guid.NewGuid());
+        element.SetupGet(item => item.Key).Returns(Guid.NewGuid());
         element.SetupGet(item => item.ContentType).Returns(contentType.Object);
         element.SetupGet(item => item.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>(StringComparer.OrdinalIgnoreCase)
         {

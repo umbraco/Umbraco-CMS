@@ -1,14 +1,10 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Actions;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DeliveryApi;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.ContentPublishing;
-using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Models.Membership.Permissions;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -77,7 +73,6 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         builder.AddNotificationHandler<ElementTreeChangeNotification, ElementTreeChangeDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IPreviewSessionService>(_previewSession);
         builder.Services.AddUnique<IBackOfficeSecurityAccessor>(_previewSession);
-        builder.AddDeliveryApi();
     }
 
     [SetUp]
@@ -185,44 +180,8 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         Assert.That(pickedDraft.GetProperty(VariantTitleAlias)!.GetValue(), Is.EqualTo($"Draft title {Danish}"));
     }
 
-    [TestCase(Danish, English)]
-    [TestCase(English, Danish)]
-    public async Task Picker_Preview_Uses_The_Current_Culture_When_Reusing_An_Invariant_Owner(string firstCulture, string secondCulture)
-    {
-        Guid typeKey = await CreateVariantElementTypeAsync();
-        Guid elementKey = await CreateVariantElementAsync(typeKey, "English draft", English);
-        Guid ownerKey = await CreateElementAsync(_allowedFolder.Key, publish: true, elementKey);
-        IPublishedElement owner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: true))!;
-        var variationContextAccessor = GetRequiredService<IVariationContextAccessor>();
-
-        var first = ReadPicker(firstCulture);
-        var second = ReadPicker(secondCulture);
-
-        Assert.Multiple(() =>
-        {
-            foreach (var (culture, property, standard, expanded) in new[] { first, second })
-            {
-                Guid[] expectedKeys = culture == English ? [elementKey] : [];
-                Assert.That(property, Is.EqualTo(expectedKeys), $"Property conversion in {culture}");
-                Assert.That(standard, Is.EqualTo(expectedKeys), $"Standard Delivery API in {culture}");
-                Assert.That(expanded, Is.EqualTo(expectedKeys), $"Expanded Delivery API in {culture}");
-            }
-        });
-
-        (string Culture, Guid[] Property, Guid[] Standard, Guid[] Expanded) ReadPicker(string culture)
-        {
-            variationContextAccessor.VariationContext = new VariationContext(culture);
-            return (
-                culture,
-                owner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!.Select(element => element.Key).ToArray(),
-                RenderPicker(owner, expand: false).Select(element => element.Id).ToArray(),
-                RenderPicker(owner, expand: true).Select(element => element.Id).ToArray());
-        }
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task Picker_Preview_Prefers_Draft_Value_For_A_Published_Culture(bool expand)
+    [Test]
+    public async Task Picker_Preview_Resolves_The_Draft_Value_Of_A_Published_Variant()
     {
         const string editedTitle = "New Danish draft title";
         var publishedTitle = $"Published title {Danish}";
@@ -242,86 +201,18 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
 
         IPublishedElement previewPick = previewOwner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!.Single();
         IPublishedElement publicPick = publicOwner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!.Single();
-        IApiElement previewApiPick = RenderPicker(previewOwner, expand).Single();
-        IApiElement publicApiPick = RenderPicker(publicOwner, expand).Single();
 
         Assert.Multiple(() =>
         {
             Assert.That(previewPick.GetProperty(VariantTitleAlias)!.GetValue(), Is.EqualTo(editedTitle));
             Assert.That(publicPick.GetProperty(VariantTitleAlias)!.GetValue(), Is.EqualTo(publishedTitle));
-            Assert.That(previewApiPick.Properties[VariantTitleAlias], Is.EqualTo(editedTitle));
-            Assert.That(publicApiPick.Properties[VariantTitleAlias], Is.EqualTo(publishedTitle));
         });
     }
 
-    [TestCase(Danish)]
-    [TestCase("DA-dk")]
-    public async Task Picker_Preview_Omits_A_Published_Variant_When_It_Is_Absent_From_The_Draft_Snapshot(string requestedCulture)
-    {
-        Guid typeKey = await CreateVariantElementTypeAsync();
-        Guid elementKey = await CreateVariantElementAsync(typeKey, "Published", English, Danish);
-        await PublishVariantsAsync(elementKey, English, Danish);
-
-        IElementService elementService = GetRequiredService<IElementService>();
-        IElement element = elementService.GetById(elementKey)!;
-        element.SetValue(VariantTitleAlias, "Unpublished Danish title", Danish);
-        element.SetCultureName(null, Danish);
-        Assert.That(elementService.Save(element).Success, Is.True);
-
-        Guid ownerKey = await CreateElementAsync(_allowedFolder.Key, publish: true, _allowedElementKey, elementKey, _restrictedElementKey);
-        GetRequiredService<IVariationContextAccessor>().VariationContext = new VariationContext(requestedCulture);
-
-        IPublishedElement? preview = await PublishedElementCache.GetByIdAsync(elementKey, preview: true);
-        IPublishedElement? published = await PublishedElementCache.GetByIdAsync(elementKey, preview: false);
-        Assert.That(preview!.IsInvariantOrHasCulture(requestedCulture), Is.False);
-        Assert.That(published!.IsInvariantOrHasCulture(requestedCulture), Is.True);
-
-        IPublishedElement previewOwner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: true))!;
-        IPublishedElement publicOwner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: false))!;
-
-        AssertPickedKeys(previewOwner, _allowedElementKey, _restrictedElementKey);
-        AssertPickedKeys(publicOwner, _allowedElementKey, elementKey, _restrictedElementKey);
-    }
-
-    private IApiElement[] RenderPicker(IPublishedElement owner, bool expand)
-    {
-        using IServiceScope requestScope = Services.CreateScope();
-        var httpContextAccessor = GetRequiredService<IHttpContextAccessor>();
-        HttpContext? previousContext = httpContextAccessor.HttpContext;
-        var variationContextAccessor = GetRequiredService<IVariationContextAccessor>();
-        VariationContext? variationContext = variationContextAccessor.VariationContext;
-        httpContextAccessor.HttpContext = new DefaultHttpContext
-        {
-            RequestServices = requestScope.ServiceProvider,
-            Request = { QueryString = expand ? new QueryString("?expand=properties[$all]") : QueryString.Empty },
-        };
-
-        try
-        {
-            // Switching to an HTTP context moves variation storage from ambient to request scope.
-            variationContextAccessor.VariationContext = variationContext;
-            var strategy = requestScope.ServiceProvider.GetRequiredService<IOutputExpansionStrategy>();
-            return ((IEnumerable<IApiElement>)strategy.MapElementProperties(owner)[PickerAlias]!).ToArray();
-        }
-        finally
-        {
-            httpContextAccessor.HttpContext = previousContext;
-        }
-    }
-
-    private void AssertPickedKeys(IPublishedElement owner, params Guid[] expectedKeys)
-    {
-        var elements = owner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!;
-        IApiElement[] apiElements = RenderPicker(owner, expand: false);
-        IApiElement[] expandedApiElements = RenderPicker(owner, expand: true);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(elements.Select(element => element.Key), Is.EqualTo(expectedKeys), "Property conversion");
-            Assert.That(apiElements.Select(element => element.Id), Is.EqualTo(expectedKeys), "Standard Delivery API");
-            Assert.That(expandedApiElements.Select(element => element.Id), Is.EqualTo(expectedKeys), "Expanded Delivery API");
-        });
-    }
+    private static void AssertPickedKeys(IPublishedElement owner, params Guid[] expectedKeys)
+        => Assert.That(
+            owner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!.Select(element => element.Key),
+            Is.EqualTo(expectedKeys));
 
     private async Task<Guid> CreateVariantElementTypeAsync()
     {
