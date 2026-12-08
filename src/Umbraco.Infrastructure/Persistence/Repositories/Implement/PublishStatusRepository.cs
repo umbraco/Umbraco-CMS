@@ -84,6 +84,20 @@ public class PublishStatusRepository : IPublishStatusRepository
         return ToPublishStatus(documentKey, databaseRecords);
     }
 
+    /// <inheritdoc />
+    public async Task<IEnumerable<Guid>> GetPublishedKeysAsync(string culture, CancellationToken cancellationToken)
+    {
+        Sql<ISqlContext> sql = GetBaseQuery();
+        sql = sql.Where<LanguageDto>(l => l.IsoCode == culture, "l");
+
+        List<PublishStatusDto>? databaseRecords = await Database.FetchAsync<PublishStatusDto>(sql);
+
+        return Map(databaseRecords)
+            .Where(x => x.Value.Count > 0)
+            .Select(x => x.Key)
+            .ToArray();
+    }
+
     /// <summary>
     /// Asynchronously retrieves the publish status for the specified root document and all its descendants.
     /// </summary>
@@ -133,6 +147,20 @@ public class PublishStatusRepository : IPublishStatusRepository
 
         IDictionary<Guid, ISet<string>> result = Map(databaseRecords);
         return result.TryGetValue(elementKey, out ISet<string>? value) ? value : new HashSet<string>();
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<Guid>> GetPublishedElementKeysAsync(string culture, CancellationToken cancellationToken)
+    {
+        Sql<ISqlContext> sql = GetElementBaseQuery();
+        sql = sql.Where<LanguageDto>(l => l.IsoCode == culture, "l");
+
+        List<PublishStatusDto>? databaseRecords = await Database.FetchAsync<PublishStatusDto>(sql);
+
+        return Map(databaseRecords)
+            .Where(x => x.Value.Count > 0)
+            .Select(x => x.Key)
+            .ToArray();
     }
 
     private Sql<ISqlContext> GetElementBaseQuery()
@@ -190,7 +218,10 @@ public class PublishStatusRepository : IPublishStatusRepository
         {
             case ContentVariation.Culture:
             case ContentVariation.CultureAndSegment:
-                return publishStatusDto.DocumentVariantPublishStatus;
+                // umbracoDocument.published is false whenever the document as a whole is unpublished, which can
+                // leave per-culture flags set (for example after unpublishing a mandatory culture), so a culture
+                // only counts as published while the document is.
+                return publishStatusDto.DocumentInvariantPublished && publishStatusDto.DocumentVariantPublishStatus;
             case ContentVariation.Nothing:
             case ContentVariation.Segment:
             default:

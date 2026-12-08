@@ -112,7 +112,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
 
             UpdateMemberProperties(memberEntity, user, out bool _);
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             // save the member
             Attempt<OperationResult?> saveAttempt = _memberService.Save(memberEntity, PublishNotificationSaveOptions.Saving);
@@ -199,9 +199,11 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
                 throw new InvalidOperationException("The user id must be an integer to work with the Umbraco");
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
-
+            // Read outside the write scope to avoid a read-to-write lock deadlock (see #24309).
             IMember? found = _memberService.GetById(asInt);
+
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
+
             if (found != null)
             {
                 // we have to remember whether Logins property is dirty, since the UpdateMemberProperties will reset it.

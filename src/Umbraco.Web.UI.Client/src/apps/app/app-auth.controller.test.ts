@@ -3,11 +3,11 @@ import { aTimeout, expect, waitUntil } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
-import { UmbAuthContext } from '@umbraco-cms/backoffice/auth';
+import { UMB_AUTH_CONTEXT, UmbAuthContext } from '@umbraco-cms/backoffice/auth';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
-import { BehaviorSubject } from '@umbraco-cms/backoffice/external/rxjs';
+import { BehaviorSubject, Subject } from '@umbraco-cms/backoffice/external/rxjs';
 
 @customElement('test-app-auth-controller-host')
 class UmbTestAppAuthControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -148,5 +148,144 @@ describe('UmbAppAuthController', () => {
 			window.removeEventListener('beforeunload', guard);
 			navigation.removeEventListener('navigate', stay);
 		}
+	});
+});
+
+describe('UmbAppAuthController return URL', () => {
+	const pageUrl = window.location.href;
+	let hostElement: UmbTestAppAuthControllerHostElement;
+	let provider: UmbContextProvider;
+	let controller: UmbAppAuthController;
+	let isAuthorized: boolean;
+	let timeoutSignal: Subject<void>;
+
+	beforeEach(async () => {
+		timeoutSignal = new Subject<void>();
+		isAuthorized = false;
+		provider = new UmbContextProvider(document.body, UMB_AUTH_CONTEXT, {
+			getHostElement: () => document.body,
+			timeoutSignal: timeoutSignal.asObservable(),
+			userChanged: new Subject<void>().asObservable(),
+			bindUser: () => {},
+			getIsAuthorized: () => isAuthorized,
+		} as never);
+		provider.hostConnected();
+
+		hostElement = new UmbTestAppAuthControllerHostElement();
+		document.body.appendChild(hostElement);
+		controller = new UmbAppAuthController(hostElement);
+		await waitUntil(() => timeoutSignal.observed);
+	});
+
+	afterEach(() => {
+		controller.destroy();
+		hostElement.remove();
+		provider.destroy();
+		history.replaceState(null, '', pageUrl);
+	});
+
+	/**
+	 * Runs the action while catching any navigation it starts, which is cancelled so the test page stays open.
+	 * @param {() => unknown} action The action that may navigate.
+	 * @returns {Promise<Array<{ url: string; type: string }>>} The navigations the action started.
+	 */
+	async function catchNavigations(action: () => unknown) {
+		const navigations: Array<{ url: string; type: string }> = [];
+		const { navigation } = window as unknown as { navigation: EventTarget };
+		const stay = (event: Event) => {
+			const navigateEvent = event as Event & { destination: { url: string }; navigationType: string };
+			navigations.push({ url: navigateEvent.destination.url, type: navigateEvent.navigationType });
+			event.preventDefault();
+		};
+		navigation.addEventListener('navigate', stay);
+		try {
+			await action();
+		} finally {
+			navigation.removeEventListener('navigate', stay);
+		}
+		return navigations;
+	}
+
+	for (const parameter of ['ReturnUrl', 'returnPath']) {
+		it(`sends a signed-in user straight on to the ${parameter} in the query`, async () => {
+			isAuthorized = true;
+			history.replaceState(
+				null,
+				'',
+				`/umbraco?${parameter}=${encodeURIComponent('/umbraco/management/api/v1/server/status')}`,
+			);
+
+			let redirected: boolean | undefined;
+			const navigations = await catchNavigations(async () => {
+				redirected = await controller.redirectToReturnUrl();
+			});
+
+			expect(redirected).to.be.true;
+			expect(navigations).to.deep.equal([
+				{ url: new URL('/umbraco/management/api/v1/server/status', window.location.origin).href, type: 'replace' },
+			]);
+		});
+	}
+
+	it('prefers the ReturnUrl over the returnPath', async () => {
+		isAuthorized = true;
+		history.replaceState(
+			null,
+			'',
+			'/umbraco?returnPath=%2Fumbraco%2Fsection%2Fsettings&ReturnUrl=%2Fumbraco%2Fsection%2Fmedia',
+		);
+
+		const navigations = await catchNavigations(() => controller.redirectToReturnUrl());
+
+		expect(navigations).to.deep.equal([
+			{ url: new URL('/umbraco/section/media', window.location.origin).href, type: 'replace' },
+		]);
+	});
+
+	for (const returnUrl of [
+		'https://example.com/umbraco',
+		'//example.com/umbraco',
+		'/\\example.com',
+		'javascript:alert(1)',
+		'http://',
+		'https://[',
+	]) {
+		it(`keeps a signed-in user on the page instead of a return URL that is off this site or invalid (${returnUrl})`, async () => {
+			isAuthorized = true;
+			history.replaceState(null, '', `/umbraco?ReturnUrl=${encodeURIComponent(returnUrl)}`);
+
+			let redirected: boolean | undefined;
+			const navigations = await catchNavigations(async () => {
+				redirected = await controller.redirectToReturnUrl();
+			});
+
+			expect(redirected).to.be.false;
+			expect(navigations).to.be.empty;
+		});
+	}
+
+	it('keeps a signed-in user on the page when the query has no return URL', async () => {
+		isAuthorized = true;
+		history.replaceState(null, '', '/umbraco/section/content');
+
+		let redirected: boolean | undefined;
+		const navigations = await catchNavigations(async () => {
+			redirected = await controller.redirectToReturnUrl();
+		});
+
+		expect(redirected).to.be.false;
+		expect(navigations).to.be.empty;
+	});
+
+	it('leaves a signed-out user on the page, to sign in first', async () => {
+		history.replaceState(null, '', '/umbraco?ReturnUrl=%2Fumbraco%2Fsection%2Fmedia');
+
+		let redirected: boolean | undefined;
+		const navigations = await catchNavigations(async () => {
+			redirected = await controller.redirectToReturnUrl();
+		});
+
+		expect(redirected).to.be.false;
+		expect(navigations).to.be.empty;
 	});
 });

@@ -1060,6 +1060,7 @@ export default {
 		text: 'Tekst',
 	},
 	globalSearch: {
+		documents: 'Dokumenter',
 		navigateSearchProviders: 'Naviger søgeudbydere',
 		navigateSearchResults: 'Naviger søgeresultater',
 	},
@@ -1372,10 +1373,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Farver',
-		colorsDescription: 'Tilføj, fjern eller sorter farver (og etiketter).',
-		showLabelTitle: 'Inkluder label?',
-		showLabelDescription:
-			'Viser et farvet felt og en etiket for hver farve i farvevælgeren i stedet for blot et farvet felt.',
+		colorsDescription:
+			'Tilføj, fjern eller sorter farver. Giv hver farve en etiket, så hjælpeteknologi kan identificere den, også når etiketterne ikke vises.',
+		showLabelTitle: 'Vis etiketter?',
+		showLabelDescription: 'Viser etiketten for hver farve i farvevælgeren i stedet for blot farven.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'Du kan kun vælge følgende type(r) dokumenter: %0%',
@@ -2252,8 +2253,8 @@ export default {
 		type: 'Type',
 		sortNameAscending: 'Navn (A-Å)',
 		sortNameDescending: 'Navn (Å-A)',
-		sortCreateDateAscending: 'Nyeste',
-		sortCreateDateDescending: 'Ældste',
+		sortCreateDateAscending: 'Ældste',
+		sortCreateDateDescending: 'Nyeste',
 		userKindDefault: 'Bruger',
 		userKindApi: 'API-bruger',
 		sortLastLoginDateDescending: 'Sidst logget ind',
@@ -3119,6 +3120,7 @@ export default {
 		cultureSelectLabel: 'Kultur',
 		searchDisabled: 'Søgning utilgængelig. Indeksstatus:',
 		searchError: 'Søgningen fejlede. Prøv igen.',
+		searchNotAllowed: 'Du har ikke adgang til at søge i dette indeks.',
 	},
 	elements: {
 		confirmPublishDescription: 'Udgivelse vil gøre dette offentligt tilgængeligt.',

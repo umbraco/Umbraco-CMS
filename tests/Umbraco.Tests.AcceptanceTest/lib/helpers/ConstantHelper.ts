@@ -4,6 +4,7 @@
     short: 1000,
     medium: 5000,
     long: 10000,
+    action: 15000,
     veryLong: 20000,
     navigation: 30000,
     pageLoad: 60000
@@ -46,6 +47,7 @@
     emptyManualLinkPicker: 'Please enter an URL or Anchor.',
     needMoreItems: 'This field needs more items',
     minimumTwoEntriesRequiresOneMore: 'Minimum 2 entries, requires 1 more.',
+    invalidObjectType: 'The selected item is of the wrong type.',
   }
 
   public static readonly inputTypes = {
@@ -58,8 +60,8 @@
   }
 
   public static readonly approvedColorSettings = {
-    0: ['Include labels?', 'Displays colored field and a label for each color in the color picker, rather than just a colored field.'],
-    1: ['Colors', 'Add, remove or sort colors (and labels).'],
+    0: ['Show labels?', 'Shows the label of each color in the color picker, rather than just the color.'],
+    1: ['Colors', 'Add, remove or sort colors. Give each color a label so assistive technology can identify it, even when labels are not shown.'],
   }
 
   public static readonly checkboxListSettings = {
@@ -95,19 +97,17 @@
     0: ['Accepted types', 'Limit to specific types'],
     1: ['Amount', 'The minimum applies once items have been added. To require a value, mark the property as mandatory.'],
     2: ['Start node', ''],
-    3: ['Dynamic root', 'Resolve the start node from the content being edited, when no start node is set'],
-    4: ['Enable Focal Point', ''],
-    5: ['Image Crops', 'Local crops, stored on document'],
-    6: ['Ignore User Start Nodes', 'Selecting this option allows a user to choose nodes that they normally dont have access to.'],
+    3: ['Enable Focal Point', ''],
+    4: ['Image Crops', 'Local crops, stored on document'],
+    5: ['Ignore User Start Nodes', 'Selecting this option allows a user to choose nodes that they normally dont have access to.'],
   }
 
   public static readonly singleMediaPickerSettings = {
     0: ['Accepted types', 'Limit to specific types'],
     1: ['Start node', ''],
-    2: ['Dynamic root', 'Resolve the start node from the content being edited, when no start node is set'],
-    3: ['Enable Focal Point', ''],
-    4: ['Image Crops', 'Local crops, stored on document'],
-    5: ['Ignore User Start Nodes', "Selecting this option allows a user to choose nodes that they normally don't have access to."],
+    2: ['Enable Focal Point', ''],
+    3: ['Image Crops', 'Local crops, stored on document'],
+    4: ['Ignore User Start Nodes', "Selecting this option allows a user to choose nodes that they normally don't have access to."],
   }
 
   public static readonly labelSettings = {
@@ -238,8 +238,9 @@
   public static readonly userGroupAssignAccessSettings = {
     0: ['Sections', 'Add sections to give users access'],
     1: ['Languages', 'Limit the languages users have access to edit'],
-    2: ['Select content start node', 'Limit the content tree to a specific start node'],
-    3: ['Select media start node', 'Limit the media library to a specific start node']
+    2: ['Allow editing shared content', 'Allows editing of content shared across languages. Does not apply to culture-invariant content.'],
+    3: ['Select content start node', 'Limit the content tree to a specific start node'],
+    4: ['Select media start node', 'Limit the media library to a specific start node']
   }
 
   public static readonly userGroupDefaultPermissionsSettings = {
@@ -346,6 +347,30 @@
     delete: 'DELETE'
   }
 
+  public static readonly workspaceActions = {
+    dataTypeSave: 'Umb.WorkspaceAction.DataType.Save',
+    dictionarySave: 'Umb.WorkspaceAction.Dictionary.Save',
+    documentSave: 'Umb.WorkspaceAction.Document.Save',
+    documentSaveAndPublish: 'Umb.WorkspaceAction.Document.SaveAndPublish',
+    documentBlueprintSave: 'Umb.WorkspaceAction.DocumentBlueprint.Save',
+    documentTypeSave: 'Umb.WorkspaceAction.DocumentType.Save',
+    elementSave: 'Umb.WorkspaceAction.Element.Save',
+    elementSaveAndPublish: 'Umb.WorkspaceAction.Element.SaveAndPublish',
+    languageSave: 'Umb.WorkspaceAction.Language.Save',
+    mediaSave: 'Umb.WorkspaceAction.Media.Save',
+    mediaTypeSave: 'Umb.WorkspaceAction.MediaType.Save',
+    memberSave: 'Umb.WorkspaceAction.Member.Save',
+    memberGroupSave: 'Umb.WorkspaceAction.MemberGroup.Save',
+    memberTypeSave: 'Umb.WorkspaceAction.MemberType.Save',
+    partialViewSave: 'Umb.WorkspaceAction.PartialView.Save',
+    scriptSave: 'Umb.WorkspaceAction.Script.Save',
+    stylesheetSave: 'Umb.WorkspaceAction.Stylesheet.Save',
+    templateSave: 'Umb.WorkspaceAction.Template.Save',
+    userSave: 'Umb.WorkspaceAction.User.Save',
+    userGroupSave: 'Umb.WorkspaceAction.UserGroup.Save',
+    webhookSave: 'Umb.WorkspaceAction.Webhook.Save'
+  }
+
   // Matched against response URLs via url().includes(), so entries are either full paths
   // (e.g. '/umbraco/management/api/v1/document') or path fragments.
   public static readonly apiEndpoints = {
@@ -397,7 +422,10 @@
     treeElementRoot: '/umbraco/management/api/v1/tree/element/root',
     treeElementChildren: '/umbraco/management/api/v1/tree/element/children',
     currentUserProfile: '/umbraco/management/api/v1/user/current/profile',
-    currentUserAvatar: '/umbraco/management/api/v1/user/current/avatar'
+    currentUserAvatar: '/umbraco/management/api/v1/user/current/avatar',
+    searchIndexes: '/umbraco/management/api/v1/search/indexes',
+    searchRebuild: '/umbraco/management/api/v1/search/rebuild',
+    searchQuery: '/umbraco/management/api/v1/search/search'
   }
 
   public static readonly userGroupDescriptionValues = {

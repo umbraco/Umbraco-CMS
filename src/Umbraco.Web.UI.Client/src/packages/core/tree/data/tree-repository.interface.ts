@@ -3,6 +3,9 @@ import type {
 	UmbCreateTreeItemDataResolverArgs,
 	UmbTreeChildrenOfRequestArgs,
 	UmbTreeAncestorsOfRequestArgs,
+	UmbAncestorsOfTreeItemsRequestArgs,
+	UmbAncestorsOfTreeItemModel,
+	UmbTreeItemsRequestArgs,
 	UmbTreeItemDataResolver,
 	UmbTreeRootItemsRequestArgs,
 } from './types.js';
@@ -71,4 +74,24 @@ export interface UmbTreeRepository<
 	 * @memberof UmbTreeRepository
 	 */
 	requestTreeItemAncestors: (args: TreeAncestorsOfRequestArgsType) => Promise<UmbRepositoryResponse<TreeItemType[]>>;
+
+	/**
+	 * Requests the tree items with the given uniques. A tree scoped to several start nodes uses this to show those nodes
+	 * in place of the tree root. When it is not implemented, or it returns an `UmbTreeItemsNotSupportedError`, the tree
+	 * instead shows the children of the first start node, as a tree scoped to a single start node would.
+	 * @param {UmbTreeItemsRequestArgs} args
+	 * @memberof UmbTreeRepository
+	 */
+	requestTreeItems?: (args: UmbTreeItemsRequestArgs) => Promise<UmbRepositoryResponse<TreeItemType[]>>;
+
+	/**
+	 * Requests the ancestors of each of the given items, ordered from the root down. Items whose ancestors cannot be
+	 * returned are left out. The bulk counterpart of `requestTreeItemAncestors`.
+	 * @param {UmbAncestorsOfTreeItemsRequestArgs} args
+	 * @memberof UmbTreeRepository
+	 */
+	requestAncestorsOfTreeItems?: (
+		args: UmbAncestorsOfTreeItemsRequestArgs,
+	) => Promise<UmbRepositoryResponse<Array<UmbAncestorsOfTreeItemModel<TreeItemType>>>>;
+
 }

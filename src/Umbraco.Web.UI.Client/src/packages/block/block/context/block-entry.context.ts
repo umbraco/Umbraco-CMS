@@ -23,6 +23,7 @@ import {
 import {
 	encodeFilePath,
 	escapeHTML,
+	transformServerPathToClientPath,
 	UmbDeprecation,
 	UmbReadOnlyVariantGuardManager,
 } from '@umbraco-cms/backoffice/utils';
@@ -46,6 +47,7 @@ import type {
 	UmbPropertyTypeModel,
 } from '@umbraco-cms/backoffice/content-type';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
+import { UMB_SERVER_CONTEXT } from '@umbraco-cms/backoffice/server';
 
 export abstract class UmbBlockEntryContext<
 	BlockManagerContextTokenType extends UmbContextToken<BlockManagerContextType>,
@@ -64,6 +66,8 @@ export abstract class UmbBlockEntryContext<
 > extends UmbContextBase {
 	protected _manager?: BlockManagerContextType;
 	protected _entries?: BlockEntriesContextType;
+
+	#serverUrl = '';
 
 	#key?: string;
 	#contentKey?: string;
@@ -118,6 +122,13 @@ export abstract class UmbBlockEntryContext<
 					variantState === UmbElementVariantState.PUBLISHED_PENDING_CHANGES
 				: hasExpose,
 	);
+
+	#variesByVariant = new UmbBooleanState(undefined);
+	/**
+	 * Whether the block is exposed per variant, which is the case when its content type varies by culture.
+	 * Segments are value variations within a culture and don't have an expose of their own.
+	 */
+	readonly variesByVariant = this.#variesByVariant.asObservable();
 
 	#actionsVisibility = new UmbBooleanState(true);
 	readonly actionsVisibility = this.#actionsVisibility.asObservable();
@@ -189,6 +200,25 @@ export abstract class UmbBlockEntryContext<
 	public readonly settingsElementTypeKey = this._blockType.asObservablePart((x) =>
 		x ? (x.settingsElementTypeKey ?? undefined) : null,
 	);
+
+	/**
+	 * Returns the thumbnail path as stored in the block type configuration.
+	 * Use {@link getThumbnailUrl} to get the resolved, client-usable URL.
+	 * @returns {string | undefined} The configured thumbnail path, or undefined when the block type has none.
+	 */
+	public getThumbnail(): string | undefined {
+		return this._blockType.getValue()?.thumbnail;
+	}
+
+	/**
+	 * Returns the thumbnail as a resolved, client-usable URL.
+	 * Use {@link getThumbnail} to get the raw path instead.
+	 * @returns {{ src: string } | undefined} The thumbnail URL, or undefined when the block type has no thumbnail.
+	 */
+	public getThumbnailUrl(): { src: string } | undefined {
+		const rawPath = this.getThumbnail();
+		return rawPath ? { src: new URL(transformServerPathToClientPath(rawPath), this.#serverUrl).href } : undefined;
+	}
 
 	protected _layout = new UmbObjectState<BlockLayoutType | undefined>(undefined);
 	public readonly layout = this._layout.asObservable();
@@ -416,6 +446,10 @@ export abstract class UmbBlockEntryContext<
 			this._entries = entries;
 			this._gotEntries();
 			this.#gotEntries();
+		});
+
+		this.consumeContext(UMB_SERVER_CONTEXT, (instance) => {
+			this.#serverUrl = instance?.getServerUrl() ?? '';
 		});
 
 		// Observe key:
@@ -750,6 +784,7 @@ export abstract class UmbBlockEntryContext<
 			([variantId, variesByCulture, variesBySegment]) => {
 				if (!variantId || variesByCulture === undefined || variesBySegment === undefined) return;
 				this.#variantId.setValue(variantId.toVariant(variesByCulture, variesBySegment));
+				this.#variesByVariant.setValue(variesByCulture);
 				this.#gotVariantId();
 			},
 			'observeVariantId',
@@ -905,8 +940,9 @@ export abstract class UmbBlockEntryContext<
 	async requestTransferToExternalContent() {
 		if (!this.#key) return;
 		const name = this.getName();
-		const result = await this._manager?.requestTransferToExternalContent(this.#key, name);
+		const result = await this._manager?.requestTransferToExternalContent(this.#key, name, this._layout.getValue());
 		if (result) {
+			this._layout.update({ contentKey: result.unique, isExternalContent: true } as Partial<BlockLayoutType>);
 			await this.#reportTransferResult(result);
 		}
 	}
@@ -959,7 +995,10 @@ export abstract class UmbBlockEntryContext<
 
 	async requestDisconnectFromExternalContent() {
 		if (!this.#key) return;
-		await this._manager?.requestDisconnectFromExternalContent(this.#key);
+		const contentKey = await this._manager?.requestDisconnectFromExternalContent(this.#key, this._layout.getValue());
+		if (contentKey) {
+			this._layout.update({ contentKey, isExternalContent: undefined } as Partial<BlockLayoutType>);
+		}
 	}
 
 	public delete() {
@@ -973,6 +1012,16 @@ export abstract class UmbBlockEntryContext<
 		const variantId = this.#variantId.getValue();
 		if (!variantId || !this.#contentKey) return;
 		this._manager?.setOneExpose(this.#contentKey, variantId);
+	}
+
+	/**
+	 * Reverts the expose of the block for the current variant, returning it to the not-yet-created state.
+	 * The content values of the variant are kept, so exposing again restores them.
+	 */
+	public unexpose() {
+		const variantId = this.#variantId.getValue();
+		if (!variantId || !this.#contentKey) return;
+		this._manager?.removeOneExpose(this.#contentKey, variantId);
 	}
 
 	/**

@@ -74,7 +74,8 @@ public class Searcher : IExamineSearcher
         AccessContext? accessContext = null,
         int skip = 0,
         int take = 10,
-        int maxSuggestions = 0)
+        int maxSuggestions = 0,
+        CancellationToken cancellationToken = default)
     {
         // Special case if no parameters are provided, return an empty list.
         if (query is null && filters is null && facets is null && sorters is null && culture is null && segment is null && accessContext is null)
@@ -119,7 +120,7 @@ public class Searcher : IExamineSearcher
 
         if (maxSuggestions > 0)
         {
-            IEnumerable<string> suggestions = await GetSuggestionsAsync(indexAlias, query, culture, segment, maxSuggestions);
+            IEnumerable<string> suggestions = await GetSuggestionsAsync(indexAlias, query, culture, segment, maxSuggestions, cancellationToken);
             return searchResult with { Suggestions = suggestions };
         }
 
@@ -139,14 +140,7 @@ public class Searcher : IExamineSearcher
                 //    documents with "whatever" because the wildcard is applied at the end of the query.
                 // to counter for these cases, we split the query into multiple terms and apply wildcard search to each
                 // term with AND grouping.
-                // the clauses built below append a wildcard to each term, so a term that already begins with a
-                // wildcard character would yield a leading-wildcard query, which Lucene rejects outright. such a
-                // term carries no text to match on, so drop it rather than fail the whole search.
-                var terms = query
-                    .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(term => term.TrimStart('*', '?'))
-                    .Where(term => term.Length > 0)
-                    .ToArray();
+                var terms = WithoutLeadingWildcards(query.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
                 // the analyzer leaves stop words out of the index, so requiring them would exclude every document.
                 // they are optional whenever the query has other terms to match on, and still add to the relevance
@@ -355,7 +349,13 @@ public class Searcher : IExamineSearcher
                         textFields.Add(FieldNameHelper.FieldName(filter.FieldName, Constants.FieldValues.TextsR3, segment));
                     }
 
-                    IExamineValue[] query = textFilter.Values
+                    var values = WithoutLeadingWildcards(textFilter.Values);
+                    if (values.Length == 0)
+                    {
+                        break;
+                    }
+
+                    IExamineValue[] query = values
                         .SelectMany(value => new IExamineValue[]
                         {
                             new ExamineValue(Examineness.Explicit, value),
@@ -722,6 +722,15 @@ public class Searcher : IExamineSearcher
     private static int GetFacetCount(string fieldName, string key, ISearchResults results)
         => (int?)results.GetFacet(fieldName)?.Facet(key)?.Value ?? 0;
 
+    // Free text terms and text filter values are both queried with a wildcard appended, so a value that already
+    // begins with a wildcard character would yield a leading-wildcard query, which Lucene rejects outright. Rather
+    // than fail the search, strip the leading wildcard characters and drop any value left with no text to match on.
+    private static string[] WithoutLeadingWildcards(IEnumerable<string> values)
+        => values
+            .Select(value => value.TrimStart('*', '?'))
+            .Where(value => value.Length > 0)
+            .ToArray();
+
     private INestedBooleanOperation CreateAggregatedTextQuery(INestedQuery nestedQuery, string term, string? searchSegment)
     {
         // Both an analyzed exact-match clause and a wildcard clause are needed per relevance tier:
@@ -826,13 +835,15 @@ public class Searcher : IExamineSearcher
     /// <param name="culture">The culture to search in.</param>
     /// <param name="segment">The segment to search in.</param>
     /// <param name="maxSuggestions">The maximum number of suggestions to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A list of suggestions, empty by default.</returns>
     protected virtual Task<IEnumerable<string>> GetSuggestionsAsync(
         string indexAlias,
         string? query,
         string? culture,
         string? segment,
-        int maxSuggestions)
+        int maxSuggestions,
+        CancellationToken cancellationToken)
     {
         return Task.FromResult<IEnumerable<string>>([]);
     }

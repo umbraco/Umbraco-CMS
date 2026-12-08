@@ -79,7 +79,7 @@ public class ZeroDowntimeReindexingTests : TestBase
 
         // Start rebuilding and reset shadow
         ActiveIndexManager.StartRebuilding(indexAlias);
-        await Indexer.ResetAsync(indexAlias);
+        await Indexer.ResetAsync(indexAlias, CancellationToken.None);
 
         // During rebuild, a content change should write to shadow
         await WaitForShadowIndexing(indexAlias, () =>
@@ -199,15 +199,15 @@ public class ZeroDowntimeReindexingTests : TestBase
         await SetUpContent(publish);
         var indexAlias = GetIndexAlias(publish);
 
-        IndexMetadata metadataBefore = await Indexer.GetMetadataAsync(indexAlias);
+        IndexMetadata metadataBefore = await Indexer.GetMetadataAsync(indexAlias, CancellationToken.None);
         Assert.That(metadataBefore.HealthStatus, Is.EqualTo(HealthStatus.Healthy));
 
         ActiveIndexManager.StartRebuilding(indexAlias);
-        IndexMetadata metadataDuring = await Indexer.GetMetadataAsync(indexAlias);
+        IndexMetadata metadataDuring = await Indexer.GetMetadataAsync(indexAlias, CancellationToken.None);
         Assert.That(metadataDuring.HealthStatus, Is.EqualTo(HealthStatus.Rebuilding));
 
         ActiveIndexManager.CancelRebuilding(indexAlias);
-        IndexMetadata metadataAfter = await Indexer.GetMetadataAsync(indexAlias);
+        IndexMetadata metadataAfter = await Indexer.GetMetadataAsync(indexAlias, CancellationToken.None);
         Assert.That(metadataAfter.HealthStatus, Is.Not.EqualTo(HealthStatus.Rebuilding));
     }
 
@@ -218,11 +218,11 @@ public class ZeroDowntimeReindexingTests : TestBase
         await SetUpContent(publish);
         var indexAlias = GetIndexAlias(publish);
 
-        IndexMetadata metadataBefore = await Indexer.GetMetadataAsync(indexAlias);
+        IndexMetadata metadataBefore = await Indexer.GetMetadataAsync(indexAlias, CancellationToken.None);
         Assert.That(metadataBefore.DocumentCount, Is.GreaterThan(0));
 
         ActiveIndexManager.StartRebuilding(indexAlias);
-        IndexMetadata metadataDuring = await Indexer.GetMetadataAsync(indexAlias);
+        IndexMetadata metadataDuring = await Indexer.GetMetadataAsync(indexAlias, CancellationToken.None);
         Assert.That(metadataDuring.DocumentCount, Is.EqualTo(metadataBefore.DocumentCount), "During rebuild, metadata should report active index document count");
     }
 
@@ -349,7 +349,7 @@ public class ZeroDowntimeReindexingTests : TestBase
 
         // Start rebuilding and reset (reset should target shadow, not active)
         ActiveIndexManager.StartRebuilding(indexAlias);
-        await Indexer.ResetAsync(indexAlias);
+        await Indexer.ResetAsync(indexAlias, CancellationToken.None);
 
         // Active index should be untouched
         var activeCountAfterReset = activeIndex.Searcher.CreateQuery().All().Execute().TotalItemCount;

@@ -43,7 +43,7 @@ internal sealed class DraftMemberNotificationHandlerTests
 
         _handler.Handle(notification);
 
-        _indexDocumentServiceMock.Verify(x => x.DeleteAsync(It.IsAny<Guid[]>(), It.IsAny<bool>()), Times.Never);
+        _indexDocumentServiceMock.Verify(x => x.DeleteAsync(It.IsAny<Guid[]>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -56,7 +56,7 @@ internal sealed class DraftMemberNotificationHandlerTests
 
         _handler.Handle(notification);
 
-        _indexDocumentServiceMock.Verify(x => x.DeleteAsync(It.Is<Guid[]>(ids => ids.Length == 1 && ids[0] == memberKey), false), Times.Once);
+        _indexDocumentServiceMock.Verify(x => x.DeleteAsync(It.Is<Guid[]>(ids => ids.Length == 1 && ids[0] == memberKey), false, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
@@ -68,6 +68,6 @@ internal sealed class DraftMemberNotificationHandlerTests
 
         _handler.Handle(notification);
 
-        _indexDocumentServiceMock.Verify(x => x.DeleteAsync(It.Is<Guid[]>(ids => ids.Length == 1 && ids[0] == memberKey), false), Times.Once);
+        _indexDocumentServiceMock.Verify(x => x.DeleteAsync(It.Is<Guid[]>(ids => ids.Length == 1 && ids[0] == memberKey), false, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

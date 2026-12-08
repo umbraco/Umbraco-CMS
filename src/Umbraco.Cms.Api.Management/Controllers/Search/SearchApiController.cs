@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Services;
@@ -11,6 +12,7 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Search;
 using Umbraco.Cms.Core.Search.Querying;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Extensions;
 using SearchDocument = Umbraco.Cms.Core.Search.Querying.Document;
 
@@ -19,7 +21,13 @@ namespace Umbraco.Cms.Api.Management.Controllers.Search;
 /// <summary>
 /// Executes an ad-hoc search against a registered index, for use by the backoffice Search section.
 /// </summary>
+/// <remarks>
+/// Searching bypasses content protection and can match any data an implementor puts in an index, so on top of the
+/// settings section access required by <see cref="SearchControllerBase"/>, it requires the
+/// <see cref="AuthorizationPolicies.SearcherQueryAccess"/> policy.
+/// </remarks>
 [ApiVersion("1.0")]
+[Authorize(Policy = AuthorizationPolicies.SearcherQueryAccess)]
 public class SearchApiController : SearchControllerBase
 {
     private readonly ISearcherResolver _searcherResolver;
@@ -49,6 +57,7 @@ public class SearchApiController : SearchControllerBase
     /// <summary>
     /// Executes a search against the index specified in the request.
     /// </summary>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <param name="request">The search request, including index alias, query, culture and segment.</param>
     /// <param name="skip">The number of results to skip for pagination.</param>
     /// <param name="take">The maximum number of results to return.</param>
@@ -58,7 +67,7 @@ public class SearchApiController : SearchControllerBase
     [ProducesResponseType<SearchResultResponseModel>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Search([FromBody] SearchRequestModel request, int skip = 0, int take = 100)
+    public async Task<IActionResult> Search(CancellationToken cancellationToken, [FromBody] SearchRequestModel request, int skip = 0, int take = 100)
     {
         if (string.IsNullOrWhiteSpace(request.IndexAlias))
         {
@@ -78,7 +87,8 @@ public class SearchApiController : SearchControllerBase
             segment: request.Segment,
             accessContext: AccessContext.BypassProtection(),
             skip: skip,
-            take: take);
+            take: take,
+            cancellationToken: cancellationToken);
 
         // set the variation context so EntityService renders the correct culture variant
         _variationContextAccessor.VariationContext = new VariationContext(request.Culture);
