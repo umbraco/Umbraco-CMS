@@ -5,7 +5,7 @@ import { toCamelCase } from '../string/index.js';
  * Converts a folder name to a camel-cased path segment.
  * @param {string} folderName - The folder name to convert.
  * @returns {string} The camel-cased folder name.
- * @deprecated Deprecated since v17. Use `toCamelCase` from `@umbraco-cms/backoffice/utils` instead. Scheduled for removal in Umbraco 19.
+ * @deprecated Deprecated since v19. Use `toCamelCase` from `@umbraco-cms/backoffice/utils` instead. Scheduled for removal in Umbraco 21.
  */
 export function pathFolderName(folderName: string): string {
 	new UmbDeprecation({
