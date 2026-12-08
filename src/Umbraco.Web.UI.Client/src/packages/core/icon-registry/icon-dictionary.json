@@ -124,7 +124,8 @@
 			"groups": [
 				"action",
 				"arrow"
-			]
+			],
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-arrow-right",
@@ -136,7 +137,8 @@
 			"groups": [
 				"action",
 				"arrow"
-			]
+			],
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-arrow-up",
@@ -1967,7 +1969,8 @@
 			"groups": [
 				"action",
 				"arrow"
-			]
+			],
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-legal",
@@ -2645,7 +2648,8 @@
 				"action",
 				"arrow"
 			],
-			"legacy": true
+			"legacy": true,
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-navigation-right",
@@ -2661,7 +2665,8 @@
 			"related": [
 				"icon-navigation-up"
 			],
-			"legacy": true
+			"legacy": true,
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-navigation-road",
@@ -4158,7 +4163,8 @@
 				"action",
 				"arrow"
 			],
-			"legacy": true
+			"legacy": true,
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-roadsign",
