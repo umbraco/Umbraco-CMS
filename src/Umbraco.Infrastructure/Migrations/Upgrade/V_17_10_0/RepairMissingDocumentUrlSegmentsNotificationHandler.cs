@@ -108,7 +108,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
             return;
         }
 
-        _logger.LogWarning("Repaired the URL segments of {DocumentCount} documents that were missing them.", repaired.Count);
+        _logger.LogWarning("Recomputed the URL segments of {DocumentCount} documents with missing rows.", repaired.Count);
 
         // Other servers may already have loaded their URL segment cache from the rows as they were before the repair.
         _distributedCache.RefreshContentCache(repaired.Select(x => new TreeChange<IContent>(x, TreeChangeTypes.RefreshNode)));
@@ -129,11 +129,13 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
         ISqlSyntaxProvider syntax = sqlContext.SqlSyntax;
         string Table(string name) => syntax.GetQuotedTableName(name);
         string Column(string name) => syntax.GetQuotedColumnName(name);
+        var falseValue = syntax.ConvertIntegerToBoolean(0);
+        var trueValue = syntax.ConvertIntegerToBoolean(1);
 
         var nodeKey = $"n.{Column(NodeDto.KeyColumnName)}";
         var urlRows = $"SELECT 1 FROM {Table(DocumentUrlDto.TableName)} u WHERE u.{Column(DocumentUrlDto.UniqueIdColumnName)} = {nodeKey}";
-        var publishedUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 0";
-        var draftUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 1";
+        var publishedUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = {falseValue}";
+        var draftUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = {trueValue}";
         var cultureLanguage = $"u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")}";
 
         return sqlContext.Sql(
@@ -144,19 +146,19 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
              INNER JOIN {Table(ContentDto.TableName)} c ON c.{Column(ContentDto.PrimaryKeyColumnName)} = n.{Column(NodeDto.IdColumnName)}
              INNER JOIN {Table(ContentTypeDto.TableName)} ct ON ct.{Column(ContentTypeDto.NodeIdColumnName)} = c.{Column(ContentDto.ContentTypeIdColumnName)}
              WHERE n.{Column(NodeDto.NodeObjectTypeColumnName)} = @0
-             AND n.{Column(NodeDto.TrashedColumnName)} = 0
+             AND n.{Column(NodeDto.TrashedColumnName)} = {falseValue}
              AND (
                  NOT EXISTS ({draftUrlRows})
                  OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) = 0
-                     AND d.{Column(DocumentDto.PublishedColumnName)} = 1
+                     AND d.{Column(DocumentDto.PublishedColumnName)} = {trueValue}
                      AND NOT EXISTS ({publishedUrlRows}))
                  OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) <> 0
                      AND (EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} IS NULL)
                           OR EXISTS (
                              SELECT 1 FROM {Table(DocumentCultureVariationDto.TableName)} v
                              WHERE v.{Column(Constants.DatabaseSchema.Columns.NodeIdName)} = n.{Column(NodeDto.IdColumnName)}
-                             AND ((v.{Column("available")} = 1 AND NOT EXISTS ({draftUrlRows} AND {cultureLanguage}))
-                                  OR (v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
+                             AND ((v.{Column("available")} = {trueValue} AND NOT EXISTS ({draftUrlRows} AND {cultureLanguage}))
+                                  OR (v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = {trueValue}
                                       AND NOT EXISTS ({publishedUrlRows} AND {cultureLanguage})))))))
              """,
             Constants.ObjectTypes.Document,
