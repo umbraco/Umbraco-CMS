@@ -1,12 +1,15 @@
+import { UMB_BLOCK_WORKSPACE_HAS_CONTENT_CONDITION_ALIAS, UMB_BLOCK_WORKSPACE_SHOW_CONTENT_EDIT_CONDITION_ALIAS } from '../conditions/constants.js';
 import { UMB_BLOCK_WORKSPACE_CONTEXT } from './context/block-workspace.context-token.js';
 import {
 	UMB_BLOCK_WORKSPACE_ALIAS,
 	UMB_BLOCK_WORKSPACE_VIEW_CONTENT,
 	UMB_BLOCK_WORKSPACE_VIEW_SETTINGS,
 } from './constants.js';
+import { manifests as unexposeMenuItemManifests } from './workspace-action-menu-item/unexpose/manifests.js';
 import { UMB_WORKSPACE_CONDITION_ALIAS, UmbSubmitWorkspaceAction } from '@umbraco-cms/backoffice/workspace';
 
 export const manifests: Array<UmbExtensionManifest> = [
+	...unexposeMenuItemManifests,
 	{
 		type: 'workspaceAction',
 		kind: 'default',
@@ -80,7 +83,10 @@ export const manifests: Array<UmbExtensionManifest> = [
 				match: UMB_BLOCK_WORKSPACE_ALIAS,
 			},
 			{
-				alias: 'Umb.Condition.BlockWorkspaceHasContent',
+				alias: UMB_BLOCK_WORKSPACE_HAS_CONTENT_CONDITION_ALIAS,
+			},
+			{
+				alias: UMB_BLOCK_WORKSPACE_SHOW_CONTENT_EDIT_CONDITION_ALIAS,
 			},
 		],
 	} as any,

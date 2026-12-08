@@ -339,6 +339,7 @@ declare global {
 		blockEditor_rangeAllowed: string;
 		blockEditor_rootValidationEntriesNotAllowed: string;
 		blockEditor_scaleHandlerButtonTitle: string;
+		blockEditor_setUnexpose: string;
 		blockEditor_showSizeOptions: string;
 		blockEditor_sizeOptions: string;
 		blockEditor_sizeOptionsHelp: string;
@@ -478,6 +479,8 @@ declare global {
 		collection_cardViewLabel: string;
 		collection_gridViewLabel: string;
 		collection_listViewLabel: string;
+		collection_loadErrorMessage: string;
+		collection_loadForbiddenMessage: string;
 		collection_noItemsTitle: string;
 		collection_tableViewLabel: string;
 		colorpicker_noColors: string;
@@ -516,6 +519,7 @@ declare global {
 		content_createEmpty: string;
 		content_createFromClipboard: string;
 		content_documentType: string;
+		content_draft: string;
 		content_editing: string;
 		content_expireDate: string;
 		content_getUrlException: string;
@@ -790,12 +794,15 @@ declare global {
 		create_newStyleSheetFile: string;
 		create_noDocumentTypes: string;
 		create_noDocumentTypesAllowedAtRoot: string;
+		create_noDocumentTypesAllowedAtRootWithNoSettingsAccess: string;
 		create_noDocumentTypesAtRoot: string;
 		create_noDocumentTypesCreateNew: string;
 		create_noDocumentTypesEditPermissions: string;
 		create_noDocumentTypesWithNoSettingsAccess: string;
 		create_noElementTypes: string;
 		create_noMediaTypes: string;
+		create_noMediaTypesAllowedAtRoot: string;
+		create_noMediaTypesAllowedAtRootWithNoSettingsAccess: string;
 		create_noMediaTypesEditPermissions: string;
 		create_noMediaTypesWithNoSettingsAccess: string;
 		create_updateData: string;
@@ -1013,6 +1020,9 @@ declare global {
 		editdatatype_rteWidthAndHeight: string;
 		editdatatype_selectFolder: string;
 		editdatatype_wasMoved: string;
+		elements_confirmBulkPublishDescription: string;
+		elements_confirmBulkUnpublishDescription: string;
+		elements_confirmPublishDescription: string;
 		embeddedMedia_dimensionsDescription: string;
 		emptyStates_emptyDictionaryTree: string;
 		entityDetail_forbiddenDescription: (entityType: string) => string;
@@ -1358,6 +1368,7 @@ declare global {
 		imagecropper_reset: string;
 		imagecropper_undoEditCrop: string;
 		imagecropper_updateEditCrop: string;
+		imagecropper_zoom: string;
 		installer_databaseErrorCannotConnect: string;
 		installer_databaseErrorWebConfig: string;
 		installer_databaseFound: string;
@@ -1748,6 +1759,8 @@ declare global {
 		permissions_FolderCreation: string;
 		permissions_MediaFolderCreation: string;
 		picker_browseTab: string;
+		picker_loadErrorMessage: string;
+		picker_loadForbiddenMessage: string;
 		picker_searchTab: string;
 		picker_selectedCount: (count: number) => string;
 		placeholders_a11yCreateItem: string;
@@ -1863,6 +1876,9 @@ declare global {
 		publish_nodePublish: string;
 		publish_nodePublishAll: string;
 		publish_publishAll: string;
+		publish_publishedNotificationDescription: string;
+		publish_publishedNotificationTitle: string;
+		publish_publishedVariantNotificationDescription: string;
 		publish_publishHelp: string;
 		recycleBin_contentTrashed: string;
 		recycleBin_itemCannotBeRestored: string;
@@ -1960,6 +1976,8 @@ declare global {
 		rollback_headline: string;
 		rollback_htmlHelp: string;
 		rollback_noDiff: string;
+		rollback_noSelectedVersionMessage: string;
+		rollback_noVersionsAvailableMessage: string;
 		rollback_pagination: string;
 		rollback_rollbackTo: string;
 		rollback_selectVersion: string;
@@ -2427,6 +2445,8 @@ declare global {
 		tree_cardViewLabel: string;
 		tree_children: string;
 		tree_classicViewLabel: string;
+		tree_loadErrorMessage: string;
+		tree_loadForbiddenMessage: string;
 		tree_noItems: string;
 		tree_tableViewLabel: string;
 		treeHeaders_advancedGroup: string;
@@ -2490,6 +2510,7 @@ declare global {
 		uiCulture_es: string;
 		'uiCulture_es-es': string;
 		uiCulture_fr: string;
+		'uiCulture_fr-ca': string;
 		'uiCulture_fr-ch': string;
 		'uiCulture_fr-fr': string;
 		uiCulture_he: string;

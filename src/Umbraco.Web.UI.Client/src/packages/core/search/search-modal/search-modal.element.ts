@@ -390,7 +390,7 @@ export class UmbSearchModalElement extends UmbLitElement {
 							data-provider-alias=${searcher.alias}
 							@click=${() => this.#setCurrentSearcher(searcher)}
 							@keydown=${() => ''}>
-							${searcher.name}
+							${this.localize.string(searcher.name)}
 						</button>
 					`,
 				)}

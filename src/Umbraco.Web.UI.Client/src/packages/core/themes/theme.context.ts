@@ -1,4 +1,4 @@
-import { UMB_THEME_AUTO_ALIAS } from './constants.js';
+import { UMB_THEME_LIGHT_ALIAS } from './constants.js';
 import type { ManifestTheme, UmbThemeColorScheme } from './theme.extension.js';
 import { loadManifestPlainCss } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -11,19 +11,26 @@ import type { UmbObserverController } from '@umbraco-cms/backoffice/observable-a
 const LOCAL_STORAGE_KEY = 'umb-theme-alias';
 
 export class UmbThemeContext extends UmbContextBase {
-	#theme = new UmbStringState(UMB_THEME_AUTO_ALIAS);
+	#theme = new UmbStringState(UMB_THEME_LIGHT_ALIAS);
 	#themeObserver?: UmbObserverController<ManifestTheme[]>;
+	#themeManifest?: ManifestTheme;
 
+	/**
+	 * The currently active theme alias.
+	 */
 	public readonly theme = this.#theme.asObservable();
 
 	#colorScheme = new UmbBasicState<UmbThemeColorScheme>('light');
 	/**
-	 * The color scheme the active theme currently presents, resolved for themes that follow a media query.
+	 * The color scheme accordingly to the presented theme.
 	 */
 	public readonly colorScheme = this.#colorScheme.asObservable();
 
 	#mediaQueryList?: MediaQueryList;
-	#mediaQueryListener = () => this.#colorScheme.setValue(this.#mediaQueryList?.matches ? 'dark' : 'light');
+	#mediaQueryListener = () =>
+		this.#colorScheme.setValue(
+			this.#mediaQueryList?.matches ? (this.#themeManifest?.meta?.colorScheme ?? 'light') : 'light',
+		);
 
 	#styleElement: HTMLLinkElement | HTMLStyleElement | null = null;
 
@@ -31,12 +38,15 @@ export class UmbThemeContext extends UmbContextBase {
 		super(host, UMB_THEME_CONTEXT);
 
 		const storedTheme = localStorage.getItem(LOCAL_STORAGE_KEY);
-		this.#applyTheme(storedTheme || UMB_THEME_AUTO_ALIAS);
+		if (storedTheme) {
+			this.setThemeByAlias(storedTheme);
+		}
 	}
 
 	#trackColorScheme(theme?: ManifestTheme) {
 		this.#mediaQueryList?.removeEventListener('change', this.#mediaQueryListener);
 		this.#mediaQueryList = undefined;
+		this.#themeManifest = theme;
 
 		if (theme?.meta?.mediaQuery) {
 			this.#mediaQueryList = window.matchMedia(theme.meta.mediaQuery);
@@ -48,20 +58,11 @@ export class UmbThemeContext extends UmbContextBase {
 	}
 
 	public setThemeByAlias(themeAlias: string) {
-		if (themeAlias) {
-			localStorage.setItem(LOCAL_STORAGE_KEY, themeAlias);
-		} else {
-			localStorage.removeItem(LOCAL_STORAGE_KEY);
-		}
-
-		this.#applyTheme(themeAlias);
-	}
-
-	#applyTheme(themeAlias: string) {
 		this.#theme.setValue(themeAlias);
 
 		this.#themeObserver?.destroy();
 		if (themeAlias) {
+			localStorage.setItem(LOCAL_STORAGE_KEY, themeAlias);
 			this.#themeObserver = this.observe(
 				umbExtensionsRegistry.byTypeAndFilter('theme', (extension) => extension.alias === themeAlias),
 				async (themes) => {
@@ -100,12 +101,23 @@ export class UmbThemeContext extends UmbContextBase {
 			);
 		} else {
 			// Super clean, we got a falsy value, so we remove the theme.
+
+			localStorage.removeItem(LOCAL_STORAGE_KEY);
 			this.#trackColorScheme();
 			this.#styleElement?.remove();
 			this.#styleElement?.childNodes.forEach((node) => node.remove());
 			this.#styleElement?.setAttribute('href', '');
 			this.#styleElement = null;
 		}
+	}
+
+	override destroy(): void {
+		this.#mediaQueryList?.removeEventListener('change', this.#mediaQueryListener);
+		this.#mediaQueryList = undefined;
+		this.#themeManifest = undefined;
+		this.#styleElement?.remove();
+		this.#styleElement = null;
+		super.destroy();
 	}
 }
 
