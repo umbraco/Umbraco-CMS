@@ -83,7 +83,7 @@ internal sealed class ContentRelationsUpdate :
     /// <inheritdoc/>
     public void Handle(MemberSavedNotification notification)
     {
-        if (IsLoginPropertiesOnly(notification))
+        if (CanAffectRelations(notification) is false)
         {
             return;
         }
@@ -93,10 +93,23 @@ internal sealed class ContentRelationsUpdate :
 
     /// <inheritdoc/>
     public void Handle(IEnumerable<MemberSavedNotification> notifications)
-        => PersistRelations(notifications.Where(x => IsLoginPropertiesOnly(x) is false).SelectMany(x => x.SavedEntities));
+        => PersistRelations(notifications
+            .Where(CanAffectRelations)
+            .SelectMany(x => x.SavedEntities));
 
-    // A login-only save updates no property values, so the relations derived from them cannot have changed.
-    private static bool IsLoginPropertiesOnly(MemberSavedNotification notification)
+    private static bool CanAffectRelations(MemberSavedNotification notification)
+    {
+        // If only login properties have been saved, no property values are updated, so the relations
+        // derived from them cannot have changed.
+        if (IsLoginOnlySave(notification))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsLoginOnlySave(MemberSavedNotification notification)
         => notification.State.TryGetValue(Constants.Conventions.Member.LoginPropertiesOnlyStateKey, out object? value)
             && value is true;
 
