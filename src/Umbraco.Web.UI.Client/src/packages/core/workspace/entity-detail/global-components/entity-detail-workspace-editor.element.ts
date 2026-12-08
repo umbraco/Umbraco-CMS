@@ -72,7 +72,10 @@ export class UmbEntityDetailWorkspaceEditorElement extends UmbLitElement {
 			this.#context = context;
 			this.observe(this.#context?.entityType, (entityType) => (this._entityType = entityType));
 			this.observe(this.#context?.loading.isOn, (isLoading) => (this._isLoading = isLoading ?? false));
-			this.observe(this.#context?.forbidden.states, (states) => (this._forbiddenState = states?.[0]));
+			this.observe(
+				this.#context?.forbidden.states,
+				(states) => (this._forbiddenState = states?.find((state) => state.reason) ?? states?.[0]),
+			);
 			this.observe(this.#context?.data, (data) => (this._exists = !!data));
 			this.observe(this.#context?.isNew, (isNew) => (this._isNew = isNew));
 			this.observe(this.#context?.unique, (unique) => (this.#unique = unique));

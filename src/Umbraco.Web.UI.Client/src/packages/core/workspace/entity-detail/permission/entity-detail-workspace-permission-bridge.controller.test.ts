@@ -315,8 +315,10 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 	});
 
 	it('removes its read-only rule when destroyed', async () => {
+		umbPermissionRegistry.setSource(SOURCE, [deny(UPDATE, LOCKED)]);
 		context.setNew(false);
 		const controller = await createController();
+		expect(permissionRule()).to.not.be.undefined;
 
 		controller.destroy();
 
@@ -324,8 +326,10 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 	});
 
 	it('removes its forbidden state when destroyed', async () => {
+		umbPermissionRegistry.setSource(SOURCE, [deny(CREATE, LOCKED)]);
 		context.setNew(true);
 		const controller = await createController();
+		expect(forbiddenState()).to.not.be.undefined;
 
 		controller.destroy();
 
