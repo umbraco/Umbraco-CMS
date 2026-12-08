@@ -18,6 +18,7 @@ import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import type { UmbLanguageDetailModel } from '@umbraco-cms/backoffice/language';
 import type { UUIInputEvent, UUIPopoverContainerElement, UUISelectEvent } from '@umbraco-cms/backoffice/external/uui';
+import { UUIBlinkAnimationValue } from '@umbraco-cms/backoffice/external/uui';
 import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
 import { UmbId } from '@umbraco-cms/backoffice/id';
 
@@ -380,16 +381,28 @@ export class UmbCultureAndHostnamesModalElement extends UmbModalBaseElement<
 				display: block;
 			}
 
-			.--umb-sorter-placeholder {
-				position: relative;
-				visibility: hidden;
-			}
-			.--umb-sorter-placeholder::after {
+			.hostname-item[drag-placeholder]::after {
 				content: '';
 				position: absolute;
-				inset: 0px;
+				z-index: 1;
+				pointer-events: none;
+				inset: 0;
+				border: 2px solid var(--uui-color-interactive-emphasis);
 				border-radius: var(--uui-border-radius);
-				border: 1px dashed var(--uui-color-divider-emphasis);
+				animation: ${UUIBlinkAnimationValue};
+			}
+			.hostname-item[drag-placeholder]::before {
+				content: '';
+				position: absolute;
+				pointer-events: none;
+				inset: 0;
+				border-radius: var(--uui-border-radius);
+				background-color: var(--uui-color-interactive-emphasis);
+				opacity: 0.12;
+			}
+			.hostname-item[drag-placeholder] > * {
+				transition: opacity 50ms 16ms;
+				opacity: 0;
 			}
 		`,
 	];
