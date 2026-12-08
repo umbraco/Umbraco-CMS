@@ -7,11 +7,14 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.DistributedLocking;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Changes;
+using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.DistributedLocking;
 using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_10_0;
@@ -63,6 +66,8 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
     private MutableServerRoleAccessor ServerRoleAccessor => GetRequiredService<MutableServerRoleAccessor>();
 
+    private ContentRefreshRecorder ContentRefreshes => GetRequiredService<ContentRefreshRecorder>();
+
     private ContentType ContentType { get; set; } = null!;
 
     private Content RootPage { get; set; } = null!;
@@ -76,6 +81,11 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
         builder.Services.AddSingleton<MutableServerRoleAccessor>();
         builder.Services.AddUnique<IServerRoleAccessor>(sp => sp.GetRequiredService<MutableServerRoleAccessor>());
+
+        builder.UrlSegmentProviders().Insert<SortOrderUrlSegmentProvider>();
+
+        builder.Services.AddSingleton<ContentRefreshRecorder>();
+        builder.AddNotificationHandler<ContentCacheRefresherNotification, ContentRefreshRecordingHandler>();
 
         builder.Services.AddSingleton<LockRecorder>();
         builder.Services.AddUnique<IDistributedLockingMechanismFactory>(sp => new RecordingLockingMechanismFactory(
@@ -378,6 +388,35 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task SortChildren_WritesTheRowsOfTheReorderedChildren()
+    {
+        ContentType sortedType = CreateContentType(SortOrderUrlSegmentProvider.ContentTypeAlias, ContentVariation.Nothing);
+        await ContentTypeService.CreateAsync(sortedType, Constants.Security.SuperUserKey);
+        Content parent = CreatePage("Parent");
+        Assert.That(ContentService.Publish(parent, AllCultures).Success, Is.True);
+        var children = new List<Content>();
+        for (var i = 0; i < 3; i++)
+        {
+            Content child = ContentBuilder.CreateSimpleContent(sortedType, $"Child {i}", parent.Id);
+            ContentService.Save(child, -1);
+            Assert.That(ContentService.Publish(child, AllCultures).Success, Is.True);
+            children.Add(child);
+        }
+
+        Assert.That(SegmentsFor(children[0].Key, isDraft: false), Is.EqualTo(new[] { "position-0" }));
+
+        Assert.That(ContentService.SortChildren(parent.Id, children.Select(x => x.Id).Reverse().ToArray()).Success, Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SegmentsFor(children[0].Key, isDraft: false), Is.EqualTo(new[] { "position-2" }));
+            Assert.That(SegmentsFor(children[0].Key, isDraft: true), Is.EqualTo(new[] { "position-2" }));
+            Assert.That(SegmentsFor(children[2].Key, isDraft: false), Is.EqualTo(new[] { "position-0" }));
+        });
+        await AssertTableMatchesRebuildAsync("after sorting children without saving them");
+    }
+
+    [Test]
     public async Task Repair_WhenRequested_RestoresMissingRows_AndRecordsThatItRan()
     {
         Content invariantPage = CreatePage("Invariant Page");
@@ -436,6 +475,25 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Repair_RefreshesTheCacheOfEveryServer_ForTheRepairedDocumentsOnly()
+    {
+        Content repairedPage = CreatePage("Repaired Page");
+        Assert.That(ContentService.Publish(repairedPage, AllCultures).Success, Is.True);
+        Content completePage = CreatePage("Complete Page");
+        Assert.That(ContentService.Publish(completePage, AllCultures).Success, Is.True);
+        KeepOnly(repairedPage.Key, x => x.IsDraft);
+        KeyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString);
+        ContentRefreshes.Clear();
+
+        await RunRepairAsync();
+
+        Assert.That(
+            ContentRefreshes.Payloads.Select(x => (x.Key, x.ChangeTypes)),
+            Is.EqualTo(new[] { ((Guid?)repairedPage.Key, TreeChangeTypes.RefreshNode) }),
+            "Servers that loaded their URL segment cache before the repair must be told to refresh the repaired documents.");
+    }
+
+    [Test]
     public async Task Repair_WhenItHasAlreadyRun_LeavesMissingRowsAlone()
     {
         Content page = CreatePage("My Page");
@@ -461,6 +519,18 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
         Assert.That(SegmentsFor(page.Key, isDraft: false), Is.Empty);
         Assert.That(KeyValueService.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey), Is.EqualTo(bool.TrueString));
+    }
+
+    [Test]
+    public async Task MissingUrlSegmentsQuery_SelectsAVariantDocument_WithANamedCultureMissingItsDraftRow()
+    {
+        (_, ILanguage french, Content variantPage) = await CreatePublishedVariantPageAsync(publishFrench: false);
+        Assert.That(DocumentKeysWithMissingUrlSegments(), Is.Empty);
+
+        // The French culture has a name but is not published, so it only has a draft row; the English rows remain.
+        KeepOnly(variantPage.Key, x => x.LanguageId != french.Id);
+
+        Assert.That(DocumentKeysWithMissingUrlSegments(), Is.EqualTo(new[] { variantPage.Key }));
     }
 
     [Test]
@@ -494,7 +564,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         return page;
     }
 
-    private async Task<(ILanguage English, ILanguage French, Content Page)> CreatePublishedVariantPageAsync()
+    private async Task<(ILanguage English, ILanguage French, Content Page)> CreatePublishedVariantPageAsync(bool publishFrench = true)
     {
         ILanguage? french = await LanguageService.GetAsync(FrenchIsoCode);
         if (french is null)
@@ -515,7 +585,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         var page = new Content("English Name", RootPage.Id, variantType, -1, EnglishIsoCode);
         page.SetCultureName("Nom Francais", FrenchIsoCode);
         ContentService.Save(page, -1);
-        PublishResult result = ContentService.Publish(page, BothCultures);
+        PublishResult result = ContentService.Publish(page, publishFrench ? BothCultures : [EnglishIsoCode]);
         Assert.That(result.Success, Is.True, result.Result.ToString());
 
         return (english, french, page);
@@ -625,6 +695,49 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     internal sealed class MutableServerRoleAccessor : IServerRoleAccessor
     {
         public ServerRole CurrentServerRole { get; set; } = ServerRole.Single;
+    }
+
+    /// <summary>
+    /// Derives the segment of documents of one content type from their sort order, as a URL segment provider may.
+    /// </summary>
+    internal sealed class SortOrderUrlSegmentProvider : IUrlSegmentProvider
+    {
+        public const string ContentTypeAlias = "sortedPage";
+
+        public string? GetUrlSegment(IContentBase content, string? culture = null)
+            => content.ContentType.Alias == ContentTypeAlias ? $"position-{content.SortOrder}" : null;
+    }
+
+    internal sealed class ContentRefreshRecorder
+    {
+        private readonly ConcurrentQueue<ContentCacheRefresher.JsonPayload> _payloads = new();
+
+        public IReadOnlyList<ContentCacheRefresher.JsonPayload> Payloads => _payloads.ToList();
+
+        public void Record(IEnumerable<ContentCacheRefresher.JsonPayload> payloads)
+        {
+            foreach (ContentCacheRefresher.JsonPayload payload in payloads)
+            {
+                _payloads.Enqueue(payload);
+            }
+        }
+
+        public void Clear() => _payloads.Clear();
+    }
+
+    internal sealed class ContentRefreshRecordingHandler : INotificationHandler<ContentCacheRefresherNotification>
+    {
+        private readonly ContentRefreshRecorder _recorder;
+
+        public ContentRefreshRecordingHandler(ContentRefreshRecorder recorder) => _recorder = recorder;
+
+        public void Handle(ContentCacheRefresherNotification notification)
+        {
+            if (notification.MessageObject is IEnumerable<ContentCacheRefresher.JsonPayload> payloads)
+            {
+                _recorder.Record(payloads);
+            }
+        }
     }
 
     internal sealed class LockRecorder

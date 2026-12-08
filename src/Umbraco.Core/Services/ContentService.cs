@@ -43,9 +43,17 @@ public class ContentService : RepositoryService, IContentService
     private readonly IIdKeyMap _idKeyMap;
     private ContentSettings _contentSettings;
     private readonly IRelationService _relationService;
+    private readonly Lazy<IDocumentUrlService> _documentUrlService;
     private IQuery<IContent>? _queryNotTrashed;
 
     #region Constructors
+
+    // TODO (V20): Remove obsolete constructors and the ActivatorUtilitiesConstructor attribute.
+    // Also update UmbracoBuilder where this service is registered using:
+    //   Services.AddUnique<IContentService>(sp => ActivatorUtilities.CreateInstance<ContentService>(sp));
+    // We do this to allow the ActivatorUtilitiesConstructor to be used (it's otherwise ignored by AddUnique).
+    // Revert it to:
+    //   Services.AddUnique<IContentService, ContentService>();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentService"/> class.
@@ -67,6 +75,8 @@ public class ContentService : RepositoryService, IContentService
     /// <param name="idKeyMap">The ID key map.</param>
     /// <param name="optionsMonitor">The content settings options monitor.</param>
     /// <param name="relationService">The relation service.</param>
+    /// <param name="documentUrlService">The document URL service.</param>
+    [ActivatorUtilitiesConstructor]
     public ContentService(
         ICoreScopeProvider provider,
         ILoggerFactory loggerFactory,
@@ -84,7 +94,8 @@ public class ContentService : RepositoryService, IContentService
         PropertyEditorCollection propertyEditorCollection,
         IIdKeyMap idKeyMap,
         IOptionsMonitor<ContentSettings> optionsMonitor,
-        IRelationService relationService)
+        IRelationService relationService,
+        Lazy<IDocumentUrlService> documentUrlService)
         : base(provider, loggerFactory, eventMessagesFactory)
     {
         _documentRepository = documentRepository;
@@ -105,7 +116,69 @@ public class ContentService : RepositoryService, IContentService
             _contentSettings = contentSettings;
         });
         _relationService = relationService;
+        _documentUrlService = documentUrlService;
         _logger = loggerFactory.CreateLogger<ContentService>();
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ContentService"/> class.
+    /// </summary>
+    /// <param name="provider">The core scope provider.</param>
+    /// <param name="loggerFactory">The logger factory.</param>
+    /// <param name="eventMessagesFactory">The event messages factory.</param>
+    /// <param name="documentRepository">The document repository.</param>
+    /// <param name="entityRepository">The entity repository.</param>
+    /// <param name="auditService">The audit service.</param>
+    /// <param name="contentTypeRepository">The content type repository.</param>
+    /// <param name="documentBlueprintRepository">The document blueprint repository.</param>
+    /// <param name="languageRepository">The language repository.</param>
+    /// <param name="propertyValidationService">The property validation service.</param>
+    /// <param name="shortStringHelper">The short string helper.</param>
+    /// <param name="cultureImpactFactory">The culture impact factory.</param>
+    /// <param name="userIdKeyResolver">The user ID key resolver.</param>
+    /// <param name="propertyEditorCollection">The property editor collection.</param>
+    /// <param name="idKeyMap">The ID key map.</param>
+    /// <param name="optionsMonitor">The content settings options monitor.</param>
+    /// <param name="relationService">The relation service.</param>
+    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 20.")]
+    public ContentService(
+        ICoreScopeProvider provider,
+        ILoggerFactory loggerFactory,
+        IEventMessagesFactory eventMessagesFactory,
+        IDocumentRepository documentRepository,
+        IEntityRepository entityRepository,
+        IAuditService auditService,
+        IContentTypeRepository contentTypeRepository,
+        IDocumentBlueprintRepository documentBlueprintRepository,
+        ILanguageRepository languageRepository,
+        Lazy<IPropertyValidationService> propertyValidationService,
+        IShortStringHelper shortStringHelper,
+        ICultureImpactFactory cultureImpactFactory,
+        IUserIdKeyResolver userIdKeyResolver,
+        PropertyEditorCollection propertyEditorCollection,
+        IIdKeyMap idKeyMap,
+        IOptionsMonitor<ContentSettings> optionsMonitor,
+        IRelationService relationService)
+        : this(
+            provider,
+            loggerFactory,
+            eventMessagesFactory,
+            documentRepository,
+            entityRepository,
+            auditService,
+            contentTypeRepository,
+            documentBlueprintRepository,
+            languageRepository,
+            propertyValidationService,
+            shortStringHelper,
+            cultureImpactFactory,
+            userIdKeyResolver,
+            propertyEditorCollection,
+            idKeyMap,
+            optionsMonitor,
+            relationService,
+            new Lazy<IDocumentUrlService>(() => StaticServiceProvider.Instance.GetRequiredService<IDocumentUrlService>()))
+    {
     }
 
     /// <summary>
@@ -164,7 +237,8 @@ public class ContentService : RepositoryService, IContentService
             propertyEditorCollection,
             idKeyMap,
             optionsMonitor,
-            relationService)
+            relationService,
+            new Lazy<IDocumentUrlService>(() => StaticServiceProvider.Instance.GetRequiredService<IDocumentUrlService>()))
     {
     }
 
@@ -226,7 +300,8 @@ public class ContentService : RepositoryService, IContentService
             propertyEditorCollection,
             idKeyMap,
             optionsMonitor,
-            relationService)
+            relationService,
+            new Lazy<IDocumentUrlService>(() => StaticServiceProvider.Instance.GetRequiredService<IDocumentUrlService>()))
     {
     }
 
@@ -3570,13 +3645,23 @@ public class ContentService : RepositoryService, IContentService
 
         _documentRepository.UpdateSortOrder(orderedChildIds);
 
+        // The children are not saved, so the document repository's refresh notification that persists their URL
+        // segments does not fire, and a URL segment provider may read the sort order. The repository cache may still
+        // hold the previous sort order until the refresh below, so the new one is applied to the loaded children.
+        IContent[] children = GetByIds(orderedChildIds).ToArray();
+        var sortOrders = orderedChildIds.Select((id, sortOrder) => (id, sortOrder)).ToDictionary(x => x.id, x => x.sortOrder);
+        foreach (IContent child in children)
+        {
+            child.SortOrder = sortOrders[child.Id];
+            _documentUrlService.Value.PersistUrlSegmentsAsync(child, contentTreeWriteLockHeld: true).GetAwaiter().GetResult();
+        }
+
         // Sort order lives in umbracoNode; neither the published cache nor the content repository cache keeps
         // a separate serialized copy of it, so refreshing the affected branch (which invalidates both and has
         // them reload from umbracoNode) is enough to pick up the new order without re-saving each child.
         if (parentId == Constants.System.Root)
         {
-            IContent[] roots = GetByIds(orderedChildIds).ToArray();
-            scope.Notifications.Publish(new ContentTreeChangeNotification(roots, TreeChangeTypes.RefreshNode, evtMsgs));
+            scope.Notifications.Publish(new ContentTreeChangeNotification(children, TreeChangeTypes.RefreshNode, evtMsgs));
         }
         else
         {

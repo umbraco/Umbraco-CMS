@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using NPoco;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Changes;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -39,6 +41,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
     private readonly IScopeProvider _scopeProvider;
     private readonly IContentService _contentService;
     private readonly IDocumentUrlService _documentUrlService;
+    private readonly DistributedCache _distributedCache;
     private readonly ILogger<RepairMissingDocumentUrlSegmentsNotificationHandler> _logger;
 
     /// <summary>
@@ -50,6 +53,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
     /// <param name="scopeProvider">The scope provider.</param>
     /// <param name="contentService">The content service.</param>
     /// <param name="documentUrlService">The document URL service.</param>
+    /// <param name="distributedCache">The distributed cache.</param>
     /// <param name="logger">The logger.</param>
     public RepairMissingDocumentUrlSegmentsNotificationHandler(
         IRuntimeState runtimeState,
@@ -58,6 +62,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
         IScopeProvider scopeProvider,
         IContentService contentService,
         IDocumentUrlService documentUrlService,
+        DistributedCache distributedCache,
         ILogger<RepairMissingDocumentUrlSegmentsNotificationHandler> logger)
     {
         _runtimeState = runtimeState;
@@ -66,6 +71,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
         _scopeProvider = scopeProvider;
         _contentService = contentService;
         _documentUrlService = documentUrlService;
+        _distributedCache = distributedCache;
         _logger = logger;
     }
 
@@ -80,23 +86,32 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
             return;
         }
 
-        await using IScope scope = _scopeProvider.CreateScope();
-        scope.ReadLock(Constants.Locks.ContentTree);
-
-        Guid[] documentKeys = scope.Database.Fetch<Guid>(BuildMissingUrlSegmentsQuery(scope.SqlContext)).ToArray();
-        foreach (IEnumerable<Guid> group in documentKeys.InGroupsOf(Constants.Sql.MaxParameterCount))
+        var repaired = new List<IContent>();
+        await using (IScope scope = _scopeProvider.CreateScope())
         {
-            IContent[] documents = _contentService.GetByIds(group).ToArray();
-            await _documentUrlService.CreateOrUpdateUrlSegmentsAsync(documents);
+            scope.ReadLock(Constants.Locks.ContentTree);
+
+            Guid[] documentKeys = scope.Database.Fetch<Guid>(BuildMissingUrlSegmentsQuery(scope.SqlContext)).ToArray();
+            foreach (IEnumerable<Guid> group in documentKeys.InGroupsOf(Constants.Sql.MaxParameterCount))
+            {
+                IContent[] documents = _contentService.GetByIds(group).ToArray();
+                await _documentUrlService.CreateOrUpdateUrlSegmentsAsync(documents);
+                repaired.AddRange(documents);
+            }
+
+            _keyValueService.SetValue(RepairRequestKey, bool.FalseString);
+            scope.Complete();
         }
 
-        if (documentKeys.Length > 0)
+        if (repaired.Count == 0)
         {
-            _logger.LogWarning("Repaired the URL segments of {DocumentCount} documents that were missing them.", documentKeys.Length);
+            return;
         }
 
-        _keyValueService.SetValue(RepairRequestKey, bool.FalseString);
-        scope.Complete();
+        _logger.LogWarning("Repaired the URL segments of {DocumentCount} documents that were missing them.", repaired.Count);
+
+        // Other servers may already have loaded their URL segment cache from the rows as they were before the repair.
+        _distributedCache.RefreshContentCache(repaired.Select(x => new TreeChange<IContent>(x, TreeChangeTypes.RefreshNode)));
     }
 
     /// <summary>
@@ -104,8 +119,8 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
     /// </summary>
     /// <remarks>
     /// Selects documents that are not trashed and have no draft row, invariant documents that are published without a
-    /// published row, and culture variant documents with a published culture that has no published row for its
-    /// language. A culture variant document's rows are per language, so one with a row without a language is selected
+    /// published row, and culture variant documents with a culture that has no draft row for its language although it
+    /// has a name, or no published row for its language although it is published. A culture variant document's rows are per language, so one with a row without a language is selected
     /// too. The result may include documents whose segments turn out to be complete once computed, but must not leave
     /// out a document with a missing row.
     /// </remarks>
@@ -118,6 +133,8 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
         var nodeKey = $"n.{Column(NodeDto.KeyColumnName)}";
         var urlRows = $"SELECT 1 FROM {Table(DocumentUrlDto.TableName)} u WHERE u.{Column(DocumentUrlDto.UniqueIdColumnName)} = {nodeKey}";
         var publishedUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 0";
+        var draftUrlRows = $"{urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 1";
+        var cultureLanguage = $"u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")}";
 
         return sqlContext.Sql(
             $"""
@@ -129,7 +146,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
              WHERE n.{Column(NodeDto.NodeObjectTypeColumnName)} = @0
              AND n.{Column(NodeDto.TrashedColumnName)} = 0
              AND (
-                 NOT EXISTS ({urlRows} AND u.{Column(DocumentUrlDto.IsDraftColumnName)} = 1)
+                 NOT EXISTS ({draftUrlRows})
                  OR ((ct.{Column(ContentTypeDto.VariationsColumnName)} & @1) = 0
                      AND d.{Column(DocumentDto.PublishedColumnName)} = 1
                      AND NOT EXISTS ({publishedUrlRows}))
@@ -138,9 +155,9 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
                           OR EXISTS (
                              SELECT 1 FROM {Table(DocumentCultureVariationDto.TableName)} v
                              WHERE v.{Column(Constants.DatabaseSchema.Columns.NodeIdName)} = n.{Column(NodeDto.IdColumnName)}
-                             AND v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
-                             AND NOT EXISTS ({publishedUrlRows}
-                                 AND u.{Column(DocumentUrlDto.LanguageIdColumnName)} = v.{Column("languageId")})))))
+                             AND ((v.{Column("available")} = 1 AND NOT EXISTS ({draftUrlRows} AND {cultureLanguage}))
+                                  OR (v.{Column(DocumentCultureVariationDto.PublishedColumnName)} = 1
+                                      AND NOT EXISTS ({publishedUrlRows} AND {cultureLanguage})))))))
              """,
             Constants.ObjectTypes.Document,
             (int)ContentVariation.Culture);
