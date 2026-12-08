@@ -10,7 +10,6 @@ import {
 	ref,
 	type Ref,
 } from '@umbraco-cms/backoffice/external/lit';
-import { monaco } from '@umbraco-cms/backoffice/external/monaco-editor';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 
@@ -99,6 +98,8 @@ export class UmbCodeBlockElement extends UmbLitElement {
 		}
 
 		el.textContent = this._rawCode;
+
+		const { monaco } = await import('@umbraco-cms/backoffice/external/monaco-editor');
 
 		// Apply highlighting
 		await monaco.editor.colorizeElement(el, {
