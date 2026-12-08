@@ -1,5 +1,5 @@
 import { UmbUfmLocalizeElement } from './localize.element.js';
-import { aTimeout, elementUpdated, expect, fixture, html } from '@open-wc/testing';
+import { elementUpdated, expect, fixture, html, waitUntil } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { umbLocalizationRegistry } from '@umbraco-cms/backoffice/localization';
 import type { ManifestLocalization } from '@umbraco-cms/backoffice/localization';
@@ -32,20 +32,12 @@ describe('ufm-localize', () => {
 	before(async () => {
 		umbExtensionsRegistry.registerMany([english]);
 		umbLocalizationRegistry.loadLanguage(english.meta.culture);
-
-		// `<ufm-localize>` resolves its term synchronously in the `alias` property setter, which fires
-		// before `connectedCallback` — earlier than `loadLanguage()`'s async subscription can populate
-		// the term set. Waiting for the load to settle here, once, keeps every test's fixture creation
-		// past that window, since `alias` is set as part of `fixture()` itself.
-		let attempts = 0;
-		while (!umbLocalizationRegistry.localizations.has(english.meta.culture) && attempts++ < 50) {
-			await aTimeout(10);
-		}
 	});
 
 	it('renders markup in a resolved term — the #23427 need', async () => {
 		const element = await renderLocalize('ufmLocalizeTest_markup');
 
+		await waitUntil(() => element.shadowRoot?.querySelector('a'), 'the term was never resolved');
 		const link = element.shadowRoot?.querySelector('a');
 		expect(link).to.exist;
 		expect(link?.getAttribute('href')).to.equal('https://umbraco.com');
@@ -54,6 +46,10 @@ describe('ufm-localize', () => {
 
 	it('renders a term without markup unchanged', async () => {
 		const element = await renderLocalize('ufmLocalizeTest_plain');
+		await waitUntil(
+			() => element.shadowRoot?.textContent?.trim() !== 'ufmLocalizeTest_plain',
+			'the term was never resolved',
+		);
 
 		expect(element.shadowRoot?.textContent?.trim()).to.equal('Just a plain sentence.');
 	});
@@ -66,8 +62,27 @@ describe('ufm-localize', () => {
 
 	it('leaves a UFM component token inside a resolved term literal', async () => {
 		const element = await renderLocalize('ufmLocalizeTest_nestedComponent');
+		await waitUntil(
+			() => element.shadowRoot?.textContent?.includes('{#ufmLocalizeTest_markup}'),
+			'the term was never resolved',
+		);
 
 		expect(element.shadowRoot?.querySelector('ufm-localize')).to.be.null;
 		expect(element.shadowRoot?.textContent).to.include('{#ufmLocalizeTest_markup}');
+	});
+
+	it('re-resolves its term when the term set changes after first render', async () => {
+		const element = await renderLocalize('ufmLocalizeTest_late');
+		expect(element.shadowRoot?.textContent?.trim()).to.equal('ufmLocalizeTest_late');
+
+		umbExtensionsRegistry.register({
+			...english,
+			alias: 'test.ufm-localize.en.late',
+			weight: 200,
+			meta: { culture: 'en', localizations: { ufmLocalizeTest: { late: 'Arrived <strong>late</strong>.' } } },
+		});
+
+		await waitUntil(() => element.shadowRoot?.querySelector('strong'), 'the term set change was never picked up');
+		expect(element.shadowRoot?.querySelector('strong')?.textContent).to.equal('late');
 	});
 });

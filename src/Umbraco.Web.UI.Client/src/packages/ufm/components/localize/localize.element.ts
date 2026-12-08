@@ -1,19 +1,21 @@
 import { UmbUfmElementBase } from '../ufm-element-base.js';
 import { css, customElement, property, unsafeHTML } from '@umbraco-cms/backoffice/external/lit';
+import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 
 @customElement('ufm-localize')
 export class UmbUfmLocalizeElement extends UmbUfmElementBase {
 	@property()
-	public set alias(value: string | undefined) {
-		if (!value) return;
-		this.#alias = value;
-		this.value = this.localize.term(value);
+	alias?: string;
+
+	// Resolved on every update, not once when `alias` is set: `UmbLocalizationController` re-renders its host when
+	// a looked-up key's term set changes (a late-loading term set, or a backoffice language change).
+	protected override willUpdate(changedProperties: PropertyValues<this>) {
+		super.willUpdate(changedProperties);
+		if (this.alias) {
+			this.value = this.localize.term(this.alias);
+		}
 	}
-	public get alias(): string | undefined {
-		return this.#alias;
-	}
-	#alias?: string;
 
 	// A term is developer-authored, not database content, so rendering it as markup mirrors <umb-localize>.
 	override render() {
@@ -26,19 +28,6 @@ export class UmbUfmLocalizeElement extends UmbUfmElementBase {
 		css`
 			:host {
 				display: contents;
-			}
-
-			* {
-				max-width: 100%;
-				word-wrap: break-word;
-			}
-
-			code {
-				font-family: var(--uui-font-monospace, monospace);
-				white-space: pre-wrap;
-				background-color: var(--uui-color-background);
-				border-radius: var(--uui-border-radius);
-				padding: 0.2em 0.4em;
 			}
 		`,
 	];
