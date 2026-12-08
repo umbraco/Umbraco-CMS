@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Changes;
@@ -57,13 +58,14 @@ internal sealed class DeliveryApiElementOutputCacheEvictionHandler
             }
         }
 
-        // Evict content that references the changed elements via picker properties or external block references.
-        await EvictRelatedContentAsync(
+        // Elements can embed other elements, so climb through referencing elements to every document above them.
+        await EvictTransitivelyRelatedContentAsync(
             payloads.Select(p => p.Id),
             [
                 Constants.Conventions.RelationTypes.RelatedElementAlias,
                 Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias,
             ],
+            UmbracoObjectTypes.Element,
             Constants.DeliveryApi.OutputCache.ContentTagPrefix,
             _logger,
             cancellationToken);

@@ -6,6 +6,7 @@ using Umbraco.Cms.Api.Delivery.Caching;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Changes;
@@ -16,9 +17,12 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Api.Delivery.Caching;
 [TestFixture]
 public class DeliveryApiElementOutputCacheEvictionHandlerTests
 {
+    private const string ElementAlias = Constants.Conventions.RelationTypes.RelatedElementAlias;
+    private const string ExternalBlockElementAlias = Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias;
+
     private Mock<IOutputCacheStore> _storeMock = null!;
     private Mock<IRelationService> _relationServiceMock = null!;
-    private Mock<IIdKeyMap> _idKeyMapMock = null!;
+    private List<(int ChildId, string RelationTypeAlias, IUmbracoEntity Parent, UmbracoObjectTypes ParentObjectType)> _relations = null!;
     private DeliveryApiElementOutputCacheEvictionHandler _handler = null!;
 
     [SetUp]
@@ -29,17 +33,21 @@ public class DeliveryApiElementOutputCacheEvictionHandlerTests
             .Setup(s => s.EvictByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
+        _relations = [];
         _relationServiceMock = new Mock<IRelationService>();
         _relationServiceMock
-            .Setup(r => r.GetByChildId(It.IsAny<int>(), It.IsAny<string>()))
-            .Returns(Enumerable.Empty<IRelation>());
-
-        _idKeyMapMock = new Mock<IIdKeyMap>();
+            .Setup(r => r.GetParentEntitiesByChildIds(It.IsAny<IEnumerable<int>>(), It.IsAny<IEnumerable<string>>(), It.IsAny<UmbracoObjectTypes>()))
+            .Returns((IEnumerable<int> childIds, IEnumerable<string> aliases, UmbracoObjectTypes objectType) =>
+                _relations
+                    .Where(r => childIds.Contains(r.ChildId) && aliases.Contains(r.RelationTypeAlias) && r.ParentObjectType == objectType)
+                    .Select(r => r.Parent)
+                    .DistinctBy(p => p.Id)
+                    .ToArray());
 
         _handler = new DeliveryApiElementOutputCacheEvictionHandler(
             _storeMock.Object,
             _relationServiceMock.Object,
-            _idKeyMapMock.Object,
+            Mock.Of<IIdKeyMap>(),
             NullLogger<DeliveryApiElementOutputCacheEvictionHandler>.Instance);
     }
 
@@ -56,96 +64,53 @@ public class DeliveryApiElementOutputCacheEvictionHandlerTests
             Times.Once);
     }
 
-    [Test]
-    public async Task HandleAsync_EvictsDocumentsReferencingChangedElement()
+    [TestCase(ElementAlias)]
+    [TestCase(ExternalBlockElementAlias)]
+    public async Task HandleAsync_EvictsDocumentsReferencingChangedElement(string relationTypeAlias)
     {
-        const int elementId = 10;
-        const int parentDocumentId = 20;
-        var parentDocumentKey = Guid.NewGuid();
+        IUmbracoEntity document = CreateEntity(20);
+        Relate(document, UmbracoObjectTypes.Document, 10, relationTypeAlias);
 
-        var relation = new Mock<IRelation>();
-        relation.Setup(r => r.ParentId).Returns(parentDocumentId);
+        await _handler.HandleAsync(CreateRefreshNodeNotification(10), CancellationToken.None);
 
-        _relationServiceMock
-            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedElementAlias))
-            .Returns(new[] { relation.Object });
-
-        _idKeyMapMock
-            .Setup(m => m.GetKeyForId(parentDocumentId, UmbracoObjectTypes.Document))
-            .Returns(Attempt<Guid>.Succeed(parentDocumentKey));
-
-        var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(elementId, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
-
-        await _handler.HandleAsync(notification, CancellationToken.None);
-
-        _storeMock.Verify(
-            s => s.EvictByTagAsync($"umb-dapi-content-{parentDocumentKey}", It.IsAny<CancellationToken>()),
-            Times.Once);
+        VerifyEvicted(document, Times.Once());
     }
 
     [Test]
-    public async Task HandleAsync_EvictsDocumentsReferencingChangedElementViaExternalBlock()
+    public async Task HandleAsync_EvictsDocumentsReferencingChangedElementThroughNestedElements()
     {
-        const int elementId = 10;
-        const int parentDocumentId = 20;
-        var parentDocumentKey = Guid.NewGuid();
+        // document <- outer element <- inner element <- changed element
+        IUmbracoEntity innerElement = CreateEntity(11);
+        IUmbracoEntity outerElement = CreateEntity(12);
+        IUmbracoEntity document = CreateEntity(20);
+        Relate(innerElement, UmbracoObjectTypes.Element, 10, ExternalBlockElementAlias);
+        Relate(outerElement, UmbracoObjectTypes.Element, innerElement.Id, ElementAlias);
+        Relate(document, UmbracoObjectTypes.Document, outerElement.Id, ExternalBlockElementAlias);
 
-        var relation = new Mock<IRelation>();
-        relation.Setup(r => r.ParentId).Returns(parentDocumentId);
+        await _handler.HandleAsync(CreateRefreshNodeNotification(10), CancellationToken.None);
 
-        _relationServiceMock
-            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias))
-            .Returns(new[] { relation.Object });
-
-        _idKeyMapMock
-            .Setup(m => m.GetKeyForId(parentDocumentId, UmbracoObjectTypes.Document))
-            .Returns(Attempt<Guid>.Succeed(parentDocumentKey));
-
-        var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(elementId, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
-
-        await _handler.HandleAsync(notification, CancellationToken.None);
-
-        _storeMock.Verify(
-            s => s.EvictByTagAsync($"umb-dapi-content-{parentDocumentKey}", It.IsAny<CancellationToken>()),
-            Times.Once);
+        VerifyEvicted(document, Times.Once());
     }
 
     [Test]
-    public async Task HandleAsync_DeduplicatesParentDocumentsAcrossRelationTypes()
+    public async Task HandleAsync_TerminatesOnCyclicElementReferences()
     {
-        const int elementId = 10;
-        const int parentDocumentId = 20;
-        var parentDocumentKey = Guid.NewGuid();
+        IUmbracoEntity changedElement = CreateEntity(10);
+        IUmbracoEntity otherElement = CreateEntity(11);
+        IUmbracoEntity document = CreateEntity(20);
+        Relate(otherElement, UmbracoObjectTypes.Element, changedElement.Id, ExternalBlockElementAlias);
+        Relate(changedElement, UmbracoObjectTypes.Element, otherElement.Id, ExternalBlockElementAlias);
+        Relate(document, UmbracoObjectTypes.Document, otherElement.Id, ExternalBlockElementAlias);
 
-        var relation = new Mock<IRelation>();
-        relation.Setup(r => r.ParentId).Returns(parentDocumentId);
+        await _handler.HandleAsync(CreateRefreshNodeNotification(changedElement.Id), CancellationToken.None);
 
-        _relationServiceMock
-            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedElementAlias))
-            .Returns(new[] { relation.Object });
-        _relationServiceMock
-            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias))
-            .Returns(new[] { relation.Object });
-
-        _idKeyMapMock
-            .Setup(m => m.GetKeyForId(parentDocumentId, UmbracoObjectTypes.Document))
-            .Returns(Attempt<Guid>.Succeed(parentDocumentKey));
-
-        var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(elementId, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
-
-        await _handler.HandleAsync(notification, CancellationToken.None);
-
-        _storeMock.Verify(
-            s => s.EvictByTagAsync($"umb-dapi-content-{parentDocumentKey}", It.IsAny<CancellationToken>()),
-            Times.Once);
+        VerifyEvicted(document, Times.Once());
     }
 
     [Test]
     public async Task HandleAsync_WhenNoRelations_DoesNotEvict()
     {
-        var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(10, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
-
-        await _handler.HandleAsync(notification, CancellationToken.None);
+        await _handler.HandleAsync(CreateRefreshNodeNotification(10), CancellationToken.None);
 
         _storeMock.Verify(
             s => s.EvictByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
@@ -155,20 +120,9 @@ public class DeliveryApiElementOutputCacheEvictionHandlerTests
     [Test]
     public async Task HandleAsync_DeduplicatesParentDocuments()
     {
-        const int parentDocumentId = 20;
-        var parentDocumentKey = Guid.NewGuid();
-
-        var relation = new Mock<IRelation>();
-        relation.Setup(r => r.ParentId).Returns(parentDocumentId);
-
-        // Both elements reference the same parent document.
-        _relationServiceMock
-            .Setup(r => r.GetByChildId(It.IsAny<int>(), Constants.Conventions.RelationTypes.RelatedElementAlias))
-            .Returns(new[] { relation.Object });
-
-        _idKeyMapMock
-            .Setup(m => m.GetKeyForId(parentDocumentId, UmbracoObjectTypes.Document))
-            .Returns(Attempt<Guid>.Succeed(parentDocumentKey));
+        IUmbracoEntity document = CreateEntity(20);
+        Relate(document, UmbracoObjectTypes.Document, 10, ElementAlias);
+        Relate(document, UmbracoObjectTypes.Document, 11, ElementAlias);
 
         var notification = CreateNotification(
             new ElementCacheRefresher.JsonPayload(10, Guid.NewGuid(), TreeChangeTypes.RefreshNode),
@@ -176,11 +130,42 @@ public class DeliveryApiElementOutputCacheEvictionHandlerTests
 
         await _handler.HandleAsync(notification, CancellationToken.None);
 
-        // Parent should only be evicted once despite being referenced by both elements.
-        _storeMock.Verify(
-            s => s.EvictByTagAsync($"umb-dapi-content-{parentDocumentKey}", It.IsAny<CancellationToken>()),
-            Times.Once);
+        VerifyEvicted(document, Times.Once());
     }
+
+    [Test]
+    public async Task HandleAsync_DeduplicatesParentDocumentsAcrossRelationTypesAndLevels()
+    {
+        IUmbracoEntity element = CreateEntity(11);
+        IUmbracoEntity document = CreateEntity(20);
+        Relate(document, UmbracoObjectTypes.Document, 10, ElementAlias);
+        Relate(document, UmbracoObjectTypes.Document, 10, ExternalBlockElementAlias);
+        Relate(element, UmbracoObjectTypes.Element, 10, ExternalBlockElementAlias);
+        Relate(document, UmbracoObjectTypes.Document, element.Id, ExternalBlockElementAlias);
+
+        await _handler.HandleAsync(CreateRefreshNodeNotification(10), CancellationToken.None);
+
+        VerifyEvicted(document, Times.Once());
+    }
+
+    private static IUmbracoEntity CreateEntity(int id)
+    {
+        var entity = new Mock<IUmbracoEntity>();
+        entity.Setup(e => e.Id).Returns(id);
+        entity.Setup(e => e.Key).Returns(Guid.NewGuid());
+        return entity.Object;
+    }
+
+    private void Relate(IUmbracoEntity parent, UmbracoObjectTypes parentObjectType, int childId, string relationTypeAlias)
+        => _relations.Add((childId, relationTypeAlias, parent, parentObjectType));
+
+    private void VerifyEvicted(IUmbracoEntity document, Times times)
+        => _storeMock.Verify(
+            s => s.EvictByTagAsync($"umb-dapi-content-{document.Key}", It.IsAny<CancellationToken>()),
+            times);
+
+    private static ElementCacheRefresherNotification CreateRefreshNodeNotification(int elementId)
+        => CreateNotification(new ElementCacheRefresher.JsonPayload(elementId, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
 
     private static ElementCacheRefresherNotification CreateNotification(params ElementCacheRefresher.JsonPayload[] payloads)
         => new(payloads, MessageType.RefreshByPayload);

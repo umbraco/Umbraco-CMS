@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Web.Website.Caching;
@@ -44,17 +45,19 @@ internal abstract class RelationOutputCacheEvictionHandlerBase
             cancellationToken);
 
     /// <summary>
-    ///     Evicts cached pages for all documents that reference any of the given entity IDs
-    ///     via any of the specified relation types. Uses the website content tag prefix.
+    ///     Evicts cached pages for all documents that reference any of the given entity IDs via any of the specified
+    ///     relation types, directly or through intermediate entities. Uses the website content tag prefix.
     /// </summary>
-    protected Task EvictRelatedPagesAsync(
+    protected Task EvictTransitivelyRelatedPagesAsync(
         IEnumerable<int> changedEntityIds,
         IEnumerable<string> relationTypeAliases,
+        UmbracoObjectTypes intermediateObjectType,
         ILogger logger,
         CancellationToken cancellationToken)
-        => EvictRelatedContentAsync(
+        => EvictTransitivelyRelatedContentAsync(
             changedEntityIds,
             relationTypeAliases,
+            intermediateObjectType,
             Constants.Website.OutputCache.ContentTagPrefix,
             logger,
             cancellationToken);
