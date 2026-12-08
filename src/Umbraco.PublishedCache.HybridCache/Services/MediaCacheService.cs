@@ -287,7 +287,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
 
         foreach (Guid key in keys)
         {
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key), CancellationToken.None, GetEntryOptions(key));
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key), GetEntryOptions(key), CancellationToken.None);
             if (exists is false)
             {
                 pending.Add(key);
@@ -405,7 +405,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
         }
 
         string cacheKey = GetCacheKey(key);
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None, GetEntryOptions(key));
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key), CancellationToken.None);
 
         // The entry is another entity type's, so the key identifies no media item.
         if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Media) is true)
@@ -489,7 +489,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
             return false;
         }
 
-        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result), CancellationToken.None, GetEntryOptions(keyAttempt.Result));
+        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result), GetEntryOptions(keyAttempt.Result), CancellationToken.None);
     }
 
     /// <inheritdoc />
@@ -561,7 +561,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
                     break;
                 }
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key), CancellationToken.None, GetEntryOptions(key));
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key), GetEntryOptions(key), CancellationToken.None);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);

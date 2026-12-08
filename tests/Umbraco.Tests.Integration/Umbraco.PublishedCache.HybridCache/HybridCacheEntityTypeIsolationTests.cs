@@ -196,7 +196,7 @@ internal sealed class HybridCacheEntityTypeIsolationTests : UmbracoIntegrationTe
     }
 
     private async Task<bool> IsCached(Guid key, bool preview)
-        => await HybridCache.ExistsAsync<ContentCacheNode?>(preview ? $"{key}+draft" : $"{key}", CancellationToken.None);
+        => await HybridCache.ExistsAsync<ContentCacheNode?>(preview ? $"{key}+draft" : $"{key}", new Microsoft.Extensions.Caching.Hybrid.HybridCacheEntryOptions(), CancellationToken.None);
 
     private async Task<Guid> CreateContentType()
     {
