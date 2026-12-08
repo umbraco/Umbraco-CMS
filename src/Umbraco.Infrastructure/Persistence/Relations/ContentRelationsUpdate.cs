@@ -81,10 +81,24 @@ internal sealed class ContentRelationsUpdate :
     public void Handle(IEnumerable<MediaSavedNotification> notifications) => PersistRelations(notifications.SelectMany(x => x.SavedEntities));
 
     /// <inheritdoc/>
-    public void Handle(MemberSavedNotification notification) => PersistRelations(notification.SavedEntities);
+    public void Handle(MemberSavedNotification notification)
+    {
+        if (IsLoginPropertiesOnly(notification))
+        {
+            return;
+        }
+
+        PersistRelations(notification.SavedEntities);
+    }
 
     /// <inheritdoc/>
-    public void Handle(IEnumerable<MemberSavedNotification> notifications) => PersistRelations(notifications.SelectMany(x => x.SavedEntities));
+    public void Handle(IEnumerable<MemberSavedNotification> notifications)
+        => PersistRelations(notifications.Where(x => IsLoginPropertiesOnly(x) is false).SelectMany(x => x.SavedEntities));
+
+    // A login-only save updates no property values, so the relations derived from them cannot have changed.
+    private static bool IsLoginPropertiesOnly(MemberSavedNotification notification)
+        => notification.State.TryGetValue(Constants.Conventions.Member.LoginPropertiesOnlyStateKey, out object? value)
+            && value is true;
 
     private void PersistRelations(IEnumerable<IContentBase> entities, bool checkNodeExists = false)
     {
