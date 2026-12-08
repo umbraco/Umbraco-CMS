@@ -365,6 +365,7 @@
     documentSearch: '/umbraco/management/api/v1/item/document/search',
     mediaSearch: '/umbraco/management/api/v1/item/media/search',
     memberSearch: '/umbraco/management/api/v1/item/member/search',
+    memberFilter: '/umbraco/management/api/v1/filter/member',
     elementSearch: '/umbraco/management/api/v1/item/element/search',
     element: '/umbraco/management/api/v1/element',
     elementFolder: '/umbraco/management/api/v1/element/folder',
