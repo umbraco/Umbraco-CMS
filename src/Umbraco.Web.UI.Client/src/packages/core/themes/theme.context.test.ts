@@ -1,3 +1,4 @@
+import { UMB_THEME_AUTO_ALIAS, UMB_THEME_LIGHT_ALIAS } from './constants.js';
 import { UmbThemeContext } from './theme.context.js';
 import { expect } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -8,6 +9,12 @@ const LOCAL_STORAGE_KEY = 'umb-theme-alias';
 const TEST_THEME_ALIAS = 'Umb.Test.Theme.Custom';
 const TEST_THEME_NO_CSS_ALIAS = 'Umb.Test.Theme.NoCss';
 const TEST_THEME_MEDIA_ALIAS = 'Umb.Test.Theme.Media';
+
+function currentTheme(context: UmbThemeContext) {
+	let value: string | undefined;
+	context.theme.subscribe((alias) => (value = alias)).unsubscribe();
+	return value;
+}
 
 @customElement('umb-test-theme-context-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -68,6 +75,24 @@ describe('UmbThemeContext', () => {
 		context.setThemeByAlias('');
 
 		expect(localStorage.getItem(LOCAL_STORAGE_KEY)).to.be.null;
+		expect(currentTheme(context)).to.equal(UMB_THEME_AUTO_ALIAS);
+	});
+
+	it('applies the default theme without storing it when no theme is stored', () => {
+		context = new UmbThemeContext(hostElement);
+
+		expect(currentTheme(context)).to.equal(UMB_THEME_AUTO_ALIAS);
+		expect(localStorage.getItem(LOCAL_STORAGE_KEY)).to.be.null;
+	});
+
+	it('keeps a picked theme without CSS after a reload', () => {
+		context = new UmbThemeContext(hostElement);
+		context.setThemeByAlias(UMB_THEME_LIGHT_ALIAS);
+		context.destroy();
+
+		context = new UmbThemeContext(hostElement);
+
+		expect(currentTheme(context)).to.equal(UMB_THEME_LIGHT_ALIAS);
 	});
 
 	it('applies the media query of a theme to its stylesheet', () => {
