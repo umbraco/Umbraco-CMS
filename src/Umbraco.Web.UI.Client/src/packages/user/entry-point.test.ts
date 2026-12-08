@@ -1,5 +1,5 @@
 import { onInit, onUnload } from './entry-point.js';
-import { UmbTestCurrentUserFallbackPermissionHostElement } from './user-permission/current-user/current-user-fallback-permission.test-utils.js';
+import { UmbTestCurrentUserDefaultPermissionHostElement } from './user-permission/current-user/current-user-default-permission.test-utils.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -13,14 +13,14 @@ import {
 const VERB = 'Test.UserEntryPoint.Read';
 
 describe('user management entry point', () => {
-	let host: UmbTestCurrentUserFallbackPermissionHostElement;
+	let host: UmbTestCurrentUserDefaultPermissionHostElement;
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission>;
 
 	beforeEach(() => {
-		host = new UmbTestCurrentUserFallbackPermissionHostElement();
+		host = new UmbTestCurrentUserDefaultPermissionHostElement();
 		document.body.appendChild(host);
-		host.setFallbackPermissions([VERB]);
+		host.setDefaultPermissions([VERB]);
 		subscription = umbPermissionRegistry
 			.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE)
 			.subscribe((value) => (permissions = value));

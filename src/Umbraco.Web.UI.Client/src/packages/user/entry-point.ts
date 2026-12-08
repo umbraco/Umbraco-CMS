@@ -1,12 +1,12 @@
-import { UmbCurrentUserFallbackPermissionSourceController } from './user-permission/current-user/current-user-fallback-permission-source.controller.js';
+import { UmbCurrentUserDefaultPermissionSourceController } from './user-permission/current-user/current-user-default-permission-source.controller.js';
 import type { UmbEntryPointOnInit, UmbEntryPointOnUnload } from '@umbraco-cms/backoffice/extension-api';
 
-let currentUserFallbackPermissionSource: UmbCurrentUserFallbackPermissionSourceController | undefined;
+let currentUserDefaultPermissionSource: UmbCurrentUserDefaultPermissionSourceController | undefined;
 
 export const onInit: UmbEntryPointOnInit = (host) => {
-	currentUserFallbackPermissionSource = new UmbCurrentUserFallbackPermissionSourceController(host);
+	currentUserDefaultPermissionSource = new UmbCurrentUserDefaultPermissionSourceController(host);
 };
 
 export const onUnload: UmbEntryPointOnUnload = () => {
-	currentUserFallbackPermissionSource?.destroy();
+	currentUserDefaultPermissionSource?.destroy();
 };
