@@ -598,42 +598,42 @@ stages:
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
               additionalEnvironmentVariables: false
-            # SchemaLockdownConfig
-            LinuxSchemaLockdownCreateBlocked:
+            # EnvironmentPermissionsConfig
+            LinuxEnvironmentPermissionsCreateDenied:
               vmImage: "ubuntu-latest"
-              testFolder: "SchemaLockdownConfig"
+              testFolder: "EnvironmentPermissionsConfig"
               port: ''
-              testCommand: "npx playwright test --project=schemaLockdownCreateBlocked"
+              testCommand: "npx playwright test --project=environmentPermissionsCreateDenied"
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
-              SCHEMALOCKDOWNTEST__BLOCKEDOPERATIONS: Create
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Create
               additionalEnvironmentVariables: false
-            LinuxSchemaLockdownUpdateBlocked:
+            LinuxEnvironmentPermissionsUpdateDenied:
               vmImage: "ubuntu-latest"
-              testFolder: "SchemaLockdownConfig"
+              testFolder: "EnvironmentPermissionsConfig"
               port: ''
-              testCommand: "npx playwright test --project=schemaLockdownUpdateBlocked"
+              testCommand: "npx playwright test --project=environmentPermissionsUpdateDenied"
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
-              SCHEMALOCKDOWNTEST__BLOCKEDOPERATIONS: Update
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Update
               additionalEnvironmentVariables: false
-            LinuxSchemaLockdownDeleteBlocked:
+            LinuxEnvironmentPermissionsDeleteDenied:
               vmImage: "ubuntu-latest"
-              testFolder: "SchemaLockdownConfig"
+              testFolder: "EnvironmentPermissionsConfig"
               port: ''
-              testCommand: "npx playwright test --project=schemaLockdownDeleteBlocked"
+              testCommand: "npx playwright test --project=environmentPermissionsDeleteDenied"
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
-              SCHEMALOCKDOWNTEST__BLOCKEDOPERATIONS: Delete
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Delete
               additionalEnvironmentVariables: false
-            LinuxSchemaLockdownAllBlocked:
+            LinuxEnvironmentPermissionsAllDenied:
               vmImage: "ubuntu-latest"
-              testFolder: "SchemaLockdownConfig"
+              testFolder: "EnvironmentPermissionsConfig"
               port: ''
-              testCommand: "npx playwright test --project=schemaLockdownAllBlocked"
+              testCommand: "npx playwright test --project=environmentPermissionsAllDenied"
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
-              SCHEMALOCKDOWNTEST__BLOCKEDOPERATIONS: Create,Update,Delete
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Create,Update,Delete
               additionalEnvironmentVariables: false
             # SMTP
             LinuxSMTP:

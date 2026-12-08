@@ -945,8 +945,14 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Read-only Workspace Methods
-  async isSaveButtonVisible(isVisible: boolean = true) {
-    await this.isVisible(this.page.getByTestId(/^workspace-action:.*Save$/), isVisible);
+  async isSaveButtonEnabled(isEnabled: boolean = true) {
+    const saveButton = this.page.getByTestId(/^workspace-action:.*Save$/);
+    await this.isVisible(saveButton);
+    if (isEnabled) {
+      await this.isEnabled(saveButton);
+    } else {
+      await this.isDisabled(saveButton);
+    }
   }
 
   async isWorkspaceNameEditable(isEditable: boolean = true) {
@@ -970,6 +976,10 @@ export class UiBaseLocators extends BasePage {
 
   async isEntityDetailForbiddenVisible(isVisible: boolean = true) {
     await this.isVisible(this.page.locator("umb-entity-detail-forbidden"), isVisible);
+  }
+
+  async doesEntityDetailForbiddenHaveText(text: string) {
+    await this.containsText(this.page.locator("umb-entity-detail-forbidden"), text);
   }
 
   // Success State Methods

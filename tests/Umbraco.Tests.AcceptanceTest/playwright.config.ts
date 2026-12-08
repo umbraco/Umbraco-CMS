@@ -146,8 +146,8 @@ export default defineConfig({
       }
     },
     {
-      name: 'schemaLockdownCreateBlocked',
-      testMatch: 'SchemaLockdownConfig/CreateBlocked/*.spec.ts',
+      name: 'environmentPermissionsCreateDenied',
+      testMatch: 'EnvironmentPermissionsConfig/CreateDenied/*.spec.ts',
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -157,8 +157,8 @@ export default defineConfig({
       }
     },
     {
-      name: 'schemaLockdownUpdateBlocked',
-      testMatch: 'SchemaLockdownConfig/UpdateBlocked/*.spec.ts',
+      name: 'environmentPermissionsUpdateDenied',
+      testMatch: 'EnvironmentPermissionsConfig/UpdateDenied/*.spec.ts',
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -168,8 +168,8 @@ export default defineConfig({
       }
     },
     {
-      name: 'schemaLockdownDeleteBlocked',
-      testMatch: 'SchemaLockdownConfig/DeleteBlocked/*.spec.ts',
+      name: 'environmentPermissionsDeleteDenied',
+      testMatch: 'EnvironmentPermissionsConfig/DeleteDenied/*.spec.ts',
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -179,8 +179,8 @@ export default defineConfig({
       }
     },
     {
-      name: 'schemaLockdownAllBlocked',
-      testMatch: 'SchemaLockdownConfig/AllBlocked/*.spec.ts',
+      name: 'environmentPermissionsAllDenied',
+      testMatch: 'EnvironmentPermissionsConfig/AllDenied/*.spec.ts',
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
