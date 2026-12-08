@@ -101,7 +101,7 @@ export class UmbLogViewerSavedSearchesOverviewElement extends UmbLitElement {
 			}
 
 			li uui-icon {
-				margin-right: 1em;
+				margin-inline-end: 1em;
 			}
 
 			uui-menu-item {

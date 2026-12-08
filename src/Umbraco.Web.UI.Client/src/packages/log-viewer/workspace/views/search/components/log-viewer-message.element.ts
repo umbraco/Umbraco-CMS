@@ -290,7 +290,7 @@ export class UmbLogViewerMessageElement extends UmbLitElement {
 				word-break: break-all;
 			}
 			#search-button {
-				margin-left: var(--uui-size-layout-1);
+				margin-inline-start: var(--uui-size-layout-1);
 			}
 
 			.property-name,
