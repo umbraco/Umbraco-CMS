@@ -1289,6 +1289,15 @@ export class UiBaseLocators extends BasePage {
 
   async addPropertyEditor(propertyEditorName: string, index: number = 0) {
     await this.click(this.addPropertyBtn.nth(index));
+    await this.createPropertyInOpenModal(propertyEditorName);
+  }
+
+  async addPropertyEditorToGroup(propertyEditorName: string, groupIndex: number) {
+    await this.click(this.typeGroups.nth(groupIndex).getByLabel("Add property", { exact: true }));
+    await this.createPropertyInOpenModal(propertyEditorName);
+  }
+
+  private async createPropertyInOpenModal(propertyEditorName: string) {
     await this.enterAPropertyName(propertyEditorName);
     await this.hasValue(this.propertyNameTxt, propertyEditorName);
     await this.clickSelectPropertyEditorButton();
