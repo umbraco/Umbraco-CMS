@@ -159,12 +159,12 @@ internal sealed class AsyncMemberRepository
     /// <inheritdoc />
     public Task<IEnumerable<IMember>> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
         AmbientScope.ExecuteWithContextAsync(db =>
-            ReadAsync(db, OrderBySortOrder(BuildMemberQuery(db).Where(joined => joined.Member.Email == email)), cancellationToken));
+            ReadAsync(db, OrderBySortOrder(WhereTextMatches(BuildMemberQuery(db), joined => joined.Member.Email, email, StringPropertyMatchType.Exact)), cancellationToken));
 
     /// <inheritdoc />
     public Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken) =>
         AmbientScope.ExecuteWithContextAsync(db =>
-            db.Members.AnyAsync(member => member.LoginName == username, cancellationToken));
+            WhereTextMatches(db.Members, member => member.LoginName, username, StringPropertyMatchType.Exact).AnyAsync(cancellationToken));
 
     /// <inheritdoc />
     public Task<int> CountAsync(MemberCountType countType, CancellationToken cancellationToken) =>
@@ -189,13 +189,14 @@ internal sealed class AsyncMemberRepository
             foreach (IEnumerable<string> batch in usernames.InGroupsOf(Constants.Sql.MaxParameterCount))
             {
                 List<string> batchUsernames = [.. batch];
+                // Whatever their case, as a single username is matched: the database upper-cases both sides.
                 keys.AddRange(await db.Members
-                    .Where(member => batchUsernames.Contains(member.LoginName))
+                    .Where(member => batchUsernames.Any(username => username.ToUpper() == member.LoginName.ToUpper()))
                     .Join(db.Nodes, member => member.NodeId, node => node.NodeId, (member, node) => node.UniqueId)
                     .ToListAsync(cancellationToken));
             }
 
-            // Usernames in different batches can match the same member: the collation decides what matches.
+            // Usernames in different batches can match the same member: they match whatever their case.
             return [.. keys.Distinct()];
         });
 
@@ -509,7 +510,7 @@ internal sealed class AsyncMemberRepository
     private Task<IMember?> PerformGetByUsernameAsync(string username, CancellationToken cancellationToken) =>
         AmbientScope.ExecuteWithContextAsync(async db =>
         {
-            MemberRow? row = await OrderBySortOrder(BuildMemberQuery(db).Where(joined => joined.Member.LoginName == username))
+            MemberRow? row = await OrderBySortOrder(WhereTextMatches(BuildMemberQuery(db), joined => joined.Member.LoginName, username, StringPropertyMatchType.Exact))
                 .Select(ToContentRow)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -591,15 +592,18 @@ internal sealed class AsyncMemberRepository
         return members.Where(joined => memberIds.Contains(joined.Node.NodeId));
     }
 
-    private static IQueryable<MemberJoinRow> WhereTextMatches(
-        IQueryable<MemberJoinRow> members,
-        Expression<Func<MemberJoinRow, string?>> text,
+    private static IQueryable<TSource> WhereTextMatches<TSource>(
+        IQueryable<TSource> members,
+        Expression<Func<TSource, string?>> text,
         string value,
         StringPropertyMatchType matchType)
     {
         Expression<Func<string?, bool>> matches = matchType switch
         {
-            StringPropertyMatchType.Exact => candidate => candidate == value,
+            // A value given whole, a username or an email address above all, matches whatever its case. The
+            // database upper-cases both sides, so the match depends neither on the column's collation nor on
+            // .NET agreeing with the database about a letter's upper case.
+            StringPropertyMatchType.Exact => candidate => candidate!.ToUpper() == EF.Parameter(value).ToUpper(),
             StringPropertyMatchType.Contains => LikeLiteral($"%{EscapeLikeValue(value)}%"),
             StringPropertyMatchType.StartsWith => LikeLiteral($"{EscapeLikeValue(value)}%"),
             StringPropertyMatchType.EndsWith => LikeLiteral($"%{EscapeLikeValue(value)}"),
@@ -609,7 +613,7 @@ internal sealed class AsyncMemberRepository
 
         // The match is written once against a text and applied to the column the caller names.
         Expression matchesText = ReplacingExpressionVisitor.Replace(matches.Parameters[0], text.Body, matches.Body);
-        return members.Where(Expression.Lambda<Func<MemberJoinRow, bool>>(matchesText, text.Parameters));
+        return members.Where(Expression.Lambda<Func<TSource, bool>>(matchesText, text.Parameters));
 
         static Expression<Func<string?, bool>> LikeLiteral(string pattern) =>
             candidate => EF.Functions.Like(candidate, pattern, LikeEscapeCharacter);

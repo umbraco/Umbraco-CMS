@@ -17,9 +17,9 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 ///         <see cref="IAsyncContentRepository{TEntity}.RecycleBinKey" /> is not supported.
 ///     </para>
 ///     <para>
-///         Usernames, email addresses, names and member group names are compared in the database, so the
-///         database's collation decides whether case matters. That holds for the lookups by one of them and
-///         wherever a value or a filter text is matched against them.
+///         A username or an email address given whole is matched whatever its case, and so is any value a find
+///         method matches exactly. Everything else is compared as the database's collation has it: member group
+///         names, and the patterns and filter texts matched against names, usernames and email addresses.
 ///     </para>
 /// </remarks>
 public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
@@ -30,7 +30,7 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <remarks>
     ///     The member may be served from a cache keyed by the username.
     /// </remarks>
-    /// <param name="username">The username of the member; the database's collation decides what matches.</param>
+    /// <param name="username">The username of the member, in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The member, or <c>null</c> when no member has that username.</returns>
     Task<IMember?> GetByUsernameAsync(string username, CancellationToken cancellationToken);
@@ -38,7 +38,7 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <summary>
     ///     Gets every member with the given email address.
     /// </summary>
-    /// <param name="email">The email address; the database's collation decides what matches.</param>
+    /// <param name="email">The email address, in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The members with that email address; empty when there are none.</returns>
     Task<IEnumerable<IMember>> GetByEmailAsync(string email, CancellationToken cancellationToken);
@@ -46,7 +46,7 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <summary>
     ///     Returns a value indicating whether a member with the given username exists.
     /// </summary>
-    /// <param name="username">The username to look for; the database's collation decides what matches.</param>
+    /// <param name="username">The username to look for, in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><c>true</c> if a member has that username; otherwise, <c>false</c>.</returns>
     Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken);
@@ -62,7 +62,7 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <summary>
     ///     Gets the keys of the members with the given usernames.
     /// </summary>
-    /// <param name="usernames">The usernames to look up; the database's collation decides what matches.</param>
+    /// <param name="usernames">The usernames to look up, each in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The keys of the members found; a username no member has is left out.</returns>
     Task<IEnumerable<Guid>> GetKeysByUsernamesAsync(IReadOnlyCollection<string> usernames, CancellationToken cancellationToken);
@@ -91,7 +91,8 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <param name="usernameToMatch">
     ///     The value to match usernames against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed
     ///     to the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
-    ///     syntax depends on the database. Otherwise it is matched literally.
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
     /// </param>
     /// <param name="matchType">How the value is matched against the username.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -104,7 +105,8 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <param name="value">
     ///     The value to match names against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed to
     ///     the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
-    ///     syntax depends on the database. Otherwise it is matched literally.
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
     /// </param>
     /// <param name="matchType">How the value is matched against the name.</param>
     /// <param name="skip">The number of members to skip.</param>
@@ -119,7 +121,8 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <param name="value">
     ///     The value to match email addresses against. With <see cref="StringPropertyMatchType.Wildcard" /> it is
     ///     passed to the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other
-    ///     pattern syntax depends on the database. Otherwise it is matched literally.
+    ///     pattern syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
     /// </param>
     /// <param name="matchType">How the value is matched against the email address.</param>
     /// <param name="skip">The number of members to skip.</param>
@@ -134,7 +137,8 @@ public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
     /// <param name="value">
     ///     The value to match usernames against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed
     ///     to the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
-    ///     syntax depends on the database. Otherwise it is matched literally.
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
     /// </param>
     /// <param name="matchType">How the value is matched against the username.</param>
     /// <param name="skip">The number of members to skip.</param>

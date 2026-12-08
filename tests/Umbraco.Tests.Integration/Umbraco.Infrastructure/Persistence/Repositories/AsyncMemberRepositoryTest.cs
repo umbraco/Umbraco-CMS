@@ -1108,7 +1108,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task Lookups_By_Username_And_By_Email_Ignore_Case_As_The_Columns_Collation_Does()
+    public async Task Lookups_By_Username_And_By_Email_Ignore_Case()
     {
         Member johnny = await SaveNewMemberAsync("Johnny Hefty", "Hefty@Example.com", "Hefty");
 
@@ -1126,6 +1126,46 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
             Assert.That(byUsername?.Username, Is.EqualTo("Hefty"), "the member carries the username as it is stored");
             Assert.That(byEmail.Select(member => member.Key), Is.EqualTo(new[] { johnny.Key }));
             Assert.That(keys, Is.EqualTo(new[] { johnny.Key }));
+        });
+    }
+
+    [Test]
+    public async Task A_Whole_Username_Or_Email_Matches_Whatever_Its_Case_Where_The_Columns_Are_Case_Sensitive()
+    {
+        if (BaseTestDatabase.IsSqlite())
+        {
+            Assert.Ignore("SQLite cannot change the collation of a column, and its text columns are created case-insensitive.");
+        }
+
+        Member johnny = await SaveNewMemberAsync("Johnny Hefty", "Hefty@Example.com", "Hefty");
+        await ExecuteAsync(db => db.Database.ExecuteSqlRawAsync(
+            $"""
+            DROP INDEX [IX_{MemberDto.TableName}_{MemberDto.LoginNameColumnName}] ON [{MemberDto.TableName}];
+            ALTER TABLE [{MemberDto.TableName}] ALTER COLUMN [{MemberDto.LoginNameColumnName}] nvarchar(1000) COLLATE Latin1_General_100_CS_AS NOT NULL;
+            ALTER TABLE [{MemberDto.TableName}] ALTER COLUMN [{MemberDto.EmailColumnName}] nvarchar(1000) COLLATE Latin1_General_100_CS_AS NOT NULL;
+            """));
+
+        (IMember? byUsername, IEnumerable<IMember> byEmail, bool exists, IEnumerable<Guid> keys) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.GetByUsernameAsync("hEFTY", CancellationToken.None),
+            await repository.GetByEmailAsync("hefty@EXAMPLE.com", CancellationToken.None),
+            await repository.ExistsByUsernameAsync("hEFTY", CancellationToken.None),
+            await repository.GetKeysByUsernamesAsync(["hEFTY", "nobody"], CancellationToken.None)));
+        (PagedModel<IMember> foundByUsername, PagedModel<IMember> foundByEmail, PagedModel<IMember> startingWith) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.FindByUsernameAsync("hEFTY", StringPropertyMatchType.Exact, 0, 100, CancellationToken.None),
+            await repository.FindByEmailAsync("hefty@EXAMPLE.com", StringPropertyMatchType.Exact, 0, 100, CancellationToken.None),
+            await repository.FindByUsernameAsync("hEF", StringPropertyMatchType.StartsWith, 0, 100, CancellationToken.None)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byUsername?.Key, Is.EqualTo(johnny.Key));
+            Assert.That(byEmail.Select(member => member.Key), Is.EqualTo(new[] { johnny.Key }));
+            Assert.That(exists, Is.True);
+            Assert.That(keys, Is.EqualTo(new[] { johnny.Key }));
+            Assert.That(foundByUsername.Items.Select(member => member.Key), Is.EqualTo(new[] { johnny.Key }));
+            Assert.That(foundByEmail.Items.Select(member => member.Key), Is.EqualTo(new[] { johnny.Key }));
+            Assert.That(startingWith.Total, Is.Zero, "a pattern is matched as the column's collation has it");
         });
     }
 
