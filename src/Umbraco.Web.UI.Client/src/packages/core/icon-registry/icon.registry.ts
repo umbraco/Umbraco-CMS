@@ -2,6 +2,12 @@ import type { UmbIconDefinition, UmbIconModule } from './types.js';
 import { loadManifestPlainJs } from '@umbraco-cms/backoffice/extension-api';
 import { type UUIIconHost, UUIIconRegistry } from '@umbraco-cms/backoffice/external/uui';
 
+// The SVG lands in the shadow root of whichever element renders it, so it carries its own rule.
+const MIRROR_IN_RTL_STYLE = '<style>svg[data-mirror-in-rtl]:dir(rtl){transform:scaleX(-1)}</style>';
+
+const withMirrorInRtl = (svg: string) =>
+	svg.replace(/<svg\b([^>]*)>/, `<svg$1 data-mirror-in-rtl>${MIRROR_IN_RTL_STYLE}`);
+
 /**
  * @class UmbIconRegistry
  * @augments {UUIIconRegistry}
@@ -63,7 +69,7 @@ export class UmbIconRegistry extends UUIIconRegistry {
 			const iconModule = await loadManifestPlainJs<UmbIconModule>(iconManifest.path);
 			if (!iconModule) throw new Error(`Failed to load icon ${iconName}`);
 			if (!iconModule.default) throw new Error(`Icon ${iconName} is missing a default export`);
-			iconProvider.svg = iconModule.default;
+			iconProvider.svg = iconManifest.mirrorInRtl ? withMirrorInRtl(iconModule.default) : iconModule.default;
 		} catch (error: any) {
 			console.error(`Failed to load icon ${iconName}`, error.message);
 		}
