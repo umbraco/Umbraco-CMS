@@ -68,9 +68,20 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 describe('UmbDocumentUserPermissionCondition', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let condition: UmbDocumentUserPermissionCondition;
+	const deprecationWarnings: Array<string> = [];
+	const consoleWarn = console.warn;
 
 	before(async () => {
+		console.warn = (...args: Array<unknown>) => {
+			const message = String(args[0]);
+			if (message.includes('Umb.Condition.UserPermission.Document')) deprecationWarnings.push(message);
+			else consoleWarn(...args);
+		};
 		await useMockSet('userPermissions');
+	});
+
+	after(() => {
+		console.warn = consoleWarn;
 	});
 
 	beforeEach(async () => {
@@ -496,6 +507,14 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					},
 				});
 			});
+		});
+	});
+
+	// The last suite, so it runs after every suite above has created conditions.
+	describe('Deprecation', () => {
+		it('warns once, however many conditions are created', () => {
+			expect(deprecationWarnings).to.have.length(1);
+			expect(deprecationWarnings[0]).to.include('ignorerUserStartNodes');
 		});
 	});
 });

@@ -22,6 +22,7 @@ export type UmbDocumentUserPermissionConditionConfig =
 		/**
 		 * If true, the condition will ignorer the user start-node check and only check the permissions.
 		 * Use this carefully, as this will permit access for Documents that are outside the user's start-node scope.
+		 * `Umb.Condition.Permission` has no equivalent: the start nodes always apply.
 		 * @default false
 		 */
 		ignorerUserStartNodes?: boolean;
