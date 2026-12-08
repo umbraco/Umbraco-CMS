@@ -5,7 +5,7 @@ import type { UmbPermission } from './permission/types.js';
 import { UMB_SERVER_CONTEXT } from './server/server.context-token.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
-import { of } from '@umbraco-cms/backoffice/external/rxjs';
+import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -20,13 +20,18 @@ describe('core entry point', () => {
 	let host: UmbTestCoreEntryPointHostElement;
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission>;
+	let serverInformationSubscriptions: number;
 
 	beforeEach(async () => {
 		host = new UmbTestCoreEntryPointHostElement();
 		document.body.appendChild(host);
 		await host.updateComplete;
+		serverInformationSubscriptions = 0;
 		new UmbContextProviderController(host, UMB_SERVER_CONTEXT, {
-			serverInformation: of({ environmentPermissions: { denied: ['Test.Denied'] } }),
+			serverInformation: new Observable((subscriber) => {
+				serverInformationSubscriptions++;
+				subscriber.next({ environmentPermissions: { denied: ['Test.Denied'] } });
+			}),
 			getHostElement: () => host,
 		} as unknown as typeof UMB_SERVER_CONTEXT.TYPE);
 		subscription = umbPermissionRegistry
@@ -46,7 +51,8 @@ describe('core entry point', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('sets the globalPermission manifests and the environment denies as permissions on init', async () => {
+	// `onInit` can only run once per page, so one test covers it. It runs before login.
+	it('sets the globalPermission manifests as permissions on init, without requesting the server information', async () => {
 		onInit(host, umbExtensionsRegistry);
 		await aTimeout(0);
 
@@ -56,6 +62,6 @@ describe('core entry point', () => {
 			deny: undefined,
 			denyReason: undefined,
 		});
-		expect(permissions.some((permission) => permission.deny?.includes('Test.Denied'))).to.be.true;
+		expect(serverInformationSubscriptions).to.equal(0);
 	});
 });
