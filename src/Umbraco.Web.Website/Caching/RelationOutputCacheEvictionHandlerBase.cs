@@ -42,4 +42,20 @@ internal abstract class RelationOutputCacheEvictionHandlerBase
             Constants.Website.OutputCache.ContentTagPrefix,
             logger,
             cancellationToken);
+
+    /// <summary>
+    ///     Evicts cached pages for all documents that reference any of the given entity IDs
+    ///     via any of the specified relation types. Uses the website content tag prefix.
+    /// </summary>
+    protected Task EvictRelatedPagesAsync(
+        IEnumerable<int> changedEntityIds,
+        IEnumerable<string> relationTypeAliases,
+        ILogger logger,
+        CancellationToken cancellationToken)
+        => EvictRelatedContentAsync(
+            changedEntityIds,
+            relationTypeAliases,
+            Constants.Website.OutputCache.ContentTagPrefix,
+            logger,
+            cancellationToken);
 }

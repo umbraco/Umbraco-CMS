@@ -12,7 +12,7 @@ namespace Umbraco.Cms.Web.Website.Caching;
 
 /// <summary>
 ///     Handles <see cref="ElementCacheRefresherNotification"/> to evict output cache entries
-///     for pages that reference the changed element via picker properties.
+///     for pages that reference the changed element via picker properties or external block references.
 /// </summary>
 internal sealed class WebsiteElementOutputCacheEvictionHandler
     : RelationOutputCacheEvictionHandlerBase, INotificationAsyncHandler<ElementCacheRefresherNotification>
@@ -49,10 +49,13 @@ internal sealed class WebsiteElementOutputCacheEvictionHandler
             }
         }
 
-        // Evict documents that reference the changed elements via picker properties.
+        // Evict documents that reference the changed elements via picker properties or external block references.
         await EvictRelatedPagesAsync(
             payloads.Select(p => p.Id),
-            Constants.Conventions.RelationTypes.RelatedElementAlias,
+            [
+                Constants.Conventions.RelationTypes.RelatedElementAlias,
+                Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias,
+            ],
             _logger,
             cancellationToken);
     }

@@ -45,21 +45,47 @@ public abstract class RelationOutputCacheEvictionHandlerBase
     /// <param name="contentTagPrefix">The tag prefix for content items (e.g. <c>umb-content-</c> or <c>umb-dapi-content-</c>).</param>
     /// <param name="logger">The logger for diagnostic output.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
-    protected async Task EvictRelatedContentAsync(
+    protected Task EvictRelatedContentAsync(
         IEnumerable<int> changedEntityIds,
         string relationTypeAlias,
         string contentTagPrefix,
         ILogger logger,
         CancellationToken cancellationToken)
+        => EvictRelatedContentAsync(
+            changedEntityIds,
+            [relationTypeAlias],
+            contentTagPrefix,
+            logger,
+            cancellationToken);
+
+    /// <summary>
+    ///     Evicts cached responses for all content or media items that reference any of the given
+    ///     entity IDs via any of the specified relation types. Deduplicates parent IDs across all entities and relation types.
+    /// </summary>
+    /// <param name="changedEntityIds">The IDs of the entities that changed.</param>
+    /// <param name="relationTypeAliases">The relation type aliases to query.</param>
+    /// <param name="contentTagPrefix">The tag prefix for content items (e.g. <c>umb-content-</c> or <c>umb-dapi-content-</c>).</param>
+    /// <param name="logger">The logger for diagnostic output.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    protected async Task EvictRelatedContentAsync(
+        IEnumerable<int> changedEntityIds,
+        IEnumerable<string> relationTypeAliases,
+        string contentTagPrefix,
+        ILogger logger,
+        CancellationToken cancellationToken)
     {
+        var aliases = relationTypeAliases as IReadOnlyCollection<string> ?? relationTypeAliases.ToArray();
         var parentIds = new HashSet<int>();
 
         foreach (var entityId in changedEntityIds)
         {
-            IEnumerable<IRelation> relations = _relationService.GetByChildId(entityId, relationTypeAlias);
-            foreach (IRelation relation in relations)
+            foreach (var relationTypeAlias in aliases)
             {
-                parentIds.Add(relation.ParentId);
+                IEnumerable<IRelation> relations = _relationService.GetByChildId(entityId, relationTypeAlias);
+                foreach (IRelation relation in relations)
+                {
+                    parentIds.Add(relation.ParentId);
+                }
             }
         }
 
@@ -73,7 +99,7 @@ public abstract class RelationOutputCacheEvictionHandlerBase
                     logger.LogDebug(
                         "Entity referenced by document {ParentKey} via {RelationType} — evicting.",
                         parentKeyAttempt.Result,
-                        relationTypeAlias);
+                        string.Join(", ", aliases));
                 }
 
                 await OutputCacheStore.EvictByTagAsync(

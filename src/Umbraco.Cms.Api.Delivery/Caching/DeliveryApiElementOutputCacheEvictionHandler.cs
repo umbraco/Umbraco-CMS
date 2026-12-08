@@ -13,7 +13,8 @@ namespace Umbraco.Cms.Api.Delivery.Caching;
 
 /// <summary>
 ///     Handles <see cref="ElementCacheRefresherNotification"/> to evict Delivery API output cache entries
-///     for content that references the changed element via picker properties (umbElement relations).
+///     for content that references the changed element via picker properties (umbElement relations)
+///     or external block references (umbExternalBlockElement relations).
 /// </summary>
 internal sealed class DeliveryApiElementOutputCacheEvictionHandler
     : RelationOutputCacheEvictionHandlerBase, INotificationAsyncHandler<ElementCacheRefresherNotification>
@@ -56,10 +57,13 @@ internal sealed class DeliveryApiElementOutputCacheEvictionHandler
             }
         }
 
-        // Evict content that references the changed elements via picker properties.
+        // Evict content that references the changed elements via picker properties or external block references.
         await EvictRelatedContentAsync(
             payloads.Select(p => p.Id),
-            Constants.Conventions.RelationTypes.RelatedElementAlias,
+            [
+                Constants.Conventions.RelationTypes.RelatedElementAlias,
+                Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias,
+            ],
             Constants.DeliveryApi.OutputCache.ContentTagPrefix,
             _logger,
             cancellationToken);

@@ -84,6 +84,63 @@ public class DeliveryApiElementOutputCacheEvictionHandlerTests
     }
 
     [Test]
+    public async Task HandleAsync_EvictsDocumentsReferencingChangedElementViaExternalBlock()
+    {
+        const int elementId = 10;
+        const int parentDocumentId = 20;
+        var parentDocumentKey = Guid.NewGuid();
+
+        var relation = new Mock<IRelation>();
+        relation.Setup(r => r.ParentId).Returns(parentDocumentId);
+
+        _relationServiceMock
+            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias))
+            .Returns(new[] { relation.Object });
+
+        _idKeyMapMock
+            .Setup(m => m.GetKeyForId(parentDocumentId, UmbracoObjectTypes.Document))
+            .Returns(Attempt<Guid>.Succeed(parentDocumentKey));
+
+        var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(elementId, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
+
+        await _handler.HandleAsync(notification, CancellationToken.None);
+
+        _storeMock.Verify(
+            s => s.EvictByTagAsync($"umb-dapi-content-{parentDocumentKey}", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task HandleAsync_DeduplicatesParentDocumentsAcrossRelationTypes()
+    {
+        const int elementId = 10;
+        const int parentDocumentId = 20;
+        var parentDocumentKey = Guid.NewGuid();
+
+        var relation = new Mock<IRelation>();
+        relation.Setup(r => r.ParentId).Returns(parentDocumentId);
+
+        _relationServiceMock
+            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedElementAlias))
+            .Returns(new[] { relation.Object });
+        _relationServiceMock
+            .Setup(r => r.GetByChildId(elementId, Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias))
+            .Returns(new[] { relation.Object });
+
+        _idKeyMapMock
+            .Setup(m => m.GetKeyForId(parentDocumentId, UmbracoObjectTypes.Document))
+            .Returns(Attempt<Guid>.Succeed(parentDocumentKey));
+
+        var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(elementId, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
+
+        await _handler.HandleAsync(notification, CancellationToken.None);
+
+        _storeMock.Verify(
+            s => s.EvictByTagAsync($"umb-dapi-content-{parentDocumentKey}", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
     public async Task HandleAsync_WhenNoRelations_DoesNotEvict()
     {
         var notification = CreateNotification(new ElementCacheRefresher.JsonPayload(10, Guid.NewGuid(), TreeChangeTypes.RefreshNode));
