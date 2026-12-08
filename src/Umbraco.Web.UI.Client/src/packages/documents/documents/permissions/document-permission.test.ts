@@ -5,7 +5,10 @@ import {
 	UMB_DOCUMENT_PERMISSION_TYPE,
 	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from './constants.js';
-import { UmbTestDocumentPermissionHostElement } from './document-permission.test-utils.js';
+import {
+	DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS,
+	UmbTestDocumentPermissionHostElement,
+} from './document-permission.test-utils.js';
 import { manifests } from './manifests.js';
 import { UmbCurrentUserDocumentPermissionSourceController } from './current-user/current-user-document-permission-source.controller.js';
 import type { UmbDocumentPermissionMeta } from './types.js';
@@ -38,10 +41,12 @@ describe('Document permissions', () => {
 
 	before(() => {
 		umbExtensionsRegistry.registerMany(manifests.filter((manifest) => manifest.type === 'permissionTypeEvaluator'));
+		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
 	});
 
 	after(() => {
 		umbExtensionsRegistry.unregisterMany(manifests.map((manifest) => manifest.alias));
+		umbExtensionsRegistry.unregisterMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
 	});
 
 	beforeEach(async () => {
@@ -122,7 +127,12 @@ describe('Document permissions', () => {
 		setUser(WRITER);
 		host.setDocument('child', ['locked']);
 		setPackagePermissions([
-			{ type: UMB_DOCUMENT_PERMISSION_TYPE, meta: { document: { unique: 'locked' } }, deny: [UPDATE], denyReason: LOCKED },
+			{
+				type: UMB_DOCUMENT_PERMISSION_TYPE,
+				meta: { document: { unique: 'locked' } },
+				deny: [UPDATE],
+				denyReason: LOCKED,
+			},
 		]);
 
 		expect(await umbPermissionRegistry.getPermissionResult(host, { allOf: [UPDATE] })).to.deep.equal({

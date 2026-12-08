@@ -1,6 +1,9 @@
 import { onInit, onUnload } from './entry-point.js';
 import { UMB_DOCUMENT_PERMISSION_READ, UMB_DOCUMENT_PERMISSION_TYPE } from './permissions/constants.js';
-import { UmbTestDocumentPermissionHostElement } from './permissions/document-permission.test-utils.js';
+import {
+	DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS,
+	UmbTestDocumentPermissionHostElement,
+} from './permissions/document-permission.test-utils.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -11,6 +14,14 @@ describe('documents entry point', () => {
 	let host: UmbTestDocumentPermissionHostElement;
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission>;
+
+	before(() => {
+		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
+	});
+
+	after(() => {
+		umbExtensionsRegistry.unregisterMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
+	});
 
 	beforeEach(() => {
 		host = new UmbTestDocumentPermissionHostElement();

@@ -4,9 +4,14 @@ import {
 	UMB_DOCUMENT_PERMISSION_TYPE,
 	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from '../constants.js';
-import { UmbTestDocumentPermissionHostElement } from '../document-permission.test-utils.js';
+import { UMB_DOCUMENT_ENTITY_TYPE } from '../../entity.js';
+import {
+	DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS,
+	UmbTestDocumentPermissionHostElement,
+} from '../document-permission.test-utils.js';
 import { UmbCurrentUserDocumentPermissionSourceController } from './current-user-document-permission-source.controller.js';
 import { aTimeout, expect } from '@open-wc/testing';
+import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { umbPermissionRegistry, type UmbPermission } from '@umbraco-cms/backoffice/permission';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
 
@@ -14,12 +19,32 @@ const READ = UMB_DOCUMENT_PERMISSION_READ;
 const UPDATE = UMB_DOCUMENT_PERMISSION_UPDATE;
 const DELETE = UMB_DOCUMENT_PERMISSION_DELETE;
 const PROPERTY_VALUE_READ = 'Umb.Document.PropertyValue.Read';
+const CUSTOM = 'My.Package.Document.Approve';
+const CUSTOM_ALIAS = 'My.Package.EntityUserPermission.Document.Approve';
+
+function registerCustomDocumentVerb() {
+	umbExtensionsRegistry.register({
+		type: 'entityUserPermission',
+		alias: CUSTOM_ALIAS,
+		name: 'Approve Document User Permission',
+		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
+		meta: { verbs: [CUSTOM] },
+	});
+}
 
 describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 	let host: UmbTestDocumentPermissionHostElement;
 	let source: UmbCurrentUserDocumentPermissionSourceController;
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission>;
+
+	before(() => {
+		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
+	});
+
+	after(() => {
+		umbExtensionsRegistry.unregisterMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
+	});
 
 	beforeEach(() => {
 		host = new UmbTestDocumentPermissionHostElement();
@@ -32,6 +57,7 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 	afterEach(() => {
 		subscription.unsubscribe();
 		source?.destroy();
+		umbExtensionsRegistry.unregister(CUSTOM_ALIAS);
 		document.body.innerHTML = '';
 	});
 
@@ -74,6 +100,37 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 		host.setUser({
 			fallbackPermissions: [READ, PROPERTY_VALUE_READ],
 			documentPermissions: [{ unique: 'products', verbs: [PROPERTY_VALUE_READ, UPDATE] }],
+		});
+		await createSource();
+
+		expect(permissions.map((permission) => permission.allow)).to.deep.equal([[READ], [UPDATE]]);
+	});
+
+	it('keeps the verbs that packages register for documents', async () => {
+		registerCustomDocumentVerb();
+		host.setUser({
+			fallbackPermissions: [READ, CUSTOM],
+			documentPermissions: [{ unique: 'products', verbs: [CUSTOM] }],
+		});
+		await createSource();
+
+		expect(permissions.map((permission) => permission.allow)).to.deep.equal([[READ, CUSTOM], [CUSTOM]]);
+	});
+
+	it('keeps a verb once a package registers it for documents', async () => {
+		host.setUser({ fallbackPermissions: [READ, CUSTOM] });
+		await createSource();
+		expect(permissions[0].allow).to.deep.equal([READ]);
+
+		registerCustomDocumentVerb();
+
+		expect(permissions[0].allow).to.deep.equal([READ, CUSTOM]);
+	});
+
+	it('drops verbs that no permission registers for documents', async () => {
+		host.setUser({
+			fallbackPermissions: [READ, CUSTOM],
+			documentPermissions: [{ unique: 'products', verbs: [CUSTOM, UPDATE] }],
 		});
 		await createSource();
 
