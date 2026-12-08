@@ -301,7 +301,8 @@ public class ConfigureBackOfficeCookieOptionsTests
             Mock.Of<IEventAggregator>(),
             Options.Create(new SecuritySettings()),
             Options.Create(new BackOfficeAuthenticationTypeSettings()),
-            Mock.Of<IRequestCache>());
+            Mock.Of<IRequestCache>(),
+            Mock.Of<IUserService>());
 
         return mock.Object;
     }
