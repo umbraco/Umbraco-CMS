@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "07-12-2026",
+  "updated": "08-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -112,9 +112,9 @@
         "IMemberGroupService async only (no sync GetByName, no int-keyed lookup)."
       ],
       "knownGaps": [
-        "Per-version table. AsyncContentRepositoryBase takes a TVersionDto type parameter and inserts, updates and deletes through db.Set<TVersionDto>(); members keep their columns in cmsMember, one row per node, and have no such table. Member PR 2 (#24912, in review) drops the type parameter from the wide base, leaves three virtual no-op seams there and adds AsyncVersionedContentRepositoryBase, which overrides them once; media and the publishable base derive from the tier, members from the wide base (Q3 of the member plan, revised 03-12-2026 from hooks-only to the tier).",
+        "Per-version table. AsyncContentRepositoryBase takes a TVersionDto type parameter and inserts, updates and deletes through db.Set<TVersionDto>(); members keep their columns in cmsMember, one row per node, and have no such table. Member PR 2 (#24912, merged 08-12-2026) drops the type parameter from the wide base, leaves three virtual no-op seams there and adds AsyncVersionedContentRepositoryBase, which overrides them once; media and the publishable base derive from the tier, members from the wide base (Q3 of the member plan, revised 03-12-2026 from hooks-only to the tier).",
         "Recycle bin, tree and versions on the wide contract. IAsyncContentRepository carries RecycleBinKey, the recycle bin reads, GetChildrenAsync, GetDescendantsAsync, GetRootContentAsync and the six version members for every kind, matching NPoco. Members have no recycle bin (the NPoco MemberRepository throws from RecycleBinId), no tree and one version; MemberService calls none of those members today. Decided 01-12-2026 (Q4 of the member plan): the wide contract stays whole and RecycleBinKey throws as NPoco does. Correction of the earlier note: the NPoco member PerformDeleteVersion is not a no-op, it deletes the property data and the content version row behind the base's current-version guard; nothing reaches it.",
-        "Ordering fields. AsyncContentRepositoryBase.ApplyOrdering is a static switch over a fixed field list and rejects anything else; the NPoco MemberRepository adds email, loginName, userName, failedPasswordAttempts, approved, lockedOut and three dates. Member PR 2 (#24912, in review) replaces the published selector with one per-kind ordering hook, OrderByKindField, with an OrderByField helper; member PR 4 supplies the member fields.",
+        "Ordering fields. AsyncContentRepositoryBase.ApplyOrdering is a static switch over a fixed field list and rejects anything else; the NPoco MemberRepository adds email, loginName, userName, failedPasswordAttempts, approved, lockedOut and three dates. Member PR 2 (#24912, merged 08-12-2026) replaces the published selector with one per-kind ordering hook, OrderByKindField, with an OrderByField helper; member PR 4 supplies the member fields.",
         "By-level, ancestors and recycle-bin-smells stay protected cores on the wide base; members expose none of them."
       ],
       "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
@@ -562,6 +562,10 @@
     }
   ],
   "log": [
+    {
+      "date": "08-12-2026",
+      "text": "Members (A2): PR 2 (#24912, the versioned tier and the ordering hook) merged as a6be1ff387a and PR 3 (#24935, the member group repository) as 17ed43083ab. PR 4 (#24977, the member repository) is rebased onto them and updated after review; still a draft. The two NPoco member group delete bugs are fixed for 17 in draft #25004."
+    },
     {
       "date": "07-12-2026",
       "text": "Members (A2): PR 4 (#24977, the EF Core member repository) opened as a draft, stacked on PR 2 and PR 3. The tracked-rows loose end now covers the wide content base: the collision is reproduced for media."
