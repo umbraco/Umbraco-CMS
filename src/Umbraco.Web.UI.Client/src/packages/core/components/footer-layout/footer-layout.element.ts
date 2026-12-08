@@ -36,7 +36,7 @@ export class UmbFooterLayoutElement extends LitElement {
 				display: flex;
 				gap: var(--uui-size-space-2);
 				margin: 0 var(--uui-size-layout-1);
-				margin-left: auto;
+				margin-inline-start: auto;
 			}
 		`,
 	];
