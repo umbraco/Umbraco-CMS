@@ -247,10 +247,10 @@ public class CoreScope : ICoreScope
     public void WriteLock(params int[] lockIds) => Locks.WriteLock(InstanceId, null, lockIds);
 
     /// <inheritdoc />
-    public void WriteLock(TimeSpan timeout, int lockId) => Locks.ReadLock(InstanceId, timeout, lockId);
+    public void WriteLock(TimeSpan timeout, int lockId) => Locks.WriteLock(InstanceId, timeout, lockId);
 
     /// <inheritdoc />
-    public void ReadLock(TimeSpan timeout, int lockId) => Locks.WriteLock(InstanceId, timeout, lockId);
+    public void ReadLock(TimeSpan timeout, int lockId) => Locks.ReadLock(InstanceId, timeout, lockId);
 
     /// <inheritdoc />
     public void EagerWriteLock(params int[] lockIds) => Locks.EagerWriteLock(InstanceId, null, lockIds);
@@ -262,7 +262,7 @@ public class CoreScope : ICoreScope
     public void EagerReadLock(TimeSpan timeout, int lockId) => Locks.EagerReadLock(InstanceId, timeout, lockId);
 
     /// <inheritdoc />
-    public void EagerReadLock(params int[] lockIds) => Locks.EagerReadLock(InstanceId, TimeSpan.Zero, lockIds);
+    public void EagerReadLock(params int[] lockIds) => Locks.EagerReadLock(InstanceId, null, lockIds);
 
     /// <summary>
     ///     Disposes the scope, handling file systems, notifications, and parent scope completion.
@@ -272,7 +272,9 @@ public class CoreScope : ICoreScope
         if (ParentScope is null)
         {
             HandleScopedFileSystems();
+#pragma warning disable CS0618 // Type or member is obsolete
             HandleScopedNotifications();
+#pragma warning restore CS0618 // Type or member is obsolete
         }
         else
         {
@@ -283,10 +285,24 @@ public class CoreScope : ICoreScope
     }
 
     /// <summary>
+    ///     Disposes the scope asynchronously.
+    /// </summary>
+    /// <remarks>
+    ///     The default implementation disposes synchronously; implementations override it to publish the pending
+    ///     scoped notifications asynchronously.
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
+    public virtual ValueTask DisposeAsync()
+    {
+        Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
     ///     Called when a child scope has completed, to update the parent's completion status.
     /// </summary>
     /// <param name="completed">A value indicating whether the child completed successfully.</param>
-    protected void ChildCompleted(bool? completed)
+    protected virtual void ChildCompleted(bool? completed)
     {
         // if child did not complete we cannot complete
         if (completed.HasValue == false || completed.Value == false)
@@ -329,7 +345,16 @@ public class CoreScope : ICoreScope
     /// <summary>
     ///     Handles the scoped notifications when the scope exits.
     /// </summary>
+    [Obsolete("Use HandleScopedNotificationsAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on HandleScopedNotificationsAsync. Scheduled for removal in Umbraco 21.")]
     protected void HandleScopedNotifications() => _notificationPublisher?.ScopeExit(Completed.HasValue && Completed.Value);
+
+    /// <summary>
+    ///     Asynchronously handles the scoped notifications when the scope exits, publishing them when the scope
+    ///     completed and discarding them otherwise.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task HandleScopedNotificationsAsync()
+        => _notificationPublisher?.ScopeExitAsync(Completed.HasValue && Completed.Value) ?? Task.CompletedTask;
 
     /// <summary>
     ///     Ensures that this scope and all ancestor scopes have not been disposed.

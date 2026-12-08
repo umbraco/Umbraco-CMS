@@ -97,9 +97,44 @@ export type BatchResponseModelDataTypeResponseModel = {
     items: Array<DataTypeResponseModel>;
 };
 
+export type BatchResponseModelDataTypeTreeItemResponseModel = {
+    total: number;
+    items: Array<DataTypeTreeItemResponseModel>;
+};
+
+export type BatchResponseModelDocumentBlueprintTreeItemResponseModel = {
+    total: number;
+    items: Array<DocumentBlueprintTreeItemResponseModel>;
+};
+
+export type BatchResponseModelDocumentTreeAncestorsResponseModel = {
+    total: number;
+    items: Array<DocumentTreeAncestorsResponseModel>;
+};
+
+export type BatchResponseModelDocumentTreeItemResponseModel = {
+    total: number;
+    items: Array<DocumentTreeItemResponseModel>;
+};
+
 export type BatchResponseModelDocumentTypeResponseModel = {
     total: number;
     items: Array<DocumentTypeResponseModel>;
+};
+
+export type BatchResponseModelDocumentTypeTreeItemResponseModel = {
+    total: number;
+    items: Array<DocumentTypeTreeItemResponseModel>;
+};
+
+export type BatchResponseModelElementTreeItemResponseModel = {
+    total: number;
+    items: Array<ElementTreeItemResponseModel>;
+};
+
+export type BatchResponseModelMediaTreeItemResponseModel = {
+    total: number;
+    items: Array<MediaTreeItemResponseModel>;
 };
 
 export type BatchResponseModelMediaTypeResponseModel = {
@@ -107,9 +142,29 @@ export type BatchResponseModelMediaTypeResponseModel = {
     items: Array<MediaTypeResponseModel>;
 };
 
+export type BatchResponseModelMediaTypeTreeItemResponseModel = {
+    total: number;
+    items: Array<MediaTypeTreeItemResponseModel>;
+};
+
 export type BatchResponseModelMemberTypeResponseModel = {
     total: number;
     items: Array<MemberTypeResponseModel>;
+};
+
+export type BatchResponseModelMemberTypeTreeItemResponseModel = {
+    total: number;
+    items: Array<MemberTypeTreeItemResponseModel>;
+};
+
+export type BatchResponseModelNamedEntityTreeItemResponseModel = {
+    total: number;
+    items: Array<NamedEntityTreeItemResponseModel>;
+};
+
+export type BatchResponseModelUserResponseModel = {
+    total: number;
+    items: Array<UserResponseModel>;
 };
 
 export type CalculatedUserStartNodesResponseModel = {
@@ -141,6 +196,12 @@ export type ConsentLevelPresentationModel = {
     description: string;
 };
 
+export enum ContentSortFieldModel {
+    NAME = 'Name',
+    CREATE_DATE = 'CreateDate',
+    UPDATE_DATE = 'UpdateDate'
+}
+
 export type CopyDataTypeRequestModel = {
     target?: null | ReferenceByIdModel;
 };
@@ -165,6 +226,25 @@ export type CopyMediaTypeRequestModel = {
 
 export type CopyMemberTypeRequestModel = {
     target?: null | ReferenceByIdModel;
+};
+
+export type CreateAndPublishDocumentRequestModel = {
+    culturesToPublish: Array<string>;
+    template: null | ReferenceByIdModel;
+    documentType: ReferenceByIdModel;
+    parent?: null | ReferenceByIdModel;
+    id?: null | string;
+    values: Array<DocumentValueModel>;
+    variants: Array<DocumentVariantRequestModel>;
+};
+
+export type CreateAndPublishElementRequestModel = {
+    culturesToPublish: Array<string>;
+    documentType: ReferenceByIdModel;
+    parent?: null | ReferenceByIdModel;
+    id?: null | string;
+    values: Array<ElementValueModel>;
+    variants: Array<ElementVariantRequestModel>;
 };
 
 export type CreateDataTypeRequestModel = {
@@ -400,6 +480,7 @@ export type CreatePackageRequestModel = {
     contentLoadChildNodes: boolean;
     mediaIds: Array<string>;
     mediaLoadChildNodes: boolean;
+    elementIds?: null | Array<string>;
     documentTypes: Array<string>;
     mediaTypes: Array<string>;
     dataTypes: Array<string>;
@@ -624,6 +705,7 @@ export type DataTypeTreeItemResponseModel = {
     isDeletable: boolean;
     isFolder: boolean;
     noAccess: boolean;
+    parentIsFolder: boolean;
     name: string;
     id: string;
     parent?: null | ReferenceByIdModel;
@@ -689,8 +771,10 @@ export type DocumentBlueprintResponseModel = {
 
 export type DocumentBlueprintTreeItemResponseModel = {
     documentType?: null | DocumentTypeReferenceResponseModel;
+    variants: Array<DocumentVariantItemResponseModel>;
     isFolder: boolean;
     noAccess: boolean;
+    parentIsFolder: boolean;
     name: string;
     id: string;
     parent?: null | ReferenceByIdModel;
@@ -706,6 +790,7 @@ export type DocumentCollectionResponseModel = {
     updater?: null | string;
     creator?: null | string;
     sortOrder: number;
+    hasChildren: boolean;
     id: string;
     flags: Array<FlagModel>;
     values: Array<DocumentValueResponseModel>;
@@ -753,6 +838,11 @@ export type DocumentResponseModel = {
     flags: Array<FlagModel>;
     values: Array<DocumentValueResponseModel>;
     variants: Array<DocumentVariantResponseModel>;
+};
+
+export type DocumentTreeAncestorsResponseModel = {
+    id: string;
+    ancestors: Array<DocumentTreeItemResponseModel>;
 };
 
 export type DocumentTreeItemResponseModel = {
@@ -886,6 +976,7 @@ export type DocumentTypeTreeItemResponseModel = {
     icon: string;
     isFolder: boolean;
     noAccess: boolean;
+    parentIsFolder: boolean;
     name: string;
     id: string;
     parent?: null | ReferenceByIdModel;
@@ -896,6 +987,7 @@ export type DocumentTypeTreeItemResponseModel = {
 export type DocumentUrlInfoModel = {
     message: null | string;
     provider: string;
+    isExternal: boolean;
     culture: null | string;
     url: null | string;
 };
@@ -1052,6 +1144,7 @@ export type ElementTreeItemResponseModel = {
     variants: Array<ElementVariantItemResponseModel>;
     isFolder: boolean;
     noAccess: boolean;
+    parentIsFolder: boolean;
     name: string;
     id: string;
     parent?: null | ReferenceByIdModel;
@@ -1135,6 +1228,10 @@ export type EntityImportAnalysisResponseModel = {
     entityType: string;
     alias?: null | string;
     key?: null | string;
+};
+
+export type EnvironmentPermissionsResponseModel = {
+    denied: Array<string>;
 };
 
 export enum EventMessageTypeModel {
@@ -1307,13 +1404,13 @@ export type InviteUserRequestModel = {
 };
 
 export type IPermissionPresentationModel = ({
-    $type?: 'DocumentPermissionPresentationModel';
+    $type: 'DocumentPermissionPresentationModel';
 } & IPermissionPresentationModelDocumentPermissionPresentationModel) | ({
-    $type?: 'DocumentPropertyValuePermissionPresentationModel';
+    $type: 'DocumentPropertyValuePermissionPresentationModel';
 } & IPermissionPresentationModelDocumentPropertyValuePermissionPresentationModel) | ({
-    $type?: 'ElementPermissionPresentationModel';
+    $type: 'ElementPermissionPresentationModel';
 } & IPermissionPresentationModelElementPermissionPresentationModel) | ({
-    $type?: 'UnknownTypePermissionPresentationModel';
+    $type: 'UnknownTypePermissionPresentationModel';
 } & IPermissionPresentationModelUnknownTypePermissionPresentationModel);
 
 export type IPermissionPresentationModelDocumentPermissionPresentationModel = {
@@ -1342,23 +1439,23 @@ export type IPermissionPresentationModelUnknownTypePermissionPresentationModel =
 };
 
 export type IReferenceResponseModel = ({
-    $type?: 'DefaultReferenceResponseModel';
+    $type: 'DefaultReferenceResponseModel';
 } & IReferenceResponseModelDefaultReferenceResponseModel) | ({
-    $type?: 'DocumentReferenceResponseModel';
+    $type: 'DocumentReferenceResponseModel';
 } & IReferenceResponseModelDocumentReferenceResponseModel) | ({
-    $type?: 'DocumentTypePropertyTypeReferenceResponseModel';
+    $type: 'DocumentTypePropertyTypeReferenceResponseModel';
 } & IReferenceResponseModelDocumentTypePropertyTypeReferenceResponseModel) | ({
-    $type?: 'ElementContainerReferenceResponseModel';
+    $type: 'ElementContainerReferenceResponseModel';
 } & IReferenceResponseModelElementContainerReferenceResponseModel) | ({
-    $type?: 'ElementReferenceResponseModel';
+    $type: 'ElementReferenceResponseModel';
 } & IReferenceResponseModelElementReferenceResponseModel) | ({
-    $type?: 'MediaReferenceResponseModel';
+    $type: 'MediaReferenceResponseModel';
 } & IReferenceResponseModelMediaReferenceResponseModel) | ({
-    $type?: 'MediaTypePropertyTypeReferenceResponseModel';
+    $type: 'MediaTypePropertyTypeReferenceResponseModel';
 } & IReferenceResponseModelMediaTypePropertyTypeReferenceResponseModel) | ({
-    $type?: 'MemberReferenceResponseModel';
+    $type: 'MemberReferenceResponseModel';
 } & IReferenceResponseModelMemberReferenceResponseModel) | ({
-    $type?: 'MemberTypePropertyTypeReferenceResponseModel';
+    $type: 'MemberTypePropertyTypeReferenceResponseModel';
 } & IReferenceResponseModelMemberTypePropertyTypeReferenceResponseModel);
 
 export type IReferenceResponseModelDefaultReferenceResponseModel = {
@@ -1431,9 +1528,7 @@ export type IReferenceResponseModelMemberTypePropertyTypeReferenceResponseModel 
     name?: null | string;
 };
 
-export type ISetupTwoFactorModel = {
-    $type?: 'NoopSetupTwoFactorModel';
-} & ISetupTwoFactorModelNoopSetupTwoFactorModel;
+export type ISetupTwoFactorModel = ISetupTwoFactorModelNoopSetupTwoFactorModel;
 
 export type ISetupTwoFactorModelNoopSetupTwoFactorModel = {
     $type: 'NoopSetupTwoFactorModel';
@@ -1535,13 +1630,16 @@ export type ManifestResponseModel = {
     name: string;
     id?: null | string;
     version?: null | string;
+    cacheBuster?: null | string;
     extensions: Array<unknown>;
 };
 
 export type MediaCollectionResponseModel = {
     mediaType: MediaTypeCollectionReferenceResponseModel;
+    extension?: null | string;
     creator?: null | string;
     sortOrder: number;
+    hasChildren: boolean;
     id: string;
     flags: Array<FlagModel>;
     values: Array<MediaValueResponseModel>;
@@ -1558,6 +1656,7 @@ export type MediaItemResponseModel = {
     parent?: null | ReferenceByIdModel;
     hasChildren: boolean;
     mediaType: MediaTypeReferenceResponseModel;
+    extension?: null | string;
     variants: Array<VariantItemResponseModel>;
     id: string;
     flags: Array<FlagModel>;
@@ -1583,6 +1682,7 @@ export type MediaResponseModel = {
 
 export type MediaTreeItemResponseModel = {
     mediaType: MediaTypeReferenceResponseModel;
+    extension?: null | string;
     variants: Array<VariantItemResponseModel>;
     noAccess: boolean;
     isTrashed: boolean;
@@ -1690,6 +1790,7 @@ export type MediaTypeTreeItemResponseModel = {
     isDeletable: boolean;
     isFolder: boolean;
     noAccess: boolean;
+    parentIsFolder: boolean;
     name: string;
     id: string;
     parent?: null | ReferenceByIdModel;
@@ -1865,6 +1966,7 @@ export type MemberTypeTreeItemResponseModel = {
     icon: string;
     isFolder: boolean;
     noAccess: boolean;
+    parentIsFolder: boolean;
     name: string;
     id: string;
     parent?: null | ReferenceByIdModel;
@@ -2027,6 +2129,7 @@ export type PackageDefinitionResponseModel = {
     contentLoadChildNodes: boolean;
     mediaIds: Array<string>;
     mediaLoadChildNodes: boolean;
+    elementIds?: null | Array<string>;
     documentTypes: Array<string>;
     mediaTypes: Array<string>;
     dataTypes: Array<string>;
@@ -2495,6 +2598,15 @@ export type PublishedDocumentResponseModel = {
     variants: Array<DocumentVariantResponseModel>;
 };
 
+export type PublishedElementResponseModel = {
+    isTrashed: boolean;
+    documentType: DocumentTypeReferenceResponseModel;
+    id: string;
+    flags: Array<FlagModel>;
+    values: Array<ElementValueResponseModel>;
+    variants: Array<ElementVariantResponseModel>;
+};
+
 export type PublishElementRequestModel = {
     publishSchedules: Array<CultureAndScheduleRequestModel>;
 };
@@ -2683,6 +2795,8 @@ export type ServerInformationResponseModel = {
     assemblyVersion: string;
     baseUtcOffset: string;
     runtimeMode: RuntimeModeModel;
+    isDebugMode: boolean;
+    environmentPermissions: EnvironmentPermissionsResponseModel;
 };
 
 export type ServerStatusResponseModel = {
@@ -2701,9 +2815,20 @@ export type SignalRClientSettingsResponseModel = {
     skipNegotiation: boolean;
 };
 
+export type SortDocumentChildrenByFieldRequestModel = {
+    culture?: null | string;
+    field: ContentSortFieldModel;
+    direction: DirectionModel;
+};
+
 export type SortingRequestModel = {
     parent?: null | ReferenceByIdModel;
     sorting: Array<ItemSortingRequestModel>;
+};
+
+export type SortMediaChildrenByFieldRequestModel = {
+    field: ContentSortFieldModel;
+    direction: DirectionModel;
 };
 
 export type StaticFileItemResponseModel = {
@@ -2960,6 +3085,19 @@ export type UnpublishElementRequestModel = {
     cultures?: null | Array<string>;
 };
 
+export type UpdateAndPublishDocumentRequestModel = {
+    culturesToPublish: Array<string>;
+    template?: null | ReferenceByIdModel;
+    values: Array<DocumentValueModel>;
+    variants: Array<DocumentVariantRequestModel>;
+};
+
+export type UpdateAndPublishElementRequestModel = {
+    culturesToPublish: Array<string>;
+    values: Array<ElementValueModel>;
+    variants: Array<ElementVariantRequestModel>;
+};
+
 export type UpdateCurrentUserRequestModel = {
     languageIsoCode: string;
 };
@@ -3162,6 +3300,7 @@ export type UpdatePackageRequestModel = {
     contentLoadChildNodes: boolean;
     mediaIds: Array<string>;
     mediaLoadChildNodes: boolean;
+    elementIds?: null | Array<string>;
     documentTypes: Array<string>;
     mediaTypes: Array<string>;
     dataTypes: Array<string>;
@@ -3474,6 +3613,7 @@ export type WebhookLogResponseModel = {
     key: string;
     webhookKey: string;
     statusCode: string;
+    httpStatusCode?: null | number;
     isSuccessStatusCode: boolean;
     date: string;
     eventAlias: string;
@@ -4205,6 +4345,35 @@ export type GetTreeDataTypeAncestorsResponses = {
 
 export type GetTreeDataTypeAncestorsResponse = GetTreeDataTypeAncestorsResponses[keyof GetTreeDataTypeAncestorsResponses];
 
+export type GetTreeDataTypeBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/data-type/batch';
+};
+
+export type GetTreeDataTypeBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDataTypeBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelDataTypeTreeItemResponseModel;
+};
+
+export type GetTreeDataTypeBatchResponse = GetTreeDataTypeBatchResponses[keyof GetTreeDataTypeBatchResponses];
+
 export type GetTreeDataTypeChildrenData = {
     body?: never;
     path?: never;
@@ -4674,6 +4843,35 @@ export type GetTreeDictionaryAncestorsResponses = {
 
 export type GetTreeDictionaryAncestorsResponse = GetTreeDictionaryAncestorsResponses[keyof GetTreeDictionaryAncestorsResponses];
 
+export type GetTreeDictionaryBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/dictionary/batch';
+};
+
+export type GetTreeDictionaryBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDictionaryBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelNamedEntityTreeItemResponseModel;
+};
+
+export type GetTreeDictionaryBatchResponse = GetTreeDictionaryBatchResponses[keyof GetTreeDictionaryBatchResponses];
+
 export type GetTreeDictionaryChildrenData = {
     body?: never;
     path?: never;
@@ -4735,7 +4933,7 @@ export type GetTreeDictionaryRootResponses = {
 
 export type GetTreeDictionaryRootResponse = GetTreeDictionaryRootResponses[keyof GetTreeDictionaryRootResponses];
 
-export type PutUmbracoManagementApiV11DocumentByIdValidate11Data = {
+export type PutDocumentByIdValidateData = {
     body: ValidateUpdateDocumentRequestModel;
     path: {
         id: string;
@@ -4744,7 +4942,7 @@ export type PutUmbracoManagementApiV11DocumentByIdValidate11Data = {
     url: '/umbraco/management/api/v1.1/document/{id}/validate';
 };
 
-export type PutUmbracoManagementApiV11DocumentByIdValidate11Errors = {
+export type PutDocumentByIdValidateErrors = {
     /**
      * Bad Request
      */
@@ -4763,9 +4961,9 @@ export type PutUmbracoManagementApiV11DocumentByIdValidate11Errors = {
     404: ProblemDetails;
 };
 
-export type PutUmbracoManagementApiV11DocumentByIdValidate11Error = PutUmbracoManagementApiV11DocumentByIdValidate11Errors[keyof PutUmbracoManagementApiV11DocumentByIdValidate11Errors];
+export type PutDocumentByIdValidateError = PutDocumentByIdValidateErrors[keyof PutDocumentByIdValidateErrors];
 
-export type PutUmbracoManagementApiV11DocumentByIdValidate11Responses = {
+export type PutDocumentByIdValidateResponses = {
     /**
      * OK
      */
@@ -5729,6 +5927,43 @@ export type GetDocumentByIdReferencedDescendantsResponses = {
 
 export type GetDocumentByIdReferencedDescendantsResponse = GetDocumentByIdReferencedDescendantsResponses[keyof GetDocumentByIdReferencedDescendantsResponses];
 
+export type PutDocumentByIdSortChildrenData = {
+    body: SortDocumentChildrenByFieldRequestModel;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/document/{id}/sort-children';
+};
+
+export type PutDocumentByIdSortChildrenErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutDocumentByIdSortChildrenError = PutDocumentByIdSortChildrenErrors[keyof PutDocumentByIdSortChildrenErrors];
+
+export type PutDocumentByIdSortChildrenResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PutDocumentByIdUnpublishData = {
     body: UnpublishDocumentRequestModel;
     path: {
@@ -5760,6 +5995,43 @@ export type PutDocumentByIdUnpublishErrors = {
 export type PutDocumentByIdUnpublishError = PutDocumentByIdUnpublishErrors[keyof PutDocumentByIdUnpublishErrors];
 
 export type PutDocumentByIdUnpublishResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PutDocumentByIdUpdateAndPublishData = {
+    body: UpdateAndPublishDocumentRequestModel;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/document/{id}/update-and-publish';
+};
+
+export type PutDocumentByIdUpdateAndPublishErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutDocumentByIdUpdateAndPublishError = PutDocumentByIdUpdateAndPublishErrors[keyof PutDocumentByIdUpdateAndPublishErrors];
+
+export type PutDocumentByIdUpdateAndPublishResponses = {
     /**
      * OK
      */
@@ -5824,6 +6096,72 @@ export type GetDocumentConfigurationResponses = {
 
 export type GetDocumentConfigurationResponse = GetDocumentConfigurationResponses[keyof GetDocumentConfigurationResponses];
 
+export type PostDocumentCreateAndPublishData = {
+    body: CreateAndPublishDocumentRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/document/create-and-publish';
+};
+
+export type PostDocumentCreateAndPublishErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostDocumentCreateAndPublishError = PostDocumentCreateAndPublishErrors[keyof PostDocumentCreateAndPublishErrors];
+
+export type PostDocumentCreateAndPublishResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
+
+export type PutDocumentRootSortChildrenData = {
+    body: SortDocumentChildrenByFieldRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/document/root/sort-children';
+};
+
+export type PutDocumentRootSortChildrenErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PutDocumentRootSortChildrenError = PutDocumentRootSortChildrenErrors[keyof PutDocumentRootSortChildrenErrors];
+
+export type PutDocumentRootSortChildrenResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PutDocumentSortData = {
     body: SortingRequestModel;
     path?: never;
@@ -5864,6 +6202,7 @@ export type GetDocumentUrlsData = {
     path?: never;
     query?: {
         id?: Array<string>;
+        culture?: string;
     };
     url: '/umbraco/management/api/v1/document/urls';
 };
@@ -6300,6 +6639,66 @@ export type GetTreeDocumentAncestorsResponses = {
 };
 
 export type GetTreeDocumentAncestorsResponse = GetTreeDocumentAncestorsResponses[keyof GetTreeDocumentAncestorsResponses];
+
+export type GetTreeDocumentAncestorsBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+        dataTypeId?: string;
+    };
+    url: '/umbraco/management/api/v1/tree/document/ancestors/batch';
+};
+
+export type GetTreeDocumentAncestorsBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDocumentAncestorsBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelDocumentTreeAncestorsResponseModel;
+};
+
+export type GetTreeDocumentAncestorsBatchResponse = GetTreeDocumentAncestorsBatchResponses[keyof GetTreeDocumentAncestorsBatchResponses];
+
+export type GetTreeDocumentBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+        dataTypeId?: string;
+    };
+    url: '/umbraco/management/api/v1/tree/document/batch';
+};
+
+export type GetTreeDocumentBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDocumentBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelDocumentTreeItemResponseModel;
+};
+
+export type GetTreeDocumentBatchResponse = GetTreeDocumentBatchResponses[keyof GetTreeDocumentBatchResponses];
 
 export type GetTreeDocumentChildrenData = {
     body?: never;
@@ -6870,6 +7269,35 @@ export type GetTreeDocumentBlueprintAncestorsResponses = {
 };
 
 export type GetTreeDocumentBlueprintAncestorsResponse = GetTreeDocumentBlueprintAncestorsResponses[keyof GetTreeDocumentBlueprintAncestorsResponses];
+
+export type GetTreeDocumentBlueprintBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/document-blueprint/batch';
+};
+
+export type GetTreeDocumentBlueprintBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDocumentBlueprintBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelDocumentBlueprintTreeItemResponseModel;
+};
+
+export type GetTreeDocumentBlueprintBatchResponse = GetTreeDocumentBlueprintBatchResponses[keyof GetTreeDocumentBlueprintBatchResponses];
 
 export type GetTreeDocumentBlueprintChildrenData = {
     body?: never;
@@ -7505,6 +7933,7 @@ export type GetDocumentTypeAllowedInLibraryData = {
     body?: never;
     path?: never;
     query?: {
+        parentKey?: string;
         skip?: number;
         take?: number;
     };
@@ -7899,6 +8328,35 @@ export type GetTreeDocumentTypeAncestorsResponses = {
 };
 
 export type GetTreeDocumentTypeAncestorsResponse = GetTreeDocumentTypeAncestorsResponses[keyof GetTreeDocumentTypeAncestorsResponses];
+
+export type GetTreeDocumentTypeBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/document-type/batch';
+};
+
+export type GetTreeDocumentTypeBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeDocumentTypeBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelDocumentTypeTreeItemResponseModel;
+};
+
+export type GetTreeDocumentTypeBatchResponse = GetTreeDocumentTypeBatchResponses[keyof GetTreeDocumentTypeBatchResponses];
 
 export type GetTreeDocumentTypeChildrenData = {
     body?: never;
@@ -8558,6 +9016,41 @@ export type PutElementByIdPublishResponses = {
     200: unknown;
 };
 
+export type GetElementByIdPublishedData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/element/{id}/published';
+};
+
+export type GetElementByIdPublishedErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetElementByIdPublishedError = GetElementByIdPublishedErrors[keyof GetElementByIdPublishedErrors];
+
+export type GetElementByIdPublishedResponses = {
+    /**
+     * OK
+     */
+    200: PublishedElementResponseModel;
+};
+
+export type GetElementByIdPublishedResponse = GetElementByIdPublishedResponses[keyof GetElementByIdPublishedResponses];
+
 export type GetElementByIdReferencedByData = {
     body?: never;
     path: {
@@ -8627,6 +9120,43 @@ export type PutElementByIdUnpublishErrors = {
 export type PutElementByIdUnpublishError = PutElementByIdUnpublishErrors[keyof PutElementByIdUnpublishErrors];
 
 export type PutElementByIdUnpublishResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PutElementByIdUpdateAndPublishData = {
+    body: UpdateAndPublishElementRequestModel;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/element/{id}/update-and-publish';
+};
+
+export type PutElementByIdUpdateAndPublishErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutElementByIdUpdateAndPublishError = PutElementByIdUpdateAndPublishErrors[keyof PutElementByIdUpdateAndPublishErrors];
+
+export type PutElementByIdUpdateAndPublishResponses = {
     /**
      * OK
      */
@@ -8727,6 +9257,41 @@ export type GetElementConfigurationResponses = {
 };
 
 export type GetElementConfigurationResponse = GetElementConfigurationResponses[keyof GetElementConfigurationResponses];
+
+export type PostElementCreateAndPublishData = {
+    body: CreateAndPublishElementRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/element/create-and-publish';
+};
+
+export type PostElementCreateAndPublishErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostElementCreateAndPublishError = PostElementCreateAndPublishErrors[keyof PostElementCreateAndPublishErrors];
+
+export type PostElementCreateAndPublishResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
 
 export type PostElementFolderData = {
     body: CreateFolderRequestModel;
@@ -9530,6 +10095,36 @@ export type GetTreeElementAncestorsResponses = {
 
 export type GetTreeElementAncestorsResponse = GetTreeElementAncestorsResponses[keyof GetTreeElementAncestorsResponses];
 
+export type GetTreeElementBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+        dataTypeId?: string;
+    };
+    url: '/umbraco/management/api/v1/tree/element/batch';
+};
+
+export type GetTreeElementBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeElementBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelElementTreeItemResponseModel;
+};
+
+export type GetTreeElementBatchResponse = GetTreeElementBatchResponses[keyof GetTreeElementBatchResponses];
+
 export type GetTreeElementChildrenData = {
     body?: never;
     path?: never;
@@ -9960,6 +10555,7 @@ export type GetImagingResizeUrlsData = {
     path?: never;
     query?: {
         id?: Array<string>;
+        dataTypeId?: string;
         height?: number;
         width?: number;
         mode?: ImageCropModeModel;
@@ -10038,6 +10634,10 @@ export type GetIndexerErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type GetIndexerResponses = {
@@ -10067,6 +10667,10 @@ export type GetIndexerByIndexNameErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type GetIndexerByIndexNameError = GetIndexerByIndexNameErrors[keyof GetIndexerByIndexNameErrors];
@@ -10098,6 +10702,10 @@ export type PostIndexerByIndexNameRebuildErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
     /**
      * Not Found
      */
@@ -11225,6 +11833,43 @@ export type GetMediaByIdReferencedDescendantsResponses = {
 
 export type GetMediaByIdReferencedDescendantsResponse = GetMediaByIdReferencedDescendantsResponses[keyof GetMediaByIdReferencedDescendantsResponses];
 
+export type PutMediaByIdSortChildrenData = {
+    body: SortMediaChildrenByFieldRequestModel;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/media/{id}/sort-children';
+};
+
+export type PutMediaByIdSortChildrenErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutMediaByIdSortChildrenError = PutMediaByIdSortChildrenErrors[keyof PutMediaByIdSortChildrenErrors];
+
+export type PutMediaByIdSortChildrenResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PutMediaByIdValidateData = {
     body: UpdateMediaRequestModel;
     path: {
@@ -11320,6 +11965,37 @@ export type GetMediaConfigurationResponses = {
 
 export type GetMediaConfigurationResponse = GetMediaConfigurationResponses[keyof GetMediaConfigurationResponses];
 
+export type PutMediaRootSortChildrenData = {
+    body: SortMediaChildrenByFieldRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/media/root/sort-children';
+};
+
+export type PutMediaRootSortChildrenErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PutMediaRootSortChildrenError = PutMediaRootSortChildrenErrors[keyof PutMediaRootSortChildrenErrors];
+
+export type PutMediaRootSortChildrenResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PutMediaSortData = {
     body: SortingRequestModel;
     path?: never;
@@ -11360,6 +12036,7 @@ export type GetMediaUrlsData = {
     path?: never;
     query?: {
         id?: Array<string>;
+        dataTypeId?: string;
     };
     url: '/umbraco/management/api/v1/media/urls';
 };
@@ -11714,6 +12391,36 @@ export type GetTreeMediaAncestorsResponses = {
 };
 
 export type GetTreeMediaAncestorsResponse = GetTreeMediaAncestorsResponses[keyof GetTreeMediaAncestorsResponses];
+
+export type GetTreeMediaBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+        dataTypeId?: string;
+    };
+    url: '/umbraco/management/api/v1/tree/media/batch';
+};
+
+export type GetTreeMediaBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeMediaBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelMediaTreeItemResponseModel;
+};
+
+export type GetTreeMediaBatchResponse = GetTreeMediaBatchResponses[keyof GetTreeMediaBatchResponses];
 
 export type GetTreeMediaChildrenData = {
     body?: never;
@@ -12695,6 +13402,35 @@ export type GetTreeMediaTypeAncestorsResponses = {
 
 export type GetTreeMediaTypeAncestorsResponse = GetTreeMediaTypeAncestorsResponses[keyof GetTreeMediaTypeAncestorsResponses];
 
+export type GetTreeMediaTypeBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/media-type/batch';
+};
+
+export type GetTreeMediaTypeBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeMediaTypeBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelMediaTypeTreeItemResponseModel;
+};
+
+export type GetTreeMediaTypeBatchResponse = GetTreeMediaTypeBatchResponses[keyof GetTreeMediaTypeBatchResponses];
+
 export type GetTreeMediaTypeChildrenData = {
     body?: never;
     path?: never;
@@ -13426,6 +14162,35 @@ export type PutMemberGroupByIdResponses = {
      */
     200: unknown;
 };
+
+export type GetTreeMemberGroupBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/member-group/batch';
+};
+
+export type GetTreeMemberGroupBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeMemberGroupBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelNamedEntityTreeItemResponseModel;
+};
+
+export type GetTreeMemberGroupBatchResponse = GetTreeMemberGroupBatchResponses[keyof GetTreeMemberGroupBatchResponses];
 
 export type GetTreeMemberGroupRootData = {
     body?: never;
@@ -14214,6 +14979,35 @@ export type GetTreeMemberTypeAncestorsResponses = {
 };
 
 export type GetTreeMemberTypeAncestorsResponse = GetTreeMemberTypeAncestorsResponses[keyof GetTreeMemberTypeAncestorsResponses];
+
+export type GetTreeMemberTypeBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/member-type/batch';
+};
+
+export type GetTreeMemberTypeBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeMemberTypeBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelMemberTypeTreeItemResponseModel;
+};
+
+export type GetTreeMemberTypeBatchResponse = GetTreeMemberTypeBatchResponses[keyof GetTreeMemberTypeBatchResponses];
 
 export type GetTreeMemberTypeChildrenData = {
     body?: never;
@@ -15383,6 +16177,10 @@ export type PostPublishedCacheRebuildErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type PostPublishedCacheRebuildResponses = {
@@ -15404,6 +16202,10 @@ export type GetPublishedCacheRebuildStatusErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type GetPublishedCacheRebuildStatusResponses = {
@@ -15427,6 +16229,10 @@ export type PostPublishedCacheReloadErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type PostPublishedCacheReloadResponses = {
@@ -15484,6 +16290,10 @@ export type DeleteRedirectManagementByIdData = {
 
 export type DeleteRedirectManagementByIdErrors = {
     /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
      * The resource is protected and requires an authentication token
      */
     401: unknown;
@@ -15491,7 +16301,13 @@ export type DeleteRedirectManagementByIdErrors = {
      * The authenticated user does not have access to this resource
      */
     403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
 };
+
+export type DeleteRedirectManagementByIdError = DeleteRedirectManagementByIdErrors[keyof DeleteRedirectManagementByIdErrors];
 
 export type DeleteRedirectManagementByIdResponses = {
     /**
@@ -16163,6 +16979,10 @@ export type GetSearcherErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type GetSearcherResponses = {
@@ -16192,6 +17012,10 @@ export type GetSearcherBySearcherNameQueryErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
     /**
      * Not Found
      */
@@ -17464,6 +18288,35 @@ export type GetTreeTemplateAncestorsResponses = {
 
 export type GetTreeTemplateAncestorsResponse = GetTreeTemplateAncestorsResponses[keyof GetTreeTemplateAncestorsResponses];
 
+export type GetTreeTemplateBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/tree/template/batch';
+};
+
+export type GetTreeTemplateBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetTreeTemplateBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelNamedEntityTreeItemResponseModel;
+};
+
+export type GetTreeTemplateBatchResponse = GetTreeTemplateBatchResponses[keyof GetTreeTemplateBatchResponses];
+
 export type GetTreeTemplateChildrenData = {
     body?: never;
     path?: never;
@@ -17755,6 +18608,7 @@ export type GetFilterUserData = {
         orderDirection?: DirectionModel;
         userGroupIds?: Array<string>;
         userStates?: Array<UserStateModel>;
+        userKinds?: Array<UserKindModel>;
         filter?: string;
     };
     url: '/umbraco/management/api/v1/filter/user';
@@ -18380,6 +19234,35 @@ export type PostUserAvatarByIdResponses = {
     200: unknown;
 };
 
+export type GetUserBatchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        id?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/user/batch';
+};
+
+export type GetUserBatchErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetUserBatchResponses = {
+    /**
+     * OK
+     */
+    200: BatchResponseModelUserResponseModel;
+};
+
+export type GetUserBatchResponse = GetUserBatchResponses[keyof GetUserBatchResponses];
+
 export type GetUserConfigurationData = {
     body?: never;
     path?: never;
@@ -18789,7 +19672,7 @@ export type GetUserCurrentPermissionsElementResponses = {
     /**
      * OK
      */
-    200: Array<UserPermissionsResponseModel>;
+    200: UserPermissionsResponseModel;
 };
 
 export type GetUserCurrentPermissionsElementResponse = GetUserCurrentPermissionsElementResponses[keyof GetUserCurrentPermissionsElementResponses];
@@ -19599,6 +20482,10 @@ export type GetItemWebhookErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
 };
 
 export type GetItemWebhookResponses = {

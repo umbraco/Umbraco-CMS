@@ -2,8 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.DependencyInjection;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Extensions;
 
@@ -46,9 +44,22 @@ public abstract class SystemTextJsonSerializerBase : IJsonSerializer
             _ => null
         };
 
-        value = jsonString.IsNullOrWhiteSpace()
-            ? null
-            : Deserialize<T>(jsonString);
+        if (jsonString.IsNullOrWhiteSpace())
+        {
+            value = null;
+            return false;
+        }
+
+        try
+        {
+            value = Deserialize<T>(jsonString);
+        }
+        catch (JsonException)
+        {
+            // The input could not be deserialized as the requested type.
+            value = null;
+        }
+
         return value != null;
     }
 }

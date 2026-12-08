@@ -7,6 +7,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
@@ -54,6 +55,8 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
     private IDatabaseCacheRebuilder DatabaseCacheRebuilder => GetRequiredService<IDatabaseCacheRebuilder>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();
+
+    private IPublishedContentTypeCache PublishedContentTypeCache => GetRequiredService<IPublishedContentTypeCache>();
 
     [Test]
     public void Rebuild_Creates_Invariant_Document_Database_Cache_Records_For_Document_Type()
@@ -601,6 +604,124 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
             Is.EqualTo(0),
             "FK constraints on cmsContentNu should be trusted after rebuild. " +
             "SqlBulkCopy with SqlBulkCopyOptions.Default causes constraints to become untrusted.");
+    }
+
+    [Test]
+    public async Task RefreshContentAsync_Of_Trashed_Published_Content_Keeps_The_Published_Record()
+    {
+        IContent trashedContent = GetPublishedTextpageMarkedAsTrashed();
+
+        await DocumentCacheService.RefreshContentAsync(trashedContent);
+
+        Assert.That(CountRecords(Textpage.Id, published: true), Is.EqualTo(1));
+        Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task RefreshContentAsync_Of_Trashed_Content_Being_Unpublished_Removes_The_Published_Record()
+    {
+        IContent trashedContent = GetPublishedTextpageMarkedAsTrashed();
+        trashedContent.PublishedState = PublishedState.Unpublishing;
+
+        await DocumentCacheService.RefreshContentAsync(trashedContent);
+
+        Assert.That(CountRecords(Textpage.Id, published: true), Is.Zero);
+        Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1), "The draft record should stay");
+    }
+
+    [Test]
+    public void GetByContentType_Result_Can_Be_Enumerated_Without_An_Ambient_Scope()
+    {
+        ContentService.Publish(Textpage, ["*"]);
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Content, ContentType.Key);
+        Assert.That(ScopeAccessor.AmbientScope, Is.Null);
+
+        IEnumerable<IPublishedContent> result = DocumentCacheService.GetByContentType(publishedContentType);
+
+        Assert.That(result.Select(x => x.Key), Does.Contain(Textpage.Key));
+    }
+
+    [Test]
+    public void GetByContentType_Returns_Only_Published_Content()
+    {
+        Assert.That(ContentService.Publish(Textpage, ["*"]).Success, Is.True);
+        Assert.That(ContentService.Publish(Subpage2, ["*"]).Success, Is.True);
+        var publishedName = Subpage2.Name;
+        Subpage2.Name = "Edited after publishing";
+        ContentService.Save(Subpage2);
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Content, ContentType.Key);
+
+        IPublishedContent[] result = DocumentCacheService.GetByContentType(publishedContentType).ToArray();
+
+        Assert.That(result.Select(x => x.Key), Is.EquivalentTo(new[] { Textpage.Key, Subpage2.Key }));
+        Assert.That(result.Single(x => x.Key == Subpage2.Key).Name, Is.EqualTo(publishedName));
+    }
+
+    [Test]
+    public async Task GetByContentType_Returns_Variant_Content_Published_In_Any_Culture()
+    {
+        var langEn = new LanguageBuilder()
+            .WithCultureInfo("en-US")
+            .WithIsDefault(true)
+            .Build();
+        await LanguageService.CreateAsync(langEn, Constants.Security.SuperUserKey);
+
+        var langDa = new LanguageBuilder()
+            .WithCultureInfo("da-DK")
+            .Build();
+        await LanguageService.CreateAsync(langDa, Constants.Security.SuperUserKey);
+
+        var variantContentType = new ContentTypeBuilder()
+            .WithAlias("variantPage")
+            .WithName("Variant Page")
+            .WithContentVariation(ContentVariation.Culture)
+            .Build();
+        variantContentType.AllowedAsRoot = true;
+        await ContentTypeService.CreateAsync(variantContentType, Constants.Security.SuperUserKey);
+
+        var publishedInOneCulture = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(langEn.IsoCode, "English Page")
+            .WithCultureName(langDa.IsoCode, "Danish Page")
+            .Build();
+        ContentService.Save(publishedInOneCulture);
+        Assert.That(ContentService.Publish(publishedInOneCulture, [langDa.IsoCode]).Success, Is.True);
+
+        var neverPublished = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(langEn.IsoCode, "Unpublished English Page")
+            .WithCultureName(langDa.IsoCode, "Unpublished Danish Page")
+            .Build();
+        ContentService.Save(neverPublished);
+
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Content, variantContentType.Key);
+
+        IPublishedContent[] result = DocumentCacheService.GetByContentType(publishedContentType).ToArray();
+
+        Assert.That(result.Select(x => x.Key), Is.EquivalentTo(new[] { publishedInOneCulture.Key }));
+        Assert.That(result.Single().Cultures.Keys, Is.EquivalentTo(new[] { langDa.IsoCode }));
+    }
+
+    // Sets Trashed in memory instead of moving to the recycle bin, so the test starts from the records the
+    // publish wrote, independent of what the real move does to them.
+    private IContent GetPublishedTextpageMarkedAsTrashed()
+    {
+        Assert.That(ContentService.Publish(Textpage, ["*"]).Success, Is.True);
+        var content = (Content)ContentService.GetById(Textpage.Key)!;
+        content.Trashed = true;
+        Assert.That(CountRecords(Textpage.Id, published: true), Is.EqualTo(1));
+        Assert.That(CountRecords(Textpage.Id, published: false), Is.EqualTo(1));
+        return content;
+    }
+
+    private int CountRecords(int nodeId, bool published)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var selectSql = SqlContext.Sql()
+            .SelectCount()
+            .From<ContentNuDto>()
+            .Where<ContentNuDto>(x => x.NodeId == nodeId && x.Published == published);
+        return ScopeAccessor.AmbientScope!.Database.ExecuteScalar<int>(selectSql);
     }
 
     [GeneratedRegex(@"""dt"":""[^""]+""")]

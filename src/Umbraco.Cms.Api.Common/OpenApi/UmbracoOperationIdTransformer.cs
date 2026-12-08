@@ -49,7 +49,7 @@ public class UmbracoOperationIdTransformer : IOpenApiOperationTransformer
         }
 
         ApiVersion defaultVersion = context.ApplicationServices.GetRequiredService<IOptions<ApiVersioningOptions>>().Value.DefaultApiVersion;
-        var httpMethod = apiDescription.HttpMethod?.ToLower().ToFirstUpper() ?? "Get";
+        var httpMethod = apiDescription.HttpMethod?.ToLowerInvariant().ToFirstUpperInvariant() ?? "Get";
 
         // if the route info "Name" is supplied we'll use this explicitly as the operation ID
         // - usage example: [HttpGet("my-api/route}", Name = "MyCustomRoute")]
@@ -65,8 +65,11 @@ public class UmbracoOperationIdTransformer : IOpenApiOperationTransformer
 
         if (string.IsNullOrWhiteSpace(relativePath))
         {
+            // Read the controller route value defensively: it is only used to make the message useful,
+            // and indexing a missing key would throw KeyNotFoundException instead of this exception.
+            apiDescription.ActionDescriptor.RouteValues.TryGetValue("controller", out var controllerName);
             throw new InvalidOperationException(
-                $"There is no relative path for controller action {apiDescription.ActionDescriptor.RouteValues["controller"]}");
+                $"There is no relative path for controller action {controllerName ?? "(unknown)"}");
         }
 
         // Remove the prefixed base path with version, e.g. /umbraco/management/api/v1/tracked-reference/{id} => tracked-reference/{id}
@@ -77,13 +80,13 @@ public class UmbracoOperationIdTransformer : IOpenApiOperationTransformer
         // Remove template placeholders, e.g. tracked-reference/{id} => tracked-reference/Id
         var formattedOperationId = OperationIdRegexes
             .TemplatePlaceholdersRegex()
-            .Replace(unprefixedRelativePath, m => $"By{m.Groups[1].Value.ToFirstUpper()}");
+            .Replace(unprefixedRelativePath, m => $"By{m.Groups[1].Value.ToFirstUpperInvariant()}");
 
         // Remove dashes (-) and slashes (/) and convert the following letter to uppercase with
         // the word "By" in front, e.g. tracked-reference/Id => TrackedReferenceById
         formattedOperationId = OperationIdRegexes
             .ToCamelCaseRegex()
-            .Replace(formattedOperationId, m => m.Groups[1].Value.ToUpper());
+            .Replace(formattedOperationId, m => m.Groups[1].Value.ToUpperInvariant());
 
         // Get map to version attribute
         string? version = null;
@@ -94,9 +97,29 @@ public class UmbracoOperationIdTransformer : IOpenApiOperationTransformer
         if (string.Equals(versionAttributeValue, defaultVersion.ToString()) == false)
         {
             version = versionAttributeValue;
+
+            // A minor version such as "1.1" leaks a dot into the operation ID, which is not valid in
+            // generated client identifiers. Substitute rather than remove, so "1.1" becomes "1_1" and
+            // cannot collide with an existing "11" (or "1.11" with "11.1").
+            // Scoped to the Management API on purpose: this handler also serves the Delivery API, whose
+            // 2.0 endpoints have published operation IDs like "GetContent2.0". Renaming those would be a
+            // breaking change for headless consumers generating clients from the Delivery spec.
+            // TODO (V19): drop the namespace check and apply this to the Delivery API too, as a
+            // documented breaking change.
+            if (IsManagementApi(controllerActionDescriptor))
+            {
+                version = OperationIdRegexes.NonAlphanumericRegex().Replace(version, "_");
+            }
         }
 
         // Return the operation ID with the formatted http method verb in front, e.g. GetTrackedReferenceById
-        return $"{httpMethod}{formattedOperationId.ToFirstUpper()}{version}";
+        return $"{httpMethod}{formattedOperationId.ToFirstUpperInvariant()}{version}";
     }
+
+    /// <summary>
+    ///     Determines whether the action belongs to the Management API, as opposed to another API served by
+    ///     this handler (currently the Delivery API).
+    /// </summary>
+    private static bool IsManagementApi(ControllerActionDescriptor controllerActionDescriptor)
+        => controllerActionDescriptor.ControllerTypeInfo.Namespace?.StartsWith("Umbraco.Cms.Api.Management") is true;
 }

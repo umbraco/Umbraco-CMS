@@ -85,7 +85,7 @@ export class UmbAppLanguageSelectElement extends UmbLitElement {
 	}
 
 	async #observeLanguages() {
-		const { data } = await this.#collectionRepository.requestCollection({});
+		const { data } = await this.#collectionRepository.requestAllItems();
 
 		// TODO: listen to changes
 		if (data) {
@@ -210,7 +210,7 @@ export class UmbAppLanguageSelectElement extends UmbLitElement {
 
 	#renderReadOnlyTag(culture?: string) {
 		if (!culture) return nothing;
-		return html`<uui-tag slot="badge" look="secondary">${this.localize.term('general_readOnly')}</uui-tag>`;
+		return html`<uui-tag look="secondary">${this.localize.term('general_readOnly')}</uui-tag>`;
 	}
 
 	static override styles = [

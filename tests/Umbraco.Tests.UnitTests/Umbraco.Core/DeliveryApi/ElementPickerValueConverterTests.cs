@@ -40,6 +40,7 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         Assert.AreEqual(1, result!.Count());
         var element = result.First();
         Assert.AreEqual(PublishedElement.Key, element.Id);
+        Assert.AreEqual(PublishedElement.Name, element.Name);
         Assert.AreEqual("TheElementType", element.ContentType);
         Assert.IsEmpty(element.Properties);
     }
@@ -66,8 +67,8 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         ConfigurePublishedElementMock(publishedElement, key, "The element", contentType.Object, [prop1, prop2]);
 
         PublishedElementCacheMock
-            .Setup(ecc => ecc.GetByIdAsync(key, false))
-            .Returns(Task.FromResult(publishedElement.Object));
+            .Setup(ecc => ecc.GetByIds(false, It.Is<IReadOnlyCollection<Guid>>(keys => keys.SequenceEqual(new[] { key }))))
+            .Returns([publishedElement.Object]);
 
         var valueConverter = CreateValueConverter();
         Assert.AreEqual(typeof(IEnumerable<IApiElement>), valueConverter.GetDeliveryApiPropertyValueType(publishedPropertyType.Object));
@@ -83,6 +84,7 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         Assert.AreEqual(1, result!.Count());
         var element = result.First();
         Assert.AreEqual(key, element.Id);
+        Assert.AreEqual("The element", element.Name);
         Assert.AreEqual("theElementType", element.ContentType);
         Assert.AreEqual(2, element.Properties.Count);
         Assert.AreEqual("Delivery API value", element.Properties[DeliveryApiPropertyType.Alias]);

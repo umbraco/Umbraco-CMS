@@ -5,7 +5,7 @@ import type {
 	UUIPopoverContainerElement,
 } from '@umbraco-cms/backoffice/external/uui';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import { css, html, customElement, property, query, when } from '@umbraco-cms/backoffice/external/lit';
+import { css, html, customElement, property, query, when, eventOptions } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbClosedEvent, UmbOpenedEvent } from '@umbraco-cms/backoffice/event';
 
@@ -81,6 +81,16 @@ export class UmbDropdownElement extends UmbLitElement {
 		}
 	}
 
+	// Capture phase so this runs before a menu item's action opens its modal: WebKit otherwise
+	// leaves the popovertarget toggle state "open" after the modal light-dismisses the popover,
+	// and the trigger then stops responding until the page is reloaded.
+	@eventOptions({ capture: true })
+	private _onPopoverClickCapture() {
+		if (this.#open) {
+			this.closeDropdown();
+		}
+	}
+
 	override render() {
 		return html`
 			<uui-button
@@ -98,14 +108,17 @@ export class UmbDropdownElement extends UmbLitElement {
 					() => html`<uui-symbol-expand id="symbol-expand" .open=${this.#open}></uui-symbol-expand>`,
 				)}
 			</uui-button>
-			<uui-popover-container id="dropdown-popover" .placement=${this.placement} @toggle=${this.#onToggle}>
-				<umb-popover-layout>
-					<slot></slot>
-				</umb-popover-layout>
+			<uui-popover-container
+				id="dropdown-popover"
+				.placement=${this.placement}
+				@toggle=${this.#onToggle}
+				@click=${this._onPopoverClickCapture}>
+				<slot></slot>
 			</uui-popover-container>
 		`;
 	}
 
+	// TODO: Remove background color when UUI is corrected. [NL]
 	static override styles = [
 		UmbTextStyles,
 		css`
@@ -119,6 +132,10 @@ export class UmbDropdownElement extends UmbLitElement {
 
 			:host(:not([compact])) #symbol-expand {
 				margin-left: var(--uui-size-space-2);
+			}
+
+			#dropdown-popover {
+				background-color: var(--uui-color-surface);
 			}
 		`,
 	];

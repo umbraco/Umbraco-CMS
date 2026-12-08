@@ -21,6 +21,7 @@ import type { UmbBlockTypeGroup, UmbBlockTypeWithGroupKey } from '@umbraco-cms/b
 import type { UmbDocumentTypeItemModel } from '@umbraco-cms/backoffice/document-type';
 import type { UmbSelectionChangeEvent } from '@umbraco-cms/backoffice/event';
 import type { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
+import type { UmbEntityOpenedEvent } from '@umbraco-cms/backoffice/entity';
 
 type UmbBlockTypeItemWithGroupKey = UmbBlockTypeWithGroupKey & UmbDocumentTypeItemModel;
 
@@ -85,9 +86,13 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 			this._manager = manager;
 		});
 
-		this.observe(this.#itemManager.items, async (items) => {
-			this.#observeBlockTypes(items);
-		});
+		this.observe(
+			this.#itemManager.items,
+			async (items) => {
+				this.#observeBlockTypes(items);
+			},
+			null,
+		);
 	}
 
 	override connectedCallback() {
@@ -176,17 +181,31 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 		};
 	}
 
+	async #onClipboardPickerCardEntityOpened(event: UmbEntityOpenedEvent) {
+		const selected = event.unique;
+		this.value = {
+			clipboard: {
+				selection: [selected],
+			},
+		};
+		this.modalContext?.submit();
+	}
+
 	override render() {
 		return html`
 			<umb-body-layout headline=${this.localize.term('blockEditor_addBlock')}>
 				${this.#renderViews()}${this.#renderMain()}
 				<div slot="actions">
 					<uui-button label=${this.localize.term('general_close')} @click=${this._rejectModal}></uui-button>
-					<uui-button
-						label=${this.localize.term('general_submit')}
-						look="primary"
-						color="positive"
-						@click=${this._submitModal}></uui-button>
+					${this.value?.clipboard?.selection &&
+					this.value?.clipboard?.selection?.length > 0 &&
+					this._openClipboard === true
+						? html`<uui-button
+								label=${this.localize.term('general_submit')}
+								look="primary"
+								color="positive"
+								@click=${this._submitModal}></uui-button>`
+						: nothing}
 				</div>
 			</umb-body-layout>
 		`;
@@ -200,18 +219,21 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 		return html`
 			<umb-clipboard-entry-picker
 				.config=${{ multiple: true, asyncFilter: this.data?.clipboardFilter }}
-				@selection-change=${this.#onClipboardPickerSelectionChange}></umb-clipboard-entry-picker>
+				@selection-change=${this.#onClipboardPickerSelectionChange}
+				@entity-opened=${this.#onClipboardPickerCardEntityOpened}></umb-clipboard-entry-picker>
 		`;
 	}
 
 	#renderCreateEmpty() {
 		if (this._loading) return html`<div id="loader"><uui-loader></uui-loader></div>`;
+
 		return html`
 			${when(
 				this.data?.blocks && this.data?.blocks.length > 8,
 				() => html`
 					<uui-input
 						id="search"
+						name="block-search"
 						@input=${this.#onSearch}
 						label=${this.localize.term('general_search')}
 						placeholder=${this.localize.term('placeholders_search')}>
@@ -246,11 +268,11 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 		const imgSrc = path ? new URL(path, this.#serverUrl)?.href : undefined;
 
 		return html`
-			<uui-card-block-type
+			<umb-figure-card
 				href=${ifDefined(href)}
 				name=${block.name}
 				description=${ifDefined(block.description)}
-				.background=${block.backgroundColor}
+				.backgroundColor=${block.backgroundColor}
 				@open=${() => this.#chooseBlock(block.contentElementTypeKey)}>
 				${when(
 					imgSrc,
@@ -258,7 +280,7 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 					() => html`<umb-icon name=${block.icon ?? ''} color=${ifDefined(block.iconColor)}></umb-icon>`,
 				)}
 				<slot name="actions" slot="actions"> </slot>
-			</uui-card-block-type>
+			</umb-figure-card>
 		`;
 	}
 
@@ -269,14 +291,23 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 					label=${this.localize.term('blockEditor_tabCreateEmpty')}
 					?active=${!this._openClipboard}
 					@click=${() => (this._openClipboard = false)}>
-					<umb-localize key=${this.localize.term('blockEditor_tabCreateEmpty')}>Create Empty</umb-localize>
+					<umb-localize key="blockEditor_tabCreateEmpty">Create Empty</umb-localize>
 					<uui-icon slot="icon" name="icon-add"></uui-icon>
 				</uui-tab>
 				<uui-tab
 					label=${this.localize.term('blockEditor_tabClipboard')}
 					?active=${this._openClipboard}
-					@click=${() => (this._openClipboard = true)}>
-					<umb-localize key=${this.localize.term('blockEditor_tabClipboard')}>Clipboard</umb-localize>
+					@click=${() => {
+						if (!this._openClipboard) {
+							this.value = {
+								clipboard: {
+									selection: [],
+								},
+							};
+						}
+						this._openClipboard = true;
+					}}>
+					<umb-localize key="blockEditor_tabClipboard">Clipboard</umb-localize>
 					<uui-icon slot="icon" name="icon-clipboard"></uui-icon>
 				</uui-tab>
 			</uui-tab-group>

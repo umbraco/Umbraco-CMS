@@ -21,6 +21,7 @@ namespace Umbraco.Cms.Infrastructure.HybridCache.Persistence;
 internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRepository
 {
     private readonly IContentCacheDataSerializerFactory _contentCacheDataSerializerFactory;
+    private readonly IUmbracoDatabaseFactory _databaseFactory;
     private readonly ILogger<DatabaseCacheRepository> _logger;
     private readonly IOptions<NuCacheSettings> _nucacheSettings;
     private readonly IShortStringHelper _shortStringHelper;
@@ -31,6 +32,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     /// </summary>
     public DatabaseCacheRepository(
         IScopeAccessor scopeAccessor,
+        IUmbracoDatabaseFactory databaseFactory,
         AppCaches appCaches,
         ILogger<DatabaseCacheRepository> logger,
         IShortStringHelper shortStringHelper,
@@ -39,6 +41,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         IOptions<NuCacheSettings> nucacheSettings)
         : base(scopeAccessor, appCaches)
     {
+        _databaseFactory = databaseFactory;
         _logger = logger;
         _shortStringHelper = shortStringHelper;
         _urlSegmentProviders = urlSegmentProviders;
@@ -48,12 +51,11 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
     /// <inheritdoc/>
     public async Task DeleteContentItemAsync(int id)
-    {
-        Sql<ISqlContext> sql = Sql()
-            .Delete<ContentNuDto>()
-            .Where<ContentNuDto>(x => x.NodeId == id);
-        await Database.ExecuteAsync(sql);
-    }
+        => await Database.ExecuteAsync(DeleteContentItemSql(id));
+
+    /// <inheritdoc/>
+    public void DeleteContentItem(int id)
+        => Database.Execute(DeleteContentItemSql(id));
 
     /// <inheritdoc/>
     public async Task RefreshDocumentAsync(ContentCacheNode contentCacheNode)
@@ -64,6 +66,14 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     }
 
     /// <inheritdoc/>
+    public void RefreshDocument(ContentCacheNode contentCacheNode)
+    {
+        IContentCacheDataSerializer serializer = _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Document);
+
+        OnRepositoryRefreshedSync(serializer, contentCacheNode, contentCacheNode.IsDraft);
+    }
+
+    /// <inheritdoc/>
     public async Task RefreshMediaAsync(ContentCacheNode contentCacheNode)
     {
         IContentCacheDataSerializer serializer = _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Media);
@@ -71,48 +81,76 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     }
 
     /// <inheritdoc/>
-    public Task RemovePublishedDocumentAsync(int id)
-        => RemovePublishedAsync(id);
-
-    private Task RemovePublishedAsync(int id)
+    public void RefreshMedia(ContentCacheNode contentCacheNode)
     {
-        Sql<ISqlContext> sql = Sql()
-            .Delete<ContentNuDto>()
-            .Where<ContentNuDto>(x => x.NodeId == id && x.Published);
-        return Database.ExecuteAsync(sql);
+        IContentCacheDataSerializer serializer = _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Media);
+        OnRepositoryRefreshedSync(serializer, contentCacheNode, true);
     }
 
     /// <inheritdoc/>
+    public Task RemovePublishedDocumentAsync(int id)
+        => RemovePublishedAsync(id);
+
+    /// <inheritdoc/>
+    public void RemovePublishedDocument(int id)
+        => Database.Execute(RemovePublishedSql(id));
+
+    private Task RemovePublishedAsync(int id)
+        => Database.ExecuteAsync(RemovePublishedSql(id));
+
+    /// <inheritdoc/>
     public async Task<ContentCacheNode?> GetElementSourceAsync(Guid key, bool preview = false)
+        => CreateElementSourceNode(await GetElementSourceDto(key), preview);
+
+    /// <inheritdoc/>
+    public ContentCacheNode? GetElementSource(Guid key, bool preview = false)
+        => CreateElementSourceNode(Read(database => database.FirstOrDefault<ContentSourceDto>(GetElementSourceSql(key))), preview);
+
+    private ContentCacheNode? CreateElementSourceNode(ContentSourceDto? dto, bool preview)
     {
-        ContentSourceDto? dto = await GetElementSourceDto(key);
-
-        if (dto is null)
+        if (dto is null || HasUsableSource(dto, preview) is false)
         {
-            return null;
-        }
-
-        if (preview is false && dto.PubDataRaw is null && dto.PubData is null)
-        {
-            return null;
-        }
-
-        if (preview is false && dto.Published && dto.PubName is null)
-        {
-            _logger.LogWarning(
-                "Node {NodeKey} appears published but has no published version name, indicating an inconsistent database state. Consider republishing the content. Skipping node.",
-                key);
             return null;
         }
 
         return CreateElementNodeKit(preview, dto);
     }
 
+    // Whether a source row can be turned into a node for the requested version. A row that is flagged as published
+    // but has no published version name is an inconsistent database state, which is logged rather than silently dropped.
+    private bool HasUsableSource(ContentSourceDto dto, bool preview)
+    {
+        if (preview)
+        {
+            return true;
+        }
+
+        if (dto.PubDataRaw is null && dto.PubData is null)
+        {
+            return false;
+        }
+
+        if (dto.Published && dto.PubName is null)
+        {
+            _logger.LogWarning(
+                "Node {NodeKey} appears published but has no published version name, indicating an inconsistent database state. Consider republishing the content. Skipping node.",
+                dto.Key);
+            return false;
+        }
+
+        return true;
+    }
+
     /// <inheritdoc/>
     public async Task<(ContentCacheNode? Draft, ContentCacheNode? Published)> GetElementSourceForPublishStatesAsync(Guid key)
-    {
-        ContentSourceDto? dto = await GetElementSourceDto(key);
+        => ToElementPublishStateNodes(await GetElementSourceDto(key));
 
+    /// <inheritdoc/>
+    public (ContentCacheNode? Draft, ContentCacheNode? Published) GetElementSourceForPublishStates(Guid key)
+        => ToElementPublishStateNodes(Read(database => database.FirstOrDefault<ContentSourceDto>(GetElementSourceSql(key))));
+
+    private (ContentCacheNode? Draft, ContentCacheNode? Published) ToElementPublishStateNodes(ContentSourceDto? dto)
+    {
         if (dto is null)
         {
             return (null, null);
@@ -120,62 +158,57 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
         ContentCacheNode? draftNode = CreateElementNodeKit(true, dto);
 
-        ContentCacheNode? publishedNode;
-        if (dto.PubDataRaw is null && dto.PubData is null)
-        {
-            publishedNode = null;
-        }
-        else if (dto.Published && dto.PubName is null)
-        {
-            _logger.LogWarning(
-                "Node {NodeKey} appears published but has no published version name, indicating an inconsistent database state. Consider republishing the content. Skipping node.",
-                key);
-            publishedNode = null;
-        }
-        else
-        {
-            publishedNode = CreateElementNodeKit(false, dto);
-        }
+        ContentCacheNode? publishedNode = HasUsableSource(dto, false) ? CreateElementNodeKit(false, dto) : null;
 
         return (draftNode, publishedNode);
     }
 
     private async Task<ContentSourceDto?> GetElementSourceDto(Guid key)
-    {
-        Sql<ISqlContext>? sql = SqlElementSourcesSelect()
-            .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Element))
-            .Append(SqlWhereNodeKey(SqlContext, key))
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+        => await ReadAsync(database => database.FirstOrDefaultAsync<ContentSourceDto>(GetElementSourceSql(key)));
 
-        return await Database.FirstOrDefaultAsync<ContentSourceDto>(sql);
-    }
+    // internal so tests can reach it
+    internal Sql<ISqlContext> GetElementSourceSql(Guid key)
+        => SqlElementSourcesSelect()
+            .Append(SqlObjectTypeNotTrashed(ScopelessSqlContext, Constants.ObjectTypes.Element))
+            .Append(SqlWhereNodeKey(ScopelessSqlContext, key))
+            .Append(SqlOrderByLevelIdSortOrder(ScopelessSqlContext));
 
     private ContentCacheNode? CreateElementNodeKit(bool preview, ContentSourceDto dto)
     {
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Element);
-        return CreateContentNodeKit(dto, serializer, preview);
+        return CreateContentNodeKit(dto, serializer, preview, ContentCacheDataSerializerEntityType.Element);
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<ContentCacheNode>> GetElementSourcesAsync(IEnumerable<Guid> keys, bool preview = false)
     {
-        Sql<ISqlContext>? sql = SqlElementSourcesSelect()
-            .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Element))
-            .WhereIn<NodeDto>(x => x.UniqueId, keys)
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+        Guid[] keysArray = keys as Guid[] ?? keys.ToArray();
+        List<ContentSourceDto> dtos = await FetchContentSourcesAsync(keysArray, GetElementSourcesSql);
 
-        List<ContentSourceDto> dtos = await Database.FetchAsync<ContentSourceDto>(sql);
+        return CreateElementSourceNodes(dtos, preview);
+    }
 
-        dtos = dtos
+    /// <inheritdoc/>
+    public IEnumerable<ContentCacheNode> GetElementSources(IEnumerable<Guid> keys, bool preview = false)
+    {
+        Guid[] keysArray = keys as Guid[] ?? keys.ToArray();
+        List<ContentSourceDto> dtos = FetchContentSources(keysArray, GetElementSourcesSql);
+
+        return CreateElementSourceNodes(dtos, preview);
+    }
+
+    private IEnumerable<ContentCacheNode> CreateElementSourceNodes(List<ContentSourceDto> dtos, bool preview)
+    {
+        var filtered = dtos
             .Where(x => x is not null)
-            .Where(x => preview || ((x.PubDataRaw is not null || x.PubData is not null) && (!x.Published || x.PubName is not null)))
+            .Where(x => HasUsableSource(x, preview))
             .ToList();
 
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Element);
-        return dtos
-            .Select(x => CreateContentNodeKit(x, serializer, preview))
+        return filtered
+            .Select(x => CreateContentNodeKit(x, serializer, preview, ContentCacheDataSerializerEntityType.Element))
             .OfType<ContentCacheNode>();
     }
 
@@ -188,15 +221,25 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     }
 
     /// <inheritdoc/>
+    public void RefreshElement(ContentCacheNode contentCacheNode)
+    {
+        IContentCacheDataSerializer serializer = _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Element);
+
+        OnRepositoryRefreshedSync(serializer, contentCacheNode, contentCacheNode.IsDraft);
+    }
+
+    /// <inheritdoc/>
     public Task RemovePublishedElementAsync(int id)
         => RemovePublishedAsync(id);
 
+    /// <inheritdoc/>
+    public void RemovePublishedElement(int id)
+        => Database.Execute(RemovePublishedSql(id));
 
     /// <inheritdoc/>
     public void Rebuild(
         IReadOnlyCollection<int>? contentTypeIds,
         IReadOnlyCollection<int>? mediaTypeIds,
-        IReadOnlyCollection<int>? memberTypeIds,
         IReadOnlyCollection<int>? elementTypeIds,
         Action<Action>? executeStep)
     {
@@ -206,70 +249,56 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         IContentCacheDataSerializer serializer = _contentCacheDataSerializerFactory.Create(
             ContentCacheDataSerializerEntityType.Document
             | ContentCacheDataSerializerEntityType.Media
-            | ContentCacheDataSerializerEntityType.Member
             | ContentCacheDataSerializerEntityType.Element);
 
-        // If all type ID collections are non-null but empty,
-        // truncate the table as all records will be deleted.
+        // All collections non-null but empty means every row this method writes is about to be replaced,
+        // so clear the whole table in one statement rather than once per object type.
         if (contentTypeIds is not null && contentTypeIds.Count == 0 &&
             mediaTypeIds is not null && mediaTypeIds.Count == 0 &&
-            memberTypeIds is not null && memberTypeIds.Count == 0 &&
             elementTypeIds is not null && elementTypeIds.Count == 0)
         {
-            TruncateContent();
+            ClearContent();
         }
 
         RebuildDocumentDbCache(serializer, _nucacheSettings.Value.SqlPageSize, contentTypeIds, executeStep);
         RebuildMediaDbCache(serializer, _nucacheSettings.Value.SqlPageSize, mediaTypeIds, executeStep);
-        RebuildMemberDbCache(serializer, _nucacheSettings.Value.SqlPageSize, memberTypeIds, executeStep);
         RebuildElementDbCache(serializer, _nucacheSettings.Value.SqlPageSize, elementTypeIds, executeStep);
     }
 
-    private void TruncateContent()
-    {
-        if (Database.DatabaseType == DatabaseType.SqlServer2012)
-        {
-            Database.Execute($"TRUNCATE TABLE cmsContentNu");
-        }
-
-        if (Database.DatabaseType == DatabaseType.SQLite)
-        {
-            Database.Execute($"DELETE FROM cmsContentNu");
-        }
-    }
+    // Deletes rather than truncates. Truncating needs ALTER permission on the table where deleting needs
+    // only DELETE, and this runs from a backoffice action on sites whose runtime database user may have
+    // been reduced to read/write.
+    private void ClearContent()
+        => Database.Execute($"DELETE FROM {QuoteTableName(Constants.DatabaseSchema.Tables.NodeData)}");
 
     /// <inheritdoc/>
     public async Task<ContentCacheNode?> GetDocumentSourceAsync(Guid key, bool preview = false)
+        => CreateDocumentSourceNode(await ReadAsync(database => database.FirstOrDefaultAsync<ContentSourceDto>(GetDocumentSourceSql(key))), preview);
+
+    /// <inheritdoc/>
+    public ContentCacheNode? GetDocumentSource(Guid key, bool preview = false)
+        => CreateDocumentSourceNode(Read(database => database.FirstOrDefault<ContentSourceDto>(GetDocumentSourceSql(key))), preview);
+
+    private ContentCacheNode? CreateDocumentSourceNode(ContentSourceDto? dto, bool preview)
     {
-        ContentSourceDto? dto = await GetDocumentSourceDto(key);
-
-        if (dto is null)
+        if (dto is null || HasUsableSource(dto, preview) is false)
         {
-            return null;
-        }
-
-        if (preview is false && dto.PubDataRaw is null && dto.PubData is null)
-        {
-            return null;
-        }
-
-        if (preview is false && dto.Published && dto.PubName is null)
-        {
-            _logger.LogWarning(
-                "Node {NodeKey} appears published but has no published version name, indicating an inconsistent database state. Consider republishing the content. Skipping node.",
-                key);
             return null;
         }
 
         return CreateDocumentNodeKit(preview, dto);
-
     }
 
     /// <inheritdoc/>
     public async Task<(ContentCacheNode? Draft, ContentCacheNode? Published)> GetDocumentSourceForPublishStatesAsync(Guid key)
-    {
-        ContentSourceDto? dto = await GetDocumentSourceDto(key);
+        => ToPublishStateNodes(await ReadAsync(database => database.FirstOrDefaultAsync<ContentSourceDto>(GetDocumentSourceSql(key))));
 
+    /// <inheritdoc/>
+    public (ContentCacheNode? Draft, ContentCacheNode? Published) GetDocumentSourceForPublishStates(Guid key)
+        => ToPublishStateNodes(Read(database => database.FirstOrDefault<ContentSourceDto>(GetDocumentSourceSql(key))));
+
+    private (ContentCacheNode? Draft, ContentCacheNode? Published) ToPublishStateNodes(ContentSourceDto? dto)
+    {
         if (dto is null)
         {
             return (null, null);
@@ -277,66 +306,127 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
         ContentCacheNode? draftNode = CreateDocumentNodeKit(true, dto);
 
-        ContentCacheNode? publishedNode;
-        if (dto.PubDataRaw is null && dto.PubData is null)
-        {
-            publishedNode = null;
-        }
-        else if (dto.Published && dto.PubName is null)
-        {
-            _logger.LogWarning(
-                "Node {NodeKey} appears published but has no published version name, indicating an inconsistent database state. Consider republishing the content. Skipping node.",
-                key);
-            publishedNode = null;
-        }
-        else
-        {
-            publishedNode = CreateDocumentNodeKit(false, dto);
-        }
+        ContentCacheNode? publishedNode = HasUsableSource(dto, false) ? CreateDocumentNodeKit(false, dto) : null;
 
         return (draftNode, publishedNode);
     }
 
-    private async Task<ContentSourceDto?> GetDocumentSourceDto(Guid key)
-    {
-        Sql<ISqlContext>? sql = SqlContentSourcesSelect()
-            .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Document))
-            .Append(SqlWhereNodeKey(SqlContext, key))
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+    // The source reads can run without an ambient scope, where the base SqlContext and the helpers built on it (Sql(),
+    // SqlSyntax, QuoteTableName, Query<T>()) throw, so their SQL builders use only this. In a scope it is the same object.
+    private ISqlContext ScopelessSqlContext => _databaseFactory.SqlContext;
 
-        return await Database.FirstOrDefaultAsync<ContentSourceDto>(sql);
+    // A content source read without an ambient scope (a cache miss while rendering) runs on its own connection and
+    // commits on its own, one round trip instead of beginning and committing a transaction around it. Inside a scope
+    // it runs in the scope's transaction, so it sees what the scope has written.
+    private T Read<T>(Func<IUmbracoDatabase, T> read)
+    {
+        if (ScopeAccessor.AmbientScope is not null)
+        {
+            return read(Database);
+        }
+
+        using IUmbracoDatabase database = _databaseFactory.CreateDatabase();
+        return read(database);
     }
+
+    private async Task<T> ReadAsync<T>(Func<IUmbracoDatabase, Task<T>> read)
+    {
+        if (ScopeAccessor.AmbientScope is not null)
+        {
+            return await read(Database);
+        }
+
+        using IUmbracoDatabase database = _databaseFactory.CreateDatabase();
+        return await read(database);
+    }
+
+    // Batches the WHERE IN to stay within SQL Server's parameter limit, which the configurable seed batch sizes
+    // applied upstream may exceed. Each batch selects different rows, so they need not see the same snapshot.
+    private Task<List<ContentSourceDto>> FetchContentSourcesAsync(Guid[] keys, Func<IEnumerable<Guid>, Sql<ISqlContext>> sql)
+        => ReadAsync(async database =>
+        {
+            var dtos = new List<ContentSourceDto>(keys.Length);
+            foreach (IEnumerable<Guid> group in keys.InGroupsOf(Constants.Sql.MaxParameterCount))
+            {
+                dtos.AddRange(await database.FetchAsync<ContentSourceDto>(sql(group)));
+            }
+
+            return dtos;
+        });
+
+    private List<ContentSourceDto> FetchContentSources(Guid[] keys, Func<IEnumerable<Guid>, Sql<ISqlContext>> sql)
+        => Read(database =>
+        {
+            var dtos = new List<ContentSourceDto>(keys.Length);
+            foreach (IEnumerable<Guid> group in keys.InGroupsOf(Constants.Sql.MaxParameterCount))
+            {
+                dtos.AddRange(database.Fetch<ContentSourceDto>(sql(group)));
+            }
+
+            return dtos;
+        });
+
+    // internal so tests can reach it
+    internal Sql<ISqlContext> GetDocumentSourceSql(Guid key)
+        => SqlContentSourcesSelect()
+            .Append(SqlObjectTypeNotTrashed(ScopelessSqlContext, Constants.ObjectTypes.Document))
+            .Append(SqlWhereNodeKey(ScopelessSqlContext, key))
+            .Append(SqlOrderByLevelIdSortOrder(ScopelessSqlContext));
+
+    // internal so tests can reach it
+    internal Sql<ISqlContext> GetDocumentSourcesSql(IEnumerable<Guid> keys)
+        => SqlContentSourcesSelect()
+            .Append(SqlObjectTypeNotTrashed(ScopelessSqlContext, Constants.ObjectTypes.Document))
+            .WhereIn<NodeDto>(x => x.UniqueId, keys)
+            .Append(SqlOrderByLevelIdSortOrder(ScopelessSqlContext));
+
+    // internal so tests can reach it
+    internal Sql<ISqlContext> GetElementSourcesSql(IEnumerable<Guid> keys)
+        => SqlElementSourcesSelect()
+            .Append(SqlObjectTypeNotTrashed(ScopelessSqlContext, Constants.ObjectTypes.Element))
+            .WhereIn<NodeDto>(x => x.UniqueId, keys)
+            .Append(SqlOrderByLevelIdSortOrder(ScopelessSqlContext));
 
     private ContentCacheNode? CreateDocumentNodeKit(bool preview, ContentSourceDto dto)
     {
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Document);
-        return CreateContentNodeKit(dto, serializer, preview);
+        return CreateContentNodeKit(dto, serializer, preview, ContentCacheDataSerializerEntityType.Document);
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<ContentCacheNode>> GetDocumentSourcesAsync(IEnumerable<Guid> keys, bool preview = false)
     {
-        Sql<ISqlContext>? sql = SqlContentSourcesSelect()
-            .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Document))
-            .WhereIn<NodeDto>(x => x.UniqueId, keys)
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+        Guid[] keysArray = keys as Guid[] ?? keys.ToArray();
+        List<ContentSourceDto> dtos = await FetchContentSourcesAsync(keysArray, GetDocumentSourcesSql);
 
-        List<ContentSourceDto> dtos = await Database.FetchAsync<ContentSourceDto>(sql);
+        return CreateDocumentSourceNodes(dtos, preview);
+    }
 
-        dtos = dtos
+    /// <inheritdoc/>
+    public IEnumerable<ContentCacheNode> GetDocumentSources(IEnumerable<Guid> keys, bool preview = false)
+    {
+        Guid[] keysArray = keys as Guid[] ?? keys.ToArray();
+        List<ContentSourceDto> dtos = FetchContentSources(keysArray, GetDocumentSourcesSql);
+
+        return CreateDocumentSourceNodes(dtos, preview);
+    }
+
+    private IEnumerable<ContentCacheNode> CreateDocumentSourceNodes(List<ContentSourceDto> dtos, bool preview)
+    {
+        var filtered = dtos
             .Where(x => x is not null)
-            .Where(x => preview || ((x.PubDataRaw is not null || x.PubData is not null) && (!x.Published || x.PubName is not null)))
+            .Where(x => HasUsableSource(x, preview))
             .ToList();
 
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Document);
-        return dtos
-            .Select(x => CreateContentNodeKit(x, serializer, preview))
+        return filtered
+            .Select(x => CreateContentNodeKit(x, serializer, preview, ContentCacheDataSerializerEntityType.Document))
             .OfType<ContentCacheNode>();
     }
 
-    private IEnumerable<ContentSourceDto> GetContentSourceByDocumentTypeKey(IEnumerable<Guid> documentTypeKeys, Guid objectType)
+    private IEnumerable<ContentSourceDto> GetContentSourceByDocumentTypeKey(IEnumerable<Guid> documentTypeKeys, Guid objectType, bool publishedOnly = false)
     {
         Guid[] keys = documentTypeKeys.ToArray();
         if (keys.Length == 0)
@@ -352,27 +442,58 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                     ? SqlElementSourcesSelect()
                     : throw new ArgumentOutOfRangeException(nameof(objectType), objectType, null);
 
+        AppendContentTypeFilter(sql, objectType, keys, publishedOnly);
+        sql.Append(SqlOrderByLevelIdSortOrder(SqlContext));
+
+        Sql<ISqlContext> sqlCount = SqlContext.Sql()
+            .SelectCount()
+            .From<NodeDto>()
+            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId);
+
+        if (publishedOnly)
+        {
+            if (objectType == Constants.ObjectTypes.Element)
+            {
+                sqlCount.InnerJoin<ElementDto>().On<NodeDto, ElementDto>((left, right) => left.NodeId == right.NodeId);
+            }
+            else
+            {
+                sqlCount.InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId);
+            }
+        }
+
+        AppendContentTypeFilter(sqlCount, objectType, keys, publishedOnly);
+
+        return GetContentNodeDtos(sql, sqlCount);
+    }
+
+    private void AppendContentTypeFilter(Sql<ISqlContext> sql, Guid objectType, Guid[] contentTypeKeys, bool publishedOnly)
+    {
         sql.InnerJoin<NodeDto>("n")
             .On<NodeDto, ContentDto>((n, c) => n.NodeId == c.ContentTypeId, "n", "umbracoContent")
             .Append(SqlObjectTypeNotTrashed(SqlContext, objectType))
-            .WhereIn<NodeDto>(x => x.UniqueId, keys, "n")
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+            .WhereIn<NodeDto>(x => x.UniqueId, contentTypeKeys, "n");
 
-        return GetContentNodeDtos(sql);
+        if (publishedOnly)
+        {
+            if (objectType == Constants.ObjectTypes.Element)
+            {
+                sql.Where<ElementDto>(x => x.Published);
+            }
+            else
+            {
+                sql.Where<DocumentDto>(x => x.Published);
+            }
+        }
     }
 
     /// <inheritdoc/>
     public IEnumerable<ContentCacheNode> GetContentByContentTypeKey(IEnumerable<Guid> keys, ContentCacheDataSerializerEntityType entityType)
     {
-        Guid objectType = entityType switch
-        {
-            ContentCacheDataSerializerEntityType.Document => Constants.ObjectTypes.Document,
-            ContentCacheDataSerializerEntityType.Media => Constants.ObjectTypes.Media,
-            ContentCacheDataSerializerEntityType.Element => Constants.ObjectTypes.Element,
-            _ => throw new ArgumentOutOfRangeException(nameof(entityType), entityType, null),
-        };
-
-        IEnumerable<ContentSourceDto> dtos = GetContentSourceByDocumentTypeKey(keys, objectType);
+        IEnumerable<ContentSourceDto> dtos = GetContentSourceByDocumentTypeKey(
+            keys,
+            GetObjectType(entityType),
+            publishedOnly: entityType != ContentCacheDataSerializerEntityType.Media);
 
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(entityType);
@@ -386,7 +507,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             }
             else
             {
-                ContentCacheNode? node = CreateContentNodeKit(row, serializer, row.Published is false);
+                ContentCacheNode? node = CreateContentNodeKit(row, serializer, preview: false, entityType);
                 if (node is not null)
                 {
                     yield return node;
@@ -394,6 +515,49 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             }
         }
     }
+
+    /// <inheritdoc />
+    public ISet<Guid> GetKeysOfEntityTypes(IReadOnlyCollection<Guid> keys, ContentCacheDataSerializerEntityType entityTypes)
+    {
+        var matchingKeys = new HashSet<Guid>();
+        Guid[] objectTypes = new[]
+            {
+                ContentCacheDataSerializerEntityType.Document,
+                ContentCacheDataSerializerEntityType.Media,
+                ContentCacheDataSerializerEntityType.Element,
+            }
+            .Where(entityType => entityTypes.HasFlag(entityType))
+            .Select(GetObjectType)
+            .ToArray();
+        if (keys.Count == 0 || objectTypes.Length == 0)
+        {
+            return matchingKeys;
+        }
+
+        return Read(database =>
+        {
+            foreach (IEnumerable<Guid> group in keys.InGroupsOf(Constants.Sql.MaxParameterCount))
+            {
+                Sql<ISqlContext> sql = ScopelessSqlContext.Sql()
+                    .Select<NodeDto>(x => x.UniqueId)
+                    .From<NodeDto>()
+                    .WhereIn<NodeDto>(x => x.UniqueId, group)
+                    .WhereIn<NodeDto>(x => x.NodeObjectType, objectTypes);
+                matchingKeys.UnionWith(database.Fetch<Guid>(sql));
+            }
+
+            return matchingKeys;
+        });
+    }
+
+    private static Guid GetObjectType(ContentCacheDataSerializerEntityType entityType)
+        => entityType switch
+        {
+            ContentCacheDataSerializerEntityType.Document => Constants.ObjectTypes.Document,
+            ContentCacheDataSerializerEntityType.Media => Constants.ObjectTypes.Media,
+            ContentCacheDataSerializerEntityType.Element => Constants.ObjectTypes.Element,
+            _ => throw new ArgumentOutOfRangeException(nameof(entityType), entityType, null),
+        };
 
     /// <inheritdoc />
     public IEnumerable<Guid> GetDocumentKeysByContentTypeKeys(IEnumerable<Guid> keys, bool published = false)
@@ -475,14 +639,28 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
     /// <inheritdoc/>
     public async Task<ContentCacheNode?> GetMediaSourceAsync(Guid key)
+        => CreateMediaSourceNode(await ReadAsync(database => database.FirstOrDefaultAsync<ContentSourceDto>(GetMediaSourceSql(key))));
+
+    /// <inheritdoc/>
+    public ContentCacheNode? GetMediaSource(Guid key)
+        => CreateMediaSourceNode(Read(database => database.FirstOrDefault<ContentSourceDto>(GetMediaSourceSql(key))));
+
+    // internal so tests can reach it
+    internal Sql<ISqlContext> GetMediaSourceSql(Guid key)
+        => SqlMediaSourcesSelect()
+            .Append(SqlObjectTypeNotTrashed(ScopelessSqlContext, Constants.ObjectTypes.Media))
+            .Append(SqlWhereNodeKey(ScopelessSqlContext, key))
+            .Append(SqlOrderByLevelIdSortOrder(ScopelessSqlContext));
+
+    // internal so tests can reach it
+    internal Sql<ISqlContext> GetMediaSourcesSql(IEnumerable<Guid> keys)
+        => SqlMediaSourcesSelect()
+            .Append(SqlObjectTypeNotTrashed(ScopelessSqlContext, Constants.ObjectTypes.Media))
+            .WhereIn<NodeDto>(x => x.UniqueId, keys)
+            .Append(SqlOrderByLevelIdSortOrder(ScopelessSqlContext));
+
+    private ContentCacheNode? CreateMediaSourceNode(ContentSourceDto? dto)
     {
-        Sql<ISqlContext>? sql = SqlMediaSourcesSelect()
-            .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Media))
-            .Append(SqlWhereNodeKey(SqlContext, key))
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
-
-        ContentSourceDto? dto = await Database.FirstOrDefaultAsync<ContentSourceDto>(sql);
-
         if (dto is null)
         {
             return null;
@@ -496,30 +674,62 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     /// <inheritdoc/>
     public async Task<IEnumerable<ContentCacheNode>> GetMediaSourcesAsync(IEnumerable<Guid> keys)
     {
-        Sql<ISqlContext>? sql = SqlMediaSourcesSelect()
-            .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Media))
-            .WhereIn<NodeDto>(x => x.UniqueId, keys)
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+        Guid[] keysArray = keys as Guid[] ?? keys.ToArray();
+        List<ContentSourceDto> dtos = await FetchContentSourcesAsync(keysArray, GetMediaSourcesSql);
 
-        List<ContentSourceDto> dtos = await Database.FetchAsync<ContentSourceDto>(sql);
+        return CreateMediaSourceNodes(dtos);
+    }
 
-        dtos = dtos
+    /// <inheritdoc/>
+    public IEnumerable<ContentCacheNode> GetMediaSources(IEnumerable<Guid> keys)
+    {
+        Guid[] keysArray = keys as Guid[] ?? keys.ToArray();
+        List<ContentSourceDto> dtos = FetchContentSources(keysArray, GetMediaSourcesSql);
+
+        return CreateMediaSourceNodes(dtos);
+    }
+
+    private IEnumerable<ContentCacheNode> CreateMediaSourceNodes(List<ContentSourceDto> dtos)
+    {
+        var filtered = dtos
             .Where(x => x is not null)
             .ToList();
 
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(ContentCacheDataSerializerEntityType.Media);
-        return dtos
+        return filtered
             .Select(x => CreateMediaNodeKit(x, serializer));
     }
 
+    private Sql<ISqlContext> DeleteContentItemSql(int id)
+        => Sql()
+            .Delete<ContentNuDto>()
+            .Where<ContentNuDto>(x => x.NodeId == id);
+
+    private Sql<ISqlContext> RemovePublishedSql(int id)
+        => Sql()
+            .Delete<ContentNuDto>()
+            .Where<ContentNuDto>(x => x.NodeId == id && x.Published);
+
     private async Task OnRepositoryRefreshed(IContentCacheDataSerializer serializer, ContentCacheNode content, bool preview)
+    {
+        (ContentNuDto dto, string updateCommand, object updateArgs) = GetRefreshStatement(serializer, content, preview);
+        await Database.InsertOrUpdateAsync(dto, updateCommand, updateArgs);
+    }
+
+    private void OnRepositoryRefreshedSync(IContentCacheDataSerializer serializer, ContentCacheNode content, bool preview)
+    {
+        (ContentNuDto dto, string updateCommand, object updateArgs) = GetRefreshStatement(serializer, content, preview);
+        Database.InsertOrUpdate(dto, updateCommand, updateArgs);
+    }
+
+    private (ContentNuDto Dto, string UpdateCommand, object UpdateArgs) GetRefreshStatement(IContentCacheDataSerializer serializer, ContentCacheNode content, bool preview)
     {
         ContentNuDto dto = GetDtoFromCacheNode(content, !preview, serializer);
 
         string C(string s) => SqlSyntax.GetQuotedColumnName(s);
 
-        await Database.InsertOrUpdateAsync(
+        return (
             dto,
             $"SET data = @data, {C("dataRaw")} = @dataRaw, rv = rv + 1 WHERE {C("nodeId")} = @id AND published = @published",
             new
@@ -582,43 +792,25 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             return;
         }
 
-        long total = 0;
         Dictionary<int, byte>? contentTypeVariations = null;
         Dictionary<short, string>? languageMap = null;
         Dictionary<int, List<PropertyTypeInfo>>? propertyInfoByContentType = null;
 
-        // Delete and pre-fetch in one step, then release locks before the paging loop.
-        executeStep(() =>
-        {
-            RemoveByObjectType(objectType, contentTypeIds);
-
-            Sql<ISqlContext> countSql = Sql()
-                .SelectCount()
-                .From<NodeDto>()
-                .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
-                .Where<NodeDto>(x => x.NodeObjectType == objectType);
-
-            if (contentTypeIds.Count > 0)
-            {
-                countSql = countSql.WhereIn<ContentDto>(x => x.ContentTypeId, contentTypeIds);
-            }
-
-            total = Database.ExecuteScalar<long>(countSql);
-
-            if (total == 0)
-            {
-                return;
-            }
-
-            contentTypeVariations = GetContentTypeVariations(contentTypeIds);
-            languageMap = GetLanguageMap();
-            propertyInfoByContentType = GetPropertyInfoByContentType(contentTypeIds);
-        });
+        // Delete stale rows in batches (each its own step); the returned count of affected nodes is the
+        // number to repopulate, so no separate count query is needed.
+        long total = RemoveByObjectTypeInBatches(objectType, contentTypeIds, executeStep);
 
         if (total == 0)
         {
             return;
         }
+
+        executeStep(() =>
+        {
+            contentTypeVariations = GetContentTypeVariations(contentTypeIds);
+            languageMap = GetLanguageMap();
+            propertyInfoByContentType = GetPropertyInfoByContentType(contentTypeIds);
+        });
 
         long processed = 0;
         long pageIndex = 0;
@@ -663,10 +855,16 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                 pageComplete = true;
             });
 
+            // The break IS reachable: the executeStep delegate's early return (a page yielding no nodes — e.g.
+            // content removed concurrently, leaving the total row count stale) leaves pageComplete false, which
+            // guards against looping indefinitely. SonarLint cannot see through the delegate, so it incorrectly
+            // reports the condition as always false.
+#pragma warning disable S2583 // Conditionally executed code should be reachable
             if (!pageComplete)
             {
                 break;
             }
+#pragma warning restore S2583
 
             pageIndex++;
         }
@@ -729,107 +927,135 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     /// </summary>
     private List<CacheRebuildPublishableContentDto> GetDocumentMetadataForNodes(List<int> nodeIds)
     {
-        // Query content metadata with both edit and published version info
+        // Query content metadata with both edit and published version info.
         // Uses nested join pattern to ensure we only get the published ContentVersion
-        // (where a DocumentVersionDto with Published=true exists)
-        Sql<ISqlContext> sql = Sql()
-            .Select<NodeDto>(
-                x => x.NodeId,
-                x => x.UniqueId,
-                x => x.Text,
-                x => x.Path,
-                x => x.Level,
-                x => x.ParentId,
-                x => x.SortOrder,
-                x => x.CreateDate,
-                x => Alias(x.UserId, "CreatorId"))
-            .AndSelect<ContentDto>(x => x.ContentTypeId)
-            .AndSelect<DocumentDto>(x => x.Published)
-            .AndSelect<ContentVersionDto>(
-                x => Alias(x.Id, "EditVersionId"),
-                x => Alias(x.Text, "EditName"),
-                x => Alias(x.VersionDate, "EditVersionDate"),
-                x => Alias(x.UserId, "EditWriterId"))
-            .AndSelect<ContentVersionDto>(
-                "pcv",
-                x => Alias(x.Id, "PublishedVersionId"),
-                x => Alias(x.Text, "PublishedName"),
-                x => Alias(x.VersionDate, "PublishedVersionDate"),
-                x => Alias(x.UserId, "PublishedWriterId"))
-            .From<NodeDto>()
-            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
-            .InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((n, d) => n.NodeId == d.NodeId)
-            .InnerJoin<ContentVersionDto>().On<NodeDto, ContentVersionDto>((n, cv) => n.NodeId == cv.NodeId && cv.Current)
+        // (where a DocumentVersionDto with Published=true exists).
+        // Batched on nodeIds so a NuCacheSettings.SqlPageSize larger than MaxParameterCount still works.
+        var results = new List<CacheRebuildPublishableContentDto>(nodeIds.Count);
+        foreach (IEnumerable<int> group in nodeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            Sql<ISqlContext> sql = Sql()
+                .Select<NodeDto>(
+                    x => x.NodeId,
+                    x => x.UniqueId,
+                    x => x.Text,
+                    x => x.Path,
+                    x => x.Level,
+                    x => x.ParentId,
+                    x => x.SortOrder,
+                    x => x.CreateDate,
+                    x => Alias(x.UserId, "CreatorId"))
+                .AndSelect<ContentDto>(x => x.ContentTypeId)
+                .AndSelect<DocumentDto>(x => x.Published)
+                .AndSelect<ContentVersionDto>(
+                    x => Alias(x.Id, "EditVersionId"),
+                    x => Alias(x.Text, "EditName"),
+                    x => Alias(x.VersionDate, "EditVersionDate"),
+                    x => Alias(x.UserId, "EditWriterId"))
+                .AndSelect<ContentVersionDto>(
+                    "pcv",
+                    x => Alias(x.Id, "PublishedVersionId"),
+                    x => Alias(x.Text, "PublishedName"),
+                    x => Alias(x.VersionDate, "PublishedVersionDate"),
+                    x => Alias(x.UserId, "PublishedWriterId"))
+                .From<NodeDto>()
+                .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
+                .InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((n, d) => n.NodeId == d.NodeId)
+                .InnerJoin<ContentVersionDto>().On<NodeDto, ContentVersionDto>((n, cv) => n.NodeId == cv.NodeId && cv.Current)
 
-            // Nested join: ContentVersionDto "pcv" INNER JOIN DocumentVersionDto "pdv" ON published=true
-            // This ensures pcv only includes rows where there's a published DocumentVersion
-            .LeftJoin<ContentVersionDto>(
-                j => j.InnerJoin<DocumentVersionDto>("pdv")
-                      .On<ContentVersionDto, DocumentVersionDto>(
-                          (left, right) => left.Id == right.Id && right.Published == true, "pcv", "pdv"),
-                "pcv")
+                // Nested join: ContentVersionDto "pcv" INNER JOIN DocumentVersionDto "pdv" ON published=true.
+                // This ensures pcv only includes rows where there's a published DocumentVersion.
+                .LeftJoin<ContentVersionDto>(
+                    j => j.InnerJoin<DocumentVersionDto>("pdv")
+                          .On<ContentVersionDto, DocumentVersionDto>(
+                              (left, right) => left.Id == right.Id && right.Published == true, "pcv", "pdv"),
+                    "pcv")
 
-            .On<NodeDto, ContentVersionDto>((n, cv) => n.NodeId == cv.NodeId, aliasRight: "pcv")
-            .WhereIn<NodeDto>(x => x.NodeId, nodeIds);
+                .On<NodeDto, ContentVersionDto>((n, cv) => n.NodeId == cv.NodeId, aliasRight: "pcv")
+                .WhereIn<NodeDto>(x => x.NodeId, group);
 
-        return Database.Fetch<CacheRebuildPublishableContentDto>(sql);
+            results.AddRange(Database.Fetch<CacheRebuildPublishableContentDto>(sql));
+        }
+
+        return results;
     }
 
     /// <summary>
     /// Gets property data for the specified node IDs using efficient JOIN on nodeId.
     /// This avoids the expensive WHERE IN on versionId that causes index scans.
+    /// Batched on nodeIds so a NuCacheSettings.SqlPageSize larger than MaxParameterCount still works.
     /// </summary>
     private List<CacheRebuildPropertyDto> GetPropertyDataForNodes(List<int> nodeIds)
     {
-        // JOIN through nodeId → versionId path for efficient query plan
-        Sql<ISqlContext> sql = Sql()
-            .Select<PropertyDataDto>(
-                x => x.VersionId,
-                x => x.LanguageId,
-                x => x.Segment,
-                x => x.IntegerValue,
-                x => x.DecimalValue,
-                x => x.DateValue,
-                x => x.VarcharValue,
-                x => x.TextValue)
-            .AndSelect<PropertyTypeDto>(x => Alias(x.Alias, "PropertyAlias"))
-            .From<PropertyDataDto>()
-            .InnerJoin<PropertyTypeDto>().On<PropertyDataDto, PropertyTypeDto>((pd, pt) => pd.PropertyTypeId == pt.Id)
-            .InnerJoin<ContentVersionDto>().On<PropertyDataDto, ContentVersionDto>((pd, cv) => pd.VersionId == cv.Id)
-            .WhereIn<ContentVersionDto>(x => x.NodeId, nodeIds);
+        var results = new List<CacheRebuildPropertyDto>();
+        foreach (IEnumerable<int> group in nodeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            // JOIN through nodeId → versionId path for efficient query plan.
+            Sql<ISqlContext> sql = Sql()
+                .Select<PropertyDataDto>(
+                    x => x.VersionId,
+                    x => x.LanguageId,
+                    x => x.Segment,
+                    x => x.IntegerValue,
+                    x => x.DecimalValue,
+                    x => x.DateValue,
+                    x => x.VarcharValue,
+                    x => x.TextValue)
+                .AndSelect<PropertyTypeDto>(x => Alias(x.Alias, "PropertyAlias"))
+                .From<PropertyDataDto>()
+                .InnerJoin<PropertyTypeDto>().On<PropertyDataDto, PropertyTypeDto>((pd, pt) => pd.PropertyTypeId == pt.Id)
+                .InnerJoin<ContentVersionDto>().On<PropertyDataDto, ContentVersionDto>((pd, cv) => pd.VersionId == cv.Id)
+                .WhereIn<ContentVersionDto>(x => x.NodeId, group);
 
-        return Database.Fetch<CacheRebuildPropertyDto>(sql);
+            results.AddRange(Database.Fetch<CacheRebuildPropertyDto>(sql));
+        }
+
+        return results;
     }
 
     /// <summary>
     /// Gets culture variation data for the specified node IDs.
+    /// Batched on nodeIds so a NuCacheSettings.SqlPageSize larger than MaxParameterCount still works.
     /// </summary>
     private List<CacheRebuildCultureDto> GetCultureDataForNodes(List<int> nodeIds)
     {
-        Sql<ISqlContext> sql = Sql()
-            .Select<ContentVersionCultureVariationDto>(x => x.VersionId, x => x.Name, x => x.UpdateDate)
-            .AndSelect<LanguageDto>(x => Alias(x.IsoCode, "IsoCode"))
-            .From<ContentVersionCultureVariationDto>()
-            .InnerJoin<LanguageDto>().On<ContentVersionCultureVariationDto, LanguageDto>((cv, l) => cv.LanguageId == l.Id)
-            .InnerJoin<ContentVersionDto>().On<ContentVersionCultureVariationDto, ContentVersionDto>((ccv, cv) => ccv.VersionId == cv.Id)
-            .WhereIn<ContentVersionDto>(x => x.NodeId, nodeIds);
+        var results = new List<CacheRebuildCultureDto>();
+        foreach (IEnumerable<int> group in nodeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            Sql<ISqlContext> sql = Sql()
+                .Select<ContentVersionCultureVariationDto>(x => x.VersionId, x => x.Name, x => x.UpdateDate)
+                .AndSelect<LanguageDto>(x => Alias(x.IsoCode, "IsoCode"))
+                .From<ContentVersionCultureVariationDto>()
+                .InnerJoin<LanguageDto>().On<ContentVersionCultureVariationDto, LanguageDto>((cv, l) => cv.LanguageId == l.Id)
+                .InnerJoin<ContentVersionDto>().On<ContentVersionCultureVariationDto, ContentVersionDto>((ccv, cv) => ccv.VersionId == cv.Id)
+                .WhereIn<ContentVersionDto>(x => x.NodeId, group);
 
-        return Database.Fetch<CacheRebuildCultureDto>(sql);
+            results.AddRange(Database.Fetch<CacheRebuildCultureDto>(sql));
+        }
+
+        return results;
     }
 
     /// <summary>
     /// Gets document culture variation data (edited status per culture) for the specified node IDs. Used for documents.
+    /// Batched on nodeIds so a NuCacheSettings.SqlPageSize larger than MaxParameterCount still works.
     /// </summary>
     private List<CacheRebuildPublishableCultureDto> GetDocumentCultureDataForNodes(List<int> nodeIds)
     {
-        Sql<ISqlContext> sql = Sql()
-            .Select<DocumentCultureVariationDto>(x => x.NodeId, x => x.Edited)
-            .AndSelect<LanguageDto>(x => Alias(x.IsoCode, "IsoCode"))
-            .From<DocumentCultureVariationDto>()
-            .InnerJoin<LanguageDto>().On<DocumentCultureVariationDto, LanguageDto>((dcv, l) => dcv.LanguageId == l.Id)
-            .WhereIn<DocumentCultureVariationDto>(x => x.NodeId, nodeIds);
+        var results = new List<CacheRebuildPublishableCultureDto>();
+        foreach (IEnumerable<int> group in nodeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            Sql<ISqlContext> sql = Sql()
+                .Select<DocumentCultureVariationDto>(x => x.NodeId, x => x.Edited)
+                .AndSelect<LanguageDto>(x => Alias(x.IsoCode, "IsoCode"))
+                .From<DocumentCultureVariationDto>()
+                .InnerJoin<LanguageDto>().On<DocumentCultureVariationDto, LanguageDto>((dcv, l) => dcv.LanguageId == l.Id)
+                .WhereIn<DocumentCultureVariationDto>(x => x.NodeId, group);
 
-        return Database.Fetch<CacheRebuildPublishableCultureDto>(sql);
+            results.AddRange(Database.Fetch<CacheRebuildPublishableCultureDto>(sql));
+        }
+
+        return results;
     }
 
     /// <summary>
@@ -1132,38 +1358,21 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
         Guid mediaObjectType = Constants.ObjectTypes.Media;
 
-        long total = 0;
         Dictionary<int, List<string>>? propertyAliasesByContentType = null;
 
-        executeStep(() =>
-        {
-            RemoveByObjectType(mediaObjectType, contentTypeIds);
-
-            Sql<ISqlContext> countSql = Sql()
-                .SelectCount()
-                .From<NodeDto>()
-                .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
-                .Where<NodeDto>(x => x.NodeObjectType == mediaObjectType);
-
-            if (contentTypeIds.Count > 0)
-            {
-                countSql = countSql.WhereIn<ContentDto>(x => x.ContentTypeId, contentTypeIds);
-            }
-
-            total = Database.ExecuteScalar<long>(countSql);
-
-            if (total == 0)
-            {
-                return;
-            }
-
-            propertyAliasesByContentType = GetPropertyAliasesByContentType(contentTypeIds);
-        });
+        // Delete stale rows in batches (each its own step); the returned count of affected nodes is the
+        // number to repopulate, so no separate count query is needed.
+        long total = RemoveByObjectTypeInBatches(mediaObjectType, contentTypeIds, executeStep);
 
         if (total == 0)
         {
             return;
         }
+
+        executeStep(() =>
+        {
+            propertyAliasesByContentType = GetPropertyAliasesByContentType(contentTypeIds);
+        });
 
         long processed = 0;
         long pageIndex = 0;
@@ -1195,10 +1404,16 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                 pageComplete = true;
             });
 
+            // The break IS reachable: the executeStep delegate's early return (a page yielding no nodes — e.g.
+            // content removed concurrently, leaving the total row count stale) leaves pageComplete false, which
+            // guards against looping indefinitely. SonarLint cannot see through the delegate, so it incorrectly
+            // reports the condition as always false.
+#pragma warning disable S2583 // Conditionally executed code should be reachable
             if (!pageComplete)
             {
                 break;
             }
+#pragma warning restore S2583
 
             pageIndex++;
         }
@@ -1358,31 +1573,38 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
     /// <summary>
     /// Gets content metadata for the specified node IDs using efficient JOIN. Used for media and members.
+    /// Batched on nodeIds so a NuCacheSettings.SqlPageSize larger than MaxParameterCount still works.
     /// </summary>
     private List<CacheRebuildContentDto> GetContentMetadataForNodes(List<int> nodeIds)
     {
-        Sql<ISqlContext> sql = Sql()
-            .Select<NodeDto>(
-                x => x.NodeId,
-                x => x.UniqueId,
-                x => x.Text,
-                x => x.Path,
-                x => x.Level,
-                x => x.ParentId,
-                x => x.SortOrder,
-                x => x.CreateDate,
-                x => Alias(x.UserId, "CreatorId"))
-            .AndSelect<ContentDto>(x => x.ContentTypeId)
-            .AndSelect<ContentVersionDto>(
-                x => Alias(x.Id, "VersionId"),
-                x => Alias(x.VersionDate, "VersionDate"),
-                x => Alias(x.UserId, "WriterId"))
-            .From<NodeDto>()
-            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
-            .InnerJoin<ContentVersionDto>().On<NodeDto, ContentVersionDto>((n, cv) => n.NodeId == cv.NodeId && cv.Current)
-            .WhereIn<NodeDto>(x => x.NodeId, nodeIds);
+        var results = new List<CacheRebuildContentDto>(nodeIds.Count);
+        foreach (IEnumerable<int> group in nodeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            Sql<ISqlContext> sql = Sql()
+                .Select<NodeDto>(
+                    x => x.NodeId,
+                    x => x.UniqueId,
+                    x => x.Text,
+                    x => x.Path,
+                    x => x.Level,
+                    x => x.ParentId,
+                    x => x.SortOrder,
+                    x => x.CreateDate,
+                    x => Alias(x.UserId, "CreatorId"))
+                .AndSelect<ContentDto>(x => x.ContentTypeId)
+                .AndSelect<ContentVersionDto>(
+                    x => Alias(x.Id, "VersionId"),
+                    x => Alias(x.VersionDate, "VersionDate"),
+                    x => Alias(x.UserId, "WriterId"))
+                .From<NodeDto>()
+                .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
+                .InnerJoin<ContentVersionDto>().On<NodeDto, ContentVersionDto>((n, cv) => n.NodeId == cv.NodeId && cv.Current)
+                .WhereIn<NodeDto>(x => x.NodeId, group);
 
-        return Database.Fetch<CacheRebuildContentDto>(sql);
+            results.AddRange(Database.Fetch<CacheRebuildContentDto>(sql));
+        }
+
+        return results;
     }
 
     /// <summary>
@@ -1424,97 +1646,122 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         return new ContentNuDto
         {
             NodeId = content.NodeId,
-            Published = false, // Media and members don't have published state
+            Published = false, // Media does not have a published state
             Data = serialized.StringData,
             RawData = serialized.ByteData,
         };
     }
 
     /// <summary>
-    /// Rebuilds the content database cache for members by clearing and repopulating the cache with the latest member data.
+    ///     Deletes the <c>cmsContentNu</c> rows for the given object type in batches, running each batch through
+    ///     the supplied <paramref name="executeStep" /> delegate.
     /// </summary>
     /// <remarks>
-    /// Assumes content tree lock.
-    /// Uses an optimized query approach that bypasses IMember entity hydration for better performance.
+    ///     Batching avoids a single unbounded DELETE that can escalate to a table lock, bloat the transaction
+    ///     log, and (for a content type backing a lot of content) exceed the command timeout. When the caller's
+    ///     <paramref name="executeStep" /> opens a fresh scope per step (the deferred rebuild path), each batch
+    ///     commits in its own transaction, so the locks and log space it uses are released between batches
+    ///     instead of accumulating across the whole delete. When it runs inline (the immediate path) the batches
+    ///     share the ambient transaction, but each DELETE statement is still individually bounded.
     /// </remarks>
-    private void RebuildMemberDbCache(IContentCacheDataSerializer serializer, int groupSize, IReadOnlyCollection<int>? contentTypeIds, Action<Action> executeStep)
+    /// <returns>The number of content nodes affected, i.e. the number that will need repopulating.</returns>
+    private long RemoveByObjectTypeInBatches(Guid objectType, IReadOnlyCollection<int> contentTypeIds, Action<Action> executeStep)
     {
-        if (contentTypeIds is null)
+        // A full clear (no content type filter) is only used by full rebuilds, where the table has typically
+        // already been truncated, so keep it as a single statement.
+        if (contentTypeIds.Count == 0)
         {
-            return;
-        }
-
-        Guid memberObjectType = Constants.ObjectTypes.Member;
-
-        long total = 0;
-        Dictionary<int, List<string>>? propertyAliasesByContentType = null;
-
-        executeStep(() =>
-        {
-            RemoveByObjectType(memberObjectType, contentTypeIds);
-
-            Sql<ISqlContext> countSql = Sql()
-                .SelectCount()
-                .From<NodeDto>()
-                .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
-                .Where<NodeDto>(x => x.NodeObjectType == memberObjectType);
-
-            if (contentTypeIds.Count > 0)
-            {
-                countSql = countSql.WhereIn<ContentDto>(x => x.ContentTypeId, contentTypeIds);
-            }
-
-            total = Database.ExecuteScalar<long>(countSql);
-            if (total == 0)
-            {
-                return;
-            }
-
-            propertyAliasesByContentType = GetPropertyAliasesByContentType(contentTypeIds);
-        });
-
-        if (total == 0)
-        {
-            return;
-        }
-
-        long processed = 0;
-        long pageIndex = 0;
-
-        while (processed < total)
-        {
-            var pageComplete = false;
-
+            long allCount = 0;
             executeStep(() =>
             {
-                List<int> nodeIds = GetPagedContentNodeIds(memberObjectType, contentTypeIds, pageIndex, groupSize);
-                if (nodeIds.Count == 0)
-                {
-                    return;
-                }
-
-                List<CacheRebuildContentDto> memberDtos = GetContentMetadataForNodes(nodeIds);
-                List<CacheRebuildPropertyDto> propertyDtos = GetPropertyDataForNodes(nodeIds);
-
-                var items = memberDtos
-                    .AsParallel()
-                    .WithDegreeOfParallelism(Environment.ProcessorCount)
-                    .Select(member => BuildCacheDtoForContent(member, propertyDtos, propertyAliasesByContentType!, serializer))
-                    .ToList();
-
-                BulkInsertSkipExisting(items);
-
-                processed += nodeIds.Count;
-                pageComplete = true;
+                RemoveByObjectType(objectType, contentTypeIds);
+                allCount = CountByObjectType(objectType, contentTypeIds);
             });
-
-            if (!pageComplete)
-            {
-                break;
-            }
-
-            pageIndex++;
+            return allCount;
         }
+
+        // The node ids come from the (stable) source tables, not cmsContentNu, so fetching them once up front
+        // is safe: concurrent foreground saves during a deferred rebuild only add/remove rows we either
+        // correctly skip (new rows are preserved) or harmlessly no-op on (already-removed rows).
+        List<int> nodeIds = [];
+        executeStep(() => nodeIds = GetNodeIdsByContentTypes(objectType, contentTypeIds));
+
+        var batchSize = Math.Clamp(_nucacheSettings.Value.ContentTypeRebuildDeleteBatchSize, 1, Constants.Sql.MaxParameterCount);
+        var totalBatches = (int)Math.Ceiling(nodeIds.Count / (double)batchSize);
+
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug(
+                "Rebuild: deleting cmsContentNu rows for object type {ObjectType} — {NodeCount} node(s) in {BatchCount} batch(es) of up to {BatchSize}.",
+                objectType,
+                nodeIds.Count,
+                totalBatches,
+                batchSize);
+        }
+
+        var batchNumber = 0;
+        foreach (IEnumerable<int> batch in nodeIds.InGroupsOf(batchSize))
+        {
+            var nodeIdBatch = batch.ToArray();
+            var currentBatchNumber = ++batchNumber;
+            executeStep(() =>
+            {
+                DeleteContentNuByNodeIds(nodeIdBatch);
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug(
+                        "Rebuild: deleted cmsContentNu batch {BatchNumber}/{BatchCount} ({NodeCount} node(s)) for object type {ObjectType}.",
+                        currentBatchNumber,
+                        totalBatches,
+                        nodeIdBatch.Length,
+                        objectType);
+                }
+            });
+        }
+
+        return nodeIds.Count;
+    }
+
+    private List<int> GetNodeIdsByContentTypes(Guid objectType, IReadOnlyCollection<int> contentTypeIds)
+    {
+        Sql<ISqlContext> sql = Sql()
+            .Select<NodeDto>(x => x.NodeId)
+            .From<NodeDto>()
+            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
+            .Where<NodeDto>(x => x.NodeObjectType == objectType)
+            .WhereIn<ContentDto>(x => x.ContentTypeId, contentTypeIds);
+
+        return Database.Fetch<int>(sql);
+    }
+
+    private long CountByObjectType(Guid objectType, IReadOnlyCollection<int> contentTypeIds)
+    {
+        Sql<ISqlContext> sql = Sql()
+            .SelectCount()
+            .From<NodeDto>()
+            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((n, c) => n.NodeId == c.NodeId)
+            .Where<NodeDto>(x => x.NodeObjectType == objectType);
+
+        if (contentTypeIds.Count > 0)
+        {
+            sql = sql.WhereIn<ContentDto>(x => x.ContentTypeId, contentTypeIds);
+        }
+
+        return Database.ExecuteScalar<long>(sql);
+    }
+
+    private void DeleteContentNuByNodeIds(int[] nodeIds)
+    {
+        if (nodeIds.Length == 0)
+        {
+            return;
+        }
+
+        Sql<ISqlContext> sql = Sql()
+            .Delete<ContentNuDto>()
+            .WhereIn<ContentNuDto>(x => x.NodeId, nodeIds);
+
+        Database.Execute(sql);
     }
 
     /// <summary>
@@ -1629,7 +1876,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
 
         try
         {
-            Database.BulkInsertRecords(items);
+            Database.ExecuteInSavepoint(() => Database.BulkInsertRecords(items));
         }
         catch (Exception ex) when (IsPrimaryKeyViolation(ex))
         {
@@ -1645,19 +1892,37 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
     private void InsertNewRows(List<ContentNuDto> items)
     {
         string C(string s) => SqlSyntax.GetQuotedColumnName(s);
-        var tableName = ContentNuDto.TableName;
+        var tableName = QuoteTableName(ContentNuDto.TableName);
         var nodeId = C(ContentNuDto.NodeIdColumnName);
         var published = C("published");
 
         foreach (ContentNuDto dto in items)
         {
-            Database.Execute($@"
-                INSERT INTO [{tableName}] ({nodeId}, {published}, {C("data")}, {C("dataRaw")}, {C("rv")})
-                SELECT @0, @1, @2, @3, @4
+            // Null values are left out rather than passed as untyped NULL parameters, which some providers
+            // cannot convert to the binary column type.
+            var columns = new List<string> { nodeId, published, C("rv") };
+            var values = new List<object> { dto.NodeId, dto.Published, dto.Rv };
+            if (dto.Data is not null)
+            {
+                columns.Add(C("data"));
+                values.Add(dto.Data);
+            }
+
+            if (dto.RawData is not null)
+            {
+                columns.Add(C("dataRaw"));
+                values.Add(dto.RawData);
+            }
+
+            var parameters = string.Join(", ", values.Select((_, i) => $"@{i}"));
+            Database.Execute(
+                $@"INSERT INTO {tableName} ({string.Join(", ", columns)})
+                SELECT {parameters}
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM [{tableName}]
+                    SELECT 1 FROM {tableName}
                     WHERE {nodeId} = @0 AND {published} = @1
-                )", dto.NodeId, dto.Published, (object?)dto.Data ?? DBNull.Value, (object?)dto.RawData ?? DBNull.Value, dto.Rv);
+                )",
+                values.ToArray());
         }
     }
 
@@ -1709,9 +1974,9 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         return dto;
     }
 
-    private Sql<ISqlContext> SqlContentSourcesSelect(Func<ISqlContext, Sql<ISqlContext>>? joins = null)
+    private Sql<ISqlContext> SqlContentSourcesSelect()
     {
-        SqlTemplate sqlTemplate = SqlContext.Templates.Get(
+        SqlTemplate sqlTemplate = ScopelessSqlContext.Templates.Get(
             Constants.SqlTemplates.NuCacheDatabaseDataSource.ContentSourcesSelect,
             tsql =>
                 tsql.Select<NodeDto>(
@@ -1742,36 +2007,28 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                     .AndSelect<ContentNuDto>("nuPub", x => Alias(x.Data, "PubData"))
                     .AndSelect<ContentNuDto>("nuEdit", x => Alias(x.RawData, "EditDataRaw"))
                     .AndSelect<ContentNuDto>("nuPub", x => Alias(x.RawData, "PubDataRaw"))
-                    .From<NodeDto>());
+                    .From<NodeDto>()
+                    .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
+                    .InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId)
+                    .InnerJoin<ContentVersionDto>()
+                    .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
+                    .InnerJoin<DocumentVersionDto>()
+                    .On<ContentVersionDto, DocumentVersionDto>((left, right) => left.Id == right.Id)
+                    .LeftJoin<ContentVersionDto>(
+                        j =>
+                            j.InnerJoin<DocumentVersionDto>("pdver")
+                                .On<ContentVersionDto, DocumentVersionDto>(
+                                    (left, right) => left.Id == right.Id && right.Published == true, "pcver", "pdver"),
+                        "pcver")
+                    .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId, aliasRight: "pcver")
+                    .LeftJoin<ContentNuDto>("nuEdit").On<NodeDto, ContentNuDto>(
+                        (left, right) => left.NodeId == right.NodeId && right.Published == false, aliasRight: "nuEdit")
+                    .LeftJoin<ContentNuDto>("nuPub").On<NodeDto, ContentNuDto>(
+                        (left, right) => left.NodeId == right.NodeId && right.Published == true, aliasRight: "nuPub"));
 
-        Sql<ISqlContext>? sql = sqlTemplate.Sql();
-
-        // TODO: I'm unsure how we can format the below into SQL templates also because right.Current and right.Published end up being parameters
-        if (joins != null)
-        {
-            sql = sql.Append(joins(sql.SqlContext));
-        }
-
-        sql = sql
-            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
-            .InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId)
-            .InnerJoin<ContentVersionDto>()
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
-            .InnerJoin<DocumentVersionDto>()
-            .On<ContentVersionDto, DocumentVersionDto>((left, right) => left.Id == right.Id)
-            .LeftJoin<ContentVersionDto>(
-                j =>
-                    j.InnerJoin<DocumentVersionDto>("pdver")
-                        .On<ContentVersionDto, DocumentVersionDto>(
-                            (left, right) => left.Id == right.Id && right.Published == true, "pcver", "pdver"),
-                "pcver")
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId, aliasRight: "pcver")
-            .LeftJoin<ContentNuDto>("nuEdit").On<NodeDto, ContentNuDto>(
-                (left, right) => left.NodeId == right.NodeId && right.Published == false, aliasRight: "nuEdit")
-            .LeftJoin<ContentNuDto>("nuPub").On<NodeDto, ContentNuDto>(
-                (left, right) => left.NodeId == right.NodeId && right.Published == true, aliasRight: "nuPub");
-
-        return sql;
+        // The constants in the joins become the template's arguments, which a template needs passed in order:
+        // right.Current, then Published of pdver, nuEdit and nuPub.
+        return sqlTemplate.Sql(true, true, false, true);
     }
 
     private Sql<ISqlContext> SqlWhereNodeKey(ISqlContext sqlContext, Guid key)
@@ -1804,46 +2061,9 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         return sql;
     }
 
-    /// <summary>
-    /// Returns a slightly more optimized query to use for the document counting when paging over the document sources.
-    /// </summary>
-    private Sql<ISqlContext> SqlContentSourcesCount(Func<ISqlContext, Sql<ISqlContext>>? joins = null)
+    private Sql<ISqlContext> SqlMediaSourcesSelect()
     {
-        SqlTemplate sqlTemplate = SqlContext.Templates.Get(
-            Constants.SqlTemplates.NuCacheDatabaseDataSource.ContentSourcesCount, tsql =>
-                tsql.Select<NodeDto>(x => Alias(x.NodeId, "Id"))
-                    .From<NodeDto>()
-                    .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
-                    .InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId));
-        Sql<ISqlContext>? sql = sqlTemplate.Sql();
-
-        if (joins != null)
-        {
-            sql = sql.Append(joins(sql.SqlContext));
-        }
-
-        // TODO: We can't use a template with this one because of the 'right.Current' and 'right.Published' ends up being a parameter so not sure how we can do that
-        sql = sql
-            .InnerJoin<ContentVersionDto>()
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
-            .InnerJoin<DocumentVersionDto>()
-            .On<ContentVersionDto, DocumentVersionDto>((left, right) => left.Id == right.Id)
-            .LeftJoin<ContentVersionDto>(
-                j =>
-                    j.InnerJoin<DocumentVersionDto>("pdver")
-                        .On<ContentVersionDto, DocumentVersionDto>(
-                            (left, right) => left.Id == right.Id && right.Published,
-                            "pcver",
-                            "pdver"),
-                "pcver")
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId, aliasRight: "pcver");
-
-        return sql;
-    }
-
-    private Sql<ISqlContext> SqlMediaSourcesSelect(Func<ISqlContext, Sql<ISqlContext>>? joins = null)
-    {
-        SqlTemplate sqlTemplate = SqlContext.Templates.Get(
+        SqlTemplate sqlTemplate = ScopelessSqlContext.Templates.Get(
             Constants.SqlTemplates.NuCacheDatabaseDataSource.MediaSourcesSelect, tsql =>
                 tsql.Select<NodeDto>(
                         x => Alias(x.NodeId, "Id"),
@@ -1862,31 +2082,23 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                         x => Alias(x.UserId, "EditWriterId"))
                     .AndSelect<ContentNuDto>("nuEdit", x => Alias(x.Data, "EditData"))
                     .AndSelect<ContentNuDto>("nuEdit", x => Alias(x.RawData, "EditDataRaw"))
-                    .From<NodeDto>());
+                    .From<NodeDto>()
+                    .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
+                    .InnerJoin<ContentVersionDto>()
+                    .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
+                    .LeftJoin<ContentNuDto>("nuEdit")
+                    .On<NodeDto, ContentNuDto>(
+                        (left, right) => left.NodeId == right.NodeId && !right.Published,
+                        aliasRight: "nuEdit"));
 
-        Sql<ISqlContext>? sql = sqlTemplate.Sql();
-
-        if (joins != null)
-        {
-            sql = sql.Append(joins(sql.SqlContext));
-        }
-
-        // TODO: We can't use a template with this one because of the 'right.Published' ends up being a parameter so not sure how we can do that
-        sql = sql
-            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
-            .InnerJoin<ContentVersionDto>()
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
-            .LeftJoin<ContentNuDto>("nuEdit")
-            .On<NodeDto, ContentNuDto>(
-                (left, right) => left.NodeId == right.NodeId && !right.Published,
-                aliasRight: "nuEdit");
-
-        return sql;
+        // The constants in the joins become the template's arguments, which a template needs passed in order:
+        // right.Current, then !right.Published of nuEdit.
+        return sqlTemplate.Sql(true, false);
     }
 
-    private Sql<ISqlContext> SqlElementSourcesSelect(Func<ISqlContext, Sql<ISqlContext>>? joins = null)
+    private Sql<ISqlContext> SqlElementSourcesSelect()
     {
-        SqlTemplate sqlTemplate = SqlContext.Templates.Get(
+        SqlTemplate sqlTemplate = ScopelessSqlContext.Templates.Get(
             Constants.SqlTemplates.NuCacheDatabaseDataSource.ElementSourcesSelect,
             tsql =>
                 tsql.Select<NodeDto>(
@@ -1915,38 +2127,31 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                     .AndSelect<ContentNuDto>("nuPub", x => Alias(x.Data, "PubData"))
                     .AndSelect<ContentNuDto>("nuEdit", x => Alias(x.RawData, "EditDataRaw"))
                     .AndSelect<ContentNuDto>("nuPub", x => Alias(x.RawData, "PubDataRaw"))
-                    .From<NodeDto>());
+                    .From<NodeDto>()
+                    .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
+                    .InnerJoin<ElementDto>().On<NodeDto, ElementDto>((left, right) => left.NodeId == right.NodeId)
+                    .InnerJoin<ContentVersionDto>()
+                    .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
+                    .InnerJoin<ElementVersionDto>()
+                    .On<ContentVersionDto, ElementVersionDto>((left, right) => left.Id == right.Id)
+                    .LeftJoin<ContentVersionDto>(
+                        j =>
+                            j.InnerJoin<ElementVersionDto>("pdver")
+                                .On<ContentVersionDto, ElementVersionDto>(
+                                    (left, right) => left.Id == right.Id && right.Published == true, "pcver", "pdver"),
+                        "pcver")
+                    .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId, aliasRight: "pcver")
+                    .LeftJoin<ContentNuDto>("nuEdit").On<NodeDto, ContentNuDto>(
+                        (left, right) => left.NodeId == right.NodeId && right.Published == false, aliasRight: "nuEdit")
+                    .LeftJoin<ContentNuDto>("nuPub").On<NodeDto, ContentNuDto>(
+                        (left, right) => left.NodeId == right.NodeId && right.Published == true, aliasRight: "nuPub"));
 
-        Sql<ISqlContext>? sql = sqlTemplate.Sql();
-
-        if (joins != null)
-        {
-            sql = sql.Append(joins(sql.SqlContext));
-        }
-
-        sql = sql
-            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
-            .InnerJoin<ElementDto>().On<NodeDto, ElementDto>((left, right) => left.NodeId == right.NodeId)
-            .InnerJoin<ContentVersionDto>()
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
-            .InnerJoin<ElementVersionDto>()
-            .On<ContentVersionDto, ElementVersionDto>((left, right) => left.Id == right.Id)
-            .LeftJoin<ContentVersionDto>(
-                j =>
-                    j.InnerJoin<ElementVersionDto>("pdver")
-                        .On<ContentVersionDto, ElementVersionDto>(
-                            (left, right) => left.Id == right.Id && right.Published == true, "pcver", "pdver"),
-                "pcver")
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId, aliasRight: "pcver")
-            .LeftJoin<ContentNuDto>("nuEdit").On<NodeDto, ContentNuDto>(
-                (left, right) => left.NodeId == right.NodeId && right.Published == false, aliasRight: "nuEdit")
-            .LeftJoin<ContentNuDto>("nuPub").On<NodeDto, ContentNuDto>(
-                (left, right) => left.NodeId == right.NodeId && right.Published == true, aliasRight: "nuPub");
-
-        return sql;
+        // The constants in the joins become the template's arguments, which a template needs passed in order:
+        // right.Current, then Published of pdver, nuEdit and nuPub.
+        return sqlTemplate.Sql(true, true, false, true);
     }
 
-    private ContentCacheNode? CreateContentNodeKit(ContentSourceDto dto, IContentCacheDataSerializer serializer, bool preview)
+    private ContentCacheNode? CreateContentNodeKit(ContentSourceDto dto, IContentCacheDataSerializer serializer, bool preview, ContentCacheDataSerializerEntityType entityType)
     {
         if (preview)
         {
@@ -1955,20 +2160,22 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                 if (Debugger.IsAttached)
                 {
                     throw new InvalidOperationException("Missing cmsContentNu edited content for node " + dto.Id +
-                                                        ", consider rebuilding.");
+                                                        " (key " + dto.Key + "), consider rebuilding.");
                 }
 
                 _logger.LogWarning(
-                    "Missing cmsContentNu edited content for node {NodeId}, consider rebuilding.",
-                    dto.Id);
+                    "Missing cmsContentNu edited content for node {NodeId} (key {NodeKey}), consider rebuilding.",
+                    dto.Id,
+                    dto.Key);
                 return null;
             }
 
             if (dto.EditName is null)
             {
                 _logger.LogError(
-                    "Node {NodeId} has edited data but EditName is null, indicating an inconsistent database state. Skipping node.",
-                    dto.Id);
+                    "Node {NodeId} (key {NodeKey}) has edited data but EditName is null, indicating an inconsistent database state. Skipping node.",
+                    dto.Id,
+                    dto.Key);
                 return null;
             }
 
@@ -1996,6 +2203,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                 ContentTypeId = dto.ContentTypeId,
                 Data = draftContentData,
                 IsDraft = true,
+                EntityType = entityType,
             };
         }
 
@@ -2004,20 +2212,22 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             if (Debugger.IsAttached)
             {
                 throw new InvalidOperationException("Missing cmsContentNu published content for node " + dto.Id +
-                                                    ", consider rebuilding.");
+                                                    " (key " + dto.Key + "), consider rebuilding.");
             }
 
             _logger.LogWarning(
-                "Missing cmsContentNu published content for node {NodeId}, consider rebuilding.",
-                dto.Id);
+                "Missing cmsContentNu published content for node {NodeId} (key {NodeKey}), consider rebuilding.",
+                dto.Id,
+                dto.Key);
             return null;
         }
 
         if (dto.PubName is null)
         {
             _logger.LogError(
-                "Node {NodeId} has published data but PubName is null, indicating an inconsistent database state. Consider republishing or rebuilding the cache. Skipping node.",
-                dto.Id);
+                "Node {NodeId} (key {NodeKey}) has published data but PubName is null, indicating an inconsistent database state. Consider republishing or rebuilding the cache. Skipping node.",
+                dto.Id,
+                dto.Key);
             return null;
         }
 
@@ -2043,6 +2253,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             ContentTypeId = dto.ContentTypeId,
             Data = publishedContentData,
             IsDraft = false,
+            EntityType = entityType,
         };
     }
 
@@ -2076,10 +2287,11 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             ContentTypeId = dto.ContentTypeId,
             Data = publishedContentData,
             IsDraft = false,
+            EntityType = ContentCacheDataSerializerEntityType.Media,
         };
     }
 
-    private IEnumerable<ContentSourceDto> GetContentNodeDtos(Sql<ISqlContext> sql)
+    private IEnumerable<ContentSourceDto> GetContentNodeDtos(Sql<ISqlContext> sql, Sql<ISqlContext> sqlCount)
     {
         // We need to page here. We don't want to iterate over every single row in one connection cuz this can cause an SQL Timeout.
         // We also want to read with a db reader and not load everything into memory, QueryPaged lets us do that.
@@ -2087,13 +2299,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         IEnumerable<ContentSourceDto> dtos;
         if (_nucacheSettings.Value.UsePagedSqlQuery)
         {
-            // Use a more efficient COUNT query
-            Sql<ISqlContext>? sqlCountQuery = SqlContentSourcesCount()
-                .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Document));
-
-            Sql<ISqlContext>? sqlCount =
-                SqlContext.Sql("SELECT COUNT(*) FROM (").Append(sqlCountQuery).Append(") npoco_tbl");
-
+            // The count decides how many pages are read, so it must cover every row the select returns.
             dtos = Database.QueryPaged<ContentSourceDto>(_nucacheSettings.Value.SqlPageSize, sql, sqlCount);
         }
         else

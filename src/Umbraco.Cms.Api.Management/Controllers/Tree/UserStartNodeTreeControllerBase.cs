@@ -83,6 +83,16 @@ public abstract class UserStartNodeTreeControllerBase<TItem> : EntityTreeControl
             : MapAccessEntities(_treeFilterService.GetFilteredChildEntities(parentKey, skip, take, ItemOrdering, out totalItems));
 
     /// <inheritdoc />
+    protected override IEntitySlim[] GetBatchEntities(Guid[] keys)
+        => FilterEntitiesByUserAccess(base.GetBatchEntities(keys));
+
+    /// <inheritdoc />
+    protected override IEntitySlim[] FilterEntitiesByUserAccess(IEntitySlim[] entities)
+        => ShouldBypassStartNodeFiltering()
+            ? entities
+            : MapAccessEntities(_treeFilterService.GetFilteredEntities(entities));
+
+    /// <inheritdoc />
     protected override IEntitySlim[] GetSiblingEntities(Guid target, int before, int after, out long totalBefore, out long totalAfter)
         => ShouldBypassStartNodeFiltering()
             ? base.GetSiblingEntities(target, before, after, out totalBefore, out totalAfter)

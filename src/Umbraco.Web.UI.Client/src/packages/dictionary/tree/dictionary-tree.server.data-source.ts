@@ -3,6 +3,7 @@ import type { UmbDictionaryTreeItemModel } from './types.js';
 import type {
 	UmbTreeAncestorsOfRequestArgs,
 	UmbTreeChildrenOfRequestArgs,
+	UmbTreeItemsRequestArgs,
 	UmbTreeRootItemsRequestArgs,
 } from '@umbraco-cms/backoffice/tree';
 import type { UmbOffsetPaginationRequestModel } from '@umbraco-cms/backoffice/utils';
@@ -10,11 +11,12 @@ import { UmbTreeServerDataSourceBase } from '@umbraco-cms/backoffice/tree';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { NamedEntityTreeItemResponseModel } from '@umbraco-cms/backoffice/external/backend-api';
 import { DictionaryService } from '@umbraco-cms/backoffice/external/backend-api';
+import { UmbItemDataApiGetRequestController } from '@umbraco-cms/backoffice/entity-item';
 
 /**
  * A data source for the Dictionary tree that fetches data from the server
  * @class UmbDictionaryTreeServerDataSource
- * @implements {UmbTreeDataSource}
+ * @augments {UmbTreeServerDataSourceBase}
  */
 export class UmbDictionaryTreeServerDataSource extends UmbTreeServerDataSourceBase<
 	NamedEntityTreeItemResponseModel,
@@ -33,6 +35,22 @@ export class UmbDictionaryTreeServerDataSource extends UmbTreeServerDataSourceBa
 			mapper,
 		});
 	}
+
+	async getItems(args: UmbTreeItemsRequestArgs) {
+		const controller = new UmbItemDataApiGetRequestController(this, {
+			api: async ({ uniques }) => {
+				// eslint-disable-next-line local-rules/no-direct-api-import
+				const response = await DictionaryService.getTreeDictionaryBatch({ query: { id: uniques } });
+				return { data: response.data?.items ?? [] };
+			},
+			uniques: args.uniques,
+		});
+
+		const { data, error } = await controller.request();
+		controller.destroy();
+
+		return { data: data?.map((item) => mapper(item)), error };
+	}
 }
 
 const getRootItems = async (args: UmbTreeRootItemsRequestArgs) => {
@@ -41,7 +59,10 @@ const getRootItems = async (args: UmbTreeRootItemsRequestArgs) => {
 	const { data, ...rest } = await DictionaryService.getTreeDictionaryRoot({
 		query: { skip, take },
 	});
-	return { data: { ...data, totalBefore: skip, totalAfter: Math.max(data.total - skip - data.items.length, 0) }, ...rest };
+	return {
+		data: { ...data, totalBefore: skip, totalAfter: Math.max(data.total - skip - data.items.length, 0) },
+		...rest,
+	};
 };
 
 const getChildrenOf = async (args: UmbTreeChildrenOfRequestArgs) => {
@@ -53,7 +74,10 @@ const getChildrenOf = async (args: UmbTreeChildrenOfRequestArgs) => {
 		const { data, ...rest } = await DictionaryService.getTreeDictionaryChildren({
 			query: { parentId: args.parent.unique, skip, take },
 		});
-		return { data: { ...data, totalBefore: skip, totalAfter: Math.max(data.total - skip - data.items.length, 0) }, ...rest };
+		return {
+			data: { ...data, totalBefore: skip, totalAfter: Math.max(data.total - skip - data.items.length, 0) },
+			...rest,
+		};
 	}
 };
 

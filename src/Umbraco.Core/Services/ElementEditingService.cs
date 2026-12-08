@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
@@ -23,6 +22,7 @@ internal sealed class ElementEditingService
     private readonly ILogger<ElementEditingService> _logger;
     private readonly IUserIdKeyResolver _userIdKeyResolver;
     private readonly IElementContainerService _containerService;
+    private readonly ContentTypeFilterCollection _contentTypeFilters;
     private readonly IEventMessagesFactory _eventMessagesFactory;
     private readonly IIdKeyMap _idKeyMap;
     private readonly IAuditService _auditService;
@@ -65,6 +65,7 @@ internal sealed class ElementEditingService
         _logger = logger;
         _userIdKeyResolver = userIdKeyResolver;
         _containerService = containerService;
+        _contentTypeFilters = contentTypeFilters;
         _eventMessagesFactory = eventMessagesFactory;
         _idKeyMap = idKeyMap;
         _auditService = auditService;
@@ -111,6 +112,15 @@ internal sealed class ElementEditingService
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotAllowed, new ContentValidationResult());
         }
 
+        // A content type filter could prevent the element from being created under the requested parent,
+        // consistent with the validation applied when actually creating the element. Treat an empty key as the
+        // library root, consistent with the create/move paths.
+        Guid? parentKey = createModel.ParentKey == Guid.Empty ? null : createModel.ParentKey;
+        if (await IsAllowedInLibraryByContentTypeFilters(contentType, parentKey) is false)
+        {
+            return Attempt.FailWithStatus(ContentEditingOperationStatus.NotAllowed, new ContentValidationResult());
+        }
+
         return await ValidateCulturesAndPropertiesAsync(
             createModel,
             createModel.ContentTypeKey,
@@ -119,16 +129,28 @@ internal sealed class ElementEditingService
     }
 
     public async Task<Attempt<ElementCreateResult, ContentEditingOperationStatus>> CreateAsync(ElementCreateModel createModel, Guid userKey)
+        => ToEditingAttempt(await HandleCreateAsync(createModel, null, userKey));
+
+    /// <inheritdoc />
+    public async Task<Attempt<ElementCreateResult, ContentEditingAndPublishingStatus>> CreateAndPublishAsync(ElementCreateModel createModel, ISet<string> culturesToPublish, Guid userKey)
+        => await HandleCreateAsync(createModel, culturesToPublish, userKey);
+
+    /// <inheritdoc />
+    [Obsolete("Use the overload taking an ISet<string> of cultures to publish, which reports the save and the publish outcome separately. Scheduled for removal in Umbraco 19.")]
+    public async Task<Attempt<ElementCreateResult, ContentEditingOperationStatus>> CreateAndPublishAsync(ElementCreateModel createModel, string[] culturesToPublish, Guid userKey)
+        => ToEditingAttempt(await HandleCreateAsync(createModel, culturesToPublish.ToHashSet(), userKey));
+
+    private async Task<Attempt<ElementCreateResult, ContentEditingAndPublishingStatus>> HandleCreateAsync(ElementCreateModel createModel, ISet<string>? culturesToPublish, Guid userKey)
     {
         if (await ValidateCulturesAsync(createModel) is false)
         {
-            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new ElementCreateResult());
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.InvalidCulture), new ElementCreateResult());
         }
 
         Attempt<ElementCreateResult, ContentEditingOperationStatus> result = await MapCreate<ElementCreateResult>(createModel);
         if (result.Success == false)
         {
-            return result;
+            return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
         }
 
         // the create mapping might succeed, but this doesn't mean the model is valid at property level.
@@ -138,29 +160,56 @@ internal sealed class ElementEditingService
 
         IElement element = await EnsureOnlyAllowedFieldsAreUpdated(result.Result.Content!, userKey);
 
-        ContentEditingOperationStatus saveStatus = await SaveAsync(element, userKey);
-        return saveStatus == ContentEditingOperationStatus.Success
-            ? Attempt.SucceedWithStatus(validationStatus, new ElementCreateResult { Content = element, ValidationResult = validationResult })
-            : Attempt.FailWithStatus(saveStatus, new ElementCreateResult { Content = element });
+        (ContentEditingAndPublishingStatus saveStatus, IEnumerable<string> invalidPropertyAliases) = culturesToPublish is null
+            ? (EditingStatus(await SaveAsync(element, userKey)), Enumerable.Empty<string>())
+            : await SaveAndPublish(element, culturesToPublish, userKey);
+        return IsSuccess(saveStatus)
+            ? Attempt.SucceedWithStatus(
+                new ContentEditingAndPublishingStatus
+                {
+                    ContentEditingOperationStatus = validationStatus,
+                    ContentPublishingOperationStatus = saveStatus.ContentPublishingOperationStatus,
+                },
+                new ElementCreateResult { Content = element, ValidationResult = validationResult })
+            : Attempt.FailWithStatus(
+                saveStatus,
+                new ElementCreateResult
+                {
+                    Content = element,
+                    ValidationResult = validationResult,
+                    InvalidPropertyAliases = invalidPropertyAliases,
+                });
     }
 
     public async Task<Attempt<ElementUpdateResult, ContentEditingOperationStatus>> UpdateAsync(Guid key, ElementUpdateModel updateModel, Guid userKey)
+        => ToEditingAttempt(await HandleUpdateAsync(key, updateModel, null, userKey));
+
+    /// <inheritdoc />
+    public async Task<Attempt<ElementUpdateResult, ContentEditingAndPublishingStatus>> UpdateAndPublishAsync(Guid key, ElementUpdateModel updateModel, ISet<string> culturesToPublish, Guid userKey)
+        => await HandleUpdateAsync(key, updateModel, culturesToPublish, userKey);
+
+    /// <inheritdoc />
+    [Obsolete("Use the overload taking an ISet<string> of cultures to publish, which reports the save and the publish outcome separately. Scheduled for removal in Umbraco 19.")]
+    public async Task<Attempt<ElementUpdateResult, ContentEditingOperationStatus>> UpdateAndPublishAsync(Guid key, ElementUpdateModel updateModel, string[] culturesToPublish, Guid userKey)
+        => ToEditingAttempt(await HandleUpdateAsync(key, updateModel, culturesToPublish.ToHashSet(), userKey));
+
+    private async Task<Attempt<ElementUpdateResult, ContentEditingAndPublishingStatus>> HandleUpdateAsync(Guid key, ElementUpdateModel updateModel, ISet<string>? culturesToPublish, Guid userKey)
     {
         IElement? element = ContentService.GetById(key);
         if (element is null)
         {
-            return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ElementUpdateResult());
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.NotFound), new ElementUpdateResult());
         }
 
         if (await ValidateCulturesAsync(updateModel) is false)
         {
-            return Attempt.FailWithStatus(ContentEditingOperationStatus.InvalidCulture, new ElementUpdateResult { Content = element });
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.InvalidCulture), new ElementUpdateResult { Content = element });
         }
 
         Attempt<ElementUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ElementUpdateResult>(element, updateModel);
         if (result.Success == false)
         {
-            return Attempt.FailWithStatus(result.Status, result.Result);
+            return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
         }
 
         // the update mapping might succeed, but this doesn't mean the model is valid at property level.
@@ -170,10 +219,25 @@ internal sealed class ElementEditingService
 
         element = await EnsureOnlyAllowedFieldsAreUpdated(element, userKey);
 
-        ContentEditingOperationStatus saveStatus = await SaveAsync(element, userKey);
-        return saveStatus == ContentEditingOperationStatus.Success
-            ? Attempt.SucceedWithStatus(validationStatus, new ElementUpdateResult { Content = element, ValidationResult = validationResult })
-            : Attempt.FailWithStatus(saveStatus, new ElementUpdateResult { Content = element });
+        (ContentEditingAndPublishingStatus saveStatus, IEnumerable<string> invalidPropertyAliases) = culturesToPublish is null
+            ? (EditingStatus(await SaveAsync(element, userKey)), Enumerable.Empty<string>())
+            : await SaveAndPublish(element, culturesToPublish, userKey);
+        return IsSuccess(saveStatus)
+            ? Attempt.SucceedWithStatus(
+                new ContentEditingAndPublishingStatus
+                {
+                    ContentEditingOperationStatus = validationStatus,
+                    ContentPublishingOperationStatus = saveStatus.ContentPublishingOperationStatus,
+                },
+                new ElementUpdateResult { Content = element, ValidationResult = validationResult })
+            : Attempt.FailWithStatus(
+                saveStatus,
+                new ElementUpdateResult
+                {
+                    Content = element,
+                    ValidationResult = validationResult,
+                    InvalidPropertyAliases = invalidPropertyAliases,
+                });
     }
 
     public async Task<Attempt<IElement?, ContentEditingOperationStatus>> DeleteAsync(Guid key, Guid userKey)
@@ -208,15 +272,41 @@ internal sealed class ElementEditingService
 
     protected override async Task<(int? ParentId, ContentEditingOperationStatus OperationStatus)> TryGetAndValidateParentIdAsync(Guid? parentKey, IContentType contentType)
     {
+        // Treat an empty key as the library root, consistent with the move/restore and container operations.
+        if (parentKey == Guid.Empty)
+        {
+            parentKey = null;
+        }
+
         if (parentKey.HasValue is false)
         {
-            return (Constants.System.Root, ContentEditingOperationStatus.Success);
+            // We could have a content type filter registered that prevents the element from being created at the library root.
+            return await IsAllowedInLibraryByContentTypeFilters(contentType, null)
+                ? (Constants.System.Root, ContentEditingOperationStatus.Success)
+                : (null, ContentEditingOperationStatus.NotAllowed);
         }
 
         EntityContainer? container = await _containerService.GetAsync(parentKey.Value);
-        return container is not null
+        if (container is null)
+        {
+            return (null, ContentEditingOperationStatus.ParentNotFound);
+        }
+
+        // We could have a content type filter registered that prevents the element from being created under this container.
+        return await IsAllowedInLibraryByContentTypeFilters(contentType, parentKey.Value)
             ? (container.Id, ContentEditingOperationStatus.Success)
-            : (null, ContentEditingOperationStatus.ParentNotFound);
+            : (null, ContentEditingOperationStatus.NotAllowed);
+    }
+
+    private async Task<bool> IsAllowedInLibraryByContentTypeFilters(IContentType contentType, Guid? parentKey)
+    {
+        IEnumerable<IContentType> filteredContentTypes = [contentType];
+        foreach (IContentTypeFilter filter in _contentTypeFilters)
+        {
+            filteredContentTypes = await filter.FilterAllowedInLibraryAsync(filteredContentTypes, parentKey);
+        }
+
+        return filteredContentTypes.Any();
     }
 
     /// <inheritdoc/>
@@ -229,7 +319,7 @@ internal sealed class ElementEditingService
 
     public async Task<Attempt<ContentEditingOperationStatus>> MoveToRecycleBinAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         IElement? element = await GetAsync(key);
@@ -276,7 +366,7 @@ internal sealed class ElementEditingService
         Guid userKey,
         bool mustBeInRecycleBin = false)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         IElement? element = await GetAsync(key);
@@ -305,6 +395,20 @@ internal sealed class ElementEditingService
             }
 
             parentId = container.Id;
+        }
+
+        IContentType? contentType = ContentTypeService.Get(element.ContentType.Key);
+        if (contentType is null)
+        {
+            return Attempt.Fail(ContentEditingOperationStatus.ContentTypeNotFound);
+        }
+
+        // A content type filter could prevent the element from being moved to (or restored at) this destination,
+        // consistent with the validation applied when creating an element.
+        Guid? targetParentKey = containerKey.HasValue && containerKey.Value != Guid.Empty ? containerKey.Value : null;
+        if (await IsAllowedInLibraryByContentTypeFilters(contentType, targetParentKey) is false)
+        {
+            return Attempt.Fail(ContentEditingOperationStatus.NotAllowed);
         }
 
         var originalPath = element.Path;
@@ -442,7 +546,7 @@ internal sealed class ElementEditingService
             newParentKey = parentKeyAttempt.Result;
         }
 
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         EventMessages eventMessages = _eventMessagesFactory.Get();
@@ -490,7 +594,7 @@ internal sealed class ElementEditingService
         => ContentService.Delete(element, userId);
 
     // NOTE: We have a custom implementation for Move because ContentEditingServiceBase has no concept of Containers.
-    protected override OperationResult? Move(IElement element, int newParentId, int userId) => throw new NotImplementedException();
+    protected override OperationResult? Move(IElement element, int newParentId, bool includeDescendants, int userId) => throw new NotImplementedException();
 
     private async Task<ContentEditingOperationStatus> SaveAsync(IElement content, Guid userKey)
     {
@@ -512,6 +616,57 @@ internal sealed class ElementEditingService
         {
             _logger.LogError(ex, "Content save operation failed");
             return ContentEditingOperationStatus.Unknown;
+        }
+    }
+
+    private async Task<(ContentEditingAndPublishingStatus Status, IEnumerable<string> InvalidPropertyAliases)> SaveAndPublish(IElement content, ISet<string> culturesToPublish, Guid userKey)
+    {
+        // The cultures to publish must match the content type's variance, or the publish cannot be attempted at all.
+        // Checked up-front so the caller gets the reason: the underlying service signals this by throwing, which would
+        // otherwise be caught below and reported as an unknown error.
+        ContentEditingOperationStatus? invalidCulturesStatus = await ValidateCulturesToPublishAsync(content, culturesToPublish);
+        if (invalidCulturesStatus is not null)
+        {
+            return (EditingStatus(invalidCulturesStatus.Value), Enumerable.Empty<string>());
+        }
+
+        try
+        {
+            var currentUserId = await GetUserIdAsync(userKey);
+            PublishResult publishResult = ContentService.SaveAndPublish(content, culturesToPublish.ToArray(), userId: currentUserId);
+            if (publishResult.Success)
+            {
+                return (
+                    new ContentEditingAndPublishingStatus
+                    {
+                        ContentEditingOperationStatus = ContentEditingOperationStatus.Success,
+                        ContentPublishingOperationStatus = ContentPublishingOperationStatus.Success,
+                    },
+                    Enumerable.Empty<string>());
+            }
+
+            // Some failures are returned before the element is persisted, so they cannot be reported against the
+            // publishing status: doing so would state that the save succeeded when nothing was written at all.
+            ContentEditingOperationStatus? nothingPersistedStatus = NothingPersistedStatus(publishResult.Result);
+            if (nothingPersistedStatus is not null)
+            {
+                return (EditingStatus(nothingPersistedStatus.Value), Enumerable.Empty<string>());
+            }
+
+            // Any other failure means the publish was rejected after the save took effect, so report the save as
+            // successful and let the publishing status carry the reason.
+            return (
+                new ContentEditingAndPublishingStatus
+                {
+                    ContentEditingOperationStatus = ContentEditingOperationStatus.Success,
+                    ContentPublishingOperationStatus = publishResult.ToContentPublishingOperationStatus(),
+                },
+                publishResult.InvalidProperties?.Select(property => property.Alias).ToArray() ?? Enumerable.Empty<string>());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Content save and publish operation failed");
+            return (EditingStatus(ContentEditingOperationStatus.Unknown), Enumerable.Empty<string>());
         }
     }
 

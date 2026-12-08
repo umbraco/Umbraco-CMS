@@ -704,7 +704,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         /// </summary>
         /// <param name="options">Specifies options for the integrity check, such as whether to automatically fix issues found.</param>
         /// <returns>
-        /// A <see cref="Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.ContentDataIntegrityReport"/> detailing any nodes with invalid paths or levels, and indicating which issues were fixed if applicable.
+        /// A <see cref="ContentDataIntegrityReport"/> detailing any nodes with invalid paths or levels, and indicating which issues were fixed if applicable.
         /// </returns>
         public ContentDataIntegrityReport CheckDataIntegrity(ContentDataIntegrityReportOptions options)
         {
@@ -917,11 +917,13 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
 
             List<PropertyDataDto> propertyDataDtos;
 
-            if (propertyAliases is { Length: > 0 })
+            // The property aliases are parameters of the same statement as each batch of version ids. If there are too many
+            // to leave a useful batch size, load all properties instead, which includes the requested ones.
+            if (propertyAliases is { Length: > 0 } && propertyAliases.Length <= Constants.Sql.MaxParameterCount / 2)
             {
                 // Only specific properties are requested.
                 // Filter by property alias at SQL level using INNER JOIN to PropertyTypeDto.
-                propertyDataDtos = Database.FetchByGroups<PropertyDataDto, int>(versions, Constants.Sql.MaxParameterCount, batch =>
+                propertyDataDtos = Database.FetchByGroups<PropertyDataDto, int>(versions, Constants.Sql.MaxParameterCount - propertyAliases.Length, batch =>
                     SqlContext.Sql()
                         .Select<PropertyDataDto>()
                         .From<PropertyDataDto>()
@@ -1076,7 +1078,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             // so... if query contains "[umbracoNode].[nodeId] AS [umbracoNode__nodeId]"
             // then GetAliased for "[umbracoNode].[nodeId]" returns "[umbracoNode__nodeId]"
             MatchCollection matches = SqlContext.SqlSyntax.AliasRegex.Matches(sql.SQL);
-            Match? match = matches.Cast<Match>().FirstOrDefault(m => m.Groups[1].Value.InvariantEquals(field));
+            Match? match = matches.FirstOrDefault(m => m.Groups[1].ValueSpan.Equals(field, StringComparison.InvariantCultureIgnoreCase));
             return match == null ? field : match.Groups[2].Value;
         }
 
@@ -1101,9 +1103,13 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         /// <summary>
         /// Publishes a notification, used to publish <see cref="EntityRefreshNotification{T}"/> for caching purposes.
         /// </summary>
+#pragma warning disable CS0618 // Type or member is obsolete
         protected void OnUowRefreshedEntity(INotification notification) => _eventAggregator.Publish(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
+#pragma warning disable CS0618 // Type or member is obsolete
         protected void OnUowRemovingEntity(IContentBase entity) => _eventAggregator.Publish(new ScopedEntityRemoveNotification(entity, new EventMessages()));
+#pragma warning restore CS0618 // Type or member is obsolete
         #endregion
 
         #region Classes
@@ -1191,7 +1197,25 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         #region Utilities
 
         protected virtual string? EnsureUniqueNodeName(int parentId, string? nodeName, int id = 0)
-            => EnsureUniqueNodeName(parentId, nodeName, id, out _);
+        {
+            // Fetch only the siblings whose name can collide with nodeName (i.e. share its base
+            // text), instead of every sibling under the parent. This is critical for flat trees
+            // such as large media libraries, where "all siblings" could be the majority or all
+            // of the entire library and the full fetch scales O(total items) on every write.
+            // GetUniqueName still applies the authoritative uniqueness filter, so narrowing the
+            // fetch to a superset of the names it cares about preserves behaviour.
+            var prefix = SimilarNodeName.GetBaseText(nodeName);
+
+            Sql<ISqlContext> sql = Sql()
+                .Select<NodeDto>(x => Alias(x.NodeId, "id"), x => Alias(x.Text!, "name"))
+                .From<NodeDto>()
+                .Where<NodeDto>(x => x.NodeObjectType == NodeObjectTypeId && x.ParentId == parentId)
+                .Where<NodeDto>(x => x.Text!.StartsWith(prefix));
+
+            List<SimilarNodeName> siblings = Database.Fetch<SimilarNodeName>(sql);
+
+            return SimilarNodeName.GetUniqueName(siblings, id, nodeName);
+        }
 
         private protected string? EnsureUniqueNodeName(int parentId, string? nodeName, int id, out List<SimilarNodeName> siblings)
         {
@@ -1273,6 +1297,36 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         /// </summary>
         public abstract int RecycleBinId { get; }
 
+        /// <inheritdoc />
+        public void UpdateSortOrder(IReadOnlyList<int> orderedNodeIds)
+        {
+            if (orderedNodeIds.Count == 0)
+            {
+                return;
+            }
+
+            var nodeTable = SqlSyntax.GetQuotedTableName(NodeDto.TableName);
+            var idColumn = SqlSyntax.GetQuotedColumnName(NodeDto.IdColumnName);
+            var sortOrderColumn = SqlSyntax.GetQuotedColumnName(NodeDto.SortOrderColumnName);
+
+            // Each node's new sort order is its position in the ordered collection.
+            var ordered = orderedNodeIds
+                .Select((id, sortOrder) => new KeyValuePair<int, int>(id, sortOrder))
+                .ToList();
+
+            // Two parameters per node (id + sort order), so batch to stay within the SQL Server parameter limit.
+            foreach (IEnumerable<KeyValuePair<int, int>> group in ordered.InGroupsOf(Constants.Sql.MaxParameterCount / 2))
+            {
+                List<KeyValuePair<int, int>> groupList = group.ToList();
+                var args = groupList.SelectMany(pair => new object[] { pair.Key, pair.Value }).ToArray();
+                var whenClauses = string.Join(" ", groupList.Select((_, i) => $"WHEN @{i * 2} THEN @{(i * 2) + 1}"));
+                var inClause = string.Join(", ", groupList.Select((_, i) => $"@{i * 2}"));
+
+                var sql = $"UPDATE {nodeTable} SET {sortOrderColumn} = CASE {idColumn} {whenClauses} END WHERE {idColumn} IN ({inClause})";
+                Database.Execute(sql, args);
+            }
+        }
+
         /// <summary>
         /// Gets all entities that are currently in the recycle bin.
         /// </summary>
@@ -1303,6 +1357,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 publishedVersionId,
                 entity.Properties,
                 LanguageRepository,
+                PropertyEditors,
                 out edited,
                 out editedCultures).ToList();
 
@@ -1342,7 +1397,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 propertyTypeToPropertyData[(p.PropertyTypeId, p.VersionId, p.LanguageId, p.Segment)] = p;
             }
 
-            var propertyDataDtos = PropertyFactory.BuildDtos(entity.ContentType.Variations, entity.VersionId, publishedVersionId, entity.Properties, LanguageRepository, out edited, out editedCultures).ToList();
+            var propertyDataDtos = PropertyFactory.BuildDtos(entity.ContentType.Variations, entity.VersionId, publishedVersionId, entity.Properties, LanguageRepository, PropertyEditors, out edited, out editedCultures).ToList();
 
             // Set sortable values for property editors that support custom sorting.
             SetEntitySortableValues(entity, propertyDataDtos);

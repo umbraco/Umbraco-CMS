@@ -211,10 +211,15 @@ public sealed class RelateOnTrashNotificationHandler :
         IEnumerable<MoveEventInfo<T>> moveInfoCollection,
         string recycleBinPathString,
         string originalParentRelationTypeAlias)
-        where T : IEntity
+        where T : ITreeEntity
 
     {
-        foreach (MoveEventInfo<T> item in moveInfoCollection.Where(x => x.OriginalPath.Contains(recycleBinPathString)))
+        // Only remove the restore relation for items that have actually left the recycle bin. When restoring a single
+        // item without its descendants, those descendants stay trashed (re-homed under the recycle bin root) and must
+        // keep their relation so they can be restored on their own later.
+        foreach (MoveEventInfo<T> item in moveInfoCollection.Where(x =>
+                     x.OriginalPath.Contains(recycleBinPathString)
+                     && x.Entity.Path.Contains(recycleBinPathString) is false))
         {
             IEnumerable<IRelation> relations = _relationService.GetByChildId(item.Entity.Id);
             foreach (IRelation relation in relations.Where(x => x.RelationType.Alias.InvariantEquals(originalParentRelationTypeAlias)))
@@ -233,6 +238,11 @@ public sealed class RelateOnTrashNotificationHandler :
         where T : ITreeEntity
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
+
+        // This runs after the move to the recycle bin has committed, so it is a transaction of its own. The write lock
+        // must be taken before anything is read, otherwise a database that serializes writers (such as SQLite) can
+        // refuse the first write once another connection has committed since this transaction started reading.
+        scope.WriteLock(Constants.Locks.Relations);
 
         IRelationType? relationType = _relationService.GetRelationTypeByAlias(originalParentRelationTypeAlias);
 

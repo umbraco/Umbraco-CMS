@@ -71,6 +71,11 @@ internal sealed class RedirectTracker : IRedirectTracker
         Dictionary<(int ContentId, string Culture), (Guid ContentKey, string OldRoute)> oldRoutes,
         bool isMove)
     {
+        if (HasPublishedUrlSegment(entity) is false)
+        {
+            return;
+        }
+
         IPublishedContent? entityContent = _contentCache.GetById(entity.Id);
         if (entityContent is null)
         {
@@ -114,7 +119,7 @@ internal sealed class RedirectTracker : IRedirectTracker
             {
                 try
                 {
-                    var route = _publishedUrlProvider.GetUrl(publishedContent.Key, UrlMode.Relative, culture).TrimEnd(Constants.CharArrays.ForwardSlash);
+                    var route = _publishedUrlProvider.GetUrl(publishedContent.Key, UrlMode.Relative, culture).TrimEnd('/');
                     if (IsValidRoute(route) && HasPublishedUrlSegment(publishedContent.Key, culture))
                     {
                         StoreRoute(oldRoutes, publishedContent, culture, route, domainRootId.Value);
@@ -134,7 +139,7 @@ internal sealed class RedirectTracker : IRedirectTracker
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Could not register redirects because the old route couldn't be retrieved for content ID {ContentId} and culture '{Culture}'.", publishedContent.Id, culture);
+                    _logger.LogWarning(ex, "Could not register redirects because the old route couldn't be retrieved for content ID {ContentId} (key {ContentKey}) and culture '{Culture}'.", publishedContent.Id, publishedContent.Key, culture);
                 }
             }
         }
@@ -222,12 +227,14 @@ internal sealed class RedirectTracker : IRedirectTracker
         return domainRootId > 0;
     }
 
+    // Only domains with a hostname count: ContentFinderByRedirectUrl prefixes the route with the id of the
+    // request's domain, and the router picks that among domains without wildcards (culture-only domains).
     private int GetNodeIdWithAssignedDomain(IPublishedContent entityContent) =>
         entityContent.Path.GetIdsFromPathReversed()
-            .FirstOrDefault(x => _domainCache.HasAssigned(x, includeWildcards: true));
+            .FirstOrDefault(x => _domainCache.HasAssigned(x, includeWildcards: false));
 
     private string GetUrl(Guid contentKey, string languageIsoCode) =>
-        _publishedUrlProvider.GetUrl(contentKey, UrlMode.Relative, languageIsoCode).TrimEnd(Constants.CharArrays.ForwardSlash);
+        _publishedUrlProvider.GetUrl(contentKey, UrlMode.Relative, languageIsoCode).TrimEnd('/');
 
     /// <summary>
     /// Strips the domain's path prefix from a relative URL so that the route stored for redirect
@@ -309,11 +316,11 @@ internal sealed class RedirectTracker : IRedirectTracker
                 // to the original. We resolve this by removing any existing redirect that points to the new route.
                 RemoveSelfReferencingRedirect(contentKey, newRoute);
 
-                _redirectUrlService.Register(oldRoute, contentKey, culture);
+                _redirectUrlService.RegisterWithStatus(oldRoute, contentKey, culture);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Could not track redirects because the new route couldn't be retrieved for content ID {ContentId} and culture '{Culture}'.", contentId, culture);
+                _logger.LogWarning(ex, "Could not track redirects because the new route couldn't be retrieved for content ID {ContentId} (key {ContentKey}) and culture '{Culture}'.", contentId, contentKey, culture);
             }
         }
     }
@@ -334,6 +341,23 @@ internal sealed class RedirectTracker : IRedirectTracker
         _documentUrlService.IsInitialized is false
         || _documentUrlService.GetUrlSegment(contentKey, culture, isDraft: false) is not null;
 
+    // Content without a published URL segment in any culture has no published route to preserve. The document URL
+    // service answers from memory, so deciding this first keeps such content out of the published content cache,
+    // where the lookup could only miss every tier and read through to the database. Invariant content may store a
+    // segment per language, so it is checked per language; that lookup also finds a segment stored once for all.
+    private bool HasPublishedUrlSegment(IContent entity)
+    {
+        if (_documentUrlService.IsInitialized is false)
+        {
+            return true;
+        }
+
+        IEnumerable<string> cultures = entity.AvailableCultures.Any()
+            ? entity.AvailableCultures
+            : _languageService.GetAllIsoCodesAsync().GetAwaiter().GetResult();
+        return cultures.Any(culture => HasPublishedUrlSegment(entity.Key, culture));
+    }
+
     private void RemoveSelfReferencingRedirect(Guid contentKey, string route)
     {
         IEnumerable<IRedirectUrl> allRedirectUrls = _redirectUrlService.GetContentRedirectUrls(contentKey);
@@ -341,7 +365,7 @@ internal sealed class RedirectTracker : IRedirectTracker
         {
             if (redirectUrl.Url == route)
             {
-                _redirectUrlService.Delete(redirectUrl.Key);
+                _redirectUrlService.DeleteWithStatus(redirectUrl.Key);
             }
         }
     }

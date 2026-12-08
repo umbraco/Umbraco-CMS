@@ -11,8 +11,11 @@ using Umbraco.Extensions;
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Services.PublishStatus;
 
 [TestFixture]
-public partial class PublishedContentStatusFilteringServiceTests
+public class PublishedContentStatusFilteringServiceTests
 {
+    // Matches IDocumentCacheService.TryGetCached so Moq can bind the out parameter.
+    private delegate bool TryGetCachedCallback(Guid key, bool preview, out IPublishedContent? content);
+
     [Test]
     public void FilterAvailable_Invariant_ForNonPreview_YieldsPublishedItems()
     {
@@ -303,6 +306,163 @@ public partial class PublishedContentStatusFilteringServiceTests
         }
     }
 
+    [Test]
+    public void FilterAvailable_IsLazy_WarmCache_ShortCircuitsWithoutBatching()
+    {
+        var (sut, items, _, batchedKeys, serviceMock) = SetupCounting(forPreview: true, warm: true);
+
+        IPublishedContent? first = sut.FilterAvailable(items.Keys, null).FirstOrDefault();
+
+        Assert.IsNotNull(first);
+
+        // An all-L0-hit chunk must be served synchronously — the batched read is never engaged.
+        Assert.IsEmpty(batchedKeys);
+        serviceMock.Verify(
+            s => s.GetByKeys(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<bool?>()),
+            Times.Never);
+    }
+
+    [Test]
+    public void FilterAvailable_IsLazy_FirstOrDefaultMaterialisesOnlyOneItem()
+    {
+        var (sut, items, _, batchedKeys, _) = SetupCounting(forPreview: true, warm: false);
+
+        IPublishedContent? first = sut.FilterAvailable(items.Keys, null).FirstOrDefault();
+
+        Assert.IsNotNull(first);
+
+        // Slow-start's first chunk is a single key, so exactly one item is materialised.
+        Assert.AreEqual(1, batchedKeys.Count);
+    }
+
+    [Test]
+    public void FilterAvailable_IsLazy_TakeMaterialisesOnlyRequestedItems()
+    {
+        var (sut, items, _, batchedKeys, _) = SetupCounting(forPreview: true, warm: false);
+
+        IPublishedContent[] taken = sut.FilterAvailable(items.Keys, null).Take(3).ToArray();
+
+        Assert.AreEqual(3, taken.Length);
+
+        // Chunks of 1 then 2 cover the three requested items; the remaining seven are never materialised.
+        Assert.AreEqual(3, batchedKeys.Count);
+    }
+
+    [Test]
+    public void FilterAvailable_IsLazy_NonPreviewTakeShortCircuitsPublishStatusQueries()
+    {
+        var (sut, items, statusMock, batchedKeys, _) = SetupCounting(forPreview: false, warm: false);
+
+        IPublishedContent[] taken = sut.FilterAvailable(items.Keys, null).Take(3).ToArray();
+
+        Assert.AreEqual(3, taken.Length);
+
+        // Only the keys passing the publish-status filter are materialised, so exactly three.
+        Assert.AreEqual(3, batchedKeys.Count);
+
+        // Publish status must short-circuit before the full candidate set is enumerated.
+        statusMock.Verify(
+            s => s.IsPublished(It.IsAny<Guid>(), It.IsAny<string>()),
+            Times.AtMost(items.Count - 1));
+    }
+
+    [Test]
+    public void FilterAvailable_IsLazy_FullEnumerationMaterialisesAllItemsInFewBatches()
+    {
+        var (sut, items, _, batchedKeys, serviceMock) = SetupCounting(forPreview: true, warm: false);
+
+        IPublishedContent[] all = sut.FilterAvailable(items.Keys, null).ToArray();
+
+        Assert.AreEqual(items.Count, all.Length);
+
+        // Every item is materialised exactly once...
+        Assert.AreEqual(items.Count, batchedKeys.Count);
+        Assert.AreEqual(items.Count, batchedKeys.Distinct().Count());
+
+        // ...but collapsed into a handful of batched reads rather than one per item.
+        serviceMock.Verify(
+            s => s.GetByKeys(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<bool?>()),
+            Times.AtMost(5));
+    }
+
+    // Sets up invariant data with mocks exposed so tests can verify materialisation behaviour.
+    // - 10 invariant documents with IDs 0 through 9
+    // - even IDs are published, odd are not (relevant only for non-preview)
+    // When warm, TryGetCached serves every key from L0; otherwise every key misses L0 and is routed
+    // through the batched GetByKeys, whose requested keys are recorded in the returned list.
+    private static (
+        PublishedContentStatusFilteringService Service,
+        Dictionary<Guid, IPublishedContent> Items,
+        Mock<IDocumentPublishStatusQueryService> StatusMock,
+        List<Guid> BatchedKeys,
+        Mock<IDocumentCacheService> ServiceMock)
+        SetupCounting(bool forPreview, bool warm)
+    {
+        var contentType = new Mock<IPublishedContentType>();
+        contentType.SetupGet(c => c.Variations).Returns(ContentVariation.Nothing);
+
+        var items = new Dictionary<Guid, IPublishedContent>();
+        for (var i = 0; i < 10; i++)
+        {
+            var content = new Mock<IPublishedContent>();
+            var key = Guid.NewGuid();
+            content.SetupGet(c => c.Key).Returns(key);
+            content.SetupGet(c => c.ContentType).Returns(contentType.Object);
+            content.SetupGet(c => c.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>());
+            content.SetupGet(c => c.Id).Returns(i);
+            items[key] = content.Object;
+        }
+
+        var batchedKeys = new List<Guid>();
+        var serviceMock = new Mock<IDocumentCacheService>();
+        serviceMock
+            .Setup(s => s.TryGetCached(It.IsAny<Guid>(), It.IsAny<bool>(), out It.Ref<IPublishedContent?>.IsAny))
+            .Returns(new TryGetCachedCallback((Guid key, bool _, out IPublishedContent? content) =>
+            {
+                if (warm && items.TryGetValue(key, out IPublishedContent? item))
+                {
+                    content = item;
+                    return true;
+                }
+
+                content = null;
+                return false;
+            }));
+        serviceMock
+            .Setup(s => s.GetByKeys(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<bool?>()))
+            .Returns((IReadOnlyCollection<Guid> keys, bool? _) =>
+            {
+                batchedKeys.AddRange(keys);
+                return (IReadOnlyList<IPublishedContent>)keys
+                    .Select(k => items.TryGetValue(k, out IPublishedContent? item) ? item : null)
+                    .WhereNotNull()
+                    .ToArray();
+            });
+
+        var statusMock = new Mock<IDocumentPublishStatusQueryService>();
+        statusMock
+            .Setup(s => s.IsPublished(It.IsAny<Guid>(), It.IsAny<string>()))
+            .Returns((Guid key, string _) => items.TryGetValue(key, out IPublishedContent? item) && item.Id % 2 == 0);
+        statusMock
+            .Setup(s => s.HasPublishedAncestorPath(It.IsAny<Guid>(), It.IsAny<string>()))
+            .Returns(true);
+
+        var previewService = new Mock<IPreviewService>();
+        previewService.Setup(p => p.IsInPreview()).Returns(forPreview);
+
+        var variationContextAccessor = new Mock<IVariationContextAccessor>();
+        variationContextAccessor.SetupGet(v => v.VariationContext).Returns(new VariationContext(null));
+
+        var service = new PublishedContentStatusFilteringService(
+            variationContextAccessor.Object,
+            statusMock.Object,
+            previewService.Object,
+            Mock.Of<IPublishedContentCache>(),
+            serviceMock.Object);
+
+        return (service, items, statusMock, batchedKeys, serviceMock);
+    }
+
     // sets up invariant test data:
     // - 10 documents with IDs 0 through 9
     // - even IDs (0, 2, ...) are published, odd are unpublished
@@ -325,7 +485,7 @@ public partial class PublishedContentStatusFilteringServiceTests
             items[key] = content.Object;
         }
 
-        var publishedContentCache = SetupPublishedContentCache(forPreview, items);
+        var documentCacheService = SetupDocumentCacheService(items);
         var previewService = SetupPreviewService(forPreview);
         var publishStatusQueryService = SetupPublishStatusQueryService(items);
         var variationContextAccessor = SetupVariantContextAccessor(null);
@@ -335,7 +495,8 @@ public partial class PublishedContentStatusFilteringServiceTests
                 variationContextAccessor,
                 publishStatusQueryService,
                 previewService,
-                publishedContentCache),
+                Mock.Of<IPublishedContentCache>(),
+                documentCacheService),
             items);
     }
 
@@ -370,7 +531,7 @@ public partial class PublishedContentStatusFilteringServiceTests
             items[key] = content.Object;
         }
 
-        var publishedContentCache = SetupPublishedContentCache(forPreview, items);
+        var documentCacheService = SetupDocumentCacheService(items);
         var previewService = SetupPreviewService(forPreview);
         var publishStatusQueryService = SetupPublishStatusQueryService(items, hasPublishedAncestorPath);
         var variationContextAccessor = SetupVariantContextAccessor(requestCulture);
@@ -380,7 +541,8 @@ public partial class PublishedContentStatusFilteringServiceTests
                 variationContextAccessor,
                 publishStatusQueryService,
                 previewService,
-                publishedContentCache),
+                Mock.Of<IPublishedContentCache>(),
+                documentCacheService),
             items);
     }
 
@@ -424,7 +586,7 @@ public partial class PublishedContentStatusFilteringServiceTests
             items[key] = content.Object;
         }
 
-        var publishedContentCache = SetupPublishedContentCache(forPreview, items);
+        var documentCacheService = SetupDocumentCacheService(items);
         var previewService = SetupPreviewService(forPreview);
         var publishStatusQueryService = SetupPublishStatusQueryService(items);
         var variationContextAccessor = SetupVariantContextAccessor(requestCulture);
@@ -434,7 +596,8 @@ public partial class PublishedContentStatusFilteringServiceTests
                 variationContextAccessor,
                 publishStatusQueryService,
                 previewService,
-                publishedContentCache),
+                Mock.Of<IPublishedContentCache>(),
+                documentCacheService),
             items);
     }
 
@@ -470,12 +633,25 @@ public partial class PublishedContentStatusFilteringServiceTests
         return variationContextAccessor.Object;
     }
 
-    private IPublishedContentCache SetupPublishedContentCache(bool forPreview, Dictionary<Guid, IPublishedContent> items)
+    // Routes every key through the batched GetByKeys (L0 always misses), returning the matching
+    // items in order. This isolates the filtering service from the cache-tier logic under test elsewhere.
+    private static IDocumentCacheService SetupDocumentCacheService(Dictionary<Guid, IPublishedContent> items)
     {
-        var publishedContentCache = new Mock<IPublishedContentCache>();
-        publishedContentCache
-            .Setup(c => c.GetById(forPreview, It.IsAny<Guid>()))
-            .Returns((bool preview, Guid key) => items.TryGetValue(key, out var item) ? item : null);
-        return publishedContentCache.Object;
+        var serviceMock = new Mock<IDocumentCacheService>();
+        serviceMock
+            .Setup(s => s.TryGetCached(It.IsAny<Guid>(), It.IsAny<bool>(), out It.Ref<IPublishedContent?>.IsAny))
+            .Returns(new TryGetCachedCallback((Guid _, bool _, out IPublishedContent? content) =>
+            {
+                content = null;
+                return false;
+            }));
+        serviceMock
+            .Setup(s => s.GetByKeys(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<bool?>()))
+            .Returns((IReadOnlyCollection<Guid> keys, bool? _) =>
+                (IReadOnlyList<IPublishedContent>)keys
+                    .Select(k => items.TryGetValue(k, out IPublishedContent? item) ? item : null)
+                    .WhereNotNull()
+                    .ToArray());
+        return serviceMock.Object;
     }
 }

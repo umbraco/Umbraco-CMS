@@ -2,13 +2,17 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Security;
 using Umbraco.Extensions;
 
@@ -24,6 +28,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
     private readonly IBackOfficeExternalLoginProviders _externalLogins;
     private readonly GlobalSettings _globalSettings;
     private readonly BackOfficeUserManager _userManager;
+    private readonly IUserService _userService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Umbraco.Cms.Api.Management.Security.BackOfficeSignInManager"/> class.
@@ -41,6 +46,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
     /// <param name="securitySettings">The <see cref="IOptions{SecuritySettings}"/> accessor for security settings.</param>
     /// <param name="backOfficeAuthenticationTypeSettings">The <see cref="IOptions{BackOfficeAuthenticationTypeSettings}"/> accessor for back office authentication type settings.</param>
     /// <param name="requestCache">The <see cref="IRequestCache"/> for caching request data.</param>
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 20.")]
     public BackOfficeSignInManager(
         BackOfficeUserManager userManager,
         IHttpContextAccessor contextAccessor,
@@ -55,6 +61,56 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         IOptions<SecuritySettings> securitySettings,
         IOptions<BackOfficeAuthenticationTypeSettings> backOfficeAuthenticationTypeSettings,
         IRequestCache requestCache)
+        : this(
+            userManager,
+            contextAccessor,
+            externalLogins,
+            claimsFactory,
+            optionsAccessor,
+            globalSettings,
+            logger,
+            schemes,
+            confirmation,
+            eventAggregator,
+            securitySettings,
+            backOfficeAuthenticationTypeSettings,
+            requestCache,
+            StaticServiceProvider.Instance.GetRequiredService<IUserService>())
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Umbraco.Cms.Api.Management.Security.BackOfficeSignInManager"/> class.
+    /// </summary>
+    /// <param name="userManager">The <see cref="BackOfficeUserManager"/> responsible for managing back office users.</param>
+    /// <param name="contextAccessor">The <see cref="IHttpContextAccessor"/> used to access the current HTTP context.</param>
+    /// <param name="externalLogins">The <see cref="IBackOfficeExternalLoginProviders"/> for handling external login providers.</param>
+    /// <param name="claimsFactory">The <see cref="IUserClaimsPrincipalFactory{BackOfficeIdentityUser}"/> for creating claims principals.</param>
+    /// <param name="optionsAccessor">The <see cref="IOptions{IdentityOptions}"/> accessor for identity options.</param>
+    /// <param name="globalSettings">The <see cref="IOptions{GlobalSettings}"/> accessor for global settings.</param>
+    /// <param name="logger">The <see cref="ILogger{TCategoryName}"/> instance for logging.</param>
+    /// <param name="schemes">The <see cref="IAuthenticationSchemeProvider"/> for authentication schemes.</param>
+    /// <param name="confirmation">The <see cref="IUserConfirmation{BackOfficeIdentityUser}"/> service for user confirmation.</param>
+    /// <param name="eventAggregator">The <see cref="IEventAggregator"/> for publishing and subscribing to events.</param>
+    /// <param name="securitySettings">The <see cref="IOptions{SecuritySettings}"/> accessor for security settings.</param>
+    /// <param name="backOfficeAuthenticationTypeSettings">The <see cref="IOptions{BackOfficeAuthenticationTypeSettings}"/> accessor for back office authentication type settings.</param>
+    /// <param name="requestCache">The <see cref="IRequestCache"/> for caching request data.</param>
+    /// <param name="userService">The <see cref="IUserService"/> used to remove a user created for a refused external login.</param>
+    public BackOfficeSignInManager(
+        BackOfficeUserManager userManager,
+        IHttpContextAccessor contextAccessor,
+        IBackOfficeExternalLoginProviders externalLogins,
+        IUserClaimsPrincipalFactory<BackOfficeIdentityUser> claimsFactory,
+        IOptions<IdentityOptions> optionsAccessor,
+        IOptions<GlobalSettings> globalSettings,
+        ILogger<SignInManager<BackOfficeIdentityUser>> logger,
+        IAuthenticationSchemeProvider schemes,
+        IUserConfirmation<BackOfficeIdentityUser> confirmation,
+        IEventAggregator eventAggregator,
+        IOptions<SecuritySettings> securitySettings,
+        IOptions<BackOfficeAuthenticationTypeSettings> backOfficeAuthenticationTypeSettings,
+        IRequestCache requestCache,
+        IUserService userService)
         : base(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation, securitySettings, requestCache)
     {
         _userManager = userManager;
@@ -62,6 +118,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         _eventAggregator = eventAggregator;
         _backOfficeAuthenticationTypeSettings = backOfficeAuthenticationTypeSettings;
         _globalSettings = globalSettings.Value;
+        _userService = userService;
     }
 
     protected override bool AllowConcurrentLoginsEnabled => SecuritySettings.GetUserAllowConcurrentLogins();
@@ -161,16 +218,16 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         {
             if (user != null)
             {
-                _userManager.NotifyLoginSuccess(Context.User, user.Id);
+                await _userManager.NotifyLoginSuccessAsync(Context.User, user.Id);
             }
         }
         else if (result.IsLockedOut)
         {
-            _userManager.NotifyAccountLocked(Context.User, user?.Id);
+            await _userManager.NotifyAccountLockedAsync(Context.User, user?.Id);
         }
         else if (result.RequiresTwoFactor)
         {
-            _userManager.NotifyLoginRequiresVerification(Context.User, user?.Id);
+            await _userManager.NotifyLoginRequiresVerificationAsync(Context.User, user?.Id);
         }
         else if (!result.Succeeded || result.IsNotAllowed)
         {
@@ -194,24 +251,33 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         // If there are no autolink options then the attempt is failed (user does not exist)
         if (autoLinkOptions == null || !autoLinkOptions.AutoLinkExternalAccount)
         {
+            Logger.LogInformation(
+                "External login auto-link skipped for provider '{LoginProvider}': auto-linking is not enabled for this provider.",
+                loginInfo.LoginProvider);
             return SignInResult.Failed;
         }
 
         var email = loginInfo.Principal.FindFirstValue(ClaimTypes.Email);
 
-        //we are allowing auto-linking/creating of local accounts
+        // We are allowing auto-linking/creating of local accounts
         if (email.IsNullOrWhiteSpace())
         {
+            // Only claim *types* are logged here, never claim values, to avoid leaking personal
+            // information such as email addresses or names into the logs.
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': no claim resolving to ClaimTypes.Email was present. Available claim types: {ClaimTypes}",
+                loginInfo.LoginProvider,
+                string.Join(", ", loginInfo.Principal.Claims.Select(c => c.Type).Distinct()));
             return AutoLinkSignInResult.FailedNoEmail;
         }
 
-        //Now we need to perform the auto-link, so first we need to lookup/create a user with the email address
+        // Now we need to perform the auto-link, so first we need to lookup/create a user with the email address
         BackOfficeIdentityUser? autoLinkUser = await UserManager.FindByEmailAsync(email!);
         if (autoLinkUser != null)
         {
             try
             {
-                //call the callback if one is assigned
+                // Call the callback if one is assigned
                 autoLinkOptions.OnAutoLinking?.Invoke(autoLinkUser, loginInfo);
             }
             catch (Exception ex)
@@ -234,7 +300,10 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         var name = loginInfo.Principal?.Identity?.Name;
         if (name.IsNullOrWhiteSpace())
         {
-            throw new InvalidOperationException("The Name value cannot be null");
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': a Name value could not be resolved for the new user, and creating a user without a name is not supported.",
+                loginInfo.LoginProvider);
+            return AutoLinkSignInResult.FailedNoName;
         }
 
         autoLinkUser = BackOfficeIdentityUser.CreateNew(_globalSettings, email, email!, autoLinkOptions.GetUserAutoLinkCulture(_globalSettings), name);
@@ -244,7 +313,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             autoLinkUser.AddRole(userGroup);
         }
 
-        //call the callback if one is assigned
+        // Call the callback if one is assigned
         try
         {
             autoLinkOptions.OnAutoLinking?.Invoke(autoLinkUser, loginInfo);
@@ -272,7 +341,41 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
+
+            // The user was created above for this login only, so a refusal must not leave it behind.
+            await DeleteUserCreatedForRefusedLoginAsync(autoLinkUser, loginInfo);
             return ExternalLoginSignInResult.NotAllowed;
+        }
+    }
+
+    private async Task DeleteUserCreatedForRefusedLoginAsync(BackOfficeIdentityUser createdUser, ExternalLoginInfo loginInfo)
+    {
+        try
+        {
+            IUser? user = await _userService.GetAsync(createdUser.Key);
+            if (user is null)
+            {
+                Logger.LogError(
+                    "Could not find the user created for a login refused by external authentication provider '{LoginProvider}'. User key: '{UserKey}'",
+                    loginInfo.LoginProvider,
+                    createdUser.Key);
+                return;
+            }
+
+            _userService.Delete(user, true);
+            Logger.LogInformation(
+                "Removed the user created for a login refused by external authentication provider '{LoginProvider}'. User id: '{UserId}', key: '{UserKey}'",
+                loginInfo.LoginProvider,
+                user.Id,
+                user.Key);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Could not remove the user created for a login refused by external authentication provider '{LoginProvider}'. User key: '{UserKey}'",
+                loginInfo.LoginProvider,
+                createdUser.Key);
         }
     }
 
@@ -317,25 +420,44 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
 
         if (result.RequiresTwoFactor)
         {
-            NotifyRequiresTwoFactor(user);
+            await NotifyRequiresTwoFactorAsync(user);
         }
 
         return result;
     }
 
+    [Obsolete("Use NotifyRequiresTwoFactorAsync instead. Scheduled for removal in Umbraco 21.")]
     protected void NotifyRequiresTwoFactor(BackOfficeIdentityUser user) => Notify(user, currentUser => new UserTwoFactorRequestedNotification(currentUser.Key));
+
+    /// <summary>
+    ///     Publishes a <see cref="UserTwoFactorRequestedNotification" /> for the specified user.
+    /// </summary>
+    /// <param name="user">The user that is required to complete two-factor authentication.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task NotifyRequiresTwoFactorAsync(BackOfficeIdentityUser user) => NotifyAsync(user, currentUser => new UserTwoFactorRequestedNotification(currentUser.Key));
 
     private T Notify<T>(BackOfficeIdentityUser currentUser, Func<BackOfficeIdentityUser, T> createNotification)
         where T : INotification
     {
         T notification = createNotification(currentUser);
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
+        return notification;
+    }
+
+    private async Task<T> NotifyAsync<T>(BackOfficeIdentityUser currentUser, Func<BackOfficeIdentityUser, T> createNotification)
+        where T : INotification
+    {
+        T notification = createNotification(currentUser);
+        await _eventAggregator.PublishAsync(notification);
         return notification;
     }
 
     private void LogFailedExternalLogin(ExternalLoginInfo loginInfo, BackOfficeIdentityUser user) =>
         Logger.LogWarning(
-            "The AutoLinkOptions of the external authentication provider '{LoginProvider}' have refused the login based on the OnExternalLogin method. Affected user id: '{UserId}'",
+            "The AutoLinkOptions of the external authentication provider '{LoginProvider}' have refused the login based on the OnExternalLogin method. Affected user id: '{UserId}', key: '{UserKey}'",
             loginInfo.LoginProvider,
-            user.Id);
+            user.Id,
+            user.Key);
 }

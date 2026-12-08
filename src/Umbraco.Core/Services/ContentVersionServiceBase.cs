@@ -134,6 +134,18 @@ internal abstract class ContentVersionServiceBase<TContent>
             return Attempt<ContentVersionOperationStatus>.Fail(ContentVersionOperationStatus.NotFound);
         }
 
+        TContent? content = _contentService.GetVersion(version.VersionId);
+        if (content is null)
+        {
+            return Attempt<ContentVersionOperationStatus>.Fail(ContentVersionOperationStatus.ContentNotFound);
+        }
+
+        // A culture can only be rolled back for content that varies by culture.
+        if (culture is not null && content.ContentType.VariesByCulture() is false)
+        {
+            return Attempt<ContentVersionOperationStatus>.Fail(ContentVersionOperationStatus.InvalidCulture);
+        }
+
         OperationResult rollBackResult = _contentService.Rollback(
             version.ContentId,
             version.VersionId,
@@ -199,6 +211,7 @@ internal abstract class ContentVersionServiceBase<TContent>
         }
     }
 
+#pragma warning disable CS0618 // Type or member is obsolete
     private IReadOnlyCollection<ContentVersionMeta> CleanupItemVersions(DateTime asAtDate)
     {
         List<ContentVersionMeta> versionsToDelete;
@@ -324,6 +337,7 @@ internal abstract class ContentVersionServiceBase<TContent>
 
         return versionsToDelete;
     }
+#pragma warning restore CS0618 // Type or member is obsolete
 
     private void Audit(AuditType type, int userId, int objectId, string? message = null, string? parameters = null) =>
         AuditAsync(type, userId, objectId, message, parameters).GetAwaiter().GetResult();

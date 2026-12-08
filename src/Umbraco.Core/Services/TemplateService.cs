@@ -79,7 +79,7 @@ public class TemplateService : RepositoryService, ITemplateService
             template.Content = content;
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var savingEvent = new TemplateSavingNotification(template, eventMessages, true, contentTypeAlias!);
             if (await scope.Notifications.PublishCancelableAsync(savingEvent))
@@ -240,7 +240,7 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <param name="template">The template to save.</param>
     /// <param name="auditType">The type of audit entry to create.</param>
     /// <param name="userKey">The key of the user performing the operation.</param>
-    /// <param name="scopeValidator">An optional validation function to execute within the scope.</param>
+    /// <param name="scopeValidatorAsync">An optional validation function to execute within the scope.</param>
     /// <param name="contentTypeAlias">The optional content type alias for the saving notification.</param>
     /// <returns>An attempt result containing the template and operation status.</returns>
     private async Task<Attempt<ITemplate, TemplateOperationStatus>> SaveAsync(
@@ -255,7 +255,7 @@ public class TemplateService : RepositoryService, ITemplateService
             return Attempt.FailWithStatus(TemplateOperationStatus.InvalidAlias, template);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             TemplateOperationStatus scopeValidatorStatus = scopeValidatorAsync is not null
                 ? await scopeValidatorAsync()
@@ -484,7 +484,7 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <returns>An attempt result containing the deleted template and operation status.</returns>
     private async Task<Attempt<ITemplate?, TemplateOperationStatus>> DeleteAsync(Func<Task<ITemplate?>> getTemplate, Guid userKey)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             ITemplate? template = await getTemplate();
             if (template == null)
@@ -501,7 +501,7 @@ public class TemplateService : RepositoryService, ITemplateService
 
             EventMessages eventMessages = EventMessagesFactory.Get();
             var deletingNotification = new TemplateDeletingNotification(template, eventMessages);
-            if (scope.Notifications.PublishCancelable(deletingNotification))
+            if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
             {
                 scope.Complete();
                 return Attempt.FailWithStatus<ITemplate?, TemplateOperationStatus>(TemplateOperationStatus.CancelledByNotification, template);

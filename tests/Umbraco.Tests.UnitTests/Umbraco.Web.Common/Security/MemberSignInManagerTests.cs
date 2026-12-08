@@ -35,7 +35,9 @@ public class MemberSignInManagerTests
     public UserClaimsPrincipalFactory<MemberIdentityUser> CreateClaimsFactory(MemberManager userMgr)
         => new(userMgr, Options.Create(new IdentityOptions()));
 
-    public MemberSignInManager CreateSut(IdentityOptions? identityOptions = null)
+    public MemberSignInManager CreateSut(
+        IdentityOptions? identityOptions = null,
+        IMemberExternalLoginProviders? externalLoginProviders = null)
     {
         _memberManager = MockMemberManager();
         _mockEventAggregator = new Mock<IEventAggregator>();
@@ -82,7 +84,7 @@ public class MemberSignInManagerTests
             _mockLogger.Object,
             Mock.Of<IAuthenticationSchemeProvider>(),
             Mock.Of<IUserConfirmation<MemberIdentityUser>>(),
-            Mock.Of<IMemberExternalLoginProviders>(),
+            externalLoginProviders ?? Mock.Of<IMemberExternalLoginProviders>(),
             _mockEventAggregator.Object,
             Mock.Of<IOptions<SecuritySettings>>(x => x.Value == new SecuritySettings()),
             new DictionaryAppCache(),
@@ -105,11 +107,36 @@ public class MemberSignInManagerTests
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IPublishedModelFactory>());
 
+    private static IMemberExternalLoginProviders MockExternalLoginProviders(
+        string authenticationType,
+        MemberExternalSignInAutoLinkOptions? autoLinkOptions = null)
+    {
+        var options = new MemberExternalLoginProviderOptions
+        {
+            AutoLinkOptions = autoLinkOptions ?? new MemberExternalSignInAutoLinkOptions(autoLinkExternalAccount: true),
+        };
+        var scheme = new MemberExternalLoginProviderScheme(
+            new MemberExternalLoginProvider(
+                authenticationType,
+                Mock.Of<IOptionsMonitor<MemberExternalLoginProviderOptions>>(x => x.Get(authenticationType) == options)),
+            new AuthenticationScheme(authenticationType, authenticationType, typeof(IAuthenticationHandler)));
+
+        return Mock.Of<IMemberExternalLoginProviders>(x =>
+            x.GetAsync(authenticationType) == Task.FromResult<MemberExternalLoginProviderScheme?>(scheme));
+    }
+
+    private static ExternalLoginInfo CreateExternalLoginInfo(string authenticationType, params Claim[] claims)
+        => new(
+            new ClaimsPrincipal(new ClaimsIdentity(claims)),
+            authenticationType,
+            "provider-key",
+            authenticationType);
+
     [Test]
     public async Task
         WhenPasswordSignInAsyncIsCalled_AndEverythingIsSetup_ThenASignInResultSucceededShouldBeReturnedAsync()
     {
-        // arrange
+        // Arrange
         var userId = "bo8w3d32q9b98";
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser(777) { UserName = "TestUser" };
@@ -124,34 +151,34 @@ public class MemberSignInManagerTests
         _memberManager.Setup(x => x.IsEmailConfirmedAsync(fakeUser)).ReturnsAsync(true);
         _memberManager.Setup(x => x.IsLockedOutAsync(fakeUser)).ReturnsAsync(false);
 
-        // act
+        // Act
         var actual = await sut.PasswordSignInAsync(fakeUser, password, isPersistent, lockoutOnFailure);
 
-        // assert
+        // Assert
         Assert.IsTrue(actual.Succeeded);
     }
 
     [Test]
     public async Task WhenPasswordSignInAsyncIsCalled_AndTheResultFails_ThenASignInFailedResultShouldBeReturnedAsync()
     {
-        // arrange
+        // Arrange
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser(777) { UserName = "TestUser" };
         var password = "testPassword";
         var lockoutOnFailure = false;
         var isPersistent = true;
 
-        // act
+        // Act
         var actual = await sut.PasswordSignInAsync(fakeUser, password, isPersistent, lockoutOnFailure);
 
-        // assert
+        // Assert
         Assert.IsFalse(actual.Succeeded);
     }
 
     [Test]
     public async Task Can_Publish_Login_Success_Notification()
     {
-        // arrange
+        // Arrange
         var memberKey = Guid.NewGuid();
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser(777) { UserName = "TestUser", Key = memberKey };
@@ -163,61 +190,61 @@ public class MemberSignInManagerTests
         _memberManager.Setup(x => x.IsEmailConfirmedAsync(fakeUser)).ReturnsAsync(true);
         _memberManager.Setup(x => x.IsLockedOutAsync(fakeUser)).ReturnsAsync(false);
 
-        // act
+        // Act
         await sut.PasswordSignInAsync(fakeUser, "password", false, false);
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginSuccessNotification>(n =>
-                n.IpAddress == TestIpAddress && n.MemberKey == memberKey)),
+            x => x.PublishAsync(It.Is<MemberLoginSuccessNotification>(n =>
+                n.IpAddress == TestIpAddress && n.MemberKey == memberKey), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
     public async Task Can_Publish_Login_Failed_Notification_When_Password_Wrong()
     {
-        // arrange
+        // Arrange
         var memberKey = Guid.NewGuid();
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser(777) { UserName = "TestUser", Key = memberKey };
 
-        // act
+        // Act
         await sut.PasswordSignInAsync(fakeUser, "wrong_password", false, false);
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == memberKey
-                && n.Reason == MemberLoginFailedReason.InvalidCredentials)),
+                && n.Reason == MemberLoginFailedReason.InvalidCredentials), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
     public async Task Can_Publish_Login_Failed_Notification_When_User_Not_Found()
     {
-        // arrange
+        // Arrange
         var sut = CreateSut();
 
         // FindByNameAsync returns null by default on the fresh mock, so the
         // string overload of PasswordSignInAsync calls HandleSignIn with a null user.
 
-        // act
+        // Act
         await sut.PasswordSignInAsync("nonexistent_user", "password", false, false);
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == null
-                && n.Reason == MemberLoginFailedReason.MemberNotFound)),
+                && n.Reason == MemberLoginFailedReason.MemberNotFound), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
     public async Task Can_Publish_Login_Failed_Notification_When_Locked_Out()
     {
-        // arrange
+        // Arrange
         var memberKey = Guid.NewGuid();
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser(777) { UserName = "TestUser", Key = memberKey };
@@ -225,22 +252,22 @@ public class MemberSignInManagerTests
         _memberManager.Setup(x => x.SupportsUserLockout).Returns(true);
         _memberManager.Setup(x => x.IsLockedOutAsync(fakeUser)).ReturnsAsync(true);
 
-        // act
+        // Act
         await sut.PasswordSignInAsync(fakeUser, "password", false, false);
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == memberKey
-                && n.Reason == MemberLoginFailedReason.LockedOut)),
+                && n.Reason == MemberLoginFailedReason.LockedOut), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
     public async Task Can_Publish_Login_Failed_Notification_When_Not_Allowed()
     {
-        // arrange
+        // Arrange
         var memberKey = Guid.NewGuid();
         var identityOptions = new IdentityOptions { SignIn = { RequireConfirmedEmail = true } };
         var sut = CreateSut(identityOptions);
@@ -249,52 +276,172 @@ public class MemberSignInManagerTests
         // IsEmailConfirmedAsync returns false by default on the mock,
         // so CanSignInAsync returns false → PreSignInCheck returns NotAllowed.
 
-        // act
+        // Act
         await sut.PasswordSignInAsync(fakeUser, "password", false, false);
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == memberKey
-                && n.Reason == MemberLoginFailedReason.NotAllowed)),
+                && n.Reason == MemberLoginFailedReason.NotAllowed), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
+    public async Task Cannot_Auto_Link_External_Login_Without_Email_Claim()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider));
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.AutoLinkSignInResult.FailedNoEmail, actual);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_Without_Name_Claim()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider));
+
+        // The principal carries an email but nothing resolving to ClaimTypes.Name, so auto-linking
+        // gets as far as creating a new member and finds no name to create it with.
+        var loginInfo = CreateExternalLoginInfo(provider, new Claim(ClaimTypes.Email, "test@example.com"));
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(loginInfo, false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.AutoLinkSignInResult.FailedNoName, actual);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Deletes_The_Member_Created_For_It()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.CreateAsync(It.IsAny<MemberIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _memberManager
+            .Setup(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        _memberManager.Verify(
+            x => x.DeleteAsync(It.Is<MemberIdentityUser>(m => m.Email == "test@example.com")),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Does_Not_Delete_A_Member_Found_By_Email()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.FindByEmailAsync("test@example.com"))
+            .ReturnsAsync(new MemberIdentityUser(777) { Email = "test@example.com", UserName = "test@example.com" });
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        _memberManager.Verify(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Does_Not_Delete_A_Linked_Member()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.FindByLoginAsync(provider, "provider-key"))
+            .ReturnsAsync(new MemberIdentityUser(777) { Email = "test@example.com", UserName = "test@example.com" });
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        _memberManager.Verify(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Is_Not_Allowed_When_Deleting_The_Created_Member_Fails()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.CreateAsync(It.IsAny<MemberIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _memberManager
+            .Setup(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()))
+            .ThrowsAsync(new InvalidOperationException("cannot delete"));
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+    }
+
+    private static MemberExternalSignInAutoLinkOptions RefusingAutoLinkOptions()
+        => new(autoLinkExternalAccount: true) { OnExternalLogin = (_, _) => false };
+
+    private static ExternalLoginInfo CreateAutoLinkExternalLoginInfo(string provider)
+        => CreateExternalLoginInfo(
+            provider,
+            new Claim(ClaimTypes.Email, "test@example.com"),
+            new Claim(ClaimTypes.Name, "Test User"));
+
+    [Test]
     public async Task Can_Publish_Logout_Success_Notification()
     {
-        // arrange
+        // Arrange
         var memberKey = Guid.NewGuid();
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser(777) { UserName = "TestUser", Key = memberKey };
 
         _memberManager.Setup(x => x.GetUserAsync(It.IsAny<ClaimsPrincipal>())).ReturnsAsync(fakeUser);
 
-        // act
+        // Act
         await sut.SignOutAsync();
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLogoutSuccessNotification>(n =>
-                n.IpAddress == TestIpAddress && n.MemberKey == memberKey)),
+            x => x.PublishAsync(It.Is<MemberLogoutSuccessNotification>(n =>
+                n.IpAddress == TestIpAddress && n.MemberKey == memberKey), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
     public async Task Cannot_Publish_Logout_Notification_When_User_Not_Found()
     {
-        // arrange
+        // Arrange
         var sut = CreateSut();
 
         // GetUserAsync returns null by default on the fresh mock.
 
-        // act
+        // Act
         await sut.SignOutAsync();
 
-        // assert
+        // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.IsAny<MemberLogoutSuccessNotification>()),
+            x => x.PublishAsync(It.IsAny<MemberLogoutSuccessNotification>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 }

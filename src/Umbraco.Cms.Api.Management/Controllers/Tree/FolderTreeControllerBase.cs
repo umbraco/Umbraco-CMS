@@ -21,6 +21,7 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
     where TItem : FolderTreeItemResponseModel, new()
 {
     private readonly Guid _folderObjectTypeId;
+    private readonly Dictionary<int, bool> _isFolderById = [];
     private bool _foldersOnly;
 
     protected abstract UmbracoObjectTypes FolderObjectType { get; }
@@ -75,6 +76,7 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
         Attempt<Guid> getKeyAttempt = EntityService.GetKey(entity.ParentId, ItemObjectType);
         if (getKeyAttempt.Success)
         {
+            _isFolderById[entity.ParentId] = false;
             return getKeyAttempt.Result;
         }
 
@@ -82,6 +84,7 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
         getKeyAttempt = EntityService.GetKey(entity.ParentId, FolderObjectType);
         if (getKeyAttempt.Success)
         {
+            _isFolderById[entity.ParentId] = true;
             return getKeyAttempt.Result;
         }
 
@@ -131,7 +134,24 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
             viewModel.IsFolder = true;
         }
 
+        if (viewModel.Parent is not null)
+        {
+            viewModel.ParentIsFolder = IsFolder(entity.ParentId);
+        }
+
         return viewModel;
+    }
+
+    private bool IsFolder(int id)
+    {
+        if (_isFolderById.TryGetValue(id, out var isFolder))
+        {
+            return isFolder;
+        }
+
+        isFolder = FolderObjectType != UmbracoObjectTypes.Unknown && IdKeyMap.GetKeyForId(id, FolderObjectType).Success;
+        _isFolderById[id] = isFolder;
+        return isFolder;
     }
 
     protected override Task<IEntitySlim[]> GetAncestorEntitiesAsync(Guid descendantKey, bool includeSelf = true)
@@ -157,7 +177,49 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
             ancestors = ancestors.Append(entity);
         }
 
-        return Task.FromResult(ancestors.OrderBy(item => item.Level).ToArray());
+        IEntitySlim[] orderedAncestors = ancestors.OrderBy(item => item.Level).ToArray();
+        foreach (IEntitySlim ancestor in orderedAncestors)
+        {
+            _isFolderById[ancestor.Id] = ancestor.NodeObjectType == _folderObjectTypeId;
+        }
+
+        return Task.FromResult(orderedAncestors);
+    }
+
+    /// <inheritdoc />
+    protected override IEntitySlim[] GetBatchEntities(Guid[] keys)
+    {
+        IEntitySlim[] items = base.GetBatchEntities(keys);
+        var itemKeys = items.Select(item => item.Key).ToHashSet();
+
+        // EntityService.GetAll() doesn't support container object types, so folders are resolved one by one.
+        IEnumerable<IEntitySlim> folders = keys
+            .Where(key => itemKeys.Contains(key) is false)
+            .Select(key => EntityService.Get(key, FolderObjectType))
+            .WhereNotNull();
+
+        return [.. items, .. folders];
+    }
+
+    /// <inheritdoc />
+    protected override IDictionary<int, Guid> GetBatchParentKeys(IEntitySlim[] entities)
+    {
+        IDictionary<int, Guid> parentKeys = base.GetBatchParentKeys(entities);
+
+        IEnumerable<int> folderParentIds = entities
+            .Select(entity => entity.ParentId)
+            .Where(parentId => parentId > 0 && parentKeys.ContainsKey(parentId) is false)
+            .Distinct();
+        foreach (var folderParentId in folderParentIds)
+        {
+            IEntitySlim? folder = EntityService.Get(folderParentId, FolderObjectType);
+            if (folder is not null)
+            {
+                parentKeys[folderParentId] = folder.Key;
+            }
+        }
+
+        return parentKeys;
     }
 
     private IEntitySlim[] GetEntities(Guid? parentKey, int skip, int take, out long totalItems)
@@ -221,6 +283,7 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
             Attempt<Guid> getKeyAttempt = IdKeyMap.GetKeyForId(entity.ParentId, FolderObjectType);
             if (getKeyAttempt.Success)
             {
+                _isFolderById[entity.ParentId] = true;
                 return getKeyAttempt.Result;
             }
         }
@@ -228,6 +291,7 @@ public abstract class FolderTreeControllerBase<TItem> : NamedEntityTreeControlle
         Attempt<Guid> itemKeyAttempt = IdKeyMap.GetKeyForId(entity.ParentId, ItemObjectType);
         if (itemKeyAttempt.Success)
         {
+            _isFolderById[entity.ParentId] = false;
             return itemKeyAttempt.Result;
         }
 

@@ -9,12 +9,15 @@ import {
 	state,
 	when,
 } from '@umbraco-cms/backoffice/external/lit';
-import { umbConfirmModal } from '@umbraco-cms/backoffice/modal';
+import { umbConfirmModal, umbInfoModal } from '@umbraco-cms/backoffice/modal';
 import { UmbDocumentRedirectManagementRepository } from '@umbraco-cms/backoffice/document';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import type { UmbDocumentRedirectUrlModel } from '@umbraco-cms/backoffice/document';
 import type { UUIButtonState, UUIPaginationElement, UUIPaginationEvent } from '@umbraco-cms/backoffice/external/uui';
+
+// The value the server sends for content it cannot build a URL for (Constants.Routing.Unroutable).
+const UMB_UNROUTABLE_URL = '#';
 
 @customElement('umb-dashboard-redirect-management')
 export class UmbDashboardRedirectManagementElement extends UmbLitElement {
@@ -34,6 +37,9 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 
 	@state()
 	private _filter?: string;
+
+	@state()
+	private _loading = true;
 
 	@property({ type: Number, attribute: 'items-per-page' })
 	itemsPerPage = 20;
@@ -58,15 +64,19 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 		if (data) this._trackerEnabled = data.enabled;
 	}
 
-	async #getRedirectData(filter: string | undefined = undefined) {
+	async #getRedirectData(): Promise<boolean> {
 		const skip = this.page * this.itemsPerPage - this.itemsPerPage;
-		const { data } = await this.#repository.requestRedirects({ filter, take: this.itemsPerPage, skip });
-		if (!data) return;
+		const { data } = await this.#repository.requestRedirects({
+			filter: this._filter,
+			take: this.itemsPerPage,
+			skip,
+		});
+		this._loading = false;
+		if (!data) return false;
 
 		this._total = data.total;
 		this._redirectData = data.items;
-
-		if (filter !== undefined) this._buttonState = 'success';
+		return true;
 	}
 
 	#onPageChange(event: UUIPaginationEvent) {
@@ -97,42 +107,36 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 		const { error } = await this.#repository.delete(unique);
 		if (error) return;
 
-		this._redirectData = this._redirectData?.filter((x) => x.unique !== unique);
+		await this.#getRedirectData();
 	}
 
 	#onKeypress(e: KeyboardEvent) {
 		if (e.key === 'Enter') this.#onSearch();
 	}
 
-	#onSearch() {
-		this._buttonState = 'waiting';
-		this._filter = this._search?.value ?? '';
+	async #onSearch() {
+		const filter = this._search?.value.trim();
+		this._filter = filter || undefined;
 		if (this._pagination) this._pagination.current = 1;
 		this.page = 1;
 
-		this.#getRedirectData(this._search.value);
+		this._buttonState = 'waiting';
+		this._buttonState = (await this.#getRedirectData()) ? 'success' : 'failed';
 	}
 
-	async #onRequestTrackerToggle() {
-		if (!this._trackerEnabled) {
-			this.#trackerToggle();
-			return;
-		}
-
-		await umbConfirmModal(this, {
-			headline: '#redirectUrls_disableUrlTracker',
-			content: '#redirectUrls_confirmDisable',
-			color: 'danger',
-			confirmLabel: '#actions_disable',
-		});
-
-		this.#trackerToggle();
-	}
-
-	async #trackerToggle() {
-		const { error } = await this.#repository.setStatus(!this._trackerEnabled);
-		if (error) return;
-		this._trackerEnabled = !this._trackerEnabled;
+	async #showTrackerInfo() {
+		const isEnabled = this._trackerEnabled;
+		await umbInfoModal(this, {
+			headline: isEnabled ? '#redirectUrls_disableUrlTracker' : '#redirectUrls_enableUrlTracker',
+			content: html`
+				<p>
+					${this.localize.term(
+						isEnabled ? 'redirectUrls_disableUrlTrackerInstruction' : 'redirectUrls_enableUrlTrackerInstruction',
+					)}
+				</p>
+				<p><code>Umbraco:CMS:WebRouting:DisableRedirectUrlTracking</code></p>
+			`,
+		}).catch(() => undefined);
 	}
 
 	override render() {
@@ -144,6 +148,7 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 						<div id="search-wrapper">
 							<uui-input
 								id="search"
+								name="redirect-search"
 								label=${this.localize.term('redirectUrls_originalUrl')}
 								placeholder=${this.localize.term('redirectUrls_originalUrl')}
 								@keypress=${this.#onKeypress}></uui-input>
@@ -153,31 +158,40 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 								@click=${this.#onSearch}
 								.state=${this._buttonState}></uui-button>
 						</div>
-						<uui-button
-							look="outline"
-							label=${this.localize.term('redirectUrls_disableUrlTracker')}
-							@click=${this.#onRequestTrackerToggle}></uui-button>
 					`,
-					() => html`
-						<div></div>
-						<uui-button
-							color="positive"
-							look="outline"
-							label=${this.localize.term('redirectUrls_enableUrlTracker')}
-							@click=${this.#onRequestTrackerToggle}></uui-button>
-					`,
+					() => html`<div></div>`,
 				)}
+				<uui-button
+					id="tracker-status"
+					compact
+					label=${this.localize.term(
+						this._trackerEnabled ? 'redirectUrls_urlTrackerEnabled' : 'redirectUrls_urlTrackerDisabled',
+					)}
+					@click=${this.#showTrackerInfo}>
+					<uui-tag color="default">
+						<uui-icon name="icon-info"></uui-icon>
+						<umb-localize
+							key=${this._trackerEnabled
+								? 'redirectUrls_urlTrackerEnabled'
+								: 'redirectUrls_urlTrackerDisabled'}></umb-localize>
+					</uui-tag>
+				</uui-button>
 			</div>
-			${when(
-				this._redirectData?.length,
-				() => html`
-					<uui-box id="redirect-wrapper">
-						${when(!this._trackerEnabled, () => html`<div id="grey-out"></div>`)} ${this.#renderTable()}
-					</uui-box>
-				`,
-				() => (this._filter !== undefined ? this.#renderZeroResults() : this.#renderNoRedirects()),
-			)}
-			${this.#renderPagination()}
+			${this.#renderContent()} ${this.#renderPagination()}
+		`;
+	}
+
+	#renderContent() {
+		if (this._loading) return html`<uui-loader></uui-loader>`;
+
+		if (!this._redirectData?.length) {
+			return this._filter !== undefined ? this.#renderZeroResults() : this.#renderNoRedirects();
+		}
+
+		return html`
+			<uui-box id="redirect-wrapper">
+				${when(!this._trackerEnabled, () => html`<div id="grey-out"></div>`)} ${this.#renderTable()}
+			</uui-box>
 		`;
 	}
 
@@ -205,8 +219,9 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 				<uui-table-head>
 					<uui-table-head-cell style="width:10%;">${this.localize.term('redirectUrls_culture')}</uui-table-head-cell>
 					<uui-table-head-cell>${this.localize.term('redirectUrls_originalUrl')}</uui-table-head-cell>
-					<uui-table-head-cell style="width:10%;"></uui-table-head-cell>
+					<uui-table-head-cell style="width:10%;" aria-hidden="true"></uui-table-head-cell>
 					<uui-table-head-cell>${this.localize.term('redirectUrls_redirectedTo')}</uui-table-head-cell>
+					<uui-table-head-cell style="width:15%;">${this.localize.term('content_createDate')}</uui-table-head-cell>
 					<uui-table-head-cell style="width:10%;">${this.localize.term('general_actions')}</uui-table-head-cell>
 				</uui-table-head>
 				${this.#renderTableData()}
@@ -223,18 +238,13 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 				(data) => html`
 					<uui-table-row>
 						<uui-table-cell>${data.culture || '*'}</uui-table-cell>
-						<uui-table-cell>
-							<a href=${data.originalUrl || '#'} target="_blank">
-								<span>${data.originalUrl}</span>
-							</a>
-						</uui-table-cell>
-						<uui-table-cell>
+						<uui-table-cell>${this.#renderUrl(data.originalUrl)}</uui-table-cell>
+						<uui-table-cell aria-hidden="true">
 							<uui-icon name="icon-arrow-right"></uui-icon>
 						</uui-table-cell>
+						<uui-table-cell>${this.#renderUrl(data.destinationUrl)}</uui-table-cell>
 						<uui-table-cell>
-							<a href=${data.destinationUrl || '#'} target="_blank">
-								<span>${data.destinationUrl}</span>
-							</a>
+							<umb-localize-date .date=${data.created}></umb-localize-date>
 						</uui-table-cell>
 						<uui-table-cell>
 							<uui-action-bar>
@@ -250,6 +260,22 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 					</uui-table-row>
 				`,
 			)}
+		`;
+	}
+
+	// The configured UrlProviderMode can make every URL absolute, which crowds out the part of the
+	// URL that differs. Only the host the backoffice itself is served from is redundant, so trim
+	// that one and leave any other host visible - on a multi-domain install it is what tells two
+	// otherwise identical paths apart. The link itself keeps the full URL.
+	#renderUrl(url: string) {
+		if (!url || url === UMB_UNROUTABLE_URL) return html`<span>${url}</span>`;
+
+		const display = url.startsWith(window.location.origin) ? url.slice(window.location.origin.length) || '/' : url;
+
+		return html`
+			<a href=${url} title=${url} target="_blank" rel="noopener noreferrer">
+				<span>${display}</span>
+			</a>
 		`;
 	}
 
@@ -287,6 +313,20 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 				justify-content: space-between;
 			}
 
+			#tracker-status {
+				--uui-button-background-color: transparent;
+				--uui-button-background-color-hover: transparent;
+			}
+
+			uui-tag {
+				display: inline-flex;
+				align-items: center;
+				gap: var(--uui-size-1);
+				text-wrap: nowrap;
+				background-color: transparent;
+				color: var(--uui-color-text);
+			}
+
 			#search-wrapper {
 				display: flex;
 				gap: var(--uui-size-4);
@@ -305,10 +345,6 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 					opacity: 0.7;
 					z-index: 1;
 				}
-			}
-
-			uui-pagination {
-				display: inline-block;
 			}
 
 			.pagination {

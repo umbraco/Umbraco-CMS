@@ -1,8 +1,10 @@
 import type { UmbDocumentEntityType, UmbDocumentRootEntityType } from '../entity.js';
 import type { UmbDocumentVariantState } from '../variant-state.js';
 import type {
+	UmbAncestorsOfTreeItemsRequestArgs,
 	UmbTreeChildrenOfRequestArgs,
 	UmbTreeItemModel,
+	UmbTreeItemsRequestArgs,
 	UmbTreeRootItemsRequestArgs,
 	UmbTreeRootModel,
 } from '@umbraco-cms/backoffice/tree';
@@ -16,6 +18,15 @@ export interface UmbDocumentTreeItemModel extends Omit<UmbTreeItemModel, 'flags'
 	noAccess: boolean;
 	isTrashed: boolean;
 	isProtected: boolean;
+	// TODO (V20): make `contentType` required when the deprecated `documentType` field is removed.
+	contentType?: {
+		unique: string;
+		icon: string;
+		collection: UmbReferenceByUnique | null;
+	};
+	/**
+	 * @deprecated Use `contentType` instead. This field will be removed in v20.
+	 */
 	documentType: {
 		unique: string;
 		icon: string;
@@ -44,6 +55,18 @@ export interface UmbDocumentTreeRootItemsRequestArgs extends UmbTreeRootItemsReq
 }
 
 export interface UmbDocumentTreeChildrenOfRequestArgs extends UmbTreeChildrenOfRequestArgs {
+	dataType?: {
+		unique: string;
+	};
+}
+
+export interface UmbDocumentTreeItemsRequestArgs extends UmbTreeItemsRequestArgs {
+	dataType?: {
+		unique: string;
+	};
+}
+
+export interface UmbAncestorsOfDocumentTreeItemsRequestArgs extends UmbAncestorsOfTreeItemsRequestArgs {
 	dataType?: {
 		unique: string;
 	};

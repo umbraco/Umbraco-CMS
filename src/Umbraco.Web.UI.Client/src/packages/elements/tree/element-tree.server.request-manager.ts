@@ -1,6 +1,10 @@
 /* eslint-disable local-rules/no-direct-api-import */
 
-import type { UmbElementTreeChildrenOfRequestArgs, UmbElementTreeRootItemsRequestArgs } from './types.js';
+import type {
+	UmbElementTreeChildrenOfRequestArgs,
+	UmbElementTreeItemsRequestArgs,
+	UmbElementTreeRootItemsRequestArgs,
+} from './types.js';
 import { ElementService } from '@umbraco-cms/backoffice/external/backend-api';
 import { UmbManagementApiTreeDataRequestManager } from '@umbraco-cms/backoffice/management-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -11,24 +15,26 @@ import type {
 } from '@umbraco-cms/backoffice/external/backend-api';
 import type {
 	UmbManagementApiTreeAncestorsOfRequestArgs,
+	UmbManagementApiTreeBatchRequestArgs,
 	UmbManagementApiTreeChildrenOfRequestArgs,
 	UmbManagementApiTreeRootItemsRequestArgs,
 	UmbManagementApiTreeSiblingsFromRequestArgs,
 } from '@umbraco-cms/backoffice/management-api';
 
 interface UmbManagementApiElementTreeRootItemsRequestArgs
-	extends UmbManagementApiTreeRootItemsRequestArgs,
-		Pick<UmbElementTreeRootItemsRequestArgs, 'dataType'> {}
+	extends UmbManagementApiTreeRootItemsRequestArgs, Pick<UmbElementTreeRootItemsRequestArgs, 'dataType'> {}
 
 interface UmbManagementApiElementTreeChildrenOfRequestArgs
-	extends UmbManagementApiTreeChildrenOfRequestArgs,
-		Pick<UmbElementTreeChildrenOfRequestArgs, 'dataType'> {}
+	extends UmbManagementApiTreeChildrenOfRequestArgs, Pick<UmbElementTreeChildrenOfRequestArgs, 'dataType'> {}
 
 interface UmbManagementApiElementTreeSiblingsFromRequestArgs extends UmbManagementApiTreeSiblingsFromRequestArgs {
 	dataType?: {
 		unique: string;
 	};
 }
+
+interface UmbManagementApiElementTreeBatchRequestArgs
+	extends UmbManagementApiTreeBatchRequestArgs, Pick<UmbElementTreeItemsRequestArgs, 'dataType'> {}
 
 export class UmbManagementApiElementTreeDataRequestManager extends UmbManagementApiTreeDataRequestManager<
 	ElementTreeItemResponseModel,
@@ -39,7 +45,8 @@ export class UmbManagementApiElementTreeDataRequestManager extends UmbManagement
 	UmbManagementApiTreeAncestorsOfRequestArgs,
 	Array<ElementTreeItemResponseModel>,
 	UmbManagementApiElementTreeSiblingsFromRequestArgs,
-	SubsetElementTreeItemResponseModel
+	SubsetElementTreeItemResponseModel,
+	UmbManagementApiElementTreeBatchRequestArgs
 > {
 	constructor(host: UmbControllerHost) {
 		super(host, {
@@ -79,6 +86,14 @@ export class UmbManagementApiElementTreeDataRequestManager extends UmbManagement
 						target: args.paging.target.unique,
 						before: args.paging.takeBefore,
 						after: args.paging.takeAfter,
+					},
+				}),
+
+			getBatch: (args) =>
+				ElementService.getTreeElementBatch({
+					query: {
+						id: args.uniques,
+						dataTypeId: args.dataType?.unique,
 					},
 				}),
 		});

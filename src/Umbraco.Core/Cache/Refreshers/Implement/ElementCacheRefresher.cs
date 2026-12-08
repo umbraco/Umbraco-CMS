@@ -131,8 +131,8 @@ public sealed class ElementCacheRefresher : PayloadCacheRefresherBase<ElementCac
             // By INT Id
             isolatedCache.Clear(RepositoryCacheKeys.GetKey<IElement, int>(payload.Id));
 
-            // By GUID Key
-            isolatedCache.Clear(RepositoryCacheKeys.GetKey<IElement, Guid?>(payload.Key));
+            // By GUID Key (GUID-keyed read repository uses a separate "uRepoGuid_" prefix)
+            isolatedCache.Clear(RepositoryCacheKeys.GetGuidKey<IElement>(payload.Key));
 
             HandleMemoryCache(payload);
             HandlePublishStatusAsync(payload, CancellationToken.None).GetAwaiter().GetResult();
@@ -165,7 +165,7 @@ public sealed class ElementCacheRefresher : PayloadCacheRefresherBase<ElementCac
         else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode) || payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch))
         {
             // NOTE: RefreshBranch might be triggered even though elements do not support branch publishing
-            _elementCacheService.RefreshMemoryCacheAsync(payload.Key).GetAwaiter().GetResult();
+            _elementCacheService.RefreshMemoryCache(payload.Key);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))

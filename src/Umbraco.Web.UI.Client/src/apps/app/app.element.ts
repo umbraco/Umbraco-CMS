@@ -4,6 +4,7 @@ import { UmbAppAuthController } from './app-auth.controller.js';
 import { UmbAppAuthElement } from './app-auth.element.js';
 import { UmbAppOauthElement } from './app-oauth.element.js';
 import { UmbNetworkConnectionStatusManager } from './network-connection-status.manager.js';
+import { UmbOutlineStyleController } from './outline-style.controller.js';
 import type { UMB_AUTH_CONTEXT } from '@umbraco-cms/backoffice/auth';
 import { UmbAuthContext } from '@umbraco-cms/backoffice/auth';
 import { UmbServerConnection, UmbServerContext } from '@umbraco-cms/backoffice/server';
@@ -27,9 +28,10 @@ import {
 import { redirectToStoredPath } from '@umbraco-cms/backoffice/utils';
 import { umbHttpClient } from '@umbraco-cms/backoffice/http-client';
 import { UmbViewContext } from '@umbraco-cms/backoffice/view';
+import { umbLocalizationRegistry } from '@umbraco-cms/backoffice/localization';
 
 import './app-logo.element.js';
-import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
+import { UMB_CURRENT_USER_CONTEXT, UmbUserEntryPointExtensionInitializer } from '@umbraco-cms/backoffice/current-user';
 
 const CORE_PACKAGES: Array<Promise<{ name: string; extensions: Array<ManifestBase | UmbExtensionManifestKind> }>> = [
 	import('../../packages/block/umbraco-package.js'),
@@ -184,6 +186,9 @@ export class UmbAppElement extends UmbLitElement {
 	#serverConnection?: UmbServerConnection;
 	#authController = new UmbAppAuthController(this);
 	#bundleInitializer: UmbBundleExtensionInitializer;
+	// The initializer registers itself as a controller on this host; the reference only pins the instantiation to the app's lifetime.
+	// eslint-disable-next-line no-unused-private-class-members
+	#userEntryPointInitializer?: UmbUserEntryPointExtensionInitializer;
 
 	#currentUser?: typeof UMB_CURRENT_USER_CONTEXT.TYPE;
 	#packageModules?: Promise<Array<{ name: string; extensions: Array<ManifestBase | UmbExtensionManifestKind> }>>;
@@ -201,6 +206,8 @@ export class UmbAppElement extends UmbLitElement {
 
 		new UmbViewContext(this, null);
 
+		new UmbOutlineStyleController(this);
+
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (userContext) => {
 			this.#currentUser = userContext;
 			if (userContext) {
@@ -211,6 +218,16 @@ export class UmbAppElement extends UmbLitElement {
 
 	override connectedCallback(): void {
 		super.connectedCallback();
+
+		// The host's `lang` attribute is set by Razor from GlobalSettings.DefaultUILanguage.
+		// Use it as the initial active language; current-user.context overrides it after login.
+		if (this.lang) {
+			umbLocalizationRegistry.loadLanguage(this.lang);
+		}
+		this.observe(umbLocalizationRegistry.currentLanguage, (lang) => {
+			if (lang) this.lang = lang;
+		});
+
 		this.#setup();
 	}
 
@@ -232,6 +249,9 @@ export class UmbAppElement extends UmbLitElement {
 					// TODO: Remove dependency on current user context from the app element in future [MR]
 					this.#loadCurrentUser();
 				} else {
+					// Authorization was lost (e.g. session timeout). Invalidate the loaded current user,
+					// as a subsequent sign-in may be for a different user.
+					this.#currentUser?.invalidate();
 					// TODO: Unregistering all extensions from v.18 [NL]
 					//void this.#unregisterExtensions();
 				}
@@ -251,7 +271,9 @@ export class UmbAppElement extends UmbLitElement {
 
 		// Register public extensions (login extensions)
 		await new UmbServerExtensionRegistrator(this, umbExtensionsRegistry).registerPublicExtensions();
-		new UmbAppEntryPointExtensionInitializer(this, umbExtensionsRegistry);
+		const entryPointInitializer = new UmbAppEntryPointExtensionInitializer(this, umbExtensionsRegistry);
+
+		this.#userEntryPointInitializer = new UmbUserEntryPointExtensionInitializer(this, umbExtensionsRegistry);
 
 		// Try to initialise the auth flow and get the runtime status
 		try {
@@ -267,8 +289,14 @@ export class UmbAppElement extends UmbLitElement {
 				await this.#setAuthStatus();
 			}
 
+			// The login screen decides which auth provider to use from the registered
+			// `authProvider` extensions. App-entry-points may register or unregister those during
+			// their async onInit, so wait for them to settle before routing — otherwise on a slow
+			// connection the decision races and falls back to the local login.
+			await this.observe(entryPointInitializer.loaded).asPromise();
+
 			// Initialise the router
-			this.#redirect();
+			await this.#redirect();
 		} catch (error) {
 			// If the auth flow fails, there is most likely something wrong with the connection to the backend server
 			// and we should redirect to the error page
@@ -321,7 +349,7 @@ export class UmbAppElement extends UmbLitElement {
 		umbExtensionsRegistry.registerMany((await this.#packageModules).flatMap((modules) => modules.extensions));
 	}
 
-	// TODO (V18): Unregister extensions on sign-out. [NL]
+	// TODO: Unregister extensions on sign-out for v.19. [NL]
 	/*
 		async #unregisterExtensions() {
 			if (!this.#packageModules) return;
@@ -334,10 +362,22 @@ export class UmbAppElement extends UmbLitElement {
 
 	#loadCurrentUser() {
 		if (!this.#currentUser || !this.#packageModules) return;
-		this.#currentUser.load();
+		const currentUser = this.#currentUser;
+		currentUser.load().catch((error) => {
+			// Once a user has loaded, the backoffice may hold unsaved work, so only replace a shell without a user.
+			if (currentUser.getUnique()) {
+				console.error('[UmbAppElement] Failed to reload the current user', error);
+				return;
+			}
+			this.#errorPage(
+				'The current user could not be loaded. This might be due to a network issue or a server error.',
+				error,
+				{ headline: 'Failed to load the current user' },
+			);
+		});
 	}
 
-	#redirect() {
+	async #redirect() {
 		const pathname = pathWithoutBasePath({ start: true, end: false });
 
 		// If we are on the oauth_complete or error page, we should not redirect
@@ -374,6 +414,8 @@ export class UmbAppElement extends UmbLitElement {
 					history.replaceState(null, '', '/');
 					break;
 				}
+
+				if (await this.#authController.redirectToReturnUrl()) break;
 
 				// Keep the current path but replace state anyway to initialize the router
 				// because the router will not initialize a wildcard route by itself
@@ -416,6 +458,8 @@ export class UmbAppElement extends UmbLitElement {
 		this._routes = [
 			{
 				path: '**',
+				// A unique of its own, so the router also replaces a backoffice that has already rendered.
+				unique: 'umbAppError',
 				component: () => import('./app-error.element.js'),
 				setup: (component) => {
 					(component as UmbAppErrorElement).errorMessage = errorMsg;

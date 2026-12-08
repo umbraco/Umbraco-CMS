@@ -1,4 +1,5 @@
-import {Page} from "@playwright/test"
+import {expect, Locator, Page} from "@playwright/test";
+import {ConstantHelper} from "./ConstantHelper";
 import {StylesheetUiHelper} from "./StylesheetUiHelper";
 import {umbracoConfig} from "../umbraco.config";
 import {PartialViewUiHelper} from "./PartialViewUiHelper";
@@ -38,6 +39,7 @@ import {InstallUiHelper} from "./differentAppSettingsHelpers/InstallUiHelper";
 import {ExternalLoginUiHelpers} from "./differentAppSettingsHelpers/ExternalLoginUiHelpers";
 import {LibraryUiHelper} from "./LibraryUiHelper";
 import {PreviewUiHelper} from "./PreviewUiHelper";
+import {BackofficeSearchUiHelper} from "./BackofficeSearchUiHelper";
 
 export class UiHelpers {
   page: Page;
@@ -79,9 +81,12 @@ export class UiHelpers {
   externalLogin: ExternalLoginUiHelpers;
   library: LibraryUiHelper;
   preview: PreviewUiHelper;
+  backofficeSearch: BackofficeSearchUiHelper;
+  private readonly sectionLinks: Locator;
 
   constructor(page: Page) {
     this.page = page;
+    this.sectionLinks = page.getByTestId('section-links');
     this.stylesheet = new StylesheetUiHelper(this.page);
     this.partialView = new PartialViewUiHelper(this.page);
     this.script = new ScriptUiHelper(this.page);
@@ -120,6 +125,7 @@ export class UiHelpers {
     this.externalLogin = new ExternalLoginUiHelpers(this.page);
     this.library = new LibraryUiHelper(this.page);
     this.preview = new PreviewUiHelper(this.page);
+    this.backofficeSearch = new BackofficeSearchUiHelper(this.page);
   }
 
   async goToBackOffice() {
@@ -132,6 +138,7 @@ export class UiHelpers {
 
   async reloadPage() {
     await this.page.reload();
+    await expect(this.sectionLinks).toBeVisible({timeout: ConstantHelper.timeout.navigation});
   }
 
   async goBackPage() {

@@ -45,6 +45,7 @@
     invalidEmail: 'Invalid email',
     emptyManualLinkPicker: 'Please enter an URL or Anchor.',
     needMoreItems: 'This field needs more items',
+    minimumTwoEntriesRequiresOneMore: 'Minimum 2 entries, requires 1 more.',
   }
 
   public static readonly inputTypes = {
@@ -57,8 +58,8 @@
   }
 
   public static readonly approvedColorSettings = {
-    0: ['Include labels?', 'Displays colored field and a label for each color in the color picker, rather than just a colored field.'],
-    1: ['Colors', 'Add, remove or sort colors (and labels).'],
+    0: ['Show labels?', 'Shows the label of each color in the color picker, rather than just the color.'],
+    1: ['Colors', 'Add, remove or sort colors. Give each color a label so assistive technology can identify it, even when labels are not shown.'],
   }
 
   public static readonly checkboxListSettings = {
@@ -66,8 +67,9 @@
   }
 
   public static readonly contentPickerSettings = {
-    0: ['Ignore user start nodes', 'Selecting this option allows a user to choose nodes that they normally dont have access to.'],
-    1: ['Start node', '']
+    0: ['Accepted types', 'Limit to specific types'],
+    1: ['Start node', ''],
+    2: ['Ignore user start nodes', 'Selecting this option allows a user to choose nodes that they normally dont have access to.']
   }
 
   public static readonly datePickerSettings = {
@@ -77,7 +79,8 @@
 
   public static readonly dropdownSettings = {
     0: ['Enable multiple choice', ''],
-    1: ['Add options', '']
+    1: ['Add options', ''],
+    2: ['Placeholder', '']
   }
 
   public static readonly imageCropperSettings = {
@@ -87,7 +90,7 @@
   public static readonly mediaPickerSettings = {
     0: ['Accepted types', 'Limit to specific types'],
     1: ['Pick multiple items', 'Outputs a IEnumerable'],
-    2: ['Amount', 'Set a required range of medias'],
+    2: ['Amount', 'The minimum applies once items have been added. To require a value, mark the property as mandatory.'],
     3: ['Start node', ''],
     4: ['Enable Focal Point', ''],
     5: ['Image Crops', 'Local crops, stored on document'],
@@ -136,7 +139,8 @@
 
   public static readonly textareaSettings = {
     0: ['Maximum allowed characters', 'If empty - no character limit'],
-    1: ['Number of rows', 'If empty or zero, the textarea is set to auto-height']
+    1: ['Number of rows', 'If empty or zero, the textarea is set to auto-height'],
+    2: ['Placeholder', 'Placeholder text shown inside the textarea when empty']
   }
 
   public static readonly textstringSettings = {
@@ -244,7 +248,7 @@
 
   public static readonly trashDeleteDialogMessage = {
     referenceHeadline: 'The following items depend on this',
-    bulkReferenceHeadline: 'The following items are used by other content.',
+    bulkReferenceHeadline: 'The following items are used by other content',
     descendingReferenceHeadline: 'The following descending items have dependencies'
   }
 
@@ -283,10 +287,21 @@
 
   public static readonly statusCodes = {
     ok: 200,
-    created: 201
+    created: 201,
+    forbidden: 403
   }
 
+  public static readonly httpMethods = {
+    get: 'GET',
+    post: 'POST',
+    put: 'PUT',
+    delete: 'DELETE'
+  }
+
+  // Matched against response URLs via url().includes(), so entries are either full paths
+  // (e.g. '/umbraco/management/api/v1/document') or path fragments.
   public static readonly apiEndpoints = {
+    profilingStatus: '/umbraco/management/api/v1/profiling/status',
     document: '/umbraco/management/api/v1/document',
     documentType: '/umbraco/management/api/v1/document-type',
     documentTypeFolder: '/umbraco/management/api/v1/document-type/folder',
@@ -296,6 +311,7 @@
     dictionary: '/umbraco/management/api/v1/dictionary',
     dictionaryImport: '/umbraco/management/api/v1/dictionary/import',
     language: '/umbraco/management/api/v1/language',
+    logViewerSavedSearch: '/umbraco/management/api/v1/log-viewer/saved-search',
     media: '/umbraco/management/api/v1/media',
     mediaType: '/umbraco/management/api/v1/media-type',
     memberType: '/umbraco/management/api/v1/member-type',
@@ -319,11 +335,15 @@
     domains: '/domains',
     notifications: '/notifications',
     currentUser: '/umbraco/management/api/v1/user/current',
+    revoke: '/umbraco/management/api/v1/security/back-office/revoke',
+    documentSearch: '/umbraco/management/api/v1/item/document/search',
+    mediaSearch: '/umbraco/management/api/v1/item/media/search',
+    memberSearch: '/umbraco/management/api/v1/item/member/search',
+    elementSearch: '/umbraco/management/api/v1/item/element/search',
     element: '/umbraco/management/api/v1/element',
     elementFolder: '/umbraco/management/api/v1/element/folder',
     treeElementRoot: '/umbraco/management/api/v1/tree/element/root',
     treeElementChildren: '/umbraco/management/api/v1/tree/element/children',
-    revoke: '/umbraco/management/api/v1/security/back-office/revoke',
     currentUserProfile: '/umbraco/management/api/v1/user/current/profile',
     currentUserAvatar: '/umbraco/management/api/v1/user/current/avatar'
   }
@@ -346,6 +366,14 @@
     6: ['Duplicate', 'Allow access to duplicate an element', 'Umb.Element.Duplicate'],
     7: ['Move', 'Allow access to move an element', 'Umb.Element.Move'],
     8: ['Rollback', 'Allow access to rollback an element to a previous state', 'Umb.Element.Rollback']
+  }
+
+  public static readonly userGroupElementFolderPermissionsSettings = {
+    0: ['Read', 'Allow access to read an element folder', 'Umb.ElementContainer.Read'],
+    1: ['Create', 'Allow access to create an element folder', 'Umb.ElementContainer.Create'],
+    2: ['Delete', 'Allow access to delete an element folder', 'Umb.ElementContainer.Delete'],
+    3: ['Update', 'Allow access to save an element folder', 'Umb.ElementContainer.Update'],
+    4: ['Move', 'Allow access to move an element folder', 'Umb.ElementContainer.Move']
   }
 
   public static readonly healthCheckMessages = {
@@ -373,7 +401,14 @@
     contentCopied: 'Content copied',
     contentDeleted: 'Content deleted',
     contentRolledBack: 'Content rolled back',
-    contentSorted: 'Sort child items performed by user'
+    contentSorted: 'Sort child items performed by user',
+    elementSaved: 'Element saved',
+    elementSavedAndPublished: 'Element saved and published',
+    elementUnpublished: 'Element unpublished',
+    elementMoved: 'Element moved',
+    elementCopied: 'Element copied',
+    elementDeleted: 'Element deleted',
+    elementRolledBack: 'Element rolled back'
   }
 
   public static readonly auditTrailTypes = {
@@ -385,5 +420,15 @@
     rollback: 'Rollback',
     copy: 'Copy',
     unpublish: 'Unpublish'
+  }
+
+  public static readonly documentUrlInfoMessages = {
+    cannotBeRouted: 'This document is published but its URL cannot be routed'
+  }
+
+  public static readonly elementTypeChangeMessages = {
+    elementHasContent: 'Cannot change to document type because content has already been created with this element type.',
+    documentHasContent: 'Cannot change to element type because content has already been created with this document type.',
+    elementUsedInBlockEditor: 'Cannot change to document type because this element type is used in the configuration of a data type.',
   }
 }

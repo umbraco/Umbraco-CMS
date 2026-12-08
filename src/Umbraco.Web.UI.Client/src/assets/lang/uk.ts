@@ -196,6 +196,7 @@ export default {
 		isSensitiveValue:
 			"Це значення приховано. Якщо Вам потрібний доступ до цього значення, зв'яжіться з адміністратором веб-сайту.",
 		isSensitiveValue_short: 'Це значення приховано.',
+		isSensitiveValueNotice: "Якщо Вам потрібний доступ до прихованих значень, зв'яжіться з адміністратором веб-сайту.",
 		itemChanged: 'Цей документ було змінено після публікації',
 		itemNotPublished: 'Цей документ не опубліковано',
 		lastPublished: 'Документ опубліковано',
@@ -275,10 +276,23 @@ export default {
 		chooseChildNode: 'Вибрати дочірній вузол',
 		compositionsDescription:
 			'Успадкувати вкладки та властивості з існуючого типу документів. Вкладки будуть або додані до створюваного типу, або у разі збігу назв вкладок будуть додані успадковані властивості.',
+		compositionsDescriptionMediaType:
+			'Успадкувати вкладки та властивості з існуючого типу медіа. Вкладки будуть або додані до створюваного типу, або у разі збігу назв вкладок будуть додані успадковані властивості.',
+		compositionsDescriptionMemberType:
+			'Успадкувати вкладки та властивості з існуючого типу учасників. Вкладки будуть або додані до створюваного типу, або у разі збігу назв вкладок будуть додані успадковані властивості.',
 		compositionInUse: 'Цей тип документів вже бере участь у композиції іншого типу, тому сам може бути композицією.',
+		compositionInUseMediaType:
+			'Цей тип медіа вже бере участь у композиції іншого типу, тому сам може бути композицією.',
+		compositionInUseMemberType:
+			'Цей тип учасників вже бере участь у композиції іншого типу, тому сам може бути композицією.',
 		compositionUsageHeading: 'Де використовується ця композиція?',
 		compositionUsageSpecification: 'Ця композиція зараз використовується при створенні таких типів документів:',
+		compositionUsageSpecificationMediaType: 'Ця композиція зараз використовується при створенні таких типів медіа:',
+		compositionUsageSpecificationMemberType:
+			'Ця композиція зараз використовується при створенні таких типів учасників:',
 		noAvailableCompositions: 'Наразі немає типів документів, допустимих побудови композиції.',
+		noAvailableCompositionsMediaType: 'Наразі немає типів медіа, допустимих побудови композиції.',
+		noAvailableCompositionsMemberType: 'Наразі немає типів учасників, допустимих побудови композиції.',
 		availableEditors: 'Доступні редактори',
 		reuse: 'Перевикористати',
 		editorSettings: 'Налаштування редактора',
@@ -504,6 +518,7 @@ export default {
 		constrainProportions: 'Зберігати пропорції',
 		continue: 'Далі',
 		copy: 'Копіювати',
+		copied: 'Скопійовано!',
 		create: 'Створити',
 		database: 'База даних',
 		date: 'Дата',
@@ -557,6 +572,8 @@ export default {
 		next: 'Наст.',
 		no: 'Ні',
 		noItemsInList: 'Тут поки що немає елементів',
+		noResults: 'Немає результатів',
+		noResultsFor: (query: string) => `Немає результатів за запитом "${query}".`,
 		of: 'з',
 		off: 'Вимк',
 		ok: 'Ok',
@@ -819,6 +836,8 @@ export default {
 	},
 	media: {
 		clickToUpload: 'Натисніть, щоб завантажити',
+		browseFilesAction: 'Огляд файлів',
+		dropFilesOr: 'Перетягніть медіафайли сюди<br />або',
 		disallowedFileType: 'Неможливе завантаження цього файлу, цей тип файлів не дозволяється для завантаження',
 		orClickHereToUpload: 'або натисніть тут, щоб вибрати файли',
 		maxFileSize: 'Максимально допустимий розмір файлу: ',
@@ -981,6 +1000,8 @@ export default {
 	redirectUrls: {
 		disableUrlTracker: 'Зупинити відстеження URL',
 		enableUrlTracker: 'Запустити відстеження URL',
+		urlTrackerEnabled: 'Увімкнено',
+		urlTrackerDisabled: 'Вимкнено',
 		originalUrl: 'Початковий URL',
 		redirectedTo: 'Перенаправлено в',
 		noRedirects: 'На даний момент немає жодного перенаправлення',
@@ -1021,18 +1042,11 @@ export default {
 		editscript: 'Редагувати файл скрипта',
 	},
 	sections: {
-		concierge: 'Консьєрж',
 		content: 'Вміст',
-		courier: "Кур'єр",
-		developer: 'Розробка',
-		forms: 'Форми',
-		help: 'Допомога',
-		installer: 'Майстер конфігурування Umbraco',
+		library: 'Бібліотека',
 		media: 'Медіа-матеріали',
 		member: 'Учасники',
-		newsletters: 'Розсилки',
 		settings: 'Налаштування',
-		statistics: 'Статистика',
 		translation: 'Переклад',
 		users: 'Користувачі',
 	},
@@ -1083,6 +1097,17 @@ export default {
 		sortHelp:
 			'Перетягуйте елементи на потрібне місце вгору або вниз для визначення потрібного порядку сортування. Також можна використовувати заголовки стовпців, щоб відсортувати всі елементи одразу.',
 		sortPleaseWait: 'Зачекайте, будь ласка... Сторінки сортуються, це може зайняти деякий час.',
+		sortByFieldHeadline: 'Сортувати за полем',
+		sortByFieldSentence: 'Сортувати всі дочірні елементи за',
+		sortByFieldDirectionLabel: 'Напрямок',
+		sortByFieldAscending: 'За зростанням',
+		sortByFieldDescending: 'За спаданням',
+		sortByFieldNameOption: 'Ім’я',
+		sortByFieldCreateDateOption: 'Створено',
+		sortByFieldUpdateDateOption: 'Останнє редагування',
+		sortIndividuallyHeadline: 'Сортувати окремо',
+		sortByFieldCultureSentence: 'мовою',
+		sortByFieldCultureLabel: 'Мова',
 	},
 	speechBubbles: {
 		contentPublishedFailedByEvent: 'Процес публікації скасовано встановленим пакетом доповнень.',
@@ -1319,6 +1344,10 @@ export default {
 		templates: 'Шаблони',
 		users: 'Користувачі',
 	},
+	picker: {
+		browseTab: 'Огляд',
+		searchTab: 'Пошук',
+	},
 	update: {
 		updateAvailable: 'Доступні оновлення',
 		updateDownloadText: 'Оновлення %0% готово, натисніть для завантаження',
@@ -1415,6 +1444,7 @@ export default {
 		updateDate: 'Час останнього оновлення',
 		username: "Ім'я користувача",
 		usergroup: 'Група користувачів',
+		type: 'Тип',
 		userInvited: ' був запрошений',
 		userInvitedSuccessHelp:
 			'Новому користувачеві було надіслано запрошення, яке містить інструкції для входу в панель Umbraco.',

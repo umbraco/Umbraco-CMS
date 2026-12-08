@@ -2,8 +2,10 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -20,7 +22,7 @@ namespace Umbraco.Cms.Core.Services;
 /// <summary>
 /// Implements <see href="IDocumentUrlService" /> operations for handling document URLs.
 /// </summary>
-public class DocumentUrlService : IDocumentUrlService
+public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
 {
     /// <summary>
     /// Represents the key used to identify the URL generation rebuild operation.
@@ -50,6 +52,33 @@ public class DocumentUrlService : IDocumentUrlService
 
     /// <inheritdoc/>
     public bool IsInitialized { get; private set; }
+
+    /// <inheritdoc />
+    public string CacheName => "Document URL segments";
+
+    /// <inheritdoc />
+    public long GetApproximateCount() => _documentUrlCache.Count;
+
+    /// <inheritdoc />
+    // The dictionary is enumerated directly (not via .Values, which snapshot-copies the whole collection).
+    public long? GetApproximateBytes()
+        => SampledSizeEstimator.Estimate(_documentUrlCache.Count, _documentUrlCache, static kvp => EstimateUrlSegmentCacheBytes(kvp.Value));
+
+    private static long EstimateUrlSegmentCacheBytes(UrlSegmentCache entry)
+    {
+        // UrlCacheKey (struct: Guid + nullable int + bool) + dictionary bucket + the cache object header.
+        long bytes = 64 + (entry.PrimarySegment.Length * 2L);
+        if (entry.AlternateSegments is not null)
+        {
+            bytes += 24; // array header
+            foreach (var segment in entry.AlternateSegments)
+            {
+                bytes += 16 + ((segment?.Length ?? 0) * 2L);
+            }
+        }
+
+        return bytes;
+    }
 
     /// <summary>
     /// Struct-based cache key for memory-efficient URL segment caching.
@@ -183,7 +212,7 @@ public class DocumentUrlService : IDocumentUrlService
             return;
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (SkipDatabaseWrites() is false && ShouldRebuildUrls())
         {
             _logger.LogInformation("Rebuilding all document URLs.");
@@ -247,7 +276,7 @@ public class DocumentUrlService : IDocumentUrlService
             return;
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
 
         IEnumerable<IContent> documents = _documentRepository.GetMany(Array.Empty<int>());
@@ -260,12 +289,25 @@ public class DocumentUrlService : IDocumentUrlService
     }
 
     /// <summary>
-    /// Indicates whether this instance should skip database writes for URL segments.
+    /// Indicates whether this instance should skip the database writes that are not tied to a local content change,
+    /// i.e. the start-up rebuild of URL segments.
     /// </summary>
     /// <remarks>
-    /// On a <see cref="ServerRole.Subscriber"/> the scheduling publisher has already persisted URL segments to
-    /// the database before issuing the cache-refresh instruction that routed us here. Re-writing them locally is
-    /// redundant at best, and blows up when the subscriber is configured against a read-only database connection.
+    /// The server role says which instance runs the scheduled jobs; it says nothing about which instance serves the
+    /// backoffice. Under the default election the publisher flag goes to whichever instance touches the server
+    /// registration first and moves whenever the holder is away for the stale timeout, so a front-end instance can be
+    /// the publisher while the only backoffice instance is a <see cref="ServerRole.Subscriber"/> for as long as that
+    /// front-end keeps running. The two only line up when roles are configured explicitly.
+    /// An explicitly configured subscriber is a dedicated front-end server that may run on a read-only database
+    /// connection; it never makes content changes, and the publisher maintains the persisted URL segments on its
+    /// behalf, so the rebuild is gated on the role. <see cref="CreateOrUpdateUrlSegmentsAsync(IEnumerable{IContent})"/>
+    /// and friends are not gated when they run for a change made on this server: reaching them means a content
+    /// write has already committed on this connection, so the connection is writable whatever the role reads, and no
+    /// other server persists the segments for that change (other servers receive a cache instruction and only
+    /// refresh their in-memory cache). Skipping the write there would leave the document unroutable on every server
+    /// after its next restart.
+    /// <see cref="ServerRole.Unknown"/> is deliberately not grouped with Subscriber, so a server whose role is not
+    /// yet resolved still rebuilds.
     /// The in-memory cache is updated via deferred scope-context enlistments regardless of this flag.
     /// </remarks>
     private bool SkipDatabaseWrites() => _serverRoleAccessor.CurrentServerRole is ServerRole.Subscriber;
@@ -510,7 +552,7 @@ public class DocumentUrlService : IDocumentUrlService
             return;
         }
 
-        IEnumerable<IContent> descendants = _contentService.GetPagedDescendants(id, 0, int.MaxValue, out _);
+        IEnumerable<IContent> descendants = _contentService.GetPagedDescendants(id, 0, int.MaxValue, out _, propertyAliases: null, filter: null, ordering: null);
 
         await CreateOrUpdateUrlSegmentsAsync(new List<IContent>(descendants)
         {
@@ -519,7 +561,35 @@ public class DocumentUrlService : IDocumentUrlService
     }
 
     /// <inheritdoc/>
-    public async Task CreateOrUpdateUrlSegmentsAsync(IEnumerable<IContent> documentsEnumerable)
+    public async Task CreateOrUpdateUrlSegmentsAsync(IEnumerable<IContent> documents)
+        => await CreateOrUpdateUrlSegmentsInternalAsync(documents, skipDatabaseWrite: false);
+
+    /// <inheritdoc/>
+    public async Task UpdateUrlSegmentCacheAsync(Guid key)
+    {
+        IContent? content = _contentService.GetById(key);
+        if (content is not null)
+        {
+            await CreateOrUpdateUrlSegmentsInternalAsync(content.Yield(), skipDatabaseWrite: true);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task UpdateUrlSegmentCacheWithDescendantsAsync(Guid key)
+    {
+        var id = _idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result;
+        IContent? item = _contentService.GetById(id);
+        if (item is null)
+        {
+            _logger.LogDebug("Skipping URL segment cache update for document with key {DocumentKey} — document not found.", key);
+            return;
+        }
+
+        IEnumerable<IContent> descendants = _contentService.GetPagedDescendants(id, 0, int.MaxValue, out _, propertyAliases: null, filter: null, ordering: null);
+        await CreateOrUpdateUrlSegmentsInternalAsync(new List<IContent>(descendants) { item }, skipDatabaseWrite: true);
+    }
+
+    private async Task CreateOrUpdateUrlSegmentsInternalAsync(IEnumerable<IContent> documentsEnumerable, bool skipDatabaseWrite)
     {
         IEnumerable<IContent> documents = documentsEnumerable as IContent[] ?? documentsEnumerable.ToArray();
         if (documents.Any() is false)
@@ -527,7 +597,7 @@ public class DocumentUrlService : IDocumentUrlService
             return;
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         var toSave = new List<PublishedDocumentUrlSegment>();
 
@@ -579,7 +649,7 @@ public class DocumentUrlService : IDocumentUrlService
             }
         }
 
-        if (toSave.Count > 0 && SkipDatabaseWrites() is false)
+        if (skipDatabaseWrite is false && toSave.Count > 0)
         {
             scope.WriteLock(Constants.Locks.DocumentUrls);
             _documentUrlRepository.Save(toSave);
@@ -786,7 +856,7 @@ public class DocumentUrlService : IDocumentUrlService
     /// <inheritdoc/>
     public async Task DeleteUrlsFromCacheAsync(IEnumerable<Guid> documentKeysEnumerable)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         IEnumerable<ILanguage> languages = await _languageService.GetAllAsync();
 
@@ -849,7 +919,7 @@ public class DocumentUrlService : IDocumentUrlService
         Guid? runnerKey = GetStartNodeKey(documentStartNodeId);
         var hideTopLevelNodeFromPath = _globalSettings.HideTopLevelNodeFromPath;
 
-        culture ??= _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+        culture ??= _defaultCultureAccessor.DefaultCulture;
 
         if (!_globalSettings.ForceCombineUrlPathLeftToRight
             && CultureInfo.GetCultureInfo(culture).TextInfo.IsRightToLeft)
@@ -1060,29 +1130,29 @@ public class DocumentUrlService : IDocumentUrlService
             return Constants.Routing.Unroutable;
         }
 
-        if (isDraft is false && string.IsNullOrWhiteSpace(culture) is false && _publishStatusQueryService.IsPublished(documentKey, culture) is false)
+        if (isDraft is false)
         {
-            return Constants.Routing.Unroutable;
+            if (string.IsNullOrWhiteSpace(culture))
+            {
+                if (_publishStatusQueryService.IsPublishedInAnyCulture(documentKey) is false
+                    || _publishStatusQueryService.HasPublishedAncestorPath(documentKey) is false)
+                {
+                    return Constants.Routing.Unroutable;
+                }
+            }
+            else
+            {
+                if (_publishStatusQueryService.IsPublished(documentKey, culture) is false
+                    || _publishStatusQueryService.HasPublishedAncestorPath(documentKey, culture) is false)
+                {
+                    return Constants.Routing.Unroutable;
+                }
+            }
         }
 
         string cultureOrDefault = GetCultureOrDefault(culture);
 
         Guid[] ancestorsOrSelfKeysArray = ancestorsOrSelfKeys as Guid[] ?? ancestorsOrSelfKeys.ToArray();
-        ILookup<Guid, Domain?> ancestorOrSelfKeyToDomains = ancestorsOrSelfKeysArray.ToLookup(x => x, ancestorKey =>
-        {
-            Attempt<int> idAttempt = _idKeyMap.GetIdForKey(ancestorKey, UmbracoObjectTypes.Document);
-
-            if (idAttempt.Success is false)
-            {
-                return null;
-            }
-
-            IEnumerable<Domain> domains = _domainCacheService.GetAssigned(idAttempt.Result, false);
-
-            // If no culture is specified, we assume invariant and return the first domain.
-            // This is also only used to later to specify the node id in the route, so it does not matter what culture it is.
-            return GetDomainForCultureOrInvariant(domains, culture);
-        });
 
         var urlSegments = new List<string>();
 
@@ -1090,7 +1160,7 @@ public class DocumentUrlService : IDocumentUrlService
 
         foreach (Guid ancestorOrSelfKey in ancestorsOrSelfKeysArray)
         {
-            Domain? domain = ancestorOrSelfKeyToDomains[ancestorOrSelfKey].WhereNotNull().FirstOrDefault();
+            Domain? domain = GetDomain(ancestorOrSelfKey, culture);
             if (domain is not null)
             {
                 foundDomain = domain;
@@ -1121,15 +1191,34 @@ public class DocumentUrlService : IDocumentUrlService
             return foundDomain.ContentId + "/" + string.Join("/", urlSegments);
         }
 
-        var isRootFirstItem = GetTopMostRootKey(isDraft, cultureOrDefault) == ancestorsOrSelfKeysArray.Last();
+        // Whether the content is under the topmost root only matters for a single URL segment (see HideTopLevel), so
+        // skip looking the roots up for everything deeper.
+        var isRootFirstItem = _globalSettings.HideTopLevelNodeFromPath
+                              && urlSegments.Count == 1
+                              && GetTopMostRootKey(isDraft, cultureOrDefault) == ancestorsOrSelfKeysArray.Last();
         return GetFullUrl(isRootFirstItem, urlSegments, null, leftToRight);
+    }
+
+    private Domain? GetDomain(Guid documentKey, string? culture)
+    {
+        Attempt<int> idAttempt = _idKeyMap.GetIdForKey(documentKey, UmbracoObjectTypes.Document);
+        if (idAttempt.Success is false)
+        {
+            return null;
+        }
+
+        IEnumerable<Domain> domains = _domainCacheService.GetAssigned(idAttempt.Result, false);
+
+        // If no culture is specified, we assume invariant and return the first domain.
+        // This is also only used to later to specify the node id in the route, so it does not matter what culture it is.
+        return GetDomainForCultureOrInvariant(domains, culture);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private string GetCultureOrDefault(string? culture)
         => string.IsNullOrWhiteSpace(culture) is false
             ? culture
-            : _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+            : _defaultCultureAccessor.DefaultCulture;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool ArePathsLeftToRight(string cultureOrDefault)
@@ -1144,35 +1233,30 @@ public class DocumentUrlService : IDocumentUrlService
 
     private string GetFullUrl(bool isRootFirstItem, List<string> segments, Domain? foundDomain, bool leftToRight)
     {
-        var urlSegments = new List<string>(segments);
+        ReadOnlySpan<string> urlSegments = CollectionsMarshal.AsSpan(segments);
 
         if (foundDomain is not null)
         {
             return foundDomain.Name.EnsureEndsWith("/") + string.Join('/', urlSegments);
         }
 
-        var hideTopLevel = HideTopLevel(_globalSettings.HideTopLevelNodeFromPath, isRootFirstItem, urlSegments);
+        var hideTopLevel = HideTopLevel(_globalSettings.HideTopLevelNodeFromPath, isRootFirstItem, urlSegments.Length);
         if (leftToRight)
         {
-            return '/' + string.Join('/', urlSegments.Skip(hideTopLevel ? 1 : 0));
+            return '/' + string.Join('/', hideTopLevel ? urlSegments[1..] : urlSegments);
         }
 
-        if (hideTopLevel)
-        {
-            urlSegments.RemoveAt(urlSegments.Count - 1);
-        }
-
-        return '/' + string.Join('/', urlSegments);
+        return '/' + string.Join('/', hideTopLevel ? urlSegments[..^1] : urlSegments);
     }
 
-    private static bool HideTopLevel(bool hideTopLevelNodeFromPath, bool isRootFirstItem, List<string> urlSegments)
+    private static bool HideTopLevel(bool hideTopLevelNodeFromPath, bool isRootFirstItem, int urlSegmentCount)
     {
         if (hideTopLevelNodeFromPath is false)
         {
             return false;
         }
 
-        if (isRootFirstItem is false && urlSegments.Count == 1)
+        if (isRootFirstItem is false && urlSegmentCount == 1)
         {
             return false;
         }
@@ -1184,7 +1268,7 @@ public class DocumentUrlService : IDocumentUrlService
     public bool HasAny()
     {
         ThrowIfNotInitialized();
-        return _documentUrlCache.Any();
+        return _documentUrlCache.IsEmpty is false;
     }
 
     private bool TryGetPrimaryUrlSegment(Guid documentKey, string culture, bool isDraft, [NotNullWhen(true)] out string? segment)

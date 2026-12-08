@@ -15,6 +15,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		name: 'Slider Property Editor UI',
 		element: () => import('./property-editor-ui-slider.element.js'),
 		meta: {
+			supportsVariantChange: true,
 			label: 'Slider',
 			propertyEditorSchemaAlias: 'Umbraco.Slider',
 			icon: 'icon-navigation-horizontal',
@@ -62,14 +63,6 @@ export const manifests: Array<UmbExtensionManifest> = [
 						propertyEditorUiAlias: 'Umb.PropertyEditorUi.Decimal',
 						config: [{ alias: 'step', value: '0.00001' }],
 					},
-					{
-						alias: 'minimumRange',
-						label: 'Minimum range',
-						description:
-							'Minimum difference between the low and high values when range is enabled. Set to 0 to allow equal values.',
-						propertyEditorUiAlias: 'Umb.PropertyEditorUi.Decimal',
-						config: [{ alias: 'step', value: '0.00001' }],
-					},
 				],
 				defaultData: [
 					{
@@ -83,10 +76,6 @@ export const manifests: Array<UmbExtensionManifest> = [
 					{
 						alias: 'step',
 						value: 1.0,
-					},
-					{
-						alias: 'minimumRange',
-						value: 0.0,
 					},
 				],
 			},

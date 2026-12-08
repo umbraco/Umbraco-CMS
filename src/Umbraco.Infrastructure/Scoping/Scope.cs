@@ -1,4 +1,5 @@
 using System.Data;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Configuration.Models;
@@ -27,6 +28,8 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         private IUmbracoDatabase? _database;
 
         private bool _disposed;
+        private bool _deferScopedNotifications;
+        private bool _scopedNotificationsDeferred;
         private IEventDispatcher? _eventDispatcher;
 
         private EventMessages? _messages;
@@ -236,7 +239,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         }
 
         /// <summary>
-        /// Gets a value indicating whether this scope was created by <see cref="CreateDetachedScope"/>, making it detachable.
+        /// Gets a value indicating whether this scope was created by <see cref="ScopeProvider.CreateDetachedScope"/>, making it detachable.
         /// </summary>
         /// <remarks>
         /// a value indicating whether the scope is detachable
@@ -274,7 +277,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         /// <summary>
         /// Gets the <see cref="IScopeContext"/> associated with this scope, which is used for attaching and detaching resources or state during the scope's lifetime.
         /// </summary>
-        /// <remarks>the context (for attaching & detaching only)</remarks>
+        /// <remarks>the context (for attaching &amp; detaching only)</remarks>
         public IScopeContext? Context { get; }
 
         /// <summary>
@@ -299,7 +302,6 @@ namespace Umbraco.Cms.Infrastructure.Scoping
             }
         }
 
-        // true if Umbraco.CoreDebugSettings.LogUncompletedScope appSetting is set to "true"
         private bool LogUncompletedScopes => _coreDebugSettings.LogIncompletedScopes;
 
         /// <summary>
@@ -487,6 +489,59 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         }
 
         /// <summary>
+        ///     Disposes the current scope instance, publishing the pending scoped notifications of the outermost scope asynchronously.
+        /// </summary>
+        /// <remarks>
+        ///     Everything except the notification publishing runs synchronously, before anything is awaited, so changes to the
+        ///     ambient scope and scope context are visible to the caller.
+        /// </remarks>
+        /// <returns>A task that represents the asynchronous dispose operation.</returns>
+        public override ValueTask DisposeAsync()
+        {
+            // A detachable scope restores the original ambient scope after the notifications are published.
+            if (Detachable)
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+
+            ExceptionDispatchInfo? disposeException = null;
+            _deferScopedNotifications = true;
+            try
+            {
+                Dispose();
+            }
+            catch (Exception ex)
+            {
+                disposeException = ExceptionDispatchInfo.Capture(ex);
+            }
+            finally
+            {
+                _deferScopedNotifications = false;
+            }
+
+            if (!_scopedNotificationsDeferred)
+            {
+                disposeException?.Throw();
+                return ValueTask.CompletedTask;
+            }
+
+            _scopedNotificationsDeferred = false;
+            return PublishDeferredScopedNotificationsAsync(disposeException);
+        }
+
+        /// <inheritdoc />
+        protected override void ChildCompleted(bool? completed)
+        {
+            if (LogUncompletedScopes && completed is not true)
+            {
+                _logger.LogWarning("Uncompleted Child Scope at\r\n {StackTrace}", Environment.StackTrace);
+            }
+
+            base.ChildCompleted(completed);
+        }
+
+        /// <summary>
         ///     Used for testing. Ensures and gets any queued read locks.
         /// </summary>
         /// <returns></returns>
@@ -570,6 +625,28 @@ namespace Umbraco.Cms.Infrastructure.Scoping
             RobustExit(completed, false);
         }
 
+        private async ValueTask PublishDeferredScopedNotificationsAsync(ExceptionDispatchInfo? disposeException)
+        {
+            try
+            {
+                await HandleScopedNotificationsAsync();
+            }
+            catch (Exception ex)
+            {
+                // Collect the failures of every exit step, as the synchronous dispose does.
+                Exception[] exitExceptions = disposeException?.SourceException switch
+                {
+                    null => [],
+                    AggregateException aggregate => [.. aggregate.InnerExceptions],
+                    { } exception => [exception],
+                };
+
+                throw new AggregateException(exitExceptions.Append(ex));
+            }
+
+            disposeException?.Throw();
+        }
+
         // this chains some try/finally blocks to
         // - complete and dispose the scoped filesystems
         // - deal with events if appropriate
@@ -631,10 +708,23 @@ namespace Umbraco.Cms.Infrastructure.Scoping
                 }
             }
 
+            void HandleOrDeferScopedNotifications()
+            {
+                if (_deferScopedNotifications)
+                {
+                    _scopedNotificationsDeferred = true;
+                    return;
+                }
+
+#pragma warning disable CS0618 // Type or member is obsolete
+                HandleScopedNotifications();
+#pragma warning restore CS0618 // Type or member is obsolete
+            }
+
             TryFinally(
                 HandleScopedFileSystems,
                 HandleScopeContext,
-                HandleScopedNotifications,
+                HandleOrDeferScopedNotifications,
                 HandleDetachedScopes);
         }
 

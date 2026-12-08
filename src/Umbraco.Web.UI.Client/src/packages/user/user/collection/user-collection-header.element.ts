@@ -1,8 +1,9 @@
-import { UmbUserStateFilter } from './utils/index.js';
+import { UmbUserKindFilter, UmbUserStateFilter } from './utils/index.js';
 import { UMB_USER_COLLECTION_CONTEXT } from './user-collection.context-token.js';
 import type { UmbUserOrderByOption } from './types.js';
-import type { UmbUserStateFilterType } from './utils/index.js';
-import { css, customElement, html, ifDefined, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import type { UmbUserKindFilterType, UmbUserStateFilterType } from './utils/index.js';
+import { css, customElement, html, ifDefined, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import { observeMultiple } from '@umbraco-cms/backoffice/observable-api';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbUserGroupCollectionRepository } from '@umbraco-cms/backoffice/user-group';
@@ -18,7 +19,16 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 	private _stateFilterSelection: Array<UmbUserStateFilterType> = [];
 
 	@state()
+	private _kindFilterOptions: Array<UmbUserKindFilterType> = Object.values(UmbUserKindFilter);
+
+	@state()
+	private _kindFilterSelection: Array<UmbUserKindFilterType> = [];
+
+	@state()
 	private _userGroups: Array<UmbUserGroupDetailModel> = [];
+
+	@state()
+	private _userGroupsUnavailable = false;
 
 	@state()
 	private _userGroupFilterSelection: Array<UmbUserGroupDetailModel> = [];
@@ -65,7 +75,10 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 	}
 
 	async #requestUserGroups() {
-		const { data } = await this.#userGroupCollectionRepository.requestCollection();
+		const { data, error } = await this.#userGroupCollectionRepository.requestAllItems();
+
+		// Without the user groups there is nothing to filter by, for example for a user without access to them.
+		this._userGroupsUnavailable = !!error && !UmbCancelError.isUmbCancelError(error);
 
 		if (data) {
 			this._userGroups = data.items;
@@ -83,6 +96,19 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 			: this._stateFilterSelection.filter((v) => v !== value);
 
 		this.#collectionContext?.setStateFilter(this._stateFilterSelection);
+	}
+
+	#onKindFilterChange(event: UUIBooleanInputEvent) {
+		event.stopPropagation();
+		const target = event.currentTarget as UUICheckboxElement;
+		const value = target.value as UmbUserKindFilterType;
+		const isChecked = target.checked;
+
+		this._kindFilterSelection = isChecked
+			? [...this._kindFilterSelection, value]
+			: this._kindFilterSelection.filter((v) => v !== value);
+
+		this.#collectionContext?.setKindFilter(this._kindFilterSelection);
 	}
 
 	#onUserGroupFilterChange(event: UUIBooleanInputEvent) {
@@ -129,12 +155,24 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 					.join(', ') + (length > max ? ' + ' + (length - max) : '');
 	}
 
+	#getTypeFilterLabel() {
+		const length = this._kindFilterSelection.length;
+		const max = 2;
+		return length === 0
+			? this.localize.term('general_all')
+			: this._kindFilterSelection
+					.slice(0, max)
+					.map((kind) => this.localize.term('user_userKind' + kind))
+					.join(', ') + (length > max ? ' + ' + (length - max) : '');
+	}
+
 	override render() {
 		return html`
 			<umb-collection-toolbar slot="header">
 				<div id="toolbar">
 					<umb-collection-filter-field></umb-collection-filter-field>
-					${this.#renderStatusFilter()} ${this.#renderUserGroupFilter()} ${this.#renderOrderBy()}
+					${this.#renderStatusFilter()} ${this.#renderTypeFilter()} ${this.#renderUserGroupFilter()}
+					${this.#renderOrderBy()}
 				</div>
 			</umb-collection-toolbar>
 		`;
@@ -162,7 +200,30 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 		`;
 	}
 
+	#renderTypeFilter() {
+		return html`
+			<uui-button popovertarget="popover-user-type-filter" label=${this.localize.term('user_type')} compact>
+				<umb-localize key="user_type"></umb-localize>: <b>${this.#getTypeFilterLabel()}</b>
+			</uui-button>
+			<uui-popover-container id="popover-user-type-filter" placement="bottom">
+				<umb-popover-layout>
+					<div class="filter-dropdown">
+						${this._kindFilterOptions.map(
+							(option) =>
+								html`<uui-checkbox
+									label=${this.localize.term('user_userKind' + option)}
+									@change=${this.#onKindFilterChange}
+									name="kind"
+									value=${option}></uui-checkbox>`,
+						)}
+					</div>
+				</umb-popover-layout>
+			</uui-popover-container>
+		`;
+	}
+
 	#renderUserGroupFilter() {
+		if (this._userGroupsUnavailable) return nothing;
 		return html`
 			<uui-button popovertarget="popover-user-group-filter" label=${this.localize.term('general_groups')} compact>
 				<umb-localize key="general_groups"></umb-localize>: <b>${this.#getUserGroupFilterLabel()}</b>

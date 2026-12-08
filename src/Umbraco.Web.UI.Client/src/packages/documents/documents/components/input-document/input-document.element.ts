@@ -1,11 +1,16 @@
 import type { UmbDocumentItemModel } from '../../item/types.js';
+import type { UmbDocumentTreeItemModel } from '../../tree/types.js';
 import { UmbDocumentPickerInputContext } from './input-document.context.js';
+import '../document-ancestor-path/document-ancestor-path.element.js';
 import { css, customElement, html, nothing, property, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
-import { jsonStringComparison } from '@umbraco-cms/backoffice/observable-api';
 import { splitStringToArray } from '@umbraco-cms/backoffice/utils';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
-import { UMB_VALIDATION_EMPTY_LOCALIZATION_KEY, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
-import { UmbInteractionMemoriesChangeEvent } from '@umbraco-cms/backoffice/interaction-memory';
+import {
+	isAboveZeroAndBelowMinimum,
+	UMB_VALIDATION_EMPTY_LOCALIZATION_KEY,
+	UmbFormControlMixin,
+} from '@umbraco-cms/backoffice/validation';
+import { UmbEntityInputInteractionMemoryManager } from '@umbraco-cms/backoffice/entity';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
 import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
@@ -26,6 +31,7 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 		},
 		identifier: 'Umb.SorterIdentifier.InputDocument',
 		itemSelector: 'umb-entity-item-ref',
+		disabledItemSelector: '[error]',
 		containerSelector: 'uui-ref-list',
 		onChange: ({ model }) => {
 			this.selection = model;
@@ -48,13 +54,13 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 	}
 
 	/**
-	 * Min validation message.
-	 * @type {boolean}
+	 * Min validation message. When not set, a localized message stating the minimum and how many more items are needed is used.
+	 * @type {string}
 	 * @attr
-	 * @default
+	 * @default undefined
 	 */
 	@property({ type: String, attribute: 'min-message' })
-	minMessage = 'This field needs more items';
+	minMessage?: string;
 
 	/**
 	 * This is a maximum amount of selected items in this input.
@@ -65,19 +71,20 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 	@property({ type: Number })
 	public set max(value: number) {
 		this.#pickerInputContext.max = value;
+		this.#updateSorterEnabled();
 	}
 	public get max(): number {
 		return this.#pickerInputContext.max;
 	}
 
 	/**
-	 * Max validation message.
-	 * @type {boolean}
+	 * Max validation message. When not set, a localized message stating the maximum and how many items are over it is used.
+	 * @type {string}
 	 * @attr
-	 * @default
+	 * @default undefined
 	 */
 	@property({ type: String, attribute: 'max-message' })
-	maxMessage = 'This field exceeds the allowed amount of items';
+	maxMessage?: string;
 
 	public set selection(ids: Array<string>) {
 		this.#pickerInputContext.setSelection(ids);
@@ -89,6 +96,12 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 
 	@property({ type: Object, attribute: false })
 	startNode?: UmbTreeStartNode;
+
+	/**
+	 * Multiple nodes to start the picker tree from. Takes precedence over `startNode`.
+	 */
+	@property({ type: Array, attribute: false })
+	startNodes?: Array<UmbTreeStartNode>;
 
 	@property({ type: Array })
 	allowedContentTypeIds?: string[] | undefined;
@@ -118,13 +131,17 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 	public set readonly(value) {
 		this.#readonly = value;
 
-		if (this.#readonly) {
+		this.#updateSorterEnabled();
+	}
+	#readonly = false;
+
+	#updateSorterEnabled() {
+		if (this.readonly || this.max === 1) {
 			this.#sorter.disable();
 		} else {
 			this.#sorter.enable();
 		}
 	}
-	#readonly = false;
 	@property({ type: Boolean })
 	required = false;
 	@property({ type: String })
@@ -132,14 +149,11 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 
 	@property({ type: Array, attribute: false })
 	public get interactionMemories(): Array<UmbInteractionMemoryModel> | undefined {
-		return this.#pickerInputContext.interactionMemory.getAllMemories();
+		return this.#interactionMemoryManager.getMemories();
 	}
 	public set interactionMemories(value: Array<UmbInteractionMemoryModel> | undefined) {
-		this.#interactionMemories = value;
-		value?.forEach((memory) => this.#pickerInputContext.interactionMemory.setMemory(memory));
+		this.#interactionMemoryManager.setMemories(value);
 	}
-
-	#interactionMemories?: Array<UmbInteractionMemoryModel> = [];
 
 	@state()
 	private _items?: Array<UmbDocumentItemModel>;
@@ -147,7 +161,14 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 	@state()
 	private _statuses?: Array<UmbRepositoryItemsStatus>;
 
+	@state()
+	private _selectedItemsAncestors = new Map<string, Array<UmbDocumentTreeItemModel> | null>();
+
 	#pickerInputContext = new UmbDocumentPickerInputContext(this);
+	#interactionMemoryManager = new UmbEntityInputInteractionMemoryManager(
+		this,
+		this.#pickerInputContext.interactionMemory,
+	);
 
 	constructor() {
 		super();
@@ -160,43 +181,32 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 
 		this.addValidator(
 			'rangeUnderflow',
-			() => this.minMessage,
-			() => !this.readonly && !!this.min && this.selection.length < this.min,
+			() =>
+				this.minMessage ||
+				this.localize.term('validation_entriesShort', this.min, (this.min ?? 0) - this.selection.length),
+			() => !this.readonly && isAboveZeroAndBelowMinimum(this.selection.length, this.min),
 		);
 
 		this.addValidator(
 			'rangeOverflow',
-			() => this.maxMessage,
+			() =>
+				this.maxMessage ||
+				this.localize.term('validation_entriesExceed', this.max, this.selection.length - (this.max ?? 0)),
 			() => !this.readonly && !!this.max && this.selection.length > this.max,
 		);
 
-		this.observe(
-			this.#pickerInputContext.selection,
-			(selection) => (this.value = selection.join(',')),
-			'_observeSelection',
-		);
+		this.observe(this.#pickerInputContext.selection, (selection) => (this.value = selection.join(',')), null);
+
+		this.observe(this.#pickerInputContext.selectedItems, (selectedItems) => (this._items = selectedItems), null);
 
 		this.observe(
-			this.#pickerInputContext.selectedItems,
-			(selectedItems) => (this._items = selectedItems),
-			'_observerItems',
+			this.#pickerInputContext.selectedItemsAncestors,
+			(ancestors) =>
+				(this._selectedItemsAncestors = new Map(ancestors.map((entry) => [entry.treeItem.unique, entry.ancestors]))),
+			null,
 		);
 
-		this.observe(this.#pickerInputContext.statuses, (statuses) => (this._statuses = statuses), '_observerStatuses');
-
-		this.observe(
-			this.#pickerInputContext.interactionMemory.memories,
-			(memories) => {
-				// only dispatch the event if the interaction memories have actually changed
-				const isIdentical = jsonStringComparison(memories, this.#interactionMemories);
-
-				if (!isIdentical) {
-					this.#interactionMemories = memories;
-					this.dispatchEvent(new UmbInteractionMemoriesChangeEvent());
-				}
-			},
-			'_observeMemories',
-		);
+		this.observe(this.#pickerInputContext.statuses, (statuses) => (this._statuses = statuses), null);
 	}
 
 	#openPicker() {
@@ -204,6 +214,7 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 			{
 				hideTreeRoot: true,
 				startNode: this.startNode,
+				startNodes: this.startNodes,
 			},
 			{
 				allowedContentTypes: this.allowedContentTypeIds?.map((id) => ({
@@ -245,7 +256,9 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 			<uui-ref-list>
 				${repeat(
 					this._statuses,
-					(status) => status.unique,
+					// Re-key on error state so the sorter re-evaluates `disabledItemSelector` when an item settles
+					// into "not found" — the sorter only checks this when an element is first mounted.
+					(status) => `${status.unique}:${status.state.type === 'error'}`,
 					(status) => {
 						const unique = status.unique;
 						const item = this._items?.find((x) => x.unique === unique);
@@ -257,7 +270,7 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 								?error=${isError}
 								.errorMessage=${status.state.error}
 								.errorDetail=${isError ? unique : undefined}
-								?readonly=${this.readonly}
+								?readonly=${this.readonly || isError}
 								?standalone=${this.max === 1 && this._statuses?.length === 1}>
 								${when(
 									!this.readonly,
@@ -269,12 +282,19 @@ export class UmbInputDocumentElement extends UmbFormControlMixin<string, typeof 
 										</uui-action-bar>
 									`,
 								)}
+								${this.#renderAncestorPath(unique, isError)}
 							</umb-entity-item-ref>
 						`;
 					},
 				)}
 			</uui-ref-list>
 		`;
+	}
+
+	#renderAncestorPath(unique: string, isError: boolean) {
+		const ancestors = this._selectedItemsAncestors.get(unique);
+		if (isError || !ancestors?.length) return nothing;
+		return html`<umb-document-ancestor-path slot="detail" .ancestors=${ancestors}></umb-document-ancestor-path>`;
 	}
 
 	static override styles = [
