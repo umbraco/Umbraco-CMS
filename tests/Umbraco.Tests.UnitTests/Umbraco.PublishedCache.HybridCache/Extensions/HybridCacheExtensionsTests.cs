@@ -1,4 +1,9 @@
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Internal;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Infrastructure.HybridCache;
@@ -391,5 +396,58 @@ public class HybridCacheExtensionsTests
 
         public override ValueTask RemoveByTagAsync(string tag, CancellationToken cancellationToken = default)
             => ValueTask.CompletedTask;
+    }
+
+    [Test]
+    public async Task TryGetValueAsync_WhenValueComesFromDistributedCache_KeepsItInMemoryForTheLocalCacheDuration()
+    {
+        // Arrange: the entry is only in the distributed cache, as after a restart.
+        const string key = "distributed-only-key";
+        var entryOptions = new HybridCacheEntryOptions
+        {
+            Expiration = TimeSpan.FromDays(365),
+            LocalCacheExpiration = TimeSpan.FromDays(1),
+        };
+        var distributedCache = new TestDistributedCache();
+        var clock = new TestClock { UtcNow = DateTimeOffset.UtcNow };
+
+        await using ServiceProvider writer = CreateServiceProvider(distributedCache, clock);
+        await writer.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().SetAsync(key, "value", entryOptions);
+
+        await using ServiceProvider reader = CreateServiceProvider(distributedCache, clock);
+        var cache = reader.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>();
+        await cache.TryGetValueAsync<string>(key, CancellationToken.None, entryOptions);
+
+        // Act: past HybridCache's default lifetime, and with nothing left in the distributed cache to fall back to.
+        await distributedCache.RemoveAsync(key);
+        clock.UtcNow += TimeSpan.FromHours(1);
+        (bool exists, string? value) = await cache.TryGetValueAsync<string>(key, CancellationToken.None, entryOptions);
+
+        // Assert
+        Assert.IsTrue(exists);
+        Assert.AreEqual("value", value);
+    }
+
+    private static ServiceProvider CreateServiceProvider(IDistributedCache distributedCache, ISystemClock clock)
+    {
+        var services = new ServiceCollection();
+        services.AddMemoryCache(options => options.Clock = clock);
+        services.AddSingleton(distributedCache);
+        services.AddHybridCache();
+        return services.BuildServiceProvider();
+    }
+
+    // HybridCache ignores a MemoryDistributedCache used as the distributed cache, but not a type derived from it.
+    private sealed class TestDistributedCache : MemoryDistributedCache
+    {
+        public TestDistributedCache()
+            : base(Options.Create(new MemoryDistributedCacheOptions()))
+        {
+        }
+    }
+
+    private sealed class TestClock : ISystemClock
+    {
+        public DateTimeOffset UtcNow { get; set; }
     }
 }

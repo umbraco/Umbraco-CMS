@@ -27,15 +27,16 @@ internal static class HybridCacheExtensions
     /// <param name="cache">An instance of <see cref="Microsoft.Extensions.Caching.Hybrid.HybridCache"/></param>
     /// <param name="key">The name (key) of the item to search for in the cache.</param>
     /// <param name="token">The cancellation token.</param>
+    /// <param name="entryOptions">The options the item is written with, whose lifetime applies if the probe copies it from the distributed cache into memory.</param>
     /// <returns>True if the item exists already. False if it doesn't.</returns>
     /// <remarks>
     /// Hat-tip: https://github.com/dotnet/aspnetcore/discussions/57191
     /// Leaves the cache as it found it, but is not a read-only operation: on a miss it creates a local entry
     /// and then removes it again, so a probe against a distributed L2 costs a delete.
     /// </remarks>
-    public static async Task<bool> ExistsAsync<T>(this Microsoft.Extensions.Caching.Hybrid.HybridCache cache, string key, CancellationToken token)
+    public static async Task<bool> ExistsAsync<T>(this Microsoft.Extensions.Caching.Hybrid.HybridCache cache, string key, CancellationToken token, HybridCacheEntryOptions? entryOptions = null)
     {
-        (bool exists, _) = await TryGetValueAsync<T>(cache, key, token).ConfigureAwait(false);
+        (bool exists, _) = await TryGetValueAsync<T>(cache, key, token, entryOptions).ConfigureAwait(false);
         return exists;
     }
 
@@ -46,13 +47,14 @@ internal static class HybridCacheExtensions
     /// <param name="cache">An instance of <see cref="Microsoft.Extensions.Caching.Hybrid.HybridCache"/></param>
     /// <param name="key">The name (key) of the item to search for in the cache.</param>
     /// <param name="token">The cancellation token.</param>
+    /// <param name="entryOptions">The options the item is written with, whose lifetime applies if the probe copies it from the distributed cache into memory.</param>
     /// <returns>A tuple of <see cref="bool"/> and the object (if found) retrieved from the cache.</returns>
     /// <remarks>
     /// Hat-tip: https://github.com/dotnet/aspnetcore/discussions/57191
     /// Leaves the cache as it found it, but is not a read-only operation: on a miss it creates a local entry
     /// and then removes it again, so a probe against a distributed L2 costs a delete.
     /// </remarks>
-    public static async Task<(bool Exists, T? Value)> TryGetValueAsync<T>(this Microsoft.Extensions.Caching.Hybrid.HybridCache cache, string key, CancellationToken token)
+    public static async Task<(bool Exists, T? Value)> TryGetValueAsync<T>(this Microsoft.Extensions.Caching.Hybrid.HybridCache cache, string key, CancellationToken token, HybridCacheEntryOptions? entryOptions = null)
     {
         var exists = true;
 
@@ -72,7 +74,7 @@ internal static class HybridCacheExtensions
                         exists = false;
                         return default;
                     },
-                    _probeEntryOptions,
+                    GetProbeEntryOptions(entryOptions),
                     null,
                     token).ConfigureAwait(false);
 
@@ -96,6 +98,18 @@ internal static class HybridCacheExtensions
             ReleaseKeyLockReference(key, keyLock);
         }
     }
+
+    // A distributed cache hit is copied into memory with the lifetime given here. Without one, HybridCache applies
+    // its own default of a few minutes rather than the lifetime configured for the item.
+    private static HybridCacheEntryOptions GetProbeEntryOptions(HybridCacheEntryOptions? entryOptions) =>
+        entryOptions is null
+            ? _probeEntryOptions
+            : new HybridCacheEntryOptions
+            {
+                Expiration = entryOptions.Expiration,
+                LocalCacheExpiration = entryOptions.LocalCacheExpiration,
+                Flags = _probeEntryOptions.Flags,
+            };
 
     /// <summary>
     /// Gets whether a lock is currently held or awaited for the provided key. Internal for test purposes.

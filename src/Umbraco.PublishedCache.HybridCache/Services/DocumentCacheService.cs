@@ -389,7 +389,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
         foreach (Guid key in keys)
         {
             var cacheKey = GetCacheKey(key, preview);
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None, GetEntryOptions(key, preview));
             if (exists is false)
             {
                 pending.Add(key);
@@ -517,7 +517,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
             return cached;
         }
 
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None, GetEntryOptions(key, preview));
 
         // The entry is another entity type's, so the key identifies no document.
         if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Document) is true)
@@ -772,7 +772,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
                 var cacheKey = GetCacheKey(key, false);
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, cancellationToken).ConfigureAwait(false);
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, cancellationToken, GetEntryOptions(key, false)).ConfigureAwait(false);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);
@@ -873,7 +873,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
             return false;
         }
 
-        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result, preview), CancellationToken.None);
+        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result, preview), CancellationToken.None, GetEntryOptions(keyAttempt.Result, preview));
     }
 
     /// <inheritdoc />
