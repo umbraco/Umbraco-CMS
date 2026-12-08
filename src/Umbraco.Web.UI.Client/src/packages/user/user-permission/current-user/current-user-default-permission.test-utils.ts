@@ -7,8 +7,8 @@ import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 /**
  * A host providing the current user, for user permission tests.
  */
-@customElement('umb-test-current-user-fallback-permission-host')
-export class UmbTestCurrentUserFallbackPermissionHostElement extends UmbControllerHostElementMixin(HTMLElement) {
+@customElement('umb-test-current-user-default-permission-host')
+export class UmbTestCurrentUserDefaultPermissionHostElement extends UmbControllerHostElementMixin(HTMLElement) {
 	#currentUser = new UmbObjectState<UmbCurrentUserModel | undefined>(undefined);
 
 	constructor() {
@@ -19,7 +19,7 @@ export class UmbTestCurrentUserFallbackPermissionHostElement extends UmbControll
 		} as unknown as typeof UMB_CURRENT_USER_CONTEXT.TYPE);
 	}
 
-	setFallbackPermissions(fallbackPermissions: Array<string>) {
+	setDefaultPermissions(fallbackPermissions: Array<string>) {
 		this.#currentUser.setValue({ fallbackPermissions } as UmbCurrentUserModel);
 	}
 }
