@@ -97,7 +97,7 @@ export class UmbSectionMainViewElement extends UmbLitElement {
 
 	#constructDashboardPath(manifest: ManifestDashboard) {
 		const dashboardName = manifest.meta.label ?? manifest.name ?? manifest.alias;
-		return 'dashboard/' + (manifest.meta.pathname ? manifest.meta.pathname : encodeFilePath(dashboardName));
+		return 'dashboard/' + (manifest.meta.pathname ? manifest.meta.pathname : toCamelCase(dashboardName));
 	}
 
 	#constructViewPath(manifest: ManifestSectionView) {
