@@ -103,5 +103,6 @@ test('can not create content at the root without root access', async ({umbracoAp
 
   // Assert
   await umbracoUi.content.isContentInTreeVisible(rootDocumentName);
-  await umbracoUi.content.isContentRootInTreeVisible(false);
+  await umbracoUi.content.areContentRootActionsVisible();
+  await umbracoUi.content.isContentRootActionVisible('Umb.EntityAction.Document.Create', false);
 });
