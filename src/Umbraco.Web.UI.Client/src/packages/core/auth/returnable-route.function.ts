@@ -25,28 +25,30 @@ export function isReturnableRoute(pathname: string, backofficePath: string): boo
 }
 
 /**
+ * Client routes that render without a session. Returning to one after a login would sign the user
+ * straight out again or loop the login, so an explicit return URL may not point at one.
+ */
+const SESSION_LESS_ROUTES = new Set(['error', 'install', 'logout', 'auth-callback']);
+
+/**
  * Where to return the user after logging in from the given location.
  *
- * A `returnPath` query parameter names the destination explicitly, so a link can take a signed-out
- * user through login to a specific page. It may be any path on this site, inside or outside the back
- * office. Without one, the user returns to the location itself. Either way, a back office destination
- * must be a returnable route.
+ * A `ReturnUrl` or `returnPath` query parameter names the destination explicitly, so a link can take
+ * a signed-out user through login to a specific page. It may be any path on this site, inside or
+ * outside the back office, other than a back office route that renders without a session. Without
+ * one, the user returns to the location itself if it is a returnable route.
  * @param {URL} location The location login starts from, e.g. `new URL(window.location.href)`.
  * @param {string} backofficePath The configured back-office path.
  * @returns {string | undefined} The local path to return to, or `undefined` to land on the back office root.
  */
 export function getLoginReturnPath(location: URL, backofficePath: string): string | undefined {
-	const requested = location.searchParams.get('returnPath');
-	if (requested) {
+	const requested = location.searchParams.get('ReturnUrl') ?? location.searchParams.get('returnPath');
+	if (requested && URL.canParse(requested, location.origin)) {
 		const url = new URL(requested, location.origin);
 		// Dot segments can resolve a same-origin URL to a protocol-relative path ("/.//host"), which
 		// would leave the site once used as a redirect target.
-		const isLocalPath = url.pathname.startsWith('//') === false;
-		const isAllowed =
-			url.origin === location.origin &&
-			isLocalPath &&
-			(isBackOfficePath(url.pathname, backofficePath) === false || isReturnableRoute(url.pathname, backofficePath));
-		if (isAllowed) {
+		const isLocalPath = url.origin === location.origin && url.pathname.startsWith('//') === false;
+		if (isLocalPath && isSessionLessRoute(url.pathname, backofficePath) === false) {
 			return url.pathname + url.search + url.hash;
 		}
 	}
@@ -54,7 +56,17 @@ export function getLoginReturnPath(location: URL, backofficePath: string): strin
 	return isReturnableRoute(location.pathname, backofficePath) ? location.pathname + location.search : undefined;
 }
 
-function isBackOfficePath(pathname: string, backofficePath: string): boolean {
+/**
+ * Whether a path is a back office route that renders without a session.
+ * @param {string} pathname The path to test.
+ * @param {string} backofficePath The configured back-office path.
+ * @returns {boolean} True for the session-less routes under the back office path.
+ */
+function isSessionLessRoute(pathname: string, backofficePath: string): boolean {
 	const base = backofficePath.replace(/\/+$/, '');
-	return base === '' || pathname === base || pathname.startsWith(`${base}/`);
+	const isBackOfficePath = base === '' || pathname === base || pathname.startsWith(`${base}/`);
+	if (isBackOfficePath === false) return false;
+
+	const firstSegment = pathname.slice(base.length).split('/').find(Boolean);
+	return firstSegment !== undefined && SESSION_LESS_ROUTES.has(firstSegment);
 }
