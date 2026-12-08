@@ -21,7 +21,7 @@ internal sealed class DocumentRepositoryOrderingTests
     ];
 
     // Same Path for both rows (the thing being tied), but DIFFERENT SortOrder — unlike CreateTiedRows().
-    // If the "path" switch case were missing and silently fell through to the sortOrderSelector default,
+    // If the "path" switch case were missing and silently fell through to the sort order default,
     // NodeId 200 (SortOrder 1) would sort before NodeId 100 (SortOrder 2), producing {200, 100} — visibly
     // different from the correct path-tiebreak result of {100, 200}. Reusing CreateTiedRows() here would
     // NOT be discriminating: both rows also share SortOrder there, so the fallback default ordering would
@@ -66,13 +66,16 @@ internal sealed class DocumentRepositoryOrderingTests
         new() { Id = 1, UserName = "zzz" },
     ];
 
-    private static List<int> ApplyOrderingAndGetNodeIds(Ordering? ordering, List<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>>? rows = null)
+    private static List<int> ApplyOrderingAndGetNodeIds(
+        Ordering? ordering,
+        List<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>>? rows = null,
+        Func<IQueryable<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>>, string, bool, IOrderedQueryable<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>>?>? orderByKindField = null)
     {
         IOrderedQueryable<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>> ordered = DocumentRepository.ApplyOrdering(
             (rows ?? CreateTiedRows()).AsQueryable(),
             _users.AsQueryable(),
             ordering,
-            publishedSelector: null);
+            orderByKindField);
 
         return ordered.Select(row => row.Node.NodeId).ToList();
     }
@@ -80,7 +83,7 @@ internal sealed class DocumentRepositoryOrderingTests
     [Test]
     public void ApplyOrdering_DefaultSortOrderTied_BreaksTieByAscendingNodeId()
     {
-        // No explicit ordering falls through to the sortOrderSelector branch — the branch every
+        // No explicit ordering falls through to the sort order arm — the arm every
         // GetChildrenCoreAsync/GetDescendantsCoreAsync/GetPagedRecycleBinAsync caller hits by default.
         List<int> nodeIds = ApplyOrderingAndGetNodeIds(ordering: null);
 
@@ -100,7 +103,7 @@ internal sealed class DocumentRepositoryOrderingTests
     [Test]
     public void ApplyOrdering_OrderingById_DoesNotAddARedundantSecondTiebreak()
     {
-        // Ordering directly by "id" already produces a unique order — ThenBy(idSelector) would be a
+        // Ordering directly by "id" already produces a unique order — a ThenBy on the node id would be a
         // harmless no-op if applied, but the production code explicitly skips it for this case.
         List<int> nodeIds = ApplyOrderingAndGetNodeIds(Ordering.By("id"));
 
@@ -127,6 +130,41 @@ internal sealed class DocumentRepositoryOrderingTests
             "ordering by an unsupported field must be reported rather than quietly served in sort order");
     }
 
+    [Test]
+    public void ApplyOrdering_UnknownField_IsRejectedWhenTheKindDeclinesIt()
+    {
+        Assert.Throws<NotSupportedException>(
+            () => ApplyOrderingAndGetNodeIds(Ordering.By("somethingNobodySupports"), orderByKindField: DocumentRepository.OrderByPublishableField),
+            "a kind that declines a field must not turn it into sort order; the shared method still rejects it");
+    }
+
+    [Test]
+    public void ApplyOrdering_SharedField_AppliesWhenTheKindDeclinesIt()
+    {
+        List<int> nodeIds = ApplyOrderingAndGetNodeIds(Ordering.By("name"), orderByKindField: DocumentRepository.OrderByPublishableField);
+
+        Assert.That(nodeIds, Is.EqualTo(new[] { 100, 200 }),
+            "a kind that declines a field must leave it to the shared list, which orders by name and breaks the tie on node id");
+    }
+
+    [Test]
+    public void ApplyOrdering_KindField_IsAskedBeforeTheSharedFields()
+    {
+        List<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>> rows =
+        [
+            CreateRow(nodeId: 200, sortOrder: 0, path: "-1,999"),
+            CreateRow(nodeId: 100, sortOrder: 1, path: "-1,999"),
+        ];
+
+        List<int> nodeIds = ApplyOrderingAndGetNodeIds(
+            Ordering.By("sortOrder"),
+            rows,
+            orderByKindField: (source, field, descending) => field == "sortorder" ? source.OrderByDescending(joined => joined.Node.SortOrder) : null);
+
+        Assert.That(nodeIds, Is.EqualTo(new[] { 100, 200 }),
+            "the kind's ordering for a field it claims must win over the shared field list, which would have given {200, 100}");
+    }
+
     [TestCase("owner", Direction.Ascending, new[] { 200, 100 })]
     [TestCase("owner", Direction.Descending, new[] { 100, 200 })]
     [TestCase("updater", Direction.Ascending, new[] { 100, 200 })]
@@ -141,7 +179,7 @@ internal sealed class DocumentRepositoryOrderingTests
 
     [TestCase(Direction.Ascending, new[] { 100, 200 })]
     [TestCase(Direction.Descending, new[] { 200, 100 })]
-    public void ApplyOrdering_ByPublished_UsesTheSelectorTheRepositorySupplies(Direction direction, int[] expectedNodeIds)
+    public void ApplyOrdering_ByPublished_UsesTheOrderingTheKindSupplies(Direction direction, int[] expectedNodeIds)
     {
         List<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>> rows =
         [
@@ -149,19 +187,28 @@ internal sealed class DocumentRepositoryOrderingTests
             CreateRow(nodeId: 100, sortOrder: 0, path: "-1,999", published: false),
         ];
 
-        List<int> nodeIds = DocumentRepository.ApplyOrdering(
-                rows.AsQueryable(),
-                _users.AsQueryable(),
-                Ordering.By("published", direction),
-                joined => joined.Entity.Published)
-            .Select(row => row.Node.NodeId)
-            .ToList();
+        List<int> nodeIds = ApplyOrderingAndGetNodeIds(Ordering.By("published", direction), rows, DocumentRepository.OrderByPublishableField);
 
         Assert.That(nodeIds, Is.EqualTo(expectedNodeIds));
     }
 
     [Test]
-    public void ApplyOrdering_ByPublished_WithoutASelector_IsRejected()
+    public void ApplyOrdering_ByPublishedTied_BreaksTieByAscendingNodeId()
+    {
+        List<PublishableContentJoinRow<DocumentDto, DocumentVersionDto>> rows =
+        [
+            CreateRow(nodeId: 200, sortOrder: 0, path: "-1,999", published: true),
+            CreateRow(nodeId: 100, sortOrder: 0, path: "-1,999", published: true),
+        ];
+
+        List<int> nodeIds = ApplyOrderingAndGetNodeIds(Ordering.By("published"), rows, DocumentRepository.OrderByPublishableField);
+
+        Assert.That(nodeIds, Is.EqualTo(new[] { 100, 200 }),
+            "a field the kind orders by gets the same node id tiebreak as the shared fields, not the source sequence order");
+    }
+
+    [Test]
+    public void ApplyOrdering_ByPublished_WhenTheKindHasNoFields_IsRejected()
     {
         Assert.Throws<NotSupportedException>(
             () => ApplyOrderingAndGetNodeIds(Ordering.By("published")),
