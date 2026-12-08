@@ -19,4 +19,13 @@ public class IndexDocument
     /// Gets a value indicating whether this snapshot is for the published (as opposed to draft) version.
     /// </summary>
     public required bool Published { get; init; }
+
+    /// <summary>
+    /// Gets the update date of the content item that the fields were collected from.
+    /// </summary>
+    /// <remarks>
+    /// A snapshot whose update date differs from the content item's is stale. <see cref="DateTime.UnixEpoch"/>, the
+    /// default, marks a snapshot that is not stamped, which is always stale.
+    /// </remarks>
+    public DateTime ContentUpdateDate { get; init; } = DateTime.UnixEpoch;
 }

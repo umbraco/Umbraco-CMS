@@ -57,7 +57,8 @@ public class IndexDocumentRepository : IIndexDocumentRepository
         Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
             .Select<IndexDocumentDto>()
             .From<IndexDocumentDto>()
-            .Where<IndexDocumentDto>(x => x.Key == id && x.Published == published);
+            .Where<IndexDocumentDto>(x => x.Key == id && x.Published == published)
+            .OrderByDescending<IndexDocumentDto>(x => x.Id);
 
         IndexDocumentDto? documentDto = await _scopeAccessor.AmbientScope.Database.FirstOrDefaultAsync<IndexDocumentDto>(sql);
 
@@ -122,6 +123,7 @@ public class IndexDocumentRepository : IIndexDocumentRepository
             Key = indexDocument.Key,
             Published = indexDocument.Published,
             Fields = MessagePackSerializer.Serialize(indexDocument.Fields, _options),
+            ContentUpdateDate = indexDocument.ContentUpdateDate,
         };
 
     private IndexDocument? ToDocument(IndexDocumentDto? dto)
@@ -136,6 +138,7 @@ public class IndexDocumentRepository : IIndexDocumentRepository
             Key = dto.Key,
             Fields = MessagePackSerializer.Deserialize<IndexField[]>(dto.Fields, _options) ?? [],
             Published = dto.Published,
+            ContentUpdateDate = dto.ContentUpdateDate,
         };
     }
 }

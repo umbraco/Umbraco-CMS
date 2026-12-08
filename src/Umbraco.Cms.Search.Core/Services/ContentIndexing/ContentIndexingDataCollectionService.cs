@@ -31,7 +31,7 @@ internal sealed class ContentIndexingDataCollectionService : IContentIndexingDat
     public async Task<IEnumerable<IndexField>?> CollectAsync(IContentBase content, bool published, CancellationToken cancellationToken)
     {
         IndexDocument? document = await _indexDocumentService.GetAsync(content.Key, published);
-        if (document is not null)
+        if (document is not null && document.ContentUpdateDate == content.UpdateDate)
         {
             return document.Fields;
         }
@@ -86,6 +86,7 @@ internal sealed class ContentIndexingDataCollectionService : IContentIndexingDat
             Key = content.Key,
             Fields = fieldsArray,
             Published = published,
+            ContentUpdateDate = content.UpdateDate,
         });
 
         return fieldsArray;

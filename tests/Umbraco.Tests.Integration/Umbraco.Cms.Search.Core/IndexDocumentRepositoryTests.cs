@@ -44,6 +44,42 @@ internal sealed class IndexDocumentRepositoryTests : UmbracoIntegrationTest
         }
     }
 
-    private static IndexDocument CreateDocument(Guid key, bool published) =>
-        new() { Key = key, Published = published, Fields = [] };
+    [Test]
+    public async Task GetAsync_Returns_The_Newest_Document_When_More_Than_One_Is_Stored_For_The_Same_Content()
+    {
+        var repository = new IndexDocumentRepository((IScopeAccessor)ScopeProvider);
+        Guid key = Guid.NewGuid();
+        var older = new DateTime(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc);
+        var newer = older.AddMinutes(5);
+
+        using (ScopeProvider.CreateScope(autoComplete: true))
+        {
+            await repository.AddAsync(CreateDocument(key, published: true, older));
+            await repository.AddAsync(CreateDocument(key, published: true, newer));
+
+            IndexDocument? document = await repository.GetAsync(key, published: true);
+
+            Assert.That(document!.ContentUpdateDate, Is.EqualTo(newer));
+        }
+    }
+
+    [Test]
+    public async Task Can_Round_Trip_The_Content_Update_Date()
+    {
+        var repository = new IndexDocumentRepository((IScopeAccessor)ScopeProvider);
+        Guid key = Guid.NewGuid();
+        var updateDate = new DateTime(2026, 12, 7, 10, 30, 15, DateTimeKind.Utc);
+
+        using (ScopeProvider.CreateScope(autoComplete: true))
+        {
+            await repository.AddAsync(CreateDocument(key, published: true, updateDate));
+
+            IndexDocument? document = await repository.GetAsync(key, published: true);
+
+            Assert.That(document!.ContentUpdateDate, Is.EqualTo(updateDate));
+        }
+    }
+
+    private static IndexDocument CreateDocument(Guid key, bool published, DateTime? contentUpdateDate = null) =>
+        new() { Key = key, Published = published, Fields = [], ContentUpdateDate = contentUpdateDate ?? DateTime.UnixEpoch };
 }
