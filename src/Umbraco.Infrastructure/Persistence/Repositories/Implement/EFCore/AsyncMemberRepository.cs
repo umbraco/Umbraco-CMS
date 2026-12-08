@@ -680,7 +680,7 @@ internal sealed class AsyncMemberRepository
             member.RawPasswordValue = Constants.Security.EmptyPasswordPrefix + _passwordHasher.HashPassword(Guid.NewGuid().ToString("N"));
         }
 
-        MemberDto memberDto = ContentBaseFactory.BuildEFCoreMemberDto(member, member.PasswordConfiguration ?? DefaultPasswordConfiguration);
+        MemberDto memberDto = ContentBaseFactory.BuildEFCoreMemberDto(member, PasswordConfigurationToStore(member));
         db.Members.Add(memberDto);
         await db.SaveChangesAsync();
 
@@ -731,12 +731,9 @@ internal sealed class AsyncMemberRepository
 
         // The configuration follows the password: it is written with a new password, and otherwise only to
         // replace a blank one with the default or to keep the marker of an unknown one.
-        var passwordConfigurationIsBlank = member.PasswordConfiguration.IsNullOrWhiteSpace();
-        string? passwordConfiguration = passwordChanged
-            ? member.PasswordConfiguration ?? DefaultPasswordConfiguration
-            : passwordConfigurationIsBlank ? DefaultPasswordConfiguration : member.PasswordConfiguration;
+        string? passwordConfiguration = PasswordConfigurationToStore(member);
         Change(
-            passwordChanged || passwordConfigurationIsBlank || passwordConfiguration == Constants.Security.UnknownPasswordConfigJson,
+            passwordChanged || member.PasswordConfiguration.IsNullOrWhiteSpace() || passwordConfiguration == Constants.Security.UnknownPasswordConfigJson,
             row => row.PasswordConfig,
             passwordConfiguration);
 
@@ -753,6 +750,10 @@ internal sealed class AsyncMemberRepository
             }
         });
     }
+
+    // A blank configuration is never stored: the default takes its place.
+    private string? PasswordConfigurationToStore(IMember member) =>
+        member.PasswordConfiguration.IsNullOrWhiteSpace() ? DefaultPasswordConfiguration : member.PasswordConfiguration;
 
     // Both entries a member is cached under. The one by key is flushed here rather than left to the cache
     // refresher: by the time that runs, notification handlers might already have consumed the cached version.

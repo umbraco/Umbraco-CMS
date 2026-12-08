@@ -100,6 +100,60 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task GetByUsernameAsync_In_Another_Case_Shares_The_Cached_Member_And_Is_Not_Served_It_After_A_Change()
+    {
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetByUsernameAsync("HEFTY", CancellationToken.None));
+        IMember? cachedForTheStoredUsername = MemberCache.GetCacheItem<IMember>(UsernameCacheKey("hefty"));
+
+        member.Name = "Renamed";
+        await SaveAsync(member);
+        IMember? afterTheSave = await WithRepositoryAsync(repository => repository.GetByUsernameAsync("HEFTY", CancellationToken.None));
+
+        member.LastLoginDate = _loginDate;
+        member.SecurityStamp = "login-stamp";
+        await UpdateLoginPropertiesAsync(member);
+        IMember? afterTheLoginPropertiesUpdate = await WithRepositoryAsync(repository => repository.GetByUsernameAsync("HEFTY", CancellationToken.None));
+
+        await WithRepositoryAsync(async repository =>
+        {
+            await repository.DeleteAsync(member, CancellationToken.None);
+            return true;
+        });
+        IMember? afterTheDelete = await WithRepositoryAsync(repository => repository.GetByUsernameAsync("HEFTY", CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cachedForTheStoredUsername?.Key, Is.EqualTo(member.Key), "a username has one cache entry whatever its case");
+            Assert.That(afterTheSave?.Name, Is.EqualTo("Renamed"));
+            Assert.That(afterTheLoginPropertiesUpdate?.SecurityStamp, Is.EqualTo("login-stamp"));
+            Assert.That(afterTheDelete, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task GetByUsernameAsync_Caches_The_Member_Under_Its_Own_Username_Not_Under_The_Text_That_Matched_It()
+    {
+        if (BaseTestDatabase.IsSqlite())
+        {
+            Assert.Ignore("SQLite matches a username with a trailing space to nothing; SQL Server ignores trailing spaces when it compares.");
+        }
+
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+
+        IMember? matched = await WithRepositoryAsync(repository => repository.GetByUsernameAsync("hefty ", CancellationToken.None));
+        IMember? cachedForItsUsername = MemberCache.GetCacheItem<IMember>(UsernameCacheKey("hefty"));
+        IMember? cachedForTheText = MemberCache.GetCacheItem<IMember>(UsernameCacheKey("hefty "));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(matched?.Key, Is.EqualTo(member.Key), "precondition: the database matches the text to the member");
+            Assert.That(cachedForItsUsername?.Key, Is.EqualTo(member.Key), "the entry is where a change to the member clears it");
+            Assert.That(cachedForTheText, Is.Null, "the cache refresher clears a member's own username only");
+        });
+    }
+
+    [Test]
     public async Task GetByUsernameAsync_After_A_Delete_Returns_Null()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
@@ -181,6 +235,9 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
             Assert.That(exists, Is.False);
         });
     }
+
+    private static string UsernameCacheKey(string username) =>
+        RepositoryCacheKeys.GetKey<IMember, string>(CacheKeys.MemberUserNameCachePrefix + username);
 
     private async Task<Member> SaveNewMemberAsync(string name, string username)
     {

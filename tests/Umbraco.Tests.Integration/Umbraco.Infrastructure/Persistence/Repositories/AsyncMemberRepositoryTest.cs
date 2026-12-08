@@ -476,6 +476,26 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task A_Blank_Password_Configuration_Is_Stored_As_The_Default()
+    {
+        Member member = BuildMember("Johnny Hefty", "hefty");
+        member.PasswordConfiguration = " ";
+        await SaveAsync(member);
+        string? afterTheInsert = (await ReadMemberRowAsync(member.Id)).PasswordConfig;
+
+        member.PasswordConfiguration = string.Empty;
+        member.RawPasswordValue = "new-hash";
+        await SaveAsync(member);
+        string? afterAPasswordChange = (await ReadMemberRowAsync(member.Id)).PasswordConfig;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterTheInsert, Is.EqualTo(DefaultPasswordConfiguration()));
+            Assert.That(afterAPasswordChange, Is.EqualTo(DefaultPasswordConfiguration()));
+        });
+    }
+
+    [Test]
     public async Task An_Update_Writes_The_Password_Configuration_Only_With_A_Password_Or_To_Replace_A_Blank_Or_Unknown_One()
     {
         Member member = BuildMember("Johnny Hefty", "hefty");

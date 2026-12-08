@@ -12,8 +12,8 @@ namespace Umbraco.Cms.Core.Cache;
 /// </summary>
 /// <remarks>
 ///     Entries are filed in the <see cref="IMember" /> isolated cache under
-///     <see cref="CacheKeys.MemberUserNameCachePrefix" /> followed by the username, the key the member cache
-///     refresher clears, and next to the entries the repository's own policy files by key.
+///     <see cref="CacheKeys.MemberUserNameCachePrefix" /> followed by the member's username, the key the member
+///     cache refresher clears, and next to the entries the repository's own policy files by key.
 /// </remarks>
 internal sealed class AsyncMemberRepositoryUsernameCachePolicy : AsyncDefaultRepositoryCachePolicy<IMember, string>
 {
@@ -55,7 +55,9 @@ internal sealed class AsyncMemberRepositoryUsernameCachePolicy : AsyncDefaultRep
         IMember? entity = await performGetByUsername(username);
         if (entity is { HasIdentity: true })
         {
-            InsertEntity(cacheKey, entity);
+            // Filed under the member's own username, the entry a change to the member clears. The data store
+            // decides which texts match a username, so the text that was looked up can be another one.
+            InsertEntity(GetUsernameCacheKey(entity.Username), entity);
         }
 
         return entity;
