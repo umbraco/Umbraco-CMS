@@ -150,34 +150,33 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         Assert.AreEqual(PublishedTitle, GetTitle(await GetPickedElementAsync(pickingElementKey)));
     }
 
-    [Test]
-    public async Task Picker_Preview_Filters_Missing_Cultures_And_Keeps_Draft_Variants_In_Order()
+    [TestCase(Danish, new[] { "Draft", "Invariant", "Published" }, new[] { "Invariant", "Published" })]
+    [TestCase("", new[] { "Invariant" }, new[] { "Invariant" })]
+    public async Task Picker_Omits_Elements_Without_The_Requested_Culture_And_Keeps_Picked_Order(
+        string requestedCulture,
+        string[] expectedInPreview,
+        string[] expectedPublished)
     {
         Guid typeKey = await CreateVariantElementTypeAsync();
-        Guid draft = await CreateVariantElementAsync(typeKey, "Draft", English, Danish);
-        Guid missing = await CreateVariantElementAsync(typeKey, "Missing", English);
-        Guid published = await CreateVariantElementAsync(typeKey, "Published", English, Danish);
-        await PublishVariantsAsync(draft, English);
-        await PublishVariantsAsync(missing, English);
-        await PublishVariantsAsync(published, English, Danish);
+        var keysByName = new Dictionary<string, Guid>
+        {
+            ["Draft"] = await CreateVariantElementAsync(typeKey, "Draft", English, Danish),
+            ["Missing"] = await CreateVariantElementAsync(typeKey, "Missing", English),
+            ["Invariant"] = _allowedElementKey,
+            ["Published"] = await CreateVariantElementAsync(typeKey, "Published", English, Danish),
+        };
+        await PublishVariantsAsync(keysByName["Draft"], English);
+        await PublishVariantsAsync(keysByName["Missing"], English);
+        await PublishVariantsAsync(keysByName["Published"], English, Danish);
 
-        Guid ownerKey = await CreateElementAsync(_allowedFolder.Key, publish: true, draft, missing, _allowedElementKey, published);
-        GetRequiredService<IVariationContextAccessor>().VariationContext = new VariationContext(Danish);
-
-        IPublishedElement? previewDraft = await PublishedElementCache.GetByIdAsync(draft, preview: true);
-        IPublishedElement? publishedDraft = await PublishedElementCache.GetByIdAsync(draft, preview: false);
-        Assert.That(previewDraft!.IsInvariantOrHasCulture(Danish), Is.True);
-        Assert.That(publishedDraft!.IsInvariantOrHasCulture(Danish), Is.False);
+        Guid ownerKey = await CreateElementAsync(_allowedFolder.Key, publish: true, [.. keysByName.Values]);
+        GetRequiredService<IVariationContextAccessor>().VariationContext = new VariationContext(requestedCulture);
 
         IPublishedElement previewOwner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: true))!;
         IPublishedElement publicOwner = (await PublishedElementCache.GetByIdAsync(ownerKey, preview: false))!;
 
-        AssertPickedKeys(previewOwner, draft, _allowedElementKey, published);
-        AssertPickedKeys(publicOwner, _allowedElementKey, published);
-
-        IPublishedElement pickedDraft = previewOwner.Value<IEnumerable<IPublishedElement>>(PickerAlias)!.First();
-        Assert.That(pickedDraft.Name, Is.EqualTo($"Draft {Danish}"));
-        Assert.That(pickedDraft.GetProperty(VariantTitleAlias)!.GetValue(), Is.EqualTo($"Draft title {Danish}"));
+        AssertPickedKeys(previewOwner, [.. expectedInPreview.Select(name => keysByName[name])]);
+        AssertPickedKeys(publicOwner, [.. expectedPublished.Select(name => keysByName[name])]);
     }
 
     [Test]

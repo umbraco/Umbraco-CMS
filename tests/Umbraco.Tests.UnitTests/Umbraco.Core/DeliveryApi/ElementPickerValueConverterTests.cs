@@ -95,9 +95,9 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
     [TestCase("nl-NL", new[] { "nl-NL" })]
     [TestCase("NL-nl", new[] { "nl-NL" })]
     [TestCase("da-DK", new string[0])]
-    [TestCase("", new[] { "nl-NL", "en-US" })]
+    [TestCase("", new string[0])]
     [TestCase(null, new[] { "nl-NL", "en-US" })]
-    public void Preview_Filters_By_Culture_Only_When_A_Culture_Is_Requested(string? requestedCulture, string[] expectedCultures)
+    public void Preview_Filters_By_Culture_Only_When_A_Variation_Context_Is_Set(string? requestedCulture, string[] expectedCultures)
     {
         var elementsByCulture = new Dictionary<string, IPublishedElement>
         {
@@ -129,9 +129,9 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
     [TestCase("nl-NL", new[] { "nl-NL" })]
     [TestCase("NL-nl", new[] { "nl-NL" })]
     [TestCase("da-DK", new string[0])]
-    [TestCase("", new[] { "nl-NL", "en-US" })]
+    [TestCase("", new string[0])]
     [TestCase(null, new[] { "nl-NL", "en-US" })]
-    public void Preview_Delivery_Api_Output_Filters_By_Culture_Only_When_A_Culture_Is_Requested(string? requestedCulture, string[] expectedCultures)
+    public void Preview_Delivery_Api_Output_Filters_By_Culture_Only_When_A_Variation_Context_Is_Set(string? requestedCulture, string[] expectedCultures)
     {
         var elementsByCulture = new Dictionary<string, IPublishedElement>
         {

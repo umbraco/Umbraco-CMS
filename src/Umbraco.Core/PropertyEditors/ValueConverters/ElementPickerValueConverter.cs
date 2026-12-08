@@ -101,13 +101,8 @@ public class ElementPickerValueConverter : PropertyValueConverterBase, IDelivery
             return elements.ToArray();
         }
 
-        if (preview is false)
-        {
-            return elements.Where(element => element.IsPublished(culture)).ToArray();
-        }
-
-        return culture.IsNullOrWhiteSpace()
-            ? elements.ToArray()
-            : elements.Where(element => element.IsInvariantOrHasCulture(culture)).ToArray();
+        return preview
+            ? elements.Where(element => element.IsInvariantOrHasCulture(culture)).ToArray()
+            : elements.Where(element => element.IsPublished(culture)).ToArray();
     }
 }
