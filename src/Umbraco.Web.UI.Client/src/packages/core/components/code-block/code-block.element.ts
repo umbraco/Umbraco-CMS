@@ -12,6 +12,7 @@ import {
 } from '@umbraco-cms/backoffice/external/lit';
 import { monaco } from '@umbraco-cms/backoffice/external/monaco-editor';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 
 /**
  *  A simple styled box for showing code-based error messages or blocks od code.
@@ -50,39 +51,19 @@ export class UmbCodeBlockElement extends UmbLitElement {
 		}
 	}
 
-	#notificationContext?: UmbNotificationContext;
-
-	constructor() {
-		super();
-		this.consumeContext(UMB_NOTIFICATION_CONTEXT, (instance) => (this.#notificationContext = instance));
-	}
-
-	async copyCode() {
-		const text = this.textContent;
-		if (!text) return;
-
-		try {
-			// navigator.clipboard only exists in secure contexts (https or localhost) and the
-			// write can also be denied by permissions policy, so failures must be surfaced.
-			await navigator.clipboard.writeText(text);
-			this._copyState = 'success';
-			setTimeout(() => {
-				this._copyState = 'idle';
-			}, 2000);
-		} catch {
-			this.#notificationContext?.peek('danger', {
-				data: { message: this.localize.term('speechBubbles_cannotCopyToClipboard') },
-			});
-		}
-	}
-
 	async copyCode() {
 		if (!this._rawCode) return;
 
-		await navigator.clipboard.writeText(this._rawCode);
-
-		this._copyState = 'success';
-		setTimeout(() => (this._copyState = 'idle'), 2000);
+		try {
+			await navigator.clipboard.writeText(this._rawCode);
+			this._copyState = 'success';
+			setTimeout(() => (this._copyState = 'idle'), 2000);
+		} catch {
+			const notificationContext = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+			notificationContext?.peek('danger', {
+				data: { message: this.localize.term('speechBubbles_cannotCopyToClipboard') },
+			});
+		}
 	}
 
 	override render() {
