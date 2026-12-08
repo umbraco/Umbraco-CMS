@@ -229,11 +229,8 @@ internal sealed class MemberGroupRepository : EntityRepositoryBase<int, IMemberG
 
     protected override string GetBaseWhereClause() => $"{QuoteTableName(Constants.DatabaseSchema.Tables.Node)}.id = @id";
 
-    protected override IEnumerable<string> GetDeleteClauses()
-    {
-        Sql<ISqlContext> sql = Sql();
-
-        return new List<string>
+    protected override IEnumerable<string> GetDeleteClauses() =>
+        new List<string>
         {
             $"DELETE FROM {QuoteTableName("umbracoUser2NodeNotify")} WHERE {QuoteColumnName("nodeId")} = @id",
             $"DELETE FROM {QuoteTableName("umbracoRelation")} WHERE {QuoteColumnName("parentId")} = @id",
@@ -243,7 +240,6 @@ internal sealed class MemberGroupRepository : EntityRepositoryBase<int, IMemberG
             $"DELETE FROM {QuoteTableName(ExternalMember2MemberGroupDto.TableName)} WHERE {QuoteColumnName(ExternalMember2MemberGroupDto.MemberGroupColumnName)} = @id",
             $"DELETE FROM {QuoteTableName("umbracoNode")} WHERE id = @id",
         };
-    }
 
     protected override void PersistNewItem(IMemberGroup entity)
     {
