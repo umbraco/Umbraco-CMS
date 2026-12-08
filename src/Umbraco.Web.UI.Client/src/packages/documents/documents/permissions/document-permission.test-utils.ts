@@ -1,10 +1,16 @@
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../entity.js';
+import { manifests as documentUserPermissionManifests } from '../user-permissions/document/manifests.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UMB_CURRENT_USER_CONTEXT, type UmbCurrentUserModel } from '@umbraco-cms/backoffice/current-user';
 import { UmbAncestorsEntityContext, UmbEntityContext } from '@umbraco-cms/backoffice/entity';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
+
+/** The user permissions registered for documents, which decide the document verbs of the current user. */
+export const DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS = documentUserPermissionManifests.filter(
+	(manifest) => manifest.type === 'entityUserPermission',
+) as Array<UmbExtensionManifest>;
 
 export interface UmbTestDocumentPermissionUser {
 	fallbackPermissions?: Array<string>;

@@ -74,24 +74,24 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 			expect(await permitted(READ, [defaults(READ)])).to.be.true;
 		});
 
-		it('gives no verdict for a verb nobody allows', async () => {
+		it('denies a verb nobody allows', async () => {
 			host.setDocument('document');
-			expect(await evaluate([DELETE], [defaults(READ)])).to.deep.equal({});
+			expect(await evaluate([DELETE], [defaults(READ)])).to.deep.equal({ [DELETE]: { permitted: false } });
 		});
 
-		it('gives no verdict without permissions', async () => {
+		it('denies without permissions', async () => {
 			host.setDocument('document');
-			expect(await permitted(READ, [])).to.be.undefined;
+			expect(await permitted(READ, [])).to.be.false;
 		});
 
-		it("does not grant a verb the document's own permission leaves out, even when the defaults allow it", async () => {
+		it("denies a verb the document's own permission leaves out, even when the defaults allow it", async () => {
 			host.setDocument('restricted');
-			expect(await permitted(DELETE, [defaults(...ALL), onDocument('restricted', { allow: [READ] })])).to.be.undefined;
+			expect(await permitted(DELETE, [defaults(...ALL), onDocument('restricted', { allow: [READ] })])).to.be.false;
 		});
 
 		it("applies a document's permission instead of the defaults to its descendants", async () => {
 			host.setDocument('grandchild', ['restricted', 'child']);
-			expect(await permitted(DELETE, [defaults(...ALL), onDocument('restricted', { allow: [READ] })])).to.be.undefined;
+			expect(await permitted(DELETE, [defaults(...ALL), onDocument('restricted', { allow: [READ] })])).to.be.false;
 		});
 
 		it("does not apply a document's permission outside its descendants", async () => {
@@ -101,7 +101,7 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 
 		it("replaces the defaults with a document's permission that allows no verbs", async () => {
 			host.setDocument('restricted');
-			expect(await permitted(READ, [defaults(...ALL), onDocument('restricted', { allow: [] })])).to.be.undefined;
+			expect(await permitted(READ, [defaults(...ALL), onDocument('restricted', { allow: [] })])).to.be.false;
 		});
 
 		it("grants verbs of a document's permission that the defaults lack", async () => {
@@ -126,7 +126,7 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 				onDocument('outer', { allow: [READ, DELETE] }),
 				onDocument('inner', { allow: [READ] }),
 			];
-			expect(await permitted(DELETE, permissions)).to.be.undefined;
+			expect(await permitted(DELETE, permissions)).to.be.false;
 		});
 
 		it('combines the allows of permissions on the same document', async () => {
@@ -209,16 +209,16 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 			expect(await permitted(READ, [defaults(READ)])).to.be.true;
 		});
 
-		it('grants nothing outside the start nodes', async () => {
+		it('denies outside the start nodes', async () => {
 			host.setUser({ hasDocumentRootAccess: false, documentStartNodeUniques: ['start'] });
 			host.setDocument('document', ['elsewhere']);
-			expect(await permitted(READ, [defaults(READ), onDocument('document', { allow: [READ] })])).to.be.undefined;
+			expect(await permitted(READ, [defaults(READ), onDocument('document', { allow: [READ] })])).to.be.false;
 		});
 
-		it('grants nothing without start nodes or root access', async () => {
+		it('denies without start nodes or root access', async () => {
 			host.setUser({ hasDocumentRootAccess: false });
 			host.setDocument('document');
-			expect(await permitted(READ, [defaults(READ)])).to.be.undefined;
+			expect(await permitted(READ, [defaults(READ)])).to.be.false;
 		});
 	});
 
@@ -228,13 +228,16 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 				it('uses the defaults with root access', async () => {
 					host.setEntity(entityType, null);
 					const permissions = [defaults(CREATE), onDocument('document', { allow: [] })];
-					expect(await evaluate([CREATE, DELETE], permissions)).to.deep.equal({ [CREATE]: { permitted: true } });
+					expect(await evaluate([CREATE, DELETE], permissions)).to.deep.equal({
+						[CREATE]: { permitted: true },
+						[DELETE]: { permitted: false },
+					});
 				});
 
-				it('grants nothing without root access', async () => {
+				it('denies without root access', async () => {
 					host.setUser({ hasDocumentRootAccess: false, documentStartNodeUniques: ['start'] });
 					host.setEntity(entityType, null);
-					expect(await permitted(CREATE, [defaults(CREATE)])).to.be.undefined;
+					expect(await permitted(CREATE, [defaults(CREATE)])).to.be.false;
 				});
 
 				it('applies a deny without a document', async () => {
@@ -314,7 +317,7 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 
 			host.setDocument('document', ['restricted']);
 
-			expect(latest?.[DELETE]).to.be.undefined;
+			expect(latest?.[DELETE]).to.deep.equal({ permitted: false });
 		});
 
 		it('updates when the start nodes change', async () => {
@@ -323,7 +326,7 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 
 			host.setUser({ hasDocumentRootAccess: false });
 
-			expect(latest?.[READ]).to.be.undefined;
+			expect(latest?.[READ]).to.deep.equal({ permitted: false });
 		});
 
 		it('does not answer again when nothing it reads changed', async () => {

@@ -68,9 +68,20 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 describe('UmbDocumentUserPermissionCondition', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let condition: UmbDocumentUserPermissionCondition;
+	const deprecationWarnings: Array<string> = [];
+	const consoleWarn = console.warn;
 
 	before(async () => {
+		console.warn = (...args: Array<unknown>) => {
+			const message = String(args[0]);
+			if (message.includes('Umb.Condition.UserPermission.Document')) deprecationWarnings.push(message);
+			else consoleWarn(...args);
+		};
 		await useMockSet('userPermissions');
+	});
+
+	after(() => {
+		console.warn = consoleWarn;
 	});
 
 	beforeEach(async () => {
@@ -333,6 +344,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				setDocument('restricted');
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('restricts descendants of the document', async () => {
@@ -340,6 +352,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				setDocument('restricted-grandchild', ['restricted', 'restricted-child']);
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('does not restrict documents outside the entry', async () => {
@@ -354,6 +367,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				setDocument('restricted');
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.false;
+
+				setDocument('sibling');
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('grants verbs the fallback does not have', async () => {
@@ -387,6 +403,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				setDocument('document', ['outer', 'inner']);
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 		});
 
@@ -406,6 +423,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				hostElement.setEntityAncestors([]);
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_CREATE] })).to.be.false;
+
+				setDocument('start-node');
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_CREATE] })).to.be.true;
 			});
 
 			it('uses the fallback for the recycle bin root when the user has root access', async () => {
@@ -423,6 +443,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				hostElement.setEntityAncestors([]);
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.false;
+
+				setDocument('start-node');
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 		});
 
@@ -431,6 +454,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				hostElement.setPermissions(ALL_VERBS, []);
 
 				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.false;
+
+				setDocument('document');
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 		});
 
@@ -481,6 +507,14 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					},
 				});
 			});
+		});
+	});
+
+	// The last suite, so it runs after every suite above has created conditions.
+	describe('Deprecation', () => {
+		it('warns once, however many conditions are created', () => {
+			expect(deprecationWarnings).to.have.length(1);
+			expect(deprecationWarnings[0]).to.include('ignorerUserStartNodes');
 		});
 	});
 });

@@ -4,6 +4,7 @@ import { UmbDocumentTypeDetailStore } from '../../../document-types/repository/d
 import { UmbDataTypeDetailStore } from '../../../../data-type/repository/detail/data-type-detail.store.js';
 import { UmbDataTypeItemStore } from '../../../../data-type/repository/item/data-type-item.store.js';
 import { manifests as documentPermissionManifests } from '../../permissions/manifests.js';
+import { DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS } from '../../permissions/document-permission.test-utils.js';
 import { UmbCurrentUserDocumentPermissionSourceController } from '../../permissions/current-user/current-user-document-permission-source.controller.js';
 import { manifests as dataTypeItemManifests } from '../../../../data-type/repository/item/manifests.js';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -22,6 +23,7 @@ import type { UmbLanguageDetailModel } from '@umbraco-cms/backoffice/language';
 export const TEST_MANIFESTS = [
 	...documentDetailRepositoryManifests,
 	...documentPermissionManifests,
+	...DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS,
 	...dataTypeItemManifests,
 ];
 

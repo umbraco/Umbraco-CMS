@@ -46,7 +46,11 @@ describe('UmbEntityDetailWorkspaceEditorElement', () => {
 	});
 
 	it('shows the forbidden state with its reason', async () => {
-		context.forbidden.addState({ unique: 'test', message: 'Locked by a rule', reason: { title: 'Locked', detail: 'Unlock it first' } });
+		context.forbidden.addState({
+			unique: 'test',
+			message: 'Locked by a rule',
+			reason: { title: 'Locked', detail: 'Unlock it first' },
+		});
 
 		expect((await forbiddenElement())?.reason).to.deep.equal({ title: 'Locked', detail: 'Unlock it first' });
 	});
@@ -54,6 +58,13 @@ describe('UmbEntityDetailWorkspaceEditorElement', () => {
 	it('shows the first forbidden state', async () => {
 		context.forbidden.addState({ unique: 'first', reason: { title: 'Locked' } });
 		context.forbidden.addState({ unique: 'second', reason: { title: 'Archived' } });
+
+		expect((await forbiddenElement())?.reason?.title).to.equal('Locked');
+	});
+
+	it('shows the first forbidden state with a reason', async () => {
+		context.forbidden.addState({ unique: 'first', message: 'Forbidden' });
+		context.forbidden.addState({ unique: 'second', reason: { title: 'Locked' } });
 
 		expect((await forbiddenElement())?.reason?.title).to.equal('Locked');
 	});

@@ -62,7 +62,8 @@ export class UmbPermissionRegistry {
 
 	/**
 	 * The first result for the verbs in the config where `permitted` isn't `undefined`. The check it creates on the host
-	 * is destroyed once it has answered.
+	 * is destroyed once it has answered. The promise doesn't settle while an evaluator involved hasn't answered, or after
+	 * the host is destroyed.
 	 * @param {UmbControllerHost} host - Where the verbs are checked.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
 	 * @returns {Promise<UmbPermissionResult>} The result.
