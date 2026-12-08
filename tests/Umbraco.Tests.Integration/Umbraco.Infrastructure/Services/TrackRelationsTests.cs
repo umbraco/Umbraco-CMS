@@ -7,7 +7,6 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.Persistence.Relations;
 using Umbraco.Cms.Infrastructure.Scoping;
-using Umbraco.Cms.Tests.Common.Attributes;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -55,7 +54,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatically_Track_Relations()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -110,7 +108,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatically_Track_Relations_For_Every_Item_In_A_Batch_Persisted_Over_Several_Transactions()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -146,7 +143,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Publish_Saved_Notification()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -179,7 +175,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Publish_Deleted_Notification_When_References_Removed()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -216,7 +211,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Publish_Deleted_Notification_When_All_References_Removed()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -249,7 +243,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_No_Notification_When_Unchanged()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -281,7 +274,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Can_Remove_Stale_Published_Relation_When_Saving_Draft_After_Unpublish()
     {
         (IContent source, IContent targetA, IContent targetB) = await CreatePublishedContentPickerScenario();
@@ -302,7 +294,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Can_Remove_Stale_Published_Relation_When_Unpublishing()
     {
         (IContent source, IContent targetA, IContent targetB) = await CreatePublishedContentPickerScenario();
@@ -322,7 +313,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Can_Delete_Content_Type_Of_Published_Content_With_Relation()
     {
         // The relation target uses a different, unrelated content type so that it survives the deletion below -
@@ -367,7 +357,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Are_Not_Rebuilt_For_Member_Login_Only_Save()
     {
         (IMemberType memberType, IMedia media) = await CreateMemberTypeAndMedia();
@@ -384,7 +373,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Are_Rebuilt_For_Full_Member_Save()
     {
         (IMemberType memberType, IMedia media) = await CreateMemberTypeAndMedia();
@@ -399,7 +387,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Are_Rebuilt_Only_For_Full_Member_Saves_In_A_Batch_With_Login_Only_Saves()
     {
         (IMemberType memberType, IMedia media) = await CreateMemberTypeAndMedia();
