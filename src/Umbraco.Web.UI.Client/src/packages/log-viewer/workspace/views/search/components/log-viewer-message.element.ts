@@ -158,7 +158,7 @@ export class UmbLogViewerMessageElement extends UmbLitElement {
 					${this.properties.map(
 						(property) =>
 							html`<li class="property">
-								<div class="property-name"><bdi dir="ltr">${property.name}</bdi>:</div>
+								<div class="property-name"><bdi dir="ltr">${property.name}:</bdi></div>
 								<div class="property-value">
 									<bdi>${property.value}</bdi>
 									${this._propertiesWithSearchMenu.includes(property.name ?? '')

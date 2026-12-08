@@ -25,6 +25,14 @@ function expectFirstCharacterBeforeTheRest(root: Node, text: string) {
 	expect(first.right, `"${text[0]}" sits to the left of "${text.slice(1)}"`).to.be.at.most(rest.left + 1);
 }
 
+function expectColonAfterName(root: ParentNode, name: string) {
+	const cell = [...root.querySelectorAll('.property-name')].find((el) => el.textContent?.includes(name))!;
+	const nameNode = findTextNode(cell, name);
+	const nameRect = rectOf(nameNode, 0, nameNode.length);
+	const colonRect = rectOf(findTextNode(cell, ':'), 0, 1);
+	expect(colonRect.left, `":" follows "${name}"`).to.be.at.least(nameRect.right - 1);
+}
+
 describe('UmbLogViewerMessageElement', () => {
 	it('is defined with its own instance', () => {
 		expect(document.createElement('umb-log-viewer-message')).to.be.instanceOf(UmbLogViewerMessageElement);
@@ -48,6 +56,7 @@ describe('UmbLogViewerMessageElement', () => {
 			expectFirstCharacterBeforeTheRest(root, '@MessageTemplate');
 			expectFirstCharacterBeforeTheRest(root, '@RequestPath');
 			expectFirstCharacterBeforeTheRest(root, '/umbraco/api');
+			expectColonAfterName(root, '@RequestPath');
 		});
 	}
 });
