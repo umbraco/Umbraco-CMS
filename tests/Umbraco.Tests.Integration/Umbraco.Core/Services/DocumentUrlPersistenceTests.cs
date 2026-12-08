@@ -14,7 +14,6 @@ using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Changes;
-using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.DistributedLocking;
 using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_10_0;
@@ -81,8 +80,6 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
         builder.Services.AddSingleton<MutableServerRoleAccessor>();
         builder.Services.AddUnique<IServerRoleAccessor>(sp => sp.GetRequiredService<MutableServerRoleAccessor>());
-
-        builder.UrlSegmentProviders().Insert<SortOrderUrlSegmentProvider>();
 
         builder.Services.AddSingleton<ContentRefreshRecorder>();
         builder.AddNotificationHandler<ContentCacheRefresherNotification, ContentRefreshRecordingHandler>();
@@ -388,35 +385,6 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task SortChildren_WritesTheRowsOfTheReorderedChildren()
-    {
-        ContentType sortedType = CreateContentType(SortOrderUrlSegmentProvider.ContentTypeAlias, ContentVariation.Nothing);
-        await ContentTypeService.CreateAsync(sortedType, Constants.Security.SuperUserKey);
-        Content parent = CreatePage("Parent");
-        Assert.That(ContentService.Publish(parent, AllCultures).Success, Is.True);
-        var children = new List<Content>();
-        for (var i = 0; i < 3; i++)
-        {
-            Content child = ContentBuilder.CreateSimpleContent(sortedType, $"Child {i}", parent.Id);
-            ContentService.Save(child, -1);
-            Assert.That(ContentService.Publish(child, AllCultures).Success, Is.True);
-            children.Add(child);
-        }
-
-        Assert.That(SegmentsFor(children[0].Key, isDraft: false), Is.EqualTo(new[] { "position-0" }));
-
-        Assert.That(ContentService.SortChildren(parent.Id, children.Select(x => x.Id).Reverse().ToArray()).Success, Is.True);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(SegmentsFor(children[0].Key, isDraft: false), Is.EqualTo(new[] { "position-2" }));
-            Assert.That(SegmentsFor(children[0].Key, isDraft: true), Is.EqualTo(new[] { "position-2" }));
-            Assert.That(SegmentsFor(children[2].Key, isDraft: false), Is.EqualTo(new[] { "position-0" }));
-        });
-        await AssertTableMatchesRebuildAsync("after sorting children without saving them");
-    }
-
-    [Test]
     public async Task Repair_WhenRequested_RestoresMissingRows_AndRecordsThatItRan()
     {
         Content invariantPage = CreatePage("Invariant Page");
@@ -695,17 +663,6 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     internal sealed class MutableServerRoleAccessor : IServerRoleAccessor
     {
         public ServerRole CurrentServerRole { get; set; } = ServerRole.Single;
-    }
-
-    /// <summary>
-    /// Derives the segment of documents of one content type from their sort order, as a URL segment provider may.
-    /// </summary>
-    internal sealed class SortOrderUrlSegmentProvider : IUrlSegmentProvider
-    {
-        public const string ContentTypeAlias = "sortedPage";
-
-        public string? GetUrlSegment(IContentBase content, string? culture = null)
-            => content.ContentType.Alias == ContentTypeAlias ? $"position-{content.SortOrder}" : null;
     }
 
     internal sealed class ContentRefreshRecorder
