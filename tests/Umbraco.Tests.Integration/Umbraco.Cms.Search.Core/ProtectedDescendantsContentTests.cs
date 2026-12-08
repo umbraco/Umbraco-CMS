@@ -65,11 +65,14 @@ public class ProtectedDescendantsContentTests : ContentTestBase
         });
     }
 
-    [Test]
-    public async Task Protecting_Content_Protects_All_Descendants_When_Protected_Content_Is_Not_Indexed()
+    [TestCase(true, false, TestName = "Protecting_Unindexed_Content_Protects_All_Descendants_When_Protected_Content_Varies_And_Descendants_Do_Not")]
+    [TestCase(false, true, TestName = "Protecting_Unindexed_Content_Protects_All_Descendants_When_Descendants_Vary_And_Protected_Content_Does_Not")]
+    [TestCase(false, false, TestName = "Protecting_Unindexed_Content_Protects_All_Descendants_When_Nothing_Varies")]
+    [TestCase(true, true, TestName = "Protecting_Unindexed_Content_Protects_All_Descendants_When_Everything_Varies")]
+    public async Task Protecting_Content_Protects_All_Descendants_When_Protected_Content_Is_Not_Indexed(bool protectedContentVaries, bool descendantsVary)
     {
         CancelIndexingNotificationHandler.CancelIndexingFor = [ChildKey];
-        await CreateAndPublishStructureAsync(protectedContentVaries: false, descendantsVary: true);
+        await CreateAndPublishStructureAsync(protectedContentVaries, descendantsVary);
 
         ProtectChild();
 
