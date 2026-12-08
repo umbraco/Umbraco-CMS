@@ -33,7 +33,8 @@ const DOCUMENT_ENTITY_TYPES = [
 
 /**
  * Grants and denies document permission verbs for the document in context, from the permissions of the document
- * permission type. A verb it neither grants nor denies gets no verdict, so it is denied by default.
+ * permission type. In a document context it denies every verb it doesn't grant, so an allow from elsewhere, such as
+ * the current user's default permissions, can't permit what the document's permissions withhold.
  *
  * - Grants come from the nearest permission on the document's path (the document and its ancestors) that has an
  *   `allow` list, even an empty one; without one, from the permissions without `meta.document` (the defaults).
@@ -158,8 +159,8 @@ export class UmbDocumentPermissionTypeEvaluator
 					.map((permission) => permission.denyReason)
 					.filter((reason): reason is UmbPermissionDenyReason => reason !== undefined);
 				verdicts[verb] = { permitted: false, denyReasons };
-			} else if (isWithinStartNodes && allowed.has(verb)) {
-				verdicts[verb] = { permitted: true };
+			} else {
+				verdicts[verb] = { permitted: isWithinStartNodes && allowed.has(verb) };
 			}
 		}
 		return verdicts;

@@ -1,4 +1,5 @@
 import {
+	UMB_DOCUMENT_PERMISSION_CREATE,
 	UMB_DOCUMENT_PERMISSION_DELETE,
 	UMB_DOCUMENT_PERMISSION_READ,
 	UMB_DOCUMENT_PERMISSION_TYPE,
@@ -8,6 +9,7 @@ import { UmbTestDocumentPermissionHostElement } from './document-permission.test
 import { manifests } from './manifests.js';
 import { UmbCurrentUserDocumentPermissionSourceController } from './current-user/current-user-document-permission-source.controller.js';
 import type { UmbDocumentPermissionMeta } from './types.js';
+import { UMB_DOCUMENT_ROOT_ENTITY_TYPE } from '../entity.js';
 import { aTimeout, expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import {
@@ -17,11 +19,15 @@ import {
 	type UmbPermissionConfig,
 } from '@umbraco-cms/backoffice/permission';
 
+const CREATE = UMB_DOCUMENT_PERMISSION_CREATE;
 const READ = UMB_DOCUMENT_PERMISSION_READ;
 const UPDATE = UMB_DOCUMENT_PERMISSION_UPDATE;
 const DELETE = UMB_DOCUMENT_PERMISSION_DELETE;
 const DOCUMENT_TYPE_CREATE = 'Umb.DocumentType.Create';
 const PACKAGE_SOURCE = 'Test.DocumentPermission.Package';
+// Stands in for the user management source, which allows the current user's default permissions everywhere.
+const USER_DEFAULTS_SOURCE = 'Test.DocumentPermission.UserDefaults';
+const UNDECLARED = 'My.Package.Undeclared';
 const LOCKED = { title: 'Locked' };
 const WRITER = { fallbackPermissions: [READ, UPDATE] };
 
@@ -50,12 +56,16 @@ describe('Document permissions', () => {
 	afterEach(() => {
 		source.destroy();
 		umbPermissionRegistry.removeSource(PACKAGE_SOURCE);
+		umbPermissionRegistry.removeSource(USER_DEFAULTS_SOURCE);
 		document.body.innerHTML = '';
 	});
 
 	function setUser(user: Parameters<UmbTestDocumentPermissionHostElement['setUser']>[0]) {
 		sourceHost.setUser(user);
 		host.setUser(user);
+		umbPermissionRegistry.setSource(USER_DEFAULTS_SOURCE, [
+			{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: user.fallbackPermissions ?? [] },
+		]);
 	}
 
 	function setPackagePermissions(permissions: Array<UmbPermission<UmbDocumentPermissionMeta | undefined>>) {
@@ -166,11 +176,70 @@ describe('Document permissions', () => {
 		expect(results).to.deep.equal([undefined, true]);
 	});
 
-	it("denies document verbs once the current user's source is gone", async () => {
+	it("denies document verbs once the current user's permissions are gone", async () => {
 		setUser(WRITER);
 		host.setDocument('document');
 		source.destroy();
+		umbPermissionRegistry.removeSource(USER_DEFAULTS_SOURCE);
 
 		expect(await permitted({ allOf: [READ] })).to.be.false;
+	});
+
+	describe("with the current user's default permissions allowed everywhere", () => {
+		it("denies a default verb on a document whose own permission doesn't have it", async () => {
+			setUser({ fallbackPermissions: [READ, DELETE], documentPermissions: [{ unique: 'restricted', verbs: [READ] }] });
+			host.setDocument('restricted');
+
+			expect(await permitted({ allOf: [DELETE] })).to.be.false;
+			expect(await permitted({ allOf: [READ] })).to.be.true;
+		});
+
+		it('denies default verbs outside the start nodes', async () => {
+			setUser({ ...WRITER, hasDocumentRootAccess: false, documentStartNodeUniques: ['start'] });
+			host.setDocument('outside', ['other']);
+
+			expect(await permitted({ allOf: [READ] })).to.be.false;
+
+			host.setDocument('inside', ['start']);
+			expect(await permitted({ allOf: [READ] })).to.be.true;
+		});
+
+		it('denies default verbs at the content root without root access', async () => {
+			setUser({ fallbackPermissions: [CREATE], hasDocumentRootAccess: false, documentStartNodeUniques: ['start'] });
+			host.setEntity(UMB_DOCUMENT_ROOT_ENTITY_TYPE, null);
+
+			expect(await permitted({ allOf: [CREATE] })).to.be.false;
+		});
+
+		it('does not let a global allow grant a document verb a document withholds', async () => {
+			setUser({ fallbackPermissions: [READ], documentPermissions: [{ unique: 'restricted', verbs: [READ] }] });
+			setPackagePermissions([{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [UPDATE] }]);
+			host.setDocument('restricted');
+
+			expect(await permitted({ allOf: [UPDATE] })).to.be.true;
+
+			setUser({ fallbackPermissions: [READ, UPDATE], documentPermissions: [{ unique: 'restricted', verbs: [READ] }] });
+
+			expect(await permitted({ allOf: [UPDATE] })).to.be.false;
+		});
+
+		it('permits default verbs without an entity context', async () => {
+			setUser(WRITER);
+			const withoutEntity = new UmbTestDocumentPermissionHostElement();
+			document.body.appendChild(withoutEntity);
+			withoutEntity.setUser(WRITER);
+
+			expect((await umbPermissionRegistry.getPermissionResult(withoutEntity, { allOf: [READ] })).permitted).to.be.true;
+		});
+
+		it('permits a default verb not declared for documents in any document', async () => {
+			setUser({
+				fallbackPermissions: [READ, UNDECLARED],
+				documentPermissions: [{ unique: 'restricted', verbs: [READ] }],
+			});
+			host.setDocument('restricted');
+
+			expect(await permitted({ allOf: [UNDECLARED] })).to.be.true;
+		});
 	});
 });
