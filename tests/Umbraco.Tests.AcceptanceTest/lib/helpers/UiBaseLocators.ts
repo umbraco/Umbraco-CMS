@@ -949,9 +949,9 @@ export class UiBaseLocators extends BasePage {
     const saveButton = this.page.getByTestId(/^workspace-action:.*Save$/);
     await this.isVisible(saveButton);
     if (isEnabled) {
-      await this.isEnabled(saveButton);
+      await expect(saveButton).not.toHaveAttribute("disabled", { timeout: ConstantHelper.timeout.medium });
     } else {
-      await this.isDisabled(saveButton);
+      await expect(saveButton).toHaveAttribute("disabled", { timeout: ConstantHelper.timeout.medium });
     }
   }
 
