@@ -248,64 +248,90 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// </summary>
     /// <param name="compositionContentType">The content type to validate.</param>
     /// <exception cref="InvalidCompositionException">Thrown when the composition is invalid.</exception>
+    /// <remarks>
+    /// Performs business-level validation of the composition, to ensure it is safe to save. For example, a property
+    /// may have been added with an alias that doesn't conflict with the type's compositions but does conflict with a
+    /// type that composes it, or a composition may have been added whose properties conflict with a type that composes
+    /// this one.
+    /// </remarks>
     protected void ValidateLocked(TItem compositionContentType)
     {
-        // performs business-level validation of the composition
-        // should ensure that it is absolutely safe to save the composition
-
-        // eg maybe a property has been added, with an alias that's OK (no conflict with ancestors)
-        // but that cannot be used (conflict with descendants)
-
+        // Load every stored type of this kind, to find the types related to the saved one.
         IContentTypeComposition[] allContentTypes = Repository.GetMany(Array.Empty<int>()).Cast<IContentTypeComposition>().ToArray();
 
+        // Find the types the saved type composes, directly or through another composition.
         IEnumerable<string> compositionAliases = compositionContentType.CompositionAliases();
         IEnumerable<IContentTypeComposition> compositions = allContentTypes.Where(x => compositionAliases.Any(y => x.Alias.Equals(y)));
-        var propertyTypeAliases = compositionContentType.PropertyTypes.Select(x => x.Alias).ToArray();
-        var propertyGroupAliases = compositionContentType.PropertyGroups.ToDictionary(x => x.Alias, x => x.Type, StringComparer.InvariantCultureIgnoreCase);
-        IEnumerable<IContentTypeComposition> indirectReferences = allContentTypes.Where(x => x.ContentTypeComposition.Any(y => y.Id == compositionContentType.Id));
-        var comparer = new DelegateEqualityComparer<IContentTypeComposition>((x, y) => x?.Id == y?.Id, x => x.Id);
-        var dependencies = new HashSet<IContentTypeComposition>(compositions, comparer);
 
+        // Gather the aliases of the saved type's own properties.
+        var propertyTypeAliases = compositionContentType.PropertyTypes.Select(x => x.Alias).ToArray();
+
+        // Map each of the saved type's own group aliases to its kind of container (a tab or a group).
+        var propertyGroupAliases = compositionContentType.PropertyGroups.ToDictionary(x => x.Alias, x => x.Type, StringComparer.InvariantCultureIgnoreCase);
+
+        // Find the types that compose the saved type directly.
+        IEnumerable<IContentTypeComposition> composingTypes = allContentTypes.Where(x => x.ContentTypeComposition.Any(y => y.Id == compositionContentType.Id));
+
+        // Store the types the saved type composes, the types that compose it, and those types' other compositions.
+        // Use a comparer that compares types by ID, so a type reached through more than one route is only stored once.
+        var dependencies = new HashSet<IContentTypeComposition>(
+            compositions,
+            new DelegateEqualityComparer<IContentTypeComposition>((x, y) => x?.Id == y?.Id, x => x.Id));
+
+        // Start from the types that compose the saved type directly. A stack is used, rather than recursion, so the types
+        // that compose those can be added as they are found.
         var stack = new Stack<IContentTypeComposition>();
-        foreach (IContentTypeComposition indirectReference in indirectReferences)
+        foreach (IContentTypeComposition composingType in composingTypes)
         {
-            stack.Push(indirectReference); // push indirect references to a stack, so we can add recursively
+            stack.Push(composingType);
         }
 
+        // Walk up through every type that composes the saved type, directly or through another type, adding each one to
+        // the dependencies along with its other compositions and everything they compose. Those types end up with the
+        // saved type's properties alongside their own and their other compositions', so any of those could conflict with the
+        // saved type's.
         while (stack.Count > 0)
         {
-            IContentTypeComposition indirectReference = stack.Pop();
-            dependencies.Add(indirectReference);
+            IContentTypeComposition composingType = stack.Pop();
+            dependencies.Add(composingType);
 
-            // get all compositions for the current indirect reference
-            IEnumerable<IContentTypeComposition> directReferences = indirectReference.ContentTypeComposition;
-            foreach (IContentTypeComposition directReference in directReferences)
+            foreach (IContentTypeComposition otherComposition in composingType.ContentTypeComposition)
             {
-                if (directReference.Id == compositionContentType.Id || directReference.Alias.Equals(compositionContentType.Alias))
+                if (otherComposition.Id == compositionContentType.Id || otherComposition.Alias.Equals(compositionContentType.Alias))
                 {
                     continue;
                 }
 
-                dependencies.Add(directReference);
+                dependencies.Add(otherComposition);
 
-                // a direct reference has compositions of its own - these also need to be taken into account
-                IEnumerable<string> directReferenceGraph = directReference.CompositionAliases();
-                foreach (IContentTypeComposition c in allContentTypes.Where(x => directReferenceGraph.Any(y => x.Alias.Equals(y, StringComparison.InvariantCultureIgnoreCase))))
+                // The other composition's own compositions end up on the composing type too.
+                IEnumerable<string> otherCompositionGraph = otherComposition.CompositionAliases();
+                foreach (IContentTypeComposition c in allContentTypes.Where(x => otherCompositionGraph.Any(y => x.Alias.Equals(y, StringComparison.InvariantCultureIgnoreCase))))
                 {
                     dependencies.Add(c);
                 }
             }
 
-            // recursive lookup of indirect references
-            foreach (IContentTypeComposition c in allContentTypes.Where(x => x.ContentTypeComposition.Any(y => y.Id == indirectReference.Id)))
+            // Queue the types that compose this one, so their compositions are added too.
+            foreach (IContentTypeComposition c in allContentTypes.Where(x => x.ContentTypeComposition.Any(y => y.Id == composingType.Id)))
             {
                 stack.Push(c);
             }
         }
 
+        // Gather the aliases of all the properties the saved type has, its own and those from its compositions.
+        var compositionPropertyTypeAliases = compositionContentType.CompositionPropertyTypes.Select(x => x.Alias).ToArray();
+
+        // Gather the aliases of every type the saved type composes, directly or through another composition.
+        var compositionAliasSet = new HashSet<string>(compositionAliases, StringComparer.InvariantCultureIgnoreCase);
+
         var duplicatePropertyTypeAliases = new List<string>();
         var invalidPropertyGroupAliases = new List<string>();
 
+        // Each dependency's properties and groups end up on a content type together with the saved type's: on the saved
+        // type itself, or on a type that composes it. Collect every property alias that would then appear twice, and
+        // every group alias that is used for a different kind of container (a tab and a group), so the save can be
+        // rejected with all the conflicts before anything is written.
         foreach (IContentTypeComposition dependency in dependencies)
         {
             if (dependency.Id == compositionContentType.Id)
@@ -319,12 +345,18 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
                 continue;
             }
 
-            duplicatePropertyTypeAliases.AddRange(contentTypeDependency.PropertyTypes.Select(x => x.Alias).Intersect(propertyTypeAliases, StringComparer.InvariantCultureIgnoreCase));
+            // A dependency that the saved type composes is checked against the saved type's own properties only. The full set
+            // of the saved type's properties already includes this dependency's properties, so checking against it would
+            // report every one of them as a duplicate.
+            // Any other dependency is a type that composes the saved type, or another composition of such a type. That
+            // type ends up with all of the saved type's properties, so the dependency is checked against all of them.
+            string[] aliasesToCheck = compositionAliasSet.Contains(contentTypeDependency.Alias) ? propertyTypeAliases : compositionPropertyTypeAliases;
+            duplicatePropertyTypeAliases.AddRange(contentTypeDependency.PropertyTypes.Select(x => x.Alias).Intersect(aliasesToCheck, StringComparer.InvariantCultureIgnoreCase));
             invalidPropertyGroupAliases.AddRange(contentTypeDependency.PropertyGroups.Where(x => propertyGroupAliases.TryGetValue(x.Alias, out PropertyGroupType type) && type != x.Type).Select(x => x.Alias));
         }
 
+        // If any conflicts were found, throw an exception with all the conflicting aliases.
         if (duplicatePropertyTypeAliases.Count > 0 || invalidPropertyGroupAliases.Count > 0)
-
         {
             throw new InvalidCompositionException(compositionContentType.Alias, null, duplicatePropertyTypeAliases.Distinct().ToArray(), invalidPropertyGroupAliases.Distinct().ToArray());
         }
@@ -344,12 +376,13 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     {
         // find all content types impacted by the changes,
         // - content type alias changed
-        // - content type property removed, or alias changed
-        // - content type composition removed (not testing if composition had properties...)
+        // - content type property removed, added, or alias changed
+        // - content type composition removed or added (not testing if composition had properties...)
         // - content type variation changed
         // - property type variation changed
         //
-        // because these are the changes that would impact the raw content data
+        // because these are the changes that alter the set of property types a content type exposes,
+        // and so the set exposed by every content type that derives from it
 
         // note
         // this is meant to run *after* uow.Commit() so must use WasPropertyDirty() everywhere
@@ -357,10 +390,14 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
 
         var changes = new List<ContentTypeChange<TItem>>();
 
+        // Shared by every content type in the batch, so a deriving type reached from more than one of them is
+        // the same instance each time, and AddChange merges its changes into a single entry.
+        ILookup<int, TItem>? directReferencingTypes = null;
+
         // Track which types genuinely need a raw cmsContentNu rebuild vs. which only had a property removed.
         // A type can appear via more than one path (e.g. a batch save touching a composition, where the same
-        // type is both saved directly and returned by GetComposedOf as a different instance), so we key these
-        // by Id — not entity reference — and resolve the RawDataUnaffected flag once at the end: it is only
+        // type is both saved directly and returned by the composition traversal as a different instance), so we
+        // key these by Id — not entity reference — and resolve the RawDataUnaffected flag once at the end: it is only
         // safe when *nothing* required a rebuild for that Id.
         var rebuildRequiredIds = new HashSet<int>();
         var rawDataUnaffectedCandidateIds = new HashSet<int>();
@@ -416,31 +453,34 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             // does. See the rawDataAffected calculation.
             var hasCompositionChanged = dirty.WasPropertyDirty("ContentTypeComposition");
 
+            // added properties?
+            var hasAnyPropertyBeenAdded = contentType.PropertyTypes.Any(propertyType => propertyType.WasPropertyDirty("Id"));
+
             // main impact on properties?
             var hasPropertyMainImpact = hasContentTypeVariationChanged || hasAnyPropertyVariationChanged
                                                                        || hasAnyCompositionBeenRemoved || hasAnyPropertyBeenRemoved || hasAnyPropertyChangedAlias
                                                                        || hasCompositionChanged;
 
+            // The raw cmsContentNu blob is keyed by property alias, so a structural change only requires a
+            // rebuild when it re-keys existing stored values or lets a stale value resolve to a different
+            // property. It does NOT when the only structural change is:
+            //  - a property removal - the orphaned value simply stops resolving and is never read again, or
+            //  - a composition being added - its new aliases have no stored value yet.
+            // In those cases clearing the converted content cache is enough (the content type cache is
+            // refreshed regardless). An alias or variation change, a composition removal, or a property
+            // removal combined with a composition change (which can reintroduce the removed alias behind a
+            // different property type) all re-key or revive stored values and therefore need a rebuild.
+            var rawDataAffected =
+                hasAliasChanged ||
+                hasAnyPropertyChangedAlias ||
+                hasContentTypeVariationChanged ||
+                hasAnyPropertyVariationChanged ||
+                hasAnyCompositionBeenRemoved ||
+                (hasAnyPropertyBeenRemoved && hasCompositionChanged);
+            var rawDataUnaffected = rawDataAffected is false;
+
             if (hasAliasChanged || hasPropertyMainImpact)
             {
-                // The raw cmsContentNu blob is keyed by property alias, so a structural change only requires a
-                // rebuild when it re-keys existing stored values or lets a stale value resolve to a different
-                // property. It does NOT when the only structural change is:
-                //  - a property removal - the orphaned value simply stops resolving and is never read again, or
-                //  - a composition being added - its new aliases have no stored value yet.
-                // In those cases clearing the converted content cache is enough (the content type cache is
-                // refreshed regardless). An alias or variation change, a composition removal, or a property
-                // removal combined with a composition change (which can reintroduce the removed alias behind a
-                // different property type) all re-key or revive stored values and therefore need a rebuild.
-                var rawDataAffected =
-                    hasAliasChanged ||
-                    hasAnyPropertyChangedAlias ||
-                    hasContentTypeVariationChanged ||
-                    hasAnyPropertyVariationChanged ||
-                    hasAnyCompositionBeenRemoved ||
-                    (hasAnyPropertyBeenRemoved && hasCompositionChanged);
-                var rawDataUnaffected = rawDataAffected is false;
-
                 // add that one, as a main change
                 AddChange(changes, contentType, ContentTypeChangeTypes.RefreshMain);
                 (rawDataUnaffected ? rawDataUnaffectedCandidateIds : rebuildRequiredIds).Add(contentType.Id);
@@ -451,21 +491,38 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
                 {
                     AddChange(changes, contentType, ContentTypeChangeTypes.VariationChanged);
                 }
-
-                if (hasPropertyMainImpact)
-                {
-                    foreach (TItem c in GetComposedOf(contentType.Id))
-                    {
-                        // Composing types inherit the same property change, so they share its rebuild requirement.
-                        AddChange(changes, c, ContentTypeChangeTypes.RefreshMain);
-                        (rawDataUnaffected ? rawDataUnaffectedCandidateIds : rebuildRequiredIds).Add(c.Id);
-                    }
-                }
             }
             else
             {
                 // add that one, as an other change
                 AddChange(changes, contentType, ContentTypeChangeTypes.RefreshOther);
+            }
+
+            // A content type that derives from this one - through composition or inheritance, at any depth -
+            // resolves its published content type from this one's alias and property types, so any change to
+            // either has to refresh the whole closure beneath it. Left stale, a deriving type keeps projecting
+            // content through a property set the content type no longer has, and keeps reporting the old alias
+            // from its composition aliases (which IPublishedContent.IsComposedOf reads).
+            if (hasPropertyMainImpact || hasAnyPropertyBeenAdded || hasAliasChanged)
+            {
+                directReferencingTypes ??= GetDirectReferencingTypes();
+                foreach (TItem c in GetComposedOfTransitive(contentType.Id, directReferencingTypes))
+                {
+                    if (hasPropertyMainImpact)
+                    {
+                        // Deriving types inherit the same property change, so they share its rebuild requirement.
+                        AddChange(changes, c, ContentTypeChangeTypes.RefreshMain);
+                        (rawDataUnaffected ? rawDataUnaffectedCandidateIds : rebuildRequiredIds).Add(c.Id);
+                    }
+                    else
+                    {
+                        // Neither a property addition nor a content type alias change re-keys anything the
+                        // deriving types have stored - the added alias has no value yet, and the stored blob is
+                        // keyed by property alias, not content type alias. They only need their content type and
+                        // converted content caches cleared, not a rebuild.
+                        AddChange(changes, c, ContentTypeChangeTypes.RefreshOther);
+                    }
+                }
             }
         }
 
@@ -705,6 +762,63 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         return GetComposedOf(id, allContentTypes);
     }
 
+    /// <summary>
+    /// Builds a lookup from each content type id to the content types that directly reference it as a composition
+    /// (or as the content type they inherit from).
+    /// </summary>
+    /// <returns>The lookup of directly referencing content types, keyed by referenced content type id.</returns>
+    /// <remarks>
+    /// Every call takes a fresh snapshot of all content types, and the full dataset cache policy deep clones each
+    /// of them, so build this once per unit of work and share it.
+    /// </remarks>
+    private ILookup<int, TItem> GetDirectReferencingTypes() =>
+        GetAll()
+            .SelectMany(
+                contentType => contentType.ContentTypeComposition,
+                (contentType, referenced) => (ReferencedId: referenced.Id, ContentType: contentType))
+            .ToLookup(x => x.ReferencedId, x => x.ContentType);
+
+    /// <summary>
+    /// Gets every content type whose effective property set derives from the specified content type, directly
+    /// or indirectly.
+    /// </summary>
+    /// <param name="id">The identifier of the content type.</param>
+    /// <param name="directReferencingTypes">
+    /// The content types that directly reference each content type, as built by
+    /// <see cref="GetDirectReferencingTypes" />.
+    /// </param>
+    /// <returns>The content types deriving from the specified content type.</returns>
+    /// <remarks>
+    /// Inheritance is stored as composition, so a single traversal of the composition graph covers both axes.
+    /// It has to be transitive because a content type resolves both its property types and its composition
+    /// aliases recursively through its compositions (see
+    /// <see cref="IContentTypeComposition.CompositionPropertyTypes" /> and
+    /// <see cref="IContentTypeComposition.CompositionAliases()" />), so a change to one content type is a change
+    /// to everything deriving from it, not just to its direct consumers.
+    /// </remarks>
+    private static TItem[] GetComposedOfTransitive(int id, ILookup<int, TItem> directReferencingTypes)
+    {
+        var composedOf = new Dictionary<int, TItem>();
+        var remaining = new Stack<int>();
+        remaining.Push(id);
+
+        while (remaining.Count > 0)
+        {
+            foreach (TItem contentType in directReferencingTypes[remaining.Pop()])
+            {
+                // TryAdd doubles as the guard against cycles in the composition graph
+                if (composedOf.TryAdd(contentType.Id, contentType) is false)
+                {
+                    continue;
+                }
+
+                remaining.Push(contentType.Id);
+            }
+        }
+
+        return [.. composedOf.Values];
+    }
+
     /// <inheritdoc />
     public int Count()
     {
@@ -743,7 +857,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         SavingNotification<TItem> savingNotification = GetSavingNotification(item, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;
@@ -754,9 +870,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             throw new ArgumentException("Cannot save item with empty name.");
         }
 
-        if (item.Name != null && item.Name.Length > 255)
+        if (item.Name != null && item.Name.Length > Constants.Validation.MaxNameLength)
         {
-            throw new InvalidOperationException("Name cannot be more than 255 characters in length.");
+            throw new InvalidOperationException($"Name cannot be more than {Constants.Validation.MaxNameLength} characters in length.");
         }
 
         scope.WriteLock(WriteLockIds);
@@ -776,7 +892,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         ContentTypeChange<TItem>[] changes = ComposeContentTypeChanges(item).ToArray();
 
         // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
 
         scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
@@ -797,7 +915,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
             SavingNotification<TItem> savingNotification = GetSavingNotification(itemsA, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -825,7 +945,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             ContentTypeChange<TItem>[] changes = ComposeContentTypeChanges(itemsA).ToArray();
 
             // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
             _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
 
             scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
@@ -852,7 +974,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <returns>An attempt indicating the operation status.</returns>
     private async Task<Attempt<ContentTypeOperationStatus>> InternalSaveAsync(TItem item, Guid performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         Attempt<ContentTypeOperationStatus> validationAttempt = ValidateCommon(item);
@@ -912,7 +1034,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             return Attempt.Fail(ContentTypeOperationStatus.NameCannotBeEmpty);
         }
 
-        if (item.Name.Length > 255)
+        if (item.Name.Length > Constants.Validation.MaxNameLength)
         {
             return Attempt.Fail(ContentTypeOperationStatus.NameTooLong);
         }
@@ -927,7 +1049,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <inheritdoc />
     public async Task<ContentTypeOperationStatus> DeleteAsync(Guid key, Guid performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int performingUserId = await _userIdKeyResolver.GetAsync(performingUserKey);
 
@@ -951,7 +1073,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             return ContentTypeOperationStatus.CancelledByNotification;
         }
 
-        PerformDelete(scope, item, deletingNotification, eventMessages, performingUserId);
+        await PerformDeleteAsync(scope, item, deletingNotification, eventMessages, performingUserId);
 
         scope.Complete();
         return ContentTypeOperationStatus.Success;
@@ -969,7 +1091,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
             DeletingNotification<TItem> deletingNotification = GetDeletingNotification(item, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -982,6 +1106,28 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     }
 
     private void PerformDelete(ICoreScope scope, TItem item, DeletingNotification<TItem> deletingNotification, EventMessages eventMessages, int userId)
+    {
+        (TItem[] descendantsAndSelf, ContentTypeChange<TItem>[] changes) = DeleteLocked(scope, item, eventMessages);
+
+        // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
+        _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        PublishDeleted(scope, item, descendantsAndSelf, changes, deletingNotification, eventMessages, userId);
+    }
+
+    private async Task PerformDeleteAsync(ICoreScope scope, TItem item, DeletingNotification<TItem> deletingNotification, EventMessages eventMessages, int userId)
+    {
+        (TItem[] descendantsAndSelf, ContentTypeChange<TItem>[] changes) = DeleteLocked(scope, item, eventMessages);
+
+        // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+        await _eventAggregator.PublishAsync(GetContentTypeRefreshedNotification(changes, eventMessages));
+
+        PublishDeleted(scope, item, descendantsAndSelf, changes, deletingNotification, eventMessages, userId);
+    }
+
+    private (TItem[] DescendantsAndSelf, ContentTypeChange<TItem>[] Changes) DeleteLocked(ICoreScope scope, TItem item, EventMessages eventMessages)
     {
         scope.WriteLock(WriteLockIds);
 
@@ -1018,8 +1164,11 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             .Concat(changed.Select(x => new ContentTypeChange<TItem>(x, ContentTypeChangeTypes.RefreshMain | ContentTypeChangeTypes.RefreshOther)))
             .ToArray();
 
-        // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
-        _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+        return (descendantsAndSelf, changes);
+    }
+
+    private void PublishDeleted(ICoreScope scope, TItem item, TItem[] descendantsAndSelf, ContentTypeChange<TItem>[] changes, DeletingNotification<TItem> deletingNotification, EventMessages eventMessages, int userId)
+    {
         scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
         DeletedNotification<TItem> deletedNotification = GetDeletedNotification(descendantsAndSelf.DistinctBy(x => x.Id), eventMessages);
@@ -1042,7 +1191,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
             DeletingNotification<TItem> deletingNotification = GetDeletingNotification(itemsA, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -1077,7 +1228,9 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
                 .ToArray();
 
             // Publish this in scope, see comment at GetContentTypeRefreshedNotification for more info.
+#pragma warning disable CS0618 // Type or member is obsolete
             _eventAggregator.Publish(GetContentTypeRefreshedNotification(changes, eventMessages));
+#pragma warning restore CS0618 // Type or member is obsolete
 
             scope.Notifications.Publish(GetContentTypeChangedNotification(changes, eventMessages));
 
@@ -1433,12 +1586,12 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <inheritdoc />
     public async Task<PagedModel<TItem>> GetAllAllowedAsRootAsync(int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         // that one is special because it works across content, media and member types
         scope.ReadLock(Constants.Locks.ContentTypes, Constants.Locks.MediaTypes, Constants.Locks.MemberTypes);
 
-        IEnumerable<TItem> contentTypes = GetAllowedAtRootCandidates();
+        IEnumerable<TItem> contentTypes = GetAllowedAtRootCandidates().Where(candidate => candidate.IsElement is false);
 
         foreach (IContentTypeFilter filter in _contentTypeFilters)
         {
@@ -1464,7 +1617,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <inheritdoc />
     public async Task<Attempt<PagedModel<TItem>?, ContentTypeOperationStatus>> GetAllowedChildrenAsync(Guid key, Guid? parentContentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         TItem? parent = Get(key);
 
         if (parent?.AllowedContentTypes is null)
@@ -1494,10 +1647,10 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
             // this to sort the resulting list of allowed children.
             Guid[] sortedKeys = allowedContentTypes.OrderBy(x => x.SortOrder).Select(x => x.Key).ToArray();
 
-            TItem[] allowedChildren = GetMany(sortedKeys).ToArray();
+            TItem[] allowedChildren = GetMany(sortedKeys).Where(candiate => candiate.IsElement is false).ToArray();
             result = new PagedModel<TItem>
             {
-                Items = allowedChildren.OrderBy(x => sortedKeys.IndexOf(x.Key)).Take(take).Skip(skip),
+                Items = allowedChildren.OrderBy(x => sortedKeys.IndexOf(x.Key)).Skip(skip).Take(take),
                 Total = allowedChildren.Length,
             };
         }
@@ -1508,7 +1661,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <inheritdoc/>
     public async Task<Attempt<IEnumerable<Guid>, ContentTypeOperationStatus>> GetAllowedParentKeysAsync(Guid key)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         TItem? content = Get(key);
         if (content is null)

@@ -563,7 +563,7 @@ namespace Umbraco.Cms.Core.Services.Implement
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
 
-            using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+            await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
             {
                 EntityContainer? container = null;
                 var parentId = Constants.System.Root;
@@ -585,7 +585,7 @@ namespace Umbraco.Cms.Core.Services.Implement
 
                 var moveEventInfo = new MoveEventInfo<IDataType>(toMove, toMove.Path, parentId, containerKey);
                 var movingDataTypeNotification = new DataTypeMovingNotification(moveEventInfo, eventMessages);
-                if (scope.Notifications.PublishCancelable(movingDataTypeNotification))
+                if (await scope.Notifications.PublishCancelableAsync(movingDataTypeNotification))
                 {
                     scope.Complete();
                     return Attempt.FailWithStatus(DataTypeOperationStatus.CancelledByNotification, toMove);
@@ -682,9 +682,9 @@ namespace Umbraco.Cms.Core.Services.Implement
                 throw new ArgumentException("Cannot save datatype with empty name.");
             }
 
-            if (dataType.Name != null && dataType.Name.Length > 255)
+            if (dataType.Name != null && dataType.Name.Length > Constants.Validation.MaxNameLength)
             {
-                throw new InvalidOperationException("Name cannot be more than 255 characters in length.");
+                throw new InvalidOperationException($"Name cannot be more than {Constants.Validation.MaxNameLength} characters in length.");
             }
 
             Guid currentUserKey = _userIdKeyResolver.GetAsync(userId).GetAwaiter().GetResult();
@@ -704,7 +704,7 @@ namespace Umbraco.Cms.Core.Services.Implement
                 return Attempt.FailWithStatus(DataTypeOperationStatus.InvalidId, dataType);
             }
 
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
             if (_dataTypeRepository.Get(dataType.Key) is not null)
             {
@@ -784,7 +784,7 @@ namespace Umbraco.Cms.Core.Services.Implement
         public async Task<Attempt<IDataType?, DataTypeOperationStatus>> DeleteAsync(Guid id, Guid userKey)
         {
             EventMessages eventMessages = EventMessagesFactory.Get();
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
             IDataType? dataType = _dataTypeRepository.Get(id);
             if (dataType == null)
@@ -1005,7 +1005,7 @@ namespace Umbraco.Cms.Core.Services.Implement
             var currentUserId = await _userIdKeyResolver.GetAsync(userKey);
             dataType.CreatorId = currentUserId;
 
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
             DataTypeOperationStatus status = operationValidation();
             if (status != DataTypeOperationStatus.Success)
@@ -1025,7 +1025,7 @@ namespace Umbraco.Cms.Core.Services.Implement
                 return Attempt.FailWithStatus(DataTypeOperationStatus.InvalidName, dataType);
             }
 
-            if (dataType.Name is { Length: > 255 })
+            if (dataType.Name is { Length: > Constants.Validation.MaxNameLength })
             {
                 return Attempt.FailWithStatus(DataTypeOperationStatus.InvalidName, dataType);
             }

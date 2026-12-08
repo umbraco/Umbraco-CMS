@@ -141,14 +141,21 @@ distributed-cache handlers — i.e. `ScopedNotificationPublisher<IDistributedCac
 Umbraco Deploy installs exactly such a publisher on its restore/import scopes, and `EventAggregator`
 filters handlers with `.Where(x => x is TNotificationHandler)`.
 
+The filter applies to cancelable notifications (`*SavingNotification`, `*DeletingNotification`) too:
+they are published immediately, before the operation, to the publisher's handler type only. So a
+distributed-cache handler can still read data before the change and cancel the operation in these scopes.
+The obsolete `publishCancelableNotificationOnScopeExit` constructor parameter defers them to scope exit
+instead, where they can't cancel and their handlers read data after the change.
+
 If a handler must run for **every** change — especially durable database writes that back the
 in-memory cache — implement `IDistributedCacheNotificationHandler` (sync) or
 `IDistributedCacheAsyncNotificationHandler<T>` (async) instead. These derive from the plain handler
 interfaces, so the handler still fires on normal publishes *and* survives the distributed-cache-only
 filter. No DI change is needed — filtering is by resolved instance type.
 
-When you do this, ensure the handler is safe in the extra scopes it now runs in — e.g. guard against
-DB writes on read-only `Subscriber` servers (see `DocumentUrlService.SkipDatabaseWrites()`).
+When you do this, ensure the handler is safe in the extra scopes it now runs in. Do not gate a write that
+follows a local content commit on server role: the elected `Subscriber` role can be held by any instance,
+including one serving the backoffice (see `DocumentUrlService.SkipDatabaseWrites()` for the split).
 
 ### 3. Composer Pattern (DI Registration)
 
@@ -212,12 +219,23 @@ public class MyService
 
         scope.Complete(); // Commit transaction
     }
+
+    public async Task DoWorkAsync()
+    {
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
+
+        // Do database work
+        // Access repositories
+
+        scope.Complete(); // Commit transaction
+    }
 }
 ```
 
 **Key points**:
 - Scopes manage transactions and cache lifetime
 - Must call `scope.Complete()` to commit
+- In `async` members, dispose scopes with `await using`: the outermost scope then publishes its scoped notifications asynchronously. A plain `using` still compiles and works, but blocks the thread on every async notification handler
 - Scopes can be nested (innermost controls transaction)
 - `RepositoryCacheMode` controls caching behavior
 
@@ -428,7 +446,7 @@ public class MyService
 
     public async Task UpdateContentAsync(Guid key)
     {
-        using var scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         IContent? content = _contentService.GetById(key);
         if (content == null)

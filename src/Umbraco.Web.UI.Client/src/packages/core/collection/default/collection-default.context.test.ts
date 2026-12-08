@@ -3,6 +3,10 @@ import { expect } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbCollectionFilterModel } from '../collection-filter-model.interface.js';
+import type { UmbCollectionRepository } from '../repository/collection-repository.interface.js';
+import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
+import type { UmbPagedModel, UmbRepositoryResponse } from '@umbraco-cms/backoffice/repository';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 const FILTER_MEMORY_UNIQUE = 'UmbCollectionFilter';
 const ORDER_MEMORY_UNIQUE = 'UmbCollectionOrder';
@@ -16,17 +20,107 @@ type UmbTestCollectionFilterModel = UmbCollectionFilterModel & {
 	orderDirection?: string;
 };
 
+type UmbTestCollectionItem = { unique: string };
+
+type UmbTestCollectionResponse = UmbRepositoryResponse<UmbPagedModel<UmbTestCollectionItem>>;
+
 /**
- * Exposes the protected total items setter, which a collection calls when a request has been answered.
+ * A collection repository whose requests stay open until the test answers them, identified by the order they were made in.
+ * An answer may be given before the request reaches the repository.
+ */
+class UmbTestDeferredCollectionRepository {
+	#responses: Array<{
+		promise: Promise<UmbTestCollectionResponse>;
+		resolve: (response: UmbTestCollectionResponse) => void;
+	}> = [];
+	#requestCount = 0;
+
+	#getResponse(index: number) {
+		if (!this.#responses[index]) {
+			let resolve!: (response: UmbTestCollectionResponse) => void;
+			const promise = new Promise<UmbTestCollectionResponse>((r) => (resolve = r));
+			this.#responses[index] = { promise, resolve };
+		}
+		return this.#responses[index];
+	}
+
+	requestCollection() {
+		return this.#getResponse(this.#requestCount++).promise;
+	}
+
+	answer(index: number, items: Array<UmbTestCollectionItem>) {
+		this.#getResponse(index).resolve({ data: { items, total: items.length } });
+	}
+
+	fail(index: number, error: Error) {
+		this.#getResponse(index).resolve({ error });
+	}
+}
+
+/**
+ * Exposes the protected members a collection uses when it requests its items and when a request has been answered.
  */
 class UmbTestCollectionContext extends UmbDefaultCollectionContext<any, UmbTestCollectionFilterModel> {
 	receiveTotalItems(totalItems: number) {
 		this._setTotalItems(totalItems);
 	}
+
+	useRepository(repository: UmbTestDeferredCollectionRepository) {
+		this._repository = repository as unknown as UmbCollectionRepository;
+		this._init = Promise.resolve();
+	}
+
+	request() {
+		return this._requestCollection();
+	}
 }
 
 const PAGE_SIZE = 10;
 const DEFAULT_VIEW_ALIAS = 'Umb.CollectionView.Test';
+
+const readOnce = <T>(observable: Observable<T>): T => {
+	let value!: T;
+	observable.subscribe((emitted) => (value = emitted)).unsubscribe();
+	return value;
+};
+
+describe('UmbDefaultCollectionContext action affordances', () => {
+	let hostElement: UmbTestControllerHostElement;
+	let context: UmbTestCollectionContext;
+
+	beforeEach(() => {
+		hostElement = new UmbTestControllerHostElement();
+		context = new UmbTestCollectionContext(hostElement, DEFAULT_VIEW_ALIAS);
+	});
+
+	it('shows actions when the configuration does not say otherwise', () => {
+		context.setConfig({ pageSize: PAGE_SIZE });
+
+		expect(readOnce(context.hideItemActions)).to.be.false;
+		expect(readOnce(context.hideCollectionActions)).to.be.false;
+	});
+
+	it('hides the item actions when configured to', () => {
+		context.setConfig({ pageSize: PAGE_SIZE, hideItemActions: true });
+
+		expect(readOnce(context.hideItemActions)).to.be.true;
+		expect(readOnce(context.hideCollectionActions)).to.be.false;
+	});
+
+	it('hides the collection actions when configured to', () => {
+		context.setConfig({ pageSize: PAGE_SIZE, hideCollectionActions: true });
+
+		expect(readOnce(context.hideCollectionActions)).to.be.true;
+		expect(readOnce(context.hideItemActions)).to.be.false;
+	});
+
+	it('does not change what a click on an item does when actions are hidden', () => {
+		// Whether actions render and what selecting does are separate axes, so hiding actions must not imply select-only.
+		context.setConfig({ pageSize: PAGE_SIZE, hideItemActions: true, hideCollectionActions: true });
+
+		expect(readOnce(context.selectOnly)).to.be.false;
+	});
+});
 
 describe('UmbDefaultCollectionContext interaction memory', () => {
 	let hostElement: UmbTestControllerHostElement;
@@ -164,5 +258,140 @@ describe('UmbDefaultCollectionContext interaction memory', () => {
 			expect(context.pagination.getCurrentPageNumber()).to.equal(3);
 			expect(getFilter()).to.include({ skip: PAGE_SIZE * 2 });
 		});
+	});
+});
+
+describe('UmbDefaultCollectionContext requesting the collection', () => {
+	let hostElement: UmbTestControllerHostElement;
+	let context: UmbTestCollectionContext;
+	let repository: UmbTestDeferredCollectionRepository;
+
+	beforeEach(() => {
+		hostElement = new UmbTestControllerHostElement();
+		context = new UmbTestCollectionContext(hostElement, DEFAULT_VIEW_ALIAS);
+		repository = new UmbTestDeferredCollectionRepository();
+		context.setConfig({ pageSize: PAGE_SIZE });
+		context.useRepository(repository);
+	});
+
+	it('applies the response of the latest request when an earlier request answers last', async () => {
+		const earlier = context.request();
+		const latest = context.request();
+
+		repository.answer(1, [{ unique: 'latest' }]);
+		await latest;
+		repository.answer(0, [{ unique: 'earlier-1' }, { unique: 'earlier-2' }]);
+		await earlier;
+
+		expect(readOnce(context.items)).to.eql([{ unique: 'latest' }]);
+		expect(readOnce(context.totalItems)).to.equal(1);
+	});
+
+	it('stays loading until the latest request has answered', async () => {
+		const earlier = context.request();
+		const latest = context.request();
+
+		repository.answer(0, [{ unique: 'earlier' }]);
+		await earlier;
+		expect(readOnce(context.loading)).to.be.true;
+
+		repository.answer(1, [{ unique: 'latest' }]);
+		await latest;
+		expect(readOnce(context.loading)).to.be.false;
+	});
+
+	it('does not hand a superseded response to a collection that applies the data itself', async () => {
+		const appliedItems: Array<Array<string>> = [];
+		const overridingContext = new (class extends UmbTestCollectionContext {
+			protected override _setCollectionData(data: UmbPagedModel<UmbTestCollectionItem>) {
+				appliedItems.push(data.items.map((item) => item.unique));
+				super._setCollectionData(data);
+			}
+		})(hostElement, DEFAULT_VIEW_ALIAS);
+		overridingContext.setConfig({ pageSize: PAGE_SIZE });
+		overridingContext.useRepository(repository);
+
+		const earlier = overridingContext.request();
+		const latest = overridingContext.request();
+
+		repository.answer(1, [{ unique: 'latest' }]);
+		await latest;
+		repository.answer(0, [{ unique: 'earlier' }]);
+		await earlier;
+
+		expect(appliedItems).to.eql([['latest']]);
+	});
+
+	it('drops a queued load when the context is destroyed', async () => {
+		let requests = 0;
+		context.useRepository({
+			requestCollection: () => {
+				requests++;
+				return new Promise(() => {});
+			},
+		} as unknown as UmbTestDeferredCollectionRepository);
+
+		context.loadCollection();
+		context.destroy();
+		await new Promise((resolve) => setTimeout(resolve, 150));
+
+		expect(requests).to.equal(0);
+	});
+});
+
+describe('UmbDefaultCollectionContext failing to load the collection', () => {
+	let hostElement: UmbTestControllerHostElement;
+	let context: UmbTestCollectionContext;
+	let repository: UmbTestDeferredCollectionRepository;
+
+	beforeEach(() => {
+		hostElement = new UmbTestControllerHostElement();
+		context = new UmbTestCollectionContext(hostElement, DEFAULT_VIEW_ALIAS);
+		repository = new UmbTestDeferredCollectionRepository();
+		context.setConfig({ pageSize: PAGE_SIZE });
+		context.useRepository(repository);
+	});
+
+	it('exposes the error of a request that fails', async () => {
+		const forbidden = new UmbApiError('Forbidden', 403, null, { title: 'Forbidden', status: 403, type: 'Error' });
+
+		const request = context.request();
+		repository.fail(0, forbidden);
+		await request;
+
+		expect(readOnce(context.error)).to.equal(forbidden);
+		expect(readOnce(context.loading)).to.be.false;
+	});
+
+	it('clears the error once a request succeeds', async () => {
+		const failing = context.request();
+		repository.fail(0, new Error('Server error'));
+		await failing;
+
+		const succeeding = context.request();
+		repository.answer(1, [{ unique: 'item' }]);
+		await succeeding;
+
+		expect(readOnce(context.error)).to.be.undefined;
+	});
+
+	it('does not expose a cancelled request as an error', async () => {
+		const request = context.request();
+		repository.fail(0, new UmbCancelError('Cancelled'));
+		await request;
+
+		expect(readOnce(context.error)).to.be.undefined;
+	});
+
+	it('ignores the error of a superseded request', async () => {
+		const earlier = context.request();
+		const latest = context.request();
+
+		repository.answer(1, [{ unique: 'latest' }]);
+		await latest;
+		repository.fail(0, new Error('Server error'));
+		await earlier;
+
+		expect(readOnce(context.error)).to.be.undefined;
 	});
 });

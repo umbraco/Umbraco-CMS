@@ -83,23 +83,7 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     ///     Gets the isolated cache.
     /// </summary>
     /// <remarks>Depends on the ambient scope cache mode.</remarks>
-    protected IAppPolicyCache IsolatedCache
-    {
-        get
-        {
-            switch (AmbientScope.RepositoryCacheMode)
-            {
-                case RepositoryCacheMode.Default:
-                    return AppCaches.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.Scoped:
-                    return AmbientScope.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.None:
-                    return NoAppCache.Instance;
-                default:
-                    throw new Exception("oops: cache mode.");
-            }
-        }
-    }
+    protected IAppPolicyCache IsolatedCache => RepositoryCacheSelector.Select<TEntity>(AmbientScope, GlobalIsolatedCache);
 
     /// <summary>
     ///     Gets the default <see cref="RepositoryCachePolicyOptions" />
@@ -144,11 +128,30 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     }
 
     /// <summary>
+    ///     Ensures the isolated cache is synced with the changes made by other servers.
+    /// </summary>
+    /// <remarks>
+    ///     The <see cref="CachePolicy" /> does this for the lookups that go through it. Call this before reading
+    ///     <see cref="IsolatedCache" /> directly.
+    /// </remarks>
+    protected void EnsureIsolatedCacheIsSynced()
+    {
+        if (AppCaches == AppCaches.NoCache || AmbientScope.RepositoryCacheMode == RepositoryCacheMode.None)
+        {
+            return;
+        }
+
+        RepositoryCacheVersionService.EnsureCacheIsSynced<TEntity>(CacheSyncService);
+    }
+
+    /// <summary>
     ///     Adds or Updates an entity of type TEntity
     /// </summary>
     /// <remarks>This method is backed by an <see cref="IAppPolicyCache" /> cache</remarks>
     public virtual void Save(TEntity entity)
     {
+        MarkCacheWritten();
+
         if (entity.HasIdentity == false)
         {
             CachePolicy.Create(entity, PersistNewItem);
@@ -164,7 +167,10 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
     /// </summary>
     /// <param name="entity">The entity to delete.</param>
     public virtual void Delete(TEntity entity)
-        => CachePolicy.Delete(entity, PersistDeletedItem);
+    {
+        MarkCacheWritten();
+        CachePolicy.Delete(entity, PersistDeletedItem);
+    }
 
     /// <summary>
     ///     Gets an entity by the passed in Id utilizing the repository's cache policy
@@ -293,5 +299,28 @@ public abstract class EntityRepositoryBase<TId, TEntity> : RepositoryBase, IRead
         }
 
         entity.DeleteDate = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    ///     Keeps the uncommitted <typeparamref name="TEntity" /> out of the global caches for the rest of the scope.
+    /// </summary>
+    /// <remarks>
+    ///     <see cref="Save" /> and <see cref="Delete" /> call this. Call it before writing outside them.
+    /// </remarks>
+    protected void MarkCacheWritten() => MarkCacheWritten<TEntity>();
+
+    /// <summary>
+    ///     Keeps the uncommitted <typeparamref name="TOther" /> out of the global caches for the rest of the scope.
+    /// </summary>
+    /// <typeparam name="TOther">The cached entity type the write changes.</typeparam>
+    /// <remarks>
+    ///     Call it before SQL that changes the rows another cached entity type is built from.
+    /// </remarks>
+    protected void MarkCacheWritten<TOther>()
+    {
+        if (AmbientScope is Scope scope)
+        {
+            scope.MarkRepositoryCacheWritten<TOther>();
+        }
     }
 }

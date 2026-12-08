@@ -392,12 +392,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   }
 
   async isDataTypeTreeItemVisible(name: string, isVisible: boolean = true) {
-    const hasShowChildren = await this.dataTypeTreeRoot.getAttribute('show-children') !== null;
-
-    if (!hasShowChildren) {
-      await this.click(this.dataTypeTreeRoot.locator(this.caretBtn).first());
-    }
-
+    await this.expandTreeRoot(this.dataTypeTreeRoot);
     await this.isTreeItemVisible(name, isVisible);
   }
 
@@ -488,6 +483,10 @@ export class DataTypeUiHelper extends UiBaseLocators {
   async addColor(value: string) {
     await this.click(this.addColorBtn);
     await this.enterText(this.colorValueTxt, value);
+  }
+
+  async enterColorLabel(label: string) {
+    await this.enterText(this.page.getByTestId('property:items').getByPlaceholder('Label...').getByRole('textbox').last(), label);
   }
 
   // Label

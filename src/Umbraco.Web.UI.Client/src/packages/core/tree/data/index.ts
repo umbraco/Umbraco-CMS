@@ -11,6 +11,11 @@ export type {
 	UmbTreeRootItemsRequestArgs,
 	UmbTreeChildrenOfRequestArgs,
 	UmbTreeAncestorsOfRequestArgs,
+	UmbAncestorsOfTreeItemsRequestArgs,
+	UmbAncestorsOfTreeItemModel,
+	UmbTreeItemsRequestArgs,
 } from './types.js';
+
+export { UmbTreeItemsNotSupportedError } from './tree-items-not-supported.error.js';
 
 export { UmbUniqueTreeStore } from './unique-tree-store.js';

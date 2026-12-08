@@ -186,6 +186,41 @@ public class UnattendedUpgradeBackgroundServiceTests
     }
 
     [Test]
+    public async Task ExecuteAsync_WhenApplicationStartedHandlerThrows_DoesNotSetBootFailed()
+    {
+        // The application has already started by the time the upgrade completes, so registering the callback
+        // invokes it inline. A throwing handler must not be reported as a post-migration initialization failure.
+        using var applicationStarted = new CancellationTokenSource();
+        await applicationStarted.CancelAsync();
+
+        var runtimeState = CreateMockRuntimeState();
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupPublishAsync(eventAggregator);
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        eventAggregator
+            .Setup(x => x.Publish(It.IsAny<UmbracoApplicationStartedNotification>()))
+            .Throws(new BootFailedException("a started handler failed"));
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        var sut = CreateSut(
+            runtimeState.Object,
+            eventAggregator.Object,
+            hostApplicationLifetime: CreateMockLifetime(applicationStarted.Token).Object);
+
+        await sut.StartAsync(CancellationToken.None);
+        await sut.ExecuteTask!;
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        eventAggregator.Verify(x => x.Publish(It.IsAny<UmbracoApplicationStartedNotification>()), Times.Once);
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        runtimeState.Verify(
+            x => x.Configure(RuntimeLevel.BootFailed, It.IsAny<RuntimeLevelReason>(), It.IsAny<Exception?>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task ExecuteAsync_WhenBootFailedExceptionAlreadySetBeforeDetermineRuntimeLevel_SkipsDetermineRuntimeLevel()
     {
         // The BootFailedException is set before CoreRuntime calls DetermineRuntimeLevel.
@@ -421,10 +456,10 @@ public class UnattendedUpgradeBackgroundServiceTests
         return mock;
     }
 
-    private static Mock<IHostApplicationLifetime> CreateMockLifetime()
+    private static Mock<IHostApplicationLifetime> CreateMockLifetime(CancellationToken applicationStarted = default)
     {
         var mock = new Mock<IHostApplicationLifetime>();
-        mock.SetupGet(x => x.ApplicationStarted).Returns(CancellationToken.None);
+        mock.SetupGet(x => x.ApplicationStarted).Returns(applicationStarted);
         mock.SetupGet(x => x.ApplicationStopped).Returns(CancellationToken.None);
         return mock;
     }
