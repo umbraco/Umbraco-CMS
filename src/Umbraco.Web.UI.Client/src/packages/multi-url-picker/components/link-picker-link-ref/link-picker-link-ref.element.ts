@@ -3,7 +3,7 @@ import { UMB_LINK_PICKER_LINK_REF_ATTRIBUTE } from './constants.js';
 import type { UmbLinkPickerLinkRefLookup } from './types.js';
 import { css, customElement, html, ifDefined, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import { UUIBlinkAnimationValue } from '@umbraco-cms/backoffice/external/uui';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes } from '@umbraco-cms/backoffice/external/uui';
 
 /**
  * Renders a picked link as a reference node.
@@ -204,6 +204,7 @@ export class UmbLinkPickerLinkRefElement extends UmbLitElement {
 	}
 
 	static override readonly styles = [
+		UUIBlinkKeyframes,
 		css`
 			/* A ref list draws its separators as absolutely positioned pseudo elements on the items it
 			   slots, so an item has to be a containing block of its own. */

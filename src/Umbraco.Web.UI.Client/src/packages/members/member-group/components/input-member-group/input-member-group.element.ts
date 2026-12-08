@@ -13,7 +13,7 @@ import {
 	when,
 } from '@umbraco-cms/backoffice/external/lit';
 import { splitStringToArray, UmbDeprecation } from '@umbraco-cms/backoffice/utils';
-import { UUIBlinkAnimationValue } from '@umbraco-cms/backoffice/external/uui';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes } from '@umbraco-cms/backoffice/external/uui';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbModalRouteRegistrationController } from '@umbraco-cms/backoffice/router';
@@ -334,6 +334,7 @@ export class UmbInputMemberGroupElement extends UmbFormControlMixin<string, type
 	}
 
 	static override styles = [
+		UUIBlinkKeyframes,
 		css`
 			#btn-add {
 				width: 100%;
