@@ -99,7 +99,7 @@ public static class UmbracoBuilderExtensions
         return builder;
     }
 
-    private static IUmbracoBuilder AddOutputCache(this IUmbracoBuilder builder)
+    internal static IUmbracoBuilder AddOutputCache(this IUmbracoBuilder builder)
     {
         DeliveryApiSettings.OutputCacheSettings outputCacheSettings =
             builder.Config.GetSection(Constants.Configuration.ConfigDeliveryApi).Get<DeliveryApiSettings>()?.OutputCache
@@ -112,7 +112,7 @@ public static class UmbracoBuilderExtensions
 
         builder.Services.AddOutputCache(options =>
         {
-            options.AddBasePolicy(_ => { });
+            options.AddBasePolicy(build => build.AddPolicy<NoOutputCachePolicy>());
 
             if (outputCacheSettings.ContentDuration.TotalSeconds > 0)
             {
@@ -120,7 +120,8 @@ public static class UmbracoBuilderExtensions
                     Constants.DeliveryApi.OutputCache.ContentCachePolicy,
                     new DeliveryApiOutputCachePolicy(
                         outputCacheSettings.ContentDuration,
-                        new StringValues([Constants.DeliveryApi.HeaderNames.AcceptLanguage, Constants.DeliveryApi.HeaderNames.StartItem])));
+                        new StringValues([Constants.DeliveryApi.HeaderNames.AcceptLanguage, Constants.DeliveryApi.HeaderNames.StartItem]),
+                        apiAccessService => apiAccessService.HasPublicAccess()));
             }
 
             if (outputCacheSettings.MediaDuration.TotalSeconds > 0)
@@ -129,7 +130,8 @@ public static class UmbracoBuilderExtensions
                     Constants.DeliveryApi.OutputCache.MediaCachePolicy,
                     new DeliveryApiOutputCachePolicy(
                         outputCacheSettings.MediaDuration,
-                        Constants.DeliveryApi.HeaderNames.StartItem));
+                        Constants.DeliveryApi.HeaderNames.StartItem,
+                        apiAccessService => apiAccessService.HasMediaAccess()));
             }
         });
 
