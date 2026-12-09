@@ -7,10 +7,6 @@ on:
       - release/*
       - v*/dev
       - v*/main
-    paths:
-      - '**/*.md'
-      - build/check-markdown-links.mjs
-      - .github/workflows/markdown-links.yml
 
   # Allows GitHub to use this workflow to validate the merge queue
   merge_group:
