@@ -82,6 +82,12 @@ public class PackageManifestCacheBusterTests
     public void ApplyCacheBust_LeavesNonAppPluginsPathsUnchanged(string url)
         => Assert.That(PackageManifestCacheBuster.ApplyCacheBust(url, "1.2.3"), Is.EqualTo(url));
 
+    [TestCase("/App_Plugins/")]
+    [TestCase("/App_Plugins/MyPkg/")]
+    [TestCase("/App_Plugins/MyPkg/dist/")]
+    public void ApplyCacheBust_LeavesPathPrefixesUnchanged(string url)
+        => Assert.That(PackageManifestCacheBuster.ApplyCacheBust(url, "1.2.3"), Is.EqualTo(url));
+
     [Test]
     public void ApplyCacheBust_SkipsWhenQueryAlreadyPresent()
     {
