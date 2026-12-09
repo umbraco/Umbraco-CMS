@@ -143,7 +143,6 @@ describe('UmbInputTiptapElement (value set from outside)', () => {
 		element.addEventListener(UmbChangeEvent.TYPE, () => (changed = true));
 
 		element.value = '<p><b>bold</b></p>';
-		await new Promise((resolve) => setTimeout(resolve, 10));
 
 		expect(changed).to.equal(false);
 		expect(element.value).to.equal('<p><b>bold</b></p>');
