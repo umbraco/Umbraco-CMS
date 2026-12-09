@@ -154,6 +154,33 @@ internal sealed partial class UserServiceCrudTests
         });
     }
 
+    [TestCase("", true)]
+    [TestCase("abcdefghijklmnopqrstuvwxyz@.", false)]
+    public async Task User_Name_Characters_Are_Validated_Unless_Allowed_Characters_Is_Empty(string allowedUserNameCharacters, bool shouldSucceed)
+    {
+        const string userName = "tëst!#";
+        var userService = CreateUserService(securitySettings: new SecuritySettings
+        {
+            UsernameIsEmail = false,
+            AllowedUserNameCharacters = allowedUserNameCharacters,
+        });
+
+        var (updateModel, _) = await CreateUserForUpdate(userService);
+        updateModel.UserName = userName;
+
+        var result = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
+
+        if (shouldSucceed is false)
+        {
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(UserOperationStatus.InvalidUserName, result.Status);
+            return;
+        }
+
+        Assert.IsTrue(result.Success);
+        Assert.AreEqual(userName, result.Result!.Username);
+    }
+
     [Test]
     public async Task Cannot_Update_User_To_Have_No_Groups()
     {

@@ -276,7 +276,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
         foreach (Guid key in keys)
         {
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key, preview), CancellationToken.None);
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key, preview), GetEntryOptions(key, preview), CancellationToken.None);
             if (exists is false)
             {
                 pending.Add(key);
@@ -357,7 +357,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
             return cached;
         }
 
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, preview), CancellationToken.None);
 
         // The entry is another entity type's, so the key identifies no element.
         if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Element) is true)
@@ -485,7 +485,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
                 var cacheKey = GetCacheKey(key, false);
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, cancellationToken).ConfigureAwait(false);
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, false), cancellationToken).ConfigureAwait(false);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);

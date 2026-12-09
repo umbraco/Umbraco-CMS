@@ -17,10 +17,13 @@ public class IdKeyMapTests
         => new IdKeyMap(Mock.Of<ICoreScopeProvider>(), Mock.Of<IIdKeyMapRepository>());
 
     private static IdKeyMap GetIdKeyMap(out Mock<IIdKeyMapRepository> repository)
+        => GetIdKeyMap(out repository, out _);
+
+    private static IdKeyMap GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider)
     {
         repository = new Mock<IIdKeyMapRepository>();
 
-        var scopeProvider = new Mock<ICoreScopeProvider>();
+        scopeProvider = new Mock<ICoreScopeProvider>();
         scopeProvider
             .Setup(x => x.CreateCoreScope(
                 It.IsAny<IsolationLevel>(),
@@ -166,6 +169,88 @@ public class IdKeyMapTests
         Attempt<Guid> keyAttempt = idKeyMap.GetKeyForId(Constants.System.RecycleBinContent, UmbracoObjectTypes.Document);
         Assert.IsTrue(keyAttempt.Success);
         Assert.AreEqual(Constants.System.RecycleBinContentKey, keyAttempt.Result);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Can_Resolve_Pair_Read_Inside_A_Scope_Only_After_The_Scope_Completes(bool complete)
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
+        IScopeContext? scopeContext = new ScopeContext();
+        scopeProvider.Setup(x => x.Context).Returns(() => scopeContext);
+        repository.Setup(x => x.GetIdForKey(key, UmbracoObjectTypes.Document)).Returns(1234);
+
+        Assert.AreEqual(1234, idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result);
+
+        // the pair can be uncommitted, so it isn't added while the scope is open
+        repository.Setup(x => x.GetIdForKey(key, UmbracoObjectTypes.Document)).Returns((int?)null);
+        IScopeContext openScopeContext = scopeContext;
+        scopeContext = null;
+        Assert.IsFalse(idKeyMap.GetKeyForId(1234, UmbracoObjectTypes.Document).Success);
+
+        openScopeContext.ScopeExit(complete);
+
+        Assert.AreEqual(complete, idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Success);
+        Assert.AreEqual(complete, idKeyMap.GetKeyForId(1234, UmbracoObjectTypes.Document).Success);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Can_Resolve_Pair_Populated_Inside_A_Scope_Only_After_The_Scope_Completes(bool complete)
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out _, out Mock<ICoreScopeProvider> scopeProvider);
+        IScopeContext? scopeContext = new ScopeContext();
+        scopeProvider.Setup(x => x.Context).Returns(() => scopeContext);
+
+        idKeyMap.PopulateCache(1234, key, UmbracoObjectTypes.Document);
+        idKeyMap.PopulateCache([(4321, Guid.NewGuid())], UmbracoObjectTypes.Document);
+        Assert.AreEqual(1234, idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result);
+
+        IScopeContext openScopeContext = scopeContext;
+        scopeContext = null;
+        Assert.IsFalse(idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Success);
+        Assert.IsFalse(idKeyMap.GetKeyForId(4321, UmbracoObjectTypes.Document).Success);
+
+        openScopeContext.ScopeExit(complete);
+
+        Assert.AreEqual(complete, idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Success);
+        Assert.AreEqual(complete, idKeyMap.GetKeyForId(4321, UmbracoObjectTypes.Document).Success);
+    }
+
+    [Test]
+    public void Can_Resolve_Pair_Read_Inside_A_Scope_From_That_Scope()
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
+        scopeProvider.Setup(x => x.Context).Returns(new ScopeContext());
+        repository.Setup(x => x.GetIdForKey(key, UmbracoObjectTypes.Document)).Returns(1234);
+
+        Assert.AreEqual(1234, idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result);
+        Assert.AreEqual(1234, idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result);
+        Assert.AreEqual(key, idKeyMap.GetKeyForId(1234, UmbracoObjectTypes.Document).Result);
+
+        repository.Verify(x => x.GetIdForKey(key, UmbracoObjectTypes.Document), Times.Once);
+        repository.Verify(x => x.GetIdForKey(It.IsAny<int>(), It.IsAny<UmbracoObjectTypes>()), Times.Never);
+    }
+
+    [Test]
+    public void Cannot_Resolve_Pair_Read_Inside_A_Scope_After_Clearing_It()
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
+        var scopeContext = new ScopeContext();
+        scopeProvider.Setup(x => x.Context).Returns(scopeContext);
+        repository.Setup(x => x.GetIdForKey(1234, UmbracoObjectTypes.Document)).Returns(key);
+
+        Assert.AreEqual(key, idKeyMap.GetKeyForId(1234, UmbracoObjectTypes.Document).Result);
+        idKeyMap.ClearCache(key);
+        scopeContext.ScopeExit(true);
+
+        repository.Setup(x => x.GetIdForKey(1234, UmbracoObjectTypes.Document)).Returns((Guid?)null);
+        Assert.IsFalse(idKeyMap.GetKeyForId(1234, UmbracoObjectTypes.Document).Success);
+        Assert.IsFalse(idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Success);
     }
 
     [Test]
