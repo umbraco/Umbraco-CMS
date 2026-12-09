@@ -481,7 +481,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 
 			#header i {
 				opacity: 0.55;
-				float: right;
+				float: inline-end;
 			}
 
 			#header umb-input-with-alias {
@@ -514,7 +514,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			#editor-name {
 				position: absolute;
 				top: var(--uui-size-space-3);
-				left: var(--uui-size-space-4);
+				inset-inline-start: var(--uui-size-space-4);
 				font-size: var(--uui-type-small-size);
 				font-weight: 400;
 			}
@@ -522,19 +522,19 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			.types > div uui-icon,
 			.inherited uui-icon {
 				vertical-align: sub;
-				margin-right: var(--uui-size-space-1);
+				margin-inline-end: var(--uui-size-space-1);
 			}
 
 			.inherited {
 				position: absolute;
 				top: var(--uui-size-space-2);
-				right: var(--uui-size-space-2);
+				inset-inline-end: var(--uui-size-space-2);
 			}
 
 			.types {
 				position: absolute;
 				bottom: var(--uui-size-space-2);
-				left: var(--uui-size-space-2);
+				inset-inline-start: var(--uui-size-space-2);
 				display: flex;
 				flex-flow: wrap;
 				gap: var(--uui-size-space-2);
@@ -543,7 +543,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			#editor uui-action-bar {
 				position: absolute;
 				top: var(--uui-size-space-2);
-				right: var(--uui-size-space-2);
+				inset-inline-end: var(--uui-size-space-2);
 				opacity: 0;
 			}
 
