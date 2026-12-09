@@ -19,10 +19,12 @@ export class UmbUfmLocalizeElement extends UmbUfmElementBase {
 	}
 
 	// A term may contain markup, as with <umb-localize>. It is sanitised because, when no term exists, the
-	// alias itself (author-supplied token text) is what gets rendered.
+	// alias itself (author-supplied token text) is what gets rendered. Filters are string tools that would
+	// cut or alter the markup, so a filtered term stays text.
 	override render() {
 		const value = super.render();
-		return typeof value === 'string' ? unsafeHTML(umbUfmSanitize(value)) : value;
+		if (this.filters || typeof value !== 'string') return value;
+		return unsafeHTML(umbUfmSanitize(value));
 	}
 
 	static override readonly styles = [

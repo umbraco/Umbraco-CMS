@@ -13,7 +13,6 @@ const english: ManifestLocalization = {
 		culture: 'en',
 		localizations: {
 			ufmLocalizeTest: {
-				// The #23427 need: markup inside a resolved term.
 				markup: 'Read <a href="https://umbraco.com">the docs</a> for more info.',
 				plain: 'Just a plain sentence.',
 				nestedComponent: 'See {#ufmLocalizeTest_markup} for more.',
@@ -34,7 +33,19 @@ describe('ufm-localize', () => {
 		umbLocalizationRegistry.loadLanguage(english.meta.culture);
 	});
 
-	it('renders markup in a resolved term — the #23427 need', async () => {
+	it('renders filtered output as text, not markup', async () => {
+		const element: UmbUfmLocalizeElement = await fixture(
+			html`<ufm-localize alias="ufmLocalizeTest_markup" filters="truncate:200"></ufm-localize>`,
+		);
+		await waitUntil(
+			() => element.shadowRoot?.textContent?.includes('<a href'),
+			'the filtered term was never rendered as text',
+		);
+
+		expect(element.shadowRoot?.innerHTML.includes('<a href=')).to.be.false;
+	});
+
+	it('renders markup contained in a resolved term', async () => {
 		const element = await renderLocalize('ufmLocalizeTest_markup');
 
 		await waitUntil(() => element.shadowRoot?.querySelector('a'), 'the term was never resolved');
