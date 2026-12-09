@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "08-12-2026",
+  "updated": "09-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -562,6 +562,10 @@
     }
   ],
   "log": [
+    {
+      "date": "09-12-2026",
+      "text": "Members (A2): PR 4 (#24977) updated after an automated review; the member cache refresher now clears the entry cached by key, which the plan had in PR 6. Waiting for a human review."
+    },
     {
       "date": "08-12-2026",
       "text": "Members (A2): PR 2 (#24912, the versioned tier and the ordering hook) merged as a6be1ff387a and PR 3 (#24935, the member group repository) as 17ed43083ab. PR 4 (#24977, the member repository) is rebased onto them and updated after review; still a draft. The two NPoco member group delete bugs are fixed for 17 in draft #25004."
