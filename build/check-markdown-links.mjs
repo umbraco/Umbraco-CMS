@@ -125,7 +125,7 @@ function anchorsOf(file) {
 		counts.set(slug, seen + 1);
 	}
 	for (const text of lines) {
-		for (const m of text.matchAll(/<a\s+(?:name|id)="([^"]+)"/g)) anchors.add(m[1]);
+		for (const m of text.matchAll(/<a\s+(?:name|id)="([^"]+)"/g)) anchors.add(m[1].toLowerCase());
 	}
 	anchorCache.set(file, anchors);
 	return anchors;
