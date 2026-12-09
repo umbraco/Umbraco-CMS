@@ -565,6 +565,7 @@ internal sealed class TemplateRepository : EntityRepositoryBase<int, ITemplate>,
 
     protected override void PersistUpdatedItem(ITemplate entity)
     {
+        MarkContentTypesWritten();
         EnsureValidAlias(entity);
 
         //store the changed alias if there is one for use with updating files later
@@ -646,6 +647,7 @@ internal sealed class TemplateRepository : EntityRepositoryBase<int, ITemplate>,
 
     protected override void PersistDeletedItem(ITemplate entity)
     {
+        MarkContentTypesWritten();
         var deletes = GetDeleteClauses().ToArray();
 
         var descendants = GetDescendants(entity.Id).ToList();
@@ -806,6 +808,14 @@ internal sealed class TemplateRepository : EntityRepositoryBase<int, ITemplate>,
         {
             AddChildren(all, descendants, child.Alias);
         }
+    }
+
+    // Deleting a template removes it from content types and documents
+    private void MarkContentTypesWritten()
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        MarkCacheWritten<IContentType>();
+        MarkCacheWritten<IContent>();
     }
 
     #endregion

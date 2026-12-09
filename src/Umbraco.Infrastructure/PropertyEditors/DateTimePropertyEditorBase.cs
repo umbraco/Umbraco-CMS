@@ -116,16 +116,23 @@ public abstract class DateTimePropertyEditorBase : DataEditor, IValueSchemaProvi
                 jsonSerializer,
                 new DateTimeValidator(localizedTextService));
 
+            Validators.Add(new NonJsonValueValidator());
             Validators.Add(validators);
         }
 
         /// <inheritdoc/>
         public override object? FromEditor(ContentPropertyData editorValue, object? currentValue)
         {
-            if (editorValue.Value is null ||
-                _jsonSerializer.TryDeserialize(editorValue.Value, out DateTimeEditorValue? dateTimeEditorValue) is false)
+            if (editorValue.Value is null)
             {
                 return base.FromEditor(editorValue, currentValue);
+            }
+
+            // A value that can't be read as a date time editor value is reported by validation; storing it as sent
+            // would leave a value that can't be read back.
+            if (_jsonSerializer.TryDeserialize(editorValue.Value, out DateTimeEditorValue? dateTimeEditorValue) is false)
+            {
+                return null;
             }
 
             var selectedDate = dateTimeEditorValue.Date;
@@ -188,6 +195,35 @@ public abstract class DateTimePropertyEditorBase : DataEditor, IValueSchemaProvi
             // UTC-normalized ISO 8601 format for consistent lexicographic sorting
             // The "O" format specifier produces: yyyy-MM-ddTHH:mm:ss.fffffffZ
             return dto.Date.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Reports a value that isn't JSON, such as a plain string or a number, as invalid. The JSON validator runner
+        /// leaves such values to other validators, as it only validates values that are JSON.
+        /// </summary>
+        /// <remarks>
+        /// Stored values are validated too, on publish. A <see cref="DateTime"/> is accepted as it's a stored value
+        /// these editors can still read (see <see cref="DateTimePropertyEditorHelper"/>).
+        /// </remarks>
+        private sealed class NonJsonValueValidator : IValueValidator
+        {
+            /// <inheritdoc />
+            public IEnumerable<ValidationResult> Validate(
+                object? value,
+                string? valueType,
+                object? dataTypeConfiguration,
+                PropertyValidationContext validationContext)
+            {
+                if (value is null
+                    || value is JsonNode
+                    || value is DateTime
+                    || (value is string stringValue && (stringValue.IsNullOrWhiteSpace() || stringValue.DetectIsJson())))
+                {
+                    return [];
+                }
+
+                return [new ValidationResult(Constants.Validation.ErrorMessages.Properties.Invalid, ["value"])];
+            }
         }
 
         /// <summary>

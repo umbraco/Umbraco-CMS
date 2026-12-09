@@ -492,6 +492,53 @@ describe('UmbAuthContext', () => {
 		});
 	});
 
+	describe('getRequestedReturnPath', () => {
+		const pageUrl = window.location.href;
+
+		afterEach(() => {
+			history.replaceState(history.state, '', pageUrl);
+		});
+
+		it('returns the return URL the page names', () => {
+			history.replaceState(history.state, '', '/umbraco?ReturnUrl=%2Fumbraco%2Fsection%2Fmedia');
+			expect(context.getRequestedReturnPath()).to.equal('/umbraco/section/media');
+		});
+
+		it('falls back to the returnPath when there is no ReturnUrl', () => {
+			history.replaceState(history.state, '', '/umbraco?returnPath=%2Fmy-endpoint%3Fid%3D1');
+			expect(context.getRequestedReturnPath()).to.equal('/my-endpoint?id=1');
+		});
+
+		it('prefers the ReturnUrl over the returnPath', () => {
+			history.replaceState(
+				history.state,
+				'',
+				'/umbraco?returnPath=%2Fumbraco%2Fsection%2Fsettings&ReturnUrl=%2Fumbraco%2Fsection%2Fmedia',
+			);
+			expect(context.getRequestedReturnPath()).to.equal('/umbraco/section/media');
+		});
+
+		it('ignores a return URL that is off this site', () => {
+			history.replaceState(history.state, '', '/umbraco?ReturnUrl=%2F%2Fexample.com%2Fumbraco');
+			expect(context.getRequestedReturnPath()).to.be.undefined;
+		});
+
+		it('ignores a return URL to a back office route that renders without a session', () => {
+			history.replaceState(history.state, '', '/umbraco?ReturnUrl=%2Fumbraco%2Flogout');
+			expect(context.getRequestedReturnPath()).to.be.undefined;
+		});
+
+		it('knows the back office routes from the configured back office path', () => {
+			const rootContext = new UmbAuthContext(hostElement, 'http://localhost', '/', false);
+			history.replaceState(history.state, '', '/?ReturnUrl=%2Flogout');
+			try {
+				expect(rootContext.getRequestedReturnPath()).to.be.undefined;
+			} finally {
+				rootContext.destroy();
+			}
+		});
+	});
+
 	describe('Login URL construction', () => {
 		let originalOpen: typeof window.open;
 		let openedWindows: Array<{ url: string; target?: string; features?: string }>;
@@ -529,6 +576,20 @@ describe('UmbAuthContext', () => {
 
 			const url = new URL(openedWindows[0].url);
 			expect(url.searchParams.get('returnUrl')).to.be.null;
+		});
+
+		it('carries a returnPath from the current location as the returnUrl', async () => {
+			const originalUrl = window.location.href;
+			history.replaceState(history.state, '', '?returnPath=%2Fmy-endpoint%3Fid%3D1');
+
+			try {
+				await context.makeAuthorizationRequest('Google', false);
+			} finally {
+				history.replaceState(history.state, '', originalUrl);
+			}
+
+			const url = new URL(openedWindows[0].url);
+			expect(url.searchParams.get('returnUrl')).to.equal('/my-endpoint?id=1');
 		});
 
 		it('closes the sign-in popup it opened once the session arrives', async () => {

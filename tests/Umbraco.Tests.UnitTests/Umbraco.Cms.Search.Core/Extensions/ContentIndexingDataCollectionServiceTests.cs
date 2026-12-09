@@ -39,7 +39,7 @@ public class ContentIndexingDataCollectionServiceTests
 
         var indexDocumentServiceMock = new Mock<IIndexDocumentService>();
         indexDocumentServiceMock
-            .Setup(m => m.GetAsync(It.IsAny<Guid>(), It.IsAny<bool>()))
+            .Setup(m => m.GetAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IndexDocument?)null);
 
         var service = new ContentIndexingDataCollectionService(

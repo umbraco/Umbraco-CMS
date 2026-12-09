@@ -136,6 +136,7 @@ public partial class UmbracoPlan : MigrationPlan
         To<V_19_0_0.MigrateDecimalMinMaxToRange>("{F5C8EB06-7D91-4EDC-9052-4B6DAFBEC508}");
         To<V_19_0_0.MigrateSliderMinMaxToRange>("{06D9FC17-8EA2-4FED-A163-5C7EB0CFD619}");
         To<V_19_0_0.MigrateBlockGridAreaMinMaxToRange>("{17EA0D28-9FB3-40FE-B274-6D8FC1D0E72A}");
+        To<V_19_0_0.AddIndexDocumentKeyPublishedIndex>("{5B9D3E71-C4A2-4F86-B0E5-7A1C2D8F4963}");
     }
 
     /// <summary>

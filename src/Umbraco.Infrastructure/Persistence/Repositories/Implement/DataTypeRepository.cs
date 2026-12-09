@@ -446,6 +446,7 @@ internal sealed class DataTypeRepository : EntityRepositoryBase<int, IDataType>,
 
     protected override void PersistUpdatedItem(IDataType entity)
     {
+        MarkContentTypesWritten();
         entity.Name = EnsureUniqueNodeName(entity.Name, entity.Id)!;
 
         // Cannot change to a duplicate alias
@@ -494,6 +495,7 @@ internal sealed class DataTypeRepository : EntityRepositoryBase<int, IDataType>,
 
     protected override void PersistDeletedItem(IDataType entity)
     {
+        MarkContentTypesWritten();
         Sql<ISqlContext> sql;
 
         // Remove Notifications
@@ -566,6 +568,19 @@ internal sealed class DataTypeRepository : EntityRepositoryBase<int, IDataType>,
     }
 
     private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IDataType>() + id;
+
+    // Content types and items are built with the configuration and value storage of their data types
+    private void MarkContentTypesWritten()
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        MarkCacheWritten<IContentType>();
+        MarkCacheWritten<IMediaType>();
+        MarkCacheWritten<IMemberType>();
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
+        MarkCacheWritten<IMedia>();
+        MarkCacheWritten<IMember>();
+    }
 
     // reading repository purely for looking up by GUID
     private sealed class DataTypeByGuidReadRepository : EntityRepositoryBase<Guid, IDataType>

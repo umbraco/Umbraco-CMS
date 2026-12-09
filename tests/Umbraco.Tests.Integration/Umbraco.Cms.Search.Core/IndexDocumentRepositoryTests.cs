@@ -24,22 +24,22 @@ internal sealed class IndexDocumentRepositoryTests : UmbracoIntegrationTest
 
         using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            await repository.AddAsync(CreateDocument(deletedKey, published: true));
-            await repository.AddAsync(CreateDocument(retainedKey, published: true));
-            await repository.AddAsync(CreateDocument(deletedKey, published: false));
+            await repository.AddAsync(CreateDocument(deletedKey, published: true), CancellationToken.None);
+            await repository.AddAsync(CreateDocument(retainedKey, published: true), CancellationToken.None);
+            await repository.AddAsync(CreateDocument(deletedKey, published: false), CancellationToken.None);
 
             Guid[] ids = Enumerable.Range(0, IdCount)
                 .Select(_ => Guid.NewGuid())
                 .Append(deletedKey)
                 .ToArray();
 
-            await repository.DeleteAsync(ids, published: true);
+            await repository.DeleteAsync(ids, published: true, CancellationToken.None);
 
             Assert.Multiple(async () =>
             {
-                Assert.That(await repository.GetAsync(deletedKey, published: true), Is.Null);
-                Assert.That(await repository.GetAsync(retainedKey, published: true), Is.Not.Null);
-                Assert.That(await repository.GetAsync(deletedKey, published: false), Is.Not.Null);
+                Assert.That(await repository.GetAsync(deletedKey, published: true, CancellationToken.None), Is.Null);
+                Assert.That(await repository.GetAsync(retainedKey, published: true, CancellationToken.None), Is.Not.Null);
+                Assert.That(await repository.GetAsync(deletedKey, published: false, CancellationToken.None), Is.Not.Null);
             });
         }
     }

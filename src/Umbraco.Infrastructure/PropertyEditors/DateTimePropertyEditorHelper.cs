@@ -34,7 +34,7 @@ public static class DateTimePropertyEditorHelper
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Could not parse date time editor value, see exception for details.");
+            logger.LogWarning("Could not parse date time editor value: {Reason}", exception.Message);
             intermediateValue = null;
             return false;
         }
