@@ -577,6 +577,7 @@ internal sealed class DataTypeRepository : EntityRepositoryBase<int, IDataType>,
         MarkCacheWritten<IMediaType>();
         MarkCacheWritten<IMemberType>();
         MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
         MarkCacheWritten<IMedia>();
         MarkCacheWritten<IMember>();
     }

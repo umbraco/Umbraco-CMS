@@ -437,6 +437,39 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUser>(user.Key)) is null);
     }
 
+    [Test]
+    public async Task LanguageWriteKeepsElementsOutOfGlobalCache()
+    {
+        var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IElement));
+
+        using var scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default);
+        Assert.AreSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+
+        ILanguage language = (await LanguageService.GetDefaultLanguageAsync())!;
+        language.CultureName = "Updated name";
+        Assert.IsTrue((await LanguageService.UpdateAsync(language, Constants.Security.SuperUserKey)).Success);
+
+        // element variants are built with their languages
+        Assert.AreNotSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+    }
+
+    [Test]
+    public async Task DataTypeWriteKeepsElementsOutOfGlobalCache()
+    {
+        var dataTypeService = GetRequiredService<IDataTypeService>();
+        var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IElement));
+
+        using var scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default);
+        Assert.AreSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+
+        IDataType dataType = (await dataTypeService.GetAsync(Constants.DataTypes.Guids.TextstringGuid))!;
+        dataType.Name = "Updated name";
+        Assert.IsTrue((await dataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey)).Success);
+
+        // elements are built with the configuration of their data types
+        Assert.AreNotSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task UserWriteKeepsUserGroupsOutOfGlobalCache(bool complete)
