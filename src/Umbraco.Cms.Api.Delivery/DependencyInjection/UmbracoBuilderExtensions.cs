@@ -119,7 +119,7 @@ public static class UmbracoBuilderExtensions
         return builder;
     }
 
-    private static IUmbracoBuilder AddOutputCache(this IUmbracoBuilder builder)
+    internal static IUmbracoBuilder AddOutputCache(this IUmbracoBuilder builder)
     {
         DeliveryApiSettings.OutputCacheSettings outputCacheSettings =
             builder.Config.GetSection(Constants.Configuration.ConfigDeliveryApi).Get<DeliveryApiSettings>()?.OutputCache
@@ -157,6 +157,7 @@ public static class UmbracoBuilderExtensions
         builder.AddNotificationAsyncHandler<ContentCacheRefresherNotification, DeliveryApiDocumentOutputCacheEvictionHandler>();
         builder.AddNotificationAsyncHandler<MediaCacheRefresherNotification, DeliveryApiMediaOutputCacheEvictionHandler>();
         builder.AddNotificationAsyncHandler<MemberCacheRefresherNotification, DeliveryApiMemberOutputCacheEvictionHandler>();
+        builder.AddNotificationAsyncHandler<PublicAccessCacheRefresherNotification, DeliveryApiPublicAccessOutputCacheEvictionHandler>();
 
         // Register extension point default implementations.
         builder.Services.AddSingleton<IDeliveryApiOutputCacheTagProvider, DeliveryApiContentTypeOutputCacheTagProvider>();

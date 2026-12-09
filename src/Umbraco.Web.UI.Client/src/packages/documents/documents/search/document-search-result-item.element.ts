@@ -110,11 +110,18 @@ export class UmbDocumentSearchResultItemElement extends UmbLitElement {
 					this.item.isTrashed,
 					() => html`
 						<uui-tag look="secondary">
-							<umb-localize key="mediaPicker_trashed">Trashed</umb-localize>
+							<umb-localize key="content_trashed">Trashed</umb-localize>
 						</uui-tag>
 					`,
 				)}
-				${when(!this.item.isTrashed && isDraft, () => html`<uui-tag look="secondary">Draft</uui-tag>`)}
+				${when(
+					!this.item.isTrashed && isDraft,
+					() => html`
+						<uui-tag look="secondary">
+							<umb-localize key="content_draft">Draft</umb-localize>
+						</uui-tag>
+					`,
+				)}
 			</div>
 		`;
 	}

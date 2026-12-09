@@ -294,7 +294,7 @@ export class UmbAppElement extends UmbLitElement {
 			await this.observe(entryPointInitializer.loaded).asPromise();
 
 			// Initialise the router
-			this.#redirect();
+			await this.#redirect();
 		} catch (error) {
 			// If the auth flow fails, there is most likely something wrong with the connection to the backend server
 			// and we should redirect to the error page
@@ -360,10 +360,22 @@ export class UmbAppElement extends UmbLitElement {
 
 	#loadCurrentUser() {
 		if (!this.#currentUser || !this.#packageModules) return;
-		this.#currentUser.load();
+		const currentUser = this.#currentUser;
+		currentUser.load().catch((error) => {
+			// Once a user has loaded, the backoffice may hold unsaved work, so only replace a shell without a user.
+			if (currentUser.getUnique()) {
+				console.error('[UmbAppElement] Failed to reload the current user', error);
+				return;
+			}
+			this.#errorPage(
+				'The current user could not be loaded. This might be due to a network issue or a server error.',
+				error,
+				{ headline: 'Failed to load the current user' },
+			);
+		});
 	}
 
-	#redirect() {
+	async #redirect() {
 		const pathname = pathWithoutBasePath({ start: true, end: false });
 
 		// If we are on the oauth_complete or error page, we should not redirect
@@ -400,6 +412,8 @@ export class UmbAppElement extends UmbLitElement {
 					history.replaceState(null, '', '/');
 					break;
 				}
+
+				if (await this.#authController.redirectToReturnUrl()) break;
 
 				// Keep the current path but replace state anyway to initialize the router
 				// because the router will not initialize a wildcard route by itself
@@ -442,6 +456,8 @@ export class UmbAppElement extends UmbLitElement {
 		this._routes = [
 			{
 				path: '**',
+				// A unique of its own, so the router also replaces a backoffice that has already rendered.
+				unique: 'umbAppError',
 				component: () => import('./app-error.element.js'),
 				setup: (component) => {
 					(component as UmbAppErrorElement).errorMessage = errorMsg;

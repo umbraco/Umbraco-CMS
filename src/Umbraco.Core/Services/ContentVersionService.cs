@@ -154,6 +154,18 @@ internal sealed class ContentVersionService : IContentVersionService
             return Attempt<ContentVersionOperationStatus>.Fail(ContentVersionOperationStatus.NotFound);
         }
 
+        IContent? content = _contentService.GetById(version.ContentId);
+        if (content is null)
+        {
+            return Attempt<ContentVersionOperationStatus>.Fail(ContentVersionOperationStatus.ContentNotFound);
+        }
+
+        // A culture can only be rolled back for content that varies by culture.
+        if (culture is not null && content.ContentType.VariesByCulture() is false)
+        {
+            return Attempt<ContentVersionOperationStatus>.Fail(ContentVersionOperationStatus.InvalidCulture);
+        }
+
         OperationResult rollBackResult = _contentService.Rollback(
             version.ContentId,
             version.VersionId,
@@ -276,8 +288,10 @@ internal sealed class ContentVersionService : IContentVersionService
             {
                 EventMessages messages = _eventMessagesFactory.Get();
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(
                         new ContentDeletingVersionsNotification(version.ContentId, messages, version.VersionId)))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     if (_logger.IsEnabled(LogLevel.Debug))
                     {

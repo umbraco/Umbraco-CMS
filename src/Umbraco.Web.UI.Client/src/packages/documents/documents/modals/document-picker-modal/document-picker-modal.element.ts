@@ -30,8 +30,13 @@ import type {
 	UmbCollectionSelectionConfiguration,
 } from '@umbraco-cms/backoffice/collection';
 import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
-import type { UmbEntityExpansionModel, UmbExpansionChangeEvent } from '@umbraco-cms/backoffice/utils';
+import {
+	UmbDeprecation,
+	type UmbEntityExpansionModel,
+	type UmbExpansionChangeEvent,
+} from '@umbraco-cms/backoffice/utils';
 import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
+import type { UmbSearchResultItemModel } from '@umbraco-cms/backoffice/search';
 
 const TREE_MEMORY_UNIQUE = 'UmbTreeItemPickerTree';
 const COLLECTION_MEMORY_UNIQUE = 'UmbItemPickerCollection';
@@ -163,6 +168,15 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 	protected override willUpdate(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
 		super.willUpdate(_changedProperties);
 
+		// eslint-disable-next-line @typescript-eslint/no-deprecated
+		if (_changedProperties.has('data') && this.data?.filter) {
+			new UmbDeprecation({
+				deprecated: 'The `filter` option of UmbDocumentPickerModalData is not applied by the built-in tree.',
+				removeInVersion: '21.0.0',
+				solution: 'Use `pickableFilter` to prevent items from being picked instead.',
+			}).warn();
+		}
+
 		// The single point where a location is turned into a rendering decision. Everything that browses — a tree item
 		// opening, a collection item drilling in, a breadcrumb click, a restore from memory — moves `_currentLocation`
 		// and nothing else, so the renderer, the entity context and the configuration cannot drift apart.
@@ -175,10 +189,18 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 		super.updated(_changedProperties);
 
 		if (_changedProperties.has('data')) {
+			if (this.data?.treeAlias && this.data.treeAlias !== this._treeAlias) {
+				this._treeAlias = this.data.treeAlias;
+				this._pickerContext.location.setStartNode(this.data.startNode);
+				this._pickerContext.location.setStartNodes(this.data.startNodes);
+				this._pickerContext.location.setTreeAlias(this.data.treeAlias);
+			}
+
 			if (this.data?.search) {
 				this._pickerContext.search.updateConfig({
 					...this.data.search,
-					searchFrom: this.data.startNode,
+					// There is no server side search across multiple parents, so the scope is applied client side.
+					searchFrom: this._pickerContext.location.getStartNode(),
 					dataTypeUnique: this._pickerContext.dataType?.unique,
 				});
 			}
@@ -196,12 +218,6 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 				multiple,
 				selectableFilter: this.data?.pickableFilter as ((item: UmbCollectionItemModel) => boolean) | undefined,
 			};
-
-			if (this.data?.treeAlias && this.data.treeAlias !== this._treeAlias) {
-				this._treeAlias = this.data.treeAlias;
-				this._pickerContext.location.setStartNode(this.data.startNode);
-				this._pickerContext.location.setTreeAlias(this.data.treeAlias);
-			}
 
 			if (this.data?.treeExpansion !== undefined) {
 				this._pickerContext.expansion.setExpansion(this.data.treeExpansion);
@@ -406,7 +422,18 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 		}
 	}
 
-	#searchSelectableFilter = () => true;
+	#selectableFilter = (item: UmbDocumentTreeItemModel) => {
+		if (this._pickerContext.location.isBrowseOnlyStartNode(item.unique)) return false;
+		return this.data?.pickableFilter?.(item) ?? true;
+	};
+
+	// Search cannot be scoped server side to more than one parent, so out-of-scope results are filtered here.
+	#searchSelectableFilter = (item: UmbSearchResultItemModel & UmbDocumentTreeItemModel) => {
+		const baseFilter: ((item: UmbSearchResultItemModel & UmbDocumentTreeItemModel) => boolean) | undefined =
+			this.data?.search?.pickableFilter ?? this.data?.pickableFilter;
+		if (baseFilter && !baseFilter(item)) return false;
+		return this._pickerContext.location.isWithinStartNodes(item);
+	};
 
 	async #setActiveTab(tab: 'browse' | 'search') {
 		if (this._activeTab === tab) return;
@@ -465,12 +492,9 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 	#renderSearch() {
 		if (!this._isSearchable) return nothing;
 
-		const selectableFilter =
-			this.data?.search?.pickableFilter ?? this.data?.pickableFilter ?? this.#searchSelectableFilter;
-
 		return html`
 			<umb-picker-search-field .alias=${this._treeAlias}></umb-picker-search-field>
-			<umb-picker-search-result .pickableFilter=${selectableFilter}></umb-picker-search-result>
+			<umb-picker-search-result .pickableFilter=${this.#searchSelectableFilter}></umb-picker-search-result>
 		`;
 	}
 
@@ -507,9 +531,12 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 					hideTreeRoot: this.data?.hideTreeRoot,
 					expandTreeRoot: this.data?.expandTreeRoot,
 					selectionConfiguration: this._selectionConfiguration,
+					// eslint-disable-next-line @typescript-eslint/no-deprecated
 					filter: this.data?.filter,
-					selectableFilter: this.data?.pickableFilter,
+					selectableFilter: this.#selectableFilter,
 					startNode: this._treeStartNode,
+					// Once drilled into a location the tree is scoped to that single node again.
+					startNodes: this._treeStartNode ? undefined : this._pickerContext.location.getStartNodes(),
 					foldersOnly: this.data?.foldersOnly,
 					expansion: this._treeExpansion,
 					interactionMemories: this._treeInteractionMemories,

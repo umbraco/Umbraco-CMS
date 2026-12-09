@@ -32,6 +32,8 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly textAreaTxt: Locator;
   private readonly plusIconBtn: Locator;
   private readonly enterTagTxt: Locator;
+  private readonly documentMenuItem: Locator;
+  private readonly documentRecycleBinMenuItem: Locator;
   private readonly menuItemTree: Locator;
   private readonly hostnameComboBox: Locator;
   private readonly confirmToUnpublishBtn: Locator;
@@ -107,6 +109,7 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly selectErrorPageDocument: Locator;
   private readonly rollbackItem: Locator;
   private readonly activeRollbackItem: Locator;
+  private readonly rollbackLastPaginationBtn: Locator;
   private readonly actionsMenu: Locator;
   private readonly linkToDocumentBtn: Locator;
   private readonly linkToMediaBtn: Locator;
@@ -167,6 +170,7 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly inlineCreateBtn: Locator;
   private readonly removeAt: Locator;
   private readonly selectAllCheckbox: Locator;
+  private readonly scheduleForAllLanguagesCheckbox: Locator;
   private readonly confirmToPublishBtn: Locator;
   private readonly tiptapStatusbarWordCount: Locator;
   private readonly tiptapStatusbarElementPath: Locator;
@@ -237,7 +241,9 @@ export class ContentUiHelper extends UiBaseLocators {
     this.textAreaTxt = page.locator('umb-property-editor-ui-textarea textarea');
     this.plusIconBtn = page.locator('#icon-add svg');
     this.enterTagTxt = page.getByPlaceholder('Enter tag');
-    this.menuItemTree = page.locator('umb-menu-item-tree-default');
+    this.documentMenuItem = page.locator('[data-mark="menu-item:Umb.MenuItem.Document"]');
+    this.documentRecycleBinMenuItem = page.locator('[data-mark="menu-item:Umb.MenuItem.Document.RecycleBin"]');
+    this.menuItemTree = this.documentMenuItem.or(this.documentRecycleBinMenuItem);
     this.confirmToUnpublishBtn = page.locator('umb-content-unpublish-modal').getByLabel('Unpublish');
     this.confirmToPublishBtn = page.locator('umb-content-publish-modal').getByLabel('Publish');
     this.dropdown = page.locator('select#native');
@@ -346,6 +352,7 @@ export class ContentUiHelper extends UiBaseLocators {
     this.publishModalBtn = this.backofficeModalContainer.getByLabel('Publish', {exact: true});
     this.unpublishModalBtn = this.backofficeModalContainer.getByLabel('Unpublish', {exact: true});
     this.activeRollbackItem = page.locator('.rollback-item.active');
+    this.rollbackLastPaginationBtn = page.locator('umb-content-rollback-modal uui-pagination').getByLabel('Last', {exact: true});
     //Block Grid - Block List
     this.blockListEditor = page.locator('umb-property-editor-ui-block-list');
     this.blockGridEditor = page.locator('umb-property-editor-ui-block-grid');
@@ -410,6 +417,7 @@ export class ContentUiHelper extends UiBaseLocators {
     this.publishAt = this.generalItem.filter({hasText: 'Publish at'}).locator('umb-localize-date');
     this.removeAt = this.generalItem.filter({hasText: 'Remove at'}).locator('umb-localize-date');
     this.selectAllCheckbox = this.documentScheduleModal.locator('[label="Select all"]');
+    this.scheduleForAllLanguagesCheckbox = this.documentScheduleModal.locator('[label="Schedule for all selected languages"]');
     this.confirmToPublishBtn = page.locator('umb-content-publish-modal').getByLabel('Publish');
     // Publish with descendants
     this.documentPublishWithDescendantsModal = page.locator('umb-document-publish-with-descendants-modal');
@@ -454,9 +462,9 @@ export class ContentUiHelper extends UiBaseLocators {
     // The alias suffix (Classic/Table) is stable across entity types, but the entity segment isn't, so match on suffix only.
     this.treeViewClassicOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Classic"]');
     this.treeViewTableOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Table"]');
-    this.treeTableViewInPickerModal = this.sidebarModal.locator('umb-table-tree-view');
-    this.treeTableRowInPickerModal = this.sidebarModal.locator('umb-table-tree-view uui-table-row');
-    this.selectableTreeTableRowInPickerModal = this.sidebarModal.locator('umb-table-tree-view uui-table-row[selectable]');
+    this.treeTableViewInPickerModal = this.sidebarModal.getByTestId('tree:view:table');
+    this.treeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row');
+    this.selectableTreeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row[selectable]');
     // Public Access
     this.containerSetupBtn = this.container.getByLabel('Setup');
     this.containerEditBtn = this.container.getByLabel('Edit');
@@ -873,6 +881,18 @@ export class ContentUiHelper extends UiBaseLocators {
     await this.click(this.page.locator(`[name="${mediaPickerName}"] [label="Remove"] svg`));
     await this.clickConfirmRemoveButton();
     await this.isMediaNameVisible(mediaPickerName, false);
+  }
+
+  async dragMediaPickerItemBefore(draggedMediaId: string, targetMediaId: string) {
+    const draggedItem = this.page.getByTestId(`media:${draggedMediaId}`);
+    const targetItem = this.page.getByTestId(`media:${targetMediaId}`);
+    await this.dragAndDrop(draggedItem, targetItem, 0, -40, 20);
+  }
+
+  async doesMediaPickerHaveItemsInOrder(mediaIds: string[]) {
+    await expect.poll(async () => await this.page.locator('[data-mark^="media:"]').evaluateAll(
+      (items) => items.map((item) => item.getAttribute('data-mark')!.replace('media:', '')),
+    )).toEqual(mediaIds);
   }
 
   async isMediaNameVisible(mediaName: string, isVisible: boolean = true) {
@@ -1361,6 +1381,20 @@ export class ContentUiHelper extends UiBaseLocators {
     await expect(this.rollbackItem).not.toHaveCount(0);
   }
 
+  async goToLastRollbackPage() {
+    // Wait for the modal's async pre-selection of the current version, otherwise it clobbers our pick.
+    await expect(this.activeRollbackItem).toBeVisible();
+    const firstVersionDate = await this.rollbackItem.first().locator('umb-localize-date').getAttribute('date');
+    await this.click(this.rollbackLastPaginationBtn);
+    await expect(this.rollbackItem.first().locator('umb-localize-date')).not.toHaveAttribute('date', firstVersionDate ?? '');
+  }
+
+  async clickOldestRollbackItemOnPage() {
+    const oldestVersion = this.rollbackItem.last();
+    await this.click(oldestVersion);
+    await expect(oldestVersion).toHaveClass(/active/);
+  }
+
   async clickRollbackCancelButton() {
     await this.click(this.rollbackCancelBtn);
   }
@@ -1557,7 +1591,7 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async clickEditBlockListEntryWithName(blockListElementName: string) {
-    await this.click(this.blockListEntry.filter({hasText: blockListElementName}).getByLabel('edit'), {force: true});
+    await this.click(this.blockListEntry.filter({hasText: blockListElementName}).getByLabel('edit'));
   }
 
   async clickEditBlockGridEntryWithName(blockGridElementName: string) {
@@ -1690,25 +1724,25 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async doesClipboardHaveCopiedBlockWithName(contentName: string, propertyName: string, blockName: string, index: number = 0) {
-    await this.isVisible(this.clipboardEntryPicker.getByLabel(`${contentName} - ${propertyName} - ${blockName}`).nth(index));
+    await this.isVisible(this.clipboardEntryPicker.getByTestId(`clipboard-entry:${contentName} - ${propertyName} - ${blockName}`).nth(index));
   }
 
   async doesClipboardHaveCopiedBlocks(contentName: string, propertyName: string, index: number = 0) {
-    await this.isVisible(this.clipboardEntryPicker.getByLabel(`${contentName} - ${propertyName}`).nth(index));
+    await this.isVisible(this.clipboardEntryPicker.getByTestId(`clipboard-entry:${contentName} - ${propertyName}`).nth(index));
   }
 
   async doesClipboardContainCopiedBlocksCount(count: number) {
-    await this.hasCount(this.clipboardEntryPicker.locator(this.menuItem), count);
+    await this.hasCount(this.clipboardEntryPicker.getByTestId(/^clipboard-entry:/), count);
   }
 
   async selectClipboardEntryWithName(contentName: string, propertyName: string, blockName: string, index: number = 0) {
     await this.doesClipboardHaveCopiedBlockWithName(contentName, propertyName, blockName, index);
-    await this.click(this.clipboardEntryPicker.getByLabel(`${contentName} - ${propertyName} - ${blockName}`).nth(index));
+    await this.click(this.clipboardEntryPicker.getByTestId(`clipboard-entry:${contentName} - ${propertyName} - ${blockName}`).nth(index).locator('#select-checkbox'));
   }
 
   async selectClipboardEntriesWithName(contentName: string, propertyName: string, index: number = 0) {
     await this.doesClipboardHaveCopiedBlocks(contentName, propertyName, index);
-    await this.click(this.clipboardEntryPicker.getByLabel(`${contentName} - ${propertyName}`).nth(index));
+    await this.click(this.clipboardEntryPicker.getByTestId(`clipboard-entry:${contentName} - ${propertyName}`).nth(index).locator('#select-checkbox'));
   }
 
   async goToBlockGridBlockWithName(groupName: string, propertyName: string, blockName: string, index: number = 0) {
@@ -1867,6 +1901,15 @@ export class ContentUiHelper extends UiBaseLocators {
     await expect(selectAllInput).toBeChecked({checked: !wasChecked});
   }
 
+  async clickScheduleForAllLanguagesCheckbox() {
+    await this.click(this.scheduleForAllLanguagesCheckbox);
+  }
+
+  async doesPublishTimeHaveValue(time: string, index: number = 0) {
+    const publishAtInput = this.documentScheduleModal.locator('.publish-date').nth(index).locator('uui-form-layout-item').first().locator('#input');
+    await expect(publishAtInput).toHaveValue(time);
+  }
+
   async doesSchedulePublishModalButtonContainDisabledTag(hasDisabledTag: boolean = false) {
     if (!hasDisabledTag) {
       await expect(this.schedulePublishModalBtn).not.toHaveAttribute('disabled', '');
@@ -1927,9 +1970,9 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async clickBlockCardWithName(name: string, toForce: boolean = false) {
-    const blockWithNameLocator = this.page.locator('uui-card-block-type', {
-      hasText: name,
-    });
+    const blockWithNameLocator = this.page
+      .locator('umb-block-catalogue-modal')
+      .locator('umb-figure-card', {hasText: name});
     // The card can sit below the fold in the nested-block picker; scrollIntoView brings it in and, unlike
     // the raw scrollIntoViewIfNeeded, waits for visibility first so a missing card fails fast.
     await this.scrollIntoView(blockWithNameLocator);
@@ -1964,7 +2007,7 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async clickBlockElementInRTEWithName(elementTypeName: string) {
-    const blockElementLocator = this.page.locator('uui-ref-node umb-ufm-render').filter({hasText: elementTypeName});
+    const blockElementLocator = this.page.locator('umb-ref-rte-block umb-ufm-render').filter({hasText: elementTypeName});
     await this.click(blockElementLocator, {force: true});
   }
 
