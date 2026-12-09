@@ -238,6 +238,8 @@ export default {
 	},
 	collection: {
 		noItemsTitle: 'Aucun élément',
+		loadForbiddenMessage: "Vous n'avez pas accès à ces éléments.",
+		loadErrorMessage: "Les éléments n'ont pas pu être chargés.",
 		addCollectionConfiguration: 'Ajouter une collection',
 		cardViewLabel: 'Cartes',
 		gridViewLabel: 'Grille',
@@ -281,7 +283,7 @@ export default {
 		parentCultureNotPublished:
 			"Cette culture est publiée mais n'est pas visible car elle n'est pas publiée pour le parent '%0%'",
 		parentNotPublishedAnomaly: "Ce document est publié mais n'est pas présent dans le cache",
-		getUrlException: "Oups: impossible d'obtenir cet URL (erreur interne - voir le fichier journal)",
+		getUrlException: "Oups: impossible d'obtenir cette URL (erreur interne - voir le fichier journal)",
 		routeError: 'Ce document est publié mais son URL entrerait en collision avec le contenu %0%',
 		routeErrorCannotRoute: 'Ce document est publié mais son URL ne peut pas être routé',
 		publish: 'Publier',
@@ -748,7 +750,7 @@ export default {
 		fields: 'champs',
 		indexCannotRead: "L'index ne peut pas être lu et devra être reconstruit",
 		processIsTakingLonger:
-			"Le processus dure plus de temps que prévu, vérifiez les journaux Umbraco afin de voir s'il y a eu des erreurs pendant cette opératon",
+			"Le processus dure plus de temps que prévu, vérifiez les journaux Umbraco afin de voir s'il y a eu des erreurs pendant cette opération",
 		indexCannotRebuild: "Cet index ne peut pas être reconstruit parce qu'on ne lui a pas assigné de",
 		iIndexPopulator: 'IIndexPopulator',
 		contentInIndex: "Contenu dans l'index",
@@ -1130,6 +1132,7 @@ export default {
 		text: 'Texte',
 	},
 	globalSearch: {
+		documentsLabel: 'Documents',
 		navigateSearchProviders: 'Parcourir les fournisseurs de recherche',
 		navigateSearchResults: 'Parcourir les résultats de recherche',
 	},
@@ -1229,7 +1232,7 @@ export default {
 	},
 	lockout: {
 		lockoutWillOccur: 'Vous avez été inactif et la déconnexion aura lieu automatiquement dans',
-		renewSession: 'Renouvellez votre session maintenant pour enregistrer votre travail',
+		renewSession: 'Renouvelez votre session maintenant pour enregistrer votre travail',
 	},
 	timeout: {
 		warningHeadline: 'Expiration de la session',
@@ -1643,8 +1646,8 @@ export default {
 		templateErrorHeader: 'Modèle non enregistré',
 		templateErrorText: 'Assurez-vous de ne pas avoir 2 modèles avec le même alias.',
 		templateSavedHeader: 'Modèle enregistré',
-		templateSavedText: 'Modèle enregistré sans aucune erreurs !',
-		contentUnpublished: 'Contenu publié',
+		templateSavedText: 'Modèle enregistré sans aucune erreur !',
+		contentUnpublished: 'Contenu dépublié',
 		contentCultureUnpublished: 'Variation de contenu %0% dépubliée',
 		contentMandatoryCultureUnpublished:
 			"La langue obligatoire '%0%' a été dépubliée. Toutes les langues pour cet éléménent de contenu sont maintenant dépubliées.",
@@ -2124,7 +2127,7 @@ export default {
 	},
 	treeHeaders: {
 		content: 'Contenu',
-		contentBlueprints: 'Types de contenu',
+		contentBlueprints: 'Modèles de contenu',
 		media: 'Media',
 		cacheBrowser: 'Navigateur de cache',
 		contentRecycleBin: 'Corbeille',
@@ -2173,6 +2176,8 @@ export default {
 		tableViewLabel: 'Tableau',
 		children: 'Enfants',
 		noItems: 'Aucun élément',
+		loadForbiddenMessage: "Vous n'avez pas accès à ces éléments.",
+		loadErrorMessage: "Les éléments n'ont pas pu être chargés.",
 	},
 	update: {
 		updateAvailable: 'Nouvelle mise à jour disponible',
@@ -2777,7 +2782,7 @@ export default {
 	profiling: {
 		performanceProfiling: 'Profilage de performances',
 		performanceProfilingDescription:
-			"\n                <p>\n\t\t\t\t   Umbraco est actuellement exécuté en mode débogage. Cela signifie que vous pouvez utiliser le profileur de performances intégré pour évaluer les performance lors du rendu des pages.\n                </p>\n                <p>\n                    Si vous souhaitez activer le profileur pour le rendu d'une page spécifique, ajoutez simplement <strong>umbDebug=true</strong> à la chaîne de requête lorsque vous demandez la page.\n                </p>\n                <p>\n                    Si vous souhaitez que le profileur soit activé par défaut pour tous les rendus de pages, vous pouvez utiliser le bouton bascule ci-dessous.\n\t\t\t\t\tCela créera un cookie dans votre navigateur, qui activera alors le profileur automatiquement.\n                    En d'autres termes, le profileur ne sera activé par défaut que dans <em>votre</em> navigateur - pas celui des autres.\n                </p>\n        ",
+			"<p>Umbraco est actuellement exécuté en mode débogage. Cela signifie que vous pouvez utiliser le profileur de performances intégré pour évaluer les performances lors du rendu des pages.</p><p>Si vous souhaitez activer le profileur pour le rendu d'une page spécifique, ajoutez simplement <strong>umbDebug=true</strong> à la chaîne de requête lorsque vous demandez la page.</p><p>Si vous souhaitez que le profileur soit activé par défaut pour tous les rendus de pages, vous pouvez utiliser le bouton bascule ci-dessous. Cela créera un cookie dans votre navigateur, qui activera alors le profileur automatiquement. En d'autres termes, le profileur ne sera activé par défaut que dans <em>votre</em> navigateur - pas celui des autres.</p><p><strong>Remarque:</strong> Cela ne fonctionnera que si le backoffice se trouve sur la même URL que le site web.</p>",
 		activateByDefault: 'Activer le profileur par défaut',
 		reminder: 'Rappel amical',
 		reminderDescription:
@@ -3162,5 +3167,7 @@ export default {
 		browseTab: 'Parcourir',
 		searchTab: 'Rechercher',
 		selectedCount: (count: number) => `${count} ${count > 1 ? 'éléments sélectionnés' : 'élément sélectionné'}`,
+		loadForbiddenMessage: "Vous n'avez pas accès à ces éléments.",
+		loadErrorMessage: "Les éléments n'ont pas pu être chargés.",
 	},
 } as UmbLocalizationDictionary;
