@@ -407,7 +407,8 @@ internal sealed class MemberEditingService : IMemberEditingService
         // User names can only contain the configured allowed characters. This is validated by ASP.NET Identity on create
         // as the setting is applied to the BackOfficeIdentityOptions, but we need to check ourselves for updates.
         var allowedUserNameCharacters = _securitySettings.AllowedUserNameCharacters;
-        if (model.Username.Any(c => allowedUserNameCharacters.Contains(c) == false))
+        if (string.IsNullOrEmpty(allowedUserNameCharacters) is false &&
+            model.Username.Any(c => allowedUserNameCharacters.Contains(c) == false))
         {
             return MemberEditingOperationStatus.InvalidUsername;
         }

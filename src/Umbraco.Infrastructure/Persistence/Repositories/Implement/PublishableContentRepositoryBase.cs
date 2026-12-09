@@ -5,6 +5,7 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -1475,6 +1476,11 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
 
     protected override void PersistDeletedItem(TEntity entity)
     {
+        // The delete clauses also remove the entity's public access rules, start nodes and permissions
+        MarkCacheWritten<PublicAccessEntry>();
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+
         // Raise event first else potential FK issues
         OnUowRemovingEntity(entity);
 
@@ -1612,7 +1618,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     /// <returns><c>true</c> if the recycle bin contains at least one item; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _appCaches.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<TEntity>(AmbientScope, _appCaches.RuntimeCache);
 
         // always cache either true or false
         return cache.GetCacheItem(RecycleBinCacheKey, () => CountChildren(RecycleBinId) > 0);

@@ -12,7 +12,7 @@ import { UmbDataTypeDetailRepository } from '@umbraco-cms/backoffice/data-type';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UMB_EDIT_PROPERTY_TYPE_WORKSPACE_PATH_PATTERN } from '@umbraco-cms/backoffice/property-type';
-import type { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes, type UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UmbInputWithAliasElement } from '@umbraco-cms/backoffice/components';
 import { umbBindToValidation } from '@umbraco-cms/backoffice/validation';
 import { UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/workspace';
@@ -394,6 +394,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 
 	static override styles = [
 		UmbTextStyles,
+		UUIBlinkKeyframes,
 		css`
 			:host {
 				display: block;
@@ -457,19 +458,6 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 				max-width: 75px;
 			}
 
-			/* Placeholder style, used when property is being dragged.*/
-			:host(.--umb-sorter-placeholder) > * {
-				visibility: hidden;
-			}
-
-			:host(.--umb-sorter-placeholder)::after {
-				content: '';
-				inset: 0;
-				position: absolute;
-				border: 1px dashed var(--uui-color-divider-emphasis);
-				border-radius: var(--uui-border-radius);
-			}
-
 			#header.read-only {
 				padding: 0 var(--uui-size-3, 9px);
 			}
@@ -481,7 +469,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 
 			#header i {
 				opacity: 0.55;
-				float: right;
+				float: inline-end;
 			}
 
 			#header umb-input-with-alias {
@@ -514,7 +502,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			#editor-name {
 				position: absolute;
 				top: var(--uui-size-space-3);
-				left: var(--uui-size-space-4);
+				inset-inline-start: var(--uui-size-space-4);
 				font-size: var(--uui-type-small-size);
 				font-weight: 400;
 			}
@@ -522,19 +510,19 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			.types > div uui-icon,
 			.inherited uui-icon {
 				vertical-align: sub;
-				margin-right: var(--uui-size-space-1);
+				margin-inline-end: var(--uui-size-space-1);
 			}
 
 			.inherited {
 				position: absolute;
 				top: var(--uui-size-space-2);
-				right: var(--uui-size-space-2);
+				inset-inline-end: var(--uui-size-space-2);
 			}
 
 			.types {
 				position: absolute;
 				bottom: var(--uui-size-space-2);
-				left: var(--uui-size-space-2);
+				inset-inline-start: var(--uui-size-space-2);
 				display: flex;
 				flex-flow: wrap;
 				gap: var(--uui-size-space-2);
@@ -543,7 +531,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			#editor uui-action-bar {
 				position: absolute;
 				top: var(--uui-size-space-2);
-				right: var(--uui-size-space-2);
+				inset-inline-end: var(--uui-size-space-2);
 				opacity: 0;
 			}
 
@@ -558,10 +546,30 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			}
 
 			:host([drag-placeholder]) {
-				opacity: 0.5;
+				position: relative;
 			}
-			:host([drag-placeholder]) uui-input {
-				visibility: hidden;
+			:host([drag-placeholder])::after {
+				content: '';
+				position: absolute;
+				z-index: 1;
+				pointer-events: none;
+				inset: 0;
+				border: 2px solid var(--uui-color-interactive-emphasis);
+				border-radius: var(--uui-border-radius);
+				animation: ${UUIBlinkAnimationValue};
+			}
+			:host([drag-placeholder])::before {
+				content: '';
+				position: absolute;
+				pointer-events: none;
+				inset: 0;
+				border-radius: var(--uui-border-radius);
+				background-color: var(--uui-color-interactive-emphasis);
+				opacity: 0.12;
+			}
+			:host([drag-placeholder]) > * {
+				transition: opacity 50ms 16ms;
+				opacity: 0;
 			}
 		`,
 	];

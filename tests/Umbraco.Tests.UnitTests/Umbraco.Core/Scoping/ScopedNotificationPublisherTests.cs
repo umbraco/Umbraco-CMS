@@ -1,8 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DistributedLocking;
 using Umbraco.Cms.Core.Events;
@@ -265,6 +267,159 @@ public class ScopedNotificationPublisherTests
         }
 
         Assert.IsNull(scopeProvider.AmbientScope);
+    }
+
+    [Test]
+    public void Publishing_Cancelable_Notification_Publishes_Immediately_To_Matching_Handlers_Only()
+    {
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(CreateEventAggregator(out List<string> handled));
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        var cancelled = publisher.PublishCancelable(new TestCancelableNotification());
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        Assert.IsFalse(cancelled);
+        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }, handled);
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        publisher.ScopeExit(true);
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        Assert.AreEqual(2, handled.Count, "Cancelable notifications must not be published again on scope exit.");
+    }
+
+    [Test]
+    public async Task Publishing_Cancelable_Notification_Asynchronously_Publishes_Immediately_To_Matching_Handlers_Only()
+    {
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(CreateEventAggregator(out List<string> handled));
+
+        var cancelled = await publisher.PublishCancelableAsync(new TestCancelableNotification());
+
+        Assert.IsFalse(cancelled);
+        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }, handled);
+
+        await publisher.ScopeExitAsync(true);
+
+        Assert.AreEqual(2, handled.Count, "Cancelable notifications must not be published again on scope exit.");
+    }
+
+    [Test]
+    public void Publishing_Cancelable_Notification_Returns_Cancel_Set_By_Matching_Handler()
+    {
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(CreateEventAggregator(out _));
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        var cancelled = publisher.PublishCancelable(new TestCancelableNotification { CancelInHandler = true });
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        Assert.IsTrue(cancelled);
+    }
+
+    [Test]
+    public async Task Publishing_Cancelable_Notification_Asynchronously_Returns_Cancel_Set_By_Matching_Handler()
+    {
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(CreateEventAggregator(out _));
+
+        var cancelled = await publisher.PublishCancelableAsync(new TestCancelableNotification { CancelInHandler = true });
+
+        Assert.IsTrue(cancelled);
+    }
+
+    [Test]
+    public async Task Publishing_Cancelable_Notification_With_Default_Publisher_Publishes_To_All_Handlers()
+    {
+        var publisher = new ScopedNotificationPublisher(CreateEventAggregator(out List<string> handled));
+
+        await publisher.PublishCancelableAsync(new TestCancelableNotification());
+
+        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler), nameof(Handler) }, handled);
+    }
+
+    [Test]
+    public async Task Publishing_Cancelable_Notification_On_Scope_Exit_Publishes_To_Matching_Handlers_When_The_Scope_Exits()
+    {
+#pragma warning disable CS0618 // Type or member is obsolete
+        var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(CreateEventAggregator(out List<string> handled), true);
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        await publisher.PublishCancelableAsync(new TestCancelableNotification());
+
+        CollectionAssert.IsEmpty(handled);
+
+        await publisher.ScopeExitAsync(true);
+
+        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }, handled);
+    }
+
+    [Test]
+    public async Task Publishing_Cancelable_Notification_Asynchronously_Uses_Overridden_Synchronous_Publishing()
+    {
+        var eventAggregatorMock = new Mock<IEventAggregator>();
+        var publisher = new SynchronousCancelableScopedNotificationPublisher(eventAggregatorMock.Object);
+
+        await publisher.PublishCancelableAsync(new TestCancelableNotification());
+
+        Assert.AreEqual(1, publisher.PublishedCount);
+        eventAggregatorMock.Verify(x => x.PublishAsync<INotification, IDistributedCacheNotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static EventAggregator CreateEventAggregator(out List<string> handled)
+    {
+        handled = [];
+
+        var services = new ServiceCollection();
+        services.AddSingleton(handled);
+        services.AddTransient<INotificationHandler<TestCancelableNotification>, DistributedCacheHandler>();
+        services.AddTransient<INotificationAsyncHandler<TestCancelableNotification>, DistributedCacheAsyncHandler>();
+        services.AddTransient<INotificationHandler<TestCancelableNotification>, Handler>();
+
+        ServiceProvider serviceProvider = services.BuildServiceProvider();
+        return new EventAggregator(type => serviceProvider.GetService(type)!);
+    }
+
+    public sealed class TestCancelableNotification : ICancelableNotification
+    {
+        public bool Cancel { get; set; }
+
+        public bool CancelInHandler { get; init; }
+    }
+
+    public sealed class DistributedCacheHandler(List<string> handled) : IDistributedCacheNotificationHandler<TestCancelableNotification>
+    {
+        public void Handle(TestCancelableNotification notification)
+        {
+            handled.Add(nameof(DistributedCacheHandler));
+            notification.Cancel |= notification.CancelInHandler;
+        }
+    }
+
+    public sealed class DistributedCacheAsyncHandler(List<string> handled) : INotificationAsyncHandler<TestCancelableNotification>, IDistributedCacheNotificationHandler
+    {
+        public Task HandleAsync(TestCancelableNotification notification, CancellationToken cancellationToken)
+        {
+            handled.Add(nameof(DistributedCacheAsyncHandler));
+            return Task.CompletedTask;
+        }
+    }
+
+    public sealed class Handler(List<string> handled) : INotificationHandler<TestCancelableNotification>
+    {
+        public void Handle(TestCancelableNotification notification) => handled.Add(nameof(Handler));
+    }
+
+    private sealed class SynchronousCancelableScopedNotificationPublisher : ScopedNotificationPublisher<IDistributedCacheNotificationHandler>
+    {
+        public SynchronousCancelableScopedNotificationPublisher(IEventAggregator eventAggregator)
+            : base(eventAggregator)
+        {
+        }
+
+        public int PublishedCount { get; private set; }
+
+#pragma warning disable CS0672 // Member overrides obsolete member
+        protected override void PublishCancelableNotification(ICancelableNotification notification)
+            => PublishedCount++;
+#pragma warning restore CS0672 // Member overrides obsolete member
     }
 
     private sealed class SynchronousScopedNotificationPublisher : ScopedNotificationPublisher

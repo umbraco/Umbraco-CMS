@@ -53,6 +53,8 @@ public class PackageManifestServiceTests
             .SetName("Leaves a clean import untouched when there is no version and no cache-buster");
         yield return new TestCaseData("2.0.0", true, "/App_Plugins/Pkg/index.js?v=%CACHE_BUSTER%", "/App_Plugins/Pkg/index.js?v=%CACHE_BUSTER%")
             .SetName("Leaves a %CACHE_BUSTER% token untouched (resolved server-side, and the URL already has a query)");
+        yield return new TestCaseData("2.0.0", true, "/App_Plugins/Pkg/", "/App_Plugins/Pkg/")
+            .SetName("Leaves a path-prefix mapping untouched (a query would invalidate it)");
     }
 
     [TestCaseSource(nameof(SingleImportCases))]
@@ -141,7 +143,7 @@ public class PackageManifestServiceTests
 
         var result = await service.GetPackageManifestImportmapAsync();
 
-        Assert.That(result.Imports["pkg"], Is.EqualTo($"/App_Plugins/Pkg/index.js?umb__rnd=2.0.0-deploy-1"));
+        Assert.That(result.Imports["pkg"], Is.EqualTo("/App_Plugins/Pkg/index.js?umb__rnd=2.0.0-7bb8e1f"));
     }
 
     [Test]
@@ -153,6 +155,6 @@ public class PackageManifestServiceTests
 
         var result = await service.GetPackageManifestImportmapAsync();
 
-        Assert.That(result.Imports["pkg"], Is.EqualTo($"/App_Plugins/Pkg/index.js?umb__rnd=deploy-1"));
+        Assert.That(result.Imports["pkg"], Is.EqualTo("/App_Plugins/Pkg/index.js?umb__rnd=7bb8e1f"));
     }
 }
