@@ -54,14 +54,14 @@ describe('UmbDocumentPickerModalElement', () => {
 		restoreErrorHandler();
 	});
 
-	const getPicker = () => element.shadowRoot!.querySelector('umb-document-picker-browse')!;
+	const getPicker = () => element.shadowRoot!.querySelector('umb-document-picker-browser')!;
 	const pickerContext = () => (element as unknown as { _pickerContext: UmbTreeItemPickerContext })._pickerContext;
 
-	it('browses with umb-document-picker-browse', () => {
+	it('browses with umb-document-picker-browser', () => {
 		expect(getPicker()).to.exist;
 	});
 
-	it('hands the pickable filter to umb-document-picker-browse', () => {
+	it('hands the pickable filter to umb-document-picker-browser', () => {
 		expect(getPicker().pickableFilter).to.equal(pickableFilter);
 	});
 
@@ -77,7 +77,7 @@ describe('UmbDocumentPickerModalElement', () => {
 
 	// The modal's `value` is written through the modal context, which a standalone element has none of, so the
 	// selection is read from the picker context the modal owns.
-	it('takes a selection made in umb-document-picker-browse', async () => {
+	it('takes a selection made in umb-document-picker-browser', async () => {
 		await waitUntil(() => !!getPicker().shadowRoot?.querySelector('umb-tree'), 'the tree was never rendered');
 
 		getPicker().shadowRoot!.querySelector('umb-tree')!.dispatchEvent(new UmbSelectedEvent('picked'));
@@ -104,7 +104,7 @@ describe('UmbDocumentPickerModalElement', () => {
 		const warningsFor = (option: string) =>
 			warnings.filter((warning) => warning.includes(`\`${option}\` option of UmbDocumentPickerModalData`));
 
-		it('hands foldersOnly to umb-document-picker-browse', async () => {
+		it('hands foldersOnly to umb-document-picker-browser', async () => {
 			element.data = { ...element.data, foldersOnly: true } as UmbDocumentPickerModalData;
 			await element.updateComplete;
 

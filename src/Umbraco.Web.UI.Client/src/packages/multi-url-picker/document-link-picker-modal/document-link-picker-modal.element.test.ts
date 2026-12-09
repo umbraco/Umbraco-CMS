@@ -93,7 +93,7 @@ describe('UmbDocumentLinkPickerModalElement', () => {
 		await element.updateComplete;
 		const getTree = () =>
 			element
-				.shadowRoot!.querySelector('umb-document-picker-browse')
+				.shadowRoot!.querySelector('umb-document-picker-browser')
 				?.shadowRoot?.querySelector<UmbTreeElement>('umb-tree');
 		await waitUntil(() => !!getTree(), 'the tree was never rendered');
 		await tick();
@@ -117,9 +117,9 @@ describe('UmbDocumentLinkPickerModalElement', () => {
 	});
 
 	describe('browsing', () => {
-		it('browses with umb-document-picker-browse, so it gets the breadcrumb', async () => {
+		it('browses with umb-document-picker-browser, so it gets the breadcrumb', async () => {
 			const { element } = await mount();
-			const picker = element.shadowRoot?.querySelector('umb-document-picker-browse');
+			const picker = element.shadowRoot?.querySelector('umb-document-picker-browser');
 
 			await waitUntil(
 				() =>
@@ -179,7 +179,7 @@ describe('UmbDocumentLinkPickerModalElement', () => {
 
 			await clickTab(element, 'search');
 
-			const picker = getPane(element, 'browse')?.querySelector('umb-document-picker-browse');
+			const picker = getPane(element, 'browse')?.querySelector('umb-document-picker-browser');
 			expect(picker?.shadowRoot?.querySelector('umb-tree')).to.equal(tree);
 		});
 

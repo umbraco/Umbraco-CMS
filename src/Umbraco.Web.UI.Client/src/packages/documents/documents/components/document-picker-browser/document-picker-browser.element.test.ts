@@ -1,5 +1,5 @@
 import { UMB_DOCUMENT_TREE_ALIAS } from '../../tree/constants.js';
-import { UmbDocumentPickerBrowseElement } from './document-picker-browse.element.js';
+import { UmbDocumentPickerBrowserElement } from './document-picker-browser.element.js';
 import { expect, fixture, html, waitUntil } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
@@ -82,7 +82,7 @@ class UmbTestCurrentUserContext {
  * Stands in for the picker modal: it owns the picker context, and has an entity of its own for the element's entity
  * context to shadow.
  */
-@customElement('test-document-picker-browse-host')
+@customElement('test-document-picker-browser-host')
 class UmbTestHostElement extends UmbElementMixin(HTMLElement) {
 	pickerContext = new UmbTreeItemPickerContext(this);
 	entityContext = new UmbEntityContext(this);
@@ -97,8 +97,8 @@ class UmbTestHostElement extends UmbElementMixin(HTMLElement) {
 	}
 }
 
-describe('UmbDocumentPickerBrowseElement', () => {
-	let element: UmbDocumentPickerBrowseElement;
+describe('UmbDocumentPickerBrowserElement', () => {
+	let element: UmbDocumentPickerBrowserElement;
 	let host: UmbTestHostElement;
 	let restoreErrorHandler: () => void;
 
@@ -131,9 +131,9 @@ describe('UmbDocumentPickerBrowseElement', () => {
 			},
 		] as Array<never>);
 
-		host = await fixture(html`<test-document-picker-browse-host></test-document-picker-browse-host>`);
+		host = await fixture(html`<test-document-picker-browser-host></test-document-picker-browser-host>`);
 		host.pickerContext.location.setTreeAlias(UMB_DOCUMENT_TREE_ALIAS);
-		element = new UmbDocumentPickerBrowseElement();
+		element = new UmbDocumentPickerBrowserElement();
 		host.appendChild(element);
 		await element.updateComplete;
 		await waitUntil(() => trail().length === 1, 'the root breadcrumb was never loaded');
@@ -257,7 +257,7 @@ describe('UmbDocumentPickerBrowseElement', () => {
 	describe('opening into a remembered collection', () => {
 		it('does not mount the tree before the location is known', async () => {
 			const rememberingHost = await fixture<UmbTestHostElement>(
-				html`<test-document-picker-browse-host></test-document-picker-browse-host>`,
+				html`<test-document-picker-browser-host></test-document-picker-browser-host>`,
 			);
 			rememberingHost.pickerContext.interactionMemory.setMemory({
 				unique: 'UmbTreeItemPickerLocation',
@@ -265,7 +265,7 @@ describe('UmbDocumentPickerBrowseElement', () => {
 			});
 			rememberingHost.pickerContext.location.setTreeAlias(UMB_DOCUMENT_TREE_ALIAS);
 
-			const remembering = new UmbDocumentPickerBrowseElement();
+			const remembering = new UmbDocumentPickerBrowserElement();
 			rememberingHost.appendChild(remembering);
 			await remembering.updateComplete;
 
@@ -416,13 +416,13 @@ describe('UmbDocumentPickerBrowseElement', () => {
 		});
 
 		const treeAliasWarnings = () =>
-			warnings.filter((warning) => warning.includes('`treeAlias` property of umb-document-picker-browse'));
+			warnings.filter((warning) => warning.includes('`treeAlias` property of umb-document-picker-browser'));
 
 		const foldersOnlyWarnings = () =>
-			warnings.filter((warning) => warning.includes('`foldersOnly` property of umb-document-picker-browse'));
+			warnings.filter((warning) => warning.includes('`foldersOnly` property of umb-document-picker-browser'));
 
 		const filterWarnings = () =>
-			warnings.filter((warning) => warning.includes('`filter` property of umb-document-picker-browse'));
+			warnings.filter((warning) => warning.includes('`filter` property of umb-document-picker-browser'));
 
 		it('warns when the filter is set', async () => {
 			// eslint-disable-next-line @typescript-eslint/no-deprecated

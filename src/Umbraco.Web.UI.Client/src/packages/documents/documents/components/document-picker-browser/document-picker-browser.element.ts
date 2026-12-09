@@ -49,12 +49,12 @@ type UmbContentTreeItemLike = {
  *
  * Insets its own content at the sides and below, as the collection brings its own layout, so a host places it without
  * padding around it — in `umb-body-layout`, with `main-no-padding` — and decides only the space above it.
- * @element umb-document-picker-browse
+ * @element umb-document-picker-browser
  * @fires {UmbSelectedEvent} selected - When an item is picked.
  * @fires {UmbDeselectedEvent} deselected - When an item is unpicked.
  */
-@customElement('umb-document-picker-browse')
-export class UmbDocumentPickerBrowseElement extends UmbLitElement {
+@customElement('umb-document-picker-browser')
+export class UmbDocumentPickerBrowserElement extends UmbLitElement {
 	/**
 	 * Determines whether an item can be picked. Items it rejects stay visible but cannot be picked.
 	 */
@@ -182,7 +182,7 @@ export class UmbDocumentPickerBrowseElement extends UmbLitElement {
 		if (_changedProperties.has('filter') && this.filter) {
 			new UmbDeprecation({
 				deprecated:
-					'The `filter` property of umb-document-picker-browse (and the `filter` option of UmbDocumentPickerModalData) is not applied by the built-in tree.',
+					'The `filter` property of umb-document-picker-browser (and the `filter` option of UmbDocumentPickerModalData) is not applied by the built-in tree.',
 				removeInVersion: '21.0.0',
 				solution: 'Use `pickableFilter` to prevent items from being picked instead.',
 			}).warn();
@@ -192,7 +192,7 @@ export class UmbDocumentPickerBrowseElement extends UmbLitElement {
 		if (_changedProperties.has('treeAlias') && this.treeAlias && this.treeAlias !== UMB_DOCUMENT_TREE_ALIAS) {
 			new UmbDeprecation({
 				deprecated:
-					'The `treeAlias` property of umb-document-picker-browse (and the `treeAlias` option of UmbDocumentPickerModalData) is deprecated.',
+					'The `treeAlias` property of umb-document-picker-browser (and the `treeAlias` option of UmbDocumentPickerModalData) is deprecated.',
 				removeInVersion: '21.0.0',
 				solution: 'The document picker always browses the document tree. Use a tree picker to browse another tree.',
 			}).warn();
@@ -202,7 +202,7 @@ export class UmbDocumentPickerBrowseElement extends UmbLitElement {
 		if (_changedProperties.has('foldersOnly') && this.foldersOnly) {
 			new UmbDeprecation({
 				deprecated:
-					'The `foldersOnly` property of umb-document-picker-browse (and the `foldersOnly` option of UmbDocumentPickerModalData) is deprecated.',
+					'The `foldersOnly` property of umb-document-picker-browser (and the `foldersOnly` option of UmbDocumentPickerModalData) is deprecated.',
 				removeInVersion: '21.0.0',
 				solution: 'Remove the option, as documents have no folders.',
 			}).warn();
@@ -520,6 +520,6 @@ export class UmbDocumentPickerBrowseElement extends UmbLitElement {
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'umb-document-picker-browse': UmbDocumentPickerBrowseElement;
+		'umb-document-picker-browser': UmbDocumentPickerBrowserElement;
 	}
 }

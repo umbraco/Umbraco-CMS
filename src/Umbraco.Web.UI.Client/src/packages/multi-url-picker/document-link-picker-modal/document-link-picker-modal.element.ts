@@ -115,7 +115,7 @@ export class UmbDocumentLinkPickerModalElement extends UmbModalBaseElement<
 			<umb-body-layout headline=${this.localize.term('general_choose')} main-no-padding>
 				${this.#renderTabs()} ${this.#renderLanguageSelector()}
 				<div id="browse" ?hidden=${this._activeTab !== 'browse'}>
-					<umb-document-picker-browse hide-tree-root></umb-document-picker-browse>
+					<umb-document-picker-browser hide-tree-root></umb-document-picker-browser>
 				</div>
 				<div id="search" ?hidden=${this._activeTab !== 'search'}>${this.#renderSearch()}</div>
 				<div slot="actions">

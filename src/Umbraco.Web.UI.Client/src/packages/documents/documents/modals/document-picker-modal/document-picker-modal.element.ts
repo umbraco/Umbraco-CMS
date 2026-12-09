@@ -9,7 +9,7 @@ import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbSearchResultItemModel } from '@umbraco-cms/backoffice/search';
 
-import '../../components/document-picker-browse/document-picker-browse.element.js';
+import '../../components/document-picker-browser/document-picker-browser.element.js';
 
 /**
  * A picker that browses documents, rendering the document collection at any level whose node has one configured
@@ -207,7 +207,7 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 		// eslint-disable-next-line @typescript-eslint/no-deprecated
 		const foldersOnly = this.data?.foldersOnly;
 
-		return html`<umb-document-picker-browse
+		return html`<umb-document-picker-browser
 			.pickableFilter=${this.data?.pickableFilter}
 			.filter=${this.data?.filter}
 			.treeAlias=${this._treeAlias}
@@ -215,7 +215,7 @@ export class UmbDocumentPickerModalElement extends UmbPickerModalBaseElement<
 			?hide-tree-root=${this.data?.hideTreeRoot}
 			?expand-tree-root=${this.data?.expandTreeRoot}
 			@selected=${this.#onItemSelected}
-			@deselected=${this.#onItemDeselected}></umb-document-picker-browse>`;
+			@deselected=${this.#onItemDeselected}></umb-document-picker-browser>`;
 	}
 
 	#renderSelectionCount() {
