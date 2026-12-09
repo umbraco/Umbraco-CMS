@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.DeliveryApi;
@@ -22,18 +23,38 @@ public class ContentPickerValueConverter : PropertyValueConverterBase, IDelivery
 
     private readonly IPublishedContentCache _publishedContentCache;
     private readonly IApiContentBuilder _apiContentBuilder;
+    private readonly IVariationContextAccessor _variationContextAccessor;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ContentPickerValueConverter" /> class.
     /// </summary>
     /// <param name="publishedContentCache">The published content cache.</param>
     /// <param name="apiContentBuilder">The API content builder.</param>
+    /// <param name="variationContextAccessor">The variation context accessor.</param>
     public ContentPickerValueConverter(
         IPublishedContentCache publishedContentCache,
-        IApiContentBuilder apiContentBuilder)
+        IApiContentBuilder apiContentBuilder,
+        IVariationContextAccessor variationContextAccessor)
     {
         _publishedContentCache = publishedContentCache;
         _apiContentBuilder = apiContentBuilder;
+        _variationContextAccessor = variationContextAccessor;
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ContentPickerValueConverter" /> class.
+    /// </summary>
+    /// <param name="publishedContentCache">The published content cache.</param>
+    /// <param name="apiContentBuilder">The API content builder.</param>
+    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 20.")]
+    public ContentPickerValueConverter(
+        IPublishedContentCache publishedContentCache,
+        IApiContentBuilder apiContentBuilder)
+        : this(
+            publishedContentCache,
+            apiContentBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IVariationContextAccessor>())
+    {
     }
 
     /// <inheritdoc />
@@ -109,13 +130,20 @@ public class ContentPickerValueConverter : PropertyValueConverterBase, IDelivery
     public object? ConvertIntermediateToDeliveryApiObject(IPublishedElement owner, IPublishedPropertyType propertyType, PropertyCacheLevel referenceCacheLevel, object? inter, bool preview, bool expanding)
     {
         IPublishedContent? content = GetContent(propertyType, inter, preview);
-        if (content == null)
+
+        // The culture is only checked in preview. Outside preview, content that isn't published in the requested
+        // culture has no route, so the API content builder already omits it.
+        if (content == null || (preview && IsAvailableInRequestedCulture(content) is false))
         {
             return null;
         }
 
         return _apiContentBuilder.Build(content);
     }
+
+    private bool IsAvailableInRequestedCulture(IPublishedContent content)
+        => _variationContextAccessor.VariationContext?.Culture is not { } culture
+           || content.IsInvariantOrHasCulture(culture);
 
     private static bool IsExcludedProperty(IPublishedPropertyType propertyType)
         => propertyType.Alias is not null
