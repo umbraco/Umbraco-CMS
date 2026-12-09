@@ -189,7 +189,7 @@ export class UmbWorkspaceVariantMenuBreadcrumbElement extends UmbLitElement {
 				overflow: hidden;
 				display: flex;
 				flex-direction: row-reverse;
-				margin-left: var(--uui-size-layout-1);
+				margin-inline-start: var(--uui-size-layout-1);
 			}
 		`,
 	];
