@@ -206,7 +206,7 @@ export class UmbCodeBlockElement extends UmbLitElement {
 			}
 
 			#header uui-button {
-				margin-right: var(--uui-size-space-1);
+				margin-inline-end: var(--uui-size-space-1);
 			}
 
 			#lang {

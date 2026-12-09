@@ -454,6 +454,22 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task ElementContainerDeleteKeepsUsersAndUserGroupsOutOfGlobalCache()
+    {
+        var elementContainerService = GetRequiredService<IElementContainerService>();
+        var userCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IUser));
+        var userGroupCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IUserGroup));
+        var container = (await elementContainerService.CreateAsync(null, "Folder", null, Constants.Security.SuperUserKey)).Result!;
+
+        using var scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default);
+        Assert.IsTrue((await elementContainerService.DeleteAsync(container.Key, Constants.Security.SuperUserKey)).Success);
+
+        // the delete also removes the folder's user start nodes and user group start elements
+        Assert.AreNotSame(userCache, GetScopeCache<IUser>(scope, userCache));
+        Assert.AreNotSame(userGroupCache, GetScopeCache<IUserGroup>(scope, userGroupCache));
+    }
+
+    [Test]
     public async Task DataTypeWriteKeepsElementsOutOfGlobalCache()
     {
         var dataTypeService = GetRequiredService<IDataTypeService>();

@@ -328,7 +328,7 @@ export class UmbLogViewerMessageElement extends UmbLitElement {
 			}
 
 			#copy-button {
-				margin-left: var(--uui-size-space-2);
+				margin-inline-start: var(--uui-size-space-2);
 			}
 
 			.property-name,

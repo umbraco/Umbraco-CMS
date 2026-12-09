@@ -563,7 +563,7 @@ export class UmbDocumentScheduleModalElement extends UmbModalBaseElement<
 			}
 
 			.publish-date > uui-form-layout-item:first-child {
-				border-right: 1px dashed var(--uui-color-border);
+				border-inline-end: 1px dashed var(--uui-color-border);
 			}
 
 			.options-header {
