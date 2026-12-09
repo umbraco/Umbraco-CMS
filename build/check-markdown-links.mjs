@@ -145,8 +145,16 @@ function existsExact(target) {
 	return trackedSet.has(target) || trackedDirs.has(target) || target === '.';
 }
 
+function safeDecodeURI(target) {
+	try {
+		return decodeURI(target);
+	} catch {
+		return target;
+	}
+}
+
 function resolveLink(fromFile, target) {
-	const clean = decodeURI(target);
+	const clean = safeDecodeURI(target);
 	const joined = clean.startsWith('/')
 		? path.posix.normalize(clean.slice(1))
 		: path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), clean));
