@@ -389,7 +389,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
         foreach (Guid key in keys)
         {
             var cacheKey = GetCacheKey(key, preview);
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, preview), CancellationToken.None);
             if (exists is false)
             {
                 pending.Add(key);
@@ -517,7 +517,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
             return cached;
         }
 
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, preview), CancellationToken.None);
 
         // The entry is another entity type's, so the key identifies no document.
         if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Document) is true)
@@ -630,7 +630,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     public IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Document);
+        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Document).ToList();
         scope.Complete();
 
         return nodes
@@ -698,7 +698,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task RefreshMemoryCacheAsync(Guid key)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
 
         (ContentCacheNode? draftNode, ContentCacheNode? publishedNode) = await _databaseCacheRepository.GetContentSourceForPublishStatesAsync(key);
@@ -772,7 +772,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
                 var cacheKey = GetCacheKey(key, false);
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, cancellationToken).ConfigureAwait(false);
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, false), cancellationToken).ConfigureAwait(false);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);
@@ -786,7 +786,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
                 continue;
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             // Materialized because the repository defers deserialization of each node until it is enumerated,
             // and the sequence is walked more than once below.
@@ -873,7 +873,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
             return false;
         }
 
-        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result, preview), CancellationToken.None);
+        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result, preview), GetEntryOptions(keyAttempt.Result, preview), CancellationToken.None);
     }
 
     /// <inheritdoc />
@@ -883,7 +883,17 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
 
         if (content.Trashed)
         {
-            _databaseCacheRepository.DeleteContentItem(content.Id);
+            // Keep database cache rows for trashed content: restored descendants stay Published without being
+            // rewritten, and the queries that load content from these rows exclude trashed items.
+            if (content.PublishedState is PublishedState.Publishing)
+            {
+                var publishedCacheNode = _cacheNodeFactory.ToContentCacheNode(content, false);
+                _databaseCacheRepository.RefreshContent(publishedCacheNode);
+            }
+            else if (content.PublishedState is PublishedState.Unpublishing)
+            {
+                _databaseCacheRepository.RemovePublishedContent(content.Id);
+            }
 
             // TODO (V20): await the memory-cache removals once the notification pipeline is asynchronous.
             RemoveFromMemoryCacheUnorderedAsync(content.Key).GetAwaiter().GetResult();
@@ -911,11 +921,22 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task RefreshContentAsync(IContent content)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         if (content.Trashed)
         {
-            await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
+            // Keep database cache rows for trashed content: restored descendants stay Published without being
+            // rewritten, and the queries that load content from these rows exclude trashed items.
+            if (content.PublishedState is PublishedState.Publishing)
+            {
+                var publishedCacheNode = _cacheNodeFactory.ToContentCacheNode(content, false);
+                await _databaseCacheRepository.RefreshContentAsync(publishedCacheNode);
+            }
+            else if (content.PublishedState is PublishedState.Unpublishing)
+            {
+                await _databaseCacheRepository.RemovePublishedContentAsync(content.Id);
+            }
+
             await RemoveFromMemoryCacheUnorderedAsync(content.Key);
             scope.Complete();
             return;
@@ -966,7 +987,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task DeleteItemAsync(IContentBase content)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
         scope.Complete();
     }

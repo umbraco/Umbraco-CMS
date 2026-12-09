@@ -1,4 +1,5 @@
 using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.DeliveryApi;
 
@@ -22,6 +23,13 @@ public class ApiPropertyRenderer : IApiPropertyRenderer
         if (property.HasValue())
         {
             return property.GetDeliveryApiValue(expanding);
+        }
+
+        // The active segment can differ per content item, which only the property resolves correctly. Falling back to
+        // the default segment here also keeps the value in the Delivery API format.
+        if (property.PropertyType.VariesBySegment() && property.HasValue(segment: string.Empty))
+        {
+            return property.GetDeliveryApiValue(expanding, segment: string.Empty);
         }
 
         return _publishedValueFallback.TryGetValue(property, null, null, Fallback.To(Fallback.None), null, out var fallbackValue)

@@ -2,8 +2,8 @@ import type { UmbChangePasswordModalData, UmbChangePasswordModalValue } from './
 import { css, customElement, html, query, state, when } from '@umbraco-cms/backoffice/external/lit';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import { UmbUserItemRepository, UmbUserConfigRepository } from '@umbraco-cms/backoffice/user';
-import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
+import { UmbUserItemRepository } from '@umbraco-cms/backoffice/user';
+import { UMB_CURRENT_USER_CONTEXT, UmbCurrentUserConfigRepository } from '@umbraco-cms/backoffice/current-user';
 import type { UUIInputPasswordElement } from '@umbraco-cms/backoffice/external/uui';
 import type { PasswordConfigurationResponseModel } from '@umbraco-cms/backoffice/external/backend-api';
 
@@ -44,7 +44,7 @@ export class UmbChangePasswordModalElement extends UmbModalBaseElement<
 	}
 
 	#userItemRepository = new UmbUserItemRepository(this);
-	#userConfigRepository = new UmbUserConfigRepository(this);
+	#currentUserConfigRepository = new UmbCurrentUserConfigRepository(this);
 	#currentUserContext?: typeof UMB_CURRENT_USER_CONTEXT.TYPE;
 
 	#onClose() {
@@ -81,7 +81,7 @@ export class UmbChangePasswordModalElement extends UmbModalBaseElement<
 	}
 
 	#loadPasswordConfiguration() {
-		this.observe(this.#userConfigRepository.part('passwordConfiguration'), (passwordConfig) => {
+		this.observe(this.#currentUserConfigRepository.part('passwordConfiguration'), (passwordConfig) => {
 			this._passwordConfiguration = passwordConfig;
 		});
 	}

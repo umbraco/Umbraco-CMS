@@ -331,7 +331,40 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
+
+            // The member was created above for this login only, so a refusal must not leave it behind.
+            await DeleteMemberCreatedForRefusedLoginAsync(autoLinkUser, loginInfo);
             return ExternalLoginSignInResult.NotAllowed;
+        }
+    }
+
+    private async Task DeleteMemberCreatedForRefusedLoginAsync(MemberIdentityUser createdMember, ExternalLoginInfo loginInfo)
+    {
+        try
+        {
+            IdentityResult deleteResult = await UserManager.DeleteAsync(createdMember);
+            if (deleteResult.Succeeded)
+            {
+                Logger.LogInformation(
+                    "Removed the member created for a login refused by external authentication provider '{LoginProvider}'. Member key: '{MemberKey}'",
+                    loginInfo.LoginProvider,
+                    createdMember.Key);
+                return;
+            }
+
+            Logger.LogError(
+                "Could not remove the member created for a login refused by external authentication provider '{LoginProvider}'. Member key: '{MemberKey}'. Errors: {Errors}",
+                loginInfo.LoginProvider,
+                createdMember.Key,
+                deleteResult.Errors.Select(x => x.Description));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Could not remove the member created for a login refused by external authentication provider '{LoginProvider}'. Member key: '{MemberKey}'",
+                loginInfo.LoginProvider,
+                createdMember.Key);
         }
     }
 
@@ -444,6 +477,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         _ => MemberLoginFailedReason.InvalidCredentials,
     };
 
+    [Obsolete("Use NotifyRequiresTwoFactorAsync instead. Scheduled for removal in Umbraco 21.")]
     protected void NotifyRequiresTwoFactor(MemberIdentityUser user) => Notify(
         user,
         currentUser => new MemberTwoFactorRequestedNotification(currentUser.Key));
@@ -461,7 +495,9 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         where T : INotification
     {
         T notification = createNotification(currentUser);
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
         return notification;
     }
 
