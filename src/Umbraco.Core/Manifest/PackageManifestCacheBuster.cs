@@ -40,9 +40,13 @@ public static class PackageManifestCacheBuster
 
     /// <summary>
     ///     Appends <c>?umb__rnd=&lt;cacheBuster&gt;</c> to a clean <c>/App_Plugins</c> URL. URLs outside
-    ///     <c>/App_Plugins</c>, URLs that already carry a query string, and a <c>null</c>/empty
-    ///     <paramref name="cacheBuster"/> are returned unchanged.
+    ///     <c>/App_Plugins</c>, URLs that already carry a query string, path prefixes (ending in <c>/</c>), and a
+    ///     <c>null</c>/empty <paramref name="cacheBuster"/> are returned unchanged.
     /// </summary>
+    /// <remarks>
+    ///     A path prefix is left alone because an import map address for a key ending in <c>/</c> must itself end in
+    ///     <c>/</c>; browsers discard the mapping otherwise.
+    /// </remarks>
     public static string ApplyCacheBust(string url, string? cacheBuster)
     {
         if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(cacheBuster))
@@ -50,7 +54,7 @@ public static class PackageManifestCacheBuster
             return url;
         }
 
-        if (url.StartsWith(_appPluginsPrefix, StringComparison.OrdinalIgnoreCase) is false || url.Contains('?'))
+        if (url.StartsWith(_appPluginsPrefix, StringComparison.OrdinalIgnoreCase) is false || url.Contains('?') || url.EndsWith('/'))
         {
             return url;
         }
