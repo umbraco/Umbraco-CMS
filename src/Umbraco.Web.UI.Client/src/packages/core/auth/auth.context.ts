@@ -2,7 +2,7 @@ import { UMB_AUTH_CONTEXT } from './auth.context.token.js';
 import { UmbAuthSessionTimeoutController } from './controllers/auth-session-timeout.controller.js';
 import type { UmbOpenApiConfiguration } from './models/openApiConfiguration.js';
 import type { ManifestAuthProvider } from './auth-provider.extension.js';
-import { getLoginReturnPath } from './returnable-route.function.js';
+import { getLoginReturnPath, getRequestedReturnPath } from './returnable-route.function.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbApiInterceptorController, UMB_AUTH_SIGNALER_CONTEXT } from '@umbraco-cms/backoffice/resources';
@@ -367,6 +367,16 @@ export class UmbAuthContext extends UmbContextBase {
 		if (unique !== this.#boundUser) {
 			this.#onUserChanged();
 		}
+	}
+
+	/**
+	 * The return URL the page's `ReturnUrl` or `returnPath` query parameter names, for a user who is
+	 * already signed in. The app shell uses it to send that user straight on.
+	 * @internal
+	 * @returns {string | undefined} The local path to return to, or `undefined` if there is none or it is not allowed.
+	 */
+	getRequestedReturnPath(): string | undefined {
+		return getRequestedReturnPath(new URL(window.location.href), this.#backofficePath);
 	}
 
 	/**

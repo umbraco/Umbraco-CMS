@@ -7,6 +7,7 @@ import { UMB_AUTH_CONTEXT, UmbAuthContext } from '@umbraco-cms/backoffice/auth';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
+import { getRequestedReturnPath } from '../../packages/core/auth/returnable-route.function.js';
 import { BehaviorSubject, Subject } from '@umbraco-cms/backoffice/external/rxjs';
 
 @customElement('test-app-auth-controller-host')
@@ -157,17 +158,20 @@ describe('UmbAppAuthController return URL', () => {
 	let provider: UmbContextProvider;
 	let controller: UmbAppAuthController;
 	let isAuthorized: boolean;
+	let backofficePath: string;
 	let timeoutSignal: Subject<void>;
 
 	beforeEach(async () => {
 		timeoutSignal = new Subject<void>();
 		isAuthorized = false;
+		backofficePath = '/umbraco';
 		provider = new UmbContextProvider(document.body, UMB_AUTH_CONTEXT, {
 			getHostElement: () => document.body,
 			timeoutSignal: timeoutSignal.asObservable(),
 			userChanged: new Subject<void>().asObservable(),
 			bindUser: () => {},
 			getIsAuthorized: () => isAuthorized,
+			getRequestedReturnPath: () => getRequestedReturnPath(new URL(window.location.href), backofficePath),
 		} as never);
 		provider.hostConnected();
 
@@ -249,6 +253,7 @@ describe('UmbAppAuthController return URL', () => {
 		'javascript:alert(1)',
 		'http://',
 		'https://[',
+		'/.//example.com/umbraco',
 	]) {
 		it(`keeps a signed-in user on the page instead of a return URL that is off this site or invalid (${returnUrl})`, async () => {
 			isAuthorized = true;
@@ -263,6 +268,31 @@ describe('UmbAppAuthController return URL', () => {
 			expect(navigations).to.be.empty;
 		});
 	}
+
+	for (const route of ['logout', 'auth-callback', 'error', 'install']) {
+		it(`keeps a signed-in user on the page instead of a return URL to a route that renders without a session (${route})`, async () => {
+			isAuthorized = true;
+			history.replaceState(null, '', `/umbraco?ReturnUrl=${encodeURIComponent(`/umbraco/${route}`)}`);
+
+			let redirected: boolean | undefined;
+			const navigations = await catchNavigations(async () => {
+				redirected = await controller.redirectToReturnUrl();
+			});
+
+			expect(redirected).to.be.false;
+			expect(navigations).to.be.empty;
+		});
+	}
+
+	it('knows the routes that render without a session from the configured back office path', async () => {
+		isAuthorized = true;
+		backofficePath = '/';
+		history.replaceState(null, '', '/?ReturnUrl=%2Flogout');
+
+		const navigations = await catchNavigations(() => controller.redirectToReturnUrl());
+
+		expect(navigations).to.be.empty;
+	});
 
 	it('keeps a signed-in user on the page when the query has no return URL', async () => {
 		isAuthorized = true;
