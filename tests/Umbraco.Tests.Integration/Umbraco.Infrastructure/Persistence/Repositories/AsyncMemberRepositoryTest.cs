@@ -707,6 +707,40 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task A_Change_Of_Email_Or_Username_Leaves_The_Entity_Without_An_Email_Confirmation_And_Without_Pending_Changes()
+    {
+        Member member = BuildMember("Johnny Hefty", "hefty");
+        member.EmailConfirmedDate = _storedDate;
+        await SaveAsync(member);
+
+        member.Email = "changed@example.com";
+        await SaveAsync(member);
+        DateTime? afterTheEmailChange = member.EmailConfirmedDate;
+        bool dirtyAfterTheEmailChange = member.IsDirty();
+
+        member.EmailConfirmedDate = _storedDate.AddDays(1);
+        await SaveAsync(member);
+        DateTime? confirmedAgain = member.EmailConfirmedDate;
+
+        member.Username = "changed";
+        await SaveAsync(member);
+        DateTime? afterTheUsernameChange = member.EmailConfirmedDate;
+        bool dirtyAfterTheUsernameChange = member.IsDirty();
+
+        MemberDto row = await ReadMemberRowAsync(member.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterTheEmailChange, Is.Null);
+            Assert.That(dirtyAfterTheEmailChange, Is.False);
+            Assert.That(confirmedAgain, Is.EqualTo(_storedDate.AddDays(1)), "precondition: the email address was confirmed again");
+            Assert.That(afterTheUsernameChange, Is.Null);
+            Assert.That(dirtyAfterTheUsernameChange, Is.False);
+            Assert.That(row.EmailConfirmedDate, Is.Null, "the entity carries what the row holds");
+        });
+    }
+
+    [Test]
     public async Task UpdateLoginPropertiesAsync_Writes_The_Last_Login_Date_And_The_Security_Stamp_And_Nothing_Else()
     {
         var loginDate = new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);

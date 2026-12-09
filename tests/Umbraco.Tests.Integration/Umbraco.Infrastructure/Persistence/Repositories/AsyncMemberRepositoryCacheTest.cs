@@ -5,11 +5,13 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
+using Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repositories;
 
@@ -23,17 +25,27 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
 {
     private static readonly DateTime _loginDate = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
 
+    private static readonly DateTime _confirmedDate = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
     private IMemberType _memberType = null!;
 
     private IAsyncMemberRepository Repository => GetRequiredService<IAsyncMemberRepository>();
 
     private IAppPolicyCache MemberCache => AppCaches.IsolatedCaches.GetOrCreate<IMember>();
 
+    private DistributedCache DistributedCache => GetRequiredService<DistributedCache>();
+
     protected override void CustomTestSetup(IUmbracoBuilder builder)
-        => builder.Services.AddUnique(_ => new AppCaches(
+    {
+        builder.Services.AddUnique(_ => new AppCaches(
             new DeepCloneAppCache(new ObjectCacheAppCache()),
             NoAppCache.Instance,
             new IsolatedCaches(_ => new DeepCloneAppCache(new ObjectCacheAppCache()))));
+
+        // The harness registers a messenger that delivers nothing, which would leave a refresh through the
+        // distributed cache without effect.
+        builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
+    }
 
     [SetUp]
     public async Task CreateMemberType()
@@ -236,12 +248,118 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
         });
     }
 
+    [Test]
+    public async Task GetAsync_After_A_Refresh_Of_The_Member_Cache_Returns_What_Is_Stored()
+    {
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
+        IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        DistributedCache.RefreshMemberCache([member], new Dictionary<string, object?>());
+        IMember? afterTheRefresh = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cached?.Name, Is.EqualTo("Johnny Hefty"), "precondition: the member is served from the cache");
+            Assert.That(afterTheRefresh?.Name, Is.EqualTo("Renamed behind the cache"));
+        });
+    }
+
+    [Test]
+    public async Task GetAsync_After_A_Removal_From_The_Member_Cache_Returns_What_Is_Stored()
+    {
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
+        IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        DistributedCache.RemoveMemberCache([member], new Dictionary<string, object?>());
+        IMember? afterTheRemoval = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cached?.Name, Is.EqualTo("Johnny Hefty"), "precondition: the member is served from the cache");
+            Assert.That(afterTheRemoval?.Name, Is.EqualTo("Renamed behind the cache"));
+        });
+    }
+
+    [Test]
+    public async Task A_Cache_Instruction_Without_The_Key_Of_The_Member_Clears_The_Member_Cached_By_Id_And_By_Username()
+    {
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        string idCacheKey = RepositoryCacheKeys.GetKey<IMember, int>(member.Id);
+        GetRequiredService<IMemberService>().GetById(member.Id);
+        await WithRepositoryAsync(repository => repository.GetByUsernameAsync("hefty", CancellationToken.None));
+        IMember? byIdBefore = MemberCache.GetCacheItem<IMember>(idCacheKey);
+        IMember? byUsernameBefore = MemberCache.GetCacheItem<IMember>(UsernameCacheKey("hefty"));
+
+        // What a server that sends no key writes, handled the way an instruction read from the database is.
+        string instruction = $$"""[{"id":{{member.Id}},"username":"hefty","previousUsername":null,"removed":false,"indexableFieldsChanged":true}]""";
+        var refresher = (IJsonCacheRefresher)GetRequiredService<CacheRefresherCollection>()[MemberCacheRefresher.UniqueId]!;
+        Assert.DoesNotThrow(() =>
+        {
+            refresher.RefreshInternal(instruction);
+            refresher.Refresh(instruction);
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byIdBefore?.Key, Is.EqualTo(member.Key), "precondition: the member is cached by id");
+            Assert.That(byUsernameBefore?.Key, Is.EqualTo(member.Key), "precondition: the member is cached by username");
+            Assert.That(MemberCache.GetCacheItem<IMember>(idCacheKey), Is.Null);
+            Assert.That(MemberCache.GetCacheItem<IMember>(UsernameCacheKey("hefty")), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task GetAsync_After_An_Email_Change_Returns_The_Member_Without_An_Email_Confirmation()
+    {
+        Member member = await SaveNewConfirmedMemberAsync("Johnny Hefty", "hefty");
+        IMember? confirmed = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        member.Email = "changed@example.com";
+        await SaveAsync(member);
+        IMember? fetched = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(confirmed?.EmailConfirmedDate, Is.EqualTo(_confirmedDate), "precondition: the email address was confirmed");
+            Assert.That(fetched?.Email, Is.EqualTo("changed@example.com"));
+            Assert.That(fetched?.EmailConfirmedDate, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task GetAsync_After_A_Username_Change_Returns_The_Member_Without_An_Email_Confirmation()
+    {
+        Member member = await SaveNewConfirmedMemberAsync("Johnny Hefty", "hefty");
+        IMember? confirmed = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        member.Username = "renamed";
+        await SaveAsync(member);
+        IMember? fetched = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(confirmed?.EmailConfirmedDate, Is.EqualTo(_confirmedDate), "precondition: the email address was confirmed");
+            Assert.That(fetched?.Username, Is.EqualTo("renamed"));
+            Assert.That(fetched?.EmailConfirmedDate, Is.Null);
+        });
+    }
+
     private static string UsernameCacheKey(string username) =>
         RepositoryCacheKeys.GetKey<IMember, string>(CacheKeys.MemberUserNameCachePrefix + username);
 
     private async Task<Member> SaveNewMemberAsync(string name, string username)
     {
         Member member = MemberBuilder.CreateSimpleMember(_memberType, name, $"{username}@example.com", "secret", username);
+        await SaveAsync(member);
+        return member;
+    }
+
+    private async Task<Member> SaveNewConfirmedMemberAsync(string name, string username)
+    {
+        Member member = MemberBuilder.CreateSimpleMember(_memberType, name, $"{username}@example.com", "secret", username);
+        member.EmailConfirmedDate = _confirmedDate;
         await SaveAsync(member);
         return member;
     }

@@ -5,6 +5,7 @@ using System.Text.Json;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Services.Changes;
+using Umbraco.Cms.Infrastructure.Serialization;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Cache;
 
@@ -183,6 +184,54 @@ public class RefresherTests
         Assert.AreEqual(source[0].Id, payload[0].Id);
         Assert.AreEqual(source[0].Key, payload[0].Key);
         Assert.AreEqual(source[0].Removed, payload[0].Removed);
+    }
+
+    [Test]
+    public void MemberCacheRefresherCanDeserializeJsonPayload()
+    {
+        var key = Guid.NewGuid();
+        MemberCacheRefresher.JsonPayload[] source =
+        {
+            new(1234, "fred", true, false)
+            {
+                PreviousUsername = "frederick",
+                Key = key
+            }
+        };
+
+        // The serializer cache instructions are written and read with.
+        var serializer = new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory());
+        var json = serializer.Serialize(source);
+        var payload = serializer.Deserialize<MemberCacheRefresher.JsonPayload[]>(json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(1234, payload[0].Id);
+            Assert.AreEqual("fred", payload[0].Username);
+            Assert.AreEqual("frederick", payload[0].PreviousUsername);
+            Assert.AreEqual(key, payload[0].Key);
+            Assert.IsTrue(payload[0].Removed);
+            Assert.IsFalse(payload[0].IndexableFieldsChanged);
+        });
+    }
+
+    [Test]
+    public void MemberCacheRefresherCanDeserializeJsonPayloadWithoutKey()
+    {
+        const string Json = """[{"id":1234,"username":"fred","previousUsername":"frederick","removed":true,"indexableFieldsChanged":false}]""";
+
+        var serializer = new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory());
+        var payload = serializer.Deserialize<MemberCacheRefresher.JsonPayload[]>(Json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(1234, payload[0].Id);
+            Assert.AreEqual("fred", payload[0].Username);
+            Assert.AreEqual("frederick", payload[0].PreviousUsername);
+            Assert.IsNull(payload[0].Key);
+            Assert.IsTrue(payload[0].Removed);
+            Assert.IsFalse(payload[0].IndexableFieldsChanged);
+        });
     }
 
     [Test]

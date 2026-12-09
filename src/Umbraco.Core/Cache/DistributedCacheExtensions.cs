@@ -300,7 +300,8 @@ public static class DistributedCacheExtensions
             .DistinctBy(x => (x.Id, x.Username))
             .Select(x => new MemberCacheRefresher.JsonPayload(x.Id, x.Username, removed, indexableFieldsChanged)
             {
-                PreviousUsername = GetPreviousUsername(x, state)
+                PreviousUsername = GetPreviousUsername(x, state),
+                Key = x.Key
             });
     }
 

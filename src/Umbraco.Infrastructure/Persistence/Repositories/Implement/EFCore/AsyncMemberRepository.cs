@@ -723,7 +723,12 @@ internal sealed class AsyncMemberRepository
         Change(member.IsPropertyDirty(nameof(member.LastPasswordChangeDate)), row => row.LastPasswordChangeDate, member.LastPasswordChangeDate);
         Change(passwordChanged, row => row.Password, member.RawPasswordValue!);
 
-        // An address or username that changed has not been confirmed yet.
+        // An address or username that changed has not been confirmed yet, and the entity says so as the row does.
+        if (loginChanged)
+        {
+            member.EmailConfirmedDate = null;
+        }
+
         Change(
             loginChanged || member.IsPropertyDirty(nameof(member.EmailConfirmedDate)),
             row => row.EmailConfirmedDate,
