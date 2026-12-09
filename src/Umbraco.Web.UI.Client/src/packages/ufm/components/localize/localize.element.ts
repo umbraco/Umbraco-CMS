@@ -6,6 +6,10 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 
 @customElement('ufm-localize')
 export class UmbUfmLocalizeElement extends UmbUfmElementBase {
+	// Elements that resolve a term or render UFM again. A term containing one could reference itself, directly
+	// or through another term, and render without end.
+	private static readonly _forbiddenTags = ['ufm-localize', 'umb-ufm-render'];
+
 	@property()
 	alias?: string;
 
@@ -24,7 +28,7 @@ export class UmbUfmLocalizeElement extends UmbUfmElementBase {
 	override render() {
 		const value = super.render();
 		if (this.filters || typeof value !== 'string') return value;
-		return unsafeHTML(umbUfmSanitize(value));
+		return unsafeHTML(umbUfmSanitize(value, { FORBID_TAGS: UmbUfmLocalizeElement._forbiddenTags }));
 	}
 
 	static override readonly styles = [

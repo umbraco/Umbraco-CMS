@@ -18,6 +18,6 @@ UmbDomPurify.addHook('afterSanitizeAttributes', function (node) {
 	}
 });
 
-export function umbUfmSanitize(markup: string): string {
-	return UmbDomPurify.sanitize(markup, UmbDomPurifyConfig);
+export function umbUfmSanitize(markup: string, config?: DOMPurifyConfig): string {
+	return UmbDomPurify.sanitize(markup, { ...UmbDomPurifyConfig, ...config });
 }

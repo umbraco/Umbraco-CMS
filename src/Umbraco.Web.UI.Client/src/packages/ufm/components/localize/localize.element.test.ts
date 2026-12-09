@@ -16,6 +16,8 @@ const english: ManifestLocalization = {
 				markup: 'Read <a href="https://umbraco.com">the docs</a> for more info.',
 				plain: 'Just a plain sentence.',
 				nestedComponent: 'See {#ufmLocalizeTest_markup} for more.',
+				nestedElements:
+					'See <ufm-localize alias="ufmLocalizeTest_plain"></ufm-localize> and <umb-ufm-render markdown="{#ufmLocalizeTest_plain}"></umb-ufm-render> for more.',
 			},
 		},
 	},
@@ -86,6 +88,15 @@ describe('ufm-localize', () => {
 		const element = await renderLocalize('<img src=data:, onerror=console.log(1)>');
 
 		expect(element.shadowRoot?.innerHTML).to.not.include('onerror');
+	});
+
+	it('does not render UFM elements that a term contains, so terms cannot nest into a cycle', async () => {
+		const element = await renderLocalize('ufmLocalizeTest_nestedElements');
+		await waitUntil(() => element.shadowRoot?.textContent?.includes('for more.'), 'the term was never resolved');
+
+		const html = element.shadowRoot?.innerHTML ?? '';
+		expect(html.includes('<ufm-localize')).to.be.false;
+		expect(html.includes('<umb-ufm-render')).to.be.false;
 	});
 
 	it('re-resolves its term when the term set changes after first render', async () => {
