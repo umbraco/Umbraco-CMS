@@ -107,7 +107,7 @@ export default {
 		sort: "Permettre de modifier l'ordonnancement des noeuds",
 		translate: 'Permettre de traduire un noeud',
 		update: "Permettre d'enregistrer un noeud",
-		createblueprint: "Permettre la création d'un Modèle de Contenu",
+		createblueprint: "Permettre la création d'un modèle de contenu",
 		read: "Permettre l'accès en lecture à un document",
 		notify: "Permettre l'accès à la configuration des notifications des documents",
 	},
@@ -189,10 +189,10 @@ export default {
 		closeVersionSelector: 'Fermer le sélecteur de version',
 	},
 	auditTrailsMedia: {
-		delete: 'Media supprimé',
-		move: 'Media déplacé',
-		copy: 'Media copié',
-		save: 'Media enregistré',
+		delete: 'Média supprimé',
+		move: 'Média déplacé',
+		copy: 'Média copié',
+		save: 'Média enregistré',
 	},
 	auditTrails: {
 		atViewingFor: 'Aperçu pour',
@@ -393,14 +393,14 @@ export default {
 		draft: 'Brouillon',
 	},
 	blueprints: {
-		createBlueprintFrom: 'Créer un nouveau Modèle de Contenu à partir de <em>%0%</em>',
+		createBlueprintFrom: "Créer un nouveau modèle de contenu à partir de '%0%'",
 		blankBlueprint: 'Vide',
-		selectBlueprint: 'Sélectionner un Modèle de Contenu',
-		createdBlueprintHeading: 'Modèle de Contenu créé',
-		createdBlueprintMessage: "Un modèle de Contenu a été créé à partir de '%0%'",
-		duplicateBlueprintMessage: 'Un autre Modèle de Contenu existe déjà avec le même nom',
+		selectBlueprint: 'Sélectionner un modèle de contenu',
+		createdBlueprintHeading: 'Modèle de contenu créé',
+		createdBlueprintMessage: "Un modèle de contenu a été créé à partir de '%0%'",
+		duplicateBlueprintMessage: 'Un autre modèle de contenu existe déjà avec le même nom',
 		blueprintDescription:
-			"Un Modèle de Contenu est du contenu pré-défini qu'un éditeur peut sélectionner et utiliser comme base pour la création de nouveau contenu",
+			"Un modèle de contenu est du contenu pré-défini qu'un éditeur peut sélectionner et utiliser comme base pour la création de nouveau contenu",
 		createBlueprintItemUnder: "Créer un nouvel élément sous '%0%'",
 		createBlueprintFolderUnder: "Créer un nouveau dossier sous '%0%'",
 	},
@@ -471,8 +471,8 @@ export default {
 		contentTypes: 'Types de contenu',
 	},
 	mediaType: {
-		copyFailed: 'Echec de la copie du type de media',
-		moveFailed: 'Echec du déplacement du type de media',
+		copyFailed: 'Echec de la copie du type de média',
+		moveFailed: 'Echec du déplacement du type de média',
 		autoPickMediaType: 'Choix automatique',
 	},
 	memberType: {
@@ -495,10 +495,10 @@ export default {
 		noDocumentTypesAllowedAtRoot:
 			"Il n'y a aucun type de document disponible pour créer du contenu ici. Vous devez d'abord les activer dans <strong>Types de documents</strong> sous la section <strong>Paramètres</strong>, en modifiant l'option <strong>Autoriser comme racine</strong> sous la <strong>Structure</strong>.",
 		noMediaTypes:
-			"Il n'y a aucun type de média disponible pour créer un media ici. Vous devez d'abord les activer dans <strong>Types de médias</strong> dans la section <strong>Paramètres</strong>, en modifiant les <strong>Types de noeuds enfants autorisés</strong> sous la <strong>Structure</strong>.",
+			"Il n'y a aucun type de média disponible pour créer un média ici. Vous devez d'abord les activer dans <strong>Types de médias</strong> dans la section <strong>Paramètres</strong>, en modifiant les <strong>Types de noeuds enfants autorisés</strong> sous la <strong>Structure</strong>.",
 		noMediaTypesWithNoSettingsAccess:
-			"Le media sélectionné dans l'arborescence n'autorise pas la création d'un autre media sous lui.",
-		noMediaTypesEditPermissions: 'Modifier les permissions pour ce type de media',
+			"Le média sélectionné dans l'arborescence n'autorise pas la création d'un autre média sous lui.",
+		noMediaTypesEditPermissions: 'Modifier les permissions pour ce type de média',
 		documentTypeWithoutTemplate: 'Type de document sans modèle',
 		newFolder: 'Nouveau répertoire',
 		newDataType: 'Nouveau type de données',
@@ -551,7 +551,7 @@ export default {
 			'La suppression de la publication supprimera du site les éléments sélectionnés et tous leurs descendants.',
 		confirmUnpublish: 'La suppression de la publication supprimera du site cette page ainsi que tous ses descendants.',
 		doctypeChangeWarning:
-			'Vous avez des modifications en cours. Modifier le Type de Document fera disparaître ces modifications.',
+			'Vous avez des modifications en cours. Modifier le type de document fera disparaître ces modifications.',
 		confirmPublish: 'La publication rendra ce contenu et tous ses descendants publiés accessibles au public.',
 	},
 	bulk: {
@@ -593,7 +593,7 @@ export default {
 		cut: 'Couper',
 		editDictionary: 'Modifier une entrée du Dictionnaire',
 		editLanguage: 'Modifier la langue',
-		editSelectedMedia: 'Modifier le media sélectionné',
+		editSelectedMedia: 'Modifier le média sélectionné',
 		insertAnchor: 'Insérer un lien local (ancre)',
 		insertCharacter: 'Insérer un caractère',
 		insertgraphicheadline: 'Insérer un entête graphique',
@@ -640,17 +640,17 @@ export default {
 		theFriendliestCommunity: 'La communauté la plus amicale',
 		linkToPage: 'Lier à la page',
 		openInNewWindow: 'Ouvre le document lié dans une nouvelle fenêtre ou un nouvel onglet',
-		linkToMedia: 'Lier à un media',
+		linkToMedia: 'Lier à un média',
 		selectContentStartNode: 'Sélectionner le noeud de base du contenu',
-		selectMedia: 'Sélectionner le media',
-		selectMediaType: 'Sélectionner le type de media',
+		selectMedia: 'Sélectionner le média',
+		selectMediaType: 'Sélectionner le type de média',
 		selectIcon: "Sélectionner l'icône",
 		selectItem: "Sélectionner l'élément",
 		selectLink: 'Sélectionner le lien',
 		selectMacro: 'Sélectionner la macro',
 		selectContent: 'Sélectionner le contenu',
 		selectContentType: 'Sélectionner le type de contenu',
-		selectMediaStartNode: 'Sélectionner le noeud de base des media',
+		selectMediaStartNode: 'Sélectionner le noeud de base des média',
 		selectMember: 'Sélectionner le membre',
 		selectMemberGroup: 'Sélectionner le groupe de membres',
 		selectMemberType: 'Sélectionner le type de membre',
@@ -790,7 +790,7 @@ export default {
 	editcontenttype: {
 		createListView: 'Créer une liste personnalisée',
 		removeListView: 'Supprimer la liste personnalisée',
-		aliasAlreadyExists: 'Il existe déjà un type de contenu, un tye de media ou un type de membre avec cet alias',
+		aliasAlreadyExists: 'Il existe déjà un type de contenu, un type de média ou un type de membre avec cet alias',
 	},
 	renamecontainer: {
 		renamed: 'Renommé',
@@ -1331,7 +1331,7 @@ export default {
 		packageUninstalledText: 'Le package a été désinstallé avec succès',
 		packageUninstallHeader: 'Désinstaller le package',
 		packageUninstallText:
-			'Vous pouvez désélectionner ci-dessous les éléments que vous ne souhaitez pas supprimer pour le moment. Lorsque vous cliquerez sur "Confirmer la désinstallation", tous les éléments cochés seront supprimés.<br />\n      <span style="color: Red; font-weight: bold;">Remarque :</span> tous les documents, media etc. dépendant des éléments que vous supprimez vont cesser de fonctionner, ce qui peut provoquer une instabilité du système,\n      désinstallez donc avec prudence. En cas de doute, contactez l\'auteur du package.',
+			'Vous pouvez désélectionner ci-dessous les éléments que vous ne souhaitez pas supprimer pour le moment. Lorsque vous cliquerez sur "Confirmer la désinstallation", tous les éléments cochés seront supprimés.<br />\n      <span style="color: Red; font-weight: bold;">Remarque :</span> tous les documents, média etc. dépendant des éléments que vous supprimez vont cesser de fonctionner, ce qui peut provoquer une instabilité du système,\n      désinstallez donc avec prudence. En cas de doute, contactez l\'auteur du package.',
 		packageVersion: 'Version du package',
 		installInstructions: "Instructions d'installation",
 		packagesPromoted: 'Mis en avant',
@@ -1466,8 +1466,8 @@ export default {
 	},
 	mediaPicker: {
 		deletedItem: 'Elément supprimé',
-		pickedTrashedItem: 'Vous avez choisi un élément media actuellement supprimé ou dans la corbeille',
-		pickedTrashedItems: 'Vous avez choisi des éléments media actuellement supprimés ou dans la corbeille',
+		pickedTrashedItem: 'Vous avez choisi un élément média actuellement supprimé ou dans la corbeille',
+		pickedTrashedItems: 'Vous avez choisi des éléments média actuellement supprimés ou dans la corbeille',
 		trashed: 'Mis dans la corbeille',
 		openMedia: 'Ouvrir dans la médiathèque',
 		changeMedia: 'Remplacer le média',
@@ -1542,7 +1542,7 @@ export default {
 	},
 	sections: {
 		content: 'Contenu',
-		media: 'Medias',
+		media: 'Médias',
 		member: 'Membres',
 		packages: 'Packages',
 		settings: 'Configuration',
@@ -1624,8 +1624,8 @@ export default {
 		editContentSendToPublish: 'Envoyer pour approbation',
 		editContentSendToPublishText: 'Les modifications ont été envoyées pour approbation',
 		editVariantSendToPublishText: '%0% modifications ont été envoyées pour approbation',
-		editMediaSaved: 'Media enregistré',
-		editMediaSavedText: 'Media enregistré sans erreurs',
+		editMediaSaved: 'Média enregistré',
+		editMediaSavedText: 'Média enregistré sans erreurs',
 		editMemberSaved: 'Membre enregistré',
 		editStylesheetPropertySaved: 'Propriété de feuille de style enregistrée',
 		editStylesheetSaved: 'Feuille de style enregistrée',
@@ -1650,7 +1650,7 @@ export default {
 		contentUnpublished: 'Contenu dépublié',
 		contentCultureUnpublished: 'Variation de contenu %0% dépubliée',
 		contentMandatoryCultureUnpublished:
-			"La langue obligatoire '%0%' a été dépubliée. Toutes les langues pour cet éléménent de contenu sont maintenant dépubliées.",
+			"La langue obligatoire '%0%' a été dépubliée. Toutes les langues pour cet élément de contenu sont maintenant dépubliées.",
 		partialViewSavedHeader: 'Vue partielle enregistrée',
 		partialViewSavedText: 'Vue partielle enregistrée sans erreurs !',
 		partialViewErrorHeader: 'Vue partielle non enregistrée',
@@ -1673,7 +1673,7 @@ export default {
 		contentReqCulturePublishError:
 			"Impossible de publier le document car la langue obligatoire '%0%' n'est pas publiée",
 		contentCultureValidationError: "La validation a échoué pour la langue '%0%'",
-		documentTypeExportedSuccess: 'Le Type de Document a été exporté dans le fichier',
+		documentTypeExportedSuccess: 'Le type de document a été exporté dans le fichier',
 		documentTypeExportedError: "Une erreur est survenue durant l'export du type de document",
 		dictionaryItemExportedSuccess: 'Les éléments de dictionnaire ont été exportés vers le fichier',
 		dictionaryItemExportedError: "Une erreur est survenue lors de l'export des éléments de dictionnaire.",
@@ -1887,17 +1887,17 @@ export default {
 		compositionsDescription:
 			"Hériter des onglets et propriétés d'un type de document existant. De nouveaux onglets seront ajoutés au type de document actuel, ou fusionnés s'il existe un onglet avec un nom similaire.",
 		compositionsDescriptionMediaType:
-			"Hériter des onglets et propriétés d'un type de media existant. De nouveaux onglets seront ajoutés au type de media actuel, ou fusionnés s'il existe un onglet avec un nom similaire.",
+			"Hériter des onglets et propriétés d'un type de média existant. De nouveaux onglets seront ajoutés au type de média actuel, ou fusionnés s'il existe un onglet avec un nom similaire.",
 		compositionsDescriptionMemberType:
 			"Hériter des onglets et propriétés d'un type de membre existant. De nouveaux onglets seront ajoutés au type de membre actuel, ou fusionnés s'il existe un onglet avec un nom similaire.",
 		compositionInUse:
 			'Ce type de contenu est utilisé dans une composition, et ne peut donc pas être lui-même un composé.',
 		compositionInUseMediaType:
-			'Ce type de media est utilisé dans une composition, et ne peut donc pas être lui-même un composé.',
+			'Ce type de média est utilisé dans une composition, et ne peut donc pas être lui-même un composé.',
 		compositionInUseMemberType:
 			'Ce type de membre est utilisé dans une composition, et ne peut donc pas être lui-même un composé.',
 		noAvailableCompositions: "Il n'y a pas de type de contenu disponible à utiliser dans une composition.",
-		noAvailableCompositionsMediaType: "Il n'y a pas de type de media disponible à utiliser dans une composition.",
+		noAvailableCompositionsMediaType: "Il n'y a pas de type de média disponible à utiliser dans une composition.",
 		noAvailableCompositionsMemberType: "Il n'y a pas de type de membre disponible à utiliser dans une composition.",
 		compositionRemoveWarning:
 			"La suppression d'une composition supprimera les données de toutes les propriétés associées. Une fois que vous enregistrez le type de document, il n'y a plus moyen de faire marche arrière.",
@@ -1913,15 +1913,15 @@ export default {
 		structureBelow: "dans l'arborescence ci-dessous",
 		allDocumentTypes: 'Tous les types de document',
 		allDocuments: 'Tous les documents',
-		allMediaItems: 'Tous les éléments media',
+		allMediaItems: 'Tous les éléments média',
 		usingThisDocument:
 			'utilisant ce type de document seront supprimés définitivement, veuillez confirmer que vous souhaitez les supprimer également.',
 		usingThisMedia:
-			'utilisant ce type de media seront supprimés définitivement, veuillez confirmer que vous souhaitez les supprimer également.',
+			'utilisant ce type de média seront supprimés définitivement, veuillez confirmer que vous souhaitez les supprimer également.',
 		usingThisMember:
 			'utilisant ce type de membre seront supprimés définitivement, veuillez confirmer que vous souhaitez les supprimer également',
 		andAllDocuments: 'et tous les documents utilisant ce type',
-		andAllMediaItems: 'et tous les éléments media utilisant ce type',
+		andAllMediaItems: 'et tous les éléments média utilisant ce type',
 		andAllMembers: 'et tous les membres utilisant ce type',
 		memberCanEdit: 'Le membre peut modifier',
 		memberCanEditDescription:
@@ -1936,7 +1936,7 @@ export default {
 		compositionUsageSpecification:
 			'Cette composition est actuellement utilisée dans la composition des types de contenu suivants :',
 		compositionUsageSpecificationMediaType:
-			'Cette composition est actuellement utilisée dans la composition des types de media suivants :',
+			'Cette composition est actuellement utilisée dans la composition des types de média suivants :',
 		compositionUsageSpecificationMemberType:
 			'Cette composition est actuellement utilisée dans la composition des types de membre suivants :',
 		variantsHeading: 'Permettre une variation par culture',
@@ -2009,8 +2009,8 @@ export default {
 	webhooks: {
 		addWebhook: 'Créer un webhook',
 		addWebhookHeader: 'Ajouter un en-tête au webhook',
-		addDocumentType: 'Ajouter un Type de Document',
-		addMediaType: 'Ajouter un Type de Media',
+		addDocumentType: 'Ajouter un type de document',
+		addMediaType: 'Ajouter un type de média',
 		createHeader: 'Créer un en-tête',
 		deliveries: 'Envois',
 		noHeaders: "Aucun en-tête de webhook n'a été ajouté",
@@ -2128,7 +2128,7 @@ export default {
 	treeHeaders: {
 		content: 'Contenu',
 		contentBlueprints: 'Modèles de contenu',
-		media: 'Media',
+		media: 'Média',
 		cacheBrowser: 'Navigateur de cache',
 		contentRecycleBin: 'Corbeille',
 		createdPackages: 'Packages créés',
@@ -2554,7 +2554,7 @@ export default {
 	},
 	recycleBin: {
 		contentTrashed: "Suppression du contenu avec l'Id : {0} lié au contenu parent original avec l'Id : {1}",
-		mediaTrashed: "Suppression du media avec l'Id : {0} lié à l'élément media parent original avec l'Id : {1}",
+		mediaTrashed: "Suppression du média avec l'Id : {0} lié à l'élément média parent original avec l'Id : {1}",
 		itemCannotBeRestored: 'Cet élément ne peut pas être récupéré automatiquement',
 		itemCannotBeRestoredHelpText:
 			"Il n'y a aucun endroit où cet élément peut être récupéré automatiquement. Vous pouvez déplacer l'élément manuellement en utilisant l'arborescence ci-dessous.",
@@ -2655,8 +2655,8 @@ export default {
 	references: {
 		tabName: 'Références',
 		DataTypeNoReferences: "Ce Type de Données n'a pas de références.",
-		labelUsedByDocumentTypes: 'Utilisé dans des Types de Document',
-		labelUsedByMediaTypes: 'Utilisé dans les Types de Media',
+		labelUsedByDocumentTypes: 'Utilisé dans des types de document',
+		labelUsedByMediaTypes: 'Utilisé dans les types de média',
 		labelUsedByMemberTypes: 'Utilisé dans les Types de Membre',
 		usedByProperties: 'Utilisé par',
 		itemHasNoReferences: "Cet élément n'a aucune référence.",

@@ -11,9 +11,6 @@
 import type { UmbLocalizationDictionary } from '@umbraco-cms/backoffice/localization-api';
 
 export default {
-	auditTrailsMedia: {
-		save: 'Média enregistré',
-	},
 	buttons: {
 		deleteTag: 'Supprimer une étiquette',
 	},
@@ -30,9 +27,6 @@ export default {
 		notificationEmailsCheckErrorMessage:
 			"L'adresse de courriel de notification est toujours à sa valeur par défaut : <strong>%0%</strong>.",
 		notificationEmailsCheckSuccessMessage: 'Un courriel de notification a été envoyé à <strong>%0%</strong>.',
-	},
-	lockout: {
-		renewSession: 'Renouvelez votre session maintenant pour enregistrer votre travail',
 	},
 	media: {
 		clickToUpload: 'Cliquez pour téléverser',
@@ -67,8 +61,6 @@ export default {
 	},
 	speechBubbles: {
 		dictionaryItemSaved: 'Élément de dictionnaire enregistré',
-		editMediaSaved: 'Média enregistré',
-		editMediaSavedText: 'Média enregistré sans erreurs',
 		folderUploadNotAllowed:
 			"Ce fichier est téléversé dans le cadre d'un dossier, mais la création d'un nouveau dossier n'est pas autorisée ici",
 		partialViewSavedText: 'Vue partielle enregistrée sans erreurs!',
