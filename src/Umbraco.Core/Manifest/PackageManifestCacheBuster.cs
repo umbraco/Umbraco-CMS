@@ -54,7 +54,7 @@ public static class PackageManifestCacheBuster
             return url;
         }
 
-        if (url.StartsWith(_appPluginsPrefix, StringComparison.OrdinalIgnoreCase) is false || url.Contains('?') || url.EndsWith('/'))
+        if (IsCacheBustable(url) is false)
         {
             return url;
         }
@@ -65,6 +65,11 @@ public static class PackageManifestCacheBuster
             ? $"{url}?{query}"
             : $"{url[..fragmentIndex]}?{query}{url[fragmentIndex..]}";
     }
+
+    private static bool IsCacheBustable(string url)
+        => url.StartsWith(_appPluginsPrefix, StringComparison.OrdinalIgnoreCase)
+           && url.Contains('?') is false
+           && url.EndsWith('/') is false;
 
     private static string ShortHash(string value) => value.GenerateHash()[..ShortHashLength];
 }
