@@ -126,7 +126,6 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		}),
 		hasChildren: true,
 		isFolder: true,
-		allowedAsRoot: true,
 		variesByCulture: false,
 	},
 	documentType({

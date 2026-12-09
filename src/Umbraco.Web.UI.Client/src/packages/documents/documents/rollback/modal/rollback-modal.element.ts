@@ -295,7 +295,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 
 	#renderVersions() {
 		if (!this._versions.length) {
-			return html`<uui-box headline=${this.localize.term('rollback_versions')}>No versions available</uui-box>`;
+			return html`<uui-box headline=${this.localize.term('rollback_versions')}><umb-localize key="rollback_noVersionsAvailableMessage">No versions available</umb-localize></uui-box>`;
 		}
 
 		return html` <uui-box id="versions-box" headline=${this.localize.term('rollback_versions')}>
@@ -371,7 +371,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 		if (!this._selectedVersion)
 			return html`
 				<uui-box id="box-right" style="display: flex; align-items: center; justify-content: center;"
-					>No selected version</uui-box
+					><umb-localize key="rollback_noSelectedVersionMessage">No selected version</umb-localize></uui-box
 				>
 			`;
 
@@ -431,7 +431,7 @@ export class UmbRollbackModalElement extends UmbModalBaseElement<UmbRollbackModa
 
 	override render() {
 		return html`
-			<umb-body-layout headline="Rollback">
+			<umb-body-layout headline=${this.localize.term('actions_rollback')}>
 				<div id="main">
 					<div id="box-left">
 						${this._availableVariants.length
