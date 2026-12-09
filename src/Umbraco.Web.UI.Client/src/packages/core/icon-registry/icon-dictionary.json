@@ -111,8 +111,20 @@
 			"file": "plane-landing.svg"
 		},
 		{
+			"name": "icon-arrow-back",
+			"file": "arrow-left.svg",
+			"internal": true,
+			"mirrorInRtl": true
+		},
+		{
 			"name": "icon-arrow-down",
 			"file": "arrow-down.svg"
+		},
+		{
+			"name": "icon-arrow-forward",
+			"file": "arrow-right.svg",
+			"internal": true,
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-arrow-left",
@@ -124,8 +136,7 @@
 			"groups": [
 				"action",
 				"arrow"
-			],
-			"mirrorInRtl": true
+			]
 		},
 		{
 			"name": "icon-arrow-right",
@@ -137,8 +148,7 @@
 			"groups": [
 				"action",
 				"arrow"
-			],
-			"mirrorInRtl": true
+			]
 		},
 		{
 			"name": "icon-arrow-up",
@@ -1969,8 +1979,7 @@
 			"groups": [
 				"action",
 				"arrow"
-			],
-			"mirrorInRtl": true
+			]
 		},
 		{
 			"name": "icon-legal",
@@ -2648,8 +2657,7 @@
 				"action",
 				"arrow"
 			],
-			"legacy": true,
-			"mirrorInRtl": true
+			"legacy": true
 		},
 		{
 			"name": "icon-navigation-right",
@@ -2665,8 +2673,7 @@
 			"related": [
 				"icon-navigation-up"
 			],
-			"legacy": true,
-			"mirrorInRtl": true
+			"legacy": true
 		},
 		{
 			"name": "icon-navigation-road",
@@ -4163,8 +4170,7 @@
 				"action",
 				"arrow"
 			],
-			"legacy": true,
-			"mirrorInRtl": true
+			"legacy": true
 		},
 		{
 			"name": "icon-roadsign",

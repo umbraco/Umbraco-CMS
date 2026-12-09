@@ -31,7 +31,9 @@ When an icon *is* needed, use one of these. They're chosen because most users al
 `icon-lock` · `icon-unlocked` · `icon-alert` (warning) · `icon-time` (scheduled / pending) · `icon-circle-dotted` (generic fallback for entities without a specific icon)
 
 **Navigation**
-`icon-arrow-left` · `icon-arrow-up` · `icon-arrow-down`
+`icon-arrow-back` · `icon-arrow-forward` · `icon-arrow-up` · `icon-arrow-down`
+
+`icon-arrow-back` and `icon-arrow-forward` follow the reading direction, so they mirror in right-to-left languages. Use `icon-arrow-left` and `icon-arrow-right` only for a physical direction, such as scrolling.
 
 **Drag handle**
 `icon-grip`
