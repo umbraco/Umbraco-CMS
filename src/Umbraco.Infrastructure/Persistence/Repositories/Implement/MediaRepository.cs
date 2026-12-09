@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Querying;
@@ -336,7 +337,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
         sql
             .OrderBy<NodeDto>(x => x.Level)
-            .OrderBy<NodeDto>(x => x.SortOrder);
+            .OrderBy<NodeDto>(x => x.SortOrder, x => x.NodeId);
 
         return MapDtosToContent(Database.Fetch<ContentDto>(sql));
     }
@@ -644,6 +645,10 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
     protected override void PersistDeletedItem(IMedia entity)
     {
+        // The delete clauses also remove the media's start nodes and permissions
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+
         // Raise event first else potential FK issues
         OnUowRemovingEntity(entity);
         base.PersistDeletedItem(entity);
@@ -664,7 +669,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
     /// <returns><c>true</c> if the recycle bin contains any media items; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _cache.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<IMedia>(AmbientScope, _cache.RuntimeCache);
         var cacheKey = CacheKeys.MediaRecycleBinCacheKey;
 
         // always cache either true or false

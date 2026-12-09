@@ -98,6 +98,14 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         ContentService.Save(_trashed, -1);
     }
 
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((Scope)ScopeAccessor.AmbientScope).GetRepositoryCache<T>(globalCache).Clear();
+    }
+
     private DocumentRepository CreateRepository(IScopeAccessor scopeAccessor, out ContentTypeRepository contentTypeRepository, out DataTypeRepository dtdRepository, AppCaches appCaches = null)
     {
         appCaches ??= AppCaches;
@@ -222,7 +230,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IContent so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IContent>();
+        ClearIsolatedCache<IContent>(realCache);
 
         // Initial request by ID should hit the database.
         repository.Get(content.Id);
@@ -263,7 +271,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IContent so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IContent>();
+        ClearIsolatedCache<IContent>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(content.Key);
@@ -1236,6 +1244,20 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
 
             Assert.IsNotNull(content);
             Assert.AreEqual(_textpage.Id, content.Id);
+        }
+    }
+
+    [Test]
+    public void Querying_Content_Breaks_Sort_Order_Ties_By_Id()
+    {
+        using (ScopeProvider.CreateScope())
+        {
+            var repository = CreateRepository((IScopeAccessor)ScopeProvider, out _);
+            var query = ScopeProvider.CreateQuery<IContent>().Where(x => x.Level == 2);
+
+            OrderingAssert.BreaksSortOrderTiesById(ScopeAccessor, () => repository.Get(query).ToArray());
+            OrderingAssert.BreaksSortOrderTiesById(ScopeAccessor, () => repository.GetContentForRelease(DateTime.Now).ToArray());
+            OrderingAssert.BreaksSortOrderTiesById(ScopeAccessor, () => repository.GetContentForExpiration(DateTime.Now).ToArray());
         }
     }
 
