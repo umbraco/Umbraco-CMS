@@ -50,10 +50,10 @@ public partial class BackOfficeExternalLoginServiceTests
         public Task ForbidAsync(AuthenticationProperties? properties) => throw new NotImplementedException();
     }
 
-    private BackOfficeExternaLoginProviderScheme TestExternalLoginProviderScheme(
+    private BackOfficeExternalLoginProviderScheme TestExternalLoginProviderScheme(
         string providerName,
         bool allowManualLinking,
-        AuthenticationScheme? authScheme = null) => new BackOfficeExternaLoginProviderScheme(
+        AuthenticationScheme? authScheme = null) => new BackOfficeExternalLoginProviderScheme(
         new BackOfficeExternalLoginProvider(
             providerName,
             new TestOptionsMonitor<BackOfficeExternalLoginProviderOptions>(

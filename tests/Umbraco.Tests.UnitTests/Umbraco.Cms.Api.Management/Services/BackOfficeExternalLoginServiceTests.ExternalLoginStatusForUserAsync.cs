@@ -17,7 +17,7 @@ public partial class BackOfficeExternalLoginServiceTests
         var secondProviderName = "two";
         var serviceSetup = new BackOfficeExternalLoginServiceSetup();
         serviceSetup.BackOfficeLoginProviders
-            .Setup(s => s.GetBackOfficeProvidersAsync())
+            .Setup(s => s.GetProviderSchemesAsync())
             .ReturnsAsync(new[]
             {
                 TestExternalLoginProviderScheme(firstProviderName, true),
@@ -51,7 +51,7 @@ public partial class BackOfficeExternalLoginServiceTests
         var secondProviderName = "two";
         var serviceSetup = new BackOfficeExternalLoginServiceSetup();
         serviceSetup.BackOfficeLoginProviders
-            .Setup(s => s.GetBackOfficeProvidersAsync())
+            .Setup(s => s.GetProviderSchemesAsync())
             .ReturnsAsync(new[]
             {
                 TestExternalLoginProviderScheme(firstProviderName, true),
@@ -81,7 +81,7 @@ public partial class BackOfficeExternalLoginServiceTests
         var providerName = "one";
         var serviceSetup = new BackOfficeExternalLoginServiceSetup();
         serviceSetup.BackOfficeLoginProviders
-            .Setup(s => s.GetBackOfficeProvidersAsync())
+            .Setup(s => s.GetProviderSchemesAsync())
             .ReturnsAsync(new[] { TestExternalLoginProviderScheme(providerName, allowManualLinking), });
         serviceSetup.UserService
             .Setup(s => s.GetLinkedLoginsAsync(userId))

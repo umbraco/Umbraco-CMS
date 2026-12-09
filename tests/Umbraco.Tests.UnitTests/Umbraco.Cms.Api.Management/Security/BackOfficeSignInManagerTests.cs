@@ -353,14 +353,14 @@ public class BackOfficeSignInManagerTests
         {
             AutoLinkOptions = autoLinkOptions ?? new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true),
         };
-        var scheme = new BackOfficeExternaLoginProviderScheme(
+        var scheme = new BackOfficeExternalLoginProviderScheme(
             new BackOfficeExternalLoginProvider(
                 TestProvider,
                 Mock.Of<IOptionsMonitor<BackOfficeExternalLoginProviderOptions>>(x => x.Get(TestProvider) == options)),
             new AuthenticationScheme(TestProvider, TestProvider, typeof(IAuthenticationHandler)));
 
         return Mock.Of<IBackOfficeExternalLoginProviders>(x =>
-            x.GetAsync(TestProvider) == Task.FromResult<BackOfficeExternaLoginProviderScheme?>(scheme));
+            x.GetProviderSchemeAsync(TestProvider) == Task.FromResult<BackOfficeExternalLoginProviderScheme?>(scheme));
     }
 
     private static ExternalLoginInfo CreateExternalLoginInfo(params Claim[] claims)

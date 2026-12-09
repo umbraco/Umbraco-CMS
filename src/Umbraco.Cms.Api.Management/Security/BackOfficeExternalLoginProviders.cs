@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
-using Umbraco.Cms.Core.Security;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Api.Management.Security;
@@ -41,7 +39,27 @@ public class BackOfficeExternalLoginProviders : IBackOfficeExternalLoginProvider
     }
 
     /// <inheritdoc />
+    [Obsolete("Use GetProviderSchemeAsync instead. Scheduled for removal in Umbraco 21.")]
     public async Task<BackOfficeExternaLoginProviderScheme?> GetAsync(string authenticationType)
+    {
+        BackOfficeExternalLoginProviderScheme? scheme = await GetProviderSchemeAsync(authenticationType);
+        return scheme is null
+            ? null
+            : new BackOfficeExternaLoginProviderScheme(scheme.ExternalLoginProvider, scheme.AuthenticationScheme);
+    }
+
+    /// <inheritdoc />
+    [Obsolete("Use GetProviderSchemesAsync instead. Scheduled for removal in Umbraco 21.")]
+    public async Task<IEnumerable<BackOfficeExternaLoginProviderScheme>> GetBackOfficeProvidersAsync()
+    {
+        IEnumerable<BackOfficeExternalLoginProviderScheme> schemes = await GetProviderSchemesAsync();
+        return schemes
+            .Select(scheme => new BackOfficeExternaLoginProviderScheme(scheme.ExternalLoginProvider, scheme.AuthenticationScheme))
+            .ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<BackOfficeExternalLoginProviderScheme?> GetProviderSchemeAsync(string authenticationType)
     {
         if (!_externalLogins.TryGetValue(authenticationType, out BackOfficeExternalLoginProvider? provider))
         {
@@ -58,20 +76,20 @@ public class BackOfficeExternalLoginProviders : IBackOfficeExternalLoginProvider
                 "No authentication scheme registered for " + provider.AuthenticationType);
         }
 
-        return new BackOfficeExternaLoginProviderScheme(provider, associatedScheme);
+        return new BackOfficeExternalLoginProviderScheme(provider, associatedScheme);
     }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<BackOfficeExternaLoginProviderScheme>> GetBackOfficeProvidersAsync()
+    public async Task<IEnumerable<BackOfficeExternalLoginProviderScheme>> GetProviderSchemesAsync()
     {
-        var providersWithSchemes = new List<BackOfficeExternaLoginProviderScheme>();
+        var providersWithSchemes = new List<BackOfficeExternalLoginProviderScheme>();
         foreach (BackOfficeExternalLoginProvider login in _externalLogins.Values)
         {
             // get the associated scheme
             AuthenticationScheme? associatedScheme =
                 await _authenticationSchemeProvider.GetSchemeAsync(login.AuthenticationType);
 
-            providersWithSchemes.Add(new BackOfficeExternaLoginProviderScheme(login, associatedScheme));
+            providersWithSchemes.Add(new BackOfficeExternalLoginProviderScheme(login, associatedScheme));
         }
 
         return providersWithSchemes;

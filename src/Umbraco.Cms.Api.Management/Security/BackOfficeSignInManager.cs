@@ -143,7 +143,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         // borrowed from https://github.com/dotnet/aspnetcore/blob/master/src/Identity/Core/src/SignInManager.cs
         // to be able to deal with auto-linking and reduce duplicate lookups
 
-        ExternalSignInAutoLinkOptions? autoLinkOptions = (await _externalLogins.GetAsync(loginInfo.LoginProvider))
+        ExternalSignInAutoLinkOptions? autoLinkOptions = (await _externalLogins.GetProviderSchemeAsync(loginInfo.LoginProvider))
             ?.ExternalLoginProvider?.Options?.AutoLinkOptions;
         BackOfficeIdentityUser? user =
             await UserManager.FindByLoginAsync(loginInfo.LoginProvider, loginInfo.ProviderKey);

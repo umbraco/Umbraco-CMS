@@ -124,15 +124,15 @@ public partial class BackOfficeExternalLoginServiceTests
         if (authTypeName is null)
         {
             serviceSetup.BackOfficeLoginProviders
-                .Setup(lp => lp.GetAsync(It.IsAny<string>()))
-                .ReturnsAsync((BackOfficeExternaLoginProviderScheme?)null);
+                .Setup(lp => lp.GetProviderSchemeAsync(It.IsAny<string>()))
+                .ReturnsAsync((BackOfficeExternalLoginProviderScheme?)null);
             return;
         }
 
         var mock = TestExternalLoginProviderScheme(authTypeName, allowManualLinking);
 
         serviceSetup.BackOfficeLoginProviders
-            .Setup(lp => lp.GetAsync(authTypeName))
+            .Setup(lp => lp.GetProviderSchemeAsync(authTypeName))
             .ReturnsAsync(mock);
     }
 
