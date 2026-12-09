@@ -41,4 +41,12 @@ describe('text-align.tiptap-extension', () => {
 
 		expect(editor.getHTML()).to.equal('<p>x</p>');
 	});
+
+	it('changes text alignment of content loaded with an inline style', () => {
+		editor.commands.setContent('<p style="text-align: left">x</p>');
+		editor.commands.selectAll();
+		editor.commands.setTextAlign('center');
+
+		expect(editor.getHTML()).to.equal('<p style="text-align: center;">x</p>');
+	});
 });

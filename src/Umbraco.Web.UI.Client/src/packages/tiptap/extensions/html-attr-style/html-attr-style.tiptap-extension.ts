@@ -1,5 +1,11 @@
-import { Extension } from '../../externals.js';
-import type { Attributes } from '../../externals.js';
+import {
+	combineTransactionSteps,
+	Extension,
+	getAttributesFromExtensions,
+	getChangedRanges,
+	Plugin,
+} from '../../externals.js';
+import type { Attributes, ExtensionAttribute } from '../../externals.js';
 
 declare module '@tiptap/core' {
 	interface Commands<ReturnType> {
@@ -13,6 +19,31 @@ declare module '@tiptap/core' {
 
 export interface UmbTiptapHtmlStyleAttributeOptions {
 	types: Array<string>;
+}
+
+/**
+ * Removes the CSS properties that another attribute of the same node type parses and renders.
+ * @param {string} style The raw `style` attribute value.
+ * @param {Array<ExtensionAttribute>} owners The attributes that may own CSS properties.
+ * @param {string} type The node type name.
+ * @returns {string | null} The remaining styles, or `null` when none remain.
+ */
+function removeOwnedStyleProperties(style: string, owners: Array<ExtensionAttribute>, type: string): string | null {
+	const element = document.createElement('span');
+	element.style.cssText = style;
+
+	const owned = new Set<string>();
+	const probe = document.createElement('span');
+	for (const { type: ownerType, name, attribute } of owners) {
+		if (ownerType !== type) continue;
+		const value = attribute.parseHTML?.(element);
+		if (value === null || value === undefined) continue;
+		probe.style.cssText = attribute.renderHTML?.({ [name]: value })?.style ?? '';
+		for (const property of Array.from(probe.style)) owned.add(property);
+	}
+
+	for (const property of owned) element.style.removeProperty(property);
+	return element.style.length ? element.style.cssText : null;
 }
 
 export const HtmlStyleAttribute = Extension.create<UmbTiptapHtmlStyleAttributeOptions>({
@@ -32,6 +63,37 @@ export const HtmlStyleAttribute = Extension.create<UmbTiptapHtmlStyleAttributeOp
 					},
 				} as Attributes,
 			},
+		];
+	},
+
+	addProseMirrorPlugins() {
+		const editor = this.editor;
+		const types = this.options.types;
+		let owners: Array<ExtensionAttribute> | undefined;
+
+		return [
+			new Plugin({
+				appendTransaction: (transactions, oldState, newState) => {
+					if (!transactions.some((transaction) => transaction.docChanged)) return null;
+
+					owners ??= getAttributesFromExtensions(editor.extensionManager.extensions).filter(
+						({ name, attribute }) => name !== 'style' && attribute.parseHTML && attribute.renderHTML,
+					);
+
+					const tr = newState.tr;
+					const ranges = getChangedRanges(combineTransactionSteps(oldState.doc, [...transactions]));
+					for (const { newRange } of ranges) {
+						newState.doc.nodesBetween(newRange.from, newRange.to, (node, pos) => {
+							const style = node.attrs.style;
+							if (!style || !types.includes(node.type.name)) return;
+							const remaining = removeOwnedStyleProperties(style, owners!, node.type.name);
+							if (remaining !== style) tr.setNodeMarkup(pos, undefined, { ...node.attrs, style: remaining });
+						});
+					}
+
+					return tr.docChanged ? tr : null;
+				},
+			}),
 		];
 	},
 
