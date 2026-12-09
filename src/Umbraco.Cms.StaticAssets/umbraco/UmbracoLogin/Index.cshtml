@@ -60,10 +60,11 @@
     <link rel="stylesheet" href="~/umbraco/backoffice/css/dark.css" media="not all" data-umb-theme="dark" asp-append-version="true" />
     <link rel="stylesheet" href="~/umbraco/backoffice/css/high-contrast.css" media="not all" data-umb-theme="high-contrast" asp-append-version="true" />
     <script asp-csp-nonce>
-      // Mirrors the theme picked in the backoffice (stored by its theme context); nothing stored means light, as in the backoffice.
+      // Mirrors the theme picked in the backoffice (stored by its theme context); nothing stored means Auto, as in the backoffice.
       (() => {
         let alias;
-        try { alias = localStorage.getItem('umb-theme-alias'); } catch { return; }
+        try { alias = localStorage.getItem('umb-theme-alias'); } catch {}
+        alias ||= 'umb-auto-theme';
         const themes = {
           'umb-dark-theme': { link: 'dark', media: 'all', scheme: 'dark' },
           'umb-high-contrast-theme': { link: 'high-contrast', media: 'all', scheme: 'light' },
