@@ -1,10 +1,17 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
+using OpenIddict.Validation.AspNetCore;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Api.Delivery.Caching;
 
@@ -56,18 +63,57 @@ internal abstract class DeliveryApiOutputCachePolicyBase : IOutputCachePolicy
     {
     }
 
+    /// <summary>
+    ///     Determines whether the current caller has access to the endpoints this policy caches.
+    /// </summary>
+    /// <param name="apiAccessService">The API access service.</param>
+    /// <returns><c>true</c> if the caller has access; otherwise <c>false</c>.</returns>
+    protected abstract bool HasAccess(IApiAccessService apiAccessService);
+
+    /// <summary>
+    ///     Determines whether a response containing the given item may be stored in the output cache.
+    ///     The default implementation allows every item.
+    /// </summary>
+    /// <param name="item">The published content or media item.</param>
+    /// <param name="publicAccessService">The public access service.</param>
+    /// <returns><c>true</c> if the response may be stored; otherwise <c>false</c>.</returns>
+    protected virtual bool CanStore(IPublishedContent item, IPublicAccessService publicAccessService) => true;
+
     /// <inheritdoc />
-    ValueTask IOutputCachePolicy.CacheRequestAsync(OutputCacheContext context, CancellationToken cancellationToken)
+    async ValueTask IOutputCachePolicy.CacheRequestAsync(OutputCacheContext context, CancellationToken cancellationToken)
     {
         IServiceProvider services = context.HttpContext.RequestServices;
         ILogger logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(GetType());
+
+        // The Delivery API decides access after the output cache has answered, and the cache key doesn't reflect
+        // that decision. Only requests whose access doesn't depend on who is calling may use the cache.
+        if (HasAccess(services.GetRequiredService<IApiAccessService>()) is false)
+        {
+            context.EnableOutputCaching = false;
+            logger.LogDebug("Caller has no access to the endpoint — skipping output cache.");
+            return;
+        }
+
+        if (services.GetRequiredService<IBasicAuthService>().IsBasicAuthEnabled())
+        {
+            context.EnableOutputCaching = false;
+            logger.LogDebug("Basic authentication is enabled — skipping output cache.");
+            return;
+        }
+
+        if (await HasCredentialsAsync(context.HttpContext, services))
+        {
+            context.EnableOutputCaching = false;
+            logger.LogDebug("Request carries credentials — skipping output cache.");
+            return;
+        }
 
         IDeliveryApiOutputCacheRequestFilter requestFilter = services.GetRequiredService<IDeliveryApiOutputCacheRequestFilter>();
         if (requestFilter.IsCacheable(context.HttpContext) is false)
         {
             context.EnableOutputCaching = false;
             logger.LogDebug("Request filter returned not cacheable — skipping output cache.");
-            return ValueTask.CompletedTask;
+            return;
         }
 
         context.EnableOutputCaching = true;
@@ -89,8 +135,25 @@ internal abstract class DeliveryApiOutputCachePolicyBase : IOutputCachePolicy
         // Add base tags for bulk eviction.
         context.Tags.Add(AllItemsTag);
         context.Tags.Add(Constants.DeliveryApi.OutputCache.AllTag);
+    }
 
-        return ValueTask.CompletedTask;
+    private static async Task<bool> HasCredentialsAsync(HttpContext httpContext, IServiceProvider services)
+    {
+        if (httpContext.User.Identity?.IsAuthenticated is true
+            || StringValues.IsNullOrEmpty(httpContext.Request.Headers.Authorization) is false)
+        {
+            return true;
+        }
+
+        // Member access tokens may arrive in other places than the Authorization header, so authenticate the
+        // request the same way member access is resolved for Delivery API responses.
+        if (services.GetRequiredService<IOptions<DeliveryApiSettings>>().Value.MemberAuthorizationIsEnabled() is false)
+        {
+            return false;
+        }
+
+        AuthenticateResult result = await httpContext.AuthenticateAsync(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+        return result.Succeeded;
     }
 
     /// <inheritdoc />
@@ -100,6 +163,12 @@ internal abstract class DeliveryApiOutputCachePolicyBase : IOutputCachePolicy
     /// <inheritdoc />
     ValueTask IOutputCachePolicy.ServeResponseAsync(OutputCacheContext context, CancellationToken cancellationToken)
     {
+        if (context.HttpContext.Response.StatusCode != StatusCodes.Status200OK)
+        {
+            context.AllowCacheStorage = false;
+            return ValueTask.CompletedTask;
+        }
+
         if (context.HttpContext.Items[ResolvedItemsKey]
             is not IPublishedContent[] items || items.Length == 0)
         {
@@ -110,9 +179,21 @@ internal abstract class DeliveryApiOutputCachePolicyBase : IOutputCachePolicy
         ILogger logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(GetType());
         IDeliveryApiOutputCacheRequestFilter requestFilter = services.GetRequiredService<IDeliveryApiOutputCacheRequestFilter>();
         IEnumerable<IDeliveryApiOutputCacheTagProvider> tagProviders = services.GetServices<IDeliveryApiOutputCacheTagProvider>();
+        IPublicAccessService publicAccessService = services.GetRequiredService<IPublicAccessService>();
 
         foreach (IPublishedContent item in items)
         {
+            if (CanStore(item, publicAccessService) is false)
+            {
+                context.AllowCacheStorage = false;
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    logger.LogDebug("Item {ItemKey} may not be stored — disabling cache storage.", item.Key);
+                }
+
+                return ValueTask.CompletedTask;
+            }
+
             // Check content-aware cacheability.
             if (requestFilter.IsCacheable(context.HttpContext, item) is false)
             {

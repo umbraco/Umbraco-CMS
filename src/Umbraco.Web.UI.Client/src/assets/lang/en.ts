@@ -239,6 +239,8 @@ export default {
 	},
 	collection: {
 		noItemsTitle: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 		addCollectionConfiguration: 'Add collection',
 		cardViewLabel: 'Cards',
 		gridViewLabel: 'Grid',
@@ -1124,6 +1126,7 @@ export default {
 		text: 'Text',
 	},
 	globalSearch: {
+		documentsLabel: 'Documents',
 		navigateSearchProviders: 'Navigate search providers',
 		navigateSearchResults: 'Navigate search results',
 	},
@@ -2135,11 +2138,15 @@ export default {
 		tableViewLabel: 'Table',
 		children: 'Children',
 		noItems: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	picker: {
 		browseTab: 'Browse',
 		searchTab: 'Search',
 		selectedCount: (count: number) => `${count} ${count === 1 ? 'item' : 'items'} selected`,
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	update: {
 		updateAvailable: 'New update ready',
