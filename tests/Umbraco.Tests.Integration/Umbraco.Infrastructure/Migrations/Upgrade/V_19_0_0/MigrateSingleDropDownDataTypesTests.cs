@@ -1,25 +1,23 @@
 ﻿// Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using Microsoft.Extensions.Logging.Abstractions;
+using System.Text.Json.Nodes;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
-using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_19_0_0;
+using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Testing;
-using Umbraco.Cms.Tests.Integration.Testing;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Migrations.Upgrade.V19_0_0;
 
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class MigrateSingleDropDownDataTypesTests : UmbracoIntegrationTest
+internal sealed class MigrateSingleDropDownDataTypesTests : DataTypeMigrationTestBase
 {
-    private IDataTypeService DataTypeService => GetRequiredService<IDataTypeService>();
-
     private PropertyEditorCollection PropertyEditors => GetRequiredService<PropertyEditorCollection>();
 
     private IConfigurationEditorJsonSerializer ConfigurationEditorJsonSerializer
@@ -64,7 +62,7 @@ internal sealed class MigrateSingleDropDownDataTypesTests : UmbracoIntegrationTe
             multiple: false,
             additionalConfiguration: new Dictionary<string, object>
             {
-                ["items"] = new List<string> { "One", "Two", "Three" },
+                ["items"] = new List<ValueListOption> { new() { Value = "One", Label = "One" }, new() { Value = "Two", Label = "Two" }, new() { Value = "Three", Label = "Three" } },
             });
 
         await ExecuteMigration();
@@ -73,8 +71,27 @@ internal sealed class MigrateSingleDropDownDataTypesTests : UmbracoIntegrationTe
         var configuration = migrated.ConfigurationAs<SingleDropDownConfiguration>()!;
         Assert.Multiple(() =>
         {
-            Assert.That(configuration.Items, Is.EqualTo(new[] { "One", "Two", "Three" }));
+            Assert.That(configuration.Items.Select(x => x.Value), Is.EqualTo(new[] { "One", "Two", "Three" }));
             Assert.That(migrated.ConfigurationData.ContainsKey("multiple"), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Moves_A_Dropdown_Whatever_Its_Options_And_Leaves_Them_As_They_Are()
+    {
+        var id = await CreateDataTypeWithRawConfig(
+            Constants.PropertyEditors.Aliases.MultipleDropDown,
+            """{"multiple":false,"items":["a",""]}""");
+
+        await ExecuteMigration();
+
+        (string EditorAlias, string? EditorUiAlias) editor = GetEditor(id);
+        JsonObject configuration = await GetRawConfig(id);
+        Assert.Multiple(() =>
+        {
+            Assert.That(editor.EditorAlias, Is.EqualTo(Constants.PropertyEditors.Aliases.SingleDropDown));
+            Assert.That(editor.EditorUiAlias, Is.EqualTo("Umb.PropertyEditorUi.Dropdown.Single"));
+            Assert.That(JsonNode.DeepEquals(configuration, JsonNode.Parse("""{"items":["a",""]}""")), Is.True, configuration.ToJsonString());
         });
     }
 
@@ -133,6 +150,13 @@ internal sealed class MigrateSingleDropDownDataTypesTests : UmbracoIntegrationTe
         return (await DataTypeService.GetAsync(dataType.Key))!;
     }
 
-    private Task ExecuteMigration()
-        => MigrateSingleDropDownDataTypes.ExecuteMigration(DataTypeService, PropertyEditors, NullLogger.Instance);
+    private (string EditorAlias, string? EditorUiAlias) GetEditor(int id)
+    {
+        using IScope scope = ScopeProvider.CreateScope();
+        DataTypeDto dto = scope.Database.Single<DataTypeDto>("WHERE nodeId = @0", id);
+        scope.Complete();
+        return (dto.EditorAlias, dto.EditorUiAlias);
+    }
+
+    private Task ExecuteMigration() => RunMigration<MigrateSingleDropDownDataTypes>();
 }
