@@ -68,11 +68,16 @@ Fixed sleeps (`page.waitForTimeout(...)`, `ConstantHelper.wait.*`) are the singl
 ### Waiting for API responses
 `UiBaseLocators.waitForResponseAfterExecutingPromise(url, promise, statusCode)` resolves on the first response whose URL **contains** `url` and whose status matches.
 
-- The match is a substring, so endpoint constants are prefixes of each other: `apiEndpoints.document` also matches `/document-type`, `/document-blueprint`, `/document/{id}/publish`. When more than one such call is in flight, pass a more specific `url` fragment to disambiguate.
-- **"Save and publish" hits different endpoints for new vs existing content**: a new document publishes via `POST /document/create-and-publish` (201), an existing one via `PUT /document/{id}/update-and-publish` (200), and the workspace then re-fetches `GET /document/{id}/published`. Waiting on the generic `apiEndpoints.document` (status 200) resolves on whichever 200 `/document` response follows the click, so the same helper works for both cases — don't narrow it to a single publish sub-endpoint.
+- The match is a substring, so endpoint constants are prefixes of each other: `apiEndpoints.document` also matches `/document-type`, `/document-blueprint`, and side requests such as `GET /document/{id}/referenced-by` that the workspace fires while a save is still running. Pass the HTTP `method` and, where possible, a more specific `url` fragment, and pass the action as a callback so the listener is attached before it starts.
+- **A save is not finished when its response arrives.** After the update succeeds the workspace re-reads the entity, and until that lands it still reports unsaved changes - navigating away in that window shows the "Discard unsaved changes" dialog. Wait for the workspace action's success state instead (`waitForWorkspaceToBeSaved` / `clickSaveButtonAndWaitForWorkspaceToBeSaved`, built on `waitForWorkspaceActionToSucceed`): the action's button only shows it once the whole save, re-read included, has finished. Element, media and member saves first send `PUT .../{id}/validate` under the same endpoint prefix, so the method alone does not identify the update; `waitForWorkspaceToBeSaved` skips validate responses.
+- **"Save and publish" hits different endpoints for new vs existing content** (`POST /document/create-and-publish` 201, `PUT /document/{id}/update-and-publish` 200), so no single response wait fits both. `waitForWorkspaceToBePublished` waits on the publish action's success state instead.
 
 ### `this.click()` vs raw `.click()`
 `BasePage.click()` waits for the element to be visible before clicking. Use it. Reach for a raw locator `.click()` only when you deliberately need to skip that wait.
+
+The `BasePage` action wrappers (`click`, `enterText`, `hover`, `selectOption`, …) also cap the action itself at `ConstantHelper.timeout.action`, so a stuck action fails with its own error. `actionTimeout` in `playwright.config.ts` stays unlimited on purpose: it would also cap API requests, `waitForResponse` and `waitForEvent`. A raw locator action therefore has no limit of its own and runs until the test timeout.
+
+Avoid `{force: true}` unless the element genuinely cannot pass Playwright's checks: a forced click skips the check that the element is the one under the pointer, so it can land on a neighbour while the layout is still settling.
 
 ### Match names exactly to survive leftover data
 Playwright locators run in **strict mode** — if a locator resolves to more than one element, the action throws. Residue from a crashed/partial run (e.g. a leftover `TestUserGroupNameDescription`) makes a substring locator for `TestUserGroupName` match two rows and fail. Match on exact text whenever the value is an entity name:

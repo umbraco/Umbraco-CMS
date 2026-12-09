@@ -4,6 +4,7 @@
     short: 1000,
     medium: 5000,
     long: 10000,
+    action: 15000,
     veryLong: 20000,
     navigation: 30000,
     pageLoad: 60000
@@ -46,6 +47,7 @@
     emptyManualLinkPicker: 'Please enter an URL or Anchor.',
     needMoreItems: 'This field needs more items',
     minimumTwoEntriesRequiresOneMore: 'Minimum 2 entries, requires 1 more.',
+    invalidObjectType: 'The selected item is of the wrong type.',
   }
 
   public static readonly inputTypes = {
@@ -298,6 +300,30 @@
     delete: 'DELETE'
   }
 
+  public static readonly workspaceActions = {
+    dataTypeSave: 'Umb.WorkspaceAction.DataType.Save',
+    dictionarySave: 'Umb.WorkspaceAction.Dictionary.Save',
+    documentSave: 'Umb.WorkspaceAction.Document.Save',
+    documentSaveAndPublish: 'Umb.WorkspaceAction.Document.SaveAndPublish',
+    documentBlueprintSave: 'Umb.WorkspaceAction.DocumentBlueprint.Save',
+    documentTypeSave: 'Umb.WorkspaceAction.DocumentType.Save',
+    elementSave: 'Umb.WorkspaceAction.Element.Save',
+    elementSaveAndPublish: 'Umb.WorkspaceAction.Element.SaveAndPublish',
+    languageSave: 'Umb.WorkspaceAction.Language.Save',
+    mediaSave: 'Umb.WorkspaceAction.Media.Save',
+    mediaTypeSave: 'Umb.WorkspaceAction.MediaType.Save',
+    memberSave: 'Umb.WorkspaceAction.Member.Save',
+    memberGroupSave: 'Umb.WorkspaceAction.MemberGroup.Save',
+    memberTypeSave: 'Umb.WorkspaceAction.MemberType.Save',
+    partialViewSave: 'Umb.WorkspaceAction.PartialView.Save',
+    scriptSave: 'Umb.WorkspaceAction.Script.Save',
+    stylesheetSave: 'Umb.WorkspaceAction.Stylesheet.Save',
+    templateSave: 'Umb.WorkspaceAction.Template.Save',
+    userSave: 'Umb.WorkspaceAction.User.Save',
+    userGroupSave: 'Umb.WorkspaceAction.UserGroup.Save',
+    webhookSave: 'Umb.WorkspaceAction.Webhook.Save'
+  }
+
   // Matched against response URLs via url().includes(), so entries are either full paths
   // (e.g. '/umbraco/management/api/v1/document') or path fragments.
   public static readonly apiEndpoints = {
@@ -339,6 +365,7 @@
     documentSearch: '/umbraco/management/api/v1/item/document/search',
     mediaSearch: '/umbraco/management/api/v1/item/media/search',
     memberSearch: '/umbraco/management/api/v1/item/member/search',
+    memberFilter: '/umbraco/management/api/v1/filter/member',
     elementSearch: '/umbraco/management/api/v1/item/element/search',
     element: '/umbraco/management/api/v1/element',
     elementFolder: '/umbraco/management/api/v1/element/folder',

@@ -16,6 +16,11 @@ export class DocumentApiHelper {
     return await response.json();
   }
 
+  async getPublished(id: string) {
+    const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/document/' + id + '/published');
+    return await response.json();
+  }
+
   async waitUntilIndexed(query: string, id: string) {
     await this.api.waitUntilItemIsIndexed(ConstantHelper.apiEndpoints.documentSearch, query, id);
   }
@@ -1926,8 +1931,21 @@ export class DocumentApiHelper {
 
   async getValuesByCultureAndSegmentForDocument(documentName: string, culturesAndSegments: {culture: string | null, segment: string | null}[]) {
     const documentData = await this.getByName(documentName);
+    if (!documentData) {
+      throw new Error(`Document '${documentName}' was not found`);
+    }
     return culturesAndSegments.map(cs =>
       documentData.values.find(v => v.culture === cs.culture && v.segment === cs.segment)
+    );
+  }
+
+  async getPublishedValuesByCultureAndSegmentForDocument(documentId: string, culturesAndSegments: {culture: string | null, segment: string | null}[]) {
+    const publishedData = await this.getPublished(documentId);
+    if (!Array.isArray(publishedData?.values)) {
+      throw new Error(`Published document '${documentId}' was not found`);
+    }
+    return culturesAndSegments.map(cs =>
+      publishedData.values.find(v => v.culture === cs.culture && v.segment === cs.segment)
     );
   }
 

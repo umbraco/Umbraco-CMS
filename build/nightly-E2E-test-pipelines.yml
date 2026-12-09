@@ -447,16 +447,21 @@ stages:
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
-            WindowsPart1Of3:
-              testCommand: "npm run testWindows -- --shard=1/3"
+            # Windows agents run the suite about 1.5x slower than Linux, so it is split into one more shard.
+            WindowsPart1Of4:
+              testCommand: "npm run testWindows -- --shard=1/4"
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
-            WindowsPart2Of3:
-              testCommand: "npm run testWindows -- --shard=2/3"
+            WindowsPart2Of4:
+              testCommand: "npm run testWindows -- --shard=2/4"
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
-            WindowsPart3Of3:
-              testCommand: "npm run testWindows -- --shard=3/3"
+            WindowsPart3Of4:
+              testCommand: "npm run testWindows -- --shard=3/4"
+              testFolder: "DefaultConfig"
+              vmImage: "windows-latest"
+            WindowsPart4Of4:
+              testCommand: "npm run testWindows -- --shard=4/4"
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
         pool:
@@ -567,6 +572,23 @@ stages:
               testFolder: "ExtensionRegistry"
               port: ''
               testCommand: "npx playwright test --project=extensionRegistry"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              additionalEnvironmentVariables: false
+            # Segments
+            WindowsSegments:
+              vmImage: "windows-latest"
+              testFolder: "Segments"
+              port: ''
+              testCommand: "npx playwright test --project=segments"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Data Source=(localdb)\MSSQLLocalDB;AttachDbFilename=|DataDirectory|\Umbraco.mdf;Integrated Security=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              additionalEnvironmentVariables: false
+            LinuxSegments:
+              vmImage: "ubuntu-latest"
+              testFolder: "Segments"
+              port: ''
+              testCommand: "npx playwright test --project=segments"
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
               additionalEnvironmentVariables: false

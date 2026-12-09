@@ -185,7 +185,7 @@ test('can create a member type with multiple groups', async ({umbracoApi, umbrac
   await umbracoUi.memberType.goToMemberType(memberTypeName);
   await umbracoUi.memberType.clickAddGroupButton();
   await umbracoUi.memberType.enterGroupName(secondGroupName, 1);
-  await umbracoUi.memberType.addPropertyEditor(secondDataTypeName, 2);
+  await umbracoUi.memberType.addPropertyEditorToGroup(secondDataTypeName, 1);
   await umbracoUi.memberType.clickSaveButtonAndWaitForMemberTypeToBeUpdated();
 
   // Assert
