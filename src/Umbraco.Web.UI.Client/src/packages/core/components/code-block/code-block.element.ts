@@ -11,7 +11,7 @@ import {
 	type Ref,
 } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
+import { UMB_NOTIFICATION_CONTEXT, type UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 
 /**
  *  A simple styled box for showing code-based error messages or blocks od code.
@@ -31,6 +31,13 @@ export class UmbCodeBlockElement extends UmbLitElement {
 	private _codeRef: Ref<HTMLElement> = createRef();
 	private _rawCode = '';
 	private _lastSignature = '';
+
+	#notificationContext?: UmbNotificationContext;
+
+	constructor() {
+		super();
+		this.consumeContext(UMB_NOTIFICATION_CONTEXT, (instance) => (this.#notificationContext = instance));
+	}
 
 	get codeLang() {
 		const lang = this.language.toLowerCase();
@@ -58,8 +65,7 @@ export class UmbCodeBlockElement extends UmbLitElement {
 			this._copyState = 'success';
 			setTimeout(() => (this._copyState = 'idle'), 2000);
 		} catch {
-			const notificationContext = await this.getContext(UMB_NOTIFICATION_CONTEXT);
-			notificationContext?.peek('danger', {
+			this.#notificationContext?.peek('danger', {
 				data: { message: this.localize.term('speechBubbles_cannotCopyToClipboard') },
 			});
 		}
