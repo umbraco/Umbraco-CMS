@@ -495,6 +495,7 @@ internal sealed class LanguageRepository : EntityRepositoryBase<int, ILanguage>,
         MarkCacheWritten<IDictionaryItem>();
         MarkCacheWritten<IDomain>();
         MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
         MarkCacheWritten<PublicAccessEntry>();
     }
 
