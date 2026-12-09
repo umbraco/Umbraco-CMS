@@ -174,10 +174,11 @@ test('can search and see only allowed member types', async ({umbracoApi, umbraco
   // Assert
   await umbracoUi.content.isMemberPickerRowWithNameSelectable(allowedTestMember.name);
   await umbracoUi.content.isMemberPickerRowWithNameSelectable(notAllowedTestMember.name, false);
-  await umbracoUi.content.enterSearchKeywordInMemberPickerModal('Allowed Test Member');
-  await umbracoUi.content.isMemberPickerSearchResultWithNameVisible(allowedTestMember.name);
-  await umbracoUi.content.isMemberPickerSearchResultWithNameVisible(notAllowedTestMember.name, false);
-  await umbracoUi.content.clickEntityItemByName(allowedTestMember.name);
+  await umbracoUi.content.enterSearchKeywordInMemberPickerModal(notAllowedTestMember.name);
+  await umbracoUi.content.isMemberPickerRowWithNameVisible(allowedTestMember.name, false);
+  await umbracoUi.content.isMemberPickerRowWithNameSelectable(notAllowedTestMember.name, false);
+  await umbracoUi.content.enterSearchKeywordInMemberPickerModal(allowedTestMember.name);
+  await umbracoUi.content.selectMemberPickerRowWithName(allowedTestMember.name);
   await umbracoUi.content.clickChooseModalButton();
   await umbracoUi.content.clickSaveButtonAndWaitForContentToBeUpdated();
   const contentData = await umbracoApi.document.getByName(contentName);

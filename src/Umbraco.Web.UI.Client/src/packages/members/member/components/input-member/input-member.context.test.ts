@@ -92,8 +92,14 @@ describe('UmbMemberPickerInputContext', () => {
 	});
 
 	describe('search', () => {
-		it('uses the member search provider by default', async () => {
-			await context.openPicker();
+		it('does not search unless a search is asked for, as the member collection has its own filter', async () => {
+			await context.openPicker({}, { allowedContentTypes });
+
+			expect(openedWith[0].search?.providerAlias).to.be.undefined;
+		});
+
+		it('uses the member search provider when a search is asked for', async () => {
+			await context.openPicker({ search: {} });
 
 			expect(openedWith[0].search?.providerAlias).to.equal(UMB_MEMBER_SEARCH_PROVIDER_ALIAS);
 		});
@@ -106,7 +112,7 @@ describe('UmbMemberPickerInputContext', () => {
 		});
 
 		it('lets members of any member type be picked from the search when the member types are not restricted', async () => {
-			await context.openPicker();
+			await context.openPicker({ search: {} });
 
 			expect(openedWith[0].search?.pickableFilter?.(searchResult('any-type'))).to.be.true;
 		});
@@ -119,7 +125,7 @@ describe('UmbMemberPickerInputContext', () => {
 		});
 
 		it('only lets members of the allowed member types be picked from the search', async () => {
-			await context.openPicker({}, { allowedContentTypes });
+			await context.openPicker({ search: {} }, { allowedContentTypes });
 
 			const pickableFilter = openedWith[0].search!.pickableFilter!;
 			expect(pickableFilter(searchResult('allowed-type'))).to.be.true;

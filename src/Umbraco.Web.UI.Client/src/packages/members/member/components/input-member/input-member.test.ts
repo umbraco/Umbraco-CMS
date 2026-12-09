@@ -1,7 +1,5 @@
-import { UMB_MEMBER_SEARCH_PROVIDER_ALIAS } from '../../search/constants.js';
 import { manifests as itemRepositoryManifests } from '../../item/repository/manifests.js';
 import type { UmbMemberDetailModel } from '../../types.js';
-import type { UmbMemberSearchItemModel } from '../../search/types.js';
 import type { UmbMemberPickerModalData } from '../member-picker-modal/member-picker-modal.token.js';
 import { UmbInputMemberElement } from './input-member.element.js';
 import { expect, fixture, html, waitUntil } from '@open-wc/testing';
@@ -16,15 +14,6 @@ const browseRow = (name: string, memberTypeUnique = 'member-type'): UmbMemberDet
 		memberType: { unique: memberTypeUnique },
 		variants: [{ name, culture: null }],
 	}) as UmbMemberDetailModel;
-
-const searchResult = (name: string, memberTypeUnique = 'member-type'): UmbMemberSearchItemModel =>
-	({
-		unique: name,
-		name,
-		href: '',
-		memberType: { unique: memberTypeUnique },
-		variants: [{ name, culture: null }],
-	}) as UmbMemberSearchItemModel;
 
 describe('UmbInputMemberElement', () => {
 	let element: UmbInputMemberElement;
@@ -67,6 +56,10 @@ describe('UmbInputMemberElement', () => {
 		expect(element).to.be.instanceOf(UmbInputMemberElement);
 	});
 
+	it('opens the picker without a search, as the member collection has its own filter', async () => {
+		expect((await openPicker()).search?.providerAlias).to.be.undefined;
+	});
+
 	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
 		it('passes the a11y audit', async () => {
 			await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
@@ -83,25 +76,13 @@ describe('UmbInputMemberElement', () => {
 			expect(pickableFilter!(browseRow('Rejected'))).to.be.false;
 		});
 
-		it('prevents members rejected by the search pickable filter from being picked from the member search', async () => {
-			element.searchPickableFilter = (item) => item.name !== 'Rejected';
-
-			const { search } = await openPicker();
-
-			expect(search?.providerAlias).to.equal(UMB_MEMBER_SEARCH_PROVIDER_ALIAS);
-			expect(search!.pickableFilter!(searchResult('Accepted'))).to.be.true;
-			expect(search!.pickableFilter!(searchResult('Rejected'))).to.be.false;
-		});
-
-		it('only lets members of the allowed member types be picked, when browsing and when searching', async () => {
+		it('only lets members of the allowed member types be picked', async () => {
 			element.allowedContentTypeIds = ['allowed-type'];
 
-			const { pickableFilter, search } = await openPicker();
+			const { pickableFilter } = await openPicker();
 
 			expect(pickableFilter!(browseRow('Member', 'allowed-type'))).to.be.true;
 			expect(pickableFilter!(browseRow('Member', 'other-type'))).to.be.false;
-			expect(search!.pickableFilter!(searchResult('Member', 'allowed-type'))).to.be.true;
-			expect(search!.pickableFilter!(searchResult('Member', 'other-type'))).to.be.false;
 		});
 
 		it('passes the deprecated filter to the picker', async () => {

@@ -1,6 +1,5 @@
 import type { UmbMemberDetailModel } from '../../types.js';
 import type { UmbMemberSearchItemModel } from '../../search/types.js';
-import { UMB_MEMBER_SEARCH_PROVIDER_ALIAS } from '../../search/constants.js';
 import { UMB_MEMBER_COLLECTION_ALIAS } from '../../collection/manifests.js';
 import type { UmbCollectionItemPickerModalCollectionConfig } from '@umbraco-cms/backoffice/collection';
 import type { UmbPickerModalData, UmbPickerModalValue } from '@umbraco-cms/backoffice/modal';
@@ -22,12 +21,10 @@ export const UMB_MEMBER_PICKER_MODAL = new UmbModalToken<UmbMemberPickerModalDat
 			type: 'sidebar',
 			size: 'medium',
 		},
+		// No search: the member collection has its own filter.
 		data: {
 			collection: {
 				alias: UMB_MEMBER_COLLECTION_ALIAS,
-			},
-			search: {
-				providerAlias: UMB_MEMBER_SEARCH_PROVIDER_ALIAS,
 			},
 		},
 	},
