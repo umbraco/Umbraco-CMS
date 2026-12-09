@@ -70,6 +70,12 @@ public class BasicAuthenticationMiddleware : IMiddleware
         if (context.TryGetBasicAuthCredentials(out var username, out var password) is false)
         {
             // No authorization header.
+            if (IsCrossSiteNavigation(context.Request))
+            {
+                await ReloadAsSameSiteNavigationAsync(context);
+                return;
+            }
+
             HandleUnauthorized(context);
             return;
         }
@@ -126,6 +132,40 @@ public class BasicAuthenticationMiddleware : IMiddleware
 
         AuthenticateResult authenticateResult = await context.AuthenticateBackOfficeAsync();
         return authenticateResult.Succeeded;
+    }
+
+    /// <summary>
+    /// Determines whether the request is a top-level navigation that the browser reports, via Fetch Metadata,
+    /// as initiated from another site.
+    /// </summary>
+    /// <remarks>
+    /// Browsers withhold <c>SameSite=Strict</c> cookies on such navigations, including any redirect chain that started
+    /// on another site, such as the return from an external login provider. The back-office cookie may then be missing
+    /// even though the user is signed in.
+    /// </remarks>
+    private static bool IsCrossSiteNavigation(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method)
+        && string.Equals(request.Headers["Sec-Fetch-Site"], "cross-site", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(request.Headers["Sec-Fetch-Mode"], "navigate", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(request.Headers["Sec-Fetch-Dest"], "document", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Responds with a page that immediately reloads the requested URL.
+    /// </summary>
+    /// <remarks>
+    /// The reload is initiated by a page on this site, so the browser sends <c>SameSite=Strict</c> cookies with it.
+    /// It is no longer a cross-site navigation, so a user who really is anonymous gets the normal unauthorized
+    /// response on the reload, without a loop. The refresh carries no URL, so the page has no redirect target to
+    /// validate.
+    /// </remarks>
+    private static Task ReloadAsSameSiteNavigationAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.Headers.CacheControl = "no-store";
+        return context.Response.WriteAsync(
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0\">"
+            + "<title>Redirecting</title></head><body><a href=\"\">Continue</a></body></html>");
     }
 
     private void HandleUnauthorized(HttpContext context)
