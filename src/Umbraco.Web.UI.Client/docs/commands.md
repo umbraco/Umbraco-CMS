@@ -1,5 +1,5 @@
 # Commands
-[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../CLAUDE.md)
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
 ---
 
@@ -10,7 +10,7 @@
 # Install dependencies (must use npm, not yarn/pnpm due to workspaces)
 npm install
 
-# Note: Requires Node >=22.17.1 and npm >=10.9.2
+# Note: Requires Node >=24.13 and npm >=11
 ```
 
 ### Build Commands
@@ -183,8 +183,8 @@ npm run prepack
 ### Environment Setup
 
 **Prerequisites**:
-- Node.js >=22.17.1
-- npm >=10.9.2
+- Node.js >=24.13
+- npm >=11
 - Modern browser (Chrome, Firefox, Safari)
 
 **Initial Setup**:
