@@ -29,6 +29,17 @@ export interface UmbTiptapHtmlStyleAttributeOptions {
 type UmbOwnersByType = Map<string, Array<ExtensionAttribute>>;
 
 /**
+ * Checks whether an attribute can own CSS properties of a node or mark type that carries a raw `style`.
+ * @param {ExtensionAttribute} owner The attribute to check.
+ * @param {Array<string>} types The node and mark type names that carry a raw `style`.
+ * @returns {boolean} `true` when the attribute parses and renders its own value.
+ */
+function isOwnerCandidate({ type, name, attribute }: ExtensionAttribute, types: Array<string>): boolean {
+	if (name === 'style' || !types.includes(type)) return false;
+	return Boolean(attribute.parseHTML && attribute.renderHTML);
+}
+
+/**
  * Groups the attributes that parse and render their own value by the node or mark type they belong to.
  * @param {Array<ExtensionAttribute>} attributes All attributes registered with the editor.
  * @param {Array<string>} types The node and mark type names that carry a raw `style`.
@@ -37,11 +48,10 @@ type UmbOwnersByType = Map<string, Array<ExtensionAttribute>>;
 function groupOwnersByType(attributes: Array<ExtensionAttribute>, types: Array<string>): UmbOwnersByType {
 	const ownersByType: UmbOwnersByType = new Map();
 	for (const owner of attributes) {
-		const { type, name, attribute } = owner;
-		if (name === 'style' || !types.includes(type) || !attribute.parseHTML || !attribute.renderHTML) continue;
-		const owners = ownersByType.get(type) ?? [];
+		if (!isOwnerCandidate(owner, types)) continue;
+		const owners = ownersByType.get(owner.type) ?? [];
 		owners.push(owner);
-		ownersByType.set(type, owners);
+		ownersByType.set(owner.type, owners);
 	}
 	return ownersByType;
 }
@@ -83,37 +93,38 @@ function removeOwnedStyleProperties(style: string, owners: Array<ExtensionAttrib
 }
 
 /**
- * Removes owned CSS properties from the raw `style` of a node.
+ * Gets the attributes of a node or mark without the CSS properties that another of its attributes owns.
+ * @param {ProseMirrorNode['attrs']} attrs The attributes of the node or mark.
+ * @param {string} type The node or mark type name.
+ * @param {UmbOwnersByType} ownersByType The candidate owners of CSS properties, per type.
+ * @returns {ProseMirrorNode['attrs'] | undefined} The cleaned attributes, or `undefined` when nothing changes.
+ */
+function getAttributesWithoutOwnedStyle(
+	attrs: ProseMirrorNode['attrs'],
+	type: string,
+	ownersByType: UmbOwnersByType,
+): ProseMirrorNode['attrs'] | undefined {
+	const owners = ownersByType.get(type);
+	if (!attrs.style || !owners) return undefined;
+
+	const remaining = removeOwnedStyleProperties(attrs.style, owners);
+	return remaining === attrs.style ? undefined : { ...attrs, style: remaining };
+}
+
+/**
+ * Removes owned CSS properties from the raw `style` of a node and of its marks.
  * @param {Transaction} tr The transaction to record the changes in.
  * @param {ProseMirrorNode} node The node to clean.
  * @param {number} pos The position of the node.
  * @param {UmbOwnersByType} ownersByType The candidate owners of CSS properties, per type.
  */
-function removeOwnedStyleFromNode(tr: Transaction, node: ProseMirrorNode, pos: number, ownersByType: UmbOwnersByType) {
-	const style = node.attrs.style;
-	const owners = ownersByType.get(node.type.name);
-	if (!style || !owners) return;
+function removeOwnedStyle(tr: Transaction, node: ProseMirrorNode, pos: number, ownersByType: UmbOwnersByType) {
+	const nodeAttrs = getAttributesWithoutOwnedStyle(node.attrs, node.type.name, ownersByType);
+	if (nodeAttrs) tr.setNodeMarkup(pos, undefined, nodeAttrs);
 
-	const remaining = removeOwnedStyleProperties(style, owners);
-	if (remaining !== style) tr.setNodeMarkup(pos, undefined, { ...node.attrs, style: remaining });
-}
-
-/**
- * Removes owned CSS properties from the raw `style` of the marks on a node.
- * @param {Transaction} tr The transaction to record the changes in.
- * @param {ProseMirrorNode} node The node whose marks to clean.
- * @param {number} pos The position of the node.
- * @param {UmbOwnersByType} ownersByType The candidate owners of CSS properties, per type.
- */
-function removeOwnedStyleFromMarks(tr: Transaction, node: ProseMirrorNode, pos: number, ownersByType: UmbOwnersByType) {
 	for (const mark of node.marks) {
-		const style = mark.attrs.style;
-		const owners = ownersByType.get(mark.type.name);
-		if (!style || !owners) continue;
-
-		const remaining = removeOwnedStyleProperties(style, owners);
-		if (remaining !== style)
-			tr.addMark(pos, pos + node.nodeSize, mark.type.create({ ...mark.attrs, style: remaining }));
+		const markAttrs = getAttributesWithoutOwnedStyle(mark.attrs, mark.type.name, ownersByType);
+		if (markAttrs) tr.addMark(pos, pos + node.nodeSize, mark.type.create(markAttrs));
 	}
 }
 
@@ -156,8 +167,7 @@ export const HtmlStyleAttribute = Extension.create<UmbTiptapHtmlStyleAttributeOp
 					const ranges = getChangedRanges(combineTransactionSteps(oldState.doc, [...transactions]));
 					for (const { newRange } of ranges) {
 						newState.doc.nodesBetween(newRange.from, newRange.to, (node, pos) => {
-							removeOwnedStyleFromNode(tr, node, pos, owners);
-							removeOwnedStyleFromMarks(tr, node, pos, owners);
+							removeOwnedStyle(tr, node, pos, owners);
 						});
 					}
 
