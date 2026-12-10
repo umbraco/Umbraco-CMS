@@ -86,21 +86,55 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
             return;
         }
 
-        var repaired = new List<IContent>();
-        await using (IScope scope = _scopeProvider.CreateScope())
+        // The repair is best effort, so a failure must not stop the application from starting.
+        Guid[] documentKeys;
+        try
         {
+            using IScope scope = _scopeProvider.CreateScope(autoComplete: true);
             scope.ReadLock(Constants.Locks.ContentTree);
+            documentKeys = scope.Database.Fetch<Guid>(BuildMissingUrlSegmentsQuery(scope.SqlContext)).ToArray();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not find the documents with missing URL segment rows. The repair will be retried at the next start.");
+            return;
+        }
 
-            Guid[] documentKeys = scope.Database.Fetch<Guid>(BuildMissingUrlSegmentsQuery(scope.SqlContext)).ToArray();
-            foreach (IEnumerable<Guid> group in documentKeys.InGroupsOf(Constants.Sql.MaxParameterCount))
+        // Each document is repaired in its own scope, so one that fails is not rolled back together with the others.
+        var repaired = new List<IContent>();
+        var failedCount = 0;
+        foreach (Guid documentKey in documentKeys)
+        {
+            try
             {
-                IContent[] documents = _contentService.GetByIds(group).ToArray();
-                await _documentUrlService.CreateOrUpdateUrlSegmentsAsync(documents);
-                repaired.AddRange(documents);
+                IContent? document = await RepairAsync(documentKey);
+                if (document is not null)
+                {
+                    repaired.Add(document);
+                }
             }
+            catch (Exception ex)
+            {
+                failedCount++;
+                _logger.LogError(
+                    ex,
+                    "Could not recompute the URL segments of document {DocumentKey}. Publish the document or rebuild the URLs to restore them.",
+                    documentKey);
+            }
+        }
 
-            _keyValueService.SetValue(RepairRequestKey, bool.FalseString);
-            scope.Complete();
+        _keyValueService.SetValue(RepairRequestKey, bool.FalseString);
+
+        if (failedCount > 0)
+        {
+            _logger.LogWarning(
+                "Recomputed the URL segments of {DocumentCount} documents with missing rows; {FailedCount} could not be recomputed.",
+                repaired.Count,
+                failedCount);
+        }
+        else if (repaired.Count > 0)
+        {
+            _logger.LogWarning("Recomputed the URL segments of {DocumentCount} documents with missing rows.", repaired.Count);
         }
 
         if (repaired.Count == 0)
@@ -108,10 +142,23 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
             return;
         }
 
-        _logger.LogWarning("Recomputed the URL segments of {DocumentCount} documents with missing rows.", repaired.Count);
-
         // Other servers may already have loaded their URL segment cache from the rows as they were before the repair.
         _distributedCache.RefreshContentCache(repaired.Select(x => new TreeChange<IContent>(x, TreeChangeTypes.RefreshNode)));
+    }
+
+    private async Task<IContent?> RepairAsync(Guid documentKey)
+    {
+        await using IScope scope = _scopeProvider.CreateScope();
+        scope.ReadLock(Constants.Locks.ContentTree);
+
+        IContent? document = _contentService.GetById(documentKey);
+        if (document is not null)
+        {
+            await _documentUrlService.CreateOrUpdateUrlSegmentsAsync([document]);
+        }
+
+        scope.Complete();
+        return document;
     }
 
     /// <summary>

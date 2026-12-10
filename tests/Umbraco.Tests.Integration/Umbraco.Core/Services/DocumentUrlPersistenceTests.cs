@@ -111,6 +111,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
         Locks.Clear();
         FailableRepository.FailWrites = false;
+        FailableRepository.FailingDocumentKeys.Clear();
         ServerRoleAccessor.CurrentServerRole = ServerRole.Single;
     }
 
@@ -443,6 +444,29 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Repair_WhenADocumentFails_RepairsTheOthers_AndRecordsThatItRan()
+    {
+        Content failingPage = CreatePage("Failing Page");
+        Assert.That(ContentService.Publish(failingPage, AllCultures).Success, Is.True);
+        Content repairablePage = CreatePage("Repairable Page");
+        Assert.That(ContentService.Publish(repairablePage, AllCultures).Success, Is.True);
+        List<(int? LanguageId, bool IsDraft, string UrlSegment)> expectedRepairable = RowsFor(repairablePage.Key);
+        KeepOnly(failingPage.Key, x => x.IsDraft);
+        KeepOnly(repairablePage.Key, x => x.IsDraft);
+        KeyValueService.SetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey, bool.TrueString);
+        FailableRepository.FailingDocumentKeys.Add(failingPage.Key);
+
+        await RunRepairAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RowsFor(repairablePage.Key), Is.EquivalentTo(expectedRepairable));
+            Assert.That(SegmentsFor(failingPage.Key, isDraft: false), Is.Empty);
+            Assert.That(KeyValueService.GetValue(RepairMissingDocumentUrlSegmentsNotificationHandler.RepairRequestKey), Is.EqualTo(bool.FalseString));
+        });
+    }
+
+    [Test]
     public async Task Repair_RefreshesTheCacheOfEveryServer_ForTheRepairedDocumentsOnly()
     {
         Content repairedPage = CreatePage("Repaired Page");
@@ -736,28 +760,35 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         }
     }
 
-    /// <summary>Delegates to the real repository, and fails every write while <see cref="FailWrites"/> is set.</summary>
+    /// <summary>
+    /// Delegates to the real repository, and fails every write while <see cref="FailWrites"/> is set, and the writes
+    /// for the documents in <see cref="FailingDocumentKeys"/>.
+    /// </summary>
     internal sealed class FailableDocumentUrlRepository(IDocumentUrlRepository inner) : IDocumentUrlRepository
     {
         public bool FailWrites { get; set; }
 
+        public HashSet<Guid> FailingDocumentKeys { get; } = [];
+
         public void Save(IEnumerable<PublishedDocumentUrlSegment> publishedDocumentUrlSegments)
         {
-            ThrowIfFailing();
-            inner.Save(publishedDocumentUrlSegments);
+            PublishedDocumentUrlSegment[] segments = publishedDocumentUrlSegments.ToArray();
+            ThrowIfFailing(segments.Select(x => x.DocumentKey));
+            inner.Save(segments);
         }
 
         public IEnumerable<PublishedDocumentUrlSegment> GetAll() => inner.GetAll();
 
         public void DeleteByDocumentKey(IEnumerable<Guid> select)
         {
-            ThrowIfFailing();
-            inner.DeleteByDocumentKey(select);
+            Guid[] documentKeys = select.ToArray();
+            ThrowIfFailing(documentKeys);
+            inner.DeleteByDocumentKey(documentKeys);
         }
 
-        private void ThrowIfFailing()
+        private void ThrowIfFailing(IEnumerable<Guid> documentKeys)
         {
-            if (FailWrites)
+            if (FailWrites || documentKeys.Any(FailingDocumentKeys.Contains))
             {
                 throw new InvalidOperationException("Simulated URL segment write failure.");
             }
