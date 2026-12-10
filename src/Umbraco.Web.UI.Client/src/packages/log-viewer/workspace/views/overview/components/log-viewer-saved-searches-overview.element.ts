@@ -54,7 +54,7 @@ export class UmbLogViewerSavedSearchesOverviewElement extends UmbLitElement {
 				href=${`section/settings/workspace/logviewer/view/search/?lq=${encodeURIComponent(
 					searchListItem.query ?? '',
 				)}`}>
-				<uui-icon slot="icon" name="icon-search"></uui-icon>${searchListItem.name}
+				<uui-icon slot="icon" name="icon-search"></uui-icon><bdi slot="label">${searchListItem.name}</bdi>
 			</uui-menu-item>
 		</li>`;
 	};
@@ -101,11 +101,16 @@ export class UmbLogViewerSavedSearchesOverviewElement extends UmbLitElement {
 			}
 
 			li uui-icon {
-				margin-right: 1em;
+				margin-inline-end: 1em;
 			}
 
 			uui-menu-item {
 				width: 100%;
+			}
+
+			bdi[slot='label'] {
+				overflow: hidden;
+				text-overflow: ellipsis;
 			}
 		`,
 	];

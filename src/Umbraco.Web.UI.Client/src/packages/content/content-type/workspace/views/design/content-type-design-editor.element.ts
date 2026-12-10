@@ -763,8 +763,8 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 
 			uui-tab {
 				position: relative;
-				border-left: 1px hidden transparent;
-				border-right: 1px solid var(--uui-color-border);
+				border-inline-start: 1px hidden transparent;
+				border-inline-end: 1px solid var(--uui-color-border);
 				background-color: var(--uui-color-surface);
 			}
 
@@ -773,7 +773,7 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 				align-items: center;
 				justify-content: center;
 				gap: var(--uui-size-space-2);
-				margin-right: calc(var(--uui-size-space-3) * -1);
+				margin-inline-end: calc(var(--uui-size-space-3) * -1);
 				pointer-events: none;
 			}
 			.tab-inner > uui-input {
@@ -787,7 +787,7 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 			.not-active {
 				pointer-events: none;
 				display: inline-flex;
-				padding-left: var(--uui-size-space-3);
+				padding-inline-start: var(--uui-size-space-3);
 				border: 1px solid transparent;
 				align-items: center;
 				gap: var(--uui-size-space-3);

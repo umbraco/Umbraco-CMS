@@ -460,7 +460,7 @@ export class UmbCharacterMapModalElement extends UmbModalBaseElement<
 			}
 
 			div[slot='footer-info'] {
-				margin-left: var(--uui-size-layout-1);
+				margin-inline-start: var(--uui-size-layout-1);
 				text-transform: capitalize;
 			}
 		`,

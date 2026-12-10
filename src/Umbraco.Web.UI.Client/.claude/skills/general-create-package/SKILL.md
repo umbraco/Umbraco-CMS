@@ -29,7 +29,7 @@ Read these docs before creating a package — they define the conventions this s
 ## When to create a package vs. add to core
 
 - **New package**: Domain-specific CMS features (documents, media, data-type, language). Each package is independent and self-contained.
-- **Add to core**: UI framework infrastructure shared by all packages (modals, routing, extension system). Use the `add-core-module` skill instead.
+- **Add to core**: UI framework infrastructure shared by all packages (modals, routing, extension system). Use the `core-add-module` skill instead.
 
 ## Files to create
 
