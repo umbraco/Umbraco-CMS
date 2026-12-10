@@ -127,14 +127,6 @@ export const manifest: UmbExtensionManifestKind = {
 };
 ```
 
-**Kind manifest fields:**
-
-- **`type`**: Always `'kind'`
-- **`alias`**: Unique identifier. Convention: `Umb.Kind.{ExtensionType}.{KindName}`
-- **`matchType`**: The extension type this kind applies to
-- **`matchKind`**: The kind name that extensions reference
-- **`manifest`**: Partial manifest with defaults — any property here becomes the base for extensions using this kind
-
 **Using a kind** — the extension only specifies what differs:
 
 ```typescript

@@ -8,12 +8,6 @@ allowed-tools: Read, Write, Edit, Grep, Glob
 
 Add translatable text to the Umbraco backoffice.
 
-## Foundational documentation
-
-Read before proceeding:
-
-- **[Package Development — Localization](../../../docs/package-development.md#localization)** — dictionary structure, key naming, choosing a group and a term, the APIs for using keys
-
 ## What you need from the user
 
 1. **The text to localize** — What the user sees (e.g., "Create item", "Status")
@@ -24,7 +18,7 @@ Read before proceeding:
 
 **File:** `src/assets/lang/en.ts`
 
-The dictionary structure, the `group_termName` key format and the string/function term values are described in [Package Development — Dictionary structure](../../../docs/package-development.md#dictionary-structure).
+This file exports a `UmbLocalizationDictionary` — a nested object where top-level keys are groups and nested keys are the terms.
 
 ```typescript
 // src/assets/lang/en.ts
@@ -38,23 +32,61 @@ export default {
 } satisfies UmbLocalizationDictionary;
 ```
 
-### Choose the group with the user
+### Key naming rules
 
-Apply the rules in [Package Development — Choosing a group](../../../docs/package-development.md#choosing-a-group). Don't pick a group unilaterally — confirm it with the user:
+- **Group**: camelCase feature name (e.g., `actions`, `general`, `content`, `media`, `user`)
+- **Term**: camelCase descriptive name (e.g., `assignDomain`, `auditTrail`, `browse`)
+- **Full key** used in code: `group_termName` (underscore separator)
+
+### Choosing a group
+
+A group covers a **shared UX area**, not just the one component you're editing. Don't pick a group unilaterally — confirm it with the user:
 
 1. **If you already have a good idea of the scope** (from the surrounding code, the feature being worked on, etc.), propose it: "This looks like it belongs to the `{scope}` scope — should that be the localization group?"
 2. **If you don't**, ask directly: "What is the common group name for this localization?"
 3. **Either way, check for an existing match first.** Search the groups already in `src/assets/lang/en.ts` for one that already covers this UX area, and if you find one, ask whether it should be reused instead of creating a new group: "`{existingGroup}` already covers this — should I use that instead?"
 
+Examples already in this codebase:
+
+- `blockEditor` — Block List, Block Grid, and Block RTE share the same block-configuration UX
+- `contentTypeEditor` — Document Type, Media Type, and Member Type share the same editing UX
+- `codeEditor` — anything embedding the code editor
+
 Only create a new group once the user confirms no existing one fits.
 
-### Choose the term
+### Choosing a term
 
-Name the term by the situation (subject + presentation role), following [Package Development — Choosing a term](../../../docs/package-development.md#choosing-a-term).
+A term names the **situation**, not the wording — two situations with identical English text today should still get separate terms, since the copy can diverge later.
+
+Build it from two parts:
+
+1. **Subject**: `CreateBlock`, `ConfirmDelete`, `AddGroup`.
+2. **Presentation role**: `Title`, `Description`, `Action`, `Label`, `Notice`, `Message`, `ValidationMessage`, `Headline`, etc.
+
+Combined (subject + role suffix): `createAction`, `confirmDeleteTitle`, `addGroupDescription`.
+
+Example — three terms for one dialog in the `blockEditor` group, same subject (`confirmDeleteBlockGroup`) with different roles:
+
+```typescript
+confirmDeleteBlockGroupTitle: 'Delete group?',
+confirmDeleteBlockGroupMessage: 'Are you sure you want to delete group <strong>%0%</strong>?',
+confirmDeleteBlockGroupNotice: 'The content of these Blocks will still be present, editing of this content will no longer be available and will be shown as unsupported content.',
+```
+
+Grouping by subject keeps every piece of the dialog together, even though the wording shares nothing.
+
+### Value types
+
+| Type               | Use when                 | Example                                           |
+| ------------------ | ------------------------ | ------------------------------------------------- |
+| `string`           | Static text              | `myLabel: 'My Label'`                             |
+| `(args) => string` | Text with dynamic values | `createFor: (name: string) => \`Create ${name}\`` |
 
 ## Step 2: Use the localized text
 
 ### In element templates — `this.localize.term()`
+
+Available on any class extending `UmbLitElement`. The `localize` property is provided automatically.
 
 ```typescript
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';

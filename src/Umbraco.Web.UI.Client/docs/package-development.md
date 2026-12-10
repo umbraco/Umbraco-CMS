@@ -98,61 +98,7 @@ This ensures TypeScript, the browser import map, and test configs all resolve th
 
 No hardcoded UI-facing strings. All user-visible text must go through the localization system. Keys live in `src/assets/lang/en.ts`, grouped by feature area, referenced as `group_keyName` (e.g., `this.localize.term('actions_create')`).
 
-For step-by-step instructions on adding localization keys and using them in elements or controllers, use the `general-add-localization` skill.
-
-### Dictionary structure
-
-`src/assets/lang/en.ts` exports a `UmbLocalizationDictionary` — a nested object where top-level keys are groups and nested keys are the terms.
-
-- **Group**: camelCase feature name (e.g., `actions`, `general`, `content`, `media`, `user`)
-- **Term**: camelCase descriptive name (e.g., `assignDomain`, `auditTrail`, `browse`)
-- **Full key** used in code: `group_termName` (underscore separator)
-
-A term's value is either a string or a function:
-
-| Type               | Use when                 | Example                                           |
-| ------------------ | ------------------------ | ------------------------------------------------- |
-| `string`           | Static text              | `myLabel: 'My Label'`                             |
-| `(args) => string` | Text with dynamic values | `createFor: (name: string) => \`Create ${name}\`` |
-
-### Choosing a group
-
-A group covers a **shared UX area**, not just the one component you're editing. Before creating a new group, check the groups already in `src/assets/lang/en.ts` for one that already covers this UX area, and reuse it if it fits.
-
-Examples already in this codebase:
-
-- `blockEditor` — Block List, Block Grid, and Block RTE share the same block-configuration UX
-- `contentTypeEditor` — Document Type, Media Type, and Member Type share the same editing UX
-- `codeEditor` — anything embedding the code editor
-
-### Choosing a term
-
-A term names the **situation**, not the wording — two situations with identical English text today should still get separate terms, since the copy can diverge later.
-
-Build it from two parts:
-
-1. **Subject**: `CreateBlock`, `ConfirmDelete`, `AddGroup`.
-2. **Presentation role**: `Title`, `Description`, `Action`, `Label`, `Notice`, `Message`, `ValidationMessage`, `Headline`, etc.
-
-Combined (subject + role suffix): `createAction`, `confirmDeleteTitle`, `addGroupDescription`.
-
-Example — three terms for one dialog in the `blockEditor` group, same subject (`confirmDeleteBlockGroup`) with different roles:
-
-```typescript
-confirmDeleteBlockGroupTitle: 'Delete group?',
-confirmDeleteBlockGroupMessage: 'Are you sure you want to delete group <strong>%0%</strong>?',
-confirmDeleteBlockGroupNotice: 'The content of these Blocks will still be present, editing of this content will no longer be available and will be shown as unsupported content.',
-```
-
-Grouping by subject keeps every piece of the dialog together, even though the wording shares nothing.
-
-### Using keys in code
-
-| Where | API |
-|---|---|
-| Any class extending `UmbLitElement` | `this.localize.term('group_termName')` — the `localize` property is provided automatically (see [Core Primitives — Localization](./core-primitives.md#localization)) |
-| Inline in HTML templates | `<umb-localize key="group_termName">Fallback text</umb-localize>` — the fallback is shown if the key is missing |
-| Controllers and other non-element classes | `new UmbLocalizationController(this)` from `@umbraco-cms/backoffice/localization-api`, then `.term('group_termName')` |
+To add localization keys — including how to name the group and term — and use them in elements or controllers, use the `general-add-localization` skill.
 
 ### Active language
 

@@ -8,13 +8,6 @@ allowed-tools: Read, Write, Edit, Grep, Glob
 
 Create a new extension kind — a reusable default implementation for an extension type.
 
-## Foundational documentation
-
-Read before proceeding:
-
-- **[Architecture — Kinds](../../../docs/architecture.md#kinds)** — what a kind is, how the registry merges it with extensions, kind manifest fields, best practices
-- **[Manifests & Aliases — Kinds](../../../docs/manifests.md#kinds)** — how kind matching uses `matchType` and `matchKind` rather than the kind's alias
-
 ## What you need from the user
 
 1. **Which extension type** — The `type` this kind applies to (e.g., `'entityAction'`, `'section'`)
@@ -66,7 +59,15 @@ export const UMB_MY_FEATURE_MY_KIND_MANIFEST: UmbExtensionManifestKind = {
 export const manifest = UMB_MY_FEATURE_MY_KIND_MANIFEST;
 ```
 
-For what each field means and the `alias` convention, see the kind manifest fields in [Architecture — Kinds](../../../docs/architecture.md#kinds).
+### Key fields
+
+- **`type`**: Always `'kind'`
+- **`alias`**: Unique identifier. Convention: `Umb.Kind.{ExtensionType}.{KindName}`
+- **`matchType`**: The extension type this kind applies to
+- **`matchKind`**: The kind name that extensions reference
+- **`manifest`**: Partial manifest with defaults — any property here becomes the base for extensions using this kind
+
+Extensions are matched to the kind by `matchType` and `matchKind`, not by the kind's alias — see [Manifests & Aliases — Kinds](../../../docs/manifests.md#kinds).
 
 ## Step 2: Create the default element (if providing UI)
 

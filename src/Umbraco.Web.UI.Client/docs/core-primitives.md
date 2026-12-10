@@ -120,7 +120,7 @@ html`<span>${this.localize.term('general_close')}</span>`
 const label = this.localize.term('content_createBlueprintFrom');
 ```
 
-For dictionary keys, naming rules, and localization outside elements, see [Package Development — Localization](./package-development.md#localization).
+To add dictionary keys or localize outside elements, use the `general-add-localization` skill.
 
 ---
 

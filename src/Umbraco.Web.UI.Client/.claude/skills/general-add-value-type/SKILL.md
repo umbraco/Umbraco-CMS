@@ -37,7 +37,11 @@ declare global {
 }
 ```
 
-Follow the [Value Type rules](../../../docs/value-type.md#rules).
+Rules:
+- The string value is always `as const`.
+- The `declare global` block is in the **same file** as the constant.
+- One constant per file, named `constants.ts` inside a `value-type/` sub-folder — do not group multiple value types.
+- Export the constant from the package `index.ts` so other packages can import it.
 
 ### Property editor example
 

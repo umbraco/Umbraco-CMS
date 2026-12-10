@@ -165,7 +165,7 @@ export class Umb{Feature}ValueSummaryResolver
 export { Umb{Feature}ValueSummaryResolver as valueResolver };
 ```
 
-Follow the resolver rules (4–6) in [Value Summary — Rules](../../../docs/value-summary.md#rules).
+Follow the resolver contract in [Value Summary — Resolver interface](../../../docs/value-summary.md#resolver-interface): `data` positionally aligned with `values`, the class exported as `valueResolver`, and `asObservable` only when the data can change.
 
 ### Step 3: Create the manifest
 

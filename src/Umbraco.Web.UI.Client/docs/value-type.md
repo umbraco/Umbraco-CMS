@@ -54,12 +54,4 @@ Import from `@umbraco-cms/backoffice/value-type`.
 | Domain — reference shapes | `Umb.ValueType.{Entity}.{Shape}` | `Umb.ValueType.UserGroup.References` |
 | Property editor | Property editor schema alias | `Umbraco.ColorPicker` |
 
-Property editor value types use the schema alias as the key because document collection views receive an `editorAlias` field from the server for each property value and pass it directly as the `valueType` lookup key. The key must therefore match the schema alias exactly.
-
-## Rules
-
-- The key is always a string constant — always `as const`.
-- The `declare global` block lives in the **same file** as the constant.
-- **One value type per file.** File is named `constants.ts` inside a `value-type/` sub-folder.
-- Export the constant from the package `index.ts` so other packages can import it.
-- Property editor value types always use the schema alias — do not invent a different key.
+Property editor value types use the schema alias as the key because document collection views receive an `editorAlias` field from the server for each property value and pass it directly as the `valueType` lookup key. The key must therefore match the schema alias exactly — do not invent a different key for a property editor.
