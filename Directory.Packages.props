@@ -66,9 +66,9 @@
     <PackageVersion Include="ncrontab" Version="3.4.0" />
     <PackageVersion Include="NPoco" Version="6.4.0" />
     <PackageVersion Include="NPoco.SqlServer" Version="6.4.1" />
-    <PackageVersion Include="OpenIddict.Abstractions" Version="7.8.0" />
-    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.8.0" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.8.0" />
+    <PackageVersion Include="OpenIddict.Abstractions" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Enrichers.Process" Version="3.0.0" />
@@ -99,5 +99,11 @@
       Pin it forward until both of those dependencies reference a fixed version.
     -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <!--
+      OpenIddict (via Microsoft.IdentityModel.Tokens) otherwise resolves Microsoft.Bcl.Cryptography down to a
+      vulnerable 10.0.2 (GHSA-jhxf-6qff-p2jg).
+      Pin it forward until that dependency references a fixed version.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 </Project>
