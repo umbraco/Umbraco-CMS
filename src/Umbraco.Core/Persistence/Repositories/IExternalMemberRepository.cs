@@ -11,7 +11,9 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 /// </summary>
 /// <remarks>
 ///     A username or an email address is matched whole and whatever its case, as the member repository matches
-///     them, so the two member stores agree on what a duplicate is.
+///     them, so the two member stores agree on what a duplicate is. Which letters have two cases is for the
+///     database to say: one that folds only the ASCII letters, as SQLite does without an extension, tells
+///     <c>É</c> from <c>é</c>.
 /// </remarks>
 public interface IExternalMemberRepository
 {

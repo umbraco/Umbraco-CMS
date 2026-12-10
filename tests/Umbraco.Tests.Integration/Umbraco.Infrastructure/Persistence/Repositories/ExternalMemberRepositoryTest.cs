@@ -16,6 +16,8 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
 internal sealed class ExternalMemberRepositoryTest : UmbracoIntegrationTest
 {
+    private const int CreatorUserId = -1;
+
     private static readonly DateTime _created = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
     private static readonly DateTime _updated = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
     private static readonly DateTime _loggedIn = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc);
@@ -200,6 +202,7 @@ internal sealed class ExternalMemberRepositoryTest : UmbracoIntegrationTest
 
         ExternalMemberIdentity hefty = await CreateMemberAsync("Hefty", "Hefty@Example.com");
         ExternalMemberIdentity lowerCase = await CreateMemberAsync("hefty", "hefty@example.com");
+        ExternalMemberIdentity emile = await CreateMemberAsync("Émile", "Émile@Example.com");
         await ExecuteAsync(db => db.Database.ExecuteSqlRawAsync(
             $"""
             DROP INDEX [IX_{ExternalMemberDto.TableName}_UserName] ON [{ExternalMemberDto.TableName}];
@@ -214,6 +217,10 @@ internal sealed class ExternalMemberRepositoryTest : UmbracoIntegrationTest
             await repository.GetByEmailAsync("hefty@EXAMPLE.com", CancellationToken.None),
             await repository.GetByUsernameAsync("hefty", CancellationToken.None),
             await repository.GetByEmailAsync("hefty@example.com", CancellationToken.None)));
+        (ExternalMemberIdentity? byANonAsciiUsername, ExternalMemberIdentity? byANonAsciiEmail) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.GetByUsernameAsync("éMILE", CancellationToken.None),
+            await repository.GetByEmailAsync("émile@EXAMPLE.com", CancellationToken.None)));
 
         Assert.Multiple(() =>
         {
@@ -221,6 +228,8 @@ internal sealed class ExternalMemberRepositoryTest : UmbracoIntegrationTest
             Assert.That(byEmail?.Key, Is.EqualTo(hefty.Key));
             Assert.That(byTheExactUsername?.Key, Is.EqualTo(lowerCase.Key), "a member the database holds equal to the value comes before one that only differs in case");
             Assert.That(byTheExactEmail?.Key, Is.EqualTo(lowerCase.Key));
+            Assert.That(byANonAsciiUsername?.Key, Is.EqualTo(emile.Key), "the database decides which letters have two cases, and this one folds every letter");
+            Assert.That(byANonAsciiEmail?.Key, Is.EqualTo(emile.Key));
         });
     }
 
@@ -539,7 +548,7 @@ internal sealed class ExternalMemberRepositoryTest : UmbracoIntegrationTest
 
     private async Task<IMemberGroup> CreateGroupAsync(string name)
     {
-        var group = new MemberGroup { Name = name, CreatorId = Constants.Security.SuperUserId };
+        var group = new MemberGroup { Name = name, CreatorId = CreatorUserId };
         using IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope();
         await MemberGroupRepository.SaveAsync(group, CancellationToken.None);
         scope.Complete();
