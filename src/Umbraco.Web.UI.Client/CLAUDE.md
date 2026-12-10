@@ -30,8 +30,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 
 - **[Style Guide](./docs/style-guide.md)** - Naming and formatting conventions
 - **[Design Choices](./docs/design-choices.md)** - Visual restraint: icons, colours, buttons, and UX copy
-- **[Clean Code](./docs/clean-code.md)** - Best practices and SOLID principles
-- **[TypeScript Patterns](./docs/typescript-patterns.md)** - Modern JavaScript and TypeScript patterns preferred in backoffice code
+- **[Clean Code](./docs/clean-code.md)** - Size targets, dependency injection, comments, feature parity with core, type-safety choices
 - **[Event Listener Cleanup](./docs/event-listener-cleanup.md)** - Adding and removing DOM event listeners without leaking memory
 - **[Deprecation](./docs/deprecation.md)** - Breaking changes policy, deprecation patterns (JSDoc + UmbDeprecation)
 - **[Testing](./docs/testing.md)** - Testing strategy, priority by code area, MSW mocking, test patterns
@@ -40,8 +39,6 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 
 - **[Error Handling](./docs/error-handling.md)** - Error patterns and debugging
 - **[Edge Cases](./docs/edge-cases.md)** - Common pitfalls and gotchas, including auth and cross-tab coordination
-- **[Value Edge Cases](./docs/value-edge-cases.md)** - Pitfalls with null/undefined, arrays, strings, numbers and objects
-- **[Async Edge Cases](./docs/async-edge-cases.md)** - Promises and async/await: rejections, `Promise.all`, races, timeouts, cleanup
 
 ### Security & AI
 

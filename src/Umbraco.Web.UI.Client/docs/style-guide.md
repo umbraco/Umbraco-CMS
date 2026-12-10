@@ -103,19 +103,6 @@ This guide covers naming and formatting conventions. For visual design choices â
 - `@query('#myId')` - Query shadow DOM
 - Experimental decorators enabled
 
-### Modern TypeScript Features to Use
-
-- **Async/await** over callbacks
-- **Optional chaining**: `obj?.property?.method?.()`
-- **Nullish coalescing**: `value ?? defaultValue`
-- **Template literals**: `` `Hello ${name}` ``
-- **Destructuring**: `const { a, b } = obj`
-- **Spread operator**: `{ ...obj, newProp: value }`
-- **Arrow functions**: `const fn = () => {}`
-- **Array methods**: `map`, `filter`, `reduce`, `find`, `some`, `every`
-- **Object methods**: `Object.keys`, `Object.values`, `Object.entries`
-- **Private fields**: `#privateField`
-
 ### Event Handler Guidelines
 
 **Event handlers must be arrow function properties** to prevent memory leaks:
