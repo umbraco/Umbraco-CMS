@@ -12,6 +12,8 @@ test('blocks every change to a webhook in the backoffice', async ({umbracoUi}) =
 
   await test.step('Collection', async () => {
     await umbracoUi.webhook.isWebhookNameVisible(webhookName);
+    // No action is left to check first, so a sibling's action shows the actions have rendered.
+    await umbracoUi.webhook.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
     await umbracoUi.webhook.isCollectionActionWithNameVisible('Create', false);
     await umbracoUi.webhook.isEntityActionVisibleInCollectionRowForName(webhookName, 'Delete', false);
   });

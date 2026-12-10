@@ -13,13 +13,13 @@ test('blocks every change to a language in the backoffice', async ({umbracoUi}) 
 
   await test.step('Collection', async () => {
     await umbracoUi.language.isLanguageNameVisible(languageName);
+    // No action is left to check first, so a sibling's action shows the actions have rendered.
+    await umbracoUi.language.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
     await umbracoUi.language.isCollectionActionWithNameVisible('Create', false);
     await umbracoUi.language.isEntityActionVisibleInCollectionRowForName(languageName, 'Delete', false);
   });
 
   await test.step('Root', async () => {
-    // The root has no actions left to check first, so a sibling's action shows the sidebar's actions have rendered.
-    await umbracoUi.language.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
     await umbracoUi.language.isInlineEntityActionVisibleForName('Languages', 'Create', false);
   });
 
