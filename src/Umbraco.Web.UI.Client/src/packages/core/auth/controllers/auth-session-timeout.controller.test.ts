@@ -82,7 +82,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 	 * context lookup, so it is not guaranteed to have happened within the fixed delay of `injectSession`.
 	 */
 	async function waitForTimeoutModal() {
-		await waitUntil(() => openedModals.length > 0, 'The timeout modal was not opened.', { timeout: 2000 });
+		await waitUntil(() => openedModals.length > 0, 'The timeout modal was not opened.', { timeout: 1500 });
 	}
 
 	it('opens the timeout modal when the session enters the warning zone', async () => {
