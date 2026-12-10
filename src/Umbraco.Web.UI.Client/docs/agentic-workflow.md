@@ -1,5 +1,5 @@
 # Agentic Workflow
-[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../CLAUDE.md)
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
 ---
 
@@ -267,7 +267,9 @@ export class UmbMyController extends UmbControllerBase {
       },
     });
   }
-}   
+}
+```
+
 **Verify**: Errors are handled, UI shows error state
 
 **After Each Step**:
