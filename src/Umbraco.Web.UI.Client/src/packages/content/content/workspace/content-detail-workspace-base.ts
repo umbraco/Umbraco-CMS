@@ -216,7 +216,6 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 	#saveModalToken?: UmbModalToken<UmbContentVariantPickerData<VariantOptionModelType>, UmbContentVariantPickerValue>;
 	#contentTypePropertyName: string;
 
-	#notificationContext?: typeof UMB_NOTIFICATION_CONTEXT.TYPE;
 	#localize = new UmbLocalizationController(this);
 
 	constructor(
@@ -243,10 +242,6 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 		this.#validationRepositoryClass = args.contentValidationRepository;
 		this.#validateOnSubmit = args.skipValidationOnSubmit ? !args.skipValidationOnSubmit : true;
 		this.#ignoreValidationResultOnSubmit = args.ignoreValidationResultOnSubmit ?? false;
-
-		this.consumeContext(UMB_NOTIFICATION_CONTEXT, (context) => {
-			this.#notificationContext = context;
-		});
 
 		this.structure = new UmbContentTypeStructureManager<ContentTypeDetailModelType>(this, contentTypeDetailRepository);
 		this.variesByCulture = this.structure.ownerContentTypeObservablePart((x) => x?.variesByCulture);
@@ -1072,7 +1067,7 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 				await this.performCreateOrUpdate(variantIds, saveData);
 				this.evaluateValidationMode();
 			} else {
-				this.#notifyValidationPreventedSave();
+				await this.#notifyValidationPreventedSave();
 				return Promise.reject('Validation issues prevent saving');
 			}
 		} else {
@@ -1080,8 +1075,9 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 		}
 	}
 
-	#notifyValidationPreventedSave() {
-		this.#notificationContext?.peek('danger', {
+	async #notifyValidationPreventedSave() {
+		const notificationContext = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+		notificationContext?.peek('danger', {
 			data: {
 				headline: this.#localize.term('speechBubbles_validationFailedHeader'),
 				message: this.#localize.term('speechBubbles_validationFailedMessage'),
