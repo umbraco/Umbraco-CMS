@@ -75,7 +75,7 @@ export class UmbPropertyEditorUITextBoxElement
 		this._type = config.getValueByAlias<UUIInputType>('inputType') ?? this.#defaultType;
 		this._inputMode = config.getValueByAlias<UUIInputMode>('inputMode') || this.#defaultInputMode;
 		this._maxChars = this.#parseNumber(config.getValueByAlias('maxChars'));
-		this._placeholder = this.localize.string(config.getValueByAlias<string>('placeholder'));
+		this._placeholder = this.localize.string(String(config.getValueByAlias('placeholder') ?? ''));
 		const autocomplete = config.getValueByAlias<string | Array<string>>('autocomplete');
 		this._autocomplete = Array.isArray(autocomplete) ? autocomplete[0] : autocomplete;
 	}
