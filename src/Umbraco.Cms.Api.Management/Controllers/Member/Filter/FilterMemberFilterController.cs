@@ -83,7 +83,7 @@ public class FilterMemberFilterController : MemberFilterControllerBase
             Filter = filter,
         };
 
-        PagedModel<MemberFilterItem> result = await _memberFilterService.FilterAsync(memberFilter, orderBy, orderDirection, skip, take);
+        PagedModel<MemberFilterItem> result = await _memberFilterService.FilterAsync(memberFilter, orderBy, orderDirection, skip, take, cancellationToken);
 
         var responseModels = result.Items
             .Select(item => _memberPresentationFactory.CreateFilterItemResponseModel(item, currentUser))

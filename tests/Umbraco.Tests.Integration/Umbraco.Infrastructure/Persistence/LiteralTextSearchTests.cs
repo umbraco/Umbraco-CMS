@@ -57,7 +57,7 @@ internal sealed class LiteralTextSearchTests : UmbracoIntegrationTest
             MemberService.Save(MemberBuilder.CreateSimpleMember(memberType, name, $"m{index}@example.com", "password", $"m{index}"));
         }
 
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter { Filter = filter });
+        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter { Filter = filter }, "username", Direction.Ascending, 0, 100, CancellationToken.None);
 
         Assert.That(result.Items.Select(x => x.Name), Is.EquivalentTo(expected));
     }
