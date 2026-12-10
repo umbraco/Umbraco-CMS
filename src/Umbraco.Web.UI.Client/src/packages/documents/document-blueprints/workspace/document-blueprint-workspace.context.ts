@@ -7,7 +7,10 @@ import {
 	UMB_CREATE_DOCUMENT_BLUEPRINT_WORKSPACE_PATH_PATTERN,
 	UMB_DOCUMENT_BLUEPRINT_ROOT_WORKSPACE_PATH,
 } from '../paths.js';
-import { UMB_DOCUMENT_BLUEPRINT_WORKSPACE_ALIAS } from './constants.js';
+import {
+	UMB_DOCUMENT_BLUEPRINT_WORKSPACE_ALIAS,
+	UMB_DOCUMENT_BLUEPRINT_WORKSPACE_VIEW_EDIT_ALIAS,
+} from './constants.js';
 import { UMB_SETTINGS_SECTION_PATHNAME } from '@umbraco-cms/backoffice/settings';
 import {
 	UMB_WORKSPACE_EDIT_PATH_PATTERN,
@@ -51,6 +54,7 @@ export class UmbDocumentBlueprintWorkspaceContext
 			contentVariantScaffold: UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
 			contentTypePropertyName: 'documentType',
 			ignoreValidationResultOnSubmit: true,
+			contentEditorViewAlias: UMB_DOCUMENT_BLUEPRINT_WORKSPACE_VIEW_EDIT_ALIAS,
 		});
 
 		this.observe(
