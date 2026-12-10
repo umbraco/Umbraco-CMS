@@ -557,8 +557,8 @@ TODO: [NL] This must return path segments for a query to work
 3. **Large factory classes** - Split by operation if >500 lines
 4. **Missing ProducesResponseType** - Breaks OpenAPI client generation
 5. **Not handling Attempt failures** - Always check `result.Success`
-6. **Returning the entity from a mutation** - Create/update endpoints return status only; the client does a follow-up `GET` (or `{resource}/batch` for many). See "API Response & Endpoint Conventions" in §1.
-7. **Widening item endpoints** - Never add authorization-sensitive fields to `/item/{resource}` responses; they have looser auth. See "API Response & Endpoint Conventions" in §1.
+6. **Returning the entity from a mutation** - Create/update endpoints return status only; the client does a follow-up `GET` (or `{resource}/batch` for many). See [API Response & Endpoint Conventions](#api-response--endpoint-conventions).
+7. **Widening item endpoints** - Never add authorization-sensitive fields to `/item/{resource}` responses; they have looser auth. See [API Response & Endpoint Conventions](#api-response--endpoint-conventions).
 
 ---
 

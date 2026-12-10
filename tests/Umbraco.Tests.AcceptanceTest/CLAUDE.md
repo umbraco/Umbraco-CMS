@@ -12,7 +12,7 @@ Playwright end-to-end tests for Umbraco CMS. This file covers **how the suite is
 npx tsc -p tsconfig.json --noEmit   # type-checks lib/ AND tests/
 ```
 
-There is no lint step: the dropped-promise discipline in §3 is a convention you must apply by hand, not something a tool enforces.
+There is no lint step: the dropped-promise discipline in [Flakiness-avoidance conventions](#3-flakiness-avoidance-conventions) is a convention you must apply by hand, not something a tool enforces.
 
 ---
 
