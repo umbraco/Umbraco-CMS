@@ -422,7 +422,7 @@ type ReadonlyContent = Readonly<UmbContentModel>;
 
 ### Comments and Documentation
 
-> See the [project-wide Code Comment Policy](../../../CLAUDE.md#9-code-comment-policy) for the full rules, and [General-Purpose by Default](../../../CLAUDE.md#2-general-purpose-by-default) for the design principle behind them. The summary below applies them to TypeScript / Lit code.
+> See the [project-wide Code Comment Policy](../../../CLAUDE.md#code-comment-policy) for the full rules, and [General-Purpose by Default](../../../CLAUDE.md#general-purpose-by-default) for the design principle behind them. The summary below applies them to TypeScript / Lit code.
 
 **Default to no comment.** Well-named functions, methods, and variables are the primary documentation. A line calling `resetState()` does not need `// Reset state` above it. A method named `validateInput` does not need `// Validate input` above it.
 

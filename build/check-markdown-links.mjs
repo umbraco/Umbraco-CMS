@@ -4,7 +4,8 @@
 // Usage: node build/check-markdown-links.mjs [--fail-on-unreachable]
 //
 // Errors (exit code 1): broken relative links or anchors, backticked .md paths that do not exist,
-// backticked skill names that match no SKILL.md, unclosed code fences.
+// backticked skill names that match no SKILL.md, section-number references (§3),
+// unclosed code fences.
 // Warnings: files not reachable from the root CLAUDE.md (an error with --fail-on-unreachable),
 // routers over 200 lines, other files over 400 lines.
 
@@ -200,6 +201,10 @@ for (const file of scopeFiles) {
 
 		for (const m of textWithoutCode.matchAll(/!?\[(?:[^\][]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g)) {
 			if (!isExternal(m[1])) checkTarget(file, lineNumber, m[1], 'link');
+		}
+
+		if (/§\s?\d/.test(textWithoutCode)) {
+			report(errors, file, lineNumber, 'section-number reference (§N); link to the heading anchor instead');
 		}
 
 		const reference = textWithoutCode.match(/^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/);
