@@ -22,6 +22,27 @@ const createColorOwner = (type: string) =>
 		},
 	});
 
+const ProbeIntolerantOwner = Extension.create({
+	name: 'probeIntolerantOwner',
+	addGlobalAttributes() {
+		return [
+			{
+				types: ['paragraph'],
+				attributes: {
+					intolerant: {
+						default: null,
+						parseHTML: (element) => {
+							if (element.tagName === 'SPAN') throw new Error('Unexpected element');
+							return 'value';
+						},
+						renderHTML: () => ({ 'data-intolerant': 'value' }),
+					},
+				},
+			},
+		];
+	},
+});
+
 describe('html-attr-style.tiptap-extension', () => {
 	let editor: Editor;
 	let host: HTMLDivElement;
@@ -80,6 +101,22 @@ describe('html-attr-style.tiptap-extension', () => {
 		editor.commands.setContent('<p style="color: red">x</p>');
 
 		expect(editor.getHTML()).to.equal('<p style="color: red;">x</p>');
+	});
+
+	it('keeps editing working when an attribute cannot be probed for the properties it owns', () => {
+		createEditor(ProbeIntolerantOwner);
+
+		expect(() => editor.commands.setContent('<p style="margin: 0px">x</p>')).to.not.throw();
+		expect(editor.getHTML()).to.contain('style="margin: 0px;"');
+	});
+
+	it('removes a property that another attribute owns when it is written with setStyles', () => {
+		createEditor(createColorOwner('paragraph'));
+		editor.commands.setContent('<p>x</p>');
+		editor.commands.selectAll();
+		editor.commands.setStyles('color: red; margin: 0px', 'paragraph');
+
+		expect(editor.getHTML()).to.equal('<p style="margin: 0px;">x</p>');
 	});
 
 	it('leaves a style property that another attribute owns out of a mark', () => {

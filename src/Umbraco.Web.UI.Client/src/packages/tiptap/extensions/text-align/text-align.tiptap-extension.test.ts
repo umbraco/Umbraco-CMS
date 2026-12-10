@@ -6,11 +6,10 @@ describe('text-align.tiptap-extension', () => {
 	let editor: Editor;
 	let host: HTMLDivElement;
 
-	beforeEach(() => {
-		host = document.createElement('div');
-		document.body.appendChild(host);
-		editor = new Editor({
+	const createEditor = (content?: string) =>
+		new Editor({
 			element: host,
+			content,
 			extensions: [
 				Document,
 				Paragraph,
@@ -19,6 +18,11 @@ describe('text-align.tiptap-extension', () => {
 				HtmlStyleAttribute.configure({ types: ['paragraph'] }),
 			],
 		});
+
+	beforeEach(() => {
+		host = document.createElement('div');
+		document.body.appendChild(host);
+		editor = createEditor();
 	});
 
 	afterEach(() => {
@@ -36,6 +40,15 @@ describe('text-align.tiptap-extension', () => {
 
 	it('removes text alignment from content loaded with an inline style', () => {
 		editor.commands.setContent('<p style="text-align: left">x</p>');
+		editor.commands.selectAll();
+		editor.commands.unsetTextAlign();
+
+		expect(editor.getHTML()).to.equal('<p>x</p>');
+	});
+
+	it('removes text alignment from content passed to the editor constructor', () => {
+		editor.destroy();
+		editor = createEditor('<p style="text-align: left">x</p>');
 		editor.commands.selectAll();
 		editor.commands.unsetTextAlign();
 
