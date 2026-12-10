@@ -78,7 +78,7 @@ Only export what constitutes the public contract — context tokens, types, cons
 
 ## Registering Package Module Export
 
-To make a module importable by other packages:
+To make a module importable by other packages (the `general-create-package` and `core-add-module` skills already do this for the modules they create):
 
 1. Add the subpath to `package.json` exports:
 ```json

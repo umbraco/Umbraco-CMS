@@ -168,7 +168,7 @@ No element or context should call the Management API directly. All data flows th
 
 `Element` → observes → `Context` → calls → `Repository` → delegates to → `Data Source` → calls → `Generated API Client`
 
-See **[Data Flow](./data-flow.md)** for the complete implementation pattern with base classes and `tryExecute()`, and **[Detail Data Flow Example](./data-flow-example.md)** for a worked example.
+See **[Data Flow](./data-flow.md)** for the complete implementation pattern with base classes and `tryExecute()`. To scaffold the layers for a detail entity, use the `general-create-repository` and `general-create-workspace` skills.
 
 ### Separation of Concerns Between Web Components
 

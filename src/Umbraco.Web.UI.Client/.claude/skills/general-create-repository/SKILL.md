@@ -14,7 +14,6 @@ Read these before creating a repository — they define the conventions this ski
 
 - **[Repositories](../../../docs/repositories.md)** — Repository categories, file structure, naming, extension registration, when to use which type
 - **[Data Flow](../../../docs/data-flow.md)** — Full data flow chain, tryExecute, model mapping, store direction
-- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — Every layer of a detail entity, from domain model to manifests
 - **[Package Development](../../../docs/package-development.md)** — Folder conventions, vertical slices, public API rules
 
 ## What you need from the user

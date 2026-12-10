@@ -1,7 +1,7 @@
 # Clean Code
 [← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
-Code-quality rules specific to backoffice code: size targets, dependency injection, comments, feature parity with core and the type-safety choices. For adding and removing DOM listeners, see [Event Listener Cleanup](./event-listener-cleanup.md).
+Code-quality rules specific to backoffice code: size targets, dependency injection, comments, feature parity with core and the type-safety choices.
 
 ---
 
