@@ -74,7 +74,7 @@ internal sealed class MemberPresentationService : IMemberPresentationService
             return responseModels;
         }
 
-        IEnumerable<ExternalMemberIdentity> externalMembers = await _externalMemberService.GetByKeysAsync(unresolvedIds);
+        IEnumerable<ExternalMemberIdentity> externalMembers = await _externalMemberService.GetByKeysAsync(unresolvedIds, CancellationToken.None);
         responseModels.AddRange(externalMembers.Select(_memberPresentationFactory.CreateExternalMemberItemResponseModel));
 
         return responseModels;

@@ -385,8 +385,8 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
         ExternalMemberIdentity external = (await ExternalMemberService.CreateAsync(new ExternalMemberIdentityBuilder()
             .WithEmail("external@example.com")
             .WithUserName("external")
-            .Build())).Result;
-        Assert.That((await ExternalMemberService.AssignRolesAsync(external.Key, ["Editors"])).Success, Is.True);
+            .Build(), null, CancellationToken.None)).Result;
+        Assert.That((await ExternalMemberService.AssignRolesAsync(external.Key, ["Editors"], CancellationToken.None)).Success, Is.True);
         await RelationService.RelateAsync(group.Id, member.Id, Constants.Conventions.RelationTypes.RelatedDocumentAlias);
         await RelationService.RelateAsync(member.Id, group.Id, Constants.Conventions.RelationTypes.RelatedDocumentAlias);
         await ExecuteAsync(async db =>

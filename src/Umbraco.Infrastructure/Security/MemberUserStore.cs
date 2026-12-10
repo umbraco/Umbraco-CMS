@@ -313,7 +313,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         if (user == null)
         {
             // Check external member store
-            ExternalMemberIdentity? externalMember = _externalMemberService.GetByUsernameAsync(userName).GetAwaiter().GetResult();
+            ExternalMemberIdentity? externalMember = _externalMemberService.GetByUsernameAsync(userName, cancellationToken).GetAwaiter().GetResult();
             if (externalMember is not null)
             {
                 return Task.FromResult<MemberIdentityUser?>(AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember)));
@@ -343,7 +343,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
 
         if (user.IsExternalOnly)
         {
-            ExternalMemberIdentity? external = _externalMemberService.GetByKeyAsync(user.Key)
+            ExternalMemberIdentity? external = _externalMemberService.GetByKeyAsync(user.Key, CancellationToken.None)
                 .GetAwaiter().GetResult();
             return external is not null ? new PublishedExternalMember(external) : null;
         }
@@ -368,7 +368,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         if (member == null)
         {
             // Check external member store
-            ExternalMemberIdentity? externalMember = _externalMemberService.GetByEmailAsync(email).GetAwaiter().GetResult();
+            ExternalMemberIdentity? externalMember = _externalMemberService.GetByEmailAsync(email, cancellationToken).GetAwaiter().GetResult();
             if (externalMember is not null)
             {
                 return Task.FromResult(AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember)));
@@ -408,7 +408,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             ExternalMemberIdentity? externalMember = null;
             if (Guid.TryParse(userId, out Guid externalKey))
             {
-                externalMember = _externalMemberService.GetByKeyAsync(externalKey).GetAwaiter().GetResult();
+                externalMember = _externalMemberService.GetByKeyAsync(externalKey, cancellationToken).GetAwaiter().GetResult();
             }
 
             if (externalMember is not null)
@@ -662,7 +662,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             IEnumerable<string> currentRoles;
             if (user.IsExternalOnly)
             {
-                currentRoles = _externalMemberService.GetRolesAsync(user.Key).GetAwaiter().GetResult();
+                currentRoles = _externalMemberService.GetRolesAsync(user.Key, CancellationToken.None).GetAwaiter().GetResult();
             }
             else
             {
@@ -840,7 +840,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             .FirstOrDefault();
 
         Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result =
-            await _externalMemberService.CreateAsync(externalIdentity, externalLogin);
+            await _externalMemberService.CreateAsync(externalIdentity, externalLogin, CancellationToken.None);
 
         if (result.Success is false)
         {
@@ -863,7 +863,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         var roles = user.Roles.Select(x => x.RoleId).Where(x => x is not null).ToArray();
         if (roles.Length > 0)
         {
-            await _externalMemberService.AssignRolesAsync(result.Result.Key, roles);
+            await _externalMemberService.AssignRolesAsync(result.Result.Key, roles, CancellationToken.None);
         }
 
         // Save any additional logins beyond the first (which was batched with create above).
@@ -908,13 +908,13 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
                 SecurityStamp = user.SecurityStamp,
             };
 
-            ExternalMemberIdentity? existingForLogin = await _externalMemberService.GetByKeyAsync(user.Key);
+            ExternalMemberIdentity? existingForLogin = await _externalMemberService.GetByKeyAsync(user.Key, CancellationToken.None);
             if (existingForLogin is not null)
             {
                 loginIdentity.Id = existingForLogin.Id;
             }
 
-            await _externalMemberService.UpdateLoginPropertiesAsync(loginIdentity);
+            await _externalMemberService.UpdateLoginPropertiesAsync(loginIdentity, CancellationToken.None);
         }
         else
         {
@@ -937,7 +937,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
 
             // Resolve the int Id and CreateDate from the stored record — MemberIdentityUser
             // doesn't carry the int Id (it uses Guid key as Id) and CreateDate may not be set.
-            ExternalMemberIdentity? existing = await _externalMemberService.GetByKeyAsync(user.Key);
+            ExternalMemberIdentity? existing = await _externalMemberService.GetByKeyAsync(user.Key, CancellationToken.None);
             if (existing is not null)
             {
                 externalIdentity.Id = existing.Id;
@@ -947,7 +947,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
                 }
             }
 
-            await _externalMemberService.UpdateAsync(externalIdentity);
+            await _externalMemberService.UpdateAsync(externalIdentity, CancellationToken.None);
         }
 
         if (isLoginsPropertyDirty)
@@ -1000,7 +1000,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
 
     private async Task<IdentityResult> DeleteExternalMemberAsync(MemberIdentityUser user)
     {
-        await _externalMemberService.DeleteAsync(user.Key);
+        await _externalMemberService.DeleteAsync(user.Key, CancellationToken.None);
         _externalLoginService.DeleteUserLogins(user.Key);
         return IdentityResult.Success;
     }

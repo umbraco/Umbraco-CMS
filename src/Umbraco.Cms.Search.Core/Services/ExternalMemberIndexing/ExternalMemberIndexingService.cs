@@ -89,7 +89,7 @@ internal sealed class ExternalMemberIndexingService
 
         _backgroundTaskQueue.QueueBackgroundWorkItem(async cancellationToken =>
         {
-            ExternalMemberIdentity[] members = (await _externalMemberService.GetByKeysAsync(memberKeys)).ToArray();
+            ExternalMemberIdentity[] members = (await _externalMemberService.GetByKeysAsync(memberKeys, cancellationToken)).ToArray();
             foreach (ExternalMemberIdentity member in members)
             {
                 await UpdateIndexAsync(indexInfos, member);
@@ -135,7 +135,16 @@ internal sealed class ExternalMemberIndexingService
                 return;
             }
 
-            members = (await _externalMemberService.GetAllAsync(skip, PageSize)).Items.ToArray();
+            try
+            {
+                members = (await _externalMemberService.GetAllAsync(skip, PageSize, cancellationToken)).Items.ToArray();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogInformation("Cancellation requested for indexing external members during rebuild of index: {indexAlias}", indexAlias);
+                return;
+            }
+
             foreach (ExternalMemberIdentity member in members)
             {
                 await UpdateIndexAsync(indexInfos, member);

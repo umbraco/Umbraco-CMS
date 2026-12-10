@@ -50,14 +50,16 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<ExternalMemberIdentity?> GetByKeyAsync(Guid key)
+    public async Task<ExternalMemberIdentity?> GetByKeyAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetByKeyAsync(key);
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(key, cancellationToken);
+        scope.Complete();
+        return member;
     }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<ExternalMemberIdentity>> GetByKeysAsync(IEnumerable<Guid> keys)
+    public async Task<IEnumerable<ExternalMemberIdentity>> GetByKeysAsync(IEnumerable<Guid> keys, CancellationToken cancellationToken)
     {
         Guid[] keysAsArray = keys as Guid[] ?? keys.ToArray();
         if (keysAsArray.Length is 0)
@@ -65,53 +67,48 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetByKeysAsync(keysAsArray);
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IEnumerable<ExternalMemberIdentity> members = await _repository.GetByKeysAsync(keysAsArray, cancellationToken);
+        scope.Complete();
+        return members;
     }
 
     /// <inheritdoc />
-    public async Task<ExternalMemberIdentity?> GetByEmailAsync(string email)
+    public async Task<ExternalMemberIdentity?> GetByEmailAsync(string email, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetByEmailAsync(email);
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        ExternalMemberIdentity? member = await _repository.GetByEmailAsync(email, cancellationToken);
+        scope.Complete();
+        return member;
     }
 
     /// <inheritdoc />
-    public async Task<ExternalMemberIdentity?> GetByUsernameAsync(string username)
+    public async Task<ExternalMemberIdentity?> GetByUsernameAsync(string username, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetByUsernameAsync(username);
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        ExternalMemberIdentity? member = await _repository.GetByUsernameAsync(username, cancellationToken);
+        scope.Complete();
+        return member;
     }
 
     /// <inheritdoc />
-    public async Task<PagedModel<ExternalMemberIdentity>> GetAllAsync(int skip, int take)
+    public async Task<PagedModel<ExternalMemberIdentity>> GetAllAsync(int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetPagedAsync(skip, take);
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        PagedModel<ExternalMemberIdentity> page = await _repository.GetPagedAsync(skip, take, cancellationToken);
+        scope.Complete();
+        return page;
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus>> CreateAsync(ExternalMemberIdentity member, IExternalLogin? externalLogin = null)
+    public async Task<Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus>> CreateAsync(ExternalMemberIdentity member, IExternalLogin? externalLogin, CancellationToken cancellationToken)
     {
         // Cross-store uniqueness checks run in a separate read-only scope so they don't hold
         // SHARED table locks that would deadlock with concurrent write transactions on SQLite.
-        // The unique indexes on the table are the ultimate guard against duplicates.
-        using (ICoreScope readScope = ScopeProvider.CreateCoreScope(autoComplete: true))
+        ExternalMemberOperationStatus? uniquenessResult = await ValidateUniqueAsync(member, null, cancellationToken);
+        if (uniquenessResult is not null)
         {
-            ExternalMemberOperationStatus? uniquenessResult = await ValidateUsernameUniqueAsync(member.UserName, null);
-            if (uniquenessResult is not null)
-            {
-                return Attempt.FailWithStatus(uniquenessResult.Value, member);
-            }
-
-            if (_securitySettings.CurrentValue.MemberRequireUniqueEmail)
-            {
-                uniquenessResult = await ValidateEmailUniqueAsync(member.Email, null);
-                if (uniquenessResult is not null)
-                {
-                    return Attempt.FailWithStatus(uniquenessResult.Value, member);
-                }
-            }
+            return Attempt.FailWithStatus(uniquenessResult.Value, member);
         }
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
@@ -142,8 +139,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         }
 
         // Persist.
-        var id = await _repository.CreateAsync(member);
-        member.Id = id;
+        await _repository.CreateAsync(member, cancellationToken);
 
         // Batched creation: save external login in the same scope if provided.
         if (externalLogin is not null)
@@ -160,26 +156,14 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus>> UpdateAsync(ExternalMemberIdentity member)
+    public async Task<Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus>> UpdateAsync(ExternalMemberIdentity member, CancellationToken cancellationToken)
     {
         // Cross-store uniqueness checks run in a separate read-only scope so they don't hold
         // SHARED table locks that would deadlock with concurrent write transactions on SQLite.
-        using (ICoreScope readScope = ScopeProvider.CreateCoreScope(autoComplete: true))
+        ExternalMemberOperationStatus? uniquenessResult = await ValidateUniqueAsync(member, member.Key, cancellationToken);
+        if (uniquenessResult is not null)
         {
-            ExternalMemberOperationStatus? uniquenessResult = await ValidateUsernameUniqueAsync(member.UserName, member.Key);
-            if (uniquenessResult is not null)
-            {
-                return Attempt.FailWithStatus(uniquenessResult.Value, member);
-            }
-
-            if (_securitySettings.CurrentValue.MemberRequireUniqueEmail)
-            {
-                uniquenessResult = await ValidateEmailUniqueAsync(member.Email, member.Key);
-                if (uniquenessResult is not null)
-                {
-                    return Attempt.FailWithStatus(uniquenessResult.Value, member);
-                }
-            }
+            return Attempt.FailWithStatus(uniquenessResult.Value, member);
         }
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
@@ -203,7 +187,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
                 member.Key);
         }
 
-        await _repository.UpdateAsync(member);
+        await _repository.UpdateAsync(member, cancellationToken);
 
         scope.Notifications.Publish(
             new ExternalMemberSavedNotification(member, evtMsgs).WithStateFrom(savingNotification));
@@ -213,7 +197,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus>> UpdateLoginPropertiesAsync(ExternalMemberIdentity member)
+    public async Task<Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus>> UpdateLoginPropertiesAsync(ExternalMemberIdentity member, CancellationToken cancellationToken)
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
@@ -240,7 +224,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return Attempt.FailWithStatus(ExternalMemberOperationStatus.CancelledByNotification, member);
         }
 
-        await _repository.UpdateLoginPropertiesAsync(member);
+        await _repository.UpdateLoginPropertiesAsync(member, cancellationToken);
 
         scope.Notifications.Publish(
             new ExternalMemberSavedNotification(member, evtMsgs).WithStateFrom(savingNotification));
@@ -250,13 +234,13 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> DeleteAsync(Guid key)
+    public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> DeleteAsync(Guid key, CancellationToken cancellationToken)
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
-        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(key);
+        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(key, cancellationToken);
         if (member is null)
         {
             scope.Complete();
@@ -274,7 +258,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         // Delete external logins first.
         _externalLoginRepository.DeleteUserLogins(key);
 
-        await _repository.DeleteAsync(key);
+        await _repository.DeleteAsync(key, cancellationToken);
 
         scope.Notifications.Publish(
             new ExternalMemberDeletedNotification(member, evtMsgs));
@@ -284,26 +268,28 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<string>> GetRolesAsync(Guid memberKey)
+    public async Task<IEnumerable<string>> GetRolesAsync(Guid memberKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetRolesAsync(memberKey);
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IEnumerable<string> roles = await _repository.GetRolesAsync(memberKey, cancellationToken);
+        scope.Complete();
+        return roles;
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> AssignRolesAsync(Guid memberKey, string[] roleNames)
+    public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> AssignRolesAsync(Guid memberKey, string[] roleNames, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
-        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(memberKey);
+        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(memberKey, cancellationToken);
         if (member is null)
         {
             scope.Complete();
             return Attempt.FailWithStatus<ExternalMemberIdentity?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.NotFound, null);
         }
 
-        var groupIds = ResolveGroupIds(roleNames);
-        await _repository.AssignRolesAsync(member.Id, groupIds);
+        IReadOnlyCollection<Guid> groupKeys = await ResolveGroupKeysAsync(roleNames);
+        await _repository.AssignRolesAsync(memberKey, groupKeys, cancellationToken);
 
         scope.Notifications.Publish(new AssignedExternalMemberRolesNotification([memberKey], roleNames));
 
@@ -312,19 +298,19 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> RemoveRolesAsync(Guid memberKey, string[] roleNames)
+    public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> RemoveRolesAsync(Guid memberKey, string[] roleNames, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
-        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(memberKey);
+        ExternalMemberIdentity? member = await _repository.GetByKeyAsync(memberKey, cancellationToken);
         if (member is null)
         {
             scope.Complete();
             return Attempt.FailWithStatus<ExternalMemberIdentity?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.NotFound, null);
         }
 
-        var groupIds = ResolveGroupIds(roleNames);
-        await _repository.RemoveRolesAsync(member.Id, groupIds);
+        IReadOnlyCollection<Guid> groupKeys = await ResolveGroupKeysAsync(roleNames);
+        await _repository.RemoveRolesAsync(memberKey, groupKeys, cancellationToken);
 
         scope.Notifications.Publish(new RemovedExternalMemberRolesNotification([memberKey], roleNames));
 
@@ -333,12 +319,12 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<IMember?, ExternalMemberOperationStatus>> ConvertToContentMemberAsync(Guid memberKey, string memberTypeAlias, Action<IMember, string?>? mapProfileData = null)
+    public async Task<Attempt<IMember?, ExternalMemberOperationStatus>> ConvertToContentMemberAsync(Guid memberKey, string memberTypeAlias, Action<IMember, string?>? mapProfileData, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // Load the external member.
-        ExternalMemberIdentity? externalMember = await _repository.GetByKeyAsync(memberKey);
+        ExternalMemberIdentity? externalMember = await _repository.GetByKeyAsync(memberKey, cancellationToken);
         if (externalMember is null)
         {
             scope.Complete();
@@ -367,7 +353,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         _memberService.Save(contentMember);
 
         // Migrate group memberships: read external roles, assign to content member.
-        IEnumerable<string> roles = await _repository.GetRolesAsync(externalMember.Key);
+        IEnumerable<string> roles = await _repository.GetRolesAsync(externalMember.Key, cancellationToken);
         var roleNames = roles.ToArray();
         if (roleNames.Length > 0)
         {
@@ -375,7 +361,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         }
 
         // Delete the external member record and its group memberships.
-        await _repository.DeleteAsync(externalMember.Key);
+        await _repository.DeleteAsync(externalMember.Key, cancellationToken);
 
         scope.Complete();
 
@@ -384,10 +370,24 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         return Attempt.SucceedWithStatus(ExternalMemberOperationStatus.Success, result);
     }
 
-    private async Task<ExternalMemberOperationStatus?> ValidateUsernameUniqueAsync(string username, Guid? excludeKey)
+    private async Task<ExternalMemberOperationStatus?> ValidateUniqueAsync(ExternalMemberIdentity member, Guid? excludeKey, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        ExternalMemberOperationStatus? result = await ValidateUsernameUniqueAsync(member.UserName, excludeKey, cancellationToken);
+        if (result is null && _securitySettings.CurrentValue.MemberRequireUniqueEmail)
+        {
+            result = await ValidateEmailUniqueAsync(member.Email, excludeKey, cancellationToken);
+        }
+
+        scope.Complete();
+        return result;
+    }
+
+    private async Task<ExternalMemberOperationStatus?> ValidateUsernameUniqueAsync(string username, Guid? excludeKey, CancellationToken cancellationToken)
     {
         // Check external store.
-        ExternalMemberIdentity? existingExternal = await _repository.GetByUsernameAsync(username);
+        ExternalMemberIdentity? existingExternal = await _repository.GetByUsernameAsync(username, cancellationToken);
         if (existingExternal is not null && existingExternal.Key != excludeKey)
         {
             return ExternalMemberOperationStatus.DuplicateUsername;
@@ -403,10 +403,10 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         return null;
     }
 
-    private async Task<ExternalMemberOperationStatus?> ValidateEmailUniqueAsync(string email, Guid? excludeKey)
+    private async Task<ExternalMemberOperationStatus?> ValidateEmailUniqueAsync(string email, Guid? excludeKey, CancellationToken cancellationToken)
     {
         // Check external store.
-        ExternalMemberIdentity? existingExternal = await _repository.GetByEmailAsync(email);
+        ExternalMemberIdentity? existingExternal = await _repository.GetByEmailAsync(email, cancellationToken);
         if (existingExternal is not null && existingExternal.Key != excludeKey)
         {
             return ExternalMemberOperationStatus.DuplicateEmail;
@@ -422,18 +422,18 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         return null;
     }
 
-    private int[] ResolveGroupIds(string[] roleNames)
+    private async Task<IReadOnlyCollection<Guid>> ResolveGroupKeysAsync(string[] roleNames)
     {
-        var ids = new List<int>(roleNames.Length);
+        var keys = new List<Guid>(roleNames.Length);
         foreach (var roleName in roleNames)
         {
-            IMemberGroup? group = _memberGroupService.GetByName(roleName);
+            IMemberGroup? group = await _memberGroupService.GetByNameAsync(roleName);
             if (group is not null)
             {
-                ids.Add(group.Id);
+                keys.Add(group.Key);
             }
         }
 
-        return ids.ToArray();
+        return keys;
     }
 }

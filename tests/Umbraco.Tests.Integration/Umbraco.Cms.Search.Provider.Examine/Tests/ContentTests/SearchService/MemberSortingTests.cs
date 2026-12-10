@@ -55,7 +55,7 @@ public class MemberSortingTests : SearcherTestBase
             foreach ((string email, string userName, string name) in values)
             {
                 Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await externalMemberService.CreateAsync(
-                    new ExternalMemberIdentity { Email = email, UserName = userName, Name = name });
+                    new ExternalMemberIdentity { Email = email, UserName = userName, Name = name }, null, CancellationToken.None);
                 Assert.That(result.Success, Is.True);
                 members.Add(result.Result);
             }

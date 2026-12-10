@@ -42,8 +42,8 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         MemberService.AssignRoles([contentMember!.Id], ["FilterGroupKeysGroup"]);
 
         await CreateExternalMemberAsync("external@test.com", "external-user");
-        ExternalMemberIdentity? externalMember = await ExternalMemberService.GetByUsernameAsync("external-user");
-        await ExternalMemberService.AssignRolesAsync(externalMember!.Key, ["FilterGroupKeysGroup"]);
+        ExternalMemberIdentity? externalMember = await ExternalMemberService.GetByUsernameAsync("external-user", CancellationToken.None);
+        await ExternalMemberService.AssignRolesAsync(externalMember!.Key, ["FilterGroupKeysGroup"], CancellationToken.None);
 
         // Act
         PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter());
@@ -212,7 +212,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
             .WithUserName("unapproved-external")
             .WithIsApproved(false)
             .Build();
-        await ExternalMemberService.CreateAsync(unapprovedExternal);
+        await ExternalMemberService.CreateAsync(unapprovedExternal, null, CancellationToken.None);
 
         // Act — filter for approved only.
         PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
@@ -259,7 +259,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         // Create an external member in the group (should be excluded by type filter).
         await CreateExternalMemberAsync("external@test.com", "external-user");
         await ExternalMemberService.AssignRolesAsync(
-            (await ExternalMemberService.GetByUsernameAsync("external-user"))!.Key, ["FilterTestGroup"]);
+            (await ExternalMemberService.GetByUsernameAsync("external-user", CancellationToken.None))!.Key, ["FilterTestGroup"], CancellationToken.None);
 
         // Act — filter by both type and group.
         PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
@@ -286,8 +286,8 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
             .WithUserName("unapproved-external")
             .WithIsApproved(false)
             .Build();
-        var createResult = await ExternalMemberService.CreateAsync(unapprovedExternal);
-        await ExternalMemberService.AssignRolesAsync(createResult.Result!.Key, ["ApprovalTestGroup"]);
+        var createResult = await ExternalMemberService.CreateAsync(unapprovedExternal, null, CancellationToken.None);
+        await ExternalMemberService.AssignRolesAsync(createResult.Result!.Key, ["ApprovalTestGroup"], CancellationToken.None);
 
         // Act — filter by group AND approved.
         PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
@@ -309,8 +309,8 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         MemberService.AssignRoles([contentMember!.Id], ["SharedGroup"]);
 
         await CreateExternalMemberAsync("external@test.com", "external-user");
-        var externalMember = await ExternalMemberService.GetByUsernameAsync("external-user");
-        await ExternalMemberService.AssignRolesAsync(externalMember!.Key, ["SharedGroup"]);
+        var externalMember = await ExternalMemberService.GetByUsernameAsync("external-user", CancellationToken.None);
+        await ExternalMemberService.AssignRolesAsync(externalMember!.Key, ["SharedGroup"], CancellationToken.None);
 
         // Act
         PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
@@ -348,6 +348,6 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
             .WithUserName(username)
             .WithName(username)
             .Build();
-        await ExternalMemberService.CreateAsync(identity);
+        await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None);
     }
 }

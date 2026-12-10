@@ -106,7 +106,7 @@ public class MemberPickerValueConverter : PropertyValueConverterBase, IDeliveryA
             }
 
             // Fall back to external member store.
-            ExternalMemberIdentity? external = _externalMemberService.GetByKeyAsync(sourceUdi.Guid)
+            ExternalMemberIdentity? external = _externalMemberService.GetByKeyAsync(sourceUdi.Guid, CancellationToken.None)
                 .GetAwaiter().GetResult();
             if (external != null)
             {

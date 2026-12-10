@@ -110,7 +110,7 @@ internal sealed class MemberPresentationFactory : IMemberPresentationFactory
 
     private async Task<MemberResponseModel> BuildExternalMemberResponseModelAsync(ExternalMemberIdentity member)
     {
-        IEnumerable<string> roles = await _externalMemberService.GetRolesAsync(member.Key);
+        IEnumerable<string> roles = await _externalMemberService.GetRolesAsync(member.Key, CancellationToken.None);
         IEnumerable<Guid> groupKeys = roles
             .Select(x => _memberGroupService.GetByName(x))
             .WhereNotNull()
