@@ -14,6 +14,7 @@ using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Changes;
+using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.DistributedLocking;
 using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_10_0;
@@ -77,6 +78,9 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     {
         builder.Services.AddUnique<IServerMessenger, ScopedRepositoryTests.LocalServerMessenger>();
         builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+
+        builder.UrlSegmentProviders().Insert<SortOrderUrlSegmentProvider>();
+        builder.UrlSegmentProviders().Insert<ParentNameUrlSegmentProvider>();
 
         builder.Services.AddSingleton<MutableServerRoleAccessor>();
         builder.Services.AddUnique<IServerRoleAccessor>(sp => sp.GetRequiredService<MutableServerRoleAccessor>());
@@ -386,6 +390,56 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task SortChildren_WhenAProviderMayAffectDescendantSegments_RewritesTheRowsOfTheChildren()
+    {
+        ContentType parentType = CreateContentType(SortOrderUrlSegmentProvider.ParentContentTypeAlias, ContentVariation.Nothing);
+        await ContentTypeService.CreateAsync(parentType, Constants.Security.SuperUserKey);
+        Content parent = ContentBuilder.CreateSimpleContent(parentType, "Parent", RootPage.Id);
+        ContentService.Save(parent, -1);
+        Assert.That(ContentService.Publish(parent, AllCultures).Success, Is.True);
+        var children = new List<Content>();
+        for (var i = 0; i < 3; i++)
+        {
+            Content child = CreatePage($"Child {i}", parent.Id);
+            Assert.That(ContentService.Publish(child, AllCultures).Success, Is.True);
+            children.Add(child);
+        }
+
+        Assert.That(SegmentsFor(children[0].Key, isDraft: false), Is.EqualTo(new[] { "position-0" }));
+
+        Assert.That(ContentService.SortChildren(parent.Id, children.Select(x => x.Id).Reverse().ToArray()).Success, Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SegmentsFor(children[0].Key, isDraft: false), Is.EqualTo(new[] { "position-2" }));
+            Assert.That(SegmentsFor(children[2].Key, isDraft: false), Is.EqualTo(new[] { "position-0" }));
+        });
+        await AssertTableMatchesRebuildAsync("after sorting children without saving them");
+    }
+
+    [Test]
+    public async Task PublishingAParentAgain_WhenAProviderMayAffectDescendantSegments_RewritesTheRowsOfTheDescendants()
+    {
+        ContentType parentType = CreateContentType(ParentNameUrlSegmentProvider.ParentContentTypeAlias, ContentVariation.Nothing);
+        await ContentTypeService.CreateAsync(parentType, Constants.Security.SuperUserKey);
+        Content parent = ContentBuilder.CreateSimpleContent(parentType, "Parent", RootPage.Id);
+        ContentService.Save(parent, -1);
+        Assert.That(ContentService.Publish(parent, AllCultures).Success, Is.True);
+        Content child = CreatePage("Child", parent.Id);
+        Assert.That(ContentService.Publish(child, AllCultures).Success, Is.True);
+        Assert.That(SegmentsFor(child.Key, isDraft: false), Is.EqualTo(new[] { "parent-child" }));
+
+        // Publishing an unpublished parent again refreshes its branch, which saves the parent but not the child.
+        Assert.That(ContentService.Unpublish(parent).Success, Is.True);
+        parent.Name = "Renamed";
+        ContentService.Save(parent, -1);
+        Assert.That(ContentService.Publish(parent, AllCultures).Success, Is.True);
+
+        Assert.That(SegmentsFor(child.Key, isDraft: false), Is.EqualTo(new[] { "renamed-child" }));
+        await AssertTableMatchesRebuildAsync("after publishing the parent again");
+    }
+
+    [Test]
     public async Task Repair_WhenRequested_RestoresMissingRows_AndRecordsThatItRan()
     {
         Content invariantPage = CreatePage("Invariant Page");
@@ -683,6 +737,40 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
                 .Done()
             .WithDefaultTemplateId(TemplateId)
             .Build();
+
+    /// <summary>
+    /// Derives the segments of the children of one content type from their sort order, which sorting the children
+    /// changes without saving them.
+    /// </summary>
+    internal sealed class SortOrderUrlSegmentProvider(IContentService contentService) : IUrlSegmentProvider
+    {
+        public const string ParentContentTypeAlias = "sortedParent";
+
+        public string? GetUrlSegment(IContentBase content, string? culture = null)
+            => contentService.GetById(content.ParentId)?.ContentType.Alias == ParentContentTypeAlias
+                ? $"position-{content.SortOrder}"
+                : null;
+
+        public bool MayAffectDescendantSegments(IContentBase content) => content.ContentType.Alias == ParentContentTypeAlias;
+    }
+
+    /// <summary>
+    /// Derives the segments of the children of one content type from the name of their parent.
+    /// </summary>
+    internal sealed class ParentNameUrlSegmentProvider(IContentService contentService) : IUrlSegmentProvider
+    {
+        public const string ParentContentTypeAlias = "namingParent";
+
+        public string? GetUrlSegment(IContentBase content, string? culture = null)
+        {
+            IContent? parent = contentService.GetById(content.ParentId);
+            return parent?.ContentType.Alias == ParentContentTypeAlias
+                ? $"{parent.Name!.ToLowerInvariant()}-{content.Name!.ToLowerInvariant()}"
+                : null;
+        }
+
+        public bool MayAffectDescendantSegments(IContentBase content) => content.ContentType.Alias == ParentContentTypeAlias;
+    }
 
     internal sealed class MutableServerRoleAccessor : IServerRoleAccessor
     {
