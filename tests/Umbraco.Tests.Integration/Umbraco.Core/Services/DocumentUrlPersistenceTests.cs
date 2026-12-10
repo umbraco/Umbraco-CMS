@@ -2,6 +2,8 @@
 // See LICENSE for more details.
 
 using System.Collections.Concurrent;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
@@ -68,6 +70,8 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
     private ContentRefreshRecorder ContentRefreshes => GetRequiredService<ContentRefreshRecorder>();
 
+    private ContentLoadHook LoadHook => GetRequiredService<ContentLoadHook>();
+
     private ContentType ContentType { get; set; } = null!;
 
     private Content RootPage { get; set; } = null!;
@@ -81,6 +85,12 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
 
         builder.UrlSegmentProviders().Insert<SortOrderUrlSegmentProvider>();
         builder.UrlSegmentProviders().Insert<ParentNameUrlSegmentProvider>();
+
+        builder.Services.AddSingleton<ContentLoadHook>();
+        builder.Services.AddUnique<ContentService, ContentService>();
+        builder.Services.AddUnique<IContentService>(sp => ContentLoadHookProxy.Create(
+            sp.GetRequiredService<ContentService>(),
+            sp.GetRequiredService<ContentLoadHook>()));
 
         builder.Services.AddSingleton<MutableServerRoleAccessor>();
         builder.Services.AddUnique<IServerRoleAccessor>(sp => sp.GetRequiredService<MutableServerRoleAccessor>());
@@ -116,6 +126,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         Locks.Clear();
         FailableRepository.FailWrites = false;
         FailableRepository.FailingDocumentKeys.Clear();
+        LoadHook.Clear();
         ServerRoleAccessor.CurrentServerRole = ServerRole.Single;
     }
 
@@ -440,6 +451,36 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task CreateOrUpdateUrlSegmentsByKey_NeverReplacesTheRowsOfASaveThatCommitsAfterTheLoad()
+    {
+        IgnoreOnSqlite();
+        Content page = CreatePage("Original");
+        Assert.That(ContentService.Publish(page, AllCultures).Success, Is.True);
+        Task competingPublish = LoadHook.RunAfterNextLoad(nameof(IContentService.GetById), () => RenameAndPublish(page.Key, "Renamed"));
+
+        await DocumentUrlService.CreateOrUpdateUrlSegmentsAsync(page.Key);
+        await competingPublish;
+
+        Assert.That(SegmentsFor(page.Key, isDraft: false), Is.EqualTo(new[] { "renamed" }));
+    }
+
+    [Test]
+    public async Task CreateOrUpdateUrlSegmentsWithDescendantsByKey_NeverReplacesTheRowsOfASaveThatCommitsAfterTheLoad()
+    {
+        IgnoreOnSqlite();
+        Content parent = CreatePage("Parent");
+        Assert.That(ContentService.Publish(parent, AllCultures).Success, Is.True);
+        Content child = CreatePage("Original", parent.Id);
+        Assert.That(ContentService.Publish(child, AllCultures).Success, Is.True);
+        Task competingPublish = LoadHook.RunAfterNextLoad(nameof(IContentService.GetPagedDescendants), () => RenameAndPublish(child.Key, "Renamed"));
+
+        await DocumentUrlService.CreateOrUpdateUrlSegmentsWithDescendantsAsync(parent.Key);
+        await competingPublish;
+
+        Assert.That(SegmentsFor(child.Key, isDraft: false), Is.EqualTo(new[] { "renamed" }));
+    }
+
+    [Test]
     public async Task Repair_WhenRequested_RestoresMissingRows_AndRecordsThatItRan()
     {
         Content invariantPage = CreatePage("Invariant Page");
@@ -591,6 +632,25 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         Assert.That(ContentService.MoveToRecycleBin(trashed).Success, Is.True);
 
         Assert.That(DocumentKeysWithMissingUrlSegments(), Is.Empty);
+    }
+
+    private void RenameAndPublish(Guid key, string name)
+    {
+        IContent document = ContentService.GetById(key)!;
+        document.Name = name;
+        ContentService.Save(document, -1);
+        Assert.That(ContentService.Publish(document, AllCultures).Success, Is.True);
+    }
+
+    // The competing save runs on another thread and must wait for the write's content tree read lock, which only SQL
+    // Server enforces. The test SQLite database is in memory with a shared cache, where the two transactions block
+    // each other on table locks instead.
+    private static void IgnoreOnSqlite()
+    {
+        if (BaseTestDatabase.IsSqlite())
+        {
+            Assert.Ignore("Needs a database that enforces the content tree read lock across connections.");
+        }
     }
 
     private Task RunRepairAsync()
@@ -770,6 +830,101 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         }
 
         public bool MayAffectDescendantSegments(IContentBase content) => content.ContentType.Alias == ParentContentTypeAlias;
+    }
+
+    /// <summary>
+    /// Runs an action on another thread straight after the next call to a content service method returns, and gives
+    /// it a short time to finish before the caller continues.
+    /// </summary>
+    internal sealed class ContentLoadHook
+    {
+        private static readonly TimeSpan _wait = TimeSpan.FromSeconds(2);
+
+        private string? _methodName;
+        private Action? _action;
+        private TaskCompletionSource? _completion;
+
+        public Task RunAfterNextLoad(string methodName, Action action)
+        {
+            _methodName = methodName;
+            _action = action;
+            _completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return _completion.Task;
+        }
+
+        public void Clear()
+        {
+            _methodName = null;
+            _action = null;
+            _completion = null;
+        }
+
+        public void Loaded(string methodName)
+        {
+            if (methodName != _methodName || _action is null || _completion is null)
+            {
+                return;
+            }
+
+            Action action = _action;
+            TaskCompletionSource completion = _completion;
+            Clear();
+
+            // Without the flow of the execution context, the action doesn't join the caller's ambient scope.
+            Task run;
+            using (ExecutionContext.SuppressFlow())
+            {
+                run = Task.Run(action);
+            }
+
+            run.ContinueWith(
+                t =>
+                {
+                    if (t.Exception is not null)
+                    {
+                        completion.SetException(t.Exception.InnerExceptions);
+                    }
+                    else
+                    {
+                        completion.SetResult();
+                    }
+                },
+                TaskScheduler.Default);
+            run.Wait(_wait);
+        }
+    }
+
+    /// <summary>Delegates to the content service and reports each call to <see cref="ContentLoadHook"/> once it returns.</summary>
+    public class ContentLoadHookProxy : DispatchProxy
+    {
+        private IContentService _inner = null!;
+        private ContentLoadHook _hook = null!;
+
+        internal static IContentService Create(IContentService inner, ContentLoadHook hook)
+        {
+            IContentService proxy = Create<IContentService, ContentLoadHookProxy>();
+            var hookProxy = (ContentLoadHookProxy)(object)proxy;
+            hookProxy._inner = inner;
+            hookProxy._hook = hook;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            object? result;
+            try
+            {
+                result = targetMethod!.Invoke(_inner, args);
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException is not null)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
+
+            _hook.Loaded(targetMethod.Name);
+            return result;
+        }
     }
 
     internal sealed class MutableServerRoleAccessor : IServerRoleAccessor

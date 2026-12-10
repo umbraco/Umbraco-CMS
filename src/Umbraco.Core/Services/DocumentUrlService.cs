@@ -618,22 +618,35 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
     /// <inheritdoc/>
     public async Task CreateOrUpdateUrlSegmentsAsync(Guid key)
     {
-        IContent? content = _contentService.GetById(key);
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
+        // The document is loaded under the lock the write takes, so a save cannot change it between the load and the
+        // write and have its rows replaced with segments computed from the older document.
+        scope.ReadLock(Constants.Locks.ContentTree);
+
+        IContent? content = _contentService.GetById(key);
         if (content is not null)
         {
             await CreateOrUpdateUrlSegmentsAsync(content.Yield());
         }
+
+        scope.Complete();
     }
 
     /// <inheritdoc/>
     public async Task CreateOrUpdateUrlSegmentsWithDescendantsAsync(Guid key)
     {
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+
+        // As in CreateOrUpdateUrlSegmentsAsync(Guid), the documents are loaded under the lock the write takes.
+        scope.ReadLock(Constants.Locks.ContentTree);
+
         var id = _idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result;
         IContent? item = _contentService.GetById(id);
         if (item is null)
         {
             _logger.LogDebug("Skipping URL segment rebuild for document with key {DocumentKey} was not found.", key);
+            scope.Complete();
             return;
         }
 
@@ -643,6 +656,8 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
         {
             item,
         });
+
+        scope.Complete();
     }
 
     /// <inheritdoc/>
