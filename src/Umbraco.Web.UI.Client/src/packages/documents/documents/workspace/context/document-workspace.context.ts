@@ -10,17 +10,14 @@ import {
 	UMB_DOCUMENT_ENTITY_TYPE,
 	UMB_DOCUMENT_RECYCLE_BIN_ROOT_WORKSPACE_PATH,
 	UMB_DOCUMENT_SAVE_MODAL,
-	UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
 	UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN,
-	UMB_USER_PERMISSION_DOCUMENT_CREATE,
-	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
+	UMB_DOCUMENT_PERMISSION_CREATE,
+	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from '../../constants.js';
 import { UmbDocumentValidationRepository } from '../../repository/validation/index.js';
 import { UMB_DOCUMENT_CONFIGURATION_CONTEXT } from '../../index.js';
 import { UMB_DOCUMENTS_SECTION_PATH } from '../../../section/paths.js';
 import { UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD, UMB_DOCUMENT_WORKSPACE_ALIAS } from '../constants.js';
-import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
-import type { UmbApi } from '@umbraco-cms/backoffice/extension-api';
 import { UmbContentDetailWorkspaceContextBase } from '@umbraco-cms/backoffice/content';
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { UmbDocumentBlueprintDetailRepository } from '@umbraco-cms/backoffice/document-blueprint';
@@ -28,6 +25,7 @@ import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/conte
 import { UmbPreviewController } from '@umbraco-cms/backoffice/preview';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import {
+	UmbEntityDetailWorkspacePermissionBridgeController,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
@@ -120,24 +118,10 @@ export class UmbDocumentWorkspaceContext
 			null,
 		);
 
-		this.observe(
-			this.isNew,
-			(isNew) => {
-				if (isNew === undefined) return;
-				if (isNew) {
-					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_DOCUMENT_CREATE,
-						'You do not have permission to create documents.',
-					);
-				} else {
-					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_DOCUMENT_UPDATE,
-						'You do not have permission to update documents.',
-					);
-				}
-			},
-			null,
-		);
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_DOCUMENT_PERMISSION_CREATE,
+			update: UMB_DOCUMENT_PERMISSION_UPDATE,
+		});
 
 		this.routes.setRoutes([
 			{
@@ -197,33 +181,6 @@ export class UmbDocumentWorkspaceContext
 				: UMB_DOCUMENTS_SECTION_PATH;
 		}
 		return UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN.generateAbsolute({ unique: entity.unique });
-	}
-
-	#enforcedVerbs = new Map<string, Promise<UmbApi>>();
-
-	#enforceUserPermission(verb: string, message: string) {
-		if (this.#enforcedVerbs.has(verb)) return;
-
-		// We set the initial permission state to false because the condition is false by default and only execute the callback if it changes.
-		this.#handleUserPermissionChange(verb, false, message);
-
-		const condition = createExtensionApiByAlias(this, UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS, [
-			{
-				config: {
-					allOf: [verb],
-				},
-				onChange: (permitted: boolean) => {
-					this.#handleUserPermissionChange(verb, permitted, message);
-				},
-			},
-		]);
-		this.#enforcedVerbs.set(verb, condition);
-	}
-
-	override resetState() {
-		this.#enforcedVerbs.forEach((condition) => condition.then((api) => api.destroy()).catch(() => undefined));
-		this.#enforcedVerbs.clear();
-		super.resetState();
 	}
 
 	protected override async _loadSegmentsFor(unique: string): Promise<void> {
@@ -359,21 +316,6 @@ export class UmbDocumentWorkspaceContext
 		variantId: UmbVariantId,
 	): UmbDocumentPropertyDatasetContext {
 		return new UmbDocumentPropertyDatasetContext(host, this, variantId);
-	}
-
-	async #handleUserPermissionChange(identifier: string, permitted: boolean, message: string) {
-		if (permitted) {
-			this.readOnlyGuard?.removeRule(identifier);
-			return;
-		}
-
-		this.readOnlyGuard?.addRule({
-			unique: identifier,
-			message,
-			/* This guard is a bit backwards. The rule is permitted to be read-only.
-			If the user does not have permission, we set it to true = permitted to be read-only. */
-			permitted: true,
-		});
 	}
 }
 

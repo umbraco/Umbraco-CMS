@@ -9,6 +9,7 @@ import { manifests as globalContextManifests } from './global-contexts/manifests
 import { manifests as itemManifests } from './item/manifests.js';
 import { manifests as menuManifests } from './menu/manifests.js';
 import { manifests as modalManifests } from './modals/manifests.js';
+import { manifests as permissionManifests } from './permissions/manifests.js';
 import { manifests as pickerManifests } from './picker/manifests.js';
 import { manifests as previewManifests } from './preview/manifests.js';
 import { manifests as propertyEditorManifests } from './property-editors/manifests.js';
@@ -41,6 +42,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 	...itemManifests,
 	...menuManifests,
 	...modalManifests,
+	...permissionManifests,
 	...pickerManifests,
 	...previewManifests,
 	...propertyEditorManifests,
