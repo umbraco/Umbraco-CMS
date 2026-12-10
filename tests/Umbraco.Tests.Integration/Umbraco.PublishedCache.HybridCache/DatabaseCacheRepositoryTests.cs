@@ -346,6 +346,27 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     }
 
     [Test]
+    public void GetKeysOfEntityTypes_Returns_Only_The_Keys_Of_The_Given_Entity_Types()
+    {
+        Guid[] keys = [Textpage.Key, MediaItem1.Key, Textpage.ContentType.Key, Guid.NewGuid()];
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        ISet<Guid> result = DatabaseCacheRepository.GetKeysOfEntityTypes(keys, ContentCacheDataSerializerEntityType.Media);
+
+        Assert.That(result, Is.EquivalentTo(new[] { MediaItem1.Key }));
+    }
+
+    [Test]
+    public void GetKeysOfEntityTypes_Without_An_Ambient_Scope_Returns_Matching_Keys()
+    {
+        ISet<Guid> result = DatabaseCacheRepository.GetKeysOfEntityTypes(
+            [MediaItem1.Key, MediaItem2.Key],
+            ContentCacheDataSerializerEntityType.Media);
+
+        Assert.That(result, Is.EquivalentTo(new[] { MediaItem1.Key, MediaItem2.Key }));
+    }
+
+    [Test]
     [ConfigureBuilder(ActionName = nameof(ConfigureSmallDeleteBatchSize))]
     public void Rebuild_Deletes_Stale_Rows_In_Batches_And_Repopulates()
     {
@@ -428,21 +449,40 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         => AssertRebuildDoesNotOverwriteRowSavedDuringRebuild();
 
     [Test]
-    public void GetContentByContentTypeKey_With_Keys_Returns_Matching_Nodes()
+    public async Task GetContentByContentTypeKey_With_Keys_Returns_Matching_Nodes()
     {
         // Exercises the batched ForNodes helpers (GetContentMetadataForNodes,
         // GetPropertyDataForNodes, etc.) used by the rebuild/document-type lookup pipeline.
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+
         using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var nodes = DatabaseCacheRepository
             .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
             .ToList();
 
-        // The 4 non-trashed documents created by the fixture must all surface.
+        // The 4 non-trashed documents created by the fixture must all surface once published.
         var returnedKeys = nodes.Select(n => n.Key).ToHashSet();
         Assert.That(returnedKeys, Does.Contain(Textpage.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage2.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage3.Key));
+    }
+
+    [Test]
+    public async Task GetContentByContentTypeKey_Excludes_Trashed_Content()
+    {
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+        Assert.That(ContentService.MoveToRecycleBin(ContentService.GetById(Subpage3.Key)!).Success, Is.True);
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var returnedKeys = DatabaseCacheRepository
+            .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
+            .Select(n => n.Key)
+            .ToList();
+
+        Assert.That(returnedKeys, Is.EquivalentTo(new[] { Textpage.Key, Subpage.Key, Subpage2.Key }));
     }
 
     private void AssertRebuildDoesNotOverwriteRowSavedDuringRebuild()
