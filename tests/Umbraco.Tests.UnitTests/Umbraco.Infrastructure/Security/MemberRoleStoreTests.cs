@@ -77,7 +77,7 @@ public class MemberRoleStoreTests
         var mockMemberGroup = Mock.Of<IMemberGroup>(m =>
             m.Name == "fakeGroupName" && m.CreatorId == 77);
 
-        _mockMemberGroupService.Setup(x => x.CreateAsync(mockMemberGroup));
+        _mockMemberGroupService.Setup(x => x.CreateAsync(mockMemberGroup, It.IsAny<CancellationToken>()));
 
         // act
         var identityResult = await sut.CreateAsync(fakeRole, fakeCancellationToken);
@@ -85,7 +85,7 @@ public class MemberRoleStoreTests
         // assert
         Assert.IsTrue(identityResult.Succeeded);
         Assert.IsTrue(!identityResult.Errors.Any());
-        _mockMemberGroupService.Verify(x => x.CreateAsync(It.IsAny<MemberGroup>()));
+        _mockMemberGroupService.Verify(x => x.CreateAsync(It.IsAny<MemberGroup>(), It.IsAny<CancellationToken>()));
     }
 
     [Test]
@@ -102,8 +102,8 @@ public class MemberRoleStoreTests
             m.Name == "fakeGroupName" && m.CreatorId == 777 && m.Key == fakeKey);
 
         SetupIdToKey(777, fakeKey);
-        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey)).ReturnsAsync(mockMemberGroup);
-        _mockMemberGroupService.Setup(x => x.UpdateAsync(mockMemberGroup));
+        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMemberGroup);
+        _mockMemberGroupService.Setup(x => x.UpdateAsync(mockMemberGroup, It.IsAny<CancellationToken>()));
 
         // act
         var identityResult = await sut.UpdateAsync(fakeRole, fakeCancellationToken);
@@ -111,7 +111,7 @@ public class MemberRoleStoreTests
         // assert
         Assert.IsTrue(identityResult.Succeeded);
         Assert.IsTrue(!identityResult.Errors.Any());
-        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey));
+        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>()));
     }
 
     [Test]
@@ -128,8 +128,8 @@ public class MemberRoleStoreTests
             m.Name == "fakeGroupName" && m.CreatorId == 777 && m.Key == fakeKey);
 
         SetupIdToKey(777, fakeKey);
-        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey)).ReturnsAsync(mockMemberGroup);
-        _mockMemberGroupService.Setup(x => x.UpdateAsync(mockMemberGroup));
+        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMemberGroup);
+        _mockMemberGroupService.Setup(x => x.UpdateAsync(mockMemberGroup, It.IsAny<CancellationToken>()));
 
         // act
         var identityResult = await sut.UpdateAsync(fakeRole, fakeCancellationToken);
@@ -137,8 +137,8 @@ public class MemberRoleStoreTests
         // assert
         Assert.IsTrue(identityResult.Succeeded);
         Assert.IsTrue(!identityResult.Errors.Any());
-        _mockMemberGroupService.Verify(x => x.UpdateAsync(It.IsAny<IMemberGroup>()));
-        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey));
+        _mockMemberGroupService.Verify(x => x.UpdateAsync(It.IsAny<IMemberGroup>(), It.IsAny<CancellationToken>()));
+        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>()));
     }
 
     [Test]
@@ -207,7 +207,7 @@ public class MemberRoleStoreTests
             m.Name == "fakeGroupName" && m.CreatorId == 77 && m.Key == fakeKey);
 
         SetupIdToKey(777, fakeKey);
-        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey)).ReturnsAsync(mockMemberGroup);
+        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMemberGroup);
 
         // act
         var identityResult = await sut.DeleteAsync(fakeRole, fakeCancellationToken);
@@ -215,8 +215,8 @@ public class MemberRoleStoreTests
         // assert
         Assert.IsTrue(identityResult.Succeeded);
         Assert.IsTrue(!identityResult.Errors.Any());
-        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey));
-        _mockMemberGroupService.Verify(x => x.DeleteAsync(fakeKey));
+        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>()));
+        _mockMemberGroupService.Verify(x => x.DeleteAsync(fakeKey, It.IsAny<CancellationToken>()));
         _mockMemberGroupService.VerifyNoOtherCalls();
     }
 
@@ -271,7 +271,7 @@ public class MemberRoleStoreTests
             .WithKey(fakeKey).Build();
 
         SetupIdToKey(fakeRoleId, fakeKey);
-        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey)).ReturnsAsync(fakeMemberGroup);
+        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>())).ReturnsAsync(fakeMemberGroup);
 
         // act
         IdentityRole actual = await sut.FindByIdAsync(fakeRole.Id);
@@ -279,7 +279,7 @@ public class MemberRoleStoreTests
         // assert
         Assert.AreEqual(fakeRole.Name, actual.Name);
         Assert.AreEqual(fakeRole.Id, actual.Id);
-        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey));
+        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>()));
         _mockMemberGroupService.VerifyNoOtherCalls();
     }
 
@@ -313,7 +313,7 @@ public class MemberRoleStoreTests
         IMemberGroup fakeMemberGroup = _groupBuilder.WithName("fakeGroupName").WithCreatorId(123).WithId(777)
             .WithKey(fakeRoleGuid).Build();
 
-        _mockMemberGroupService.Setup(x => x.GetAsync(fakeRoleGuid)).ReturnsAsync(fakeMemberGroup);
+        _mockMemberGroupService.Setup(x => x.GetAsync(fakeRoleGuid, It.IsAny<CancellationToken>())).ReturnsAsync(fakeMemberGroup);
 
         // act
         IdentityRole actual = await sut.FindByIdAsync(fakeRoleGuid.ToString());
@@ -321,7 +321,7 @@ public class MemberRoleStoreTests
         // assert
         Assert.AreEqual(fakeRole.Name, actual.Name);
         Assert.AreEqual(fakeRole.Id, actual.Id);
-        _mockMemberGroupService.Verify(x => x.GetAsync(fakeRoleGuid));
+        _mockMemberGroupService.Verify(x => x.GetAsync(fakeRoleGuid, It.IsAny<CancellationToken>()));
         _mockMemberGroupService.VerifyNoOtherCalls();
     }
 
@@ -340,7 +340,7 @@ public class MemberRoleStoreTests
             .WithKey(fakeKey).Build();
 
         SetupIdToKey(fakeRoleId, fakeKey);
-        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey)).ReturnsAsync(fakeMemberGroup);
+        _mockMemberGroupService.Setup(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>())).ReturnsAsync(fakeMemberGroup);
 
         // act
         IdentityRole actual = await sut.FindByIdAsync(fakeRoleId.ToString());
@@ -348,7 +348,7 @@ public class MemberRoleStoreTests
         // assert
         Assert.AreEqual(fakeRole.Name, actual.Name);
         Assert.AreEqual(fakeRole.Id, actual.Id);
-        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey));
+        _mockMemberGroupService.Verify(x => x.GetAsync(fakeKey, It.IsAny<CancellationToken>()));
         _mockMemberGroupService.VerifyNoOtherCalls();
     }
 
@@ -364,7 +364,7 @@ public class MemberRoleStoreTests
             m.CreatorId == 123 &&
             m.Id == 777);
 
-        _mockMemberGroupService.Setup(x => x.GetByName(fakeRole.Name)).Returns(mockMemberGroup);
+        _mockMemberGroupService.Setup(x => x.GetByNameAsync(fakeRole.Name, It.IsAny<CancellationToken>())).ReturnsAsync(mockMemberGroup);
 
         // act
         IdentityRole actual = await sut.FindByNameAsync(fakeRole.Name);
@@ -372,7 +372,7 @@ public class MemberRoleStoreTests
         // assert
         Assert.AreEqual(fakeRole.Name, actual.Name);
         Assert.AreEqual(fakeRole.Id, actual.Id);
-        _mockMemberGroupService.Verify(x => x.GetByName(fakeRole.Name));
+        _mockMemberGroupService.Verify(x => x.GetByNameAsync(fakeRole.Name, It.IsAny<CancellationToken>()));
     }
 
     [Test]
@@ -384,7 +384,7 @@ public class MemberRoleStoreTests
         var fakeCancellationToken = CancellationToken.None;
 
         // act
-        Action actual = () => sut.FindByNameAsync(fakeRole.Name, fakeCancellationToken);
+        Func<Task> actual = async () => await sut.FindByNameAsync(fakeRole.Name, fakeCancellationToken);
 
         // assert
         Assert.That(actual, Throws.ArgumentNullException);

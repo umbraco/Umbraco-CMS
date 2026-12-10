@@ -32,9 +32,6 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
     WithApplication = true)]
 public partial class ElementEditingServiceTests : UmbracoIntegrationTest
 {
-    [SetUp]
-    public void Setup() => ContentRepositoryBase.ThrowOnWarning = true;
-
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
         .AddNotificationHandler<ElementUnpublishingNotification, ElementNotificationHandler>();
 

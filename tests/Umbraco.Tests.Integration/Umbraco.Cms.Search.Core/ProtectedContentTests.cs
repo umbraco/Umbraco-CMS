@@ -23,14 +23,14 @@ public class ProtectedContentTests : InvariantContentTestBase
         {
             Name = "MemberGroupOne"
         };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
         _memberGroupOneKey = memberGroup.Key;
 
         memberGroup = new MemberGroup
         {
             Name = "MemberGroupTwo"
         };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
         _memberGroupTwoKey = memberGroup.Key;
     }
 

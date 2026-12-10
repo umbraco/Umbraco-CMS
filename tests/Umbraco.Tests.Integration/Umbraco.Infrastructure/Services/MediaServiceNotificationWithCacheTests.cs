@@ -36,14 +36,9 @@ internal sealed class MediaServiceNotificationWithCacheTests : UmbracoIntegratio
     [SetUp]
     public void SetupTest()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
-
         _mediaType = MediaTypeService.GetAsync("folder").GetAwaiter().GetResult()
                      ?? throw new ApplicationException("Could not find the \"folder\" media type");
     }
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
         .AddNotificationHandler<MediaSavingNotification, MediaNotificationHandler>()

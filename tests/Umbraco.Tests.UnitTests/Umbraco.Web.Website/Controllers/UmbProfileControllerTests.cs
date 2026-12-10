@@ -180,7 +180,7 @@ public class UmbProfileControllerTests
         var member = new Mock<IMember>();
         member.Setup(x => x.ContentTypeId).Returns(1234);
         member.Setup(x => x.Properties).Returns(new PropertyCollection());
-        _memberServiceMock.Setup(x => x.GetById(It.IsAny<Guid>())).Returns(member.Object);
+        _memberServiceMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(member.Object);
 
         var memberType = new Mock<IMemberType>();
         _memberTypeServiceMock.Setup(x => x.GetAsync(It.IsAny<int>())).ReturnsAsync(memberType.Object);

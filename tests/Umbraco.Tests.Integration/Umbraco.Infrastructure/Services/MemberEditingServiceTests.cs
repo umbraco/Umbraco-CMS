@@ -69,7 +69,7 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
         Assert.IsNotNull(memberIdentityUser);
         Assert.IsTrue(await memberManager.CheckPasswordAsync(memberIdentityUser, "SuperSecret123"));
 
-        var roles = MemberService.GetAllRoles(member.Id).ToArray();
+        var roles = (await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None)).ToArray();
         Assert.AreEqual(1, roles.Length);
         Assert.AreEqual("RoleOne", roles[0]);
     }
@@ -149,9 +149,9 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
     [Test]
     public async Task Can_Change_Member_Roles()
     {
-        MemberService.AddRole("RoleTwo");
-        MemberService.AddRole("RoleThree");
-        var groups = new[] { MemberGroupService.GetByName("RoleTwo"), MemberGroupService.GetByName("RoleThree") };
+        await MemberService.AddRoleAsync("RoleTwo", CancellationToken.None);
+        await MemberService.AddRoleAsync("RoleThree", CancellationToken.None);
+        var groups = new[] { await MemberGroupService.GetByNameAsync("RoleTwo", CancellationToken.None), await MemberGroupService.GetByNameAsync("RoleThree", CancellationToken.None) };
 
         var member = await CreateMemberAsync();
 
@@ -169,7 +169,7 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
         Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
         Assert.AreEqual(MemberEditingOperationStatus.Success, result.Status.MemberEditingOperationStatus);
 
-        var roles = MemberService.GetAllRoles(member.Id).ToArray();
+        var roles = (await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None)).ToArray();
         Assert.AreEqual(2, roles.Length);
         Assert.IsTrue(roles.Contains("RoleTwo"));
         Assert.IsTrue(roles.Contains("RoleThree"));
@@ -590,8 +590,8 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         memberType.SetIsSensitiveProperty("title", titleIsSensitive);
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
-        MemberService.AddRole("RoleOne");
-        var group = MemberGroupService.GetByName("RoleOne");
+        await MemberService.AddRoleAsync("RoleOne", CancellationToken.None);
+        var group = await MemberGroupService.GetByNameAsync("RoleOne", CancellationToken.None);
 
         var createModel = new MemberCreateModel
         {

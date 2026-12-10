@@ -50,7 +50,7 @@ internal class FilePropertyContentIndexerMemberTests : FilePropertyContentIndexe
             .WithLogin("member@local", "Test123456")
             .Build();
         member.SetValue(FirstFilePropertyAlias, await AddLoremIpsumFileToMediaFileSystem(".md"));
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IndexField[] fields = (await FilePropertyContentIndexer.GetIndexFieldsAsync(member, [], false, CancellationToken.None)).ToArray();
         Assert.That(fields, Has.Length.EqualTo(0));

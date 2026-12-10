@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.HybridCache.Factories;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -39,17 +40,17 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
             MemberBuilder.CreateSimpleMember(memberType, "hello", "helloworld@test123.com", "hello", "hello");
         member.SetValue("title", "title of mine");
         member.SetValue("bodyText", "hello world");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // re-get
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         member.SetValue("title", "another title of mine"); // Change a value
         member.SetValue("bodyText", null); // Clear a value
         member.SetValue("author", "new author"); // Add a value
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // re-get
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         Assert.AreEqual("another title of mine", member.GetValue("title"));
         Assert.IsNull(member.GetValue("bodyText"));
         Assert.AreEqual("new author", member.GetValue("author"));
@@ -60,9 +61,9 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     {
         var memberType = await MemberTypeService.GetAsync("member");
         IMember member = new Member("xname", "xemail", "xusername", "xrawpassword", memberType, true);
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var member2 = MemberService.GetByUsername(member.Username);
+        var member2 = await MemberService.GetByUsernameAsync(member.Username, CancellationToken.None);
 
         Assert.IsNotNull(member2);
         Assert.AreEqual(member.Email, member2.Email);
@@ -78,15 +79,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
             LastLoginDate = now,
             UpdateDate = now
         };
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var newDate = now.AddDays(10);
         member.LastLoginDate = newDate;
         member.UpdateDate = newDate;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // re-get
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.That(member.LastLoginDate, Is.EqualTo(newDate).Within(1).Seconds);
         Assert.That(member.UpdateDate, Is.EqualTo(newDate).Within(1).Seconds);
@@ -101,12 +102,12 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         {
             FailedPasswordAttempts = 1
         };
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         member.FailedPasswordAttempts = 2;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.AreEqual(2, member.FailedPasswordAttempts);
     }
@@ -116,12 +117,12 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     {
         var memberType = await MemberTypeService.GetAsync("member");
         IMember member = new Member("xname", "xemail", "xusername", "xrawpassword", memberType, true);
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         member.IsApproved = false;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.IsFalse(member.IsApproved);
     }
@@ -132,12 +133,12 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         var memberType = await MemberTypeService.GetAsync("member");
         IMember member =
             new Member("xname", "xemail", "xusername", "xrawpassword", memberType, true) { IsLockedOut = false };
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         member.IsLockedOut = true;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.IsTrue(member.IsLockedOut);
     }
@@ -149,14 +150,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         var memberType = await MemberTypeService.GetAsync("member");
         IMember member =
             new Member("xname", "xemail", "xusername", "xrawpassword", memberType, true) { LastLockoutDate = now };
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var newDate = now.AddDays(10);
         member.LastLockoutDate = newDate;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // re-get
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.That(member.LastLockoutDate, Is.EqualTo(newDate).Within(1).Seconds);
     }
@@ -168,14 +169,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         var memberType = await MemberTypeService.GetAsync("member");
         IMember member =
             new Member("xname", "xemail", "xusername", "xrawpassword", memberType, true) { LastLoginDate = now };
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var newDate = now.AddDays(10);
         member.LastLoginDate = newDate;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // re-get
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.That(member.LastLoginDate, Is.EqualTo(newDate).Within(1).Seconds);
     }
@@ -189,14 +190,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         {
             LastPasswordChangeDate = now
         };
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var newDate = now.AddDays(10);
         member.LastPasswordChangeDate = newDate;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // re-get
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.That(member.LastPasswordChangeDate, Is.EqualTo(newDate).Within(1).Seconds);
     }
@@ -206,9 +207,9 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     {
         var memberType = await MemberTypeService.GetAsync("member");
         IMember member = new Member("xname", "xemail", "xusername", "xrawpassword", memberType, true);
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         Assert.AreEqual("xemail", member.Email);
 
         var pmember = PublishedContentFactory.ToPublishedMember(member);
@@ -237,10 +238,10 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         Assert.AreNotEqual(0, member.Id);
-        var foundMember = MemberService.GetById(member.Id);
+        var foundMember = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         Assert.IsNotNull(foundMember);
         Assert.AreEqual("test@test.com", foundMember.Email);
     }
@@ -251,57 +252,45 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.marketing", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         Assert.AreNotEqual(0, member.Id);
-        var foundMember = MemberService.GetById(member.Id);
+        var foundMember = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         Assert.IsNotNull(foundMember);
         Assert.AreEqual("test@test.marketing", foundMember.Email);
     }
 
     [Test]
-    public void Can_Create_Role()
+    public async Task Can_Create_Role()
     {
-        MemberService.AddRole("MyTestRole");
+        await MemberService.AddRoleAsync("MyTestRole", CancellationToken.None);
 
-        var found = MemberService.GetAllRoles();
+        var found = await MemberService.GetAllRolesAsync(CancellationToken.None);
 
         Assert.AreEqual(1, found.Count());
         Assert.AreEqual("MyTestRole", found.Single().Name);
     }
 
     [Test]
-    public void Can_Create_Duplicate_Role()
+    public async Task Can_Create_Duplicate_Role()
     {
-        MemberService.AddRole("MyTestRole");
-        MemberService.AddRole("MyTestRole");
+        await MemberService.AddRoleAsync("MyTestRole", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole", CancellationToken.None);
 
-        var found = MemberService.GetAllRoles();
+        var found = await MemberService.GetAllRolesAsync(CancellationToken.None);
 
         Assert.AreEqual(1, found.Count());
         Assert.AreEqual("MyTestRole", found.Single().Name);
     }
 
     [Test]
-    public void Can_Get_All_Roles()
+    public async Task Can_Get_All_Roles()
     {
-        MemberService.AddRole("MyTestRole1");
-        MemberService.AddRole("MyTestRole2");
-        MemberService.AddRole("MyTestRole3");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole2", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole3", CancellationToken.None);
 
-        var found = MemberService.GetAllRoles();
-
-        Assert.AreEqual(3, found.Count());
-    }
-
-    [Test]
-    public void Can_Get_All_Roles_IDs()
-    {
-        MemberService.AddRole("MyTestRole1");
-        MemberService.AddRole("MyTestRole2");
-        MemberService.AddRole("MyTestRole3");
-
-        var found = MemberService.GetAllRolesIds();
+        var found = await MemberService.GetAllRolesAsync(CancellationToken.None);
 
         Assert.AreEqual(3, found.Count());
     }
@@ -312,51 +301,33 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         string[] roleNames1 = { "TR1", "TR2" };
-        MemberService.AssignRoles(new[] { member.Id }, roleNames1);
-        var memberRoles = MemberService.GetAllRoles(member.Id);
+        await MemberService.AssignRolesAsync(new[] { member.Key }, roleNames1, CancellationToken.None);
+        var memberRoles = await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None);
         CollectionAssert.AreEquivalent(roleNames1, memberRoles);
 
         string[] roleNames2 = { "TR3", "TR4" };
-        MemberService.ReplaceRoles(new[] { member.Id }, roleNames2);
-        memberRoles = MemberService.GetAllRoles(member.Id);
+        await MemberService.ReplaceRolesAsync(new[] { member.Key }, roleNames2, CancellationToken.None);
+        memberRoles = await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None);
         CollectionAssert.AreEquivalent(roleNames2, memberRoles);
     }
 
     [Test]
-    public async Task Can_Get_All_Roles_By_Member_Id()
+    public async Task Can_Get_All_Roles_By_Member_Key()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AddRole("MyTestRole1");
-        MemberService.AddRole("MyTestRole2");
-        MemberService.AddRole("MyTestRole3");
-        MemberService.AssignRoles(new[] { member.Id }, new[] { "MyTestRole1", "MyTestRole2" });
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole2", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole3", CancellationToken.None);
+        await MemberService.AssignRolesAsync(new[] { member.Key }, new[] { "MyTestRole1", "MyTestRole2" }, CancellationToken.None);
 
-        var memberRoles = MemberService.GetAllRoles(member.Id);
-
-        Assert.AreEqual(2, memberRoles.Count());
-    }
-
-    [Test]
-    public async Task Can_Get_All_Roles_Ids_By_Member_Id()
-    {
-        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
-        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
-        IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
-
-        MemberService.AddRole("MyTestRole1");
-        MemberService.AddRole("MyTestRole2");
-        MemberService.AddRole("MyTestRole3");
-        MemberService.AssignRoles(new[] { member.Id }, new[] { "MyTestRole1", "MyTestRole2" });
-
-        var memberRoles = MemberService.GetAllRolesIds(member.Id);
+        var memberRoles = await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None);
 
         Assert.AreEqual(2, memberRoles.Count());
     }
@@ -367,55 +338,62 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // need to test with '@' symbol in the lookup
         IMember member2 =
             MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2@test.com");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AddRole("MyTestRole1");
-        MemberService.AddRole("MyTestRole2");
-        MemberService.AddRole("MyTestRole3");
-        MemberService.AssignRoles(new[] { member.Id, member2.Id }, new[] { "MyTestRole1", "MyTestRole2" });
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole2", CancellationToken.None);
+        await MemberService.AddRoleAsync("MyTestRole3", CancellationToken.None);
+        await MemberService.AssignRolesAsync(new[] { member.Key, member2.Key }, new[] { "MyTestRole1", "MyTestRole2" }, CancellationToken.None);
 
-        var memberRoles = MemberService.GetAllRoles("test");
+        var memberRoles = await MemberService.GetAllRolesByUsernameAsync("test", CancellationToken.None);
         Assert.AreEqual(2, memberRoles.Count());
 
-        var memberRoles2 = MemberService.GetAllRoles("test2@test.com");
+        var memberRoles2 = await MemberService.GetAllRolesByUsernameAsync("test2@test.com", CancellationToken.None);
         Assert.AreEqual(2, memberRoles2.Count());
     }
 
     [Test]
-    public void Can_Delete_Role()
+    public async Task Can_Delete_Role()
     {
-        MemberService.AddRole("MyTestRole1");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
 
-        MemberService.DeleteRole("MyTestRole1", false);
+        await MemberService.DeleteRoleAsync("MyTestRole1", false, CancellationToken.None);
 
-        var memberRoles = MemberService.GetAllRoles();
+        var memberRoles = await MemberService.GetAllRolesAsync(CancellationToken.None);
 
         Assert.AreEqual(0, memberRoles.Count());
     }
 
     [Test]
-    public async Task Throws_When_Deleting_Assigned_Role()
+    public async Task Deleting_Assigned_Role_Returns_RoleInUse_When_Failing_If_In_Use()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AddRole("MyTestRole1");
-        MemberService.AssignRoles(new[] { member.Id }, new[] { "MyTestRole1", "MyTestRole2" });
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
+        await MemberService.AssignRolesAsync(new[] { member.Key }, new[] { "MyTestRole1", "MyTestRole2" }, CancellationToken.None);
 
-        Assert.Throws<InvalidOperationException>(() => MemberService.DeleteRole("MyTestRole1", true));
+        Attempt<MemberRoleOperationStatus> result = await MemberService.DeleteRoleAsync("MyTestRole1", true, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(MemberRoleOperationStatus.RoleInUse, result.Result);
+        });
+        CollectionAssert.Contains(await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None), "MyTestRole1");
     }
 
     [Test]
     public async Task Can_Get_Members_In_Role()
     {
-        MemberService.AddRole("MyTestRole1");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
         int roleId;
         using (var scope = ScopeProvider.CreateScope())
         {
@@ -427,9 +405,9 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
         using (var scope = ScopeProvider.CreateScope())
         {
@@ -446,19 +424,26 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
             scope.Complete();
         }
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
         Assert.AreEqual(2, membersInRole.Count());
     }
 
     [Test]
-    public async Task Cannot_Save_Member_With_Empty_Name()
+    public async Task Saving_Member_With_Empty_Name_Returns_InvalidName()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, string.Empty, "test@test.com", "pass", "test");
 
-        // Act & Assert
-        Assert.Throws<ArgumentException>(() => MemberService.Save(member));
+        Attempt<ContentSaveOperationStatus> result = await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(ContentSaveOperationStatus.InvalidName, result.Result);
+            Assert.IsFalse(member.HasIdentity);
+        });
+        Assert.IsNull(await MemberService.GetByIdAsync(member.Key, CancellationToken.None));
     }
 
     [TestCase("MyTestRole1", "test1", StringPropertyMatchType.StartsWith, 1)]
@@ -476,60 +461,60 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
         var member3 = MemberBuilder.CreateSimpleMember(memberType, "test3", "test3@test.com", "pass", "test3");
-        MemberService.Save(member3);
+        await MemberService.SaveAsync(member3, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AssignRoles(new[] { member1.Id, member2.Id, member3.Id }, new[] { roleName1 });
+        await MemberService.AssignRolesAsync(new[] { member1.Key, member2.Key, member3.Key }, new[] { roleName1 }, CancellationToken.None);
 
-        var result = MemberService.FindMembersInRole(roleName1, usernameToMatch, matchType);
+        var result = await MemberService.FindMembersInRoleAsync(roleName1, usernameToMatch, matchType, CancellationToken.None);
         Assert.AreEqual(resultCount, result.Count());
     }
 
     [Test]
-    public async Task Associate_Members_To_Roles_With_Member_Id()
+    public async Task Associate_Members_To_Roles_With_Member_Key()
     {
-        MemberService.AddRole("MyTestRole1");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
 
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // temp make sure they exist
-        Assert.IsNotNull(MemberService.GetById(member1.Id));
-        Assert.IsNotNull(MemberService.GetById(member2.Id));
+        Assert.IsNotNull(await MemberService.GetByIdAsync(member1.Key, CancellationToken.None));
+        Assert.IsNotNull(await MemberService.GetByIdAsync(member2.Key, CancellationToken.None));
 
-        MemberService.AssignRoles(new[] { member1.Id, member2.Id }, new[] { "MyTestRole1" });
+        await MemberService.AssignRolesAsync(new[] { member1.Key, member2.Key }, new[] { "MyTestRole1" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
 
         Assert.AreEqual(2, membersInRole.Count());
     }
 
     [Test]
-    public async Task Associate_Members_To_Roles_With_Member_Id_Casing()
+    public async Task Associate_Members_To_Roles_With_Member_Key_Casing()
     {
-        MemberService.AddRole("MyTestRole1");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
 
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // temp make sure they exist
-        Assert.IsNotNull(MemberService.GetById(member1.Id));
-        Assert.IsNotNull(MemberService.GetById(member2.Id));
+        Assert.IsNotNull(await MemberService.GetByIdAsync(member1.Key, CancellationToken.None));
+        Assert.IsNotNull(await MemberService.GetByIdAsync(member2.Key, CancellationToken.None));
 
-        MemberService.AssignRoles(new[] { member1.Id, member2.Id }, new[] { "mytestrole1" });
+        await MemberService.AssignRolesAsync(new[] { member1.Key, member2.Key }, new[] { "mytestrole1" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
 
         Assert.AreEqual(2, membersInRole.Count());
     }
@@ -537,18 +522,18 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     [Test]
     public async Task Associate_Members_To_Roles_With_Member_Username()
     {
-        MemberService.AddRole("MyTestRole1");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
 
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AssignRoles(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1" });
+        await MemberService.AssignRolesByUsernameAsync(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
 
         Assert.AreEqual(2, membersInRole.Count());
     }
@@ -556,18 +541,18 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     [Test]
     public async Task Associate_Members_To_Roles_With_Member_Username_Containing_At_Symbols()
     {
-        MemberService.AddRole("MyTestRole1");
+        await MemberService.AddRoleAsync("MyTestRole1", CancellationToken.None);
 
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1@test.com");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2@test.com");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AssignRoles(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1" });
+        await MemberService.AssignRolesByUsernameAsync(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
 
         Assert.AreEqual(2, membersInRole.Count());
     }
@@ -578,36 +563,36 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // implicitly create the role
-        MemberService.AssignRoles(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1" });
+        await MemberService.AssignRolesByUsernameAsync(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
 
         Assert.AreEqual(2, membersInRole.Count());
     }
 
     [Test]
-    public async Task Remove_Members_From_Roles_With_Member_Id()
+    public async Task Remove_Members_From_Roles_With_Member_Key()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AssignRoles(new[] { member1.Id, member2.Id }, new[] { "MyTestRole1", "MyTestRole2" });
+        await MemberService.AssignRolesAsync(new[] { member1.Key, member2.Key }, new[] { "MyTestRole1", "MyTestRole2" }, CancellationToken.None);
 
-        MemberService.DissociateRoles(new[] { member1.Id }, new[] { "MyTestRole1" });
-        MemberService.DissociateRoles(new[] { member1.Id, member2.Id }, new[] { "MyTestRole2" });
+        await MemberService.DissociateRolesAsync(new[] { member1.Key }, new[] { "MyTestRole1" }, CancellationToken.None);
+        await MemberService.DissociateRolesAsync(new[] { member1.Key, member2.Key }, new[] { "MyTestRole2" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
         Assert.AreEqual(1, membersInRole.Count());
-        membersInRole = MemberService.GetMembersInRole("MyTestRole2");
+        membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole2", CancellationToken.None);
         Assert.AreEqual(0, membersInRole.Count());
     }
 
@@ -617,18 +602,18 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var member1 = MemberBuilder.CreateSimpleMember(memberType, "test1", "test1@test.com", "pass", "test1");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AssignRoles(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1", "MyTestRole2" });
+        await MemberService.AssignRolesByUsernameAsync(new[] { member1.Username, member2.Username }, new[] { "MyTestRole1", "MyTestRole2" }, CancellationToken.None);
 
-        MemberService.DissociateRoles(new[] { member1.Username }, new[] { "MyTestRole1" });
-        MemberService.DissociateRoles(new[] { member1.Username, member2.Username }, new[] { "MyTestRole2" });
+        await MemberService.DissociateRolesByUsernameAsync(new[] { member1.Username }, new[] { "MyTestRole1" }, CancellationToken.None);
+        await MemberService.DissociateRolesByUsernameAsync(new[] { member1.Username, member2.Username }, new[] { "MyTestRole2" }, CancellationToken.None);
 
-        var membersInRole = MemberService.GetMembersInRole("MyTestRole1");
+        var membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole1", CancellationToken.None);
         Assert.AreEqual(1, membersInRole.Count());
-        membersInRole = MemberService.GetMembersInRole("MyTestRole2");
+        membersInRole = await MemberService.GetMembersInRoleAsync("MyTestRole2", CancellationToken.None);
         Assert.AreEqual(0, membersInRole.Count());
     }
 
@@ -638,10 +623,10 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.Delete(member);
-        var deleted = MemberService.GetById(member.Id);
+        await MemberService.DeleteAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+        var deleted = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         // Assert
         Assert.That(deleted, Is.Null);
@@ -654,7 +639,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Inserting 2 external logins into the database.
         using (var scope = ScopeProvider.CreateScope())
@@ -666,10 +651,10 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         }
 
         // Act
-        MemberService.Delete(member);
+        await MemberService.DeleteAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Assert
-        var deleted = MemberService.GetById(member.Id);
+        var deleted = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         Assert.That(deleted, Is.Null);
 
         static void InsertLoginRecord(IMember member, IUmbracoDatabase database, int number) => database.Insert(new ExternalLoginDto
@@ -687,26 +672,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
         IMember member2 =
             MemberBuilder.CreateSimpleMember(memberType, "test", "test2@test.com", "pass", "test2@test.com");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        Assert.IsTrue(MemberService.Exists("test"));
-        Assert.IsFalse(MemberService.Exists("notFound"));
-        Assert.IsTrue(MemberService.Exists("test2@test.com"));
-    }
-
-    [Test]
-    public async Task Exists_By_Id()
-    {
-        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
-        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
-        IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
-
-        Assert.IsTrue(MemberService.Exists(member.Id));
-        Assert.IsFalse(MemberService.Exists(9876));
+        Assert.IsTrue(await MemberService.ExistsByUsernameAsync("test", CancellationToken.None));
+        Assert.IsFalse(await MemberService.ExistsByUsernameAsync("notFound", CancellationToken.None));
+        Assert.IsTrue(await MemberService.ExistsByUsernameAsync("test2@test.com", CancellationToken.None));
     }
 
     [Test]
@@ -723,10 +696,10 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        Assert.IsNotNull(MemberService.GetByEmail(member.Email));
-        Assert.IsNull(MemberService.GetByEmail("do@not.find"));
+        Assert.IsNotNull(await MemberService.GetByEmailAsync(member.Email, CancellationToken.None));
+        Assert.IsNull(await MemberService.GetByEmailAsync("do@not.find", CancellationToken.None));
     }
 
     [Test]
@@ -736,7 +709,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member =
             MemberBuilder.CreateSimpleMember(memberType, "Test Real Name", "test@test.com", "pass", "testUsername");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         Assert.AreEqual("Test Real Name", member.Name);
     }
@@ -747,22 +720,22 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        Assert.IsNotNull(MemberService.GetByUsername(member.Username));
-        Assert.IsNull(MemberService.GetByUsername("notFound"));
+        Assert.IsNotNull(await MemberService.GetByUsernameAsync(member.Username, CancellationToken.None));
+        Assert.IsNull(await MemberService.GetByUsernameAsync("notFound", CancellationToken.None));
     }
 
     [Test]
-    public async Task Get_By_Object_Id()
+    public async Task Get_By_Key()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        Assert.IsNotNull(MemberService.GetById(member.Id));
-        Assert.IsNull(MemberService.GetById(9876));
+        Assert.IsNotNull(await MemberService.GetByIdAsync(member.Key, CancellationToken.None));
+        Assert.IsNull(await MemberService.GetByIdAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
     [Test]
@@ -771,14 +744,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetAll(0, 2, out var totalRecs);
+        var found = await MemberService.GetPagedAsync(0, 2, null, CancellationToken.None);
 
-        Assert.AreEqual(2, found.Count());
-        Assert.AreEqual(10, totalRecs);
-        Assert.AreEqual("test0", found.First().Username);
-        Assert.AreEqual("test1", found.Last().Username);
+        Assert.AreEqual(2, found.Items.Count());
+        Assert.AreEqual(10, found.Total);
+        Assert.AreEqual("test0", found.Items.First().Username);
+        Assert.AreEqual("test1", found.Items.Last().Username);
     }
 
     [Test]
@@ -787,28 +760,25 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetAll(
+        var found = await MemberService.FilterAsync(
+            new MemberFilter { Filter = "Member No-" },
             0,
             2,
-            out var totalRecs,
-            "username",
-            Direction.Ascending,
-            true,
-            null,
-            "Member No-");
+            Ordering.By("username"),
+            CancellationToken.None);
 
-        Assert.AreEqual(2, found.Count());
-        Assert.AreEqual(10, totalRecs);
-        Assert.AreEqual("test0", found.First().Username);
-        Assert.AreEqual("test1", found.Last().Username);
+        Assert.AreEqual(2, found.Items.Count());
+        Assert.AreEqual(10, found.Total);
+        Assert.AreEqual("test0", found.Items.First().Username);
+        Assert.AreEqual("test1", found.Items.Last().Username);
 
-        found = MemberService.GetAll(0, 2, out totalRecs, "username", Direction.Ascending, true, null, "Member No-5");
+        found = await MemberService.FilterAsync(new MemberFilter { Filter = "Member No-5" }, 0, 2, Ordering.By("username"), CancellationToken.None);
 
-        Assert.AreEqual(1, found.Count());
-        Assert.AreEqual(1, totalRecs);
-        Assert.AreEqual("test5", found.First().Username);
+        Assert.AreEqual(1, found.Items.Count());
+        Assert.AreEqual(1, found.Total);
+        Assert.AreEqual("test5", found.Items.First().Username);
     }
 
     [Test]
@@ -817,20 +787,19 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetAll(
+        var found = await MemberService.FilterAsync(
+            new MemberFilter { MemberTypeId = memberType.Key },
             skip: 2,
             take: 2,
-            out var totalRecs,
-            "username",
-            Direction.Ascending,
-            memberType.Alias);
+            Ordering.By("username"),
+            CancellationToken.None);
 
-        Assert.AreEqual(2, found.Count());
-        Assert.AreEqual(10, totalRecs);
-        Assert.AreEqual("test2", found.First().Username);
-        Assert.AreEqual("test3", found.Last().Username);
+        Assert.AreEqual(2, found.Items.Count());
+        Assert.AreEqual(10, found.Total);
+        Assert.AreEqual("test2", found.Items.First().Username);
+        Assert.AreEqual("test3", found.Items.Last().Username);
     }
 
     [Test]
@@ -839,14 +808,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "Bob", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindMembersByDisplayName("B", 0, 100, out var totalRecs);
+        var found = await MemberService.FindByDisplayNameAsync("B", StringPropertyMatchType.StartsWith, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(1, found.Count());
+        Assert.AreEqual(1, found.Items.Count());
     }
 
     [Test]
@@ -855,15 +824,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // don't find this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByEmail("tes", 0, 100, out var totalRecs);
+        var found = await MemberService.FindByEmailAsync("tes", StringPropertyMatchType.StartsWith, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(10, found.Count());
+        Assert.AreEqual(10, found.Items.Count());
     }
 
     [Test]
@@ -872,15 +841,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // include this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByEmail("test.com", 0, 100, out var totalRecs, StringPropertyMatchType.EndsWith);
+        var found = await MemberService.FindByEmailAsync("test.com", StringPropertyMatchType.EndsWith, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(11, found.Count());
+        Assert.AreEqual(11, found.Items.Count());
     }
 
     [Test]
@@ -889,15 +858,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // include this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByEmail("test", 0, 100, out var totalRecs, StringPropertyMatchType.Contains);
+        var found = await MemberService.FindByEmailAsync("test", StringPropertyMatchType.Contains, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(11, found.Count());
+        Assert.AreEqual(11, found.Items.Count());
     }
 
     [Test]
@@ -906,20 +875,20 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // include this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByEmail(
+        var found = await MemberService.FindByEmailAsync(
             "hello@test.com",
+            StringPropertyMatchType.Exact,
             0,
             100,
-            out var totalRecs,
-            StringPropertyMatchType.Exact);
+            CancellationToken.None);
 
-        Assert.AreEqual(1, found.Count());
+        Assert.AreEqual(1, found.Items.Count());
     }
 
     [Test]
@@ -928,15 +897,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // don't find this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByUsername("tes", 0, 100, out var totalRecs);
+        var found = await MemberService.FindByUsernameAsync("tes", StringPropertyMatchType.StartsWith, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(10, found.Count());
+        Assert.AreEqual(10, found.Items.Count());
     }
 
     [Test]
@@ -945,15 +914,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // include this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByUsername("llo", 0, 100, out var totalRecs, StringPropertyMatchType.EndsWith);
+        var found = await MemberService.FindByUsernameAsync("llo", StringPropertyMatchType.EndsWith, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(1, found.Count());
+        Assert.AreEqual(1, found.Items.Count());
     }
 
     [Test]
@@ -962,16 +931,16 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // include this
         var customMember =
             MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hellotest");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByUsername("test", 0, 100, out var totalRecs, StringPropertyMatchType.Contains);
+        var found = await MemberService.FindByUsernameAsync("test", StringPropertyMatchType.Contains, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(11, found.Count());
+        Assert.AreEqual(11, found.Items.Count());
     }
 
     [Test]
@@ -980,15 +949,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // include this
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.FindByUsername("hello", 0, 100, out var totalRecs, StringPropertyMatchType.Exact);
+        var found = await MemberService.FindByUsernameAsync("hello", StringPropertyMatchType.Exact, 0, 100, CancellationToken.None);
 
-        Assert.AreEqual(1, found.Count());
+        Assert.AreEqual(1, found.Items.Count());
     }
 
     [Test]
@@ -997,11 +966,11 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetCount(MemberCountType.All);
+        var found = await MemberService.CountAsync(MemberCountType.All, CancellationToken.None);
 
         Assert.AreEqual(11, found);
     }
@@ -1013,13 +982,13 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members =
             MemberBuilder.CreateMultipleSimpleMembers(memberType, 10, (i, member) => member.IsLockedOut = i % 2 == 0);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
         customMember.IsLockedOut = true;
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetCount(MemberCountType.LockedOut);
+        var found = await MemberService.CountAsync(MemberCountType.LockedOut, CancellationToken.None);
 
         Assert.AreEqual(6, found);
     }
@@ -1031,13 +1000,13 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var members =
             MemberBuilder.CreateMultipleSimpleMembers(memberType, 10, (i, member) => member.IsApproved = i % 2 == 0);
-        MemberService.Save(members);
+        await MemberService.SaveAsync(members, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
         customMember.IsApproved = false;
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetCount(MemberCountType.Approved);
+        var found = await MemberService.CountAsync(MemberCountType.Approved, CancellationToken.None);
 
         Assert.AreEqual(5, found);
     }
@@ -1055,9 +1024,9 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
 
         // this should not throw an exception
         customMember.Comments = "hello world";
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetById(customMember.Id);
+        var found = await MemberService.GetByIdAsync(customMember.Key, CancellationToken.None);
 
         Assert.IsTrue(found.Comments.IsNullOrWhiteSpace());
     }
@@ -1069,9 +1038,9 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         var customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var found = MemberService.GetById(customMember.Id);
+        var found = await MemberService.GetByIdAsync(customMember.Key, CancellationToken.None);
 
         Assert.IsTrue(found.IsApproved);
     }
@@ -1085,12 +1054,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         var username = Path.GetRandomFileName();
 
         // Act
-        var member = MemberService.CreateMemberWithIdentity(
+        var member = await MemberService.CreateAndSaveAsync(
             username,
             $"{username}@domain.email",
             Path.GetFileNameWithoutExtension(username),
-            memberType);
-        var found = MemberService.GetById(member.Id);
+            memberType,
+            true,
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
+        var found = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         // Assert
         Assert.IsNotNull(member, "Verifying a member instance has been created");
@@ -1103,15 +1075,15 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     {
         var memberType = await MemberTypeService.GetAsync("member");
         IMember memberA = new Member("aname", "a@email", "ausername", "arawpassword", memberType, true);
-        MemberService.Save(memberA);
+        await MemberService.SaveAsync(memberA, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IMember memberB = new Member("bname", "b@email", "busername", "brawpassword", memberType, true);
-        MemberService.Save(memberB);
+        await MemberService.SaveAsync(memberB, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IMember memberC = new Member("cname", "c@email", "cusername", "crawpassword", memberType, true);
-        MemberService.Save(memberC);
+        await MemberService.SaveAsync(memberC, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        var members = (await MemberService.GetByKeysAsync(memberA.Key, memberB.Key, memberC.Key)).ToArray();
+        var members = (await MemberService.GetByIdsAsync([memberA.Key, memberB.Key, memberC.Key], CancellationToken.None)).ToArray();
         Assert.Multiple(() =>
         {
             Assert.AreEqual(3, members.Length);
@@ -1135,47 +1107,47 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         // - email: anna (Bob) < mike (Alice) < zara (Charlie)
         // - memberType: Alpha (Alice, Bob) before Beta (Charlie)
         IMember member1 = MemberBuilder.CreateSimpleMember(betaType, "Charlie", "zara@test.com", "pass", "user_bob");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IMember member2 = MemberBuilder.CreateSimpleMember(alphaType, "Alice", "mike@test.com", "pass", "user_charlie");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IMember member3 = MemberBuilder.CreateSimpleMember(alphaType, "Bob", "anna@test.com", "pass", "user_alice");
-        MemberService.Save(member3);
+        await MemberService.SaveAsync(member3, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var filter = new MemberFilter();
 
         // Sort by name ascending: Alice, Bob, Charlie
-        var result = await MemberService.FilterAsync(filter, "name", Direction.Ascending, skip: 0, take: 10);
+        var result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("name"), CancellationToken.None);
         Assert.AreEqual(3, result.Total);
         Assert.AreEqual(new[] { "Alice", "Bob", "Charlie" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by name descending: Charlie, Bob, Alice
-        result = await MemberService.FilterAsync(filter, "name", Direction.Descending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("name", Direction.Descending), CancellationToken.None);
         Assert.AreEqual(new[] { "Charlie", "Bob", "Alice" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by username ascending: user_alice (Bob), user_bob (Charlie), user_charlie (Alice)
-        result = await MemberService.FilterAsync(filter, "username", Direction.Ascending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("username"), CancellationToken.None);
         Assert.AreEqual(new[] { "Bob", "Charlie", "Alice" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by username descending: user_charlie (Alice), user_bob (Charlie), user_alice (Bob)
-        result = await MemberService.FilterAsync(filter, "username", Direction.Descending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("username", Direction.Descending), CancellationToken.None);
         Assert.AreEqual(new[] { "Alice", "Charlie", "Bob" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by email ascending: anna (Bob), mike (Alice), zara (Charlie)
-        result = await MemberService.FilterAsync(filter, "email", Direction.Ascending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("email"), CancellationToken.None);
         Assert.AreEqual(new[] { "Bob", "Alice", "Charlie" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by email descending: zara (Charlie), mike (Alice), anna (Bob)
-        result = await MemberService.FilterAsync(filter, "email", Direction.Descending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("email", Direction.Descending), CancellationToken.None);
         Assert.AreEqual(new[] { "Charlie", "Alice", "Bob" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by memberType ascending: Alpha (Alice, Bob) before Beta (Charlie), secondary sort by name ascending
-        result = await MemberService.FilterAsync(filter, "memberType", Direction.Ascending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("memberType"), CancellationToken.None);
         Assert.AreEqual(new[] { "Alice", "Bob", "Charlie" }, result.Items.Select(m => m.Name).ToArray());
 
         // Sort by memberType descending: Beta (Charlie) before Alpha (Alice, Bob), secondary sort by name descending
-        result = await MemberService.FilterAsync(filter, "memberType", Direction.Descending, skip: 0, take: 10);
+        result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("memberType", Direction.Descending), CancellationToken.None);
         Assert.AreEqual(new[] { "Charlie", "Bob", "Alice" }, result.Items.Select(m => m.Name).ToArray());
     }
 
@@ -1188,14 +1160,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
 
         // Create two members of that type.
         IMember member1 = MemberBuilder.CreateSimpleMember(memberType, "Alice", "alice@test.com", "pass", "alice");
-        MemberService.Save(member1);
+        await MemberService.SaveAsync(member1, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IMember member2 = MemberBuilder.CreateSimpleMember(memberType, "Bob", "bob@test.com", "pass", "bob");
-        MemberService.Save(member2);
+        await MemberService.SaveAsync(member2, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Create a member group and assign only the first member to it.
-        MemberService.AddRole("Test Group");
-        MemberService.AssignRoles([member1.Id], ["Test Group"]);
+        await MemberService.AddRoleAsync("Test Group", CancellationToken.None);
+        await MemberService.AssignRolesAsync([member1.Key], ["Test Group"], CancellationToken.None);
 
         // Filter by both member type ID and member group name — this previously caused
         // a SQL syntax error ("near INNER: syntax error") because a WHERE clause was
@@ -1206,7 +1178,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
             MemberGroupName = "Test Group",
         };
 
-        var result = await MemberService.FilterAsync(filter, "name", Direction.Ascending, skip: 0, take: 10);
+        var result = await MemberService.FilterAsync(filter, skip: 0, take: 10, Ordering.By("name"), CancellationToken.None);
 
         Assert.AreEqual(1, result.Total);
         Assert.AreEqual("Alice", result.Items.First().Name);

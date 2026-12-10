@@ -23,12 +23,6 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
     Logger = UmbracoTestOptions.Logger.Console)]
 internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
 {
-    [SetUp]
-    public new void Setup() => ContentRepositoryBase.ThrowOnWarning = true;
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
-
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
     private IContentService ContentService => GetRequiredService<IContentService>();

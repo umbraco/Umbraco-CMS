@@ -175,7 +175,7 @@ public class UmbRegisterControllerTests
         Assert.IsInstanceOf<UmbracoPageResult>(result);
         Assert.IsTrue(controller.ModelState["registerModel"]!.Errors
             .Any(e => e.ErrorMessage == "Password too short"));
-        _memberServiceMock.Verify(x => x.Save(It.IsAny<IMember>(), It.IsAny<int>()), Times.Never);
+        _memberServiceMock.Verify(x => x.SaveAsync(It.IsAny<IMember>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -234,7 +234,7 @@ public class UmbRegisterControllerTests
 
         var member = new Mock<IMember>();
         member.Setup(x => x.Properties).Returns(new PropertyCollection());
-        _memberServiceMock.Setup(x => x.GetById(It.IsAny<Guid>())).Returns(member.Object);
+        _memberServiceMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(member.Object);
     }
 
     private UmbRegisterController CreateController()

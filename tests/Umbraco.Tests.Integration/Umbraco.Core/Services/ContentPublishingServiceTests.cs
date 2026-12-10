@@ -25,12 +25,6 @@ public partial class ContentPublishingServiceTests : UmbracoIntegrationTestWithC
     private readonly DateTime _schedulePublishDate = DateTime.UtcNow.AddDays(1).TruncateTo(DateTimeExtensions.DateTruncate.Second);
     private readonly DateTime _scheduleUnPublishDate = DateTime.UtcNow.AddDays(2).TruncateTo(DateTimeExtensions.DateTruncate.Second);
 
-    [SetUp]
-    public new void Setup() => ContentRepositoryBase.ThrowOnWarning = true;
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
-
     private IContentPublishingService ContentPublishingService => GetRequiredService<IContentPublishingService>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();

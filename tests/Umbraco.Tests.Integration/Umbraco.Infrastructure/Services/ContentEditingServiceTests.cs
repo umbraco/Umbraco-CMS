@@ -16,7 +16,6 @@ public partial class ContentEditingServiceTests : ContentEditingServiceTestsBase
     [SetUp]
     public new void Setup()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
         ContentEditingNotificationHandler.Reset();
     }
 

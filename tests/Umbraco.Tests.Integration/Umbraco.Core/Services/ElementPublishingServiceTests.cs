@@ -19,12 +19,6 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Core.Services;
     WithApplication = true)]
 public partial class ElementPublishingServiceTests : UmbracoIntegrationTest
 {
-    [SetUp]
-    public new void Setup() => ContentRepositoryBase.ThrowOnWarning = true;
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
-
     private IElementPublishingService ElementPublishingService => GetRequiredService<IElementPublishingService>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();

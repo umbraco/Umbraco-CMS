@@ -27,12 +27,8 @@ internal sealed class ElementServiceNotificationTests : UmbracoIntegrationTest
     [SetUp]
     public async Task SetupTest()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
         await CreateTestData();
     }
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
 
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 

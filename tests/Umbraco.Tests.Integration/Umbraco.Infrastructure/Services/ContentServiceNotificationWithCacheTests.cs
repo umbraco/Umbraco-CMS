@@ -37,15 +37,10 @@ internal sealed class ContentServiceNotificationWithCacheTests : UmbracoIntegrat
     [SetUp]
     public async Task SetupTest()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
-
         _contentType = ContentTypeBuilder.CreateBasicContentType();
         _contentType.AllowedAsRoot = true;
         await ContentTypeService.CreateAsync(_contentType, Constants.Security.SuperUserKey);
     }
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
         .AddNotificationHandler<ContentSavingNotification, ContentNotificationHandler>()

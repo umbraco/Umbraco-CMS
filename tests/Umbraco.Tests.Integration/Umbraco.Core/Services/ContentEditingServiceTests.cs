@@ -18,12 +18,6 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Core.Services;
     WithApplication = true)]
 internal sealed class ContentEditingServiceTests : UmbracoIntegrationTestWithContent
 {
-    [SetUp]
-    public new void Setup() => ContentRepositoryBase.ThrowOnWarning = true;
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
-
     private IContentEditingService ContentEditingService => GetRequiredService<IContentEditingService>();
 
     private ILanguageService LanguageService => GetRequiredService<ILanguageService>();

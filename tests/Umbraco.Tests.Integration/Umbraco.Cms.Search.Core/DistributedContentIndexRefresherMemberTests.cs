@@ -38,7 +38,7 @@ public class DistributedContentIndexRefresherMemberTests : TestBase
             .WithMemberType(memberType)
             .WithName("Member one")
             .Build();
-        MemberService.Save(memberOne);
+        await MemberService.SaveAsync(memberOne, Constants.Security.SuperUserKey, CancellationToken.None);
 
         _memberTwoKey = Guid.NewGuid();
         IMember memberTwo = new MemberBuilder()
@@ -46,17 +46,17 @@ public class DistributedContentIndexRefresherMemberTests : TestBase
             .WithMemberType(memberType)
             .WithName("Member two")
             .Build();
-        MemberService.Save(memberTwo);
+        await MemberService.SaveAsync(memberTwo, Constants.Security.SuperUserKey, CancellationToken.None);
 
         IndexerAndSearcher.Reset();
     }
 
     [Test]
-    public void RefreshMember_Single()
+    public async Task RefreshMember_Single()
     {
         Assert.That(IndexerAndSearcher.Dump(IndexAliases.Member), Is.Empty);
 
-        DistributedContentIndexRefresher.RefreshMember([MemberOne()]);
+        DistributedContentIndexRefresher.RefreshMember([await MemberOne()]);
 
         IReadOnlyList<TestIndexDocument> dump = IndexerAndSearcher.Dump(IndexAliases.Member);
 
@@ -65,11 +65,11 @@ public class DistributedContentIndexRefresherMemberTests : TestBase
     }
 
     [Test]
-    public void RefreshMember_Multiple()
+    public async Task RefreshMember_Multiple()
     {
         Assert.That(IndexerAndSearcher.Dump(IndexAliases.Member), Is.Empty);
 
-        DistributedContentIndexRefresher.RefreshMember([MemberOne(), MemberTwo()]);
+        DistributedContentIndexRefresher.RefreshMember([await MemberOne(), await MemberTwo()]);
 
         IReadOnlyList<TestIndexDocument> dump = IndexerAndSearcher.Dump(IndexAliases.Member);
 
@@ -77,7 +77,7 @@ public class DistributedContentIndexRefresherMemberTests : TestBase
         Assert.That(dump.Select(d => d.Id), Is.EquivalentTo(new[] { _memberOneKey, _memberTwoKey }));
     }
 
-    private IMember MemberOne() => MemberService.GetById(_memberOneKey) ?? throw new InvalidOperationException("Member one was not found");
+    private async Task<IMember> MemberOne() => await MemberService.GetByIdAsync(_memberOneKey, CancellationToken.None) ?? throw new InvalidOperationException("Member one was not found");
 
-    private IMember MemberTwo() => MemberService.GetById(_memberTwoKey) ?? throw new InvalidOperationException("Member two was not found");
+    private async Task<IMember> MemberTwo() => await MemberService.GetByIdAsync(_memberTwoKey, CancellationToken.None) ?? throw new InvalidOperationException("Member two was not found");
 }
