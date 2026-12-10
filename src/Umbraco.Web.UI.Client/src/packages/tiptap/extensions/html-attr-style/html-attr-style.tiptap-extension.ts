@@ -5,7 +5,7 @@ import {
 	getChangedRanges,
 	Plugin,
 } from '../../externals.js';
-import type { Attributes, ExtensionAttribute } from '../../externals.js';
+import type { Attributes, ExtensionAttribute, ProseMirrorNode, Transaction } from '../../externals.js';
 
 declare module '@tiptap/core' {
 	interface Commands<ReturnType> {
@@ -22,10 +22,10 @@ export interface UmbTiptapHtmlStyleAttributeOptions {
 }
 
 /**
- * Removes the CSS properties that another attribute of the same node type parses and renders.
+ * Removes the CSS properties that another attribute of the same node or mark type parses and renders.
  * @param {string} style The raw `style` attribute value.
  * @param {Array<ExtensionAttribute>} owners The attributes that may own CSS properties.
- * @param {string} type The node type name.
+ * @param {string} type The node or mark type name.
  * @returns {string | null} The remaining styles, or `null` when none remain.
  */
 function removeOwnedStyleProperties(style: string, owners: Array<ExtensionAttribute>, type: string): string | null {
@@ -44,6 +44,36 @@ function removeOwnedStyleProperties(style: string, owners: Array<ExtensionAttrib
 
 	for (const property of owned) element.style.removeProperty(property);
 	return element.style.length ? element.style.cssText : null;
+}
+
+/**
+ * Removes owned CSS properties from the raw `style` of a node and of its marks.
+ * @param {Transaction} tr The transaction to record the changes in.
+ * @param {ProseMirrorNode} node The node to clean.
+ * @param {number} pos The position of the node.
+ * @param {Array<string>} types The node and mark type names that carry a raw `style`.
+ * @param {Array<ExtensionAttribute>} owners The attributes that may own CSS properties.
+ */
+function removeOwnedStylesFromNode(
+	tr: Transaction,
+	node: ProseMirrorNode,
+	pos: number,
+	types: Array<string>,
+	owners: Array<ExtensionAttribute>,
+) {
+	const style = node.attrs.style;
+	if (style && types.includes(node.type.name)) {
+		const remaining = removeOwnedStyleProperties(style, owners, node.type.name);
+		if (remaining !== style) tr.setNodeMarkup(pos, undefined, { ...node.attrs, style: remaining });
+	}
+
+	for (const mark of node.marks) {
+		const markStyle = mark.attrs.style;
+		if (!markStyle || !types.includes(mark.type.name)) continue;
+		const remaining = removeOwnedStyleProperties(markStyle, owners, mark.type.name);
+		if (remaining === markStyle) continue;
+		tr.addMark(pos, pos + node.nodeSize, mark.type.create({ ...mark.attrs, style: remaining }));
+	}
 }
 
 export const HtmlStyleAttribute = Extension.create<UmbTiptapHtmlStyleAttributeOptions>({
@@ -84,10 +114,7 @@ export const HtmlStyleAttribute = Extension.create<UmbTiptapHtmlStyleAttributeOp
 					const ranges = getChangedRanges(combineTransactionSteps(oldState.doc, [...transactions]));
 					for (const { newRange } of ranges) {
 						newState.doc.nodesBetween(newRange.from, newRange.to, (node, pos) => {
-							const style = node.attrs.style;
-							if (!style || !types.includes(node.type.name)) return;
-							const remaining = removeOwnedStyleProperties(style, owners!, node.type.name);
-							if (remaining !== style) tr.setNodeMarkup(pos, undefined, { ...node.attrs, style: remaining });
+							removeOwnedStylesFromNode(tr, node, pos, types, owners!);
 						});
 					}
 
