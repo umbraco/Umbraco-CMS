@@ -26,6 +26,8 @@ The following 5 files must be updated with the new version:
 | 4 | `tests/Umbraco.Tests.AcceptanceTest/package.json` | `"version"` |
 | 5 | `tests/Umbraco.Tests.AcceptanceTest/package-lock.json` | top-level `"version"` AND `packages[""].version` |
 
+For major releases there's a sixth file, `templates/UmbracoProject/.template.config/starterkits.template.json`. Step 4 describes when and how it changes.
+
 **Note**: For major version bumps (e.g., 17.x to 18.x), `src/Umbraco.Web.UI.Login/package.json` has a caret-ranged dependency on `@umbraco-cms/backoffice` (e.g., `^17.2.0`) that will need manual updating. This skill does not handle that — major bumps involve many other changes beyond version strings.
 
 ## Instructions
@@ -54,7 +56,32 @@ Update each of the 5 files listed above, replacing the old version with the new 
 
 Use targeted edits — do NOT rewrite entire files. Be precise to avoid changing version strings in dependency entries.
 
-### 4. Verify
+### 4. Update the Starter Kit Version (Major Releases Only)
+
+Run this step only when the target is a major release: its minor and patch are both `0` (e.g. `19.0.0-beta1`, `19.0.0-rc`, `19.0.0`). Skip it for every other bump.
+
+`templates/UmbracoProject/.template.config/starterkits.template.json` pins the `Umbraco.TheStarterKit` version that `dotnet new umbraco --starter-kit Umbraco.TheStarterKit` installs. It isn't tied to `version.json`, so it's easy to forget. For example, 19.0.0 needed a separate fix in [#25031](https://github.com/umbraco/Umbraco-CMS/pull/25031). The starter kit is released alongside each major, so it's updated in the same commit as the version bump.
+
+1. Work out the starter kit version from the target's prerelease label. The starter kit usually has only one beta and one RC per major, so the number after the label is always `1`, however many CMS betas or RCs there are:
+
+   | Target version | Starter kit version |
+   |---|---|
+   | `X.0.0-beta…` (e.g. `19.0.0-beta1`, `19.0.0-beta2`) | `X.0.0-beta1` |
+   | `X.0.0-rc…` (e.g. `19.0.0-rc`, `19.0.0-rc1`, `19.0.0-rc2`) | `X.0.0-rc1` |
+   | `X.0.0` | `X.0.0` |
+   | any other prerelease label (e.g. `-preview`, `-alpha`) | no change. Mention this in the report. |
+
+2. In the `StarterKitVersion` switch, find the case whose condition covers `UmbracoRelease == 'Latest' || UmbracoRelease == 'Custom'`. If its `value` already equals the version from the table, leave it. This is the usual case for later betas or RCs (`rc1` → `rc2`). Otherwise, replace the `value` with a targeted edit.
+3. Leave the `LTS` case alone. It only moves when a new LTS major ships, so mention it in the report only if the target major is the new LTS.
+4. If you changed the file, check that the version is on NuGet:
+
+   ```bash
+   curl -s https://api.nuget.org/v3-flatcontainer/umbraco.thestarterkit/index.json
+   ```
+
+   If the version isn't listed yet, keep the change. The starter kit is due alongside the release. Say in the report that it isn't published yet.
+
+### 5. Verify
 
 After all edits, grep for the target version value across the 5 files to confirm all updates landed correctly:
 
@@ -64,12 +91,15 @@ grep -n "\"version\": \"{version}\"" version.json src/Umbraco.Web.UI.Client/pack
 
 Expect exactly 7 matches (one per `package.json` and `version.json`, two per `package-lock.json`).
 
-### 5. Stage and Commit
+If step 4 changed the starter kit file, check that the Latest/Custom case now has the new value and the LTS case hasn't changed: `git diff templates/UmbracoProject/.template.config/starterkits.template.json`.
 
-Stage only the 5 changed files:
+### 6. Stage and Commit
+
+Stage only the changed files: the 5 files above, plus the starter kit file if step 4 changed it:
 
 ```bash
 git add version.json src/Umbraco.Web.UI.Client/package.json src/Umbraco.Web.UI.Client/package-lock.json tests/Umbraco.Tests.AcceptanceTest/package.json tests/Umbraco.Tests.AcceptanceTest/package-lock.json
+git add templates/UmbracoProject/.template.config/starterkits.template.json  # only if step 4 changed it
 ```
 
 Then commit with the message `Bump version to {version}.` — replacing `{version}` with the target version:
@@ -77,28 +107,6 @@ Then commit with the message `Bump version to {version}.` — replacing `{versio
 ```bash
 git commit -m "Bump version to {version}."
 ```
-
-### 6. Major Release Checks
-
-Run this step only when the target is a major release: its minor and patch are both `0` (e.g. `19.0.0`, `19.0.0-rc`, `19.0.0-beta1`). Skip it for every other bump.
-
-These are checks, not edits. Report the outcome, but don't change any of these files in the version bump commit. The follow-up change usually goes to a different branch, and the package it points at may not be published yet.
-
-#### 6.1 Starter Kit Version in the Project Template
-
-`templates/UmbracoProject/.template.config/starterkits.template.json` pins the `Umbraco.TheStarterKit` version that `dotnet new umbraco --starter-kit Umbraco.TheStarterKit` installs. It isn't tied to `version.json`, so it's easy to forget when a major ships. For example, the 19.0.0 release needed a separate fix in [#25031](https://github.com/umbraco/Umbraco-CMS/pull/25031).
-
-1. In the `StarterKitVersion` switch, read the `value` of the case whose condition covers `UmbracoRelease == 'Latest' || UmbracoRelease == 'Custom'`.
-2. If its major matches the target major, report it as up to date.
-3. Otherwise, list the versions published on NuGet for that major:
-
-   ```bash
-   curl -s https://api.nuget.org/v3-flatcontainer/umbraco.thestarterkit/index.json
-   ```
-
-   Then report a **warning** that gives the pinned value, the target major and the matching versions on NuGet (or that none are published yet). Say that the Latest/Custom case needs updating in a separate PR, as in #25031. For a stable target (`19.0.0`), recommend the stable starter kit release of that major. For a prerelease target, say that the update is normally made once the stable starter kit is published.
-
-Leave the `LTS` case alone. It only moves when a new LTS major ships, so mention it only if the target major is the new LTS.
 
 ### 7. Report
 
@@ -115,9 +123,10 @@ Version bumped to {version} in:
 Changes staged and committed.
 ```
 
-For a major release, add the outcome of each check from step 6. Put any warnings last so they aren't missed:
+For a major release, add the outcome of step 4. List the starter kit file with the others if it changed, and add one line:
 
 ```
-Major release checks:
-- Starter kit (Latest/Custom): ⚠️ pinned to 18.0.0; 19.0.0 is on NuGet. Update starterkits.template.json in a separate PR (see #25031).
+Starter kit (Latest/Custom): 18.0.0 -> 19.0.0-rc1 (published on NuGet)
 ```
+
+Other possible outcomes: `already 19.0.0-rc1, unchanged`, `18.0.0 -> 19.0.0 (not yet published on NuGet)`, or `unchanged, no starter kit mapping for the prerelease label "preview"`.
