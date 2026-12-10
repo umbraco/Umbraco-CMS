@@ -240,7 +240,7 @@ internal sealed class ExternalMemberRepository : IExternalMemberRepository
             {
                 List<Guid> keyBatchList = [.. keyBatch];
                 await LinksOf(db, memberKey)
-                    .Where(link => db.Nodes.Any(group => group.NodeId == link.MemberGroupId && keyBatchList.Contains(group.UniqueId)))
+                    .Where(link => MemberGroupNodes(db).Any(group => group.NodeId == link.MemberGroupId && keyBatchList.Contains(group.UniqueId)))
                     .ExecuteDeleteAsync(cancellationToken);
             }
         });
@@ -248,6 +248,9 @@ internal sealed class ExternalMemberRepository : IExternalMemberRepository
     // A value is looked up as the database compares it first: that can use the column's index, and it finds the
     // member on a case-insensitive database and an exact spelling on any. Only when that finds nothing are both
     // sides upper-cased by the database, so a value in another case is found whatever the column's collation.
+    // The second query cannot use an index, so a value no member has costs a scan of the table, also where the
+    // collation makes it redundant. That is the accepted price of one rule for every collation: the repository
+    // has no way to ask the database whether it tells two cases apart.
     private static async Task<ExternalMemberDto?> FirstMatchAsync(
         UmbracoDbContext db,
         Expression<Func<ExternalMemberDto, bool>> matchesAsStored,

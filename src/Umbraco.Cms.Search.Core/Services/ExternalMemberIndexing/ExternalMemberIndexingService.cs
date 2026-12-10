@@ -89,7 +89,8 @@ internal sealed class ExternalMemberIndexingService
 
         _backgroundTaskQueue.QueueBackgroundWorkItem(async cancellationToken =>
         {
-            ExternalMemberIdentity[] members = (await _externalMemberService.GetByKeysAsync(memberKeys, cancellationToken)).ToArray();
+            // Not cancelled with the host: a change dropped here would leave the index stale until it is rebuilt.
+            ExternalMemberIdentity[] members = (await _externalMemberService.GetByKeysAsync(memberKeys, CancellationToken.None)).ToArray();
             foreach (ExternalMemberIdentity member in members)
             {
                 await UpdateIndexAsync(indexInfos, member);

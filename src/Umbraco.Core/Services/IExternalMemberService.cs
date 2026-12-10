@@ -34,7 +34,11 @@ public interface IExternalMemberService
     /// </summary>
     /// <param name="email">The email address to search for, in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The <see cref="ExternalMemberIdentity"/> if found; otherwise <c>null</c>.</returns>
+    /// <returns>
+    ///     The <see cref="ExternalMemberIdentity"/> if found; otherwise <c>null</c>. When more than one external
+    ///     member has the address, the first created is returned, after any whose address the database holds equal
+    ///     to the one given.
+    /// </returns>
     Task<ExternalMemberIdentity?> GetByEmailAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>
@@ -42,7 +46,11 @@ public interface IExternalMemberService
     /// </summary>
     /// <param name="username">The username to search for, in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The <see cref="ExternalMemberIdentity"/> if found; otherwise <c>null</c>.</returns>
+    /// <returns>
+    ///     The <see cref="ExternalMemberIdentity"/> if found; otherwise <c>null</c>. When more than one external
+    ///     member has the username, the first created is returned, after any whose username the database holds
+    ///     equal to the one given.
+    /// </returns>
     Task<ExternalMemberIdentity?> GetByUsernameAsync(string username, CancellationToken cancellationToken);
 
     /// <summary>
