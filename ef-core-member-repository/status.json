@@ -289,7 +289,7 @@
         }
       ],
       "acceptance": "No NPoco reference left in the repository; filter fixtures green on both providers.",
-      "notes": "Draft #25041 since 10-12-2026, two commits, head 90df2df1b1e. Stacked on PR 5 (#25033) because the new fixture uses the EF Core member and external member repositories. The union of both stores translates on both providers. Differences from NPoco: any skip and take, a missing lockout value counts as not locked out, a member in several groups of one name is listed once, dates as UTC. Two independent reviews, no regression found. New fixture with 24 cases, green on SQLite and SQL Server. Needs a rebase and a new base once PR 4 and PR 5 are merged.",
+      "notes": "#25041, opened 10-12-2026 and marked ready the same day; the automated review approved it with one naming suggestion that was not taken (the folder's fixtures are named ...Test), two commits, head 90df2df1b1e. Stacked on PR 5 (#25033) because the new fixture uses the EF Core member and external member repositories. The union of both stores translates on both providers. Differences from NPoco: any skip and take, a missing lockout value counts as not locked out, a member in several groups of one name is listed once, dates as UTC. Two independent reviews, no regression found. New fixture with 24 cases, green on SQLite and SQL Server. Needs a rebase and a new base once PR 4 and PR 5 are merged.",
       "pr": "#25041",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25041"
     },
@@ -343,7 +343,7 @@
         }
       ],
       "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
-      "notes": "Not started. Ask the user about Q6 and Q7 (the IMemberService contract and its leaving the shared membership interfaces) before starting: on 01-12-2026 they asked to be asked when this PR comes up. Decided the same day: the identity user id stays the int id (Q10) and behaviour changes 1, 2, 3, 4, 7 and 9 are taken (Q8). From PR 3 (07-12-2026): the member group repository skips member keys no member has and does not report which, so decide here whether the service resolves the members first, so that the role notifications and the audit list only the members that exist. The check for whether a role exists must use GetByNamesAsync, never GetByNameAsync: the by-name lookup is cached before the scope commits. The refresher payload's key and the Guid-keyed clear are already done in PR 4 (09-12-2026); the refresher's two int-id overloads still cannot clear that entry."
+      "notes": "Not started; the user has not asked for it yet. Q6 and Q7 were answered on 10-12-2026 with the recommendations: IMemberService leaves the shared membership interfaces, and the tabled contract stands. Also decided then: the service resolves members before a role call so notifications list only members that exist; an empty name returns InvalidName before the saving notification; the PR starts by measuring a bulk save of members. Earlier note: Not started. Ask the user about Q6 and Q7 (the IMemberService contract and its leaving the shared membership interfaces) before starting: on 01-12-2026 they asked to be asked when this PR comes up. Decided the same day: the identity user id stays the int id (Q10) and behaviour changes 1, 2, 3, 4, 7 and 9 are taken (Q8). From PR 3 (07-12-2026): the member group repository skips member keys no member has and does not report which, so decide here whether the service resolves the members first, so that the role notifications and the audit list only the members that exist. The check for whether a role exists must use GetByNamesAsync, never GetByNameAsync: the by-name lookup is cached before the scope commits. The refresher payload's key and the Guid-keyed clear are already done in PR 4 (09-12-2026); the refresher's two int-id overloads still cannot clear that entry."
     },
     {
       "id": 7,
@@ -378,6 +378,10 @@
     }
   ],
   "log": [
+    {
+      "date": "10-12-2026",
+      "text": "The user answered Q6 and Q7 for PR 6 with the recommendations, and three smaller points with them. PR 6 has no open question left; it waits for the go-ahead."
+    },
     {
       "date": "10-12-2026",
       "text": "PR 5b opened as draft #25041, stacked on PR 5: the member filter repository on EF Core, with two independent reviews handled before it was opened."
