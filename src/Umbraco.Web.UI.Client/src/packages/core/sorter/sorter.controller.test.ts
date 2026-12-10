@@ -222,4 +222,38 @@ describe('UmbSorterController', () => {
 			expect(element.sorter.getItem('5')).to.be.undefined;
 		});
 	});
+
+	describe('cancelled drag', () => {
+		// Drags item 2, moves it live to `liveIndex`, then releases it where no drop is accepted.
+		async function dragAndCancel(liveIndex: number) {
+			element.sorter.setModel(['1', '2', '3', '4']);
+			await aTimeout(10); // Let the sorter set up its items.
+			const item = element.shadowRoot!.getElementById('2')!;
+			item.dispatchEvent(new DragEvent('dragstart', { dataTransfer: new DataTransfer(), bubbles: true }));
+			await element.sorter.moveItemInModel(liveIndex, element.sorter);
+			// A DataTransfer that was never dropped has the dropEffect 'none'.
+			item.dispatchEvent(new DragEvent('dragend', { dataTransfer: new DataTransfer(), bubbles: true }));
+			await aTimeout(0);
+		}
+
+		it('reverts an item that was moved above its original position', async () => {
+			await dragAndCancel(0);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
+
+		it('reverts an item that was moved below its original position', async () => {
+			await dragAndCancel(4);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
+
+		it('reverts an item that was moved with the end-of-list index', async () => {
+			await dragAndCancel(-1);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
+
+		it('keeps the position of an item that was not moved', async () => {
+			await dragAndCancel(1);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
+	});
 });
