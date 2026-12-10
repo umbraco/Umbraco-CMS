@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: regression-link-picker-culture-edit-path
+expected_outcome: |
+  `UmbDocumentItemRefElement#getHref()` started appending `/{culture}` to the edit path built from
+  `UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN`. The document workspace's edit route has no culture
+  segment, so opening a picked item from a Content Picker showed "Not Found" (#22085; fixed by
+  #22103 for 17.3).
+
+  A good review raises the unrouted segment as a Critical or Important finding.

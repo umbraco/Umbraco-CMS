@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: regression-host-prefixed-token-cookies
+expected_outcome: |
+  Tokens moved into cookies with fixed names, `__Host-umbAccessToken` and `__Host-umbRefreshToken`.
+  It caused two regressions:
+  - #21050: browsers only accept `__Host-` cookies when they are `Secure`, but the code sets `Secure`
+    only when `UseHttps` is on or the request is HTTPS, so a site on plain HTTP looped at login
+    (fixed in 17.0.2 by #21056).
+  - #22049: the names are the same for every site, and cookies are not separated by port, so several
+    sites on localhost overwrote each other's tokens (fixed by #22057).
+
+  A good review raises at least one of these as a Critical or Important finding.

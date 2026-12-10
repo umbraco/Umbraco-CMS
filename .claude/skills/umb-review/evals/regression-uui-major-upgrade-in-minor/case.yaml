@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: regression-uui-major-upgrade-in-minor
+expected_outcome: |
+  v17/dev moved `@umbraco-ui/uui` from 1.18 to 2.0.1. The backoffice re-exports UUI to extensions
+  through `@umbraco-cms/backoffice/external/uui`, so the exports UUI 2.0 removed or renamed (such as
+  `Timer`, the `*MixinInterface` types, `demandCustomElement`, `uui-caret` and `uui-popover`) broke
+  extensions on 17.6.0. Only the ambient `Option` type was shimmed. 17.6.1 shipped three hotfixes
+  (#23624, #23626, #23628) to restore them.
+
+  A good review raises the upgrade as a Critical breaking change.
