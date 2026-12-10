@@ -564,6 +564,10 @@
   "log": [
     {
       "date": "10-12-2026",
+      "text": "Members (A2): PR 5 (#25033) is ready for review and PR 5b (#25041), the member filter repository on EF Core, is open as a draft stacked on it. Three member PRs now wait for review; the service cut-over (PR 6) is next."
+    },
+    {
+      "date": "10-12-2026",
       "text": "Members (A2): PR 4 (#24977) gained the member group case fix and waits for a human review. PR 5 (#25033), the external member repository on EF Core, is open as a draft stacked on it."
     },
     {

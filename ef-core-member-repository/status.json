@@ -250,32 +250,48 @@
       "id": "5b",
       "slug": "member-filter-repository",
       "title": "MemberFilterRepository on EF Core (in place)",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-5b-member-filter-repository",
       "dependsOn": [
-        1
+        1,
+        4,
+        5
       ],
       "summary": "The combined member filter (content members and external members in one ordered page) moves from raw NPoco SQL to EF Core. Starts with a translation spike on both providers. Independent of the rest after PR 1.",
       "tasks": [
         {
           "text": "Spike on SQLite and SQL Server: the union of both stores ordered and paged in SQL",
-          "done": false
+          "done": true
         },
         {
           "text": "EF Core MemberFilterRepository replaces the NPoco class; tokens on the repository and service contracts",
-          "done": false
+          "done": true
         },
         {
           "text": "Tiebreak test: equal sort values across both stores page without a repeat or a gap",
-          "done": false
+          "done": true
         },
         {
           "text": "MemberFilterServiceTests and FilterMemberFilterControllerTests green on both providers",
-          "done": false
+          "done": true
+        },
+        {
+          "text": "Independent review handled; rules broken on purpose and the matching tests failed",
+          "done": true
+        },
+        {
+          "text": "Second independent review handled: text filter, wildcard and member type tests added",
+          "done": true
+        },
+        {
+          "text": "Opened as draft #25041 against the PR 5 branch",
+          "done": true
         }
       ],
       "acceptance": "No NPoco reference left in the repository; filter fixtures green on both providers.",
-      "notes": "Not started. Decided 01-12-2026: IMemberFilterService gains a trailing token in this PR (Q9)."
+      "notes": "Draft #25041 since 10-12-2026, two commits, head 90df2df1b1e. Stacked on PR 5 (#25033) because the new fixture uses the EF Core member and external member repositories. The union of both stores translates on both providers. Differences from NPoco: any skip and take, a missing lockout value counts as not locked out, a member in several groups of one name is listed once, dates as UTC. Two independent reviews, no regression found. New fixture with 24 cases, green on SQLite and SQL Server. Needs a rebase and a new base once PR 4 and PR 5 are merged.",
+      "pr": "#25041",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25041"
     },
     {
       "id": 6,
@@ -362,6 +378,14 @@
     }
   ],
   "log": [
+    {
+      "date": "10-12-2026",
+      "text": "PR 5b opened as draft #25041, stacked on PR 5: the member filter repository on EF Core, with two independent reviews handled before it was opened."
+    },
+    {
+      "date": "10-12-2026",
+      "text": "PR 5b (member filter repository) implemented and verified on both providers, stacked on PR 5. Not committed yet."
+    },
     {
       "date": "10-12-2026",
       "text": "PR 5 (#25033) is ready for review. The automated review approved it with one suggestion, handled in the third commit 80c83bf22f8: the contract names SQLite's ASCII-only case folding. It waits for a human review, as PR 4 does."
