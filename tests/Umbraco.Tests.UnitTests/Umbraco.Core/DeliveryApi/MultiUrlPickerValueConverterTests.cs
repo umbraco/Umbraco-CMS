@@ -476,25 +476,4 @@ public class MultiUrlPickerValueConverterTests : PropertyValueConverterTests
             PublishedMediaCacheMock.Verify(c => c.GetByIds(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never);
         });
     }
-
-    [Test]
-    public void MultiUrlPickerValueConverter_ConvertsLinksWithPublishedItemOfTheLinkedContentOrMedia()
-    {
-        var publishedDataType = new PublishedDataType(123, "test", "test", new Lazy<object>(() => new MultiUrlPickerConfiguration { MaxNumber = 10 }));
-        var publishedPropertyType = new Mock<IPublishedPropertyType>();
-        publishedPropertyType.SetupGet(p => p.DataType).Returns(publishedDataType);
-        RegisterMediaWithProviders(PublishedMedia);
-
-        var valueConverter = MultiUrlPickerValueConverter();
-        var inter = Serializer().Serialize(new[]
-        {
-            new MultiUrlPickerValueEditor.LinkDto { Udi = new GuidUdi(Constants.UdiEntityType.Document, PublishedContent.Key) },
-            new MultiUrlPickerValueEditor.LinkDto { Udi = new GuidUdi(Constants.UdiEntityType.Media, PublishedMedia.Key) },
-            new MultiUrlPickerValueEditor.LinkDto { Name = "The link", Url = "https://umbraco.com/" },
-        });
-
-        var result = valueConverter.ConvertIntermediateToObject(Mock.Of<IPublishedElement>(), publishedPropertyType.Object, PropertyCacheLevel.Element, inter, false) as IEnumerable<Link>;
-
-        Assert.That(result?.Select(x => x.Content), Is.EqualTo(new[] { PublishedContent, PublishedMedia, null }));
-    }
 }

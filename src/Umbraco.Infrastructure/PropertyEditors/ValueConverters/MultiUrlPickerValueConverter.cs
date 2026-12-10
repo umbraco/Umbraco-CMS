@@ -151,7 +151,6 @@ public class MultiUrlPickerValueConverter : PropertyValueConverterBase, IDeliver
             {
                 LinkType type = LinkType.External;
                 var url = dto.Url;
-                IPublishedContent? content = null;
 
                 if (dto.Udi is not null)
                 {
@@ -159,7 +158,7 @@ public class MultiUrlPickerValueConverter : PropertyValueConverterBase, IDeliver
                         ? LinkType.Media
                         : LinkType.Content;
 
-                    content = type == LinkType.Media
+                    IPublishedContent? content = type == LinkType.Media
                         ? media.GetValueOrDefault(dto.Udi.Guid)
                         : documents.GetValueOrDefault(dto.Udi.Guid);
 
@@ -183,7 +182,6 @@ public class MultiUrlPickerValueConverter : PropertyValueConverterBase, IDeliver
                         Target = dto.Target,
                         Type = type,
                         Udi = dto.Udi,
-                        Content = content,
                         Url = url + dto.QueryString,
                     });
             }
