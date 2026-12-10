@@ -235,10 +235,14 @@
         {
           "text": "Second review (another model): fallback query documented as deliberate, small fixes, description updated",
           "done": true
+        },
+        {
+          "text": "Bot review of 10-12-2026: SQLite's ASCII-only case folding named in the contract, non-ASCII value in the SQL Server test",
+          "done": true
         }
       ],
       "acceptance": "No NPoco reference left in the repository; external member and search fixtures green on both providers.",
-      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9). Started 10-12-2026 on branch v20/feature/ef-core-member-repository-5-external-member-repository, stacked on PR 4's head 89cdf821cf5 at the user's request. Implemented, reviewed independently and fixed, and verified on 10-12-2026: solution rebuilt with 0 errors, 59 unit cases, 183 integration cases on SQL Server and 180 passed with 3 skipped on SQLite. Committed as 3ec63a77ff3, pushed, and opened as draft #25033 against PR 4's branch on 10-12-2026. The user confirmed the case rule for external members the same day: keep it case-insensitive, although the NPoco external member repository followed the collation. Second commit 521302af77a (10-12-2026) after a second review the user brought: the cost of the case-insensitive fallback query is documented as deliberate, with a follow-up for a provider capability that would skip it where the database ignores case; removing roles filters on member group nodes; the service documents which member a lookup returns when several match; the index update for a changed member is not cancelled with the host. Green on both providers after a full rebuild. Waiting for review; needs a rebase and a new base once PR 4 is merged.",
+      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9). Started 10-12-2026 on branch v20/feature/ef-core-member-repository-5-external-member-repository, stacked on PR 4's head 89cdf821cf5 at the user's request. Implemented, reviewed independently and fixed, and verified on 10-12-2026: solution rebuilt with 0 errors, 59 unit cases, 183 integration cases on SQL Server and 180 passed with 3 skipped on SQLite. Committed as 3ec63a77ff3, pushed, and opened as draft #25033 against PR 4's branch on 10-12-2026. The user confirmed the case rule for external members the same day: keep it case-insensitive, although the NPoco external member repository followed the collation. Second commit 521302af77a (10-12-2026) after a second review the user brought: the cost of the case-insensitive fallback query is documented as deliberate, with a follow-up for a provider capability that would skip it where the database ignores case; removing roles filters on member group nodes; the service documents which member a lookup returns when several match; the index update for a changed member is not cancelled with the host. Green on both providers after a full rebuild. Waiting for review; needs a rebase and a new base once PR 4 is merged. Third commit 80c83bf22f8 (10-12-2026): the PR is marked ready and the automated review approved it with one suggestion. The repository contract now says that the database decides which letters have two cases (SQLite folds only ASCII letters), and the SQL Server test looks a non-ASCII value up in another case. Reply posted. Waiting for a human review.",
       "pr": "#25033",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25033"
     },
@@ -358,6 +362,10 @@
     }
   ],
   "log": [
+    {
+      "date": "10-12-2026",
+      "text": "PR 5 (#25033) is ready for review. The automated review approved it with one suggestion, handled in the third commit 80c83bf22f8: the contract names SQLite's ASCII-only case folding. It waits for a human review, as PR 4 does."
+    },
     {
       "date": "10-12-2026",
       "text": "PR 5 (#25033): second commit 521302af77a pushed after a second review; description updated. Follow-up recorded: let the database provider say whether it compares strings case-insensitively, so the member, member group and external member lookups can keep the index."
