@@ -3,6 +3,7 @@ import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffic
 import { UmbLitElement, umbFocus } from '@umbraco-cms/backoffice/lit-element';
 import type { UmbInputWithAliasElement } from '@umbraco-cms/backoffice/components';
 import { umbBindToValidation } from '@umbraco-cms/backoffice/validation';
+import { toCamelCase } from '@umbraco-cms/backoffice/utils';
 
 /**
  * Template alias pattern - allows first character to be a letter, digit, or underscore.
@@ -65,6 +66,7 @@ export class UmbTemplateWorkspaceEditorElement extends UmbLitElement {
 					.value=${this._name}
 					.alias=${this._alias}
 					alias-pattern=${UMB_TEMPLATE_ALIAS_PATTERN}
+					.aliasGenerator=${toCamelCase}
 					?auto-generate-alias=${this.#isNew}
 					?readonly=${this._isReadOnly}
 					@change=${this.#onNameAndAliasChange}

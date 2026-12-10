@@ -41,6 +41,13 @@ export class UmbInputWithAliasElement extends UmbFormControlMixin<string, typeof
 	@property({ type: String, attribute: 'alias-pattern' })
 	aliasPattern: string = UMB_ALIAS_PATTERN;
 
+	/**
+	 * The function used to generate the alias from the name. Defaults to `generateAlias`.
+	 * Set it when the alias has other rules, for example one that may start with a digit.
+	 */
+	@property({ attribute: false })
+	aliasGenerator: (text: string) => string = generateAlias;
+
 	@property({ type: String, attribute: 'autocomplete' })
 	autocomplete?: string;
 
@@ -84,7 +91,7 @@ export class UmbInputWithAliasElement extends UmbFormControlMixin<string, typeof
 			this.value = e.target.value.toString();
 			if (this.autoGenerateAlias && this._aliasLocked) {
 				// Generate alias if it's locked and auto-generate is enabled
-				this.alias = generateAlias(this.value);
+				this.alias = this.aliasGenerator(this.value);
 			}
 
 			this.dispatchEvent(new UmbChangeEvent());
@@ -105,7 +112,7 @@ export class UmbInputWithAliasElement extends UmbFormControlMixin<string, typeof
 	#onAliasBlur() {
 		// If the alias is empty, then try to generate one [NL]
 		if (!this.alias && this._aliasLocked === false) {
-			this.alias = generateAlias(this.value ?? '');
+			this.alias = this.aliasGenerator(this.value ?? '');
 			this.dispatchEvent(new UmbChangeEvent());
 		}
 		this._aliasLocked = true;

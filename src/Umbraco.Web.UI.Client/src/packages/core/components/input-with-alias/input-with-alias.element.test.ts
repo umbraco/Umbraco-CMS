@@ -1,5 +1,7 @@
 import { UmbInputWithAliasElement } from './input-with-alias.element.js';
 import { expect, fixture, html } from '@open-wc/testing';
+import { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
+import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
 
 describe('UmbInputWithAliasElement', () => {
 	let element: UmbInputWithAliasElement;
@@ -32,6 +34,30 @@ describe('UmbInputWithAliasElement', () => {
 			element.alias = 'my-alias';
 			await element.updateComplete;
 			expect(element.checkValidity()).to.be.true;
+		});
+	});
+
+	describe('alias generation', () => {
+		const typeName = async (name: string) => {
+			const input = element.shadowRoot!.querySelector<UUIInputElement>('#name')!;
+			input.value = name;
+			input.dispatchEvent(new UUIInputEvent(UUIInputEvent.INPUT));
+			await element.updateComplete;
+		};
+
+		beforeEach(() => {
+			element.autoGenerateAlias = true;
+		});
+
+		it('generates the alias with generateAlias by default', async () => {
+			await typeName('404 Page');
+			expect(element.alias).to.equal('page');
+		});
+
+		it('generates the alias with the given alias generator', async () => {
+			element.aliasGenerator = (text) => `custom${text.length}`;
+			await typeName('404 Page');
+			expect(element.alias).to.equal('custom8');
 		});
 	});
 });
