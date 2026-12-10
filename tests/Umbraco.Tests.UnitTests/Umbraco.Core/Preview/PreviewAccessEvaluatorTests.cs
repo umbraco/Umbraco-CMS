@@ -63,6 +63,18 @@ public class PreviewAccessEvaluatorTests
     }
 
     [Test]
+    public void Does_Not_Load_Permissions_Without_Content_Section_Access()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(sections: [Constants.Applications.Settings]),
+            out Mock<IUserService> userService);
+
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Never);
+    }
+
+    [Test]
     public void Evaluates_Each_Path_Once_Per_Request()
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out Mock<IUserService> userService);
@@ -113,17 +125,32 @@ public class PreviewAccessEvaluatorTests
         Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
     }
 
+    [Test]
+    public void Combines_The_Permissions_Of_All_The_Users_Groups()
+    {
+        // Group 1 loses browse on the ancestor; group 2 keeps it by default.
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(groups: [Group(1, ActionBrowse.ActionLetter), Group(2, ActionBrowse.ActionLetter)]),
+            out _,
+            permissions: [ActionUpdate.ActionLetter]);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
     private static IPublishedContent Content(string path)
         => Mock.Of<IPublishedContent>(x => x.Path == path && x.Key == Guid.NewGuid());
 
-    private IUser CreateUser(string[]? sections = null, string[]? defaultPermissions = null)
+    private static IReadOnlyUserGroup Group(int id, params string[] defaultPermissions)
+        => Mock.Of<IReadOnlyUserGroup>(x => x.Id == id
+            && x.StartContentId == StartNodeId
+            && x.Permissions == new HashSet<string>(defaultPermissions));
+
+    private IUser CreateUser(
+        string[]? sections = null,
+        string[]? defaultPermissions = null,
+        IReadOnlyUserGroup[]? groups = null)
     {
-        IReadOnlyUserGroup[] groups =
-        [
-            Mock.Of<IReadOnlyUserGroup>(x => x.Id == 1
-                && x.StartContentId == StartNodeId
-                && x.Permissions == new HashSet<string>(defaultPermissions ?? Array.Empty<string>())),
-        ];
+        groups ??= [Group(1, defaultPermissions ?? [])];
 
         var user = new Mock<IUser>();
         user.SetupGet(x => x.Key).Returns(_userKey);
