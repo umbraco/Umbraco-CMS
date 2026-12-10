@@ -66,7 +66,32 @@ internal sealed class PreviewAccessEvaluator : IPreviewAccessEvaluator
 
     private bool HasBrowseAccess(PreviewUser previewUser, string path)
         => ContentPermissions.HasPathAccess(path, previewUser.StartNodeIds, Constants.System.RecycleBinContent)
-           && _userService.GetPermissionsForPath(previewUser.User!, path).GetAllPermissions().Contains(ActionBrowse.ActionLetter);
+           && GetPermissionsForPath(previewUser, path).GetAllPermissions().Contains(ActionBrowse.ActionLetter);
+
+    // Same result as IUserService.GetPermissionsForPath, but the permissions set on nodes are loaded once per request
+    // rather than once per path, as a request can check every document in the tree.
+    private EntityPermissionSet GetPermissionsForPath(PreviewUser previewUser, string path)
+    {
+        var pathIds = path.GetIdsFromPathReversed();
+        if (pathIds.Length == 0)
+        {
+            return EntityPermissionSet.Empty();
+        }
+
+        IUser user = previewUser.User!;
+        previewUser.Permissions ??= _userService.GetPermissions(user);
+
+        var permissions = new EntityPermissionCollection(
+            previewUser.Permissions.Where(x => pathIds.Contains(x.EntityId)));
+
+        // The collection is a set keyed on group and node, so a default does not replace a permission set on the node.
+        foreach (IReadOnlyUserGroup group in user.Groups)
+        {
+            permissions.Add(new EntityPermission(group.Id, pathIds[0], group.Permissions ?? new HashSet<string>(), true));
+        }
+
+        return UserService.CalculatePermissionsForPathForUser([.. permissions], pathIds);
+    }
 
     private PreviewUser GetPreviewUser()
         => (PreviewUser)_appCaches.RequestCache.Get(PreviewUserCacheKey, ResolvePreviewUser)!;
@@ -99,6 +124,9 @@ internal sealed class PreviewAccessEvaluator : IPreviewAccessEvaluator
         public IUser? User { get; }
 
         public bool HasContentSectionAccess { get; }
+
+        // All permissions set on nodes for the user's groups, loaded on first use.
+        public EntityPermissionCollection? Permissions { get; set; }
 
         public int[]? StartNodeIds { get; }
 
