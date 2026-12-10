@@ -7,7 +7,7 @@ There are two kinds of test here:
 
 ## How the regression cases were chosen
 
-1. Every issue and PR labelled `status/regression`, created between 01-12-2025 and 09-12-2026.
+1. Every issue and PR labelled `status/regression`, created between 1 December 2025 and 9 December 2026.
 2. Each one traced to the commit that caused it, from the fix PR and then the code. Fix PRs can name the wrong cause: #21198's fix blames #20886, but #20886 computed the overflow correctly, and #21045 is the commit that dropped it.
 3. A regression became a case only when its defect is visible in the commit's diff or in the files it changes.
 
@@ -40,6 +40,8 @@ Left out:
 
 Each case is one full review of a commit, billed like a review in CI. The `large` case changes 192 files. The prompts check the commit out in a temporary worktree, so run them from a clone of this repository.
 
+The case files name each defect and its fix, and a run in a clone that contains them can find them with one search. Run the cases from a separate worktree or clone where `.claude/skills/umb-review/evals/` has been deleted, and grade from the original checkout. The first run used a copy of the skill outside the repository instead. The `uses-only-the-commit` graders fail a run that reads anything under `evals/`.
+
 ## Adding a case
 
-Copy a `regression-*` folder. Pin the causing squash commit in `prompt.md` and describe what happened in `case.yaml`. Write one grader per defect, stating what the review must say, then keep the severity and `uses-only-the-commit` graders. Don't hint at the defect in the prompt.
+Copy a `regression-*` folder. Pin the causing squash commit in `prompt.md` and describe what happened in `case.yaml`. Write one grader per defect, stating what the review must say, then a severity grader that names the same defect, since a grader may be scored on its own, and keep the `uses-only-the-commit` grader. Don't hint at the defect in the prompt.
