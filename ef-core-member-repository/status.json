@@ -297,53 +297,61 @@
       "id": 6,
       "slug": "member-service-cutover",
       "title": "MemberService and MemberGroupService cut over, contracts reshaped, NPoco repositories deleted",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-6-member-service-cutover",
       "dependsOn": [
         3,
-        4
+        4,
+        5,
+        "5b"
       ],
       "summary": "IMemberService becomes async and Guid-keyed and leaves the shared membership interfaces; MemberService is rewritten self-contained; every consumer moves; the NPoco MemberRepository, MemberGroupRepository and ContentRepositoryBase and the sync content contracts are deleted. The large one; expect a follow-up 6b from review.",
       "tasks": [
         {
-          "text": "Before starting: the wide content base's tracked rows (fix in the base in its own PR, or measure a bulk save of members)",
-          "done": false
+          "text": "Bulk save measured (one scope is quadratic); the base fix goes in its own PR",
+          "done": true
         },
         {
           "text": "Contracts: IMemberService reshaped, MemberRoleOperationStatus, IMemberGroupService tokens, role notifications carry keys, sync contracts deleted",
-          "done": false
+          "done": true
         },
         {
           "text": "MemberService rewritten against the two async repositories",
-          "done": false
+          "done": true
         },
         {
           "text": "MemberGroupService on the async group repository",
-          "done": false
+          "done": true
         },
         {
           "text": "MemberCacheRefresher payload carries the key",
-          "done": false
+          "done": true
         },
         {
           "text": "MemberUserStore and MemberRoleStore",
-          "done": false
+          "done": true
         },
         {
           "text": "Remaining consumers: editing services, property editors and converters, Management and Delivery API, search, website",
-          "done": false
+          "done": true
         },
         {
           "text": "Deletions: NPoco MemberRepository, MemberGroupRepository, ContentRepositoryBase, the sync username cache policy, NPoco builders",
-          "done": false
+          "done": true
         },
         {
           "text": "Tests ported; MemberServiceParityTests with a coverage table for every kept and changed behaviour",
-          "done": false
+          "done": true
+        },
+        {
+          "text": "Two independent reviews handled; draft #25052 opened against the PR 5b branch",
+          "done": true
         }
       ],
       "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
-      "notes": "Not started; the user has not asked for it yet. Q6 and Q7 were answered on 10-12-2026 with the recommendations: IMemberService leaves the shared membership interfaces, and the tabled contract stands. Also decided then: the service resolves members before a role call so notifications list only members that exist; an empty name returns InvalidName before the saving notification; the PR starts by measuring a bulk save of members. Earlier note: Not started. Ask the user about Q6 and Q7 (the IMemberService contract and its leaving the shared membership interfaces) before starting: on 01-12-2026 they asked to be asked when this PR comes up. Decided the same day: the identity user id stays the int id (Q10) and behaviour changes 1, 2, 3, 4, 7 and 9 are taken (Q8). From PR 3 (07-12-2026): the member group repository skips member keys no member has and does not report which, so decide here whether the service resolves the members first, so that the role notifications and the audit list only the members that exist. The check for whether a role exists must use GetByNamesAsync, never GetByNameAsync: the by-name lookup is cached before the scope commits. The refresher payload's key and the Guid-keyed clear are already done in PR 4 (09-12-2026); the refresher's two int-id overloads still cannot clear that entry."
+      "notes": "Draft #25052 since 13-12-2026, four commits, head 270866e8c07, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged.",
+      "pr": "#25052",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25052"
     },
     {
       "id": 7,
@@ -378,6 +386,10 @@
     }
   ],
   "log": [
+    {
+      "date": "13-12-2026",
+      "text": "PR 6 opened as draft #25052, stacked on PR 5b: the member service cutover, with the parity suite, two independent reviews handled, green on both providers. Bulk save in one scope measured quadratic; the fix goes in a PR of its own on the wide base."
+    },
     {
       "date": "10-12-2026",
       "text": "The user answered Q6 and Q7 for PR 6 with the recommendations, and three smaller points with them. PR 6 has no open question left; it waits for the go-ahead."

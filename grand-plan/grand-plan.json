@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "10-12-2026",
+  "updated": "13-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -562,6 +562,10 @@
     }
   ],
   "log": [
+    {
+      "date": "13-12-2026",
+      "text": "Members (A2): PR 6 (#25052), the member service cutover, is open as a draft stacked on PR 5b; the NPoco member repositories and the NPoco content base are deleted on that branch. A bulk save of many members in one scope is quadratic because the wide content base keeps inserted rows tracked; that fix goes in its own PR on the base and serves every content kind."
+    },
     {
       "date": "10-12-2026",
       "text": "Members (A2): PR 5 (#25033) is ready for review and PR 5b (#25041), the member filter repository on EF Core, is open as a draft stacked on it. Three member PRs now wait for review; the service cut-over (PR 6) is next."
