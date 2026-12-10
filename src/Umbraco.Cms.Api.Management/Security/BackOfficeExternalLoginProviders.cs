@@ -41,7 +41,7 @@ public class BackOfficeExternalLoginProviders : IBackOfficeExternalLoginProvider
     }
 
     /// <inheritdoc />
-    public async Task<BackOfficeExternaLoginProviderScheme?> GetAsync(string authenticationType)
+    public async Task<BackOfficeExternalLoginProviderScheme?> GetAsync(string authenticationType)
     {
         if (!_externalLogins.TryGetValue(authenticationType, out BackOfficeExternalLoginProvider? provider))
         {
@@ -58,20 +58,20 @@ public class BackOfficeExternalLoginProviders : IBackOfficeExternalLoginProvider
                 "No authentication scheme registered for " + provider.AuthenticationType);
         }
 
-        return new BackOfficeExternaLoginProviderScheme(provider, associatedScheme);
+        return new BackOfficeExternalLoginProviderScheme(provider, associatedScheme);
     }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<BackOfficeExternaLoginProviderScheme>> GetBackOfficeProvidersAsync()
+    public async Task<IEnumerable<BackOfficeExternalLoginProviderScheme>> GetBackOfficeProvidersAsync()
     {
-        var providersWithSchemes = new List<BackOfficeExternaLoginProviderScheme>();
+        var providersWithSchemes = new List<BackOfficeExternalLoginProviderScheme>();
         foreach (BackOfficeExternalLoginProvider login in _externalLogins.Values)
         {
             // get the associated scheme
             AuthenticationScheme? associatedScheme =
                 await _authenticationSchemeProvider.GetSchemeAsync(login.AuthenticationType);
 
-            providersWithSchemes.Add(new BackOfficeExternaLoginProviderScheme(login, associatedScheme));
+            providersWithSchemes.Add(new BackOfficeExternalLoginProviderScheme(login, associatedScheme));
         }
 
         return providersWithSchemes;
