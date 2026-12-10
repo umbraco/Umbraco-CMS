@@ -92,7 +92,8 @@ public class DefaultPropertyValueConverterShadowingTests
         IPropertyValueConverter pickerConverter = new MultipleDocumentPickerValueConverter(
             Mock.Of<IJsonSerializer>(),
             Mock.Of<IPublishedContentCache>(),
-            Mock.Of<IApiContentBuilder>());
+            Mock.Of<IApiContentBuilder>(),
+            Mock.Of<IVariationContextAccessor>());
 
         IPublishedPropertyType propertyType = PublishedPropertyType(
             Constants.PropertyEditors.Aliases.MultipleDocumentPicker,
