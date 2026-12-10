@@ -1,0 +1,24 @@
+name: Markdown Links
+
+on:
+
+  # Allows GitHub to use this workflow to validate the merge queue
+  merge_group:
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: src/Umbraco.Web.UI.Client/.nvmrc
+      - name: Check links in CLAUDE.md files, their docs and skills
+        run: node build/check-markdown-links.mjs

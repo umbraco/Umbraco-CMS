@@ -603,6 +603,9 @@ dotnet format
 
 # Pack all projects
 dotnet pack -c Release
+
+# Check links between CLAUDE.md files, their docs and skills (also runs in CI)
+node build/check-markdown-links.mjs
 ```
 
 ### Integration Test Database Configuration
