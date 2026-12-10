@@ -831,10 +831,20 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 		// But notice, this also count when releasing the mouse outside the sorters element, this i'm not sure if I agree on, would be ideal only to revert if ESC was pressed. [NL]
 		if (UmbSorterController.originalSorter && event?.dataTransfer != null && event.dataTransfer.dropEffect === 'none') {
 			// Revert move, to start position.
-			UmbSorterController.originalSorter.moveItemInModel(
-				UmbSorterController.originalIndex ?? 0,
-				UmbSorterController.activeSorter,
-			);
+			const originalSorter = UmbSorterController.originalSorter;
+			let revertIndex = UmbSorterController.originalIndex ?? 0;
+			// A local move counts the target index with the item still in place, so compensate when the item currently sits at or above the start position.
+			if (originalSorter === UmbSorterController.activeSorter) {
+				// Read the position from the model, as activeIndex is -1 after a move to the end.
+				const activeUnique = originalSorter.#config.getUniqueOfModel(UmbSorterController.activeItem);
+				const currentIndex = originalSorter.#model.findIndex(
+					(x) => originalSorter.#config.getUniqueOfModel(x) === activeUnique,
+				);
+				if (currentIndex <= revertIndex) {
+					revertIndex++;
+				}
+			}
+			originalSorter.moveItemInModel(revertIndex, UmbSorterController.activeSorter);
 		} else if (UmbSorterController.originalSorter === undefined) {
 			// The external dropped item, should be reverted back to where it came from.
 			// TODO: Revert back to original position.
