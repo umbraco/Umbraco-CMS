@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "09-12-2026",
+  "updated": "10-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -562,6 +562,10 @@
     }
   ],
   "log": [
+    {
+      "date": "10-12-2026",
+      "text": "Members (A2): PR 4 (#24977) gained the member group case fix and waits for a human review. PR 5 (#25033), the external member repository on EF Core, is open as a draft stacked on it."
+    },
     {
       "date": "09-12-2026",
       "text": "Members (A2): PR 4 (#24977) updated after an automated review; the member cache refresher now clears the entry cached by key, which the plan had in PR 6. Waiting for a human review."

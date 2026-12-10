@@ -205,7 +205,7 @@
       "id": 5,
       "slug": "external-member-repository",
       "title": "ExternalMemberRepository on EF Core (in place)",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-5-external-member-repository",
       "dependsOn": [
         1
@@ -214,23 +214,33 @@
       "tasks": [
         {
           "text": "IExternalMemberRepository: trailing tokens, keys on the role members, default body removed",
-          "done": false
+          "done": true
         },
         {
           "text": "EF Core ExternalMemberRepository replaces the NPoco class",
-          "done": false
+          "done": true
         },
         {
           "text": "ExternalMemberService passes keys and tokens through",
-          "done": false
+          "done": true
         },
         {
           "text": "Repository fixture on both providers; ExternalMemberServiceTests and the search fixtures green",
-          "done": false
+          "done": true
+        },
+        {
+          "text": "Independent review and fix round; solution build, unit tests and both providers green",
+          "done": true
+        },
+        {
+          "text": "Second review (another model): fallback query documented as deliberate, small fixes, description updated",
+          "done": true
         }
       ],
       "acceptance": "No NPoco reference left in the repository; external member and search fixtures green on both providers.",
-      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9)."
+      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9). Started 10-12-2026 on branch v20/feature/ef-core-member-repository-5-external-member-repository, stacked on PR 4's head 89cdf821cf5 at the user's request. Implemented, reviewed independently and fixed, and verified on 10-12-2026: solution rebuilt with 0 errors, 59 unit cases, 183 integration cases on SQL Server and 180 passed with 3 skipped on SQLite. Committed as 3ec63a77ff3, pushed, and opened as draft #25033 against PR 4's branch on 10-12-2026. The user confirmed the case rule for external members the same day: keep it case-insensitive, although the NPoco external member repository followed the collation. Second commit 521302af77a (10-12-2026) after a second review the user brought: the cost of the case-insensitive fallback query is documented as deliberate, with a follow-up for a provider capability that would skip it where the database ignores case; removing roles filters on member group nodes; the service documents which member a lookup returns when several match; the index update for a changed member is not cancelled with the host. Green on both providers after a full rebuild. Waiting for review; needs a rebase and a new base once PR 4 is merged.",
+      "pr": "#25033",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25033"
     },
     {
       "id": "5b",
@@ -348,6 +358,22 @@
     }
   ],
   "log": [
+    {
+      "date": "10-12-2026",
+      "text": "PR 5 (#25033): second commit 521302af77a pushed after a second review; description updated. Follow-up recorded: let the database provider say whether it compares strings case-insensitively, so the member, member group and external member lookups can keep the index."
+    },
+    {
+      "date": "10-12-2026",
+      "text": "PR 5 opened as draft #25033, stacked on PR 4 (#24977): the external member repository on EF Core. One commit, 3ec63a77ff3."
+    },
+    {
+      "date": "10-12-2026",
+      "text": "PR 5 is implemented, independently reviewed and green on SQLite and SQL Server. It waits for the user's go to commit, push and open the draft PR against PR 4's branch."
+    },
+    {
+      "date": "10-12-2026",
+      "text": "PR 5 started: the external member repository moves to EF Core in place, stacked on PR 4 (#24977). Implemented locally and being verified; nothing is committed or pushed yet."
+    },
     {
       "date": "10-12-2026",
       "text": "PR 4 (#24977): the member group case gap is fixed in the sixth commit 89cdf821cf5 and pushed. Group and role names and the username lookup of the member group repository match whatever their case, also on a case-sensitive database. It is no longer a task before PR 6. The PR waits for a human review."
