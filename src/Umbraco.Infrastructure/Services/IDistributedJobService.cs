@@ -31,7 +31,8 @@ public interface IDistributedJobService
     /// <item><description>Fresh install: Adds all registered jobs to the database</description></item>
     /// <item><description>Restart: Updates existing jobs where periods have changed and adds any new jobs</description></item>
     /// </list>
-    /// Jobs that exist in the database but are no longer registered in code will be removed.
+    /// Jobs that exist in the database but aren't registered on this server are kept, because another server sharing the
+    /// database may register them, for example a newer release during a rolling upgrade. This server never takes them.
     /// </remarks>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     Task EnsureJobsAsync();

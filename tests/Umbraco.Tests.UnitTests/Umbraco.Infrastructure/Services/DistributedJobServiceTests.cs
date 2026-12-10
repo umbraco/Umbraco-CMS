@@ -1,8 +1,17 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Data;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Scoping;
+using Umbraco.Cms.Infrastructure.BackgroundJobs;
 using Umbraco.Cms.Infrastructure.Models;
+using Umbraco.Cms.Infrastructure.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Services.Implement;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Services;
@@ -12,11 +21,14 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Services;
 /// </summary>
 /// <remarks>
 ///     Covers <see cref="DistributedJobService.IsDue" />, which decides when a distributed background job is runnable —
-///     both the default drift-from-completion behaviour and the opt-in clock-aligned behaviour.
+///     both the default drift-from-completion behaviour and the opt-in clock-aligned behaviour — and how jobs registered
+///     with the same name are handled.
 /// </remarks>
 [TestFixture]
 public class DistributedJobServiceTests
 {
+    private const string SharedJobName = "SharedNameJob";
+
     // 2026-01-01 10:00:00 UTC sits exactly on a 10-second clock boundary (anchored at the epoch).
     private static readonly DateTime _onBoundary = new(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 
@@ -94,5 +106,83 @@ public class DistributedJobServiceTests
         var job = Job(TimeSpan.Zero, _onBoundary.AddSeconds(-5));
 
         Assert.IsTrue(DistributedJobService.IsDue(job, _onBoundary, aligned: true));
+    }
+
+    [Test]
+    public void Can_Construct_With_Jobs_Sharing_A_Name()
+        => Assert.DoesNotThrow(() => CreateService(Mock.Of<IDistributedJobRepository>(), new FirstSharedNameJob(), new SecondSharedNameJob()));
+
+    [Test]
+    public async Task Can_Register_Jobs_Sharing_A_Name_Once_With_The_First_Registration()
+    {
+        var repository = new Mock<IDistributedJobRepository>();
+        repository.Setup(x => x.GetAll()).Returns([]);
+        var added = new List<DistributedBackgroundJobModel>();
+        repository
+            .Setup(x => x.Add(It.IsAny<IEnumerable<DistributedBackgroundJobModel>>()))
+            .Callback<IEnumerable<DistributedBackgroundJobModel>>(added.AddRange);
+        DistributedJobService service = CreateService(repository.Object, new FirstSharedNameJob(), new SecondSharedNameJob());
+
+        await service.EnsureJobsAsync();
+
+        Assert.AreEqual(1, added.Count);
+        Assert.AreEqual(SharedJobName, added[0].Name);
+        Assert.AreEqual(FirstSharedNameJob.JobPeriod, added[0].Period);
+    }
+
+    [Test]
+    public async Task Can_Take_The_First_Registration_Of_Jobs_Sharing_A_Name()
+    {
+        var repository = new Mock<IDistributedJobRepository>();
+        repository
+            .Setup(x => x.GetAll())
+            .Returns([new DistributedBackgroundJobModel { Name = SharedJobName, Period = FirstSharedNameJob.JobPeriod, LastRun = DateTime.UtcNow.AddDays(-1) }]);
+        DistributedJobService service = CreateService(repository.Object, new FirstSharedNameJob(), new SecondSharedNameJob());
+
+        IDistributedBackgroundJob? job = await service.TryTakeRunnableAsync();
+
+        Assert.IsInstanceOf<FirstSharedNameJob>(job);
+    }
+
+    private static DistributedJobService CreateService(IDistributedJobRepository repository, params IDistributedBackgroundJob[] jobs)
+    {
+        var scopeProvider = new Mock<ICoreScopeProvider>();
+        scopeProvider
+            .Setup(x => x.CreateCoreScope(
+                It.IsAny<IsolationLevel>(),
+                It.IsAny<RepositoryCacheMode>(),
+                It.IsAny<IEventDispatcher?>(),
+                It.IsAny<IScopedNotificationPublisher?>(),
+                It.IsAny<bool?>(),
+                It.IsAny<bool>(),
+                It.IsAny<bool>()))
+            .Returns(Mock.Of<ICoreScope>());
+
+        return new DistributedJobService(
+            scopeProvider.Object,
+            repository,
+            jobs,
+            NullLogger<DistributedJobService>.Instance,
+            Options.Create(new DistributedJobSettings()));
+    }
+
+    private sealed class FirstSharedNameJob : IDistributedBackgroundJob
+    {
+        public static readonly TimeSpan JobPeriod = TimeSpan.FromMinutes(5);
+
+        public string Name => SharedJobName;
+
+        public TimeSpan Period => JobPeriod;
+
+        public Task ExecuteAsync() => Task.CompletedTask;
+    }
+
+    private sealed class SecondSharedNameJob : IDistributedBackgroundJob
+    {
+        public string Name => SharedJobName;
+
+        public TimeSpan Period => TimeSpan.FromMinutes(10);
+
+        public Task ExecuteAsync() => Task.CompletedTask;
     }
 }

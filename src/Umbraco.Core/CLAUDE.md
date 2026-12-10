@@ -288,6 +288,23 @@ public class MyEntityCacheRefresher : CacheRefresherBase<MyEntityCacheRefresher>
 }
 ```
 
+**Payloads are a wire contract between versions.** During a rolling upgrade, servers on an earlier release of the same major process the instructions a newer release writes, and the other way round (root `CLAUDE.md` §6.5).
+
+How `CacheInstructionService` handles an instruction it can't execute:
+
+- **Refresher not registered on the receiving server:** the instruction is skipped, with one warning per refresher. That's correct, because a server without the refresher has none of the caches it looks after.
+- **Payload that doesn't deserialize there:** the service uses the refresher's `IJsonCacheRefresher.GetRefreshAllPayload()` instead, so nothing goes stale. If the refresher returns `null`, the instruction is skipped and logged as an error.
+- Payloads use `IJsonSerializer`, which is System.Text.Json with camelCase names and **enums as strings**. Unknown properties are ignored, but an unknown enum name (for example a new `TreeChangeTypes` flag) fails.
+- Either way, the rest of the batch is still processed.
+
+A refresh-all fallback is costly, a full content cache refresh for example, so it's a safety net, not a licence to change payloads. In a minor or patch:
+
+- Only add optional payload properties.
+- Never remove, rename or retype a property.
+- Never send a new enum value in an existing property.
+- Never change a `RefresherUniqueId` or switch an existing refresher's refresh method.
+- A JSON refresher with a payload that can express "refresh everything" should override `GetRefreshAllPayload()`. `ContentCacheRefresher`, `MediaCacheRefresher` and `DomainCacheRefresher` do.
+
 ## Important Base Classes and Interfaces
 
 ### Must-Know Abstractions
