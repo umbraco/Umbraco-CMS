@@ -171,7 +171,7 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
     private BackOfficeSignInManager CreateBackOfficeSignInManager(ExternalSignInAutoLinkOptions autoLinkOptions)
     {
         var providerOptions = new BackOfficeExternalLoginProviderOptions { AutoLinkOptions = autoLinkOptions };
-        var scheme = new BackOfficeExternaLoginProviderScheme(
+        var scheme = new BackOfficeExternalLoginProviderScheme(
             new BackOfficeExternalLoginProvider(
                 Provider,
                 Mock.Of<IOptionsMonitor<BackOfficeExternalLoginProviderOptions>>(x => x.Get(Provider) == providerOptions)),
@@ -181,7 +181,7 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
             BackOfficeUserManager,
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IBackOfficeExternalLoginProviders>(x =>
-                x.GetAsync(Provider) == Task.FromResult<BackOfficeExternaLoginProviderScheme?>(scheme)),
+                x.GetAsync(Provider) == Task.FromResult<BackOfficeExternalLoginProviderScheme?>(scheme)),
             Mock.Of<IUserClaimsPrincipalFactory<BackOfficeIdentityUser>>(),
             Options.Create(new IdentityOptions()),
             Options.Create(new GlobalSettings()),
