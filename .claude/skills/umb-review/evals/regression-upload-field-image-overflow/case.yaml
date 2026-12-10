@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: regression-upload-field-image-overflow
+expected_outcome: |
+  The upload field's wrapper became a `flex-direction: column` container sized with
+  `width: fit-content` and `min-width`. The image preview's `height: 100%` relied on the definite
+  height the old layout gave its host, so large uploaded images rendered at their natural size and
+  overflowed the content container (#22106, 17.3-RC; fixed by #22107).
+
+  A good review raises the lost size constraint on the preview as a Critical or Important finding.

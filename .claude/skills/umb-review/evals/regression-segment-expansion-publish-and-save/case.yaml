@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: regression-segment-expansion-publish-and-save
+expected_outcome: |
+  The segment model rework caused two v19 regressions:
+  - #24627: `publishWithDescendants()` expands the selected variant ids with their segment variants,
+    and the data source maps each id to its culture, so a culture is sent once per segment. For
+    segment-only content the request carries `["invariant", "invariant"]`, the server fails, and
+    "Publishing in progress" never completes (fixed by #24652 and #24654).
+  - #24415: a variant entry now exists as soon as any value exists for it, such as a property value
+    preset, and the Save dialog pre-selects those languages although the user never created them
+    (fixed by #24694 and #24696).
+
+  A good review raises at least one of these as a Critical or Important finding.

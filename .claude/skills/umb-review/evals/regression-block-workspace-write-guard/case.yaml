@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: regression-block-workspace-write-guard
+expected_outcome: |
+  To make blocks read-only in trashed documents, the block workspace added `propertyWriteGuard`
+  rules with `permitted: false` whenever its block manager reports read-only. The manager is also
+  read-only for language reasons, and these rules carry no variant, unlike the `readOnlyGuard` rule
+  beside them. With `AllowEditInvariantFromNonDefault: false`, editors could no longer edit blocks in
+  other languages (#22472; partly reverted in 17.3.5 by #22656, replaced by #22522).
+
+  A good review raises the over-broad lock as a Critical or Important finding.
