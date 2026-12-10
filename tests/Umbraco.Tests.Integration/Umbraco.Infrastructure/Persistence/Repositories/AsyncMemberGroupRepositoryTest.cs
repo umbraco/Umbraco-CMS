@@ -145,7 +145,7 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
         Assert.Multiple(() =>
         {
             Assert.That(found!.Key, Is.EqualTo(editors.Key));
-            Assert.That(otherCase!.Key, Is.EqualTo(editors.Key), "the name matches under the column's collation");
+            Assert.That(otherCase!.Key, Is.EqualTo(editors.Key), "the name matches whatever its case");
             Assert.That(notFound, Is.Null);
         });
     }
@@ -509,7 +509,55 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
 
         IEnumerable<IMemberGroup> groups = await WithRepositoryAsync(repository => repository.GetMemberGroupsForMemberAsync("bob", CancellationToken.None));
 
-        Assert.That(groups.Select(group => group.Name), Is.EqualTo(new[] { "Editors" }), "two login names equal under the collation must not return a group twice");
+        Assert.That(groups.Select(group => group.Name), Is.EqualTo(new[] { "Editors" }), "two usernames that differ only in case must not return a group twice");
+    }
+
+    [Test]
+    public async Task Reads_Match_A_Group_Name_Or_Username_Whatever_Its_Case_Where_The_Columns_Are_Case_Sensitive()
+    {
+        IgnoreWhereAColumnCannotBeMadeCaseSensitive();
+        IMemberGroup editors = await CreateGroupAsync("Editors");
+        IMember member = await CreateMemberAsync("Mapped");
+        await WithRepositoryAsync(repository => repository.AssignRolesAsync([member.Key], ["Editors"], CancellationToken.None));
+        await MakeNamesAndUsernamesCaseSensitiveAsync();
+
+        (IMemberGroup? byName, IEnumerable<IMemberGroup> byNames, IEnumerable<IMemberGroup> byUsername) = await WithRepositoryAsync(async repository =>
+        (
+            await repository.GetByNameAsync("eDITORS", CancellationToken.None),
+            await repository.GetByNamesAsync(["eDITORS", "nobody"], CancellationToken.None),
+            await repository.GetMemberGroupsForMemberAsync("mAPPED", CancellationToken.None)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byName?.Key, Is.EqualTo(editors.Key));
+            Assert.That(byNames.Select(group => group.Key), Is.EqualTo(new[] { editors.Key }));
+            Assert.That(byUsername.Select(group => group.Key), Is.EqualTo(new[] { editors.Key }));
+        });
+    }
+
+    [Test]
+    public async Task Role_Calls_Match_A_Role_Name_Whatever_Its_Case_Where_The_Column_Is_Case_Sensitive()
+    {
+        IgnoreWhereAColumnCannotBeMadeCaseSensitive();
+        IMemberGroup editors = await CreateGroupAsync("Editors");
+        IMember assigned = await CreateMemberAsync("assigned");
+        IMember replaced = await CreateMemberAsync("replaced");
+        IMember dissociated = await CreateMemberAsync("dissociated");
+        await WithRepositoryAsync(repository => repository.AssignRolesAsync([dissociated.Key], ["Editors"], CancellationToken.None));
+        await MakeNamesAndUsernamesCaseSensitiveAsync();
+
+        await WithRepositoryAsync(repository => repository.DissociateRolesAsync([dissociated.Key], ["eDITORS"], CancellationToken.None));
+        List<int> afterDissociating = await ReadLinkedGroupIdsAsync(dissociated.Id);
+        Assert.That(afterDissociating, Is.Empty);
+
+        await WithRepositoryAsync(repository => repository.AssignRolesAsync([assigned.Key], ["eDITORS"], CancellationToken.None));
+        await WithRepositoryAsync(repository => repository.ReplaceRolesAsync([replaced.Key], ["EDITORS"], CancellationToken.None));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await ReadLinkedGroupIdsAsync(assigned.Id), Is.EqualTo(new[] { editors.Id }));
+            Assert.That(await ReadLinkedGroupIdsAsync(replaced.Id), Is.EqualTo(new[] { editors.Id }));
+        });
     }
 
     [Test]
@@ -607,6 +655,46 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
         MemberService.Save(member);
         return member;
     }
+
+    private static void IgnoreWhereAColumnCannotBeMadeCaseSensitive()
+    {
+        if (BaseTestDatabase.IsSqlite())
+        {
+            Assert.Ignore("SQLite cannot change the collation of a column, and its text columns are created case-insensitive.");
+        }
+    }
+
+    // A column an index covers cannot change collation. An index keyed on one of the two columns is dropped; one that
+    // only includes it is rebuilt without its included columns, which also works for an index a foreign key relies on.
+    private Task<int> MakeNamesAndUsernamesCaseSensitiveAsync() =>
+        ExecuteAsync(db => db.Database.ExecuteSqlRawAsync(
+            $"""
+            DECLARE @statements nvarchar(max);
+            SELECT @statements = STRING_AGG(CAST(
+                CASE WHEN covered.isIncluded = 0
+                    THEN N'DROP INDEX ' + QUOTENAME(indexes.name) + N' ON ' + QUOTENAME(OBJECT_NAME(indexes.object_id)) + N';'
+                    ELSE N'CREATE ' + CASE WHEN indexes.is_unique = 1 THEN N'UNIQUE ' ELSE N'' END + N'INDEX ' + QUOTENAME(indexes.name)
+                        + N' ON ' + QUOTENAME(OBJECT_NAME(indexes.object_id)) + N' (' + keyColumns.list + N') WITH (DROP_EXISTING = ON);'
+                END AS nvarchar(max)), N' ')
+            FROM sys.indexes AS indexes
+            CROSS APPLY (
+                SELECT TOP (1) indexColumns.is_included_column AS isIncluded
+                FROM sys.index_columns AS indexColumns
+                JOIN sys.columns AS columns ON columns.object_id = indexColumns.object_id AND columns.column_id = indexColumns.column_id
+                WHERE indexColumns.object_id = indexes.object_id AND indexColumns.index_id = indexes.index_id
+                    AND ((indexes.object_id = OBJECT_ID(N'{NodeDto.TableName}') AND columns.name = N'{NodeDto.TextColumnName}')
+                        OR (indexes.object_id = OBJECT_ID(N'{MemberDto.TableName}') AND columns.name = N'{MemberDto.LoginNameColumnName}'))
+            ) AS covered
+            CROSS APPLY (
+                SELECT STRING_AGG(QUOTENAME(columns.name), N', ') WITHIN GROUP (ORDER BY indexColumns.key_ordinal) AS list
+                FROM sys.index_columns AS indexColumns
+                JOIN sys.columns AS columns ON columns.object_id = indexColumns.object_id AND columns.column_id = indexColumns.column_id
+                WHERE indexColumns.object_id = indexes.object_id AND indexColumns.index_id = indexes.index_id AND indexColumns.is_included_column = 0
+            ) AS keyColumns;
+            EXEC sp_executesql @statements;
+            ALTER TABLE [{NodeDto.TableName}] ALTER COLUMN [{NodeDto.TextColumnName}] nvarchar(255) COLLATE Latin1_General_100_CS_AS NULL;
+            ALTER TABLE [{MemberDto.TableName}] ALTER COLUMN [{MemberDto.LoginNameColumnName}] nvarchar(1000) COLLATE Latin1_General_100_CS_AS NOT NULL;
+            """));
 
     private Task<List<int>> ReadLinkedGroupIdsAsync(int memberId) =>
         ExecuteAsync(db => db.Member2MemberGroups
