@@ -750,7 +750,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                     // So convert the invariant request to a request for the default culture.
                     var specificCulture = culture == "*" ? defaultCulture : culture;
 
-                    PublishBranch_ShouldPublish(ref culturesToPublish, specificCulture, c.IsCulturePublished(specificCulture), c.IsCultureEdited(specificCulture), isRoot, publishBranchFilter);
+                    PublishBranch_ShouldPublish(ref culturesToPublish, specificCulture, c.IsCulturePublished(specificCulture), c.IsCultureEdited(specificCulture) || c.InvariantEdited, isRoot, publishBranchFilter);
                 }
 
                 return culturesToPublish;

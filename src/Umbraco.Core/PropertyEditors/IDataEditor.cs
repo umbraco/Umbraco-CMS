@@ -90,12 +90,15 @@ public interface IDataEditor : IDiscoverable
     /// <param name="sourceValue">The source (edited) property value.</param>
     /// <param name="targetValue">The target (published) property value.</param>
     /// <param name="defaultCulture">
-    ///     The default culture to attribute a change to when it cannot be tied to one specific culture
-    ///     (e.g. a genuinely invariant nested value, or a purely structural change).
+    ///     The culture to attribute a change to when it cannot be tied to one specific culture
+    ///     (e.g. a genuinely invariant nested value, or a purely structural change). This is either a language ISO
+    ///     code or the invariant culture marker (<see cref="Constants.System.InvariantCulture"/>), so an editor must
+    ///     pass it through as an opaque value rather than interpret it as a language.
     /// </param>
     /// <returns>
     ///     The set of cultures containing an actual edit. Empty if the editor is unable to determine this,
     ///     in which case the caller should fall back to flagging <paramref name="defaultCulture"/> as edited.
+    ///     A returned culture may likewise be the invariant culture marker, meaning the change is to invariant data.
     /// </returns>
     IEnumerable<string> GetChangedCulturesForPartialPropertyValues(object? sourceValue, object? targetValue, string defaultCulture) => [];
 

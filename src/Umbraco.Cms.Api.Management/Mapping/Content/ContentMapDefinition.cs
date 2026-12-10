@@ -81,27 +81,47 @@ public abstract class ContentMapDefinition<TContent, TValueViewModel, TVariantVi
             .ToArray();
     }
 
+    /// <summary>
+    ///     Gets a value indicating whether the variants of culture-varying content include one more variant, not bound to a
+    ///     culture or segment, representing the invariant part of the content.
+    /// </summary>
+    /// <remarks>
+    ///     Defaults to <c>false</c>. Override to <c>true</c> for content that tracks its invariant state distinctly from
+    ///     any culture's own state.
+    /// </remarks>
+    protected virtual bool IncludeInvariantVariantForCultureVaryingContent => false;
+
     protected IEnumerable<TVariantViewModel> MapVariantViewModels(TContent source, VariantViewModelMapping? additionalVariantMapping = null)
     {
-        var cultures = source.AvailableCultures.DefaultIfEmpty(null).ToArray();
+        string[] availableCultures = source.AvailableCultures.ToArray();
 
-        return cultures
-            .Select(culture =>
-            {
-                var variantViewModel = new TVariantViewModel
-                {
-                    Culture = culture,
-                    Name = source.GetCultureName(culture) ?? string.Empty,
-                    CreateDate = source.CreateDate, // apparently there is no culture specific creation date
-                    UpdateDate = culture == null
-                        ? source.UpdateDate
-                        : source.GetUpdateDate(culture) ?? source.UpdateDate,
-                };
-                additionalVariantMapping?.Invoke(culture, variantViewModel);
-                return variantViewModel;
-            })
+        var variants = availableCultures
+            .Select(culture => CreateVariantViewModel(source, culture, additionalVariantMapping))
+            .ToList();
+
+        if (availableCultures.Length == 0 || IncludeInvariantVariantForCultureVaryingContent)
+        {
+            variants.Add(CreateVariantViewModel(source, null, additionalVariantMapping));
+        }
+
+        return variants
             .OrderBy(variant => variant.Culture, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    private TVariantViewModel CreateVariantViewModel(TContent source, string? culture, VariantViewModelMapping? additionalVariantMapping)
+    {
+        var variantViewModel = new TVariantViewModel
+        {
+            Culture = culture,
+            Name = source.GetCultureName(culture) ?? string.Empty,
+            CreateDate = source.CreateDate, // apparently there is no culture specific creation date
+            UpdateDate = culture == null
+                ? source.UpdateDate
+                : source.GetUpdateDate(culture) ?? source.UpdateDate,
+        };
+        additionalVariantMapping?.Invoke(culture, variantViewModel);
+        return variantViewModel;
     }
 
     protected void MapContentScheduleCollection<TContentResponseModel, TPublishableVariantResponseModelBase>(ContentScheduleCollection source, TContentResponseModel target, MapperContext context)
