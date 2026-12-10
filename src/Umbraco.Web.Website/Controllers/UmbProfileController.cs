@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Web.Common.Filters;
@@ -152,7 +153,16 @@ public class UmbProfileController : SurfaceController
             member.Properties[property.Alias]?.SetValue(property.Value);
         }
 
-        await _memberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+        Attempt<ContentSaveOperationStatus> propertiesSaveResult = await _memberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+        if (propertiesSaveResult.Success is false)
+        {
+            // The scope is left incomplete, so the profile changes saved above are rolled back too.
+            return IdentityResult.Failed(new IdentityError
+            {
+                Code = propertiesSaveResult.Result.ToString(),
+                Description = "The profile could not be saved.",
+            });
+        }
 
         scope.Complete();
         return saveResult;

@@ -129,17 +129,19 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             if (saveAttempt.Success is false)
             {
                 scope.Complete();
-                return IdentityResult.Failed(
-                    saveAttempt.Result is ContentSaveOperationStatus.CancelledByNotification
-                        ? new IdentityError { Code = CancelledIdentityErrorCode, Description = string.Empty }
-                        : new IdentityError { Code = GenericIdentityErrorCode, Description = saveAttempt.Result.ToString() });
+                return SaveFailed(saveAttempt.Result);
             }
 
             // We need to add roles now that the member has an Id. It do not work implicit in UpdateMemberProperties
-            await _memberService.AssignRolesAsync(
+            Attempt<MemberRoleOperationStatus> rolesAttempt = await _memberService.AssignRolesAsync(
                 [memberEntity.Key],
                 user.Roles.Select(x => x.RoleId).Where(x => x is not null).ToArray(),
                 CancellationToken.None);
+            if (rolesAttempt.Success is false)
+            {
+                // The scope is left incomplete, so the member saved above is rolled back with it.
+                return OperationFailed(rolesAttempt.Result is MemberRoleOperationStatus.CancelledByNotification, rolesAttempt.Result.ToString());
+            }
 
             if (!memberEntity.HasIdentity)
             {
@@ -225,27 +227,14 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
                     // As part of logging in members we update the last login date, and, if concurrent logins are disabled, the security stamp.
                     // If and only if we are updating these properties, we can avoid the overhead of a full save of the member with the associated
                     // locking, property updates, tag handling etc., and make a more efficient update.
-                    // The member, its roles and its logins are saved in separate steps, so none of them observes
-                    // the caller's token: a cancellation between two steps would leave the member half updated.
-                    if (UpdatingOnlyLoginProperties(propertiesUpdated))
+                    // No step observes the caller's token, so a cancellation cannot leave the member half updated.
+                    Attempt<ContentSaveOperationStatus> saveAttempt = UpdatingOnlyLoginProperties(propertiesUpdated)
+                        ? await _memberService.UpdateLoginPropertiesAsync(found, CancellationToken.None)
+                        : await _memberService.SaveAsync(found, Constants.Security.SuperUserKey, CancellationToken.None);
+                    if (saveAttempt.Success is false)
                     {
-                        await _memberService.UpdateLoginPropertiesAsync(found, CancellationToken.None);
-                    }
-                    else
-                    {
-                        Attempt<ContentSaveOperationStatus> saveAttempt = await _memberService.SaveAsync(
-                            found,
-                            Constants.Security.SuperUserKey,
-                            CancellationToken.None);
-                        if (saveAttempt.Result is ContentSaveOperationStatus.InvalidName)
-                        {
-                            scope.Complete();
-                            return IdentityResult.Failed(new IdentityError
-                            {
-                                Code = GenericIdentityErrorCode,
-                                Description = saveAttempt.Result.ToString(),
-                            });
-                        }
+                        scope.Complete();
+                        return SaveFailed(saveAttempt.Result);
                     }
 
                     if (updateRoles)
@@ -285,6 +274,14 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         }
     }
 
+    private static IdentityResult SaveFailed(ContentSaveOperationStatus status) =>
+        OperationFailed(status is ContentSaveOperationStatus.CancelledByNotification, status.ToString());
+
+    private static IdentityResult OperationFailed(bool cancelledByNotification, string status) =>
+        IdentityResult.Failed(cancelledByNotification
+            ? new IdentityError { Code = CancelledIdentityErrorCode, Description = string.Empty }
+            : new IdentityError { Code = GenericIdentityErrorCode, Description = status });
+
     private static bool UpdatingOnlyLoginProperties(IReadOnlyList<string> propertiesUpdated)
     {
         string[] loginPropertyUpdates = [nameof(MemberIdentityUser.LastLoginDate), nameof(MemberIdentityUser.SecurityStamp)];
@@ -313,7 +310,11 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             IMember? found = await _memberService.GetByIdAsync(user.Key, cancellationToken);
             if (found != null)
             {
-                await _memberService.DeleteAsync(found, Constants.Security.SuperUserKey, CancellationToken.None);
+                Attempt<ContentDeleteOperationStatus> deleteAttempt = await _memberService.DeleteAsync(found, Constants.Security.SuperUserKey, CancellationToken.None);
+                if (deleteAttempt.Success is false)
+                {
+                    return OperationFailed(deleteAttempt.Result is ContentDeleteOperationStatus.CancelledByNotification, deleteAttempt.Result.ToString());
+                }
             }
 
             _externalLoginService.DeleteUserLogins(user.Key);

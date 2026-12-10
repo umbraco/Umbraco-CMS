@@ -728,6 +728,52 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
         Assert.That(users.Select(user => user.UserName), Is.EqualTo(new[] { "inTheRole" }));
     }
 
+    [Test]
+    public async Task Create_And_Save_Throws_When_The_Save_Is_Rejected()
+    {
+        RecordingNotificationHandler.CancelWhen = notification => notification is MemberSavingNotification;
+
+        Assert.Multiple(() =>
+        {
+            Assert.ThrowsAsync<InvalidOperationException>(() => MemberService.CreateAndSaveAsync("byAlias", "byAlias@test.com", "By Alias", _memberType.Alias, true, Constants.Security.SuperUserKey, CancellationToken.None));
+            Assert.ThrowsAsync<InvalidOperationException>(() => MemberService.CreateAndSaveAsync("byType", "byType@test.com", "By Type", _memberType, true, Constants.Security.SuperUserKey, CancellationToken.None));
+            Assert.ThrowsAsync<InvalidOperationException>(() => MemberService.CreateAndSaveAsync("unnamed", "unnamed@test.com", " ", _memberType.Alias, true, Constants.Security.SuperUserKey, CancellationToken.None));
+        });
+
+        Assert.That(await MemberService.CountAsync(MemberCountType.All, CancellationToken.None), Is.Zero);
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase(null)]
+    public async Task Role_Operations_That_Create_Roles_Reject_An_Empty_Role_Name_And_Change_Nothing(string? invalidRoleName)
+    {
+        IMember member = await CreateAndSaveMemberAsync("member");
+        RecordingNotificationHandler.Reset();
+        string[] roleNames = ["Valid", invalidRoleName!];
+
+        Attempt<MemberRoleOperationStatus>[] results =
+        [
+            await MemberService.AddRoleAsync(invalidRoleName!, CancellationToken.None),
+            await MemberService.AssignRolesAsync([member.Key], roleNames, CancellationToken.None),
+            await MemberService.ReplaceRolesAsync([member.Key], roleNames, CancellationToken.None),
+            await MemberService.AssignRolesByUsernameAsync(["member"], roleNames, CancellationToken.None),
+            await MemberService.ReplaceRolesByUsernameAsync(["member"], roleNames, CancellationToken.None),
+        ];
+
+        var allRoles = await MemberService.GetAllRolesAsync(CancellationToken.None);
+        var memberRoles = await MemberService.GetAllRolesAsync(member.Key, CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(results.Select(result => result.Result), Is.All.EqualTo(MemberRoleOperationStatus.InvalidRoleName));
+            Assert.That(results.Select(result => result.Success), Is.All.False);
+            Assert.That(allRoles, Is.Empty);
+            Assert.That(memberRoles, Is.Empty);
+            Assert.That(RecordingNotificationHandler.OfType<MemberGroupSavingNotification>(), Is.Empty);
+            Assert.That(RecordingNotificationHandler.OfType<AssignedMemberRolesNotification>(), Is.Empty);
+        });
+    }
+
     private IMember CreateMember(string username, IMemberType? memberType = null)
         => MemberBuilder.CreateSimpleMember(memberType ?? _memberType, username, $"{username}@test.com", "password", username);
 

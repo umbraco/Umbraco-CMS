@@ -24,4 +24,9 @@ public enum MemberRoleOperationStatus
     ///     The role is held by at least one member.
     /// </summary>
     RoleInUse,
+
+    /// <summary>
+    ///     A role name is null, empty or consists only of white-space characters.
+    /// </summary>
+    InvalidRoleName,
 }

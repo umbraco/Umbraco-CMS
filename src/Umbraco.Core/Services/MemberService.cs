@@ -267,8 +267,6 @@ public class MemberService : RepositoryService, IMemberService
     public async Task<IMember> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
-        // locking the member tree secures member types too
         scope.WriteLock(Constants.Locks.MemberTree);
 
         IMemberType memberType = await GetMemberTypeAsync(scope, memberTypeAlias, cancellationToken);
@@ -284,8 +282,6 @@ public class MemberService : RepositoryService, IMemberService
         ArgumentNullException.ThrowIfNull(memberType);
 
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
-        // locking the member tree secures member types too
         scope.WriteLock(Constants.Locks.MemberTree);
         scope.ReadLock(Constants.Locks.MemberTypes);
 
@@ -310,16 +306,29 @@ public class MemberService : RepositoryService, IMemberService
         var member = new Member(name, email.ToLowerInvariant().Trim(), username, string.Empty, memberType, isApproved, userId);
 
         Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(member, userKey, cancellationToken);
-
-        // Saving rejects an empty name with a status; creating-and-saving surfaces it as an exception so the
-        // caller is never handed back a member that was silently left unsaved.
-        if (saveResult.Result is ContentSaveOperationStatus.InvalidName)
-        {
-            // causes rollback
-            throw new InvalidOperationException("Cannot save member with empty name.");
-        }
+        ThrowIfSaveRejected(member, saveResult);
 
         return member;
+    }
+
+    // Saving reports a rejected save with a status; creating-and-saving surfaces it as an exception so the caller
+    // is never handed back a member that was silently left unsaved.
+    private static void ThrowIfSaveRejected(IMember member, Attempt<ContentSaveOperationStatus> saveResult)
+    {
+        switch (saveResult.Result)
+        {
+            case ContentSaveOperationStatus.Success:
+                return;
+            case ContentSaveOperationStatus.InvalidName:
+                throw new InvalidOperationException(
+                    $"Member with the username {member.Username} cannot be saved with an empty name.");
+            case ContentSaveOperationStatus.CancelledByNotification:
+                throw new InvalidOperationException(
+                    $"Member with the username {member.Username} was not saved, because a notification handler cancelled the save.");
+            default:
+                throw new InvalidOperationException(
+                    $"Member with the username {member.Username} could not be saved: {saveResult.Result}.");
+        }
     }
 
     #endregion
@@ -508,6 +517,11 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<Attempt<MemberRoleOperationStatus>> AddRoleAsync(string roleName, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(roleName))
+        {
+            return Attempt.Fail(MemberRoleOperationStatus.InvalidRoleName);
+        }
+
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
@@ -615,6 +629,11 @@ public class MemberService : RepositoryService, IMemberService
 
     private async Task<Attempt<MemberRoleOperationStatus>> AssignRolesCoreAsync(Func<CancellationToken, Task<Guid[]>> resolveMemberKeys, IReadOnlyCollection<string> roleNames, bool replace, CancellationToken cancellationToken)
     {
+        if (roleNames.Any(string.IsNullOrWhiteSpace))
+        {
+            return Attempt.Fail(MemberRoleOperationStatus.InvalidRoleName);
+        }
+
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // The lock also keeps two concurrent calls from both finding the same link, or the same role, missing.

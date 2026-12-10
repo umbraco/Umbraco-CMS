@@ -3440,8 +3440,8 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
     {
         // _trashed (from SetUpData) is already Trashed=true with ParentId = -20 (a direct child of the
         // recycle bin). Add a deep descendant that is ALSO trashed but whose ParentId points at _trashed,
-        // not -20 — GetRecycleBinAsync mirrors NPoco's ContentRepositoryBase.GetRecycleBin (a flat
-        // Trashed-only filter), so it must include both, not just direct children of the bin.
+        // not -20 — GetRecycleBinAsync filters on the trashed flag alone, so it must include both, not just
+        // direct children of the bin.
         var deepDescendant = ContentBuilder.CreateSimpleContent(_contentType, "Deep Trashed Descendant", _trashed.Id);
         deepDescendant.Trashed = true;
         await ContentService.SaveAsync(deepDescendant, Constants.Security.SuperUserKey, null, CancellationToken.None);

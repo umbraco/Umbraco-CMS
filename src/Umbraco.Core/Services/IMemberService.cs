@@ -17,7 +17,8 @@ namespace Umbraco.Cms.Core.Services;
 ///     </para>
 ///     <para>
 ///         A role is a member group, identified by its name. A username, an email address and a role name given
-///         whole are matched whatever their case.
+///         whole are matched whatever their case. Which letters have two cases is for the database to say: one that
+///         folds only the ASCII letters, as SQLite does without an extension, tells <c>É</c> from <c>é</c>.
 ///     </para>
 /// </remarks>
 public interface IMemberService : IAsyncContentServiceBase<IMember>
@@ -117,7 +118,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A paged result containing the matching members.</returns>
-    /// <exception cref="NotSupportedException">The ordering names a field members cannot be filtered in order of.</exception>
+    /// <exception cref="NotSupportedException">
+    ///     The ordering names a field other than the username, the name, the email address or the member type.
+    /// </exception>
     Task<PagedModel<IMember>> FilterAsync(MemberFilter filter, int skip, int take, Ordering? ordering, CancellationToken cancellationToken);
 
     /// <summary>
@@ -213,9 +216,11 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="isApproved">Whether the member is approved.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The member. It has no id when a notification handler cancelled the save.</returns>
+    /// <returns>The created and saved member.</returns>
     /// <exception cref="ArgumentException">No member type has that alias.</exception>
-    /// <exception cref="InvalidOperationException">The member cannot be saved, for example because its name is empty.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The save is rejected, because the name is empty or a notification handler cancelled it; nothing is saved.
+    /// </exception>
     Task<IMember> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -232,9 +237,11 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="isApproved">Whether the member is approved.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The member. It has no id when a notification handler cancelled the save.</returns>
+    /// <returns>The created and saved member.</returns>
     /// <exception cref="ArgumentException">The member type does not exist, or another member type has its alias.</exception>
-    /// <exception cref="InvalidOperationException">The member cannot be saved, for example because its name is empty.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The save is rejected, because the name is empty or a notification handler cancelled it; nothing is saved.
+    /// </exception>
     Task<IMember> CreateAndSaveAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -300,7 +307,10 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// </summary>
     /// <param name="roleName">The name of the role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
+    ///     nothing created or assigned, when the role name is null, empty or white space.
+    /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> AddRoleAsync(string roleName, CancellationToken cancellationToken);
 
     /// <summary>
@@ -347,7 +357,10 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="memberKeys">The Guid keys of the members.</param>
     /// <param name="roleNames">The names of the roles.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
+    ///     nothing created or assigned, when a role name is null, empty or white space.
+    /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> AssignRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
     /// <summary>
@@ -372,7 +385,10 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="memberKeys">The Guid keys of the members.</param>
     /// <param name="roleNames">The names of the roles the members end up with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
+    ///     nothing created or assigned, when a role name is null, empty or white space.
+    /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> ReplaceRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
     /// <summary>
@@ -384,7 +400,10 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="usernames">The usernames of the members.</param>
     /// <param name="roleNames">The names of the roles.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
+    ///     nothing created or assigned, when a role name is null, empty or white space.
+    /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> AssignRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
     /// <summary>
@@ -411,6 +430,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="usernames">The usernames of the members.</param>
     /// <param name="roleNames">The names of the roles the members end up with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
+    ///     nothing created or assigned, when a role name is null, empty or white space.
+    /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> ReplaceRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 }

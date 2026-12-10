@@ -341,6 +341,8 @@ public class MemberManagerTests
         _mockMemberService
             .Setup(x => x.SaveAsync(fakeMember, It.IsAny<PublishNotificationSaveOptions>(), Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
-
+        _mockMemberService
+            .Setup(x => x.AssignRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(MemberRoleOperationStatus.Success));
     }
 }

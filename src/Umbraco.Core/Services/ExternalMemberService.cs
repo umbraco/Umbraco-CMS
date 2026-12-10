@@ -335,7 +335,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         IMember contentMember = await _memberService.CreateAsync(
             externalMember.UserName,
             externalMember.Email,
-            externalMember.Name ?? externalMember.UserName,
+            string.IsNullOrWhiteSpace(externalMember.Name) ? externalMember.UserName : externalMember.Name,
             memberTypeAlias,
             cancellationToken);
 
