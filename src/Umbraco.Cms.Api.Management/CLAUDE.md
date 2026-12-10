@@ -182,16 +182,9 @@ dotnet format src/Umbraco.Cms.Api.Management
 dotnet build src/Umbraco.Cms.Api.Management /p:TreatWarningsAsErrors=true
 ```
 
-### OpenAPI Documentation
-The project embeds a pre-generated `OpenApi.json` (1.3MB). To regenerate:
-```bash
-# Run Umbraco.Web.UI, access /umbraco/swagger
-# Export JSON from Swagger UI
-```
-
 ### Updating `OpenApi.json`
 
-When a PR changes Management API controllers or models, the `OpenApi.json` file in the Management API project must be updated, along with the generated backoffice client that is derived from it.
+The project embeds a pre-generated `OpenApi.json` (1.3MB). When a PR changes Management API controllers or models, the `OpenApi.json` file in the Management API project must be updated, along with the generated backoffice client that is derived from it.
 
 With the Umbraco instance running locally (in a non-Production environment — Swagger isn't mapped in Production):
 
