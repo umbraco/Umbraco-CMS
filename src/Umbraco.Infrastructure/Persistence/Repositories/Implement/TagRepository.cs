@@ -121,7 +121,7 @@ internal sealed class TagRepository : EntityRepositoryBase<int, ITag>, ITagRepos
     #region Assign and Remove Tags
 
     /// <inheritdoc />
-    // only invoked from ContentRepositoryBase with all cultures + replaceTags being true
+    // only invoked by the content repositories, with all cultures + replaceTags being true
     public void Assign(int contentId, int propertyTypeId, IEnumerable<ITag> tags, bool replaceTags = true)
     {
         // to no-duplicates array

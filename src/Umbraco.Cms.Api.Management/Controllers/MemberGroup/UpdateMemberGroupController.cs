@@ -49,7 +49,7 @@ public class UpdateMemberGroupController : MemberGroupControllerBase
         Guid id,
         UpdateMemberGroupRequestModel model)
     {
-        IMemberGroup? current = await _memberGroupService.GetAsync(id);
+        IMemberGroup? current = await _memberGroupService.GetAsync(id, cancellationToken);
         if (current is null)
         {
             return MemberGroupNotFound();
@@ -57,7 +57,7 @@ public class UpdateMemberGroupController : MemberGroupControllerBase
 
         IMemberGroup updated = _mapper.Map(model, current);
 
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.UpdateAsync(updated);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.UpdateAsync(updated, cancellationToken);
         return result.Success
             ? Ok()
             : MemberGroupOperationStatusResult(result.Status);

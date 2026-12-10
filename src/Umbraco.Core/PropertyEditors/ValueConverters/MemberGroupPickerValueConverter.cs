@@ -13,12 +13,18 @@ namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 public class MemberGroupPickerValueConverter : PropertyValueConverterBase, IDeliveryApiPropertyValueConverter
 {
     private readonly IMemberGroupService _memberGroupService;
+    private readonly IIdKeyMap _idKeyMap;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberGroupPickerValueConverter" /> class.
     /// </summary>
     /// <param name="memberGroupService">The member group service.</param>
-    public MemberGroupPickerValueConverter(IMemberGroupService memberGroupService) => _memberGroupService = memberGroupService;
+    /// <param name="idKeyMap">The ID to key map, which resolves the stored member group ids.</param>
+    public MemberGroupPickerValueConverter(IMemberGroupService memberGroupService, IIdKeyMap idKeyMap)
+    {
+        _memberGroupService = memberGroupService;
+        _idKeyMap = idKeyMap;
+    }
 
     /// <inheritdoc />
     public override bool IsConverter(IPublishedPropertyType propertyType)
@@ -55,7 +61,13 @@ public class MemberGroupPickerValueConverter : PropertyValueConverterBase, IDeli
             return null;
         }
 
-        IEnumerable<IMemberGroup> memberGroups = _memberGroupService.GetByIdsAsync(memberGroupIds).GetAwaiter().GetResult();
+        Guid[] memberGroupKeys = memberGroupIds
+            .Select(id => _idKeyMap.GetKeyForIdAsync(id, UmbracoObjectTypes.MemberGroup).GetAwaiter().GetResult())
+            .Where(keyAttempt => keyAttempt.Success)
+            .Select(keyAttempt => keyAttempt.Result)
+            .ToArray();
+
+        IEnumerable<IMemberGroup> memberGroups = _memberGroupService.GetAsync(memberGroupKeys, CancellationToken.None).GetAwaiter().GetResult();
         return memberGroups.Select(m => m.Name).ToArray();
     }
 }

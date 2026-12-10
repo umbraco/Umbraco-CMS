@@ -75,7 +75,7 @@ public class MemberPickerPropertyEditor : DataEditor, IValueSchemaProvider
     /// </summary>
     internal sealed class MemberPickerPropertyValueEditor : DataValueEditor, IDataValueReference
     {
-        private readonly IMemberService _memberService;
+        private readonly IIdKeyMap _idKeyMap;
 
         /// <summary>
         ///     Initializes a new instance of the <see cref="MemberPickerPropertyValueEditor" /> class.
@@ -87,6 +87,7 @@ public class MemberPickerPropertyEditor : DataEditor, IValueSchemaProvider
         /// <param name="memberService">The member service.</param>
         /// <param name="localizedTextService">The localized text service.</param>
         /// <param name="coreScopeProvider">The scope provider.</param>
+        /// <param name="idKeyMap">The ID to key map, which resolves a stored member id.</param>
         public MemberPickerPropertyValueEditor(
             IShortStringHelper shortStringHelper,
             IJsonSerializer jsonSerializer,
@@ -94,10 +95,11 @@ public class MemberPickerPropertyEditor : DataEditor, IValueSchemaProvider
             DataEditorAttribute attribute,
             IMemberService memberService,
             ILocalizedTextService localizedTextService,
-            ICoreScopeProvider coreScopeProvider)
+            ICoreScopeProvider coreScopeProvider,
+            IIdKeyMap idKeyMap)
             : base(shortStringHelper, jsonSerializer, ioHelper, attribute)
         {
-            _memberService = memberService;
+            _idKeyMap = idKeyMap;
             Validators.Add(new TypedValidatorRunner<string, MemberPickerConfigurationBase>(
                 new SingleMemberTypeFilterValidator(localizedTextService, memberService, coreScopeProvider)));
         }
@@ -119,7 +121,8 @@ public class MemberPickerPropertyEditor : DataEditor, IValueSchemaProvider
 
             if (int.TryParse(stringValue, out int memberId))
             {
-                return _memberService.GetById(memberId)?.Key;
+                Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForIdAsync(memberId, UmbracoObjectTypes.Member).GetAwaiter().GetResult();
+                return keyAttempt.Success ? keyAttempt.Result : null;
             }
 
             return null;

@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services.Changes;
 using Umbraco.Cms.Core.Services.Filters;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Services;
@@ -21,6 +22,8 @@ namespace Umbraco.Cms.Core.Services;
 public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeRepository, IMemberType>, IMemberTypeService
 {
     private readonly IMemberTypeRepository _memberTypeRepository;
+    private readonly IIdKeyMap _idKeyMap;
+    private readonly ILogger<MemberTypeService> _logger;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberTypeService" /> class.
@@ -36,6 +39,7 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
     /// <param name="eventAggregator">The event aggregator for publishing notifications.</param>
     /// <param name="userIdKeyResolver">The resolver for converting user keys to IDs.</param>
     /// <param name="contentTypeFilters">The collection of content type filters.</param>
+    /// <param name="idKeyMap">The id/key map, which resolves the member type ids the deletion hook receives.</param>
     public MemberTypeService(
         ICoreScopeProvider provider,
         ILoggerFactory loggerFactory,
@@ -47,7 +51,8 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
         IEntityRepository entityRepository,
         IEventAggregator eventAggregator,
         IUserIdKeyResolver userIdKeyResolver,
-        ContentTypeFilterCollection contentTypeFilters)
+        ContentTypeFilterCollection contentTypeFilters,
+        IIdKeyMap idKeyMap)
         : base(
             provider,
             loggerFactory,
@@ -62,6 +67,8 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
     {
         MemberService = memberService;
         _memberTypeRepository = memberTypeRepository;
+        _idKeyMap = idKeyMap;
+        _logger = loggerFactory.CreateLogger<MemberTypeService>();
     }
 
     // beware! order is important to avoid deadlocks
@@ -114,14 +121,41 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
     ///     Deletes all members that use the specified member type IDs.
     /// </summary>
     /// <param name="typeIds">The IDs of the member types whose members should be deleted.</param>
-    protected override Task DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
+    protected override async Task DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
-        foreach (var typeId in typeIds)
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        var typeKeys = new List<Guid>();
+        foreach (int typeId in typeIds)
         {
-            MemberService.DeleteMembersOfType(typeId);
+            Attempt<Guid> keyAttempt = await _idKeyMap.GetKeyForIdAsync(typeId, UmbracoObjectTypes.MemberType);
+            if (keyAttempt.Success)
+            {
+                typeKeys.Add(keyAttempt.Result);
+            }
+            else
+            {
+                // Dropping it silently would leave members of that type behind while the caller is told the
+                // delete succeeded.
+                _logger.LogWarning(
+                    "Could not resolve a key for member type {MemberTypeId}; its members were not deleted.",
+                    typeId);
+            }
         }
 
-        return Task.CompletedTask;
+        if (typeKeys.Count > 0)
+        {
+            Attempt<ContentDeleteOfTypesOperationStatus> result = await MemberService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+            if (result.Success is false)
+            {
+                _logger.LogWarning(
+                    "Members of member types {MemberTypeKeys} were not deleted: {Status}.",
+                    typeKeys,
+                    result.Result);
+            }
+        }
+
+        scope.Complete();
     }
 
     /// <inheritdoc />

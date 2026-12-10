@@ -146,15 +146,23 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
     /// <inheritdoc />
     public override void Refresh(int id)
     {
-        ClearCache(new JsonPayload(id, null, false));
+        ClearCache(CreatePayload(id));
         base.Refresh(id);
     }
 
     /// <inheritdoc />
     public override void Remove(int id)
     {
-        ClearCache(new JsonPayload(id, null, false));
+        ClearCache(CreatePayload(id));
         base.Remove(id);
+    }
+
+    // Members are cached under their key, which an integer identifier has to be resolved to before the
+    // identifier's entry in the map is cleared.
+    private JsonPayload CreatePayload(int id)
+    {
+        Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForIdAsync(id, UmbracoObjectTypes.Member).GetAwaiter().GetResult();
+        return new JsonPayload(id, null, false) { Key = keyAttempt.Success ? keyAttempt.Result : null };
     }
 
     private void ClearCache(params JsonPayload[] payloads)
@@ -170,8 +178,6 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
             {
                 continue;
             }
-
-            memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, int>(p.Id));
 
             if (p.Key is Guid key)
             {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
@@ -146,7 +147,7 @@ public class UmbRegisterController : SurfaceController
         {
             // Update the custom properties
             // TODO: See TODO in MembersIdentityUser, Should we support custom member properties for persistence/retrieval?
-            IMember? member = _memberService.GetById(identityUser.Key);
+            IMember? member = await _memberService.GetByIdAsync(identityUser.Key, CancellationToken.None);
             if (member == null)
             {
                 // should never happen
@@ -159,7 +160,7 @@ public class UmbRegisterController : SurfaceController
                 member.Properties[property.Alias]?.SetValue(property.Value);
             }
 
-            _memberService.Save(member);
+            await _memberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
             if (model.AutomaticLogIn)
             {

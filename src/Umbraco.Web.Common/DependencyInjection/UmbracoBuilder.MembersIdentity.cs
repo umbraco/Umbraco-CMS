@@ -48,7 +48,8 @@ public static partial class UmbracoBuilderExtensions
                 factory.GetRequiredService<IExternalLoginWithKeyService>(),
                 factory.GetRequiredService<ITwoFactorLoginService>(),
                 factory.GetRequiredService<IPublishedMemberCache>(),
-                factory.GetRequiredService<IExternalMemberService>()))
+                factory.GetRequiredService<IExternalMemberService>(),
+                factory.GetRequiredService<IIdKeyMap>()))
             .AddRoleStore<MemberRoleStore>()
             .AddRoleManager<IMemberRoleManager, MemberRoleManager>()
             .AddMemberManager<IMemberManager, MemberManager>()

@@ -44,7 +44,7 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
 
     /// <inheritdoc/>
     public IQueryable<UmbracoIdentityRole> Roles =>
-        _memberGroupService.GetAllAsync().GetAwaiter().GetResult().Select(MapFromMemberGroup).AsQueryable();
+        _memberGroupService.GetAllAsync(CancellationToken.None).GetAwaiter().GetResult().Select(MapFromMemberGroup).AsQueryable();
 
     /// <inheritdoc />
     public async Task<IdentityResult> CreateAsync(UmbracoIdentityRole role, CancellationToken cancellationToken = default)
@@ -59,7 +59,7 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
 
         var memberGroup = new MemberGroup { Name = role.Name };
 
-        await _memberGroupService.CreateAsync(memberGroup);
+        await _memberGroupService.CreateAsync(memberGroup, cancellationToken);
 
         role.Id = memberGroup.Id.ToString();
 
@@ -82,12 +82,12 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
             return IdentityResult.Failed(_intParseError);
         }
 
-        IMemberGroup? memberGroup = await GetMemberGroupByIdAsync(roleId);
+        IMemberGroup? memberGroup = await GetMemberGroupByIdAsync(roleId, cancellationToken);
         if (memberGroup != null)
         {
             if (MapToMemberGroup(role, memberGroup))
             {
-                await _memberGroupService.UpdateAsync(memberGroup);
+                await _memberGroupService.UpdateAsync(memberGroup, cancellationToken);
             }
 
             return IdentityResult.Success;
@@ -112,13 +112,13 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
             throw new ArgumentException("The Id of the role is not an integer");
         }
 
-        IMemberGroup? memberGroup = await GetMemberGroupByIdAsync(roleId);
+        IMemberGroup? memberGroup = await GetMemberGroupByIdAsync(roleId, cancellationToken);
         if (memberGroup == null)
         {
             return IdentityResult.Failed(_memberGroupNotFoundError);
         }
 
-        await _memberGroupService.DeleteAsync(memberGroup.Key);
+        await _memberGroupService.DeleteAsync(memberGroup.Key, cancellationToken);
         return IdentityResult.Success;
     }
 
@@ -202,11 +202,11 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
                 throw new ArgumentOutOfRangeException(nameof(roleId), $"{nameof(roleId)} is not a valid Guid");
             }
 
-            memberGroup = await _memberGroupService.GetAsync(guid);
+            memberGroup = await _memberGroupService.GetAsync(guid, cancellationToken);
         }
         else
         {
-            memberGroup = await GetMemberGroupByIdAsync(id);
+            memberGroup = await GetMemberGroupByIdAsync(id, cancellationToken);
         }
 
         return memberGroup == null ? null : MapFromMemberGroup(memberGroup);
@@ -215,7 +215,7 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
     /// <summary>
     ///     Resolves a member group by its integer id by mapping the id to its GUID key via the cached id-key map.
     /// </summary>
-    private async Task<IMemberGroup?> GetMemberGroupByIdAsync(int id)
+    private async Task<IMemberGroup?> GetMemberGroupByIdAsync(int id, CancellationToken cancellationToken)
     {
         Attempt<Guid> keyAttempt = await _idKeyMap.GetKeyForIdAsync(id, UmbracoObjectTypes.MemberGroup);
         if (keyAttempt.Success is false)
@@ -223,23 +223,23 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
             return null;
         }
 
-        return await _memberGroupService.GetAsync(keyAttempt.Result);
+        return await _memberGroupService.GetAsync(keyAttempt.Result, cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<UmbracoIdentityRole?> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<UmbracoIdentityRole?> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
 
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                throw new ArgumentNullException(nameof(name));
-            }
-
-            IMemberGroup? memberGroup = _memberGroupService.GetByName(name);
-            return Task.FromResult(memberGroup == null ? null : MapFromMemberGroup(memberGroup))!;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentNullException(nameof(name));
         }
+
+        IMemberGroup? memberGroup = await _memberGroupService.GetByNameAsync(name, cancellationToken);
+        return memberGroup == null ? null : MapFromMemberGroup(memberGroup);
+    }
 
     /// <summary>
     ///     Dispose the store

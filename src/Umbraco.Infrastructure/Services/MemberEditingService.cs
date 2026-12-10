@@ -73,7 +73,7 @@ internal sealed class MemberEditingService : IMemberEditingService
     /// <param name="key">The unique identifier of the member.</param>
     /// <returns>The member if found; otherwise, null.</returns>
     public Task<IMember?> GetAsync(Guid key)
-        => Task.FromResult(_memberService.GetById(key));
+        => _memberService.GetByIdAsync(key, CancellationToken.None);
 
     /// <summary>
     /// Validates the creation of a member based on the provided create model.
@@ -94,7 +94,7 @@ internal sealed class MemberEditingService : IMemberEditingService
     /// <returns>A <see cref="Task{TResult}"/> that, when completed, contains an <see cref="Attempt{ContentValidationResult, ContentEditingOperationStatus}"/> indicating whether the update is valid and, if not, the validation errors and status.</returns>
     public async Task<Attempt<ContentValidationResult, ContentEditingOperationStatus>> ValidateUpdateAsync(Guid key, MemberUpdateModel updateModel)
     {
-        IMember? member = _memberService.GetById(key);
+        IMember? member = await _memberService.GetByIdAsync(key, CancellationToken.None);
         if (member is null)
         {
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, new ContentValidationResult());
@@ -147,7 +147,7 @@ internal sealed class MemberEditingService : IMemberEditingService
             return IdentityMemberCreationFailed(createResult, status);
         }
 
-        IMember member = _memberService.GetByUsername(createModel.Username)
+        IMember member = await _memberService.GetByUsernameAsync(createModel.Username, CancellationToken.None)
                           ?? throw new InvalidOperationException("Member creation succeeded, but member could not be found by username.");
 
         var updateRolesResult = await UpdateRoles(createModel.Roles, identityMember);
@@ -180,7 +180,7 @@ internal sealed class MemberEditingService : IMemberEditingService
     {
         var status = new MemberEditingStatus();
 
-        IMember? member = _memberService.GetById(key);
+        IMember? member = await _memberService.GetByIdAsync(key, CancellationToken.None);
         if (member is null)
         {
             status.ContentEditingOperationStatus = ContentEditingOperationStatus.NotFound;
@@ -426,7 +426,7 @@ internal sealed class MemberEditingService : IMemberEditingService
             }
         }
 
-        IMember? byUsername = _memberService.GetByUsername(model.Username);
+        IMember? byUsername = await _memberService.GetByUsernameAsync(model.Username, CancellationToken.None);
         if (byUsername is not null && byUsername.Key != memberKey)
         {
             return MemberEditingOperationStatus.DuplicateUsername;
@@ -441,7 +441,7 @@ internal sealed class MemberEditingService : IMemberEditingService
 
         if (_securitySettings.MemberRequireUniqueEmail)
         {
-            IMember? byEmail = _memberService.GetByEmail(model.Email);
+            IMember? byEmail = await _memberService.GetByEmailAsync(model.Email, CancellationToken.None);
             if (byEmail is not null && byEmail.Key != memberKey)
             {
                 return MemberEditingOperationStatus.DuplicateEmail;
@@ -465,7 +465,7 @@ internal sealed class MemberEditingService : IMemberEditingService
         foreach (Guid key in roles ?? Enumerable.Empty<Guid>())
         {
 
-            IMemberGroup? group = await _memberGroupService.GetAsync(key);
+            IMemberGroup? group = await _memberGroupService.GetAsync(key, CancellationToken.None);
             if (group is not null)
             {
                 memberGroups.Add(group);

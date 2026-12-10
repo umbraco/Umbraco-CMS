@@ -31,6 +31,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     private readonly ITwoFactorLoginService _twoFactorLoginService;
     private readonly IPublishedMemberCache _memberCache;
     private readonly IExternalMemberService _externalMemberService;
+    private readonly IIdKeyMap _idKeyMap;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberUserStore" /> class for the members identity store
@@ -43,6 +44,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     /// <param name="twoFactorLoginService">The two factor login service</param>
     /// <param name="memberCache">The published member cache for resolving member content.</param>
     /// <param name="externalMemberService">The external member service for external-only members.</param>
+    /// <param name="idKeyMap">The ID to key map, which resolves the integer id an identity user carries.</param>
     public MemberUserStore(
         IMemberService memberService,
         IUmbracoMapper mapper,
@@ -51,7 +53,8 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         IExternalLoginWithKeyService externalLoginService,
         ITwoFactorLoginService twoFactorLoginService,
         IPublishedMemberCache memberCache,
-        IExternalMemberService externalMemberService)
+        IExternalMemberService externalMemberService,
+        IIdKeyMap idKeyMap)
         : base(describer)
     {
         _memberService = memberService ?? throw new ArgumentNullException(nameof(memberService));
@@ -61,6 +64,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         _twoFactorLoginService = twoFactorLoginService;
         _memberCache = memberCache;
         _externalMemberService = externalMemberService ?? throw new ArgumentNullException(nameof(externalMemberService));
+        _idKeyMap = idKeyMap ?? throw new ArgumentNullException(nameof(idKeyMap));
     }
 
     /// <inheritdoc />
@@ -82,16 +86,17 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             }
 
             // Create the in-memory member entity before opening the write scope.
-            // CreateMember only does a member type lookup (in its own read-only scope) and
+            // CreateAsync only does a member type lookup (in its own read-only scope) and
             // builds the entity in memory — keeping it outside the write scope avoids holding
             // table locks that conflict with concurrent write transactions on SQLite.
-            IMember memberEntity = _memberService.CreateMember(
+            IMember memberEntity = await _memberService.CreateAsync(
                 user.UserName!,
                 user.Email!,
                 user.Name.IsNullOrWhiteSpace() ? user.UserName! : user.Name!,
                 user.MemberTypeAlias.IsNullOrWhiteSpace()
                     ? Constants.Security.DefaultMemberTypeAlias
-                    : user.MemberTypeAlias!);
+                    : user.MemberTypeAlias!,
+                cancellationToken);
 
             if (user.Key != Guid.Empty)
             {
@@ -114,24 +119,27 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
 
             using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
-            // save the member
-            Attempt<OperationResult?> saveAttempt = _memberService.Save(memberEntity, PublishNotificationSaveOptions.Saving);
+            // The member, its roles and its logins are saved in separate steps, so none of them observes the
+            // caller's token: a cancellation between two steps would leave the member half created.
+            Attempt<ContentSaveOperationStatus> saveAttempt = await _memberService.SaveAsync(
+                memberEntity,
+                PublishNotificationSaveOptions.Saving,
+                Constants.Security.SuperUserKey,
+                CancellationToken.None);
             if (saveAttempt.Success is false)
             {
                 scope.Complete();
                 return IdentityResult.Failed(
-                    new IdentityError
-                    {
-                        Code = CancelledIdentityErrorCode,
-                        Description = string.Empty
-
-                    });
+                    saveAttempt.Result is ContentSaveOperationStatus.CancelledByNotification
+                        ? new IdentityError { Code = CancelledIdentityErrorCode, Description = string.Empty }
+                        : new IdentityError { Code = GenericIdentityErrorCode, Description = saveAttempt.Result.ToString() });
             }
 
             // We need to add roles now that the member has an Id. It do not work implicit in UpdateMemberProperties
-            _memberService.AssignRoles(
-                new[] { memberEntity.Id },
-                user.Roles.Select(x => x.RoleId).Where(x => x is not null).ToArray());
+            await _memberService.AssignRolesAsync(
+                [memberEntity.Key],
+                user.Roles.Select(x => x.RoleId).Where(x => x is not null).ToArray(),
+                CancellationToken.None);
 
             if (!memberEntity.HasIdentity)
             {
@@ -200,7 +208,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             }
 
             // Read outside the write scope to avoid a read-to-write lock deadlock (see #24309).
-            IMember? found = _memberService.GetById(asInt);
+            IMember? found = await GetMemberByIdAsync(asInt, cancellationToken);
 
             using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
@@ -217,19 +225,33 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
                     // As part of logging in members we update the last login date, and, if concurrent logins are disabled, the security stamp.
                     // If and only if we are updating these properties, we can avoid the overhead of a full save of the member with the associated
                     // locking, property updates, tag handling etc., and make a more efficient update.
+                    // The member, its roles and its logins are saved in separate steps, so none of them observes
+                    // the caller's token: a cancellation between two steps would leave the member half updated.
                     if (UpdatingOnlyLoginProperties(propertiesUpdated))
                     {
-                        await _memberService.UpdateLoginPropertiesAsync(found);
+                        await _memberService.UpdateLoginPropertiesAsync(found, CancellationToken.None);
                     }
                     else
                     {
-                        _memberService.Save(found);
+                        Attempt<ContentSaveOperationStatus> saveAttempt = await _memberService.SaveAsync(
+                            found,
+                            Constants.Security.SuperUserKey,
+                            CancellationToken.None);
+                        if (saveAttempt.Result is ContentSaveOperationStatus.InvalidName)
+                        {
+                            scope.Complete();
+                            return IdentityResult.Failed(new IdentityError
+                            {
+                                Code = GenericIdentityErrorCode,
+                                Description = saveAttempt.Result.ToString(),
+                            });
+                        }
                     }
 
                     if (updateRoles)
                     {
                         var identityUserRoles = user.Roles.Select(x => x.RoleId).ToArray();
-                        _memberService.ReplaceRoles(new[] { found.Id }, identityUserRoles);
+                        await _memberService.ReplaceRolesAsync([found.Key], identityUserRoles, CancellationToken.None);
                     }
                 }
 
@@ -288,10 +310,10 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
                 return await DeleteExternalMemberAsync(user);
             }
 
-            IMember? found = _memberService.GetById(user.Key);
+            IMember? found = await _memberService.GetByIdAsync(user.Key, cancellationToken);
             if (found != null)
             {
-                _memberService.Delete(found);
+                await _memberService.DeleteAsync(found, Constants.Security.SuperUserKey, CancellationToken.None);
             }
 
             _externalLoginService.DeleteUserLogins(user.Key);
@@ -305,26 +327,24 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     }
 
     /// <inheritdoc />
-    public override Task<MemberIdentityUser?> FindByNameAsync(string userName, CancellationToken cancellationToken = default)
+    public override async Task<MemberIdentityUser?> FindByNameAsync(string userName, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
-        IMember? user = _memberService.GetByUsername(userName);
+        IMember? user = await _memberService.GetByUsernameAsync(userName, cancellationToken);
         if (user == null)
         {
             // Check external member store
-            ExternalMemberIdentity? externalMember = _externalMemberService.GetByUsernameAsync(userName, cancellationToken).GetAwaiter().GetResult();
+            ExternalMemberIdentity? externalMember = await _externalMemberService.GetByUsernameAsync(userName, cancellationToken);
             if (externalMember is not null)
             {
-                return Task.FromResult<MemberIdentityUser?>(AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember)));
+                return AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember));
             }
 
-            return Task.FromResult<MemberIdentityUser?>(null);
+            return null;
         }
 
-        MemberIdentityUser? result = AssignLoginsCallback(_mapper.Map<MemberIdentityUser>(user))!;
-
-        return Task.FromResult<MemberIdentityUser?>(result);
+        return AssignLoginsCallback(_mapper.Map<MemberIdentityUser>(user));
     }
 
     /// <summary>
@@ -348,7 +368,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             return external is not null ? new PublishedExternalMember(external) : null;
         }
 
-        IMember? member = _memberService.GetById(user.Key);
+        IMember? member = _memberService.GetByIdAsync(user.Key, CancellationToken.None).GetAwaiter().GetResult();
         if (member is null)
         {
             return null;
@@ -358,31 +378,30 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     }
 
     /// <inheritdoc />
-    public override Task<MemberIdentityUser?> FindByEmailAsync(
+    public override async Task<MemberIdentityUser?> FindByEmailAsync(
         string email,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
-        IMember? member = _memberService.GetByEmail(email);
+        IMember? member = await _memberService.GetByEmailAsync(email, cancellationToken);
         if (member == null)
         {
             // Check external member store
-            ExternalMemberIdentity? externalMember = _externalMemberService.GetByEmailAsync(email, cancellationToken).GetAwaiter().GetResult();
+            ExternalMemberIdentity? externalMember = await _externalMemberService.GetByEmailAsync(email, cancellationToken);
             if (externalMember is not null)
             {
-                return Task.FromResult(AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember)));
+                return AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember));
             }
 
-            return Task.FromResult<MemberIdentityUser?>(null);
+            return null;
         }
 
-        MemberIdentityUser? result = _mapper.Map<MemberIdentityUser>(member);
-        return Task.FromResult(AssignLoginsCallback(result));
+        return AssignLoginsCallback(_mapper.Map<MemberIdentityUser>(member));
     }
 
     /// <inheritdoc />
-    protected override Task<MemberIdentityUser?> FindUserAsync(string userId, CancellationToken cancellationToken)
+    protected override async Task<MemberIdentityUser?> FindUserAsync(string userId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
@@ -395,11 +414,11 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         IMember? user = null;
         if (Guid.TryParse(userId, out Guid key))
         {
-            user = _memberService.GetById(key);
+            user = await _memberService.GetByIdAsync(key, cancellationToken);
         }
-        else if (TryResolveEntityIdFromIdentityId(userId, out int id))
+        else if (TryConvertIdentityIdToInt(userId, out int id))
         {
-            user = _memberService.GetById(id);
+            user = await GetMemberByIdAsync(id, cancellationToken);
         }
 
         if (user == null)
@@ -408,46 +427,44 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             ExternalMemberIdentity? externalMember = null;
             if (Guid.TryParse(userId, out Guid externalKey))
             {
-                externalMember = _externalMemberService.GetByKeyAsync(externalKey, cancellationToken).GetAwaiter().GetResult();
+                externalMember = await _externalMemberService.GetByKeyAsync(externalKey, cancellationToken);
             }
 
             if (externalMember is not null)
             {
-                return Task.FromResult(AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember)))!;
+                return AssignLoginsCallback(MapExternalMemberToIdentityUser(externalMember));
             }
 
-            return Task.FromResult((MemberIdentityUser)null!)!;
+            return null;
         }
 
-        return Task.FromResult(AssignLoginsCallback(_mapper.Map<MemberIdentityUser>(user)))!;
+        return AssignLoginsCallback(_mapper.Map<MemberIdentityUser>(user));
     }
 
-    private bool TryResolveEntityIdFromIdentityId(string? identityId, out int entityId)
+    // An identity user carries the member's integer id, and the member service takes the key.
+    private async Task<IMember?> GetMemberByIdAsync(int id, CancellationToken cancellationToken)
     {
-        if (TryConvertIdentityIdToInt(identityId, out entityId))
+        Attempt<Guid> keyAttempt = await _idKeyMap.GetKeyForIdAsync(id, UmbracoObjectTypes.Member);
+        return keyAttempt.Success
+            ? await _memberService.GetByIdAsync(keyAttempt.Result, cancellationToken)
+            : null;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task<int> ResolveEntityIdFromIdentityId(string? identityId)
+    {
+        if (TryConvertIdentityIdToInt(identityId, out var entityId))
         {
-            return true;
+            return entityId;
         }
 
         if (Guid.TryParse(identityId, out Guid key))
         {
-            IMember? member = _memberService.GetById(key);
+            IMember? member = await _memberService.GetByIdAsync(key, CancellationToken.None);
             if (member is not null)
             {
-                entityId = member.Id;
-                return true;
+                return member.Id;
             }
-        }
-
-        return false;
-    }
-
-    /// <inheritdoc/>
-    protected override Task<int> ResolveEntityIdFromIdentityId(string? identityId)
-    {
-        if (TryResolveEntityIdFromIdentityId(identityId, out var entityId))
-        {
-            return Task.FromResult(entityId);
         }
 
         throw new InvalidOperationException($"Unable to resolve user with ID {identityId}");
@@ -555,12 +572,12 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     /// <param name="user">The user whose roles are to be retrieved.</param>
     /// <param name="cancellationToken">A cancellation token that can be used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the list of role names the user belongs to.</returns>
-    public override Task<IList<string>> GetRolesAsync(
+    public override async Task<IList<string>> GetRolesAsync(
         MemberIdentityUser user,
         CancellationToken cancellationToken = default)
     {
-        EnsureRoles(user);
-        return base.GetRolesAsync(user, cancellationToken);
+        await EnsureRolesAsync(user, cancellationToken);
+        return await base.GetRolesAsync(user, cancellationToken);
     }
 
     /// <summary>
@@ -570,14 +587,14 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     /// <param name="roleName">The name of the role to check.</param>
     /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
     /// <returns>True if the user is in the specified role; otherwise, false.</returns>
-    public override Task<bool> IsInRoleAsync(
+    public override async Task<bool> IsInRoleAsync(
         MemberIdentityUser user,
         string roleName,
         CancellationToken cancellationToken = default)
     {
-        EnsureRoles(user);
+        await EnsureRolesAsync(user, cancellationToken);
 
-        return base.IsInRoleAsync(user, roleName, cancellationToken);
+        return await base.IsInRoleAsync(user, roleName, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -653,21 +670,15 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
         });
     }
 
-    private void EnsureRoles(MemberIdentityUser user)
+    private async Task EnsureRolesAsync(MemberIdentityUser user, CancellationToken cancellationToken)
     {
         if (user.Roles.Count == 0)
         {
             // if there are no roles, they either haven't been loaded since we don't eagerly
             // load for members, or they just have no roles.
-            IEnumerable<string> currentRoles;
-            if (user.IsExternalOnly)
-            {
-                currentRoles = _externalMemberService.GetRolesAsync(user.Key, CancellationToken.None).GetAwaiter().GetResult();
-            }
-            else
-            {
-                currentRoles = _memberService.GetAllRoles(user.UserName!);
-            }
+            IEnumerable<string> currentRoles = user.IsExternalOnly
+                ? await _externalMemberService.GetRolesAsync(user.Key, cancellationToken)
+                : await _memberService.GetAllRolesByUsernameAsync(user.UserName!, cancellationToken);
 
             ICollection<IdentityUserRole<string>> roles = currentRoles
                 .Select(role => new IdentityUserRole<string> { RoleId = role, UserId = user.Id }).ToList();
@@ -682,7 +693,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     /// <param name="roleName">The name of the role to list users for.</param>
     /// <param name="cancellationToken">A cancellation token that can be used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains a list of <see cref="MemberIdentityUser"/> instances in the specified role.</returns>
-    public override Task<IList<MemberIdentityUser>> GetUsersInRoleAsync(
+    public override async Task<IList<MemberIdentityUser>> GetUsersInRoleAsync(
         string roleName,
         CancellationToken cancellationToken = default)
     {
@@ -694,12 +705,9 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             throw new ArgumentNullException(nameof(roleName));
         }
 
-        IEnumerable<IMember> members = _memberService.GetMembersByMemberType(roleName);
+        IEnumerable<IMember> members = await _memberService.GetMembersInRoleAsync(roleName, cancellationToken);
 
-        IList<MemberIdentityUser> membersIdentityUsers =
-            members.Select(x => _mapper.Map<MemberIdentityUser>(x)!).ToList();
-
-        return Task.FromResult(membersIdentityUsers);
+        return members.Select(x => _mapper.Map<MemberIdentityUser>(x)!).ToList();
     }
 
     /// <summary>
@@ -772,24 +780,25 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
     }
 
     /// <inheritdoc />
-    protected override Task<UmbracoIdentityRole?> FindRoleAsync(string roleName, CancellationToken cancellationToken)
+    protected override async Task<UmbracoIdentityRole?> FindRoleAsync(string roleName, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(roleName))
         {
             throw new ArgumentNullException(nameof(roleName));
         }
 
-        IMemberGroup? group = _memberService.GetAllRoles().SingleOrDefault(x => x.Name == roleName);
+        IEnumerable<IMemberGroup> groups = await _memberService.GetAllRolesAsync(cancellationToken);
+        IMemberGroup? group = groups.SingleOrDefault(x => x.Name == roleName);
         if (group?.Name is null)
         {
-            return Task.FromResult<UmbracoIdentityRole?>(null);
+            return null;
         }
 
-        return Task.FromResult<UmbracoIdentityRole?>(new UmbracoIdentityRole(group.Name)
+        return new UmbracoIdentityRole(group.Name)
         {
             // TODO: what should the alias be?
             Id = group.Id.ToString(),
-        });
+        };
     }
 
     /// <inheritdoc />

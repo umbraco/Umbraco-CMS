@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
@@ -130,7 +131,7 @@ public class UmbProfileController : SurfaceController
 
         // now we can update the custom properties
         // TODO: Ideally we could do this all through our MemberIdentityUser
-        IMember? member = _memberService.GetById(currentMember.Key);
+        IMember? member = await _memberService.GetByIdAsync(currentMember.Key, CancellationToken.None);
         if (member == null)
         {
             // should never happen
@@ -151,7 +152,7 @@ public class UmbProfileController : SurfaceController
             member.Properties[property.Alias]?.SetValue(property.Value);
         }
 
-        _memberService.Save(member);
+        await _memberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         scope.Complete();
         return saveResult;

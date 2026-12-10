@@ -15,12 +15,13 @@ public interface IPublicAccessPresentationFactory
     /// </summary>
     /// <param name="entry">The public access entry.</param>
     /// <param name="contentKey">The key of the content item being queried, used to determine if protection is inherited from an ancestor.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>An <see cref="Attempt{TResult, TStatus}"/> containing the response model or an error status.</returns>
     /// <remarks>
     /// Determines whether the entry is inherited from an ancestor by comparing the entry's protected node key against
     /// <paramref name="contentKey"/>.
     /// </remarks>
-    Attempt<PublicAccessResponseModel?, PublicAccessOperationStatus> CreatePublicAccessResponseModel(PublicAccessEntry entry, Guid contentKey);
+    Task<Attempt<PublicAccessResponseModel?, PublicAccessOperationStatus>> CreatePublicAccessResponseModelAsync(PublicAccessEntry entry, Guid contentKey, CancellationToken cancellationToken);
 
     /// <summary>
     /// Creates a <see cref="PublicAccessEntrySlim"/> from a <see cref="PublicAccessRequestModel"/>.

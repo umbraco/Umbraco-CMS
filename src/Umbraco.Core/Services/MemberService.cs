@@ -3,1297 +3,910 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Extensions;
 
-namespace Umbraco.Cms.Core.Services
+namespace Umbraco.Cms.Core.Services;
+
+/// <summary>
+///     Implements the member service.
+/// </summary>
+public class MemberService : RepositoryService, IMemberService
 {
+    private readonly IAsyncMemberRepository _memberRepository;
+    private readonly IAsyncMemberGroupRepository _memberGroupRepository;
+    private readonly IMemberTypeRepository _memberTypeRepository;
+    private readonly IMemberGroupService _memberGroupService;
+    private readonly IAuditService _auditService;
+    private readonly IUserIdKeyResolver _userIdKeyResolver;
+    private readonly ILogger<MemberService> _logger;
+
     /// <summary>
-    /// Represents the MemberService.
+    ///     Initializes a new instance of the <see cref="MemberService" /> class.
     /// </summary>
-    public class MemberService : RepositoryService, IMemberService
+    /// <param name="provider">The core scope provider.</param>
+    /// <param name="loggerFactory">The logger factory.</param>
+    /// <param name="eventMessagesFactory">The event messages factory.</param>
+    /// <param name="memberGroupService">The member group service, through which roles are deleted.</param>
+    /// <param name="memberRepository">The member repository.</param>
+    /// <param name="memberTypeRepository">The member type repository.</param>
+    /// <param name="memberGroupRepository">The member group repository, which holds the roles and who has them.</param>
+    /// <param name="auditService">The audit service.</param>
+    /// <param name="userIdKeyResolver">The user ID key resolver.</param>
+    public MemberService(
+        ICoreScopeProvider provider,
+        ILoggerFactory loggerFactory,
+        IEventMessagesFactory eventMessagesFactory,
+        IMemberGroupService memberGroupService,
+        IAsyncMemberRepository memberRepository,
+        IMemberTypeRepository memberTypeRepository,
+        IAsyncMemberGroupRepository memberGroupRepository,
+        IAuditService auditService,
+        IUserIdKeyResolver userIdKeyResolver)
+        : base(provider, loggerFactory, eventMessagesFactory)
     {
-        private readonly IMemberRepository _memberRepository;
-        private readonly IMemberTypeRepository _memberTypeRepository;
-        private readonly IMemberGroupRepository _memberGroupRepository;
-        private readonly IAuditService _auditService;
-        private readonly IMemberGroupService _memberGroupService;
-        private readonly Lazy<IIdKeyMap> _idKeyMap;
-        private readonly IUserIdKeyResolver _userIdKeyResolver;
-        private readonly ILogger<MemberService> _logger;
+        _memberGroupService = memberGroupService;
+        _memberRepository = memberRepository;
+        _memberTypeRepository = memberTypeRepository;
+        _memberGroupRepository = memberGroupRepository;
+        _auditService = auditService;
+        _userIdKeyResolver = userIdKeyResolver;
+        _logger = loggerFactory.CreateLogger<MemberService>();
+    }
 
-        #region Constructor
+    #region Count
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="MemberService"/> class.
-        /// </summary>
-        /// <param name="provider">The core scope provider for managing database operations.</param>
-        /// <param name="loggerFactory">The factory for creating loggers.</param>
-        /// <param name="eventMessagesFactory">The factory for creating event messages.</param>
-        /// <param name="memberGroupService">The service for managing member groups.</param>
-        /// <param name="memberRepository">The repository for member data access.</param>
-        /// <param name="memberTypeRepository">The repository for member type data access.</param>
-        /// <param name="memberGroupRepository">The repository for member group data access.</param>
-        /// <param name="auditService">The service for audit logging.</param>
-        /// <param name="idKeyMap">The lazy-loaded service for mapping between IDs and keys.</param>
-        /// <param name="userIdKeyResolver">The resolver for user ID to key mapping.</param>
-        public MemberService(
-            ICoreScopeProvider provider,
-            ILoggerFactory loggerFactory,
-            IEventMessagesFactory eventMessagesFactory,
-            IMemberGroupService memberGroupService,
-            IMemberRepository memberRepository,
-            IMemberTypeRepository memberTypeRepository,
-            IMemberGroupRepository memberGroupRepository,
-            IAuditService auditService,
-            Lazy<IIdKeyMap> idKeyMap,
-            IUserIdKeyResolver userIdKeyResolver)
-            : base(provider, loggerFactory, eventMessagesFactory)
+    /// <inheritdoc />
+    public async Task<int> CountAsync(MemberCountType countType, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        int result = await _memberRepository.CountAsync(countType, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> CountAsync(string? memberTypeAlias, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        int result = memberTypeAlias is null
+            ? await _memberRepository.CountAsync(cancellationToken)
+            : await _memberRepository.CountAsync(memberTypeAlias, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    #endregion
+
+    #region Get
+
+    /// <inheritdoc />
+    public async Task<IMember?> GetByIdAsync(Guid key, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IMember? result = await _memberRepository.GetAsync(key, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<IMember>> GetByIdsAsync(IEnumerable<Guid> keys, CancellationToken cancellationToken)
+    {
+        Guid[] keysA = [.. keys];
+        if (keysA.Length == 0)
         {
-            _memberRepository = memberRepository;
-            _memberTypeRepository = memberTypeRepository;
-            _memberGroupRepository = memberGroupRepository;
-            _auditService = auditService;
-            _idKeyMap = idKeyMap;
-            _userIdKeyResolver = userIdKeyResolver;
-            _memberGroupService = memberGroupService ?? throw new ArgumentNullException(nameof(memberGroupService));
-            _logger = loggerFactory.CreateLogger<MemberService>();
+            return [];
         }
 
-        #endregion
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMember> items = await _memberRepository.GetManyAsync(keysA, cancellationToken);
+        var index = items.ToDictionary(x => x.Key, x => x);
+        IEnumerable<IMember> result = keysA.Select(x => index.GetValueOrDefault(x)).WhereNotNull();
+        scope.Complete();
+        return result;
+    }
 
-        #region Count
+    /// <inheritdoc />
+    public async Task<IMember?> GetByUsernameAsync(string username, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IMember? result = await _memberRepository.GetByUsernameAsync(username, cancellationToken);
+        scope.Complete();
+        return result;
+    }
 
-        /// <summary>
-        /// Gets the total number of Members based on the count type
-        /// </summary>
-        /// <remarks>
-        /// The way the Online count is done is the same way that it is done in the MS SqlMembershipProvider - We query for any members
-        /// that have their last active date within the Membership.UserIsOnlineTimeWindow (which is in minutes). It isn't exact science
-        /// but that is how MS have made theirs so we'll follow that principal.
-        /// </remarks>
-        /// <param name="countType"><see cref="MemberCountType"/> to count by</param>
-        /// <returns><see cref="int"/> with number of Members for passed in type</returns>
-        public int GetCount(MemberCountType countType)
+    /// <inheritdoc />
+    public async Task<IMember?> GetByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        IEnumerable<IMember> members = await GetMembersByEmailAsync(email, cancellationToken);
+        return members.FirstOrDefault();
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<IMember>> GetMembersByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMember> result = await _memberRepository.GetByEmailAsync(email, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        bool result = await _memberRepository.ExistsByUsernameAsync(username, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedModel<IMember>> GetPagedAsync(int skip, int take, Ordering? ordering, CancellationToken cancellationToken)
+    {
+        ordering ??= Ordering.By("LoginName");
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+
+        // Every member is a child of the root.
+        PagedModel<IMember> result = await _memberRepository.GetChildrenAsync(null, skip, take, propertyAliases: null, ordering, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedModel<IMember>> GetPagedOfTypeAsync(Guid memberTypeKey, int skip, int take, Ordering? ordering, CancellationToken cancellationToken)
+    {
+        ordering ??= Ordering.By("LoginName");
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        PagedModel<IMember> result = await _memberRepository.GetPagedOfContentTypesAsync([memberTypeKey], skip, take, ordering, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedModel<IMember>> FilterAsync(MemberFilter filter, int skip, int take, Ordering? ordering, CancellationToken cancellationToken)
+    {
+        ordering ??= Ordering.By("username");
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTypes);
+        scope.ReadLock(Constants.Locks.MemberTree);
+        PagedModel<IMember> result = await _memberRepository.GetPagedByFilterAsync(filter, skip, take, ordering, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedModel<IMember>> FindByDisplayNameAsync(string value, StringPropertyMatchType matchType, int skip, int take, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        PagedModel<IMember> result = await _memberRepository.FindByDisplayNameAsync(value, matchType, skip, take, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedModel<IMember>> FindByEmailAsync(string value, StringPropertyMatchType matchType, int skip, int take, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        PagedModel<IMember> result = await _memberRepository.FindByEmailAsync(value, matchType, skip, take, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedModel<IMember>> FindByUsernameAsync(string value, StringPropertyMatchType matchType, int skip, int take, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        PagedModel<IMember> result = await _memberRepository.FindByUsernameAsync(value, matchType, skip, take, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<IMember>> GetMembersInRoleAsync(string roleName, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMember> result = await _memberRepository.GetByMemberGroupAsync(roleName, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<IMember>> FindMembersInRoleAsync(string roleName, string usernameToMatch, StringPropertyMatchType matchType, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMember> result = await _memberRepository.FindMembersInRoleAsync(roleName, usernameToMatch, matchType, cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    #endregion
+
+    #region Create
+
+    /// <inheritdoc />
+    public async Task<IMember> CreateAsync(string username, string email, string name, string memberTypeAlias, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        IMemberType memberType = await GetMemberTypeAsync(scope, memberTypeAlias, cancellationToken);
+        IMember member = Create(username, email, name, memberType);
+
+        scope.Complete();
+        return member;
+    }
+
+    /// <inheritdoc />
+    public IMember Create(string username, string email, string name, IMemberType memberType)
+    {
+        ArgumentNullException.ThrowIfNull(memberType);
+
+        return new Member(name, email.ToLowerInvariant().Trim(), username, memberType, 0);
+    }
+
+    /// <inheritdoc />
+    public async Task<IMember> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        // locking the member tree secures member types too
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        IMemberType memberType = await GetMemberTypeAsync(scope, memberTypeAlias, cancellationToken);
+        IMember member = await CreateAndSaveLockedAsync(username, email, name, memberType, isApproved, userKey, cancellationToken);
+
+        scope.Complete();
+        return member;
+    }
+
+    /// <inheritdoc />
+    public async Task<IMember> CreateAndSaveAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(memberType);
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        // locking the member tree secures member types too
+        scope.WriteLock(Constants.Locks.MemberTree);
+        scope.ReadLock(Constants.Locks.MemberTypes);
+
+        // The caller's member type may be stale: it must still be the type the alias names.
+        IMemberType? storedMemberType = await _memberTypeRepository.GetAsync(memberType.Alias, cancellationToken);
+        if (storedMemberType is null || storedMemberType.Id != memberType.Id)
         {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-
-            IQuery<IMember>? query;
-
-            switch (countType)
-            {
-                case MemberCountType.All:
-                    query = Query<IMember>();
-                    break;
-                case MemberCountType.LockedOut:
-                    query = Query<IMember>()?.Where(x => x.IsLockedOut == true);
-                    break;
-                case MemberCountType.Approved:
-                    query = Query<IMember>()?.Where(x => x.IsApproved == true);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(countType));
-            }
-
-            return _memberRepository.GetCountByQuery(query);
+            // causes rollback
+            throw new ArgumentException($"Member type with alias {memberType.Alias} does not exist or is a different member type.", nameof(memberType));
         }
 
-        /// <summary>
-        /// Gets the count of Members by an optional MemberType alias
-        /// </summary>
-        /// <remarks>If no alias is supplied then the count for all Member will be returned</remarks>
-        /// <param name="memberTypeAlias">Optional alias for the MemberType when counting number of Members</param>
-        /// <returns><see cref="int"/> with number of Members</returns>
-        public int Count(string? memberTypeAlias = null)
+        IMember member = await CreateAndSaveLockedAsync(username, email, name, memberType, isApproved, userKey, cancellationToken);
+
+        scope.Complete();
+        return member;
+    }
+
+    private async Task<IMember> CreateAndSaveLockedAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken)
+    {
+        int userId = await _userIdKeyResolver.GetAsync(userKey);
+
+        var member = new Member(name, email.ToLowerInvariant().Trim(), username, string.Empty, memberType, isApproved, userId);
+
+        Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(member, userKey, cancellationToken);
+
+        // Saving rejects an empty name with a status; creating-and-saving surfaces it as an exception so the
+        // caller is never handed back a member that was silently left unsaved.
+        if (saveResult.Result is ContentSaveOperationStatus.InvalidName)
         {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.Count(memberTypeAlias);
+            // causes rollback
+            throw new InvalidOperationException("Cannot save member with empty name.");
         }
 
-        #endregion
+        return member;
+    }
 
-        #region Create
+    #endregion
 
-        /// <inheritdoc />
-        public async Task<PagedModel<IMember>> FilterAsync(
-            MemberFilter memberFilter,
-            string orderBy = "username",
-            Direction orderDirection = Direction.Ascending,
-            int skip = 0,
-            int take = 100)
+    #region Save
+
+    /// <inheritdoc />
+    public Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, Guid userKey, CancellationToken cancellationToken) =>
+        SaveAsync(member, PublishNotificationSaveOptions.All, userKey, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, PublishNotificationSaveOptions options, Guid userKey, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(member.Name))
         {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTypes);
-            scope.ReadLock(Constants.Locks.MemberTree);
-
-            return await _memberRepository.GetPagedByFilterAsync(memberFilter, skip, take, Ordering.By(orderBy, orderDirection));
+            return Attempt.Fail(ContentSaveOperationStatus.InvalidName);
         }
 
-        /// <summary>
-        /// Creates an <see cref="IMember"/> object without persisting it
-        /// </summary>
-        /// <remarks>This method is convenient for when you need to add properties to a new Member
-        /// before persisting it in order to limit the amount of times its saved.
-        /// Also note that the returned <see cref="IMember"/> will not have an Id until its saved.</remarks>
-        /// <param name="username">Username of the Member to create</param>
-        /// <param name="email">Email of the Member to create</param>
-        /// <param name="name">Name of the Member to create</param>
-        /// <param name="memberTypeAlias">Alias of the MemberType the Member should be based on</param>
-        /// <exception cref="ArgumentException">Thrown when a member type for the given alias isn't found</exception>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember CreateMember(string username, string email, string name, string memberTypeAlias)
+        member.Username = member.Username.Trim();
+        member.Email = member.Email.Trim();
+
+        EventMessages eventMessages = EventMessagesFactory.Get();
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        MemberSavingNotification? savingNotification = null;
+        if (options.HasFlag(PublishNotificationSaveOptions.Saving))
         {
-            IMemberType memberType = GetMemberType(memberTypeAlias);
-            if (memberType == null)
-            {
-                throw new ArgumentException("No member type with that alias.", nameof(memberTypeAlias));
-            }
-
-            var member = new Member(name, email.ToLowerInvariant().Trim(), username, memberType, 0);
-
-            return member;
-        }
-
-        /// <summary>
-        /// Creates an <see cref="IMember"/> object without persisting it
-        /// </summary>
-        /// <remarks>This method is convenient for when you need to add properties to a new Member
-        /// before persisting it in order to limit the amount of times its saved.
-        /// Also note that the returned <see cref="IMember"/> will not have an Id until its saved.</remarks>
-        /// <param name="username">Username of the Member to create</param>
-        /// <param name="email">Email of the Member to create</param>
-        /// <param name="name">Name of the Member to create</param>
-        /// <param name="memberType">MemberType the Member should be based on</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember CreateMember(string username, string email, string name, IMemberType memberType)
-        {
-            if (memberType == null)
-            {
-                throw new ArgumentNullException(nameof(memberType));
-            }
-
-            var member = new Member(name, email.ToLowerInvariant().Trim(), username, memberType, 0);
-
-            return member;
-        }
-
-        /// <summary>
-        /// Creates and persists a new <see cref="IMember"/>
-        /// </summary>
-        /// <remarks>An <see cref="IMembershipUser"/> can be of type <see cref="IMember"/> or <see cref="IUser"/></remarks>
-        /// <param name="username">Username of the <see cref="IMembershipUser"/> to create</param>
-        /// <param name="email">Email of the <see cref="IMembershipUser"/> to create</param>
-        /// <param name="passwordValue">This value should be the encoded/encrypted/hashed value for the password that will be stored in the database</param>
-        /// <param name="memberTypeAlias">Alias of the Type</param>
-        /// <returns><see cref="IMember"/></returns>
-        IMember IMembershipMemberService<IMember>.CreateWithIdentity(string username, string email, string passwordValue, string memberTypeAlias)
-            => CreateMemberWithIdentity(username, email, username, passwordValue, memberTypeAlias);
-
-        /// <summary>
-        /// Creates and persists a new <see cref="IMember"/>
-        /// </summary>
-        /// <remarks>An <see cref="IMembershipUser"/> can be of type <see cref="IMember"/> or <see cref="IUser"/></remarks>
-        /// <param name="username">Username of the <see cref="IMembershipUser"/> to create</param>
-        /// <param name="email">Email of the <see cref="IMembershipUser"/> to create</param>
-        /// <param name="passwordValue">This value should be the encoded/encrypted/hashed value for the password that will be stored in the database</param>
-        /// <param name="memberTypeAlias">Alias of the Type</param>
-        /// <param name="isApproved"></param>
-        /// <returns><see cref="IMember"/></returns>
-        IMember IMembershipMemberService<IMember>.CreateWithIdentity(string username, string email, string passwordValue, string memberTypeAlias, bool isApproved)
-            => CreateMemberWithIdentity(username, email, username, passwordValue, memberTypeAlias, isApproved);
-
-        /// <inheritdoc />
-        public IMember CreateMemberWithIdentity(string username, string email, string memberTypeAlias)
-            => CreateMemberWithIdentity(username, email, username, string.Empty, memberTypeAlias);
-
-        /// <inheritdoc />
-        public IMember CreateMemberWithIdentity(string username, string email, string memberTypeAlias, bool isApproved)
-            => CreateMemberWithIdentity(username, email, username, string.Empty, memberTypeAlias, isApproved);
-
-        /// <inheritdoc />
-        public IMember CreateMemberWithIdentity(string username, string email, string name, string memberTypeAlias)
-            => CreateMemberWithIdentity(username, email, name, string.Empty, memberTypeAlias);
-
-        /// <inheritdoc />
-        public IMember CreateMemberWithIdentity(string username, string email, string name, string memberTypeAlias, bool isApproved)
-            => CreateMemberWithIdentity(username, email, name, string.Empty, memberTypeAlias, isApproved);
-
-        /// <summary>
-        /// Creates and persists a Member.
-        /// </summary>
-        /// <remarks>Using this method will persist the Member object before its returned
-        /// meaning that it will have an Id available (unlike the <see cref="CreateMember(string, string, string, string)"/> method).</remarks>
-        /// <param name="username">Username of the Member to create.</param>
-        /// <param name="email">Email of the Member to create.</param>
-        /// <param name="name">Name of the Member to create.</param>
-        /// <param name="passwordValue">Password value of the Member to create.</param>
-        /// <param name="memberTypeAlias">Alias of the MemberType the Member should be based on.</param>
-        /// <param name="isApproved">Optional IsApproved of the Member to create.</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember CreateMemberWithIdentity(string username, string email, string name, string passwordValue, string memberTypeAlias, bool isApproved = true)
-        {
-            using (ICoreScope scope = ScopeProvider.CreateCoreScope())
-            {
-                // locking the member tree secures member types too
-                scope.WriteLock(Constants.Locks.MemberTree);
-
-                IMemberType memberType = GetMemberType(scope, memberTypeAlias); // + locks // + locks
-                if (memberType == null)
-                {
-                    throw new ArgumentException("No member type with that alias.", nameof(memberTypeAlias)); // causes rollback // causes rollback
-                }
-
-                var member = new Member(name, email.ToLowerInvariant().Trim(), username, passwordValue, memberType, isApproved, -1);
-
-                Save(member);
-
-                scope.Complete();
-
-                return member;
-            }
-        }
-
-        /// <inheritdoc />
-        public IMember CreateMemberWithIdentity(string username, string email, IMemberType memberType)
-            => CreateMemberWithIdentity(username, email, username, string.Empty, memberType);
-
-        /// <summary>
-        /// Creates and persists a Member
-        /// </summary>
-        /// <remarks>Using this method will persist the Member object before its returned
-        /// meaning that it will have an Id available (unlike the CreateMember method)</remarks>
-        /// <param name="username">Username of the Member to create</param>
-        /// <param name="email">Email of the Member to create</param>
-        /// <param name="memberType">MemberType the Member should be based on</param>
-        /// <param name="isApproved">Is the member approved.</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember CreateMemberWithIdentity(string username, string email, IMemberType memberType, bool isApproved)
-            => CreateMemberWithIdentity(username, email, username, string.Empty, memberType, isApproved);
-
-        /// <inheritdoc />
-        public IMember CreateMemberWithIdentity(string username, string email, string name, IMemberType memberType)
-            => CreateMemberWithIdentity(username, email, name, string.Empty, memberType);
-
-        /// <summary>
-        /// Creates and persists a Member
-        /// </summary>
-        /// <remarks>Using this method will persist the Member object before its returned
-        /// meaning that it will have an Id available (unlike the CreateMember method)</remarks>
-        /// <param name="username">Username of the Member to create</param>
-        /// <param name="email">Email of the Member to create</param>
-        /// <param name="name">Name of the Member to create</param>
-        /// <param name="memberType">MemberType the Member should be based on</param>
-        /// <param name="isApproved">Is the member approved</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember CreateMemberWithIdentity(string username, string email, string name, IMemberType memberType, bool isApproved)
-            => CreateMemberWithIdentity(username, email, name, string.Empty, memberType, isApproved);
-
-        /// <summary>
-        /// Creates and persists a Member
-        /// </summary>
-        /// <remarks>Using this method will persist the Member object before its returned
-        /// meaning that it will have an Id available (unlike the CreateMember method)</remarks>
-        /// <param name="username">Username of the Member to create</param>
-        /// <param name="email">Email of the Member to create</param>
-        /// <param name="name">Name of the Member to create</param>
-        /// <param name="passwordValue">This value should be the encoded/encrypted/hashed value for the password that will be stored in the database</param>
-        /// <param name="memberType">MemberType the Member should be based on</param>
-        /// <param name="isApproved">Is the member approved</param>
-        /// <returns><see cref="IMember"/></returns>
-        private IMember CreateMemberWithIdentity(string username, string email, string name, string passwordValue, IMemberType memberType, bool isApproved = true)
-        {
-            if (memberType == null)
-            {
-                throw new ArgumentNullException(nameof(memberType));
-            }
-
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-
-            // ensure it all still make sense
-            // ensure it all still make sense
-            IMemberType? vrfy = GetMemberType(scope, memberType.Alias); // + locks
-
-            if (vrfy == null || vrfy.Id != memberType.Id)
-            {
-                throw new ArgumentException($"Member type with alias {memberType.Alias} does not exist or is a different member type."); // causes rollback
-            }
-
-            var member = new Member(name, email.ToLowerInvariant().Trim(), username, passwordValue, memberType, isApproved, -1);
-
-            Save(member);
-
-            scope.Complete();
-
-            return member;
-        }
-
-        #endregion
-
-        #region Get, Has, Is, Exists...
-
-        /// <summary>
-        /// Gets a Member by its integer id
-        /// </summary>
-        /// <param name="id"><see cref="int"/> Id</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember? GetById(int id)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.Get(id);
-        }
-
-        /// <summary>
-        /// Gets a Member by the unique key
-        /// </summary>
-        /// <remarks>The guid key corresponds to the unique id in the database
-        /// and the user id in the membership provider.</remarks>
-        /// <param name="id"><see cref="Guid"/> Id</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember? GetById(Guid id)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return GetMemberFromRepository(id);
-        }
-
-        /// <inheritdoc />
-        /// <remarks>
-        ///     Members are not yet backed by an asynchronous repository, so this resolves synchronously. It exists
-        ///     because members share the asynchronous content editing base with documents and elements.
-        /// </remarks>
-        public Task<IMember?> GetByIdAsync(Guid key, CancellationToken cancellationToken)
-            => Task.FromResult(GetById(key));
-
-        /// <summary>
-        /// Gets a list of paged <see cref="IMember"/> objects
-        /// </summary>
-        /// <param name="pageIndex">Current page index</param>
-        /// <param name="pageSize">Size of the page</param>
-        /// <param name="totalRecords">Total number of records found (out)</param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> GetAll(long pageIndex, int pageSize, out long totalRecords)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.GetPage(null, pageIndex, pageSize, out totalRecords, propertyAliases: null, filter: null, Ordering.By("LoginName"));
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<IMember> GetAll(
-            int skip,
-            int take,
-            out long totalRecords,
-            string orderBy,
-            Direction orderDirection,
-            string? memberTypeAlias = null,
-            string filter = "")
-        {
-            PaginationHelper.ConvertSkipTakeToPaging(skip, take, out long pageIndex, out int pageSize);
-            return GetAll(pageIndex, pageSize, out totalRecords, orderBy, orderDirection, true, memberTypeAlias, filter);
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<IMember> GetAll(
-            long pageIndex,
-            int pageSize,
-            out long totalRecords,
-            string orderBy,
-            Direction orderDirection,
-            bool orderBySystemField,
-            string? memberTypeAlias,
-            string filter)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember>? query1 = memberTypeAlias == null ? null : Query<IMember>()?.Where(x => x.ContentTypeAlias == memberTypeAlias);
-            int.TryParse(filter, out int filterAsIntId);//considering id,key & name as filter param
-            Guid.TryParse(filter, out Guid filterAsGuid);
-            IQuery<IMember>? query2 = string.IsNullOrWhiteSpace(filter) ? null : Query<IMember>()?.Where(x => (x.Name != null && x.Name.Contains(filter)) || x.Username.Contains(filter) || x.Email.Contains(filter) || x.Id == filterAsIntId || x.Key ==  filterAsGuid );
-            return _memberRepository.GetPage(query1, pageIndex, pageSize, out totalRecords, propertyAliases: null, query2, Ordering.By(orderBy, orderDirection, isCustomField: !orderBySystemField));
-        }
-
-        /// <summary>
-        /// Gets an <see cref="IMember"/> by its provider key
-        /// </summary>
-        /// <param name="id">Id to use for retrieval</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember? GetByProviderKey(object id)
-        {
-            Attempt<Guid> asGuid = id.TryConvertTo<Guid>();
-            if (asGuid.Success)
-            {
-                return GetById(asGuid.Result);
-            }
-
-            Attempt<int> asInt = id.TryConvertTo<int>();
-            if (asInt.Success)
-            {
-                return GetById(asInt.Result);
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// Get an <see cref="IMember"/> by email. If RequireUniqueEmailForMembers is set to false, then the first member found with the specified email will be returned.
-        /// </summary>
-        /// <param name="email">Email to use for retrieval</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember? GetByEmail(string email) => GetMembersByEmail(email).FirstOrDefault();
-
-        /// <summary>
-        /// Get an list of <see cref="IMember"/> for all members with the specified email.
-        /// </summary>
-        /// <param name="email">Email to use for retrieval</param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> GetMembersByEmail(string email)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember> query = Query<IMember>().Where(x => x.Email.Equals(email));
-            return _memberRepository.Get(query);
-        }
-
-        /// <summary>
-        /// Get an <see cref="IMember"/> by username
-        /// </summary>
-        /// <param name="username">Username to use for retrieval</param>
-        /// <returns><see cref="IMember"/></returns>
-        public IMember? GetByUsername(string? username)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.GetByUsername(username);
-        }
-
-        /// <summary>
-        /// Gets all Members for the specified MemberType alias
-        /// </summary>
-        /// <param name="memberTypeAlias">Alias of the MemberType</param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> GetMembersByMemberType(string memberTypeAlias)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember> query = Query<IMember>().Where(x => x.ContentTypeAlias == memberTypeAlias);
-            return _memberRepository.Get(query);
-        }
-
-        /// <summary>
-        /// Gets all Members for the MemberType id
-        /// </summary>
-        /// <param name="memberTypeId">Id of the MemberType</param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> GetMembersByMemberType(int memberTypeId)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember> query = Query<IMember>().Where(x => x.ContentTypeId == memberTypeId);
-            return _memberRepository.Get(query);
-        }
-
-        /// <summary>
-        /// Gets all Members within the specified MemberGroup name
-        /// </summary>
-        /// <param name="memberGroupName">Name of the MemberGroup</param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> GetMembersByGroup(string memberGroupName)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.GetByMemberGroup(memberGroupName);
-        }
-
-        /// <summary>
-        /// Gets all Members with the ids specified
-        /// </summary>
-        /// <remarks>If no Ids are specified all Members will be retrieved</remarks>
-        /// <param name="ids">Optional list of Member Ids</param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> GetAllMembers(params int[] ids)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.GetMany(ids);
-        }
-
-        /// <inheritdoc />
-        public Task<IEnumerable<IMember>> GetByKeysAsync(params Guid[] ids)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            List<Guid> idsAsList = [.. ids];
-            IQuery<IMember> query = Query<IMember>().Where(x => idsAsList.Contains(x.Key));
-            return Task.FromResult(_memberRepository.Get(query));
-        }
-
-        /// <summary>
-        /// Finds Members based on their display name
-        /// </summary>
-        /// <param name="displayNameToMatch">Display name to match</param>
-        /// <param name="pageIndex">Current page index</param>
-        /// <param name="pageSize">Size of the page</param>
-        /// <param name="totalRecords">Total number of records found (out)</param>
-        /// <param name="matchType">The type of match to make as <see cref="StringPropertyMatchType"/>. Default is <see cref="StringPropertyMatchType.StartsWith"/></param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> FindMembersByDisplayName(string displayNameToMatch, long pageIndex, int pageSize, out long totalRecords, StringPropertyMatchType matchType = StringPropertyMatchType.StartsWith)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember>? query = Query<IMember>();
-
-            switch (matchType)
-            {
-                case StringPropertyMatchType.Exact:
-                    query?.Where(member => string.Equals(member.Name, displayNameToMatch));
-                    break;
-                case StringPropertyMatchType.Contains:
-                    query?.Where(member => member.Name != null && member.Name.Contains(displayNameToMatch));
-                    break;
-                case StringPropertyMatchType.StartsWith:
-                    query?.Where(member => member.Name != null && member.Name.StartsWith(displayNameToMatch));
-                    break;
-                case StringPropertyMatchType.EndsWith:
-                    query?.Where(member => member.Name != null && member.Name.EndsWith(displayNameToMatch));
-                    break;
-                case StringPropertyMatchType.Wildcard:
-                    query?.Where(member => member.Name != null && member.Name.SqlWildcard(displayNameToMatch, TextColumnType.NVarchar));
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(matchType)); // causes rollback // causes rollback
-            }
-
-            return _memberRepository.GetPage(query, pageIndex, pageSize, out totalRecords, propertyAliases: null, filter: null, Ordering.By("Name"));
-        }
-
-        /// <summary>
-        /// Finds a list of <see cref="IMember"/> objects by a partial email string
-        /// </summary>
-        /// <param name="emailStringToMatch">Partial email string to match</param>
-        /// <param name="pageIndex">Current page index</param>
-        /// <param name="pageSize">Size of the page</param>
-        /// <param name="totalRecords">Total number of records found (out)</param>
-        /// <param name="matchType">The type of match to make as <see cref="StringPropertyMatchType"/>. Default is <see cref="StringPropertyMatchType.StartsWith"/></param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> FindByEmail(string emailStringToMatch, long pageIndex, int pageSize, out long totalRecords, StringPropertyMatchType matchType = StringPropertyMatchType.StartsWith)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember>? query = Query<IMember>();
-
-            switch (matchType)
-            {
-                case StringPropertyMatchType.Exact:
-                    query?.Where(member => member.Email.Equals(emailStringToMatch));
-                    break;
-                case StringPropertyMatchType.Contains:
-                    query?.Where(member => member.Email.Contains(emailStringToMatch));
-                    break;
-                case StringPropertyMatchType.StartsWith:
-                    query?.Where(member => member.Email.StartsWith(emailStringToMatch));
-                    break;
-                case StringPropertyMatchType.EndsWith:
-                    query?.Where(member => member.Email.EndsWith(emailStringToMatch));
-                    break;
-                case StringPropertyMatchType.Wildcard:
-                    query?.Where(member => member.Email.SqlWildcard(emailStringToMatch, TextColumnType.NVarchar));
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(matchType));
-            }
-
-            return _memberRepository.GetPage(query, pageIndex, pageSize, out totalRecords, propertyAliases: null, filter: null, Ordering.By("Email"));
-        }
-
-        /// <summary>
-        /// Finds a list of <see cref="IMember"/> objects by a partial username
-        /// </summary>
-        /// <param name="login">Partial username to match</param>
-        /// <param name="pageIndex">Current page index</param>
-        /// <param name="pageSize">Size of the page</param>
-        /// <param name="totalRecords">Total number of records found (out)</param>
-        /// <param name="matchType">The type of match to make as <see cref="StringPropertyMatchType"/>. Default is <see cref="StringPropertyMatchType.StartsWith"/></param>
-        /// <returns><see cref="IEnumerable{IMember}"/></returns>
-        public IEnumerable<IMember> FindByUsername(string login, long pageIndex, int pageSize, out long totalRecords, StringPropertyMatchType matchType = StringPropertyMatchType.StartsWith)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IQuery<IMember>? query = Query<IMember>();
-
-            switch (matchType)
-            {
-                case StringPropertyMatchType.Exact:
-                    query?.Where(member => member.Username.Equals(login));
-                    break;
-                case StringPropertyMatchType.Contains:
-                    query?.Where(member => member.Username.Contains(login));
-                    break;
-                case StringPropertyMatchType.StartsWith:
-                    query?.Where(member => member.Username.StartsWith(login));
-                    break;
-                case StringPropertyMatchType.EndsWith:
-                    query?.Where(member => member.Username.EndsWith(login));
-                    break;
-                case StringPropertyMatchType.Wildcard:
-                    query?.Where(member => member.Username.SqlWildcard(login, TextColumnType.NVarchar));
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(matchType));
-            }
-
-            return _memberRepository.GetPage(query, pageIndex, pageSize, out totalRecords, propertyAliases: null, filter: null, Ordering.By("LoginName"));
-        }
-
-        /// <summary>
-        /// Checks if a Member with the id exists
-        /// </summary>
-        /// <param name="id">Id of the Member</param>
-        /// <returns><c>True</c> if the Member exists otherwise <c>False</c></returns>
-        public bool Exists(int id)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.Exists(id);
-        }
-
-        /// <summary>
-        /// Checks if a Member with the username exists
-        /// </summary>
-        /// <param name="username">Username to check</param>
-        /// <returns><c>True</c> if the Member exists otherwise <c>False</c></returns>
-        public bool Exists(string username)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.Exists(username);
-        }
-
-        #endregion
-
-        #region Save
-
-        /// <summary>
-        /// Sets the last login date for a member.
-        /// </summary>
-        /// <param name="username">The username of the member.</param>
-        /// <param name="date">The date and time of the last login.</param>
-        /// <exception cref="NotImplementedException">This method is not implemented.</exception>
-        public void SetLastLogin(string username, DateTime date) => throw new NotImplementedException();
-
-        /// <inheritdoc />
-        public Attempt<OperationResult?> Save(IMember member, int userId = Constants.Security.SuperUserId)
-        	=> Save(member, PublishNotificationSaveOptions.All, userId);
-
-        /// <inheritdoc />
-        public Attempt<OperationResult?> Save(IMember member, PublishNotificationSaveOptions publishNotificationSaveOptions, int userId = Constants.Security.SuperUserId)
-        {
-            // trimming username and email to make sure we have no trailing space
-            member.Username = member.Username.Trim();
-            member.Email = member.Email.Trim();
-
-            EventMessages evtMsgs = EventMessagesFactory.Get();
-
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-
-            MemberSavingNotification? savingNotification = null;
-            if (publishNotificationSaveOptions.HasFlag(PublishNotificationSaveOptions.Saving))
-            {
-                savingNotification = new MemberSavingNotification(member, evtMsgs);
-                if (scope.Notifications.PublishCancelable(savingNotification))
-                {
-                    scope.Complete();
-                    return OperationResult.Attempt.Cancel(evtMsgs);
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(member.Name))
-            {
-                throw new ArgumentException("Cannot save member with empty name.");
-            }
-
-            var previousUsername = _memberRepository.Get(member.Id)?.Username;
-
-            _memberRepository.Save(member);
-
-            if (publishNotificationSaveOptions.HasFlag(PublishNotificationSaveOptions.Saved))
-            {
-                MemberSavedNotification memberSavedNotification = savingNotification is null
-                    ? new MemberSavedNotification(member, evtMsgs)
-                    : new MemberSavedNotification(member, evtMsgs).WithStateFrom(savingNotification);
-
-                // If the user name has changed, populate the previous user name in the notification state, so the cache refreshers
-                // have it available to clear the cache by the old name as well as the new.
-                if (string.IsNullOrWhiteSpace(previousUsername) is false &&
-                    string.Equals(previousUsername, member.Username, StringComparison.OrdinalIgnoreCase) is false)
-                {
-                    memberSavedNotification.State.Add(
-                        MemberSavedNotification.PreviousUsernameStateKey,
-                        new Dictionary<Guid, string> { { member.Key, previousUsername } });
-                }
-
-                scope.Notifications.Publish(memberSavedNotification);
-            }
-
-            Audit(AuditType.Save, userId, member.Id);
-
-            scope.Complete();
-            return OperationResult.Attempt.Succeed(evtMsgs);
-        }
-
-        /// <inheritdoc />
-        public void Save(IMember member)
-            => Save(member, Constants.Security.SuperUserId);
-
-        /// <inheritdoc />
-        public Attempt<OperationResult?> Save(IEnumerable<IMember> members, int userId = Constants.Security.SuperUserId)
-        {
-            IMember[] membersA = members.ToArray();
-
-            EventMessages evtMsgs = EventMessagesFactory.Get();
-
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-
-            var savingNotification = new MemberSavingNotification(membersA, evtMsgs);
-            if (scope.Notifications.PublishCancelable(savingNotification))
-            {
-                scope.Complete();
-                return OperationResult.Attempt.Cancel(evtMsgs);
-            }
-
-            foreach (IMember member in membersA)
-            {
-                //trimming username and email to make sure we have no trailing space
-                member.Username = member.Username.Trim();
-                member.Email = member.Email.Trim();
-
-                _memberRepository.Save(member);
-            }
-
-            scope.Notifications.Publish(new MemberSavedNotification(membersA, evtMsgs).WithStateFrom(savingNotification));
-
-            Audit(AuditType.Save, userId, Constants.System.Root, "Save multiple Members");
-
-            scope.Complete();
-            return OperationResult.Attempt.Succeed(evtMsgs);
-        }
-
-        /// <inheritdoc />
-        public void Save(IEnumerable<IMember> members)
-            => Save(members, Constants.Security.SuperUserId);
-
-        /// <inheritdoc />
-        /// <remarks>
-        ///     Members are not yet backed by an asynchronous repository, so this resolves synchronously. The
-        ///     synchronous overload reports cancellation through <see cref="OperationResultType.FailedCancelledByEvent" />,
-        ///     which is the only failure it can produce.
-        /// </remarks>
-        public async Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IEnumerable<IMember> members, Guid userKey, CancellationToken cancellationToken)
-        {
-            var userId = await _userIdKeyResolver.GetAsync(userKey);
-            Attempt<OperationResult?> result = Save(members, userId);
-
-            return result.Success
-                ? Attempt.Succeed(ContentSaveOperationStatus.Success)
-                : Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification);
-        }
-
-        /// <inheritdoc/>
-        /// <remarks>
-        /// <para>
-        ///     Note that in this optimized member save operation for use in the login process, where we only handle login related
-        ///     properties, we aren't taking any locks. If we were updating "content" properties, that could have relations between each
-        ///     other, we should following what we do for documents and lock.
-        ///     But here we are just updating these system fields, and it's fine if they work in a "last one wins" fashion without locking.
-        /// </para>
-        /// <para>
-        ///      Note also that we aren't calling "Audit" here (as well as to optimize performance, this is deliberate, because this is not
-        ///      a full save operation on the member that we'd want to audit who made the changes via the backoffice or API; rather it's
-        ///      just the member logging in as themselves).
-        /// </para>
-        /// <para>
-        ///      We are though publishing notifications, to maintain backwards compatibility for any solutions using these for
-        ///      processing following a member login.
-        /// </para>
-        /// <para>
-        ///      These notification handlers will ensure that the records to umbracoLog are also added in the same way as they
-        ///      are for a full save operation.
-        /// </para>
-        /// </remarks>
-        public async Task UpdateLoginPropertiesAsync(IMember member)
-        {
-            EventMessages evtMsgs = EventMessagesFactory.Get();
-
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug(
-                    "Content member {MemberKey} login — lightweight update path (UpdateDate unchanged, no re-index).",
-                    member.Key);
-            }
-
-            // Login is not a member update: UpdateDate is intentionally left untouched, and the
-            // IndexableFieldsChanged state flag tells search indexing to skip the re-index since
-            // no indexed field has changed.
-            var savingNotification = new MemberSavingNotification(member, evtMsgs);
-            savingNotification.State.Add(Constants.Conventions.Member.LoginPropertiesOnlyStateKey, true);
-            savingNotification.State.Add(Constants.Conventions.Member.IndexableFieldsChangedStateKey, false);
+            savingNotification = new MemberSavingNotification(member, eventMessages);
             if (await scope.Notifications.PublishCancelableAsync(savingNotification))
             {
                 scope.Complete();
-                return;
+                return Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification);
+            }
+        }
+
+        string? previousUsername = member.HasIdentity
+            ? (await _memberRepository.GetAsync(member.Key, cancellationToken))?.Username
+            : null;
+
+        await _memberRepository.SaveAsync(member, cancellationToken);
+
+        if (options.HasFlag(PublishNotificationSaveOptions.Saved))
+        {
+            MemberSavedNotification savedNotification = savingNotification is null
+                ? new MemberSavedNotification(member, eventMessages)
+                : new MemberSavedNotification(member, eventMessages).WithStateFrom(savingNotification);
+
+            // The cache refreshers read the previous username from the notification state, to clear the cache
+            // by the old name as well as the new.
+            if (string.IsNullOrWhiteSpace(previousUsername) is false &&
+                string.Equals(previousUsername, member.Username, StringComparison.OrdinalIgnoreCase) is false)
+            {
+                savedNotification.State.Add(
+                    MemberSavedNotification.PreviousUsernameStateKey,
+                    new Dictionary<Guid, string> { { member.Key, previousUsername } });
             }
 
-            await _memberRepository.UpdateLoginPropertiesAsync(member);
-
-            scope.Notifications.Publish(new MemberSavedNotification(member, evtMsgs).WithStateFrom(savingNotification));
-
-            scope.Complete();
+            scope.Notifications.Publish(savedNotification);
         }
 
-        #endregion
+        await AuditAsync(AuditType.Save, userKey, member.Id);
 
-        #region Delete
+        scope.Complete();
 
-        /// <inheritdoc />
-        public Attempt<OperationResult?> Delete(IMember member, int userId = Constants.Security.SuperUserId)
-        {
-            EventMessages evtMsgs = EventMessagesFactory.Get();
-
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-
-            var deletingNotification = new MemberDeletingNotification(member, evtMsgs);
-            if (scope.Notifications.PublishCancelable(deletingNotification))
-            {
-                scope.Complete();
-                return OperationResult.Attempt.Cancel(evtMsgs);
-            }
-
-            DeleteLocked(scope, member, evtMsgs, deletingNotification.State);
-
-            Audit(AuditType.Delete, userId, member.Id);
-            scope.Complete();
-
-            return OperationResult.Attempt.Succeed(evtMsgs);
-        }
-
-        /// <inheritdoc />
-        public void Delete(IMember member)
-            => Delete(member, Constants.Security.SuperUserId);
-
-        private void DeleteLocked(ICoreScope scope, IMember member, EventMessages evtMsgs, IDictionary<string, object?>? notificationState = null)
-        {
-            // a member has no descendants
-            _memberRepository.Delete(member);
-            scope.Notifications.Publish(new MemberDeletedNotification(member, evtMsgs).WithState(notificationState));
-
-            // media files deleted by QueuingEventDispatcher
-        }
-
-        #endregion
-
-        #region Roles
-
-        /// <inheritdoc />
-        public void AddRole(string roleName)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            _memberGroupRepository.CreateIfNotExists(roleName);
-            scope.Complete();
-        }
-
-        /// <summary>
-        /// Returns a list of all member roles
-        /// </summary>
-        /// <returns>A list of member roles</returns>
-
-        public IEnumerable<IMemberGroup> GetAllRoles()
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberGroupRepository.GetMany().Distinct();
-        }
-
-        /// <summary>
-        /// Returns a list of all member roles for a given member ID
-        /// </summary>
-        /// <param name="memberId"></param>
-        /// <returns>A list of member roles</returns>
-        public IEnumerable<string> GetAllRoles(int memberId)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IEnumerable<IMemberGroup> result = _memberGroupRepository.GetMemberGroupsForMember(memberId);
-            return result.Select(x => x.Name).WhereNotNull().Distinct();
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<string> GetAllRoles(string username)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IEnumerable<IMemberGroup> result = _memberGroupRepository.GetMemberGroupsForMember(username);
-            return result.Where(x => x.Name != null).Select(x => x.Name).Distinct()!;
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<int> GetAllRolesIds()
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberGroupRepository.GetMany().Select(x => x.Id).Distinct();
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<int> GetAllRolesIds(int memberId)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IEnumerable<IMemberGroup> result = _memberGroupRepository.GetMemberGroupsForMember(memberId);
-            return result.Select(x => x.Id).Distinct();
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<int> GetAllRolesIds(string username)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            IEnumerable<IMemberGroup> result = _memberGroupRepository.GetMemberGroupsForMember(username);
-            return result.Select(x => x.Id).Distinct();
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<IMember> GetMembersInRole(string roleName)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.GetByMemberGroup(roleName);
-        }
-
-        /// <inheritdoc />
-        public IEnumerable<IMember> FindMembersInRole(string roleName, string usernameToMatch, StringPropertyMatchType matchType = StringPropertyMatchType.StartsWith)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            scope.ReadLock(Constants.Locks.MemberTree);
-            return _memberRepository.FindMembersInRole(roleName, usernameToMatch, matchType);
-        }
-
-        /// <inheritdoc />
-        public bool DeleteRole(string roleName, bool throwIfBeingUsed)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-
-            if (throwIfBeingUsed)
-            {
-                // get members in role
-                IEnumerable<IMember> membersInRole = _memberRepository.GetByMemberGroup(roleName);
-                if (membersInRole.Any())
-                {
-                    throw new InvalidOperationException("The role " + roleName + " is currently assigned to members");
-                }
-            }
-
-            IQuery<IMemberGroup> query = Query<IMemberGroup>().Where(g => g.Name == roleName);
-            IMemberGroup[]? found = _memberGroupRepository.Get(query)?.ToArray();
-
-            if (found is not null)
-            {
-                foreach (IMemberGroup memberGroup in found)
-                {
-                    _memberGroupService.DeleteAsync(memberGroup.Key).GetAwaiter().GetResult();
-                }
-            }
-
-            scope.Complete();
-            return found?.Length > 0;
-        }
-
-        /// <inheritdoc />
-        public void AssignRole(string username, string roleName) => AssignRoles(new[] { username }, new[] { roleName });
-
-        /// <inheritdoc />
-        public void AssignRoles(string[] usernames, string[] roleNames)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            var ids = _memberRepository.GetMemberIds(usernames);
-            _memberGroupRepository.AssignRoles(ids, roleNames);
-            scope.Notifications.Publish(new AssignedMemberRolesNotification(ids, roleNames));
-            scope.Complete();
-        }
-
-        /// <inheritdoc />
-        public void DissociateRole(string username, string roleName) => DissociateRoles(new[] { username }, new[] { roleName });
-
-        /// <inheritdoc />
-        public void DissociateRoles(string[] usernames, string[] roleNames)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            var ids = _memberRepository.GetMemberIds(usernames);
-            _memberGroupRepository.DissociateRoles(ids, roleNames);
-            scope.Notifications.Publish(new RemovedMemberRolesNotification(ids, roleNames));
-            scope.Complete();
-        }
-
-        /// <inheritdoc />
-        public void AssignRole(int memberId, string roleName) => AssignRoles(new[] { memberId }, new[] { roleName });
-
-        /// <inheritdoc />
-        public void AssignRoles(int[] memberIds, string[] roleNames)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            _memberGroupRepository.AssignRoles(memberIds, roleNames);
-            scope.Notifications.Publish(new AssignedMemberRolesNotification(memberIds, roleNames));
-            scope.Complete();
-        }
-
-        /// <inheritdoc />
-        public void DissociateRole(int memberId, string roleName) => DissociateRoles(new[] { memberId }, new[] { roleName });
-
-        /// <inheritdoc />
-        public void DissociateRoles(int[] memberIds, string[] roleNames)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            _memberGroupRepository.DissociateRoles(memberIds, roleNames);
-            scope.Notifications.Publish(new RemovedMemberRolesNotification(memberIds, roleNames));
-            scope.Complete();
-        }
-
-        /// <inheritdoc />
-        public void ReplaceRoles(string[] usernames, string[] roleNames)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            int[] ids = _memberRepository.GetMemberIds(usernames);
-            _memberGroupRepository.ReplaceRoles(ids, roleNames);
-            scope.Notifications.Publish(new AssignedMemberRolesNotification(ids, roleNames));
-            scope.Complete();
-        }
-
-        /// <inheritdoc />
-        public void ReplaceRoles(int[] memberIds, string[] roleNames)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-            _memberGroupRepository.ReplaceRoles(memberIds, roleNames);
-            scope.Notifications.Publish(new AssignedMemberRolesNotification(memberIds, roleNames));
-            scope.Complete();
-        }
-
-        #endregion
-
-        #region Others
-
-        // NOTE: at the time of writing we do not have MemberTreeChangeNotification to publish changes as a result of a data integrity
-        //       check. we cannot support this feature until such notification exists.
-        //       see the content or media services for implementation details if this is ever going to be a relevant feature for members.
-        /// <summary>
-        /// Checks the data integrity of the member tree.
-        /// </summary>
-        /// <param name="options">The options for the data integrity report.</param>
-        /// <returns>A <see cref="ContentDataIntegrityReport"/> containing the results of the check.</returns>
-        /// <exception cref="InvalidOperationException">Data integrity checks are not implemented for members.</exception>
-        public ContentDataIntegrityReport CheckDataIntegrity(ContentDataIntegrityReportOptions options)
-            => throw new InvalidOperationException("Data integrity checks are not (yet) implemented for members.");
-
-        /// <inheritdoc />
-        /// <exception cref="InvalidOperationException">Data integrity checks are not implemented for members.</exception>
-        public Task<ContentDataIntegrityReport> CheckDataIntegrityAsync(ContentDataIntegrityReportOptions options, CancellationToken cancellationToken)
-            => throw new InvalidOperationException("Data integrity checks are not (yet) implemented for members.");
-
-        #endregion
-
-        #region Private Methods
-
-        private void Audit(AuditType type, int userId, int objectId, string? message = null) =>
-            AuditAsync(type, userId, objectId, message).GetAwaiter().GetResult();
-
-        private async Task AuditAsync(AuditType type, int userId, int objectId, string? message = null, string? parameters = null)
-        {
-            Guid userKey = await _userIdKeyResolver.GetAsync(userId);
-
-            await _auditService.AddAsync(
-                type,
-                userKey,
-                objectId,
-                UmbracoObjectTypes.Member.GetName(),
-                message,
-                parameters);
-        }
-
-        private IMember? GetMemberFromRepository(Guid id)
-            => _idKeyMap.Value.GetIdForKeyAsync(id, UmbracoObjectTypes.Member).GetAwaiter().GetResult() switch
-            {
-                { Success: false } => null,
-                { Result: var intId } => _memberRepository.Get(intId),
-            };
-        #endregion
-
-        #region Membership
-
-
-        /// <summary>
-        /// Exports a member.
-        /// </summary>
-        /// <remarks>
-        /// This is internal for now and is used to export a member in the member editor,
-        /// it will raise an event so that auditing logs can be created.
-        /// </remarks>
-        public MemberExportModel? ExportMember(Guid key)
-        {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            IQuery<IMember>? query = Query<IMember>().Where(x => x.Key == key);
-            IMember? member = _memberRepository.Get(query)?.FirstOrDefault();
-
-            if (member == null)
-            {
-                scope.Complete();
-                return null;
-            }
-
-            var model = new MemberExportModel
-            {
-                Id = member.Id,
-                Key = member.Key,
-                Name = member.Name,
-                Username = member.Username,
-                Email = member.Email,
-                Groups = GetAllRoles(member.Id).ToList(),
-                ContentTypeAlias = member.ContentTypeAlias,
-                CreateDate = member.CreateDate,
-                UpdateDate = member.UpdateDate,
-                Properties = new List<MemberExportProperty>(GetPropertyExportItems(member))
-            };
-
-            scope.Notifications.Publish(new ExportedMemberNotification(member, model));
-            scope.Complete();
-
-            return model;
-        }
-
-        private static IEnumerable<MemberExportProperty> GetPropertyExportItems(IMember member)
-        {
-            if (member == null)
-            {
-                throw new ArgumentNullException(nameof(member));
-            }
-
-            var exportProperties = new List<MemberExportProperty>();
-
-            foreach (IProperty property in member.Properties)
-            {
-                var propertyExportModel = new MemberExportProperty
-                {
-                    Id = property.Id,
-                    Alias = property.Alias,
-                    Name = property.PropertyType.Name,
-                    Value = property.GetValue(), // TODO: ignoring variants
-                    CreateDate = property.CreateDate,
-                    UpdateDate = property.UpdateDate
-                };
-                exportProperties.Add(propertyExportModel);
-            }
-
-            return exportProperties;
-        }
-
-        #endregion
-
-        #region Content Types
-
-        /// <summary>
-        /// Delete Members of the specified MemberType id
-        /// </summary>
-        /// <param name="memberTypeId">Id of the MemberType</param>
-        public void DeleteMembersOfType(int memberTypeId)
-        {
-            EventMessages evtMsgs = EventMessagesFactory.Get();
-
-            // note: no tree to manage here
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
-            scope.WriteLock(Constants.Locks.MemberTree);
-
-            // TODO: What about content that has the contenttype as part of its composition?
-            IQuery<IMember>? query = Query<IMember>().Where(x => x.ContentTypeId == memberTypeId);
-
-            IMember[]? members = _memberRepository.Get(query)?.ToArray();
-
-            if (members is null)
-            {
-                return;
-            }
-
-            if (scope.Notifications.PublishCancelable(new MemberDeletingNotification(members, evtMsgs)))
-            {
-                scope.Complete();
-                return;
-            }
-
-            foreach (IMember member in members)
-            {
-                // delete media
-                // triggers the deleted event (and handles the files)
-                DeleteLocked(scope, member, evtMsgs);
-            }
-
-            scope.Complete();
-        }
-
-        private IMemberType GetMemberType(ICoreScope scope, string memberTypeAlias)
-        {
-            if (memberTypeAlias == null)
-            {
-                throw new ArgumentNullException(nameof(memberTypeAlias));
-            }
-
-            if (string.IsNullOrWhiteSpace(memberTypeAlias))
-            {
-                throw new ArgumentException("Value can't be empty or consist only of white-space characters.", nameof(memberTypeAlias));
-            }
-
-            scope.ReadLock(Constants.Locks.MemberTypes);
-
-            IMemberType? memberType = _memberTypeRepository.GetAsync(memberTypeAlias, CancellationToken.None).GetAwaiter().GetResult();
-
-            if (memberType == null)
-            {
-                throw new Exception($"No MemberType matching the passed in Alias: '{memberTypeAlias}' was found"); // causes rollback
-            }
-
-            return memberType;
-        }
-
-        private IMemberType GetMemberType(string memberTypeAlias)
-        {
-            if (memberTypeAlias == null)
-            {
-                throw new ArgumentNullException(nameof(memberTypeAlias));
-            }
-
-            if (string.IsNullOrWhiteSpace(memberTypeAlias))
-            {
-                throw new ArgumentException("Value can't be empty or consist only of white-space characters.", nameof(memberTypeAlias));
-            }
-
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-            return GetMemberType(scope, memberTypeAlias);
-        }
-        #endregion
+        return Attempt.Succeed(ContentSaveOperationStatus.Success);
     }
+
+    /// <inheritdoc />
+    public async Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IEnumerable<IMember> members, Guid userKey, CancellationToken cancellationToken)
+    {
+        EventMessages eventMessages = EventMessagesFactory.Get();
+        IMember[] membersA = [.. members];
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        var savingNotification = new MemberSavingNotification(membersA, eventMessages);
+        if (await scope.Notifications.PublishCancelableAsync(savingNotification))
+        {
+            scope.Complete();
+            return Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification);
+        }
+
+        foreach (IMember member in membersA)
+        {
+            member.Username = member.Username.Trim();
+            member.Email = member.Email.Trim();
+
+            await _memberRepository.SaveAsync(member, cancellationToken);
+        }
+
+        scope.Notifications.Publish(new MemberSavedNotification(membersA, eventMessages).WithStateFrom(savingNotification));
+
+        await AuditAsync(AuditType.Save, userKey, Constants.System.Root, "Save multiple Members");
+
+        scope.Complete();
+
+        return Attempt.Succeed(ContentSaveOperationStatus.Success);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     <para>
+    ///         No lock is taken: only the login fields are written, and it is fine for concurrent logins of one
+    ///         member to resolve as "last one wins".
+    ///     </para>
+    ///     <para>
+    ///         No audit entry is written either: this is the member logging in as themselves, not a user changing
+    ///         the member. The notifications are still published, for solutions that process a member login
+    ///         through them.
+    ///     </para>
+    /// </remarks>
+    public async Task<Attempt<ContentSaveOperationStatus>> UpdateLoginPropertiesAsync(IMember member, CancellationToken cancellationToken)
+    {
+        EventMessages eventMessages = EventMessagesFactory.Get();
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug(
+                "Content member {MemberKey} login — lightweight update path (UpdateDate unchanged, no re-index).",
+                member.Key);
+        }
+
+        // The state tells the handlers that this is a login and not an edit: the update date is left untouched,
+        // and search indexing skips the re-index because no indexed field has changed.
+        var savingNotification = new MemberSavingNotification(member, eventMessages);
+        savingNotification.State.Add(Constants.Conventions.Member.LoginPropertiesOnlyStateKey, true);
+        savingNotification.State.Add(Constants.Conventions.Member.IndexableFieldsChangedStateKey, false);
+        if (await scope.Notifications.PublishCancelableAsync(savingNotification))
+        {
+            scope.Complete();
+            return Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification);
+        }
+
+        await _memberRepository.UpdateLoginPropertiesAsync(member, cancellationToken);
+
+        scope.Notifications.Publish(new MemberSavedNotification(member, eventMessages).WithStateFrom(savingNotification));
+
+        scope.Complete();
+
+        return Attempt.Succeed(ContentSaveOperationStatus.Success);
+    }
+
+    #endregion
+
+    #region Delete
+
+    /// <inheritdoc />
+    public async Task<Attempt<ContentDeleteOperationStatus>> DeleteAsync(IMember member, Guid userKey, CancellationToken cancellationToken)
+    {
+        EventMessages eventMessages = EventMessagesFactory.Get();
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        var deletingNotification = new MemberDeletingNotification(member, eventMessages);
+        if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
+        {
+            scope.Complete();
+            return Attempt.Fail(ContentDeleteOperationStatus.CancelledByNotification);
+        }
+
+        await DeleteLockedAsync(scope, member, eventMessages, deletingNotification.State, cancellationToken);
+
+        await AuditAsync(AuditType.Delete, userKey, member.Id);
+
+        scope.Complete();
+
+        return Attempt.Succeed(ContentDeleteOperationStatus.Success);
+    }
+
+    private async Task DeleteLockedAsync(ICoreScope scope, IMember member, EventMessages eventMessages, IDictionary<string, object?>? notificationState, CancellationToken cancellationToken)
+    {
+        await _memberRepository.DeleteAsync(member, cancellationToken);
+        scope.Notifications.Publish(new MemberDeletedNotification(member, eventMessages).WithState(notificationState));
+    }
+
+    #endregion
+
+    #region Roles
+
+    /// <inheritdoc />
+    public async Task<Attempt<MemberRoleOperationStatus>> AddRoleAsync(string roleName, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        bool cancelled = await CreateMissingRolesAsync(scope, [roleName], cancellationToken) is false;
+
+        scope.Complete();
+
+        return cancelled
+            ? Attempt.Fail(MemberRoleOperationStatus.CancelledByNotification)
+            : Attempt.Succeed(MemberRoleOperationStatus.Success);
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<IMemberGroup>> GetAllRolesAsync(CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMemberGroup> result = await _memberGroupRepository.GetAllAsync(cancellationToken);
+        scope.Complete();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<string>> GetAllRolesAsync(Guid memberKey, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetMemberGroupsForMemberAsync(memberKey, cancellationToken);
+        scope.Complete();
+        return GetRoleNames(groups);
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<string>> GetAllRolesByUsernameAsync(string username, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+        IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetMemberGroupsForMemberAsync(username, cancellationToken);
+        scope.Complete();
+        return GetRoleNames(groups);
+    }
+
+    /// <inheritdoc />
+    public async Task<Attempt<MemberRoleOperationStatus>> DeleteRoleAsync(string roleName, bool failIfInUse, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        if (failIfInUse)
+        {
+            IEnumerable<IMember> membersInRole = await _memberRepository.GetByMemberGroupAsync(roleName, cancellationToken);
+            if (membersInRole.Any())
+            {
+                scope.Complete();
+                return Attempt.Fail(MemberRoleOperationStatus.RoleInUse);
+            }
+        }
+
+        IMemberGroup[] groups = [.. await _memberGroupRepository.GetByNamesAsync([roleName], cancellationToken)];
+        if (groups.Length == 0)
+        {
+            scope.Complete();
+            return Attempt.Fail(MemberRoleOperationStatus.RoleNotFound);
+        }
+
+        // Deleting through the member group service publishes the member group notifications. A handler can
+        // cancel the delete of one group; the other groups with the name are still deleted.
+        var cancelled = false;
+        foreach (IMemberGroup group in groups)
+        {
+            Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.DeleteAsync(group.Key, cancellationToken);
+            cancelled |= result.Status is MemberGroupOperationStatus.CancelledByNotification;
+        }
+
+        scope.Complete();
+
+        return cancelled
+            ? Attempt.Fail(MemberRoleOperationStatus.CancelledByNotification)
+            : Attempt.Succeed(MemberRoleOperationStatus.Success);
+    }
+
+    /// <inheritdoc />
+    public Task<Attempt<MemberRoleOperationStatus>> AssignRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken) =>
+        AssignRolesCoreAsync(token => GetExistingMemberKeysAsync(memberKeys, token), roleNames, replace: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Attempt<MemberRoleOperationStatus>> AssignRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken) =>
+        AssignRolesCoreAsync(token => GetMemberKeysByUsernamesAsync(usernames, token), roleNames, replace: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Attempt<MemberRoleOperationStatus>> ReplaceRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken) =>
+        AssignRolesCoreAsync(token => GetExistingMemberKeysAsync(memberKeys, token), roleNames, replace: true, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Attempt<MemberRoleOperationStatus>> ReplaceRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken) =>
+        AssignRolesCoreAsync(token => GetMemberKeysByUsernamesAsync(usernames, token), roleNames, replace: true, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Attempt<MemberRoleOperationStatus>> DissociateRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken) =>
+        DissociateRolesCoreAsync(token => GetExistingMemberKeysAsync(memberKeys, token), roleNames, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Attempt<MemberRoleOperationStatus>> DissociateRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken) =>
+        DissociateRolesCoreAsync(token => GetMemberKeysByUsernamesAsync(usernames, token), roleNames, cancellationToken);
+
+    private async Task<Attempt<MemberRoleOperationStatus>> AssignRolesCoreAsync(Func<CancellationToken, Task<Guid[]>> resolveMemberKeys, IReadOnlyCollection<string> roleNames, bool replace, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        // The lock also keeps two concurrent calls from both finding the same link, or the same role, missing.
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        Guid[] memberKeys = await resolveMemberKeys(cancellationToken);
+        if (memberKeys.Length == 0)
+        {
+            scope.Complete();
+            return Attempt.Succeed(MemberRoleOperationStatus.Success);
+        }
+
+        string[] roleNamesA = [.. roleNames];
+
+        if (await CreateMissingRolesAsync(scope, roleNamesA, cancellationToken) is false)
+        {
+            scope.Complete();
+            return Attempt.Fail(MemberRoleOperationStatus.CancelledByNotification);
+        }
+
+        if (replace)
+        {
+            await _memberGroupRepository.ReplaceRolesAsync(memberKeys, roleNamesA, cancellationToken);
+        }
+        else
+        {
+            await _memberGroupRepository.AssignRolesAsync(memberKeys, roleNamesA, cancellationToken);
+        }
+
+        scope.Notifications.Publish(new AssignedMemberRolesNotification(memberKeys, roleNamesA));
+
+        scope.Complete();
+
+        return Attempt.Succeed(MemberRoleOperationStatus.Success);
+    }
+
+    private async Task<Attempt<MemberRoleOperationStatus>> DissociateRolesCoreAsync(Func<CancellationToken, Task<Guid[]>> resolveMemberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        Guid[] memberKeys = await resolveMemberKeys(cancellationToken);
+        if (memberKeys.Length == 0)
+        {
+            scope.Complete();
+            return Attempt.Succeed(MemberRoleOperationStatus.Success);
+        }
+
+        string[] roleNamesA = [.. roleNames];
+
+        await _memberGroupRepository.DissociateRolesAsync(memberKeys, roleNamesA, cancellationToken);
+
+        scope.Notifications.Publish(new RemovedMemberRolesNotification(memberKeys, roleNamesA));
+
+        scope.Complete();
+
+        return Attempt.Succeed(MemberRoleOperationStatus.Success);
+    }
+
+    // Creates the roles no member group has yet. Returns false, having created nothing, when a notification
+    // handler cancels the creation.
+    private async Task<bool> CreateMissingRolesAsync(ICoreScope scope, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken)
+    {
+        var missingGroups = new List<IMemberGroup>();
+        foreach (string roleName in roleNames.Distinct(StringComparer.Ordinal))
+        {
+            if (await RoleExistsAsync(roleName, cancellationToken) is false)
+            {
+                missingGroups.Add(new MemberGroup { Name = roleName });
+            }
+        }
+
+        if (missingGroups.Count == 0)
+        {
+            return true;
+        }
+
+        EventMessages eventMessages = EventMessagesFactory.Get();
+
+        var savingNotification = new MemberGroupSavingNotification(missingGroups, eventMessages);
+        if (await scope.Notifications.PublishCancelableAsync(savingNotification))
+        {
+            return false;
+        }
+
+        var createdGroups = new List<IMemberGroup>();
+        foreach (IMemberGroup group in missingGroups)
+        {
+            // The database decides what a name matches, so two of the missing names can be one name to it. The
+            // group created for the first then serves the second.
+            if (createdGroups.Count > 0 && group.Name is not null && await RoleExistsAsync(group.Name, cancellationToken))
+            {
+                continue;
+            }
+
+            await _memberGroupRepository.SaveAsync(group, cancellationToken);
+            createdGroups.Add(group);
+        }
+
+        scope.Notifications.Publish(new MemberGroupSavedNotification(createdGroups, eventMessages).WithStateFrom(savingNotification));
+
+        return true;
+    }
+
+    // Reads the database rather than the repository's lookup by name, which may be served from a cache that a
+    // rolled-back scope has left a group in.
+    private async Task<bool> RoleExistsAsync(string roleName, CancellationToken cancellationToken) =>
+        (await _memberGroupRepository.GetByNamesAsync([roleName], cancellationToken)).Any();
+
+    // The keys that belong to a member, in the order given, so that a role change and its notification only
+    // name members that exist.
+    private async Task<Guid[]> GetExistingMemberKeysAsync(IReadOnlyCollection<Guid> memberKeys, CancellationToken cancellationToken)
+    {
+        Guid[] distinctKeys = [.. memberKeys.Distinct()];
+
+        var existingKeys = new HashSet<Guid>();
+        foreach (IEnumerable<Guid> keyBatch in distinctKeys.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            // Only the keys are needed, so no property values are loaded.
+            IEnumerable<IMember> members = await _memberRepository.GetManyAsync([.. keyBatch], propertyAliases: [], cancellationToken);
+            existingKeys.UnionWith(members.Select(member => member.Key));
+        }
+
+        return [.. distinctKeys.Where(existingKeys.Contains)];
+    }
+
+    private async Task<Guid[]> GetMemberKeysByUsernamesAsync(IReadOnlyCollection<string> usernames, CancellationToken cancellationToken)
+    {
+        if (usernames.Count == 0)
+        {
+            return [];
+        }
+
+        IEnumerable<Guid> memberKeys = await _memberRepository.GetKeysByUsernamesAsync(usernames, cancellationToken);
+        return [.. memberKeys.Distinct()];
+    }
+
+    private static string[] GetRoleNames(IEnumerable<IMemberGroup> groups) =>
+        [.. groups.Select(group => group.Name).WhereNotNull().Distinct()];
+
+    #endregion
+
+    #region Member Types
+
+    /// <inheritdoc />
+    public Task<Attempt<ContentDeleteOfTypesOperationStatus>> DeleteOfTypeAsync(Guid memberTypeKey, Guid userKey, CancellationToken cancellationToken) =>
+        DeleteOfTypesAsync([memberTypeKey], userKey, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Attempt<ContentDeleteOfTypesOperationStatus>> DeleteOfTypesAsync(IEnumerable<Guid> memberTypeKeys, Guid userKey, CancellationToken cancellationToken)
+    {
+        Guid[] memberTypeKeysA = [.. memberTypeKeys];
+        EventMessages eventMessages = EventMessagesFactory.Get();
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        // locking the member tree secures member types too
+        scope.WriteLock(Constants.Locks.MemberTree);
+
+        foreach (Guid memberTypeKey in memberTypeKeysA)
+        {
+            if (await _memberTypeRepository.ExistsAsync(memberTypeKey, cancellationToken) is false)
+            {
+                scope.Complete();
+                return Attempt.Fail(ContentDeleteOfTypesOperationStatus.NotFound);
+            }
+        }
+
+        var members = new List<IMember>();
+        const int pageSize = 500;
+        var page = 0;
+        var total = long.MaxValue;
+        while (page * pageSize < total)
+        {
+            PagedModel<IMember> membersPage = await _memberRepository.GetPagedOfContentTypesAsync(memberTypeKeysA, page++ * pageSize, pageSize, Ordering.By("id"), cancellationToken);
+            members.AddRange(membersPage.Items);
+            total = membersPage.Total;
+        }
+
+        if (await scope.Notifications.PublishCancelableAsync(new MemberDeletingNotification(members, eventMessages)))
+        {
+            scope.Complete();
+            return Attempt.Fail(ContentDeleteOfTypesOperationStatus.CancelledByNotification);
+        }
+
+        // Each member gets its own deleted notification, so the handlers that clean up after a member see every one.
+        foreach (IMember member in members)
+        {
+            await DeleteLockedAsync(scope, member, eventMessages, notificationState: null, cancellationToken);
+        }
+
+        scope.Complete();
+        return Attempt.Succeed(ContentDeleteOfTypesOperationStatus.Success);
+    }
+
+    private async Task<IMemberType> GetMemberTypeAsync(ICoreScope scope, string memberTypeAlias, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(memberTypeAlias);
+
+        scope.ReadLock(Constants.Locks.MemberTypes);
+
+        IMemberType? memberType = await _memberTypeRepository.GetAsync(memberTypeAlias, cancellationToken)
+                                  ??
+                                  // causes rollback
+                                  throw new ArgumentException("No member type with that alias.", nameof(memberTypeAlias));
+
+        return memberType;
+    }
+
+    #endregion
+
+    #region Others
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     Not supported for members: there is no member tree-change notification to publish what a repair
+    ///     changed.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Always.</exception>
+    public Task<ContentDataIntegrityReport> CheckDataIntegrityAsync(ContentDataIntegrityReportOptions options, CancellationToken cancellationToken)
+        => throw new InvalidOperationException("Data integrity checks are not (yet) implemented for members.");
+
+    /// <summary>
+    ///     Exports a member, with the names of its roles and its property values.
+    /// </summary>
+    /// <remarks>
+    ///     Publishes an <see cref="ExportedMemberNotification" />, so that the export can be audited.
+    /// </remarks>
+    /// <param name="key">The Guid key of the member.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The exported member, or <c>null</c> if no member has that key.</returns>
+    public async Task<MemberExportModel?> ExportMemberAsync(Guid key, CancellationToken cancellationToken)
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+
+        IMember? member = await _memberRepository.GetAsync(key, cancellationToken);
+        if (member is null)
+        {
+            scope.Complete();
+            return null;
+        }
+
+        IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetMemberGroupsForMemberAsync(member.Key, cancellationToken);
+
+        var model = new MemberExportModel
+        {
+            Id = member.Id,
+            Key = member.Key,
+            Name = member.Name,
+            Username = member.Username,
+            Email = member.Email,
+            Groups = [.. GetRoleNames(groups)],
+            ContentTypeAlias = member.ContentTypeAlias,
+            CreateDate = member.CreateDate,
+            UpdateDate = member.UpdateDate,
+            Properties = GetPropertyExportItems(member),
+        };
+
+        scope.Notifications.Publish(new ExportedMemberNotification(member, model));
+        scope.Complete();
+
+        return model;
+    }
+
+    private static List<MemberExportProperty> GetPropertyExportItems(IMember member) =>
+        [.. member.Properties.Select(property => new MemberExportProperty
+        {
+            Id = property.Id,
+            Alias = property.Alias,
+            Name = property.PropertyType.Name,
+            Value = property.GetValue(), // TODO: ignoring variants
+            CreateDate = property.CreateDate,
+            UpdateDate = property.UpdateDate,
+        })];
+
+    private async Task AuditAsync(AuditType type, Guid userKey, int objectId, string? message = null)
+    {
+        // A member operation must never fail because its audit entry could not be attributed - a user key no
+        // user has skips the entry rather than aborting the caller.
+        Attempt<AuditLogOperationStatus> result = await _auditService.AddAsync(
+            type,
+            userKey,
+            objectId,
+            UmbracoObjectTypes.Member.GetName(),
+            message);
+
+        if (result.Success is false)
+        {
+            _logger.LogWarning("Could not write the {AuditType} audit entry for {ObjectId} on behalf of user {UserKey}: {Status}.", type, objectId, userKey, result.Result);
+        }
+    }
+
+    #endregion
 }

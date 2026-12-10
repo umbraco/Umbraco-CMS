@@ -99,7 +99,7 @@ public static class PropertyTagsExtensions
     }
 
     /// <summary>
-    ///     Gets the tags value from a property. Used by ContentRepositoryBase.
+    ///     Gets the tags value from a property.
     /// </summary>
     /// <param name="property">The property.</param>
     /// <param name="propertyEditors">The property editors collection.</param>

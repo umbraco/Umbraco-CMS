@@ -46,7 +46,7 @@ public class PublicAccessPresentationFactory : IPublicAccessPresentationFactory
     }
 
     /// <inheritdoc/>
-    public Attempt<PublicAccessResponseModel?, PublicAccessOperationStatus> CreatePublicAccessResponseModel(PublicAccessEntry entry, Guid contentKey)
+    public async Task<Attempt<PublicAccessResponseModel?, PublicAccessOperationStatus>> CreatePublicAccessResponseModelAsync(PublicAccessEntry entry, Guid contentKey, CancellationToken cancellationToken)
     {
         Attempt<Guid> protectedNodeKeyAttempt = _entityService.GetKey(entry.ProtectedNodeId, UmbracoObjectTypes.Document);
 
@@ -73,27 +73,41 @@ public class PublicAccessPresentationFactory : IPublicAccessPresentationFactory
         var usernames = entry.Rules
             .Where(rule => rule.RuleType == Constants.Conventions.PublicAccess.MemberUsernameRuleType)
             .Select(rule => rule.RuleValue)
+            .WhereNotNull()
             .ToArray();
 
-        MemberItemResponseModel[] members = usernames
-            .Select(username => _memberService.GetByUsername(username))
-            .WhereNotNull()
-            .Select(_memberPresentationFactory.CreateItemResponseModel)
-            .ToArray();
+        var members = new List<MemberItemResponseModel>();
+        foreach (var username in usernames)
+        {
+            IMember? member = await _memberService.GetByUsernameAsync(username, cancellationToken);
+            if (member is not null)
+            {
+                members.Add(_memberPresentationFactory.CreateItemResponseModel(member));
+            }
+        }
 
         // Resolve groups via IMemberGroupService so custom implementations (e.g. backed by an external
         // user store) are honoured here, rather than going directly to IMemberRoleManager/IEntityService.
-        MemberGroupItemResponseModel[] memberGroups = entry.Rules
+        var roleNames = entry.Rules
             .Where(rule => rule.RuleType == Constants.Conventions.PublicAccess.MemberRoleRuleType)
-            .Select(rule => rule.RuleValue is null ? null : _memberGroupService.GetByName(rule.RuleValue))
+            .Select(rule => rule.RuleValue)
             .WhereNotNull()
-            .Select(group => _mapper.Map<MemberGroupItemResponseModel>(group)!)
             .ToArray();
+
+        var memberGroups = new List<MemberGroupItemResponseModel>();
+        foreach (var roleName in roleNames)
+        {
+            IMemberGroup? group = await _memberGroupService.GetByNameAsync(roleName, cancellationToken);
+            if (group is not null)
+            {
+                memberGroups.Add(_mapper.Map<MemberGroupItemResponseModel>(group)!);
+            }
+        }
 
         var responseModel = new PublicAccessResponseModel
         {
-            Members = members,
-            Groups = memberGroups,
+            Members = members.ToArray(),
+            Groups = memberGroups.ToArray(),
             LoginDocument = new ReferenceByIdModel(loginNodeKeyAttempt.Result),
             ErrorDocument = new ReferenceByIdModel(noAccessNodeKeyAttempt.Result),
             IsProtectedByAncestor = protectedNodeKeyAttempt.Result != contentKey,

@@ -11,7 +11,7 @@ namespace Umbraco.Cms.Core.Notifications;
 /// </summary>
 /// <remarks>
 ///     This notification is cancelable, allowing handlers to prevent the delete operation.
-///     The notification is published by the <see cref="Services.IMemberService"/> when Delete or DeleteMembersOfType methods are called.
+///     The notification is published by the <see cref="Services.IMemberService"/> before a member, or every member of a member type, is deleted.
 /// </remarks>
 public sealed class MemberDeletingNotification : DeletingNotification<IMember>
 {
