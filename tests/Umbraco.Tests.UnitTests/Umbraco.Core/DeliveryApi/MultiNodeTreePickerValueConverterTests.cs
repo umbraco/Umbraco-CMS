@@ -2,6 +2,7 @@ using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -15,7 +16,11 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.DeliveryApi;
 [TestFixture]
 public class MultiNodeTreePickerValueConverterTests : PropertyValueConverterTests
 {
-    private MultiNodeTreePickerValueConverter MultiNodeTreePickerValueConverter(IApiContentRouteBuilder? routeBuilder = null, IUmbracoContextAccessor? umbracoContextAccessor = null)
+    private MultiNodeTreePickerValueConverter MultiNodeTreePickerValueConverter(
+        IApiContentRouteBuilder? routeBuilder = null,
+        IUmbracoContextAccessor? umbracoContextAccessor = null,
+        IApiContentBuilder? apiContentBuilder = null,
+        IVariationContextAccessor? variationContextAccessor = null)
     {
         var expansionStrategyAccessor = CreateOutputExpansionStrategyAccessor();
 
@@ -25,11 +30,12 @@ public class MultiNodeTreePickerValueConverterTests : PropertyValueConverterTest
         return new MultiNodeTreePickerValueConverter(
             umbracoContextAccessor ?? Mock.Of<IUmbracoContextAccessor>(),
             Mock.Of<IMemberService>(),
-            new ApiContentBuilder(contentNameProvider, routeBuilder, expansionStrategyAccessor, CreateVariationContextAccessor()),
+            apiContentBuilder ?? new ApiContentBuilder(contentNameProvider, routeBuilder, expansionStrategyAccessor, CreateVariationContextAccessor()),
             new ApiMediaBuilder(contentNameProvider, apiUrProvider, Mock.Of<IPublishedValueFallback>(), expansionStrategyAccessor),
             CacheManager.Content,
             CacheManager.Media,
-            CacheManager.Members);
+            CacheManager.Members,
+            variationContextAccessor ?? CreateVariationContextAccessor());
     }
 
     private PublishedDataType MultiNodePickerPublishedDataType(bool multiSelect, string entityType) =>
@@ -483,6 +489,98 @@ public class MultiNodeTreePickerValueConverterTests : PropertyValueConverterTest
             PublishedMediaCacheMock.Verify(c => c.GetByIds(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never);
             PublishedMediaCacheMock.Verify(c => c.GetById(It.IsAny<Guid>()), Times.Never);
         });
+    }
+
+    [TestCase("nl-NL", new[] { "nl-NL", "invariant" })]
+    [TestCase("NL-nl", new[] { "nl-NL", "invariant" })]
+    [TestCase("da-DK", new[] { "invariant" })]
+    [TestCase("", new[] { "invariant" })]
+    [TestCase(null, new[] { "nl-NL", "en-US", "invariant" })]
+    public void MultiNodeTreePickerValueConverter_WithPreview_OmitsDocumentsWithoutTheRequestedCultureFromDeliveryApiOutput(string? requestedCulture, string[] expectedDocuments)
+    {
+        var documentsByName = new Dictionary<string, IPublishedContent>
+        {
+            ["nl-NL"] = CreateCultureVariantContent("nl-NL"),
+            ["en-US"] = CreateCultureVariantContent("en-US"),
+            ["invariant"] = DraftContent,
+        };
+        PublishedContentCacheMock
+            .Setup(cache => cache.GetByIds(true, It.IsAny<IReadOnlyCollection<Guid>>()))
+            .Returns([.. documentsByName.Values]);
+
+        var publishedPropertyType = new Mock<IPublishedPropertyType>();
+        publishedPropertyType.SetupGet(p => p.DataType).Returns(MultiNodePickerPublishedDataType(true, Constants.UdiEntityType.Document));
+
+        var result = (IEnumerable<IApiContent>)MultiNodeTreePickerValueConverter(apiContentBuilder: CreateKeyOnlyApiContentBuilder(), variationContextAccessor: CreateVariationContextAccessor(requestedCulture)).ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedElement>(),
+            publishedPropertyType.Object,
+            PropertyCacheLevel.Element,
+            documentsByName.Values.Select(document => new GuidUdi(Constants.UdiEntityType.Document, document.Key)).ToArray<Udi>(),
+            true,
+            false)!;
+
+        Assert.That(result.Select(content => content.Id), Is.EqualTo(expectedDocuments.Select(name => documentsByName[name].Key)));
+    }
+
+    // Only the Delivery API output omits documents without the requested culture for now. The Razor output will do the same
+    // in a new major; until then it keeps its existing behaviour.
+    [Test]
+    public void MultiNodeTreePickerValueConverter_WithPreview_ConvertIntermediateToObject_ReturnsDocumentsWithoutTheRequestedCulture()
+    {
+        IPublishedContent document = CreateCultureVariantContent("nl-NL");
+        PublishedContentCacheMock
+            .Setup(cache => cache.GetByIds(true, It.IsAny<IReadOnlyCollection<Guid>>()))
+            .Returns([document]);
+
+        var publishedPropertyType = new Mock<IPublishedPropertyType>();
+        publishedPropertyType.SetupGet(p => p.DataType).Returns(MultiNodePickerPublishedDataType(true, Constants.UdiEntityType.Document));
+        publishedPropertyType.SetupGet(p => p.EditorAlias).Returns(Constants.PropertyEditors.Aliases.MultiNodeTreePicker);
+        publishedPropertyType.SetupGet(p => p.Alias).Returns("pickedPages");
+
+        IUmbracoContext? umbracoContext = Mock.Of<IUmbracoContext>();
+        var umbracoContextAccessor = new Mock<IUmbracoContextAccessor>();
+        umbracoContextAccessor.Setup(x => x.TryGetUmbracoContext(out umbracoContext)).Returns(true);
+
+        var result = (IEnumerable<IPublishedContent>)MultiNodeTreePickerValueConverter(umbracoContextAccessor: umbracoContextAccessor.Object, variationContextAccessor: CreateVariationContextAccessor("da-DK")).ConvertIntermediateToObject(
+            Mock.Of<IPublishedElement>(),
+            publishedPropertyType.Object,
+            PropertyCacheLevel.Element,
+            new Udi[] { new GuidUdi(Constants.UdiEntityType.Document, document.Key) },
+            true)!;
+
+        Assert.That(result.Select(content => content.Key), Is.EqualTo(new[] { document.Key }));
+    }
+
+    private static IApiContentBuilder CreateKeyOnlyApiContentBuilder()
+    {
+        var apiContentBuilder = new Mock<IApiContentBuilder>();
+        apiContentBuilder
+            .Setup(builder => builder.Build(It.IsAny<IPublishedContent>()))
+            .Returns((IPublishedContent content) => Mock.Of<IApiContent>(apiContent => apiContent.Id == content.Key));
+        return apiContentBuilder.Object;
+    }
+
+    private IVariationContextAccessor CreateVariationContextAccessor(string? culture)
+    {
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = culture is null ? null : new VariationContext(culture);
+        return variationContextAccessor;
+    }
+
+    private static IPublishedContent CreateCultureVariantContent(string isoCode)
+    {
+        var contentType = new Mock<IPublishedContentType>();
+        contentType.SetupGet(type => type.ItemType).Returns(PublishedItemType.Content);
+        contentType.SetupGet(type => type.Variations).Returns(ContentVariation.Culture);
+
+        var content = new Mock<IPublishedContent>();
+        content.SetupGet(item => item.Key).Returns(Guid.NewGuid());
+        content.SetupGet(item => item.ContentType).Returns(contentType.Object);
+        content.SetupGet(item => item.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>(StringComparer.OrdinalIgnoreCase)
+        {
+            [isoCode] = new PublishedCultureInfo(isoCode, isoCode, null, DateTime.MinValue),
+        });
+        return content.Object;
     }
 
     private object? ConvertToObject(string entityType, bool multiSelect, IEnumerable<GuidUdi> udis)
