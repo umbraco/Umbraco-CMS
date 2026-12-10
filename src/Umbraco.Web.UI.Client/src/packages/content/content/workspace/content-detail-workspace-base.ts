@@ -79,7 +79,7 @@ export interface UmbContentDetailWorkspaceContextArgs<
 	/**
 	 * The alias of the workspace view that edits the content's properties. Validation hints for properties are
 	 * routed to this view, so it can indicate which of its tabs hold invalid properties.
-	 * Defaults to the alias of the Document edit view.
+	 * When omitted, the default of `UmbContentValidationToHintsManager` applies.
 	 */
 	contentEditorViewAlias?: string;
 	contentVariantScaffold: VariantModelType;
@@ -274,7 +274,7 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 			this.structure,
 			this.validationContext,
 			this.view.hints,
-			[args.contentEditorViewAlias ?? 'Umb.WorkspaceView.Document.Edit'],
+			args.contentEditorViewAlias ? [args.contentEditorViewAlias] : undefined,
 		);
 
 		new UmbContentDetailWorkspaceTypeTransformController(this as any, this._data);

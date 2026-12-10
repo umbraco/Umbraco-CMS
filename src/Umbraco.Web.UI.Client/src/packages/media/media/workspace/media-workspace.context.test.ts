@@ -17,13 +17,26 @@ import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-ap
 import { UMB_APP_LANGUAGE_CONTEXT } from '@umbraco-cms/backoffice/language';
 import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
-import { UmbDataPathPropertyValueQuery } from '@umbraco-cms/backoffice/validation';
+import { UMB_VALIDATION_CONTEXT, UmbDataPathPropertyValueQuery } from '@umbraco-cms/backoffice/validation';
+import type { UmbValidationController } from '@umbraco-cms/backoffice/validation';
+import type { UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
+import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import type { UmbHint } from '@umbraco-cms/backoffice/hint';
 
 const MEDIA_ID = 'f2f81a40-c989-4b6b-84e2-057cecd3adc1';
 const PROPERTY_ALIAS = 'mediaType1Property1';
 const TEST_MANIFESTS = [...mediaDetailRepositoryManifests, ...dataTypeItemManifests];
+
+class UmbTestValidationContextConsumerController extends UmbControllerBase {}
+
+async function consumeValidationContext(host: UmbControllerHostElement): Promise<UmbValidationController> {
+	const validation = await new UmbTestValidationContextConsumerController(host)
+		.consumeContext(UMB_VALIDATION_CONTEXT, () => {})
+		.asPromise();
+	if (!validation) throw new Error('Could not resolve the Validation Context of the workspace.');
+	return validation;
+}
 
 class UmbRecordingNotificationContext extends UmbNotificationContext {
 	peeked: Array<{ color: UmbNotificationColor; options: UmbNotificationOptions }> = [];
@@ -59,8 +72,8 @@ class UmbTestMediaWorkspaceHostElement extends UmbControllerHostElementMixin(HTM
 	}
 }
 
-function addInvalidPropertyMessage(context: UmbMediaWorkspaceContext) {
-	context.validationContext.messages.addMessage(
+function addInvalidPropertyMessage(validation: UmbValidationController) {
+	validation.messages.addMessage(
 		'custom',
 		`$.values[${UmbDataPathPropertyValueQuery({ alias: PROPERTY_ALIAS, culture: null, segment: null })}].value`,
 		'Value is required',
@@ -80,6 +93,7 @@ async function waitFor<T>(read: () => T | undefined, timeout = 2000): Promise<T 
 describe('UmbMediaWorkspaceContext validation feedback', () => {
 	let hostElement: UmbTestMediaWorkspaceHostElement;
 	let context: UmbMediaWorkspaceContext;
+	let validation: UmbValidationController;
 
 	before(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
@@ -97,6 +111,7 @@ describe('UmbMediaWorkspaceContext validation feedback', () => {
 		context = new UmbMediaWorkspaceContext(hostElement);
 		await context.load(MEDIA_ID);
 		await context.structure.whenLoaded();
+		validation = await consumeValidationContext(hostElement);
 	});
 
 	afterEach(() => {
@@ -107,7 +122,7 @@ describe('UmbMediaWorkspaceContext validation feedback', () => {
 		let hints: Array<UmbHint> = [];
 		context.view.hints.hints.subscribe((value) => (hints = value));
 
-		addInvalidPropertyMessage(context);
+		addInvalidPropertyMessage(validation);
 
 		const hint = await waitFor(() => hints.find((x) => x.color === 'invalid'));
 		expect(hint, 'a hint is created for the invalid property').to.not.be.undefined;
@@ -115,7 +130,7 @@ describe('UmbMediaWorkspaceContext validation feedback', () => {
 	});
 
 	it('notifies the user when validation prevents a save', async () => {
-		addInvalidPropertyMessage(context);
+		addInvalidPropertyMessage(validation);
 
 		let rejected = false;
 		await context.requestSave().catch(() => (rejected = true));
