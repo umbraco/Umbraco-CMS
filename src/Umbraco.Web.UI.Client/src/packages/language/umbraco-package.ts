@@ -10,10 +10,12 @@ import { manifests as modalManifests } from './modals/manifests.js';
 import { manifests as propertyEditorManifests } from './property-editor/manifests.js';
 import { manifests as repositoryManifests } from './repository/manifests.js';
 import { manifests as workspaceManifests } from './workspace/manifests.js';
+import { manifests as permissionManifests } from './permissions/manifests.js';
 import * as entryPointModule from './entry-point.js';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 
 export const manifests: Array<UmbExtensionManifest> = [
+	...permissionManifests,
 	...appLanguageSelect,
 	...collectionManifests,
 	...entityActions,

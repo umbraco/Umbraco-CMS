@@ -4,6 +4,7 @@ import type { UmbLanguageDetailModel } from '../../types.js';
 import { UMB_LANGUAGE_ENTITY_TYPE, UMB_LANGUAGE_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UMB_EDIT_LANGUAGE_WORKSPACE_PATH_PATTERN } from '../../paths.js';
 import { UMB_LANGUAGE_ROOT_WORKSPACE_PATH } from '../language-root/paths.js';
+import { UMB_LANGUAGE_PERMISSION_CREATE, UMB_LANGUAGE_PERMISSION_UPDATE } from '../../permissions/constants.js';
 import { UmbLanguageWorkspaceEditorElement } from './language-workspace-editor.element.js';
 import { UMB_LANGUAGE_WORKSPACE_ALIAS } from './constants.js';
 import {
@@ -12,6 +13,7 @@ import {
 	type UmbRoutableWorkspaceContext,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 	UmbEntityNamedDetailWorkspaceContextBase,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
@@ -27,6 +29,11 @@ export class UmbLanguageWorkspaceContext
 			workspaceAlias: UMB_LANGUAGE_WORKSPACE_ALIAS,
 			entityType: UMB_LANGUAGE_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_LANGUAGE_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_LANGUAGE_PERMISSION_CREATE,
+			update: UMB_LANGUAGE_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

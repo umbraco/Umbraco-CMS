@@ -4,6 +4,7 @@ import { UMB_DATA_TYPE_FOLDER_ENTITY_TYPE } from '../entity.js';
 import { UMB_DATA_TYPE_ROOT_WORKSPACE_PATH, UMB_EDIT_DATA_TYPE_WORKSPACE_PATH_PATTERN } from '../paths.js';
 import { UMB_EDIT_DATA_TYPE_FOLDER_WORKSPACE_PATH_PATTERN } from '../tree/folder/workspace/paths.js';
 import type { UmbDataTypeDetailRepository } from '../repository/index.js';
+import { UMB_DATA_TYPE_PERMISSION_CREATE, UMB_DATA_TYPE_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UmbDataTypeWorkspaceEditorElement } from './data-type-workspace-editor.element.js';
 import { UMB_DATA_TYPE_WORKSPACE_ALIAS } from './constants.js';
 import type { UmbPropertyDatasetContext } from '@umbraco-cms/backoffice/property';
@@ -15,6 +16,7 @@ import {
 	UmbInvariantWorkspacePropertyDatasetContext,
 	UmbWorkspaceIsNewRedirectController,
 	UmbEntityNamedDetailWorkspaceContextBase,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import { appendToFrozenArray, UmbArrayState, UmbStringState } from '@umbraco-cms/backoffice/observable-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -90,6 +92,11 @@ export class UmbDataTypeWorkspaceContext
 			workspaceAlias: UMB_DATA_TYPE_WORKSPACE_ALIAS,
 			entityType: UMB_DATA_TYPE_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_DATA_TYPE_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_DATA_TYPE_PERMISSION_CREATE,
+			update: UMB_DATA_TYPE_PERMISSION_UPDATE,
 		});
 
 		this.#observePropertyEditorSchemaAlias();

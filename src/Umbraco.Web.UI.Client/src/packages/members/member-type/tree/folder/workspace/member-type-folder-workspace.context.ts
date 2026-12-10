@@ -2,6 +2,10 @@ import { UMB_MEMBER_TYPE_FOLDER_ENTITY_TYPE } from '../../../entity.js';
 import { UMB_MEMBER_TYPE_FOLDER_REPOSITORY_ALIAS } from '../constants.js';
 import type { UmbMemberTypeFolderRepository } from '../repository/index.js';
 import { UMB_MEMBER_TYPE_ROOT_WORKSPACE_PATH } from '../../../paths.js';
+import {
+	UMB_MEMBER_TYPE_PERMISSION_CREATE,
+	UMB_MEMBER_TYPE_PERMISSION_UPDATE,
+} from '../../../permissions/constants.js';
 import { UMB_EDIT_MEMBER_TYPE_FOLDER_WORKSPACE_PATH_PATTERN } from './paths.js';
 import { UMB_MEMBER_TYPE_FOLDER_WORKSPACE_ALIAS } from './constants.js';
 import { UmbMemberTypeFolderWorkspaceEditorElement } from './member-type-folder-editor.element.js';
@@ -10,6 +14,7 @@ import {
 	UmbEntityNamedDetailWorkspaceContextBase,
 	type UmbRoutableWorkspaceContext,
 	type UmbSubmittableWorkspaceContext,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import type { IRoutingInfo, PageComponent } from '@umbraco-cms/backoffice/router';
@@ -24,6 +29,11 @@ export class UmbMemberTypeFolderWorkspaceContext
 			workspaceAlias: UMB_MEMBER_TYPE_FOLDER_WORKSPACE_ALIAS,
 			entityType: UMB_MEMBER_TYPE_FOLDER_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_MEMBER_TYPE_FOLDER_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_MEMBER_TYPE_PERMISSION_CREATE,
+			update: UMB_MEMBER_TYPE_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

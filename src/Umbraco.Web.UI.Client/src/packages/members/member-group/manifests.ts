@@ -7,11 +7,13 @@ import { manifests as propertyEditorManifests } from './property-editor/manifest
 import { manifests as repositoryManifests } from './repository/manifests.js';
 import { manifests as valueSummaryManifests } from './value-summary/manifests.js';
 import { manifests as workspaceManifests } from './workspace/manifests.js';
+import { manifests as permissionManifests } from './permissions/manifests.js';
 import * as entryPointModule from './entry-point.js';
 
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
+	...permissionManifests,
 	...collectionManifests,
 	...entityActionManifests,
 	...memberGroupPickerModalManifests,

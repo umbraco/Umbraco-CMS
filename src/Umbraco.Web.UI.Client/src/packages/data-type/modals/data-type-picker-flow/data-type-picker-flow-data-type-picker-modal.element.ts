@@ -1,12 +1,14 @@
 import { UmbDataTypeCollectionRepository } from '../../collection/index.js';
 import type { UmbDataTypeItemModel } from '../../repository/item/types.js';
+import { UMB_DATA_TYPE_PERMISSION_CREATE } from '../../permissions/constants.js';
 import type {
 	UmbDataTypePickerFlowDataTypePickerModalData,
 	UmbDataTypePickerFlowDataTypePickerModalValue,
 } from './data-type-picker-flow-data-type-picker-modal.token.js';
-import { css, customElement, html, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { umbPermissionRegistry } from '@umbraco-cms/backoffice/permission';
 
 @customElement('umb-data-type-picker-flow-data-type-picker-modal')
 export class UmbDataTypePickerFlowDataTypePickerModalElement extends UmbModalBaseElement<
@@ -15,6 +17,18 @@ export class UmbDataTypePickerFlowDataTypePickerModalElement extends UmbModalBas
 > {
 	@state()
 	private _dataTypes?: Array<UmbDataTypeItemModel>;
+
+	@state()
+	private _isCreateAllowed = false;
+
+	constructor() {
+		super();
+		this.observe(
+			umbPermissionRegistry.permissionResult(this, { allOf: [UMB_DATA_TYPE_PERMISSION_CREATE] }),
+			({ permitted }) => (this._isCreateAllowed = permitted === true),
+			null,
+		);
+	}
 
 	private _propertyEditorUiAlias!: string;
 
@@ -63,7 +77,7 @@ export class UmbDataTypePickerFlowDataTypePickerModalElement extends UmbModalBas
 	override render() {
 		return html`
 			<umb-body-layout headline=${this.localize.term('defaultdialogs_selectEditorConfiguration')}>
-				<uui-box>${this.#renderDataTypes()} ${this.#renderCreate()}</uui-box>
+				<uui-box>${this.#renderDataTypes()} ${this.#renderCreate()} ${this.#renderEmpty()}</uui-box>
 				<div slot="actions">
 					<uui-button label=${this.localize.term('general_close')} @click=${this.#close}></uui-button>
 				</div>
@@ -93,7 +107,13 @@ export class UmbDataTypePickerFlowDataTypePickerModalElement extends UmbModalBas
 		`;
 	}
 
+	#renderEmpty() {
+		if (!this._dataTypes || this._dataTypes.length > 0 || this._isCreateAllowed) return nothing;
+		return html`<p>${this.localize.term('defaultdialogs_selectEditorConfigurationEmptyMessage')}</p>`;
+	}
+
 	#renderCreate() {
+		if (!this._isCreateAllowed) return nothing;
 		return html`
 			<uui-button
 				id="create-button"

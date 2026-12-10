@@ -1,7 +1,10 @@
 import { UMB_DOCUMENT_TYPE_ENTITY_TYPE, UMB_DOCUMENT_TYPE_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UMB_DOCUMENT_TYPE_FOLDER_ENTITY_TYPE } from '../../tree/index.js';
+import { UMB_DOCUMENT_TYPE_PERMISSION_CREATE } from '../../permissions/constants.js';
 import { manifests as folderManifests } from './folder/manifests.js';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
+import { UMB_TEMPLATE_PERMISSION_CREATE } from '@umbraco-cms/backoffice/template';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
 	{
@@ -21,6 +24,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 			additionalOptions: true,
 			headline: '#create_createUnder #treeHeaders_documentTypes',
 		},
+		conditions: [{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_DOCUMENT_TYPE_PERMISSION_CREATE] }],
 	},
 	{
 		type: 'entityCreateOptionAction',
@@ -57,6 +61,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 			description: '#create_documentTypeWithTemplateDescription',
 			additionalOptions: true,
 		},
+		conditions: [{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_TEMPLATE_PERMISSION_CREATE] }],
 	},
 	{
 		type: 'entityCreateOptionAction',

@@ -2,7 +2,10 @@ import { onInit } from './entry-point.js';
 import { UMB_GLOBAL_PERMISSION_TYPE } from './permission/constants.js';
 import { umbPermissionRegistry } from './permission/registry/permission.registry.js';
 import type { UmbPermission } from './permission/types.js';
+import { UMB_SERVER_CONTEXT } from './server/server.context-token.js';
 import { aTimeout, expect } from '@open-wc/testing';
+import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
+import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -17,11 +20,20 @@ describe('core entry point', () => {
 	let host: UmbTestCoreEntryPointHostElement;
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission>;
+	let serverInformationSubscriptions: number;
 
 	beforeEach(async () => {
 		host = new UmbTestCoreEntryPointHostElement();
 		document.body.appendChild(host);
 		await host.updateComplete;
+		serverInformationSubscriptions = 0;
+		new UmbContextProviderController(host, UMB_SERVER_CONTEXT, {
+			serverInformation: new Observable((subscriber) => {
+				serverInformationSubscriptions++;
+				subscriber.next({ environmentPermissions: { denied: ['Test.Denied'] } });
+			}),
+			getHostElement: () => host,
+		} as unknown as typeof UMB_SERVER_CONTEXT.TYPE);
 		subscription = umbPermissionRegistry
 			.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE)
 			.subscribe((value) => (permissions = value));
@@ -39,7 +51,8 @@ describe('core entry point', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('sets the globalPermission manifests as permissions on init', async () => {
+	// `onInit` can only run once per page, so one test covers it. It runs before login.
+	it('sets the globalPermission manifests as permissions on init, without requesting the server information', async () => {
 		onInit(host, umbExtensionsRegistry);
 		await aTimeout(0);
 
@@ -49,5 +62,6 @@ describe('core entry point', () => {
 			deny: undefined,
 			denyReason: undefined,
 		});
+		expect(serverInformationSubscriptions).to.equal(0);
 	});
 });
