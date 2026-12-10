@@ -5,6 +5,7 @@ using System.Globalization;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Infrastructure.Persistence.DatabaseModelDefinitions;
 using Umbraco.Cms.Persistence.SqlServer.Services;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Persistence.SqlServer;
@@ -79,5 +80,29 @@ public class SqlServerSyntaxProviderTests
         Assert.That(result.ProductVersionName, Is.EqualTo(expected));
     }
 
+    [TestCase(typeof(IntStatus), typeof(int))]
+    [TestCase(typeof(IntStatus?), typeof(int?))]
+    [TestCase(typeof(LongStatus), typeof(long))]
+    [TestCase(typeof(LongStatus?), typeof(long?))]
+    public void Can_Format_Enum_Column_As_Underlying_Type(Type enumType, Type underlyingType)
+    {
+        SqlServerSyntaxProvider sut = CreateSut();
+
+        var enumColumn = sut.Format(new ColumnDefinition { Name = "status", PropertyType = enumType });
+        var underlyingColumn = sut.Format(new ColumnDefinition { Name = "status", PropertyType = underlyingType });
+
+        Assert.That(enumColumn, Is.EqualTo(underlyingColumn));
+    }
+
     private static SqlServerSyntaxProvider CreateSut() => new(Options.Create(new GlobalSettings()));
+
+    private enum IntStatus
+    {
+        Draft,
+    }
+
+    private enum LongStatus : long
+    {
+        Draft,
+    }
 }

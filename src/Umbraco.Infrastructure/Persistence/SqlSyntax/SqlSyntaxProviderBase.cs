@@ -11,6 +11,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseModelDefinitions;
+using Umbraco.Cms.Infrastructure.Persistence.Mappers;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
@@ -1136,6 +1137,15 @@ public abstract class SqlSyntaxProviderBase<TSyntax> : ISqlSyntaxProvider
         Type type = column.Type.HasValue
             ? DbTypeMap.ColumnDbTypeMap.First(x => x.Value == column.Type.Value).Key
             : column.PropertyType;
+
+        // Enums are stored as their underlying integral type, which is what NPoco writes by default.
+        Type? nullableUnderlying = Nullable.GetUnderlyingType(type);
+        Type inner = nullableUnderlying ?? type;
+        if (inner.IsEnum)
+        {
+            Type underlying = Enum.GetUnderlyingType(inner);
+            type = nullableUnderlying is null ? underlying : typeof(Nullable<>).MakeGenericType(underlying);
+        }
 
         if (type == typeof(string))
         {

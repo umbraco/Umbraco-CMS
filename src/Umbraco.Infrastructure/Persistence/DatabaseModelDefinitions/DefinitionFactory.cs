@@ -129,7 +129,13 @@ public static class DefinitionFactory
         }
         else
         {
-            definition.PropertyType = propertyInfo.PropertyType;
+            // NPoco stores an enum with a [ColumnType] as that type (e.g. its name for string),
+            // so create the column with that type to keep the schema in line with the stored values.
+            ColumnTypeAttribute? columnTypeAttribute = propertyInfo.FirstAttribute<ColumnTypeAttribute>();
+            Type propertyType = propertyInfo.PropertyType;
+            definition.PropertyType = columnTypeAttribute != null && (Nullable.GetUnderlyingType(propertyType) ?? propertyType).IsEnum
+                ? columnTypeAttribute.Type
+                : propertyType;
         }
 
         // Look for Primary Key for the current column
