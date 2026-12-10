@@ -1,12 +1,6 @@
 name: Markdown Links
 
 on:
-  pull_request:
-    branches:
-      - main
-      - release/*
-      - v*/dev
-      - v*/main
 
   # Allows GitHub to use this workflow to validate the merge queue
   merge_group:
