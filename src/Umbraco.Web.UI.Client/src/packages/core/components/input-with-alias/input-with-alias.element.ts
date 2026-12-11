@@ -1,12 +1,10 @@
 import { css, customElement, html, ifDefined, property, state } from '@umbraco-cms/backoffice/external/lit';
-import { generateAlias } from '@umbraco-cms/backoffice/utils';
+import { generateAlias, UMB_ALIAS_PATTERN } from '@umbraco-cms/backoffice/utils';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UMB_VALIDATION_EMPTY_LOCALIZATION_KEY, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
-
-const DEFAULT_ALIAS_PATTERN = '^[A-Za-z][A-Za-z0-9_-]{0,254}$';
 
 /**
  * @element umb-input-with-alias
@@ -41,7 +39,14 @@ export class UmbInputWithAliasElement extends UmbFormControlMixin<string, typeof
 	autoGenerateAlias?: boolean;
 
 	@property({ type: String, attribute: 'alias-pattern' })
-	aliasPattern: string = DEFAULT_ALIAS_PATTERN;
+	aliasPattern: string = UMB_ALIAS_PATTERN;
+
+	/**
+	 * The function used to generate the alias from the name. Defaults to `generateAlias`.
+	 * Set it when the alias has other rules, for example one that may start with a digit.
+	 */
+	@property({ attribute: false })
+	aliasGenerator: (text: string) => string = generateAlias;
 
 	@property({ type: String, attribute: 'autocomplete' })
 	autocomplete?: string;
@@ -86,7 +91,7 @@ export class UmbInputWithAliasElement extends UmbFormControlMixin<string, typeof
 			this.value = e.target.value.toString();
 			if (this.autoGenerateAlias && this._aliasLocked) {
 				// Generate alias if it's locked and auto-generate is enabled
-				this.alias = generateAlias(this.value);
+				this.alias = this.aliasGenerator(this.value);
 			}
 
 			this.dispatchEvent(new UmbChangeEvent());
@@ -107,7 +112,7 @@ export class UmbInputWithAliasElement extends UmbFormControlMixin<string, typeof
 	#onAliasBlur() {
 		// If the alias is empty, then try to generate one [NL]
 		if (!this.alias && this._aliasLocked === false) {
-			this.alias = generateAlias(this.value ?? '');
+			this.alias = this.aliasGenerator(this.value ?? '');
 			this.dispatchEvent(new UmbChangeEvent());
 		}
 		this._aliasLocked = true;
