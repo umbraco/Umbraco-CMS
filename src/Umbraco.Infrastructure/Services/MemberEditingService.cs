@@ -276,10 +276,10 @@ internal sealed class MemberEditingService : IMemberEditingService
     public async Task<Attempt<IMember?, MemberEditingStatus>> DeleteAsync(Guid key, Guid userKey)
     {
         // Check if this is an external-only member and delete via the external service.
-        ExternalMemberIdentity? externalMember = await _externalMemberService.GetByKeyAsync(key);
+        ExternalMemberIdentity? externalMember = await _externalMemberService.GetByKeyAsync(key, CancellationToken.None);
         if (externalMember is not null)
         {
-            Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus> externalResult = await _externalMemberService.DeleteAsync(key);
+            Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus> externalResult = await _externalMemberService.DeleteAsync(key, CancellationToken.None);
             return externalResult.Success
                 ? Attempt.SucceedWithStatus(
                     new MemberEditingStatus
@@ -319,11 +319,11 @@ internal sealed class MemberEditingService : IMemberEditingService
     /// <param name="key">The unique key to check.</param>
     /// <returns><c>true</c> if the key belongs to an external-only member; otherwise, <c>false</c>.</returns>
     public async Task<bool> IsExternalMemberAsync(Guid key)
-        => await _externalMemberService.GetByKeyAsync(key) is not null;
+        => await _externalMemberService.GetByKeyAsync(key, CancellationToken.None) is not null;
 
     /// <inheritdoc />
     public async Task<ExternalMemberIdentity?> GetExternalMemberAsync(Guid key)
-        => await _externalMemberService.GetByKeyAsync(key);
+        => await _externalMemberService.GetByKeyAsync(key, CancellationToken.None);
 
     private async Task<Attempt<ContentValidationResult, ContentEditingOperationStatus>> ValidateMember(MemberEditingModelBase model, Guid? memberKey, string? password, Guid memberTypeKey)
     {
@@ -433,7 +433,7 @@ internal sealed class MemberEditingService : IMemberEditingService
         }
 
         // Cross-store uniqueness: also check external members for duplicate username.
-        ExternalMemberIdentity? externalByUsername = await _externalMemberService.GetByUsernameAsync(model.Username);
+        ExternalMemberIdentity? externalByUsername = await _externalMemberService.GetByUsernameAsync(model.Username, CancellationToken.None);
         if (externalByUsername is not null && externalByUsername.Key != memberKey)
         {
             return MemberEditingOperationStatus.DuplicateUsername;
@@ -448,7 +448,7 @@ internal sealed class MemberEditingService : IMemberEditingService
             }
 
             // Cross-store uniqueness: also check external members for duplicate email.
-            ExternalMemberIdentity? externalByEmail = await _externalMemberService.GetByEmailAsync(model.Email);
+            ExternalMemberIdentity? externalByEmail = await _externalMemberService.GetByEmailAsync(model.Email, CancellationToken.None);
             if (externalByEmail is not null && externalByEmail.Key != memberKey)
             {
                 return MemberEditingOperationStatus.DuplicateEmail;

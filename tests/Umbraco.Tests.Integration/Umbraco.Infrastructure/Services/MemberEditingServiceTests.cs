@@ -467,7 +467,7 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
             .WithEmail("external@test.com")
             .WithUserName("external@test.com")
             .Build();
-        await ExternalMemberService.CreateAsync(externalMember);
+        await ExternalMemberService.CreateAsync(externalMember, null, CancellationToken.None);
 
         // Act
         var result = await MemberEditingService.IsExternalMemberAsync(externalMember.Key);
@@ -508,7 +508,7 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
             .WithUserName("get-external@test.com")
             .WithName("Get External Test")
             .Build();
-        await ExternalMemberService.CreateAsync(externalMember);
+        await ExternalMemberService.CreateAsync(externalMember, null, CancellationToken.None);
 
         // Act
         var result = await MemberEditingService.GetExternalMemberAsync(externalMember.Key);
@@ -551,7 +551,7 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
             .WithEmail("delete-external@test.com")
             .WithUserName("delete-external@test.com")
             .Build();
-        await ExternalMemberService.CreateAsync(externalMember);
+        await ExternalMemberService.CreateAsync(externalMember, null, CancellationToken.None);
 
         // Verify it exists.
         Assert.IsTrue(await MemberEditingService.IsExternalMemberAsync(externalMember.Key));
@@ -573,7 +573,7 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
             .WithEmail("ext-only@test.com")
             .WithUserName("ext-only@test.com")
             .Build();
-        await ExternalMemberService.CreateAsync(externalMember);
+        await ExternalMemberService.CreateAsync(externalMember, null, CancellationToken.None);
 
         // Act — delete the external member.
         await MemberEditingService.DeleteAsync(externalMember.Key, Constants.Security.SuperUserKey);

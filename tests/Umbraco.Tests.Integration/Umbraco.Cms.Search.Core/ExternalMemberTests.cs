@@ -49,7 +49,7 @@ public class ExternalMemberTests : ContentBaseTestBase
     public async Task CreateExternalMember_YieldsDocumentWithSystemAndMemberFields()
     {
         ExternalMemberIdentity createdMember = await CreateExternalMemberAsync("external-one@local", "External One");
-        ExternalMemberIdentity member = await ExternalMemberService.GetByKeyAsync(createdMember.Key)
+        ExternalMemberIdentity member = await ExternalMemberService.GetByKeyAsync(createdMember.Key, CancellationToken.None)
             ?? throw new InvalidOperationException("External member was not found");
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump(IndexAliases.Member);
@@ -122,7 +122,7 @@ public class ExternalMemberTests : ContentBaseTestBase
 
         member.Name = "External Three Renamed";
         member.IsLockedOut = true;
-        await ExternalMemberService.UpdateAsync(member);
+        await ExternalMemberService.UpdateAsync(member, CancellationToken.None);
 
         TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.Member).Single();
         Assert.Multiple(() =>
@@ -142,7 +142,7 @@ public class ExternalMemberTests : ContentBaseTestBase
             Name = "External Profile",
             ProfileData = """{"favouriteColour":"Turquoise","petCount":2,"Umb_Email":"spoofed@local"}""",
         };
-        Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await ExternalMemberService.CreateAsync(member);
+        Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await ExternalMemberService.CreateAsync(member, null, CancellationToken.None);
         Assert.That(result.Success, Is.True);
 
         TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.Member).Single();
@@ -162,7 +162,7 @@ public class ExternalMemberTests : ContentBaseTestBase
         IndexerAndSearcher.Reset();
 
         member.ProfileData = """{"petName":"Biscuit"}""";
-        await ExternalMemberService.UpdateAsync(member);
+        await ExternalMemberService.UpdateAsync(member, CancellationToken.None);
 
         TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.Member).Single();
         Assert.That(Field(document, "petName")?.Value.Texts?.SingleOrDefault(), Is.EqualTo("Biscuit"));
@@ -176,7 +176,7 @@ public class ExternalMemberTests : ContentBaseTestBase
 
         member.LastLoginDate = DateTime.UtcNow;
         member.SecurityStamp = Guid.NewGuid().ToString();
-        await ExternalMemberService.UpdateLoginPropertiesAsync(member);
+        await ExternalMemberService.UpdateLoginPropertiesAsync(member, CancellationToken.None);
 
         Assert.That(IndexerAndSearcher.Dump(IndexAliases.Member), Is.Empty);
     }
@@ -194,7 +194,7 @@ public class ExternalMemberTests : ContentBaseTestBase
                 UserName = "external-convert@local",
                 Name = "External Convert",
                 ProfileData = """{"petName":"Biscuit"}""",
-            });
+            }, null, CancellationToken.None);
         Assert.That(createResult.Success, Is.True);
         Guid memberKey = createResult.Result.Key;
 
@@ -205,7 +205,7 @@ public class ExternalMemberTests : ContentBaseTestBase
             Assert.That(Field(externalDocument, "petName"), Is.Not.Null);
         });
 
-        Attempt<IMember?, ExternalMemberOperationStatus> convertResult = await ExternalMemberService.ConvertToContentMemberAsync(memberKey, memberType.Alias);
+        Attempt<IMember?, ExternalMemberOperationStatus> convertResult = await ExternalMemberService.ConvertToContentMemberAsync(memberKey, memberType.Alias, null, CancellationToken.None);
         Assert.That(convertResult.Success, Is.True);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump(IndexAliases.Member);
@@ -228,7 +228,7 @@ public class ExternalMemberTests : ContentBaseTestBase
         ExternalMemberIdentity member = await CreateExternalMemberAsync("external-five@local", "External Five");
         Assert.That(IndexerAndSearcher.Dump(IndexAliases.Member), Has.Count.EqualTo(1));
 
-        await ExternalMemberService.DeleteAsync(member.Key);
+        await ExternalMemberService.DeleteAsync(member.Key, CancellationToken.None);
 
         Assert.That(IndexerAndSearcher.Dump(IndexAliases.Member), Is.Empty);
     }
@@ -246,7 +246,7 @@ public class ExternalMemberTests : ContentBaseTestBase
             Assert.That(IndexerAndSearcher.Dump(IndexAliases.Media), Is.Empty);
         });
 
-        await ExternalMemberService.DeleteAsync(member.Key);
+        await ExternalMemberService.DeleteAsync(member.Key, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -348,7 +348,7 @@ public class ExternalMemberTests : ContentBaseTestBase
             Name = name,
         };
 
-        Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await ExternalMemberService.CreateAsync(member);
+        Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await ExternalMemberService.CreateAsync(member, null, CancellationToken.None);
         Assert.That(result.Success, Is.True, $"Failed to create external member: {result.Status}");
         return result.Result;
     }

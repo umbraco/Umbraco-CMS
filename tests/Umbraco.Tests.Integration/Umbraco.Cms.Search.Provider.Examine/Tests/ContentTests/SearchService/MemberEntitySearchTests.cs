@@ -91,7 +91,7 @@ public class MemberEntitySearchTests : SearcherTestBase
                     UserName = ExternalMemberUserName,
                     Name = "Findable External Member",
                     ProfileData = $$"""{"petName":"{{ExternalMemberPetName}}"}""",
-                });
+                }, null, CancellationToken.None);
             Assert.That(result.Success, Is.True);
             _externalMemberKey = result.Result.Key;
         });

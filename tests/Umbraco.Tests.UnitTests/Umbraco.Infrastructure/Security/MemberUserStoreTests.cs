@@ -330,7 +330,7 @@ public class MemberUserStoreTests
             CreateDate = DateTime.UtcNow,
             SecurityStamp = Guid.NewGuid().ToString(),
         };
-        _mockExternalMemberService.Setup(x => x.GetByEmailAsync(email)).ReturnsAsync(externalMember);
+        _mockExternalMemberService.Setup(x => x.GetByEmailAsync(email, It.IsAny<CancellationToken>())).ReturnsAsync(externalMember);
 
         // Act
         var result = await sut.FindByEmailAsync(email, CancellationToken.None);
@@ -339,7 +339,7 @@ public class MemberUserStoreTests
         Assert.IsNotNull(result);
         Assert.IsTrue(result!.IsExternalOnly);
         Assert.AreEqual(email, result.Email);
-        _mockExternalMemberService.Verify(x => x.GetByEmailAsync(email), Times.Once);
+        _mockExternalMemberService.Verify(x => x.GetByEmailAsync(email, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
@@ -361,7 +361,7 @@ public class MemberUserStoreTests
             CreateDate = DateTime.UtcNow,
             SecurityStamp = Guid.NewGuid().ToString(),
         };
-        _mockExternalMemberService.Setup(x => x.GetByUsernameAsync(userName)).ReturnsAsync(externalMember);
+        _mockExternalMemberService.Setup(x => x.GetByUsernameAsync(userName, It.IsAny<CancellationToken>())).ReturnsAsync(externalMember);
 
         // Act
         var result = await sut.FindByNameAsync(userName, CancellationToken.None);
@@ -370,7 +370,7 @@ public class MemberUserStoreTests
         Assert.IsNotNull(result);
         Assert.IsTrue(result!.IsExternalOnly);
         Assert.AreEqual(userName, result.UserName);
-        _mockExternalMemberService.Verify(x => x.GetByUsernameAsync(userName), Times.Once);
+        _mockExternalMemberService.Verify(x => x.GetByUsernameAsync(userName, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
@@ -380,7 +380,7 @@ public class MemberUserStoreTests
         var sut = CreateSut();
         var email = "nobody@test.com";
         _mockMemberService.Setup(x => x.GetByEmail(email)).Returns((IMember?)null);
-        _mockExternalMemberService.Setup(x => x.GetByEmailAsync(email)).ReturnsAsync((ExternalMemberIdentity?)null);
+        _mockExternalMemberService.Setup(x => x.GetByEmailAsync(email, It.IsAny<CancellationToken>())).ReturnsAsync((ExternalMemberIdentity?)null);
 
         // Act
         var result = await sut.FindByEmailAsync(email, CancellationToken.None);
@@ -432,7 +432,7 @@ public class MemberUserStoreTests
         };
 
         _mockExternalMemberService
-            .Setup(x => x.CreateAsync(It.IsAny<ExternalMemberIdentity>(), null))
+            .Setup(x => x.CreateAsync(It.IsAny<ExternalMemberIdentity>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Attempt.SucceedWithStatus<ExternalMemberIdentity, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.Success, createdIdentity));
 
         // Act
@@ -440,7 +440,7 @@ public class MemberUserStoreTests
 
         // Assert
         Assert.IsTrue(identityResult.Succeeded);
-        _mockExternalMemberService.Verify(x => x.CreateAsync(It.IsAny<ExternalMemberIdentity>(), null), Times.Once);
+        _mockExternalMemberService.Verify(x => x.CreateAsync(It.IsAny<ExternalMemberIdentity>(), null, It.IsAny<CancellationToken>()), Times.Once);
         _mockMemberService.Verify(
             x => x.CreateMember(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
             Times.Never);
@@ -455,7 +455,7 @@ public class MemberUserStoreTests
         var fakeUser = new MemberIdentityUser(999) { IsExternalOnly = true, Key = memberKey };
 
         _mockExternalMemberService
-            .Setup(x => x.DeleteAsync(memberKey))
+            .Setup(x => x.DeleteAsync(memberKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Attempt.SucceedWithStatus<ExternalMemberIdentity?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.Success, null));
 
         // Act
@@ -463,7 +463,7 @@ public class MemberUserStoreTests
 
         // Assert
         Assert.IsTrue(identityResult.Succeeded);
-        _mockExternalMemberService.Verify(x => x.DeleteAsync(memberKey), Times.Once);
+        _mockExternalMemberService.Verify(x => x.DeleteAsync(memberKey, It.IsAny<CancellationToken>()), Times.Once);
         _mockMemberService.Verify(x => x.GetById(It.IsAny<Guid>()), Times.Never);
         _mockMemberService.Verify(x => x.Delete(It.IsAny<IMember>(), It.IsAny<int>()), Times.Never);
     }
@@ -486,10 +486,10 @@ public class MemberUserStoreTests
         };
 
         _mockExternalMemberService
-            .Setup(x => x.GetByKeyAsync(memberKey))
+            .Setup(x => x.GetByKeyAsync(memberKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ExternalMemberIdentity { Id = 1, Key = memberKey, CreateDate = DateTime.UtcNow });
         _mockExternalMemberService
-            .Setup(x => x.UpdateAsync(It.IsAny<ExternalMemberIdentity>()))
+            .Setup(x => x.UpdateAsync(It.IsAny<ExternalMemberIdentity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Attempt.SucceedWithStatus(ExternalMemberOperationStatus.Success, new ExternalMemberIdentity()));
 
         // Act
@@ -498,7 +498,7 @@ public class MemberUserStoreTests
         // Assert — always uses full UpdateAsync, even for login-only changes.
         Assert.IsTrue(identityResult.Succeeded);
         _mockExternalMemberService.Verify(
-            x => x.UpdateAsync(It.IsAny<ExternalMemberIdentity>()),
+            x => x.UpdateAsync(It.IsAny<ExternalMemberIdentity>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 }

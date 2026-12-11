@@ -260,7 +260,7 @@ public class MemberPresentationFactoryTests
     {
         // Arrange
         var member = CreateExternalMember();
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(Enumerable.Empty<string>());
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);
@@ -274,7 +274,7 @@ public class MemberPresentationFactoryTests
     {
         // Arrange
         var member = CreateExternalMember();
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(Enumerable.Empty<string>());
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);
@@ -292,7 +292,7 @@ public class MemberPresentationFactoryTests
     {
         // Arrange
         var member = CreateExternalMember();
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(Enumerable.Empty<string>());
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);
@@ -312,7 +312,7 @@ public class MemberPresentationFactoryTests
         var mockGroup = new Mock<IMemberGroup>();
         mockGroup.Setup(x => x.Key).Returns(groupKey);
 
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(new[] { "TestGroup" });
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { "TestGroup" });
         _mockMemberGroupService.Setup(x => x.GetByName("TestGroup")).Returns(mockGroup.Object);
 
         // Act
@@ -327,7 +327,7 @@ public class MemberPresentationFactoryTests
     {
         // Arrange
         var member = CreateExternalMember();
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(Enumerable.Empty<string>());
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);
@@ -353,7 +353,7 @@ public class MemberPresentationFactoryTests
             LastLoginDate = loginDate,
             LastLockoutDate = lockoutDate,
         };
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(Enumerable.Empty<string>());
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);
@@ -380,7 +380,7 @@ public class MemberPresentationFactoryTests
             LastLoginDate = new DateTime(2026, 1, 15, 10, 30, 0, DateTimeKind.Utc),
             LastLockoutDate = new DateTime(2026, 1, 10, 8, 0, 0, DateTimeKind.Utc),
         };
-        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key)).ReturnsAsync(Enumerable.Empty<string>());
+        _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         // Act
         MemberResponseModel result =

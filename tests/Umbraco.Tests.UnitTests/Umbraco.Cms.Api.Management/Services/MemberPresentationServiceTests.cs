@@ -132,7 +132,7 @@ public class MemberPresentationServiceTests
             .Returns(new[] { contentEntity.Object });
         _mockFactory.Setup(x => x.CreateItemResponseModel(contentEntity.Object)).Returns(contentItem);
         _mockExternalMemberService
-            .Setup(x => x.GetByKeysAsync(It.Is<IEnumerable<Guid>>(keys => keys.SequenceEqual(new[] { externalId }))))
+            .Setup(x => x.GetByKeysAsync(It.Is<IEnumerable<Guid>>(keys => keys.SequenceEqual(new[] { externalId })), It.IsAny<CancellationToken>()))
             .ReturnsAsync([externalMember]);
         _mockFactory.Setup(x => x.CreateExternalMemberItemResponseModel(externalMember)).Returns(externalItem);
 
@@ -156,7 +156,7 @@ public class MemberPresentationServiceTests
             .Setup(x => x.GetAll(UmbracoObjectTypes.Member, It.IsAny<Guid[]>()))
             .Returns(Enumerable.Empty<IEntitySlim>());
         _mockExternalMemberService
-            .Setup(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>()))
+            .Setup(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         // Act
@@ -182,7 +182,7 @@ public class MemberPresentationServiceTests
             .Setup(x => x.GetAll(UmbracoObjectTypes.Member, It.IsAny<Guid[]>()))
             .Returns(Enumerable.Empty<IEntitySlim>());
         _mockExternalMemberService
-            .Setup(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>()))
+            .Setup(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(externalMembers);
         _mockFactory
             .Setup(x => x.CreateExternalMemberItemResponseModel(It.IsAny<ExternalMemberIdentity>()))
@@ -194,8 +194,8 @@ public class MemberPresentationServiceTests
 
         // Assert
         Assert.AreEqual(3, results.Count());
-        _mockExternalMemberService.Verify(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>()), Times.Once);
-        _mockExternalMemberService.Verify(x => x.GetByKeyAsync(It.IsAny<Guid>()), Times.Never);
+        _mockExternalMemberService.Verify(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _mockExternalMemberService.Verify(x => x.GetByKeyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _mockMemberEditingService.Verify(x => x.GetExternalMemberAsync(It.IsAny<Guid>()), Times.Never);
     }
 
@@ -215,7 +215,7 @@ public class MemberPresentationServiceTests
         await _sut.CreateItemResponseModelsAsync([id]);
 
         // Assert
-        _mockExternalMemberService.Verify(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>()), Times.Never);
+        _mockExternalMemberService.Verify(x => x.GetByKeysAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]

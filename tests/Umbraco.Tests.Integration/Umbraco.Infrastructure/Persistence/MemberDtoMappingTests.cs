@@ -116,9 +116,9 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
             .WithIsLockedOut(true)
             .WithProfileData("{\"plan\":\"gold\"}")
             .Build();
-        ExternalMemberIdentity created = (await ExternalMemberService.CreateAsync(identity)).Result;
+        ExternalMemberIdentity created = (await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None)).Result;
         MemberService.AddRole("External Role");
-        Assert.That((await ExternalMemberService.AssignRolesAsync(created.Key, ["External Role"])).Success, Is.True);
+        Assert.That((await ExternalMemberService.AssignRolesAsync(created.Key, ["External Role"], CancellationToken.None)).Success, Is.True);
 
         int groupId = MemberGroupService.GetByName("External Role")!.Id;
 
@@ -228,7 +228,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         });
 
         ExternalMemberDto row = await ExecuteAsync(db => db.ExternalMembers.SingleAsync(candidate => candidate.Key == key));
-        ExternalMemberIdentity identity = (await ExternalMemberService.GetByKeyAsync(key))!;
+        ExternalMemberIdentity identity = (await ExternalMemberService.GetByKeyAsync(key, CancellationToken.None))!;
 
         Assert.Multiple(() =>
         {

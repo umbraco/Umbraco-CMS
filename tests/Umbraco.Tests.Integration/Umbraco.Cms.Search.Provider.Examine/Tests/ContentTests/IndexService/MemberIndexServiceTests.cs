@@ -37,13 +37,13 @@ public class MemberIndexServiceTests : IndexTestBase
         await WaitForIndexing(Constants.Search.IndexAliases.DraftMembers, async () =>
         {
             Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await externalMemberService.CreateAsync(
-                new ExternalMemberIdentity { Email = "external@local", UserName = "external@local", Name = "The External Member" });
+                new ExternalMemberIdentity { Email = "external@local", UserName = "external@local", Name = "The External Member" }, null, CancellationToken.None);
             Assert.That(result.Success, Is.True);
             member = result.Result;
         });
         Assert.That(index.Searcher.CreateQuery().All().Execute().TotalItemCount, Is.EqualTo(1));
 
-        await WaitForIndexing(Constants.Search.IndexAliases.DraftMembers, () => externalMemberService.DeleteAsync(member!.Key));
+        await WaitForIndexing(Constants.Search.IndexAliases.DraftMembers, () => externalMemberService.DeleteAsync(member!.Key, CancellationToken.None));
 
         Assert.That(index.Searcher.CreateQuery().All().Execute().TotalItemCount, Is.EqualTo(0));
     }
@@ -63,7 +63,7 @@ public class MemberIndexServiceTests : IndexTestBase
                     UserName = "profile@local",
                     Name = "The Profiled Member",
                     ProfileData = """{"favouriteColour":"Turquoise","petName":"Biscuit"}""",
-                });
+                }, null, CancellationToken.None);
             Assert.That(result.Success, Is.True);
             member = result.Result;
         });
