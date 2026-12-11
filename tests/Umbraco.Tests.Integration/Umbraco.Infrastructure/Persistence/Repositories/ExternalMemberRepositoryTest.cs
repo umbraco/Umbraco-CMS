@@ -25,7 +25,7 @@ internal sealed class ExternalMemberRepositoryTest : UmbracoIntegrationTest
 
     private IExternalMemberRepository Repository => GetRequiredService<IExternalMemberRepository>();
 
-    private IAsyncMemberGroupRepository MemberGroupRepository => GetRequiredService<IAsyncMemberGroupRepository>();
+    private IMemberGroupRepository MemberGroupRepository => GetRequiredService<IMemberGroupRepository>();
 
     [Test]
     public async Task CreateAsync_Stores_Every_Value_And_Sets_The_Id_On_The_Member()

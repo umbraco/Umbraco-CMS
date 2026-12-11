@@ -16,8 +16,8 @@ namespace Umbraco.Cms.Core.Services;
 /// </summary>
 public class MemberService : RepositoryService, IMemberService
 {
-    private readonly IAsyncMemberRepository _memberRepository;
-    private readonly IAsyncMemberGroupRepository _memberGroupRepository;
+    private readonly IMemberRepository _memberRepository;
+    private readonly IMemberGroupRepository _memberGroupRepository;
     private readonly IMemberTypeRepository _memberTypeRepository;
     private readonly IMemberGroupService _memberGroupService;
     private readonly IAuditService _auditService;
@@ -41,9 +41,9 @@ public class MemberService : RepositoryService, IMemberService
         ILoggerFactory loggerFactory,
         IEventMessagesFactory eventMessagesFactory,
         IMemberGroupService memberGroupService,
-        IAsyncMemberRepository memberRepository,
+        IMemberRepository memberRepository,
         IMemberTypeRepository memberTypeRepository,
-        IAsyncMemberGroupRepository memberGroupRepository,
+        IMemberGroupRepository memberGroupRepository,
         IAuditService auditService,
         IUserIdKeyResolver userIdKeyResolver)
         : base(provider, loggerFactory, eventMessagesFactory)

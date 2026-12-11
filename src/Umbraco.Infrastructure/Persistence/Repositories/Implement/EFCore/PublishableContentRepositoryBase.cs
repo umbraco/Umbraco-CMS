@@ -21,7 +21,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 /// <summary>
 ///     Provides a base class for repositories managing <see cref="IPublishableContentBase" /> entities,
 ///     adding publishing and scheduling operations on top of
-///     <see cref="AsyncVersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />.
+///     <see cref="VersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />.
 /// </summary>
 /// <typeparam name="TEntity">The publishable content entity type.</typeparam>
 /// <typeparam name="TRepository">The concrete repository type (self-referential, used for cache policy resolution).</typeparam>
@@ -32,7 +32,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 ///     have a parameterless constructor.
 /// </typeparam>
 internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, TEntityDto, TContentVersionDto, TContentCultureVariationDto>
-    : AsyncVersionedContentRepositoryBase<
+    : VersionedContentRepositoryBase<
         TEntity,
         TRepository,
         IContentType,

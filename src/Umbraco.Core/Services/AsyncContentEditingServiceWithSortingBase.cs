@@ -17,7 +17,7 @@ internal abstract class AsyncContentEditingServiceWithSortingBase<TContent, TCon
     : AsyncContentEditingServiceBase<TContent, TContentType, TContentService, TContentTypeService>
     where TContent : class, IContentBase
     where TContentType : class, IContentTypeComposition
-    where TContentService : IAsyncContentServiceBase<TContent>
+    where TContentService : IContentServiceBase<TContent>
     where TContentTypeService : IAsyncContentTypeBaseService<TContentType>
 {
     private readonly ILogger<AsyncContentEditingServiceBase<TContent, TContentType, TContentService, TContentTypeService>> _logger;

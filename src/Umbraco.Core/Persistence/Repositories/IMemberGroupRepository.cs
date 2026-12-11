@@ -9,7 +9,7 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 ///     Member groups are the roles members are assigned to. The repository persists groups and links only; creating
 ///     a role that does not exist yet, and the notifications that go with it, is the service's job.
 /// </remarks>
-public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, IMemberGroup>
+public interface IMemberGroupRepository : IAsyncReadWriteRepository<Guid, IMemberGroup>
 {
     /// <summary>
     ///     Gets the member group with the given name.

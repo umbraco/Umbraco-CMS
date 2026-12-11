@@ -20,7 +20,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 ///     A member group is a bare node row of the member group object type under the root. The repository publishes
 ///     no notifications; creating a missing role and announcing it is the service's job.
 /// </remarks>
-internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Guid, IMemberGroup>, IAsyncMemberGroupRepository
+internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IMemberGroup>, IMemberGroupRepository
 {
     // Two runtime-sized lists share one statement, so each takes half the parameter budget.
     private const int LinkBatchSize = Constants.Sql.MaxParameterCount / 2;
@@ -31,17 +31,17 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
     private static readonly string _nameCacheKeyPrefix = typeof(IMemberGroup).FullName + ".";
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="AsyncMemberGroupRepository" /> class.
+    ///     Initializes a new instance of the <see cref="MemberGroupRepository" /> class.
     /// </summary>
     /// <param name="scopeAccessor">The EF Core scope accessor.</param>
     /// <param name="cache">The application caches.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="repositoryCacheVersionService">The repository cache version service.</param>
     /// <param name="cacheSyncService">The cache synchronization service.</param>
-    public AsyncMemberGroupRepository(
+    public MemberGroupRepository(
         IEFCoreScopeAccessor<UmbracoDbContext> scopeAccessor,
         AppCaches cache,
-        ILogger<AsyncMemberGroupRepository> logger,
+        ILogger<MemberGroupRepository> logger,
         IRepositoryCacheVersionService repositoryCacheVersionService,
         ICacheSyncService cacheSyncService)
         : base(

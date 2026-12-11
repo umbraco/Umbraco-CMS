@@ -16,9 +16,9 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 /// </summary>
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class AsyncMemberGroupRepositoryCacheTest : UmbracoIntegrationTest
+internal sealed class MemberGroupRepositoryCacheTest : UmbracoIntegrationTest
 {
-    private IAsyncMemberGroupRepository Repository => GetRequiredService<IAsyncMemberGroupRepository>();
+    private IMemberGroupRepository Repository => GetRequiredService<IMemberGroupRepository>();
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
         => builder.Services.AddUnique(_ => new AppCaches(
@@ -125,14 +125,14 @@ internal sealed class AsyncMemberGroupRepositoryCacheTest : UmbracoIntegrationTe
         return group;
     }
 
-    private Task WithRepositoryAsync(Func<IAsyncMemberGroupRepository, Task> action) =>
+    private Task WithRepositoryAsync(Func<IMemberGroupRepository, Task> action) =>
         WithRepositoryAsync(async repository =>
         {
             await action(repository);
             return true;
         });
 
-    private async Task<T> WithRepositoryAsync<T>(Func<IAsyncMemberGroupRepository, Task<T>> action)
+    private async Task<T> WithRepositoryAsync<T>(Func<IMemberGroupRepository, Task<T>> action)
     {
         using IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope();
         T result = await action(Repository);

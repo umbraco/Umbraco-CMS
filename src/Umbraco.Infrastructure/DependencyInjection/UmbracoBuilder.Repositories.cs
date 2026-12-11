@@ -46,8 +46,8 @@ public static partial class UmbracoBuilderExtensions
         builder.Services.AddUnique<IMediaRepository, MediaRepository>();
         builder.Services.AddUnique<IMediaTypeContainerRepository, MediaTypeContainerRepository>();
         builder.Services.AddUnique<IMediaTypeRepository, MediaTypeRepository>();
-        builder.Services.AddUnique<IAsyncMemberGroupRepository, AsyncMemberGroupRepository>();
-        builder.Services.AddUnique<IAsyncMemberRepository, AsyncMemberRepository>();
+        builder.Services.AddUnique<IMemberGroupRepository, MemberGroupRepository>();
+        builder.Services.AddUnique<IMemberRepository, MemberRepository>();
         builder.Services.AddUnique<IExternalMemberRepository, ExternalMemberRepository>();
         builder.Services.AddUnique<IMemberFilterRepository, MemberFilterRepository>();
         builder.Services.AddUnique<IMemberTypeContainerRepository, MemberTypeContainerRepository>();

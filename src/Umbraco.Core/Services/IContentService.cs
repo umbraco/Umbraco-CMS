@@ -303,7 +303,7 @@ public interface IContentService : IPublishableContentService<IContent>
     // (declared on IPublishableContentService<IContent>).
 
     // Save(IEnumerable<IContent>, int) has been retired from this interface in favour of the async
-    // SaveAsync (declared on IAsyncContentServiceBase<IContent>). The redeclaration that used to sit here
+    // SaveAsync (declared on IContentServiceBase<IContent>). The redeclaration that used to sit here
     // existed only to resolve the CS0121 ambiguity between the sync and async branches' identical
     // declarations; both are now gone, so it is no longer needed.
 

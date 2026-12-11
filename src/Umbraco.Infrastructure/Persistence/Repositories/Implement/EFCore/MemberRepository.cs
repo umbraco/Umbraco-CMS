@@ -27,28 +27,28 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 
 /// <summary>
 ///     The EF Core repository for <see cref="IMember" /> entities. Everything generic to content lives on
-///     <see cref="AsyncContentRepositoryBase{TEntity,TRepository,TContentType,TJoinRow,TRow}" />; this class supplies
+///     <see cref="ContentRepositoryBase{TEntity,TRepository,TContentType,TJoinRow,TRow}" />; this class supplies
 ///     the member table, keys, rows and the lookups only members have.
 /// </summary>
 /// <remarks>
 ///     A member keeps its own columns in one row per node and has a single version, so the repository sits on the
 ///     wide base directly and persists nothing per version.
 /// </remarks>
-internal sealed class AsyncMemberRepository
-    : AsyncContentRepositoryBase<
+internal sealed class MemberRepository
+    : ContentRepositoryBase<
         IMember,
-        AsyncMemberRepository,
+        MemberRepository,
         IMemberType,
         MemberJoinRow,
         MemberRow>,
-      IAsyncMemberRepository
+      IMemberRepository
 {
     private readonly IJsonSerializer _jsonSerializer;
     private readonly IPasswordHasher _passwordHasher;
     private readonly SecuritySettings _securitySettings;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="AsyncMemberRepository" /> class.
+    ///     Initializes a new instance of the <see cref="MemberRepository" /> class.
     /// </summary>
     /// <param name="scopeAccessor">The EF Core scope accessor.</param>
     /// <param name="appCaches">The application caches.</param>
@@ -71,7 +71,7 @@ internal sealed class AsyncMemberRepository
     /// </param>
     /// <param name="passwordHasher">The password hasher, used to store an unusable password for a member created without one.</param>
     /// <param name="securitySettings">The security settings, which name the algorithm member passwords are hashed with by default.</param>
-    public AsyncMemberRepository(
+    public MemberRepository(
         IEFCoreScopeAccessor<UmbracoDbContext> scopeAccessor,
         AppCaches appCaches,
         ILoggerFactory loggerFactory,
@@ -121,14 +121,14 @@ internal sealed class AsyncMemberRepository
     protected override Guid NodeObjectTypeKey => Constants.ObjectTypes.Member;
 
     /// <inheritdoc />
-    protected override AsyncMemberRepository This => this;
+    protected override MemberRepository This => this;
 
     /// <inheritdoc />
     /// <exception cref="NotSupportedException">Always: members have no recycle bin.</exception>
     protected override string RecycleBinCacheKey => throw new NotSupportedException("Members have no recycle bin.");
 
-    private AsyncMemberRepositoryUsernameCachePolicy UsernameCachePolicy =>
-        field ??= new AsyncMemberRepositoryUsernameCachePolicy(
+    private MemberRepositoryUsernameCachePolicy UsernameCachePolicy =>
+        field ??= new MemberRepositoryUsernameCachePolicy(
             GlobalIsolatedCache,
             ScopeAccessor,
             DefaultOptions,

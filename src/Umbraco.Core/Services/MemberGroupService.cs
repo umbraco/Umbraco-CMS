@@ -17,7 +17,7 @@ namespace Umbraco.Cms.Core.Services;
 /// </remarks>
 internal sealed class MemberGroupService : RepositoryService, IMemberGroupService
 {
-    private readonly IAsyncMemberGroupRepository _memberGroupRepository;
+    private readonly IMemberGroupRepository _memberGroupRepository;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberGroupService" /> class.
@@ -26,7 +26,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     /// <param name="loggerFactory">The factory for creating loggers.</param>
     /// <param name="eventMessagesFactory">The factory for creating event messages.</param>
     /// <param name="memberGroupRepository">The repository for member group operations.</param>
-    public MemberGroupService(ICoreScopeProvider provider, ILoggerFactory loggerFactory, IEventMessagesFactory eventMessagesFactory, IAsyncMemberGroupRepository memberGroupRepository)
+    public MemberGroupService(ICoreScopeProvider provider, ILoggerFactory loggerFactory, IEventMessagesFactory eventMessagesFactory, IMemberGroupRepository memberGroupRepository)
         : base(provider, loggerFactory, eventMessagesFactory) =>
         _memberGroupRepository = memberGroupRepository;
 

@@ -22,7 +22,7 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 /// </summary>
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
+internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
 {
     private static readonly DateTime _loginDate = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
 
@@ -30,7 +30,7 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
 
     private IMemberType _memberType = null!;
 
-    private IAsyncMemberRepository Repository => GetRequiredService<IAsyncMemberRepository>();
+    private IMemberRepository Repository => GetRequiredService<IMemberRepository>();
 
     private IAppPolicyCache MemberCache => AppCaches.IsolatedCaches.GetOrCreate<IMember>();
 
@@ -446,7 +446,7 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
         scope.Complete();
     }
 
-    private async Task<T> WithRepositoryAsync<T>(Func<IAsyncMemberRepository, Task<T>> action)
+    private async Task<T> WithRepositoryAsync<T>(Func<IMemberRepository, Task<T>> action)
     {
         using IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope();
         T result = await action(Repository);

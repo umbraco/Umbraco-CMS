@@ -29,11 +29,11 @@ internal sealed class MemberFilterRepositoryTest : UmbracoIntegrationTest
 
     private IMemberFilterRepository Repository => GetRequiredService<IMemberFilterRepository>();
 
-    private IAsyncMemberRepository MemberRepository => GetRequiredService<IAsyncMemberRepository>();
+    private IMemberRepository MemberRepository => GetRequiredService<IMemberRepository>();
 
     private IExternalMemberRepository ExternalMemberRepository => GetRequiredService<IExternalMemberRepository>();
 
-    private IAsyncMemberGroupRepository MemberGroupRepository => GetRequiredService<IAsyncMemberGroupRepository>();
+    private IMemberGroupRepository MemberGroupRepository => GetRequiredService<IMemberGroupRepository>();
 
     private IMemberTypeService MemberTypeService => GetRequiredService<IMemberTypeService>();
 
