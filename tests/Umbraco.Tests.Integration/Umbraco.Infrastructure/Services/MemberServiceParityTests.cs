@@ -375,6 +375,7 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
             Assert.That(result.Success, Is.True);
             Assert.That(groupSaving.SavedEntities.Select(group => group.Name), Is.EqualTo(new[] { "Missing" }));
             Assert.That(groupSaved.SavedEntities.Select(group => group.Name), Is.EqualTo(new[] { "Missing" }));
+            Assert.That(assigned.MemberKeys, Is.EqualTo(new[] { member.Key }));
             Assert.That(assigned.Roles, Is.EquivalentTo(new[] { "Existing", "Missing" }));
             Assert.That(roles, Is.EquivalentTo(new[] { "Existing", "Missing" }));
         });
@@ -507,6 +508,7 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
         var storedMember = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
         Assert.Multiple(() =>
         {
+            Assert.That(result.Success, Is.False);
             Assert.That(result.Result, Is.EqualTo(ContentSaveOperationStatus.CancelledByNotification));
             Assert.That(storedMember, Is.Null);
         });
