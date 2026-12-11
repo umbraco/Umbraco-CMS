@@ -80,7 +80,7 @@ public class MediaTypeService : AsyncContentTypeServiceBase<IMediaTypeRepository
     private IMediaService MediaService { get; }
 
     /// <inheritdoc />
-    protected override async Task DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
+    protected override async Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
@@ -105,6 +105,11 @@ public class MediaTypeService : AsyncContentTypeServiceBase<IMediaTypeRepository
         if (typeKeys.Count > 0)
         {
             Attempt<ContentDeleteOfTypesOperationStatus> result = await MediaService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+            if (result.Result is ContentDeleteOfTypesOperationStatus.CancelledByNotification)
+            {
+                return false;
+            }
+
             if (result.Success is false)
             {
                 _logger.LogWarning(
@@ -115,6 +120,7 @@ public class MediaTypeService : AsyncContentTypeServiceBase<IMediaTypeRepository
         }
 
         scope.Complete();
+        return true;
     }
 
     /// <inheritdoc />

@@ -109,7 +109,8 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
         /// </summary>
         /// <remarks>
         ///     A payload whose key could not be resolved from the integer identifier, or one received from a server
-        ///     that does not send the key, carries none; entries cached under the key are then left as they are.
+        ///     that does not send the key, carries none. A payload without the key or the username clears every
+        ///     cached member, since the member's own entries cannot be found.
         /// </remarks>
         public Guid? Key { get; set; }
 
@@ -179,10 +180,15 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
                 continue;
             }
 
-            if (p.Key is Guid key)
+            if (p.Key is not Guid key || p.Username is null)
             {
-                memberCache.Result?.Clear(RepositoryCacheKeys.GetGuidKey<IMember>(key));
+                // Without the key and the username the member's entries cannot be found, so every member is
+                // cleared instead.
+                memberCache.Result?.Clear();
+                continue;
             }
+
+            memberCache.Result?.Clear(RepositoryCacheKeys.GetGuidKey<IMember>(key));
 
             // The repository files a member by username under this prefix, so a username can never collide with
             // another cache key of the same entity type.

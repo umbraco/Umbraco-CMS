@@ -4,6 +4,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
@@ -315,6 +316,32 @@ internal sealed class AsyncMemberRepositoryCacheTest : UmbracoIntegrationTest
         {
             Assert.That(cached?.Name, Is.EqualTo("Johnny Hefty"), "precondition: the member is served from the cache");
             Assert.That(afterTheRemoval?.Name, Is.EqualTo("Renamed behind the cache"));
+        });
+    }
+
+    [Test]
+    public async Task A_Removal_By_Id_Whose_Key_Can_No_Longer_Be_Resolved_Clears_The_Member_Cached_By_Key()
+    {
+        Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        // Deleted as another server would: the database row goes, this server's caches stay.
+        using (IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope(RepositoryCacheMode.None))
+        {
+            await Repository.DeleteAsync(member, CancellationToken.None);
+            scope.Complete();
+        }
+
+        GetRequiredService<IIdKeyMap>().ClearCache();
+        IMember? staleBeforeTheRemoval = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        Refresher.Remove(member.Id);
+        IMember? afterTheRemoval = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(staleBeforeTheRemoval, Is.Not.Null, "precondition: the deleted member is still served from the cache");
+            Assert.That(afterTheRemoval, Is.Null);
         });
     }
 

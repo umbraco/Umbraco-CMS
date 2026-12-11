@@ -121,7 +121,7 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
     ///     Deletes all members that use the specified member type IDs.
     /// </summary>
     /// <param name="typeIds">The IDs of the member types whose members should be deleted.</param>
-    protected override async Task DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
+    protected override async Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
@@ -146,6 +146,11 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
         if (typeKeys.Count > 0)
         {
             Attempt<ContentDeleteOfTypesOperationStatus> result = await MemberService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+            if (result.Result is ContentDeleteOfTypesOperationStatus.CancelledByNotification)
+            {
+                return false;
+            }
+
             if (result.Success is false)
             {
                 _logger.LogWarning(
@@ -156,6 +161,7 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
         }
 
         scope.Complete();
+        return true;
     }
 
     /// <inheritdoc />

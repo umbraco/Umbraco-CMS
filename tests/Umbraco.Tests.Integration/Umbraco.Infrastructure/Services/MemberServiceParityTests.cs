@@ -325,6 +325,24 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Deleting_A_Member_Type_Is_Cancelled_When_Deleting_Its_Members_Is_Cancelled()
+    {
+        IMember member = await CreateAndSaveMemberAsync("kept");
+        RecordingNotificationHandler.CancelWhen = notification => notification is MemberDeletingNotification;
+
+        ContentTypeOperationStatus result = await MemberTypeService.DeleteAsync(_memberType.Key, Constants.Security.SuperUserKey);
+
+        IMemberType? storedType = await MemberTypeService.GetAsync(_memberType.Key);
+        IMember? storedMember = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(ContentTypeOperationStatus.CancelledByNotification));
+            Assert.That(storedType, Is.Not.Null);
+            Assert.That(storedMember, Is.Not.Null);
+        });
+    }
+
+    [Test]
     public async Task Delete_Of_Type_Writes_One_Delete_Audit_Entry_Against_The_Root_For_The_User()
     {
         await CreateAndSaveMemberAsync("first");
