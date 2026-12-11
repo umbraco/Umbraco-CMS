@@ -1,6 +1,6 @@
-import type { UmbReason } from '@umbraco-cms/backoffice/utils';
+import type { UmbStateReason } from '@umbraco-cms/backoffice/utils';
 
-export type UmbPermissionDenyReason = UmbReason;
+export type UmbPermissionDenyReason = UmbStateReason;
 
 /**
  * Allows or denies permission verbs, such as `Umb.Document.Update`, within the scope its type defines.
