@@ -56,6 +56,13 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 		expect(evaluator.instances[0].permissionsWhenAsked).to.deep.equal([permission]);
 	});
 
+	it('does not give the evaluator permissions before any are set', async () => {
+		new UmbPermissionTypeEvaluatorController(host, manifest, [READ]);
+		await waitFor(() => evaluator.instances[0]?.askedVerbs !== undefined);
+
+		expect(evaluator.instances[0].receivedPermissions).to.deep.equal([]);
+	});
+
 	it('gives the evaluator permissions set later', async () => {
 		const permission = { type: 'test-type', deny: [READ] };
 		const controller = new UmbPermissionTypeEvaluatorController(host, manifest, [READ]);

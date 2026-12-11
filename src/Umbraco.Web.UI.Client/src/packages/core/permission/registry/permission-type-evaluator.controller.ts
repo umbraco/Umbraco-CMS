@@ -4,14 +4,14 @@ import type { UmbPermission } from '../types.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { createExtensionApi } from '@umbraco-cms/backoffice/extension-api';
-import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbArrayState, UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
 
 /**
  * Creates one permission type evaluator, passes it the permissions it is given, and holds its verdicts.
  * An evaluator that can't be created denies the verbs.
  */
 export class UmbPermissionTypeEvaluatorController extends UmbControllerBase {
-	#permissions = new UmbBasicState<Array<UmbPermission>>([]);
+	#permissions = new UmbArrayState<UmbPermission, unknown, undefined>(undefined, (x) => x);
 
 	#verdicts = new UmbBasicState<Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined>(undefined);
 	/** `undefined` until the evaluator has answered. */
@@ -48,7 +48,13 @@ export class UmbPermissionTypeEvaluatorController extends UmbControllerBase {
 			return;
 		}
 
-		this.observe(this.#permissions.asObservable(), (permissions) => api.setPermissions(permissions), null);
+		this.observe(
+			this.#permissions.asObservable(),
+			(permissions) => {
+				if (permissions) api.setPermissions(permissions);
+			},
+			null,
+		);
 		this.observe(api.verdicts(verbs), (verdicts) => this.#verdicts.setValue(verdicts), null);
 	}
 
