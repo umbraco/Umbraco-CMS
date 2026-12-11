@@ -52,11 +52,11 @@ public class MemberServiceTests
     public async Task DeleteRoleAsync_Checks_The_Stored_Role_Name_For_Members()
     {
         IMemberGroup group = new MemberGroup { Name = "Admin", Key = Guid.NewGuid() };
-        var memberGroupRepository = new Mock<IAsyncMemberGroupRepository>();
+        var memberGroupRepository = new Mock<IMemberGroupRepository>();
         memberGroupRepository
             .Setup(x => x.GetByNamesAsync(It.Is<IReadOnlyCollection<string>>(names => names.Single() == "admin"), It.IsAny<CancellationToken>()))
             .ReturnsAsync([group]);
-        var memberRepository = new Mock<IAsyncMemberRepository>();
+        var memberRepository = new Mock<IMemberRepository>();
         memberRepository
             .Setup(x => x.GetByMemberGroupAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
@@ -79,17 +79,17 @@ public class MemberServiceTests
 
     private static MemberService CreateMemberService(
         IMemberTypeRepository memberTypeRepository,
-        IAsyncMemberRepository? memberRepository = null,
-        IAsyncMemberGroupRepository? memberGroupRepository = null,
+        IMemberRepository? memberRepository = null,
+        IMemberGroupRepository? memberGroupRepository = null,
         IMemberGroupService? memberGroupService = null)
         => new(
             TestHelper.CoreScopeProvider,
             Mock.Of<ILoggerFactory>(),
             Mock.Of<IEventMessagesFactory>(),
             memberGroupService ?? Mock.Of<IMemberGroupService>(),
-            memberRepository ?? Mock.Of<IAsyncMemberRepository>(),
+            memberRepository ?? Mock.Of<IMemberRepository>(),
             memberTypeRepository,
-            memberGroupRepository ?? Mock.Of<IAsyncMemberGroupRepository>(),
+            memberGroupRepository ?? Mock.Of<IMemberGroupRepository>(),
             Mock.Of<IAuditService>(),
             Mock.Of<IUserIdKeyResolver>());
 }

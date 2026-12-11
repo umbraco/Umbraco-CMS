@@ -17,7 +17,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 /// <summary>
 ///     Provides a base class for async repositories of a content kind that keeps a row of its own per content
 ///     version, persisting that row alongside the shared content version row on
-///     <see cref="AsyncContentRepositoryBase{TEntity,TRepository,TContentType,TJoinRow,TRow}" />.
+///     <see cref="ContentRepositoryBase{TEntity,TRepository,TContentType,TJoinRow,TRow}" />.
 /// </summary>
 /// <typeparam name="TEntity">The content entity type.</typeparam>
 /// <typeparam name="TRepository">The concrete repository type (self-referential, used for cache policy resolution).</typeparam>
@@ -25,8 +25,8 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 /// <typeparam name="TVersionDto">The EF Core DTO type for the entity-specific version rows.</typeparam>
 /// <typeparam name="TJoinRow">The join shape the read queries are built on.</typeparam>
 /// <typeparam name="TRow">The row shape entity assembly consumes.</typeparam>
-internal abstract class AsyncVersionedContentRepositoryBase<TEntity, TRepository, TContentType, TVersionDto, TJoinRow, TRow>
-    : AsyncContentRepositoryBase<TEntity, TRepository, TContentType, TJoinRow, TRow>
+internal abstract class VersionedContentRepositoryBase<TEntity, TRepository, TContentType, TVersionDto, TJoinRow, TRow>
+    : ContentRepositoryBase<TEntity, TRepository, TContentType, TJoinRow, TRow>
     where TEntity : class, IContentBase
     where TRepository : class, IRepository
     where TContentType : class, IContentTypeComposition
@@ -36,7 +36,7 @@ internal abstract class AsyncVersionedContentRepositoryBase<TEntity, TRepository
 {
     /// <summary>
     ///     Initializes a new instance of the
-    ///     <see cref="AsyncVersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />
+    ///     <see cref="VersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />
     ///     class.
     /// </summary>
     /// <param name="scopeAccessor">The EF Core scope accessor.</param>
@@ -57,7 +57,7 @@ internal abstract class AsyncVersionedContentRepositoryBase<TEntity, TRepository
     /// <param name="idKeyMap">The id/key map, used to resolve data types for tag and sortable-value handling.</param>
     /// <param name="tagRepository">The tag repository, used to persist tag values for tag-enabled properties on save.</param>
     /// <param name="jsonSerializer">The JSON serializer, used to parse legacy JSON-stored tag values.</param>
-    protected AsyncVersionedContentRepositoryBase(
+    protected VersionedContentRepositoryBase(
         IEFCoreScopeAccessor<UmbracoDbContext> scopeAccessor,
         AppCaches appCaches,
         ILoggerFactory loggerFactory,

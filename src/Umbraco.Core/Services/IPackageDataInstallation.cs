@@ -52,7 +52,7 @@ public interface IPackageDataInstallation
         IDictionary<string, IContentType> importedDocumentTypes,
         int userId,
         IContentTypeService typeService,
-        IAsyncContentServiceBase<TContentBase> service)
+        IContentServiceBase<TContentBase> service)
         where TContentBase : class, IContentBase
         => throw new NotImplementedException();
 
@@ -71,7 +71,7 @@ public interface IPackageDataInstallation
         IDictionary<string, IMediaType> importedDocumentTypes,
         int userId,
         IMediaTypeService typeService,
-        IAsyncContentServiceBase<TContentBase> service)
+        IContentServiceBase<TContentBase> service)
         where TContentBase : class, IContentBase
         => throw new NotImplementedException();
 

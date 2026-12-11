@@ -29,7 +29,7 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
+internal sealed class MemberRepositoryTest : UmbracoIntegrationTest
 {
     private const string CustomPasswordConfiguration = "{\"hashAlgorithm\":\"custom\"}";
 
@@ -37,7 +37,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
 
     private IMemberType _memberType = null!;
 
-    private IAsyncMemberRepository Repository => GetRequiredService<IAsyncMemberRepository>();
+    private IMemberRepository Repository => GetRequiredService<IMemberRepository>();
 
     private IMemberService MemberService => GetRequiredService<IMemberService>();
 
@@ -351,7 +351,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     public async Task Every_Persist_Publishes_A_Member_Refresh_Notification()
     {
         var eventAggregator = new Mock<IEventAggregator>();
-        AsyncMemberRepository repository = CreateRepository(eventAggregator.Object);
+        MemberRepository repository = CreateRepository(eventAggregator.Object);
         Member member = BuildMember("Johnny Hefty", "hefty");
 
         using (IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope())
@@ -824,7 +824,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     public async Task UpdateLoginPropertiesAsync_Does_Nothing_When_Neither_Value_Changed()
     {
         var eventAggregator = new Mock<IEventAggregator>();
-        AsyncMemberRepository repository = CreateRepository(eventAggregator.Object);
+        MemberRepository repository = CreateRepository(eventAggregator.Object);
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
         await StoreOtherValuesInEveryMemberColumnAsync(member.Id);
 
@@ -897,7 +897,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     public async Task Saving_An_Unchanged_Member_Runs_The_Full_Update()
     {
         var eventAggregator = new Mock<IEventAggregator>();
-        AsyncMemberRepository repository = CreateRepository(eventAggregator.Object);
+        MemberRepository repository = CreateRepository(eventAggregator.Object);
         Member saved = await SaveNewMemberAsync("Johnny Hefty", "hefty");
         await ExecuteAsync(db => db.ContentVersions
             .Where(contentVersion => contentVersion.NodeId == saved.Id)
@@ -1825,7 +1825,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         var secondGroup = new MemberGroup { Name = "editors" };
         using (ICoreScope scope = ScopeProvider.CreateScope())
         {
-            IAsyncMemberGroupRepository memberGroupRepository = GetRequiredService<IAsyncMemberGroupRepository>();
+            IMemberGroupRepository memberGroupRepository = GetRequiredService<IMemberGroupRepository>();
             await memberGroupRepository.SaveAsync(firstGroup, CancellationToken.None);
             await memberGroupRepository.SaveAsync(secondGroup, CancellationToken.None);
             scope.Complete();
@@ -1930,7 +1930,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         eventAggregator.Verify(x => x.Publish(It.IsAny<MemberRefreshNotification>()), times, $"after {after}");
 #pragma warning restore CS0618
 
-    private AsyncMemberRepository CreateRepository(IEventAggregator eventAggregator) => new(
+    private MemberRepository CreateRepository(IEventAggregator eventAggregator) => new(
         GetRequiredService<IEFCoreScopeAccessor<UmbracoDbContext>>(),
         AppCaches.Disabled,
         LoggerFactory,
@@ -2137,7 +2137,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
             Nodes: await db.Nodes.CountAsync(node => node.NodeId == nodeId)));
     }
 
-    private async Task<T> WithRepositoryAsync<T>(Func<IAsyncMemberRepository, Task<T>> action)
+    private async Task<T> WithRepositoryAsync<T>(Func<IMemberRepository, Task<T>> action)
     {
         using IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope();
         T result = await action(Repository);

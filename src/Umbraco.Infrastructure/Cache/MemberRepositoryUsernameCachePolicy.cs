@@ -15,17 +15,17 @@ namespace Umbraco.Cms.Core.Cache;
 ///     <see cref="CacheKeys.MemberUserNameCachePrefix" /> followed by the member's username, the key the member
 ///     cache refresher clears, and next to the entries the repository's own policy files by key.
 /// </remarks>
-internal sealed class AsyncMemberRepositoryUsernameCachePolicy : AsyncDefaultRepositoryCachePolicy<IMember, string>
+internal sealed class MemberRepositoryUsernameCachePolicy : AsyncDefaultRepositoryCachePolicy<IMember, string>
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="AsyncMemberRepositoryUsernameCachePolicy" /> class.
+    ///     Initializes a new instance of the <see cref="MemberRepositoryUsernameCachePolicy" /> class.
     /// </summary>
     /// <param name="cache">The application policy cache.</param>
     /// <param name="scopeAccessor">The scope accessor for accessing the current scope.</param>
     /// <param name="options">The cache policy options.</param>
     /// <param name="repositoryCacheVersionService">The service for managing cache version synchronization.</param>
     /// <param name="cacheSyncService">The service for synchronizing cache changes across servers.</param>
-    public AsyncMemberRepositoryUsernameCachePolicy(
+    public MemberRepositoryUsernameCachePolicy(
         IAppPolicyCache cache,
         IScopeAccessor scopeAccessor,
         AsyncRepositoryCachePolicyOptions options,

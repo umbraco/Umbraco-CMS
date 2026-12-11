@@ -9,7 +9,7 @@ namespace Umbraco.Cms.Core.Services;
 ///     <see cref="IContentService" />, <see cref="IElementService" />, <see cref="IMediaService" /> and
 ///     <see cref="IMemberService" /> implement it.
 /// </remarks>
-public interface IAsyncContentServiceBase : IService
+public interface IContentServiceBase : IService
 {
     /// <summary>
     ///     Checks the data integrity of the content tree and optionally fixes issues.

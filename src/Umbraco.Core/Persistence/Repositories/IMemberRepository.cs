@@ -11,10 +11,10 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 /// <remarks>
 ///     <para>
 ///         Members live at the root and are never trashed. Every member is therefore a child of the root:
-///         <see cref="IAsyncContentRepository{TEntity}.GetRootContentAsync" /> and
-///         <see cref="IAsyncContentRepository{TEntity}.GetChildrenAsync" /> without a parent return all of them. A
+///         <see cref="IContentRepository{TEntity}.GetRootContentAsync" /> and
+///         <see cref="IContentRepository{TEntity}.GetChildrenAsync" /> without a parent return all of them. A
 ///         member has no children or descendants, the recycle bin is always empty, and
-///         <see cref="IAsyncContentRepository{TEntity}.RecycleBinKey" /> is not supported.
+///         <see cref="IContentRepository{TEntity}.RecycleBinKey" /> is not supported.
 ///     </para>
 ///     <para>
 ///         A username or an email address given whole is matched whatever its case, and so is any value a find
@@ -22,7 +22,7 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 ///         names, and the patterns and filter texts matched against names, usernames and email addresses.
 ///     </para>
 /// </remarks>
-public interface IAsyncMemberRepository : IAsyncContentRepository<IMember>
+public interface IMemberRepository : IContentRepository<IMember>
 {
     /// <summary>
     ///     Gets the member with the given username.
