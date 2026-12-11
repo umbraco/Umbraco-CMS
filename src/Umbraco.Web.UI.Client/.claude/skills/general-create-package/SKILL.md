@@ -15,7 +15,6 @@ Read these docs before creating a package — they define the conventions this s
 - **[Package Development](../../../docs/package-development.md)** — Package & module structure, folder conventions, manifest bubbling, public API rules
 - **[Entities](../../../docs/entities.md)** — Entity types, entity context, how entityType connects workspaces/trees/actions/routing
 - **[Data Flow](../../../docs/data-flow.md)** — Repository pattern, data sources, stores
-- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — Worked example of every layer for a detail entity
 
 ## Naming conventions
 
@@ -44,6 +43,7 @@ src/packages/{package-name}/
 │   ├── index.ts                   # Public API exports
 │   ├── manifests.ts               # Module manifest registrations
 │   ├── constants.ts               # Module constants
+│   ├── entity.ts                  # Entity type constants
 │   └── types.ts                   # Module types
 ```
 
@@ -130,10 +130,25 @@ export const manifests: Array<UmbExtensionManifest> = [
 // Public API exports — classes, types, constants needed by other packages
 ```
 
+### {module-name}/entity.ts
+
+Every other part of the feature — repositories, workspaces, tree items, entity actions — is keyed to these constants, so define them first. Conventions are in [Entities — Defining Entity Types](../../../docs/entities.md#defining-entity-types).
+
+```typescript
+export const UMB_{MODULE}_ENTITY_TYPE = '{module-name}';
+export const UMB_{MODULE}_ROOT_ENTITY_TYPE = '{module-name}-root';
+
+export type Umb{Module}EntityType = typeof UMB_{MODULE}_ENTITY_TYPE;
+export type Umb{Module}RootEntityType = typeof UMB_{MODULE}_ROOT_ENTITY_TYPE;
+```
+
+Add the root type only if the entity is shown in a tree.
+
 ### {module-name}/constants.ts
 
 ```typescript
-// Module constants — aliases, entity types, context tokens
+export * from './entity.js';
+// Module constants — aliases, context tokens
 ```
 
 ### {module-name}/types.ts
@@ -182,7 +197,8 @@ This registers the new workspace package with npm.
 - [ ] `vite.config.ts` created using `getDefaultConfig()`
 - [ ] `umbraco-package.ts` created with bundle entry point
 - [ ] `manifests.ts` created at package level, aggregating module manifests
-- [ ] First module has `manifests.ts`, `index.ts`, `constants.ts`, `types.ts`
+- [ ] First module has `manifests.ts`, `index.ts`, `constants.ts`, `entity.ts`, `types.ts`
+- [ ] Entity type constants re-exported from `constants.ts`
 - [ ] Subpath export added to root `package.json`
 - [ ] `npm run generate:tsconfig` executed
 - [ ] `npm install` executed to register the workspace

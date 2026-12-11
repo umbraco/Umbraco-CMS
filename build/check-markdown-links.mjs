@@ -43,6 +43,8 @@ const routerDirs = new Set(trackedFiles.filter(isRouter).map((f) => path.posix.d
 function isInScope(file) {
 	if (!file.endsWith('.md')) return false;
 	if (isRouter(file)) return true;
+	// Eval fixtures are run against a skill by a harness, never loaded as agent knowledge.
+	if (/(^|\/)\.claude\/skills\/[^/]+\/evals\//.test(file)) return false;
 	if (/(^|\/)\.claude\/skills\//.test(file)) return true;
 	// Topic docs: <dir>/docs/**/*.md where <dir> holds a CLAUDE.md.
 	const match = file.match(/^(.*?)(?:^|\/)docs\//);

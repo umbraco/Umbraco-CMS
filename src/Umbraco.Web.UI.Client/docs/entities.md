@@ -171,10 +171,4 @@ conditions: [
 
 ## Adding a New Entity Type
 
-When creating a new domain feature, define its entity type first — everything else builds on it:
-
-1. **Define constants** in `entity.ts` (type constant + root type constant + TypeScript types)
-2. **Register extensions** with `forEntityTypes` pointing to your constant (tree items, actions, item refs)
-3. **Register workspace** with `meta.entityType` pointing to your constant
-4. **Define paths** using `UMB_WORKSPACE_PATH_PATTERN` with your entity type
-5. **Use entity context** in workspace contexts and elements to propagate identity
+A new package defines its entity types in its first module — the `general-create-package` skill creates `entity.ts`. For a new entity in an existing package, add an `entity.ts` to its module following [Defining Entity Types](#defining-entity-types) before creating its repository or workspace.

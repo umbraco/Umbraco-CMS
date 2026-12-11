@@ -1,143 +1,14 @@
 # Clean Code
 [← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
-Best practices for functions, classes, dependencies and comments in backoffice code. Related docs:
-
-- **[Event Listener Cleanup](./event-listener-cleanup.md)** - Adding and removing listeners without memory leaks
-- **[TypeScript Patterns](./typescript-patterns.md)** - Modern JavaScript and TypeScript-specific patterns
+Code-quality rules specific to backoffice code: size targets, dependency injection, comments, feature parity with core and the type-safety choices.
 
 ---
 
-## Function Design
+## Size Targets
 
-**Function Length**:
-- Target: ≤30 lines per function
-- Max: 50 lines (enforce via code review)
-- Extract complex logic to separate functions
-- Use early returns to reduce nesting
-
-**Single Responsibility**:
-```typescript
-// Good - Single responsibility
-private _validateName(name: string): boolean {
-	return name.length > 0 && name.length <= 100;
-}
-
-private _sanitizeName(name: string): string {
-	return name.trim().replace(/[<>]/g, '');
-}
-
-// Bad - Multiple responsibilities
-private _processName(name: string): { valid: boolean; sanitized: string } {
-	// Doing too much in one function
-}
-```
-
-**Descriptive Names**:
-- Use verb names for functions: `loadData`, `validateInput`, `handleClick`
-- Boolean functions: `is`, `has`, `can`, `should` prefix
-- Event handlers: `handle`, `on` prefix: `handleSubmit`, `onClick`
-
-**Parameters**:
-- Limit to 3-4 parameters
-- Use options object for more parameters:
-
-```typescript
-// Good - Options object
-interface LoadOptions {
-	id: string;
-	includeChildren?: boolean;
-	depth?: number;
-	culture?: string;
-}
-
-private _load(options: LoadOptions) { }
-
-// Bad - Too many parameters
-private _load(id: string, includeChildren: boolean, depth: number, culture: string) { }
-```
-
-**Early Returns**:
-
-```typescript
-// Good - Early returns reduce nesting
-private _validate(): boolean {
-	if (!this._data) return false;
-	if (!this._data.name) return false;
-	if (this._data.name.length === 0) return false;
-	return true;
-}
-
-// Bad - Nested conditions
-private _validate(): boolean {
-	if (this._data) {
-		if (this._data.name) {
-			if (this._data.name.length > 0) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
-```
-
-## Class Design
-
-**Single Responsibility**:
-- Each class should have one reason to change
-- Controllers handle one aspect of behavior
-- Repositories handle one entity type
-- Components handle one UI concern
-
-**Small Classes**:
-- Target: <300 lines per class
-- Extract complex logic to separate controllers/utilities
-- Use composition over inheritance
-
-**Encapsulation**:
-
-```typescript
-export class UmbMyElement extends LitElement {
-	// Public API - reactive properties
-	@property({ type: String })
-	value = '';
-
-	// Private state
-	@state()
-	private _loading = false;
-
-	// Private fields (not reactive)
-	#controller = new UmbMyController(this);
-
-	// Private methods
-	private _loadData() { }
-}
-```
-
-## SOLID Principles (Adapted for TypeScript/Lit)
-
-**S - Single Responsibility**:
-- One component = one UI responsibility
-- One controller = one behavior responsibility
-- One repository = one entity type
-
-**O - Open/Closed**:
-- Extend via composition and mixins
-- Extension API for plugins
-- Avoid modifying existing components, create new ones
-
-**L - Liskov Substitution**:
-- Subclasses should honor base class contracts
-- Use interfaces for polymorphism
-
-**I - Interface Segregation**:
-- Small, focused interfaces
-- Use TypeScript `interface` for contracts
-
-**D - Dependency Inversion**:
-- Depend on abstractions (interfaces) not concrete classes
-- Use Context API for dependency injection
-- Controllers receive dependencies via constructor
+- **Functions**: aim for ≤30 lines; 50 is the maximum, enforced in code review.
+- **Classes**: aim for <300 lines; extract logic into controllers or utilities beyond that.
 
 ## Dependency Injection
 
@@ -174,60 +45,6 @@ export class UmbMyController extends UmbControllerBase {
 #controller = new UmbMyController(this, new UmbContentRepository());
 ```
 
-
-## Avoid Code Smells
-
-**Magic Numbers/Strings**:
-
-```typescript
-// Bad
-if (status === 200) { }
-if (type === 'document') { }
-
-// Good
-const HTTP_OK = 200;
-const CONTENT_TYPE_DOCUMENT = 'document';
-
-if (status === HTTP_OK) { }
-if (type === CONTENT_TYPE_DOCUMENT) { }
-
-// Or use enums
-enum ContentType {
-	Document = 'document',
-	Media = 'media',
-}
-```
-
-**Long Parameter Lists**:
-
-```typescript
-// Bad
-function create(name: string, type: string, parent: string, culture: string, template: string) { }
-
-// Good
-interface CreateOptions {
-	name: string;
-	type: string;
-	parent?: string;
-	culture?: string;
-	template?: string;
-}
-
-function create(options: CreateOptions) { }
-```
-
-**Duplicate Code**:
-- Extract to shared functions
-- Use composition and mixins
-- Create utility modules
-
-**Deeply Nested Code**:
-- Use early returns
-- Extract to separate functions
-- Use guard clauses
-
-**Callback Hell** (N/A - use async/await)
-
 ## Comments and Documentation
 
 The rules — default to no comment, when a comment is justified, no provenance comments, TODOs — are the repository-wide [Code Comment Policy](../../../CLAUDE.md#code-comment-policy), with [General-Purpose by Default](../../../CLAUDE.md#general-purpose-by-default) as the design principle behind them. This section covers only what is specific to TypeScript / Lit code.
@@ -263,10 +80,6 @@ export class UmbDocumentActionButton extends LitElement {
 // TODO: Temporary workaround for API bug [LK]
 ```
 
-**Remove Dead Code**:
-- Remove unused imports, functions, variables
-- Clean up `console.log` calls before committing
-
 ## Feature Parity with Core Equivalents
 
 When implementing a new component that mirrors an existing core or sibling implementation (e.g. a new collection action alongside document/media/member equivalents), do a side-by-side comparison against the core version before considering it done.
@@ -286,12 +99,6 @@ When implementing a new component that mirrors an existing core or sibling imple
 
 ## Patterns to Avoid
 
-**Don't**:
-- Use `var` (use `const`/`let`)
-- Modify prototypes of built-in objects
-- Use global variables
-- Block the main thread (use web workers for heavy computation)
-- Create deeply nested structures
-- Use `any` type (use `unknown` or proper types)
-- Use non-null assertions `!` unless absolutely necessary
-- Ignore TypeScript errors with `@ts-ignore`
+- `any` — use `unknown` or a proper type (lint only warns).
+- Non-null assertions `!` unless absolutely necessary (lint does not catch these).
+- `@ts-ignore` to silence TypeScript errors.

@@ -175,46 +175,7 @@ Workspace contexts serve two purposes:
 1. **Modularity** — Keep features in their own package, not in the workspace's package
 2. **Reuse** — The same capability (publishing, menu structure, permissions) can be added to multiple workspaces via separate registrations or shared base classes
 
-### Registration pattern
-
-```typescript
-// In: src/packages/documents/documents/publishing/workspace-context/manifests.ts
-{
-  type: 'workspaceContext',
-  alias: 'Umb.WorkspaceContext.Document.Publishing',
-  api: () => import('./document-publishing.workspace-context.js'),
-  conditions: [
-    { alias: UMB_WORKSPACE_CONDITION_ALIAS, match: UMB_DOCUMENT_WORKSPACE_ALIAS },
-  ],
-}
-```
-
-### Implementation pattern
-
-The context class extends `UmbContextBase`, consumes the parent workspace context, and provides its own context token:
-
-```typescript
-export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase
-  implements UmbPublishableWorkspaceContext {
-
-  constructor(host: UmbControllerHost) {
-    super(host, UMB_DOCUMENT_PUBLISHING_WORKSPACE_CONTEXT);
-
-    this.consumeContext(UMB_DOCUMENT_WORKSPACE_CONTEXT, (workspaceContext) => {
-      // Access workspace data and add publishing capabilities
-    });
-  }
-
-  async saveAndPublish() { /* ... */ }
-  async publish() { /* ... */ }
-  async unpublish() { /* ... */ }
-}
-```
-
-Other components consume this via its token:
-```typescript
-this.consumeContext(UMB_DOCUMENT_PUBLISHING_WORKSPACE_CONTEXT, (ctx) => { /* ... */ });
-```
+To add one, use the `general-create-workspace-context` skill.
 
 ### Deep example: Document Publishing
 
@@ -277,9 +238,7 @@ Workspace contexts can use [kinds](./architecture.md#kinds) for shared patterns:
 
 Most simple entities use `UmbSubmitWorkspaceAction` directly (no custom action class needed). Complex entities like documents define custom action classes for variant dialogs, permission checks, etc.
 
-### Button state when the action opens a modal
-
-If your action opens a confirmation/picker modal before doing real work, opt in to the deferred-feedback contract so the button doesn't show a spinner during the modal or a success tick when the user cancels. See **[Workspace Action Button State](./workspace-action-button-state.md)**.
+To add a workspace action — including one that opens a modal before doing its work — use the `general-create-workspace-action` skill.
 
 ---
 

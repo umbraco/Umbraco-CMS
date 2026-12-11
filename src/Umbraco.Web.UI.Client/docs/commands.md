@@ -112,7 +112,7 @@ npm run check
 
 ### Pre-PR Quality Checks
 
-Run these in order before review (Phase 3 of the [Agentic Workflow](./agentic-workflow.md#phase-3-review--refinement)):
+Run these in order before opening a PR:
 
 ```bash
 # 1. Run all tests
@@ -204,41 +204,11 @@ npm run package:validate
 npm run prepack
 ```
 
-### Environment Setup
+### Environment Variables
 
-**Prerequisites**:
-- Node.js >=24.13
-- npm >=11
-- Modern browser (Chrome, Firefox, Safari)
-
-**Initial Setup**:
-
-1. Clone repository
-   ```bash
-   git clone https://github.com/umbraco/Umbraco-CMS.git
-   cd Umbraco-CMS/src/Umbraco.Web.UI.Client
-   ```
-
-2. Install dependencies
-   ```bash
-   npm install
-   ```
-
-3. Configure environment (optional)
-   ```bash
-   cp .env .env.local
-   # Edit .env.local with your settings
-   ```
-
-4. Start development
-   ```bash
-   npm run dev
-   ```
-
-**Environment Variables** (see `.env` file):
+Copy `.env` to `.env.local` and edit it there:
 
 - `VITE_UMBRACO_USE_MSW` - Enable/disable Mock Service Worker (`on`/`off`)
 - `VITE_UMBRACO_API_URL` - Backend API URL (e.g., `https://localhost:44339`)
 - `VITE_UMBRACO_INSTALL_STATUS` - Install status (`running`, `must-install`, `must-upgrade`)
 - `VITE_UMBRACO_EXTENSION_MOCKS` - Enable extension mocks (`on`/`off`)
-

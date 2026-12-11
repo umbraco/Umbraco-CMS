@@ -17,7 +17,6 @@ Read these before creating a workspace — they define the concepts this skill b
 
 - **[Workspaces](../../../docs/workspaces.md)** — Workspace kinds, base classes, extension types, save flow, route patterns, context token pattern, data management
 - **[Entities](../../../docs/entities.md)** — Entity types and how `entityType` connects workspaces, trees and actions
-- **[Detail Data Flow Example](../../../docs/data-flow-example.md)** — How the workspace context and elements sit on top of the detail repository
 
 ## What you need from the user
 

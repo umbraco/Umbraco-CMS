@@ -47,29 +47,7 @@ All implementations **must** extend these. Never implement the interfaces from s
 
 ## Simple summary (no API resolution)
 
-Use when the raw value can be rendered directly — dates, booleans, strings, color codes, etc.
-
-```typescript
-@customElement('umb-boolean-value-summary')
-export class UmbBooleanValueSummaryElement extends UmbValueSummaryElementBase<boolean> {
-  override render() {
-    return html`<umb-icon .name=${this._value ? 'icon-check' : 'icon-wrong'}></umb-icon>`;
-  }
-}
-```
-
-Manifest — always `kind: 'default'`, omit `valueResolver`:
-
-```typescript
-{
-  type: 'valueSummary',
-  kind: 'default',
-  alias: 'Umb.ValueSummary.Boolean',
-  name: 'Boolean Value Summary',
-  forValueType: UMB_BOOLEAN_VALUE_TYPE,
-  element: () => import('./boolean-value-summary.element.js'),
-}
-```
+Use when the raw value can be rendered directly — dates, booleans, strings, colour codes. Only an element; the manifest omits `valueResolver`.
 
 ## Summary with resolver (batch API resolution)
 
@@ -88,25 +66,7 @@ interface UmbValueSummaryResolver<TValue, TResolved> extends UmbApi {
 }
 ```
 
-`data` must be the **same length** as `values` and **positionally aligned**. The resolver module must export the class as `valueResolver` (named export) — the loader checks for this name:
-
-```typescript
-export { UmbMyFeatureValueSummaryResolver as valueResolver } from './my-feature-value-summary.resolver.js';
-```
-
-Manifest — add `valueResolver`:
-
-```typescript
-{
-  type: 'valueSummary',
-  kind: 'default',
-  alias: 'Umb.ValueSummary.UserGroup.References',
-  name: 'User Group References Value Summary',
-  forValueType: UMB_USER_GROUP_REFERENCES_VALUE_TYPE,
-  element: () => import('./user-group-value-summary.element.js'),
-  valueResolver: () => import('./user-group-value-summary.resolver.js'),
-}
-```
+`data` must be the **same length** as `values` and **positionally aligned**. The resolver module must export the class as `valueResolver` (named export) — the loader checks for this name. The manifest references the module with `valueResolver: () => import(...)`.
 
 Provide `asObservable` only when the resolved data can change after initial load (e.g., linked entities that can be renamed).
 
@@ -151,18 +111,6 @@ This is used for non-property-editor columns where the value type is known at ma
 1. Always use `kind: 'default'` on `valueSummary` manifests unless creating a new kind.
 2. Always extend `UmbValueSummaryApiBase` and `UmbValueSummaryElementBase` — do not implement the interfaces from scratch.
 3. Never reference a `valueSummary` manifest by alias — consumers look up by `forValueType`.
-
-## File structure
-
-```
-my-feature/
-└── value-summary/
-    ├── manifests.ts
-    ├── my-feature-value-summary.element.ts
-    └── my-feature-value-summary.resolver.ts   # only if resolver is needed
-```
-
-The `value-type/` folder lives alongside `value-summary/` — the `general-add-value-type` skill scaffolds it.
 
 ## Reference implementations
 

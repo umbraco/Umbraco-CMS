@@ -27,7 +27,7 @@ Each layer has a single responsibility:
 | **Store** | Caches entities, provides observables (see note below) |
 | **Generated Client** | Typed HTTP calls from OpenAPI spec |
 
-Each layer has domain-specific base classes depending on the type of data operation (detail CRUD, item listing, collection, tree, etc.). See [Repositories](./repositories.md) for a complete guide to all repository categories and when to use each. The [Detail Data Flow Example](./data-flow-example.md) uses the **detail** variant.
+Each layer has domain-specific base classes depending on the type of data operation (detail CRUD, item listing, collection, tree, etc.). See [Repositories](./repositories.md) for a complete guide to all repository categories and when to use each.
 
 ### Store Direction
 
@@ -105,12 +105,6 @@ if (error || !data) {
 - Automatically shows error notifications to the user
 - Silently handles 401/403/404 (UI is expected to handle these)
 - Returns `{ error: UmbCancelError }` without a notification as soon as `abortSignal` aborts, or when the request rejects with an `AbortError` or a `TimeoutError` (from `AbortSignal.timeout()`). A request aborted with a custom reason rejects with that reason, which is reported as an error unless the signal is also passed as `abortSignal`. Pass the same signal to the request (for example `umbHttpClient.get({ url, signal })`) to stop the fetch itself
-
----
-
-## Detail Data Flow Example
-
-A worked example of every layer for a detail entity — domain model, data source, store, repository, workspace context, element and manifests — lives in **[Detail Data Flow Example](./data-flow-example.md)**.
 
 ---
 
