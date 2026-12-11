@@ -362,13 +362,17 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return Attempt.FailWithStatus<IMember?, ExternalMemberOperationStatus>(status, null);
         }
 
-        // Migrate group memberships: read external roles, assign to content member. The roles exist already, so
-        // none is created and no notification handler can cancel the assignment.
+        // Migrate group memberships: read external roles, assign to content member. A role deleted meanwhile is
+        // created again, which a notification handler can cancel; the conversion then rolls back as a whole.
         IEnumerable<string> roles = await _repository.GetRolesAsync(externalMember.Key, cancellationToken);
         var roleNames = roles.ToArray();
         if (roleNames.Length > 0)
         {
-            await _memberService.AssignRolesAsync([contentMember.Key], roleNames, cancellationToken);
+            Attempt<MemberRoleOperationStatus> assignResult = await _memberService.AssignRolesAsync([contentMember.Key], roleNames, cancellationToken);
+            if (assignResult.Success is false)
+            {
+                return Attempt.FailWithStatus<IMember?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.CancelledByNotification, null);
+            }
         }
 
         // Delete the external member record and its group memberships.
