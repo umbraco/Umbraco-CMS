@@ -189,6 +189,10 @@ public partial class UmbracoPlan : MigrationPlan
         // To 17.6.0
         To<V_17_6_0.AddContentTypeIdIndexForContent>("{3A1A8047-74AE-491A-B2C4-0BAE4A1289EC}");
 
+        // To 17.10.0
+        To<V_17_10_0.AddSortOrderToNodeParentIdObjectTypeIndex>("{6E2B8F4A-3C1D-4A7E-9B5F-2D8C4E6A1F03}");
+        To<V_17_10_0.AddEmailIndexForMember>("{A41C7D92-5E3B-4F86-B0D2-7C9E1A3F5B48}");
+
         // To 18.0.0
         // TODO (V18): Enable on 18 branch
         //// To<V_18_0_0.MigrateSingleBlockList>("{74332C49-B279-4945-8943-F8F00B1F5949}");
