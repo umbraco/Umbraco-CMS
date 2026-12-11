@@ -4,6 +4,7 @@
     short: 1000,
     medium: 5000,
     long: 10000,
+    action: 15000,
     veryLong: 20000,
     navigation: 30000,
     pageLoad: 60000
@@ -59,8 +60,8 @@
   }
 
   public static readonly approvedColorSettings = {
-    0: ['Include labels?', 'Displays colored field and a label for each color in the color picker, rather than just a colored field.'],
-    1: ['Colors', 'Add, remove or sort colors (and labels).'],
+    0: ['Show labels?', 'Shows the label of each color in the color picker, rather than just the color.'],
+    1: ['Colors', 'Add, remove or sort colors. Give each color a label so assistive technology can identify it, even when labels are not shown.'],
   }
 
   public static readonly checkboxListSettings = {
@@ -344,6 +345,30 @@
     post: 'POST',
     put: 'PUT',
     delete: 'DELETE'
+  }
+
+  public static readonly workspaceActions = {
+    dataTypeSave: 'Umb.WorkspaceAction.DataType.Save',
+    dictionarySave: 'Umb.WorkspaceAction.Dictionary.Save',
+    documentSave: 'Umb.WorkspaceAction.Document.Save',
+    documentSaveAndPublish: 'Umb.WorkspaceAction.Document.SaveAndPublish',
+    documentBlueprintSave: 'Umb.WorkspaceAction.DocumentBlueprint.Save',
+    documentTypeSave: 'Umb.WorkspaceAction.DocumentType.Save',
+    elementSave: 'Umb.WorkspaceAction.Element.Save',
+    elementSaveAndPublish: 'Umb.WorkspaceAction.Element.SaveAndPublish',
+    languageSave: 'Umb.WorkspaceAction.Language.Save',
+    mediaSave: 'Umb.WorkspaceAction.Media.Save',
+    mediaTypeSave: 'Umb.WorkspaceAction.MediaType.Save',
+    memberSave: 'Umb.WorkspaceAction.Member.Save',
+    memberGroupSave: 'Umb.WorkspaceAction.MemberGroup.Save',
+    memberTypeSave: 'Umb.WorkspaceAction.MemberType.Save',
+    partialViewSave: 'Umb.WorkspaceAction.PartialView.Save',
+    scriptSave: 'Umb.WorkspaceAction.Script.Save',
+    stylesheetSave: 'Umb.WorkspaceAction.Stylesheet.Save',
+    templateSave: 'Umb.WorkspaceAction.Template.Save',
+    userSave: 'Umb.WorkspaceAction.User.Save',
+    userGroupSave: 'Umb.WorkspaceAction.UserGroup.Save',
+    webhookSave: 'Umb.WorkspaceAction.Webhook.Save'
   }
 
   // Matched against response URLs via url().includes(), so entries are either full paths

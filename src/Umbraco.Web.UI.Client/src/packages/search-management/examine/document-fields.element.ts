@@ -118,7 +118,7 @@ export class UmbSearchExamineDocumentFieldsElement extends UmbLitElement {
 					label=${this.localize.term('searchExamine_filterLabel')}
 					.value=${this._filterQuery}
 					@input=${this.#onFilterInput}>
-					<uui-icon name="icon-search" slot="prepend" style="padding-left:var(--uui-size-space-2)"></uui-icon>
+					<uui-icon name="icon-search" slot="prepend" style="padding-inline-start:var(--uui-size-space-2)"></uui-icon>
 				</uui-input>
 				<span class="field-count">
 					${this.localize.term('searchExamine_fieldCount', this.#filteredAndSortedFields.length)}
@@ -191,7 +191,7 @@ export class UmbSearchExamineDocumentFieldsElement extends UmbLitElement {
 			}
 
 			.fields-table th {
-				text-align: left;
+				text-align: start;
 				padding: var(--uui-size-3) var(--uui-size-4);
 				font-weight: 600;
 				color: var(--uui-color-text-muted);
@@ -229,7 +229,7 @@ export class UmbSearchExamineDocumentFieldsElement extends UmbLitElement {
 			}
 
 			.type-icon {
-				margin-left: var(--uui-size-2);
+				margin-inline-start: var(--uui-size-2);
 				color: var(--uui-color-text-muted);
 				font-size: var(--uui-font-size-2);
 				cursor: help;
@@ -264,7 +264,7 @@ export class UmbSearchExamineDocumentFieldsElement extends UmbLitElement {
 			.copy-button {
 				opacity: 0;
 				transition: opacity 0.15s ease;
-				margin-left: auto;
+				margin-inline-start: auto;
 				flex-shrink: 0;
 			}
 
@@ -274,7 +274,7 @@ export class UmbSearchExamineDocumentFieldsElement extends UmbLitElement {
 			}
 
 			.value-index {
-				margin-right: var(--uui-size-2);
+				margin-inline-end: var(--uui-size-2);
 				user-select: none;
 				opacity: 0.7;
 				flex-shrink: 0;
@@ -288,7 +288,7 @@ export class UmbSearchExamineDocumentFieldsElement extends UmbLitElement {
 				color: var(--uui-color-interactive);
 				cursor: pointer;
 				padding: 0;
-				margin-left: var(--uui-size-2);
+				margin-inline-start: var(--uui-size-2);
 				font-size: var(--uui-font-size-2);
 				text-decoration: underline;
 				white-space: nowrap;

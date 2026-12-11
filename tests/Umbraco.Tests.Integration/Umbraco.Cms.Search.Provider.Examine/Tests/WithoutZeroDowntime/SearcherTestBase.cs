@@ -35,7 +35,7 @@ public abstract class SearcherTestBase
 
         _serviceProvider = serviceCollection.BuildServiceProvider();
 
-        await GetRequiredService<IIndexer>().ResetAsync(IndexAlias);
+        await GetRequiredService<IIndexer>().ResetAsync(IndexAlias, CancellationToken.None);
 
         IIndexer indexer = GetRequiredService<IIndexer>();
 
@@ -74,7 +74,8 @@ public abstract class SearcherTestBase
                         Culture: null,
                         Segment: null),
                 ],
-                null);
+                null,
+                CancellationToken.None);
         }
 
         await Task.Delay(3000);
@@ -83,7 +84,7 @@ public abstract class SearcherTestBase
     [OneTimeTearDown]
     protected async Task PerformOneTimeTearDownAsync()
     {
-        await GetRequiredService<IIndexer>().ResetAsync(IndexAlias);
+        await GetRequiredService<IIndexer>().ResetAsync(IndexAlias, CancellationToken.None);
 
         if (_serviceProvider is IDisposable disposable)
         {

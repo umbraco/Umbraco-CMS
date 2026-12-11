@@ -9,6 +9,8 @@ namespace Umbraco.Cms.Core.Manifest;
 /// </summary>
 public static class PackageManifestCacheBuster
 {
+    private const int ShortHashLength = 7;
+
     // The /App_Plugins root with a trailing slash, so the StartsWith check honours a path-segment boundary
     // (and never matches e.g. "/App_PluginsFoo/...").
     private static readonly string _appPluginsPrefix = Constants.SystemDirectories.AppPlugins.EnsureEndsWith('/');
@@ -19,20 +21,32 @@ public static class PackageManifestCacheBuster
     ///     version alone when no host cache-buster is set, to the short hash alone when the package has no version, and
     ///     to <c>null</c> when there is nothing to bust.
     /// </summary>
+    /// <remarks>
+    ///     Hashing keeps the value's length and character set predictable, and keeps host deployment identifiers out of
+    ///     the publicly served asset URLs (see https://github.com/umbraco/Umbraco-CMS/issues/23641).
+    /// </remarks>
     public static string? ComputeCacheBuster(string? version, string? cacheBuster)
-        => (version.NullOrWhiteSpaceAsNull(), cacheBuster.NullOrWhiteSpaceAsNull()) switch
+    {
+        var hostHash = cacheBuster.NullOrWhiteSpaceAsNull() is { } hostCacheBuster ? ShortHash(hostCacheBuster) : null;
+
+        return (version.NullOrWhiteSpaceAsNull(), hostHash) switch
         {
-            (not null, not null) => $"{version}-{cacheBuster}",
+            (not null, not null) => $"{version}-{hostHash}",
             (not null, null) => version,
-            (null, not null) => cacheBuster,
+            (null, not null) => hostHash,
             _ => null,
         };
+    }
 
     /// <summary>
     ///     Appends <c>?umb__rnd=&lt;cacheBuster&gt;</c> to a clean <c>/App_Plugins</c> URL. URLs outside
-    ///     <c>/App_Plugins</c>, URLs that already carry a query string, and a <c>null</c>/empty
-    ///     <paramref name="cacheBuster"/> are returned unchanged.
+    ///     <c>/App_Plugins</c>, URLs that already carry a query string, path prefixes (ending in <c>/</c>), and a
+    ///     <c>null</c>/empty <paramref name="cacheBuster"/> are returned unchanged.
     /// </summary>
+    /// <remarks>
+    ///     A path prefix is left alone because an import map address for a key ending in <c>/</c> must itself end in
+    ///     <c>/</c>; browsers discard the mapping otherwise.
+    /// </remarks>
     public static string ApplyCacheBust(string url, string? cacheBuster)
     {
         if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(cacheBuster))
@@ -40,7 +54,7 @@ public static class PackageManifestCacheBuster
             return url;
         }
 
-        if (url.StartsWith(_appPluginsPrefix, StringComparison.OrdinalIgnoreCase) is false || url.Contains('?'))
+        if (IsCacheBustable(url) is false)
         {
             return url;
         }
@@ -51,4 +65,11 @@ public static class PackageManifestCacheBuster
             ? $"{url}?{query}"
             : $"{url[..fragmentIndex]}?{query}{url[fragmentIndex..]}";
     }
+
+    private static bool IsCacheBustable(string url)
+        => url.StartsWith(_appPluginsPrefix, StringComparison.OrdinalIgnoreCase)
+           && url.Contains('?') is false
+           && url.EndsWith('/') is false;
+
+    private static string ShortHash(string value) => value.GenerateHash()[..ShortHashLength];
 }

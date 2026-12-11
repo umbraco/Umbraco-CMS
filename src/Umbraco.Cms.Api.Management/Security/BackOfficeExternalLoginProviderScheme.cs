@@ -5,14 +5,14 @@ namespace Umbraco.Cms.Api.Management.Security;
 /// <summary>
 /// Represents a configuration scheme for an external login provider used in the Umbraco back office.
 /// </summary>
-public class BackOfficeExternaLoginProviderScheme
+public class BackOfficeExternalLoginProviderScheme
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="BackOfficeExternaLoginProviderScheme"/> class with the specified external login provider and optional authentication scheme.
+    /// Initializes a new instance of the <see cref="BackOfficeExternalLoginProviderScheme"/> class with the specified external login provider and optional authentication scheme.
     /// </summary>
     /// <param name="externalLoginProvider">The <see cref="BackOfficeExternalLoginProvider"/> instance representing the external login provider.</param>
     /// <param name="authenticationScheme">An optional <see cref="AuthenticationScheme"/> to use for authentication; can be <c>null</c>.</param>
-    public BackOfficeExternaLoginProviderScheme(
+    public BackOfficeExternalLoginProviderScheme(
         BackOfficeExternalLoginProvider externalLoginProvider,
         AuthenticationScheme? authenticationScheme)
     {

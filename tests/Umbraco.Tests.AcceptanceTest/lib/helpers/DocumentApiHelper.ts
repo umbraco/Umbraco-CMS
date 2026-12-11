@@ -530,6 +530,26 @@ export class DocumentApiHelper {
     return await this.create(builder.build());
   }
 
+  async createDocumentWithCultureNames(documentTypeId: string, cultureVariants: {isoCode: string, name: string}[], parentId?: string) {
+    for (const variant of cultureVariants) {
+      await this.ensureNameNotExists(variant.name);
+    }
+
+    const builder = new DocumentBuilder()
+      .withDocumentTypeId(documentTypeId);
+    if (parentId) {
+      builder.withParentId(parentId);
+    }
+    for (const variant of cultureVariants) {
+      builder.addVariant()
+        .withName(variant.name)
+        .withCulture(variant.isoCode)
+        .done();
+    }
+
+    return await this.create(builder.build());
+  }
+
   // Creates and publishes a chain of variant documents (each the parent of the next) and returns their ids in order.
   // Each level maps culture => name; the cultures to publish are derived from those keys.
   async createPublishedVariantChain(documentTypeId: string, levels: {[culture: string]: string}[]) {
@@ -2070,6 +2090,27 @@ export class DocumentApiHelper {
     documentData.values[0].value = updatedText;
     await this.update(documentId, documentData);
     await this.publish(documentId);
+    return documentId;
+  }
+
+  /**
+   * Creates a document and publishes it once per text, in order, so that each text is held by its own version.
+   * @param documentName - name of the document
+   * @param documentTypeName - name of the document type to create, with a single property of the given data type
+   * @param dataTypeName - name of a text data type
+   * @param texts - the property value of each published version, oldest first
+   */
+  async createDocumentWithPublishedTextVersions(documentName: string, documentTypeName: string, dataTypeName: string, texts: string[]) {
+    const dataTypeData = await this.api.dataType.getByName(dataTypeName);
+    const documentTypeId = await this.api.documentType.createDocumentTypeWithPropertyEditor(documentTypeName, dataTypeName, dataTypeData.id);
+    const documentId = await this.createDocumentWithTextContent(documentName, documentTypeId, texts[0], dataTypeName);
+    await this.publish(documentId);
+    for (const text of texts.slice(1)) {
+      const documentData = await this.get(documentId);
+      documentData.values[0].value = text;
+      await this.update(documentId, documentData);
+      await this.publish(documentId);
+    }
     return documentId;
   }
 

@@ -35,16 +35,16 @@ internal abstract class ResolverTestsBase<TResolver> : UmbracoIntegrationTest
 
     protected abstract class IndexerBase : IIndexer
     {
-        public Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection)
+        public Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection, CancellationToken cancellationToken)
             => throw new NotImplementedException();
 
-        public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids)
+        public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids, CancellationToken cancellationToken)
             => throw new NotImplementedException();
 
-        public Task ResetAsync(string indexAlias)
+        public Task ResetAsync(string indexAlias, CancellationToken cancellationToken)
             => throw new NotImplementedException();
 
-        public Task<IndexMetadata> GetMetadataAsync(string indexAlias)
+        public Task<IndexMetadata> GetMetadataAsync(string indexAlias, CancellationToken cancellationToken)
             => Task.FromResult(new IndexMetadata(0, HealthStatus.Healthy, "Test"));
     }
 
@@ -61,7 +61,8 @@ internal abstract class ResolverTestsBase<TResolver> : UmbracoIntegrationTest
             AccessContext? accessContext = null,
             int skip = 0,
             int take = 10,
-            int maxSuggestions = 0)
+            int maxSuggestions = 0,
+            CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
     }
 }

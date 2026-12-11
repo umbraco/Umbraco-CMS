@@ -289,7 +289,7 @@ export class UmbSearchIndexSearchBoxElement extends UmbLitElement {
 							label=${this.localize.term('searchManagement_searchInputLabel')}
 							aria-label=${this.localize.term('searchManagement_searchInputAriaLabel', this._indexAlias ?? '')}
 							aria-describedby="search-hint">
-							<uui-icon name="icon-search" slot="prepend" style="padding-left:var(--uui-size-space-2)"></uui-icon>
+							<uui-icon name="icon-search" slot="prepend" style="padding-inline-start:var(--uui-size-space-2)"></uui-icon>
 						</uui-input>
 						${when(
 							this._hasMultipleLanguages,

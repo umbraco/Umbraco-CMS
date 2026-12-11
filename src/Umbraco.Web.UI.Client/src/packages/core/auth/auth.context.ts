@@ -2,7 +2,7 @@ import { UMB_AUTH_CONTEXT } from './auth.context.token.js';
 import { UmbAuthSessionTimeoutController } from './controllers/auth-session-timeout.controller.js';
 import type { UmbOpenApiConfiguration } from './models/openApiConfiguration.js';
 import type { ManifestAuthProvider } from './auth-provider.extension.js';
-import { isReturnableRoute } from './returnable-route.function.js';
+import { getLoginReturnPath, getRequestedReturnPath } from './returnable-route.function.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbApiInterceptorController, UMB_AUTH_SIGNALER_CONTEXT } from '@umbraco-cms/backoffice/resources';
@@ -45,6 +45,7 @@ export class UmbAuthContext extends UmbContextBase {
 
 	// Cross-tab coordination
 	#channel: BroadcastChannel;
+	#signInPopup?: Window | null;
 
 	// The user the client state of this page belongs to, see bindUser().
 	#boundUser?: string;
@@ -137,6 +138,9 @@ export class UmbAuthContext extends UmbContextBase {
 		this.#channel.onmessage = (evt: MessageEvent) => {
 			switch (evt.data?.type) {
 				case 'authorized': {
+					// Only this window can tell its sign-in popup from a tab the user opened, so it closes it.
+					this.#signInPopup?.close();
+					this.#signInPopup = undefined;
 					// Apply locally — the sender already broadcast to all tabs.
 					void this.#applySession(true, () => this.#setSessionLocally(evt.data.expiresIn, evt.data.issuedAt));
 					break;
@@ -209,23 +213,20 @@ export class UmbAuthContext extends UmbContextBase {
 		_usernameHint?: string,
 		manifest?: ManifestAuthProvider,
 	): Promise<void> {
-		// Preserve where the user was, but only when it is somewhere worth returning to.
-		const deepLink = isReturnableRoute(window.location.pathname, this.#backofficePath)
-			? window.location.pathname + window.location.search
-			: undefined;
+		const deepLink = getLoginReturnPath(new URL(window.location.href), this.#backofficePath);
 
 		let target: URL;
 		if (identityProvider.toLowerCase() === 'umbraco') {
 			target = new URL(`${this.#serverUrl}/umbraco/login`);
-			// A popup must land on the auth-callback lander (it broadcasts `authorized` and closes the
-			// popup); a full-page redirect returns to the deep link instead.
+			// A popup must land on the auth-callback lander (it broadcasts `authorized`, and this window
+			// closes the popup); a full-page redirect returns to the deep link instead.
 			const returnUrl = redirect ? deepLink : new URL('auth-callback', document.baseURI).pathname;
 			if (returnUrl) {
 				target.searchParams.set('ReturnUrl', returnUrl);
 			}
 		} else {
 			// External login always routes through the server callback to the auth-callback lander;
-			// carry the deep link so the lander's full-page fallback can return there.
+			// carry the deep link so the lander can return a full-page sign-in there.
 			const challengeUrl = new URL(this.#externalLoginEndpoint);
 			challengeUrl.searchParams.set('provider', identityProvider);
 			target = challengeUrl;
@@ -244,7 +245,7 @@ export class UmbAuthContext extends UmbContextBase {
 			manifest?.meta?.behavior?.popupFeatures ??
 			'width=600,height=600,menubar=no,location=no,resizable=yes,scrollbars=yes,status=no,toolbar=no';
 
-		window.open(target.href, popupTarget, popupFeatures);
+		this.#signInPopup = window.open(target.href, popupTarget, popupFeatures);
 	}
 
 	/**
@@ -366,6 +367,16 @@ export class UmbAuthContext extends UmbContextBase {
 		if (unique !== this.#boundUser) {
 			this.#onUserChanged();
 		}
+	}
+
+	/**
+	 * The return URL the page's `ReturnUrl` or `returnPath` query parameter names, for a user who is
+	 * already signed in. The app shell uses it to send that user straight on.
+	 * @internal
+	 * @returns {string | undefined} The local path to return to, or `undefined` if there is none or it is not allowed.
+	 */
+	getRequestedReturnPath(): string | undefined {
+		return getRequestedReturnPath(new URL(window.location.href), this.#backofficePath);
 	}
 
 	/**

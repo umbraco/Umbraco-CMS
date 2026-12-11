@@ -103,7 +103,9 @@ internal sealed class MemberGroupRepository : EntityRepositoryBase<int, IMemberG
         PersistNewItem(grp);
 
         EventMessages evtMsgs = _eventMessagesFactory.Get();
+#pragma warning disable CS0618 // Type or member is obsolete
         if (AmbientScope.Notifications.PublishCancelable(new MemberGroupSavingNotification(grp, evtMsgs)))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return null;
         }
@@ -227,23 +229,17 @@ internal sealed class MemberGroupRepository : EntityRepositoryBase<int, IMemberG
 
     protected override string GetBaseWhereClause() => $"{QuoteTableName(Constants.DatabaseSchema.Tables.Node)}.id = @id";
 
-    protected override IEnumerable<string> GetDeleteClauses()
-    {
-        Sql<ISqlContext> sql = Sql();
-
-        var inClause = $" IN (SELECT {QuoteTableName("umbracoUserGroup")}.{QuoteColumnName("key")} FROM {QuoteTableName("umbracoUserGroup")} WHERE id = @id)";
-        return new List<string>
+    protected override IEnumerable<string> GetDeleteClauses() =>
+        new List<string>
         {
             $"DELETE FROM {QuoteTableName("umbracoUser2NodeNotify")} WHERE {QuoteColumnName("nodeId")} = @id",
-            $"DELETE FROM {QuoteTableName("umbracoUserGroup2Permission")} WHERE {QuoteColumnName("userGroupKey")}{inClause}",
-            $"DELETE FROM {QuoteTableName("umbracoUserGroup2GranularPermission")} WHERE {QuoteColumnName("userGroupKey")}{inClause}",
             $"DELETE FROM {QuoteTableName("umbracoRelation")} WHERE {QuoteColumnName("parentId")} = @id",
             $"DELETE FROM {QuoteTableName("umbracoRelation")} WHERE {QuoteColumnName("childId")} = @id",
             $"DELETE FROM {QuoteTableName("cmsTagRelationship")} WHERE {QuoteColumnName("nodeId")} = @id",
             $"DELETE FROM {QuoteTableName("cmsMember2MemberGroup")} WHERE {QuoteColumnName("MemberGroup")} = @id",
+            $"DELETE FROM {QuoteTableName(ExternalMember2MemberGroupDto.TableName)} WHERE {QuoteColumnName(ExternalMember2MemberGroupDto.MemberGroupColumnName)} = @id",
             $"DELETE FROM {QuoteTableName("umbracoNode")} WHERE id = @id",
         };
-    }
 
     protected override void PersistNewItem(IMemberGroup entity)
     {
@@ -288,7 +284,9 @@ internal sealed class MemberGroupRepository : EntityRepositoryBase<int, IMemberG
         MemberGroup[] missingGroups = [.. missingRoles.Select(x => new MemberGroup { Name = x })];
 
         EventMessages evtMsgs = _eventMessagesFactory.Get();
+#pragma warning disable CS0618 // Type or member is obsolete
         if (AmbientScope.Notifications.PublishCancelable(new MemberGroupSavingNotification(missingGroups, evtMsgs)))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return;
         }

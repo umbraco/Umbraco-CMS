@@ -195,7 +195,9 @@ public class DeferredCacheRebuildNotificationHandlerTests
 
         // Act — publish through the distributed-cache-only publisher, then complete the scope to flush it.
         publisher.Publish(notification);
+#pragma warning disable CS0618 // Type or member is obsolete
         publisher.ScopeExit(true);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         // Assert
         _deferredCacheRebuildService.Verify(
@@ -220,7 +222,9 @@ public class DeferredCacheRebuildNotificationHandlerTests
 
         // Act
         publisher.Publish(notification);
+#pragma warning disable CS0618 // Type or member is obsolete
         publisher.ScopeExit(true);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         // Assert
         _deferredCacheRebuildService.Verify(

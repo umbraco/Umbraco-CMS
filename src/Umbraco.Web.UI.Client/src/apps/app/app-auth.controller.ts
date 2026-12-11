@@ -121,6 +121,22 @@ export class UmbAppAuthController extends UmbControllerBase {
 	}
 
 	/**
+	 * Sends a user who is already signed in on to the return URL in the page's query, if it has one.
+	 * @returns {Promise<boolean>} True if the page is navigating to the return URL.
+	 */
+	async redirectToReturnUrl(): Promise<boolean> {
+		await this.#retrievedContext.catch(() => undefined);
+		if (!this.#authContext?.getIsAuthorized()) return false;
+
+		const returnPath = this.#authContext.getRequestedReturnPath();
+		if (!returnPath) return false;
+
+		// A full page load, as the return URL need not be a backoffice route
+		location.replace(returnPath);
+		return true;
+	}
+
+	/**
 	 * Cookie auth: authentication happens in the auth modal (login providers render inline over the
 	 * current view). A real navigation to the server /umbraco/login is only used by the modal's own
 	 * local-login action.
