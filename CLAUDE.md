@@ -185,7 +185,7 @@ See `.github/CONTRIBUTING.md` for full guidelines.
 
 ### Pull Request Process
 
-- **PR Template**: `.github/pull_request_template.md`
+- **PR Template**: `.github/PULL_REQUEST_TEMPLATE.md`
 - **Required CI Checks**:
   - All tests pass
   - Code formatting (dotnet format)
@@ -447,7 +447,7 @@ back in (the OAuth `authorize` action).
 
 **Load Balancing Requirement**: All servers must share the same Data Protection key ring.
 
-**Frontend auth pitfalls** — see `src/Umbraco.Web.UI.Client/docs/edge-cases.md` (Auth & Cross-tab section) and `docs/security.md`. Key points:
+**Frontend auth pitfalls** — see `src/Umbraco.Web.UI.Client/docs/edge-cases.md` ("Auth & Cross-tab Coordination") and `src/Umbraco.Web.UI.Client/docs/security.md`. Key points:
 - `window.opener` is set for ANY `window.open()` target, not only OAuth popups — scope guards to the pathname too
 - BroadcastChannel does not deliver messages to the sender's own tab
 
