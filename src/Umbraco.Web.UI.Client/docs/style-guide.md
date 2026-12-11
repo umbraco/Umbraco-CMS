@@ -180,5 +180,3 @@ Use the correct capitalization for third-party libraries:
 - **Public APIs**: JSDoc comments with `@description`, `@param`, `@returns`, `@example`
 - **Web Components**: JSDoc with web-component-analyzer tags
 - **Deprecated**: Use `@deprecated` tag with migration instructions
-
-
