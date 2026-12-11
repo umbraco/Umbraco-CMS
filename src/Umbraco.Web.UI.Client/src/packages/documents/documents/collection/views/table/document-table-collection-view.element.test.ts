@@ -10,6 +10,12 @@ import { UmbDefaultCollectionContext } from '@umbraco-cms/backoffice/collection'
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbValueSummaryDefaultApi, UmbValueSummaryElementBase } from '@umbraco-cms/backoffice/value-summary';
 import { UmbVariantContext } from '@umbraco-cms/backoffice/variant';
+import { UmbDeselectedEvent, UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
+import {
+	UmbTableDeselectedEvent,
+	UmbTableSelectedEvent,
+	type UmbTableElement,
+} from '@umbraco-cms/backoffice/components';
 
 @customElement('umb-test-document-collection-host')
 class UmbTestDocumentCollectionHostElement extends UmbElementMixin(HTMLElement) {
@@ -225,6 +231,91 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 			const [value] = getCells('umb-document-table-column-property-value');
 			hover(value);
 			expect(value.hasAttribute('title')).to.be.false;
+		});
+	});
+
+	// Select all ticks every row through setSelection. A picker only copies a row when the
+	// selection manager emits selected/deselected, which select and deselect do and setSelection does not.
+	describe('bulk selection', () => {
+		function table(): UmbTableElement {
+			const found = element.shadowRoot?.querySelector('umb-table');
+			expect(found, 'umb-table').to.exist;
+			return found as UmbTableElement;
+		}
+
+		async function enableMultipleSelection() {
+			host.collectionContext.selection.setSelectable(true);
+			host.collectionContext.selection.setMultiple(true);
+			table().dispatchEvent(new UmbTableSelectedEvent({ itemId: 'probe' }));
+			await waitUntil(
+				() => host.collectionContext.selection.isSelected('probe'),
+				'the collection context did not take a selection',
+			);
+			host.collectionContext.selection.deselect('probe');
+		}
+
+		function listen() {
+			const picked: Array<string | null> = [];
+			const dropped: Array<string | null> = [];
+			const onSelected = (event: Event) => {
+				if (event instanceof UmbSelectedEvent) picked.push(event.unique);
+			};
+			const onDeselected = (event: Event) => {
+				if (event instanceof UmbDeselectedEvent) dropped.push(event.unique);
+			};
+			host.addEventListener('selected', onSelected);
+			host.addEventListener('deselected', onDeselected);
+			return {
+				picked,
+				dropped,
+				stop() {
+					host.removeEventListener('selected', onSelected);
+					host.removeEventListener('deselected', onDeselected);
+				},
+			};
+		}
+
+		it('emits a selected event for each row select all adds, without repeating rows already selected', async () => {
+			await enableMultipleSelection();
+			host.collectionContext.selection.select('1');
+
+			const events = listen();
+			try {
+				const view = table();
+				view.selection = ['1', '2', '3'];
+				view.dispatchEvent(new UmbTableSelectedEvent());
+
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal(['1', '2', '3']);
+				expect(events.picked).to.deep.equal(['2', '3']);
+				expect(events.dropped).to.deep.equal([]);
+
+				view.selection = ['1', '2', '3', '4'];
+				view.dispatchEvent(new UmbTableSelectedEvent({ itemId: '4' }));
+
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal(['1', '2', '3', '4']);
+				expect(events.picked).to.deep.equal(['2', '3', '4']);
+			} finally {
+				events.stop();
+			}
+		});
+
+		it('emits a deselected event for each row deselect all removes', async () => {
+			await enableMultipleSelection();
+			host.collectionContext.selection.select('1');
+			host.collectionContext.selection.select('2');
+
+			const events = listen();
+			try {
+				const view = table();
+				view.selection = [];
+				view.dispatchEvent(new UmbTableDeselectedEvent());
+
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal([]);
+				expect(events.dropped).to.deep.equal(['1', '2']);
+				expect(events.picked).to.deep.equal([]);
+			} finally {
+				events.stop();
+			}
 		});
 	});
 });
