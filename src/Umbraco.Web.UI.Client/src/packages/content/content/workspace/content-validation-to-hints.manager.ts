@@ -90,13 +90,12 @@ export class UmbContentValidationToHintsManager<
 
 						let path: Array<string> = [];
 						if (property.container) {
+							// The container can be missing from the structure while its properties stay, for example after
+							// removeContainer(..., { preventRemovingProperties: true }). The hint then goes on the workspace
+							// view, as for a property without a container.
 							const container = this.#containers.find((c) => c.ids.includes(property.container!.id));
 							if (container) {
 								path = container.path;
-							} else {
-								throw new Error(
-									`Could not find the declared container of id "${property.container.id}" for property with alias: "${property.alias}"`,
-								);
 							}
 						}
 
