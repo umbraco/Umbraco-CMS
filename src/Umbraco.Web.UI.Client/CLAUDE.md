@@ -49,7 +49,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 
 ## Required Reading Before Acting
 
-**Before performing any of these actions, you MUST read the linked doc first:**
+Before any of these actions, read the linked doc. Each holds a convention that review checks for and that the surrounding code does not reliably show:
 
 | Before you...                                 | Read                                                                                                                          |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -66,18 +66,11 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md) — states already deduplicate; do not add "is this a re-emit?" guards           |
 | Open a PR                                     | [docs/commands.md](./docs/commands.md#pre-pr-quality-checks) — run the pre-PR checks in order                                |
 
-This is not optional. Skipping these leads to convention violations that are caught in review.
-
 ---
 
-## Skills & Documentation — Mandatory Usage
+## Skills
 
-**When a skill or documentation file exists for the task you are performing, you MUST use it. Do NOT improvise, skip steps, or manually create files that a skill is designed to scaffold.**
-
-- Skills define prerequisites. If a prerequisite is not met, you MUST resolve it first using the appropriate skill.
-- Documentation files (`docs/*.md`) describe conventions and patterns. When they cover the area you are working in, read and follow them. Skills link to the docs for concepts and hold the procedure.
-- If a skill includes verification steps, run them before proceeding to the next step.
-- If you are unsure whether a skill applies, check — the cost of checking is low, the cost of skipping is high.
+When a skill below covers your task, use it rather than writing the files by hand. The things these skills create (manifests, aliases, context tokens, package registrations) have to agree with each other, and hand-written versions tend to miss one. A skill names its own prerequisites and the skill that sets each one up. Docs in `docs/` hold the concepts; skills link to them and hold the procedure.
 
 | To...                                                         | Use the skill                                                                                   |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

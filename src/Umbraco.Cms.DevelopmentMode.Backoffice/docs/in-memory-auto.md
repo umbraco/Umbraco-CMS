@@ -2,7 +2,7 @@
 
 [← Umbraco.Cms.DevelopmentMode.Backoffice](../CLAUDE.md)
 
-How models are generated, compiled, cached and reloaded, how failures surface, and the known issues in that cycle. Read [Why Clone-and-Own](../CLAUDE.md#why-clone-and-own-critical-context) first.
+How models are generated, compiled, cached and reloaded, how failures surface, and the known issues in that cycle. Read [Why Clone-and-Own](../CLAUDE.md#why-clone-and-own) first.
 
 ## Project Structure (18 source files)
 

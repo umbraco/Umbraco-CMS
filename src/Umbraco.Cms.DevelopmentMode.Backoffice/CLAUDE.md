@@ -37,13 +37,13 @@ Development-time library enabling **InMemoryAuto** ModelsBuilder mode with runti
 
 | Before you... | Read |
 |---|---|
-| Change anything in this project | The design overview in `DependencyInjection/UmbracoBuilderExtensions.cs:13-80`, summarised in [Why Clone-and-Own](#why-clone-and-own-critical-context) |
+| Change anything in this project | The design overview in `DependencyInjection/UmbracoBuilderExtensions.cs:13-80`, summarised in [Why Clone-and-Own](#why-clone-and-own) |
 | Change model generation, loading or cache busting | [docs/in-memory-auto.md](docs/in-memory-auto.md) |
 | Update a cloned ASP.NET Core file | [Cloned Microsoft Code](#cloned-microsoft-code) |
 
 ---
 
-## Why Clone-and-Own (CRITICAL CONTEXT)
+## Why Clone-and-Own
 
 The 80-line comment in `DependencyInjection/UmbracoBuilderExtensions.cs:13-80` explains why this project exists. Key points:
 

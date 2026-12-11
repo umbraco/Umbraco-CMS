@@ -25,7 +25,7 @@ This guide covers naming and formatting conventions. For visual design choices â
 - Classes: `PascalCase` with `Umb` prefix: `UmbMyComponent`
 - Interfaces: `PascalCase` with `Umb` prefix: `UmbMyInterface`
 - Types: `PascalCase` with `Umb`, `Ufm`, `Manifest`, `Meta`, or `Example` prefix
-- Exported types MUST have approved prefix
+- Exported types must have an approved prefix
 - Example types for docs: `ExampleMyType`
 
 **Variables & Functions**:
@@ -146,9 +146,9 @@ override disconnectedCallback() {
 **Project-Specific Rules**:
 - `prefer-static-styles-last` - Static styles property must be last in class
 - `enforce-umbraco-external-imports` - External dependencies must be imported via `@umbraco-cms/backoffice/external/*`
-- Private members MUST have leading underscore
-- Exported types MUST have approved prefix (Umb, Ufm, Manifest, Meta, Example)
-- Exported string constants MUST have UMB_ prefix
+- Private members must have a leading underscore
+- Exported types must have an approved prefix (Umb, Ufm, Manifest, Meta, Example)
+- Exported string constants must have the UMB_ prefix
 - Semicolons required
 - No `var` keyword
 - No circular dependencies (max depth 6)
