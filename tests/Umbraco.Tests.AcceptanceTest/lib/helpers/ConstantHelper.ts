@@ -337,7 +337,9 @@
   public static readonly statusCodes = {
     ok: 200,
     created: 201,
-    forbidden: 403
+    unauthorized: 401,
+    forbidden: 403,
+    notFound: 404
   }
 
   public static readonly httpMethods = {
@@ -391,6 +393,7 @@
     memberType: '/umbraco/management/api/v1/member-type',
     memberTypeFolder: '/umbraco/management/api/v1/member-type/folder',
     mediaTypeFolder: '/umbraco/management/api/v1/media-type/folder',
+    mediaCollection: '/umbraco/management/api/v1/collection/media',
     member: '/umbraco/management/api/v1/member',
     memberGroup: '/umbraco/management/api/v1/member-group',
     partialView: '/umbraco/management/api/v1/partial-view',

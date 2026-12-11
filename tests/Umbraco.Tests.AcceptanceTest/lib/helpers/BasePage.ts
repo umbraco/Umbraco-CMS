@@ -36,11 +36,11 @@ export class BasePage {
    * Note: the visibility wait defaults to `timeout.long`, longer than the other
    * wrappers (`timeout.medium`), to absorb slow-rendering interactive elements.
    * @param locator - The element to click
-   * @param options - Optional click configuration
+   * @param options - Optional click configuration; `position` is relative to the element's top-left corner
    */
-  async click(locator: Locator, options?: {force?: boolean; timeout?: number}): Promise<void> {
+  async click(locator: Locator, options?: {force?: boolean; timeout?: number; position?: {x: number; y: number}}): Promise<void> {
     await expect(locator).toBeVisible({timeout: options?.timeout ?? ConstantHelper.timeout.long});
-    await locator.click({force: options?.force, timeout: ConstantHelper.timeout.action});
+    await locator.click({force: options?.force, position: options?.position, timeout: ConstantHelper.timeout.action});
   }
 
   /**

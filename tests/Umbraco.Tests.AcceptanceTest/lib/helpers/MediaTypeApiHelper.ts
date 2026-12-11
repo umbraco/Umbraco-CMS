@@ -359,17 +359,49 @@ export class MediaTypeApiHelper {
     return await this.create(mediaType);
   }
 
-  async createMediaTypeWithAllowedChildNode(mediaTypeName: string, allowedChildNodeId: string) {
+  async createMediaTypeWithAllowedChildNodes(mediaTypeName: string, allowedChildNodeIds: string[], collectionId?: string) {
     await this.ensureNameNotExists(mediaTypeName);
-    const mediaType = new MediaTypeBuilder()
+    const mediaTypeBuilder = new MediaTypeBuilder()
       .withName(mediaTypeName)
       .withAlias(AliasHelper.toAlias(mediaTypeName))
       .withAllowedAsRoot(true)
-      .addAllowedMediaType()
-        .withId(allowedChildNodeId)
+      .withCollectionId(collectionId);
+    for (const allowedChildNodeId of allowedChildNodeIds) {
+      mediaTypeBuilder.addAllowedMediaType().withId(allowedChildNodeId).done();
+    }
+    return await this.create(mediaTypeBuilder.build());
+  }
+
+  /**
+   * Creates a media type whose file property is an image cropper, so image uploads match it as they match the default Image media type.
+   * It is not allowed at the root, so it is only offered where a parent media type allows it.
+   */
+  async createMediaTypeWithImageCropperFileProperty(mediaTypeName: string, imageCropperDataTypeId: string) {
+    await this.ensureNameNotExists(mediaTypeName);
+    const crypto = require('crypto');
+    const containerId = crypto.randomUUID();
+
+    const mediaType = new MediaTypeBuilder()
+      .withName(mediaTypeName)
+      .withAlias(AliasHelper.toAlias(mediaTypeName))
+      .withAllowedAsRoot(false)
+      .addContainer()
+        .withName('Image')
+        .withId(containerId)
+        .withType('Group')
+        .done()
+      .addProperty()
+        .withContainerId(containerId)
+        .withAlias('umbracoFile')
+        .withName('Image')
+        .withDataTypeId(imageCropperDataTypeId)
         .done()
       .build();
     return await this.create(mediaType);
+  }
+
+  async createMediaTypeWithAllowedChildNode(mediaTypeName: string, allowedChildNodeId: string, collectionId?: string) {
+    return await this.createMediaTypeWithAllowedChildNodes(mediaTypeName, [allowedChildNodeId], collectionId);
   }
 
   async doesGroupContainCorrectPropertyEditor(mediaTypeName: string, dataTypeName: string, dataTypeId: string, groupName: string) {

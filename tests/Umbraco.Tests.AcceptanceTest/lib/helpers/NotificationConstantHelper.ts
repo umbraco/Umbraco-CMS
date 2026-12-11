@@ -49,4 +49,10 @@ export class NotificationConstantHelper {
     parentNotPublished: 'Parent not published',
     permissionDenied: 'Permission Denied'
   }
+
+  public static readonly warning = {
+    disallowedFileType: 'Cannot upload this file, it does not have an approved file type',
+    // Shared ending of the "media type(s) not allowed here" upload messages, which list the matching media types.
+    mediaTypeNotAllowedAtLocation: 'not allowed at this location',
+  }
 }

@@ -152,6 +152,7 @@ export class UiBaseLocators extends BasePage {
   public readonly failedStateButton: Locator;
   public readonly successNotification: Locator;
   public readonly errorNotification: Locator;
+  public readonly warningNotification: Locator;
 
   // Search & Filter
   public readonly typeToFilterSearchTxt: Locator;
@@ -185,6 +186,7 @@ export class UiBaseLocators extends BasePage {
   // Media
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
+  public readonly mediaPickerModalUploadBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
@@ -482,6 +484,9 @@ export class UiBaseLocators extends BasePage {
     this.errorNotification = page.locator(
       'uui-toast-notification[open][color="danger"]',
     );
+    this.warningNotification = page.locator(
+      'uui-toast-notification[open][color="warning"]',
+    );
 
     // Search & Filter
     this.typeToFilterSearchTxt = page.locator('[type="search"] #input');
@@ -525,6 +530,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaPickerModalSubmitBtn = page
       .locator("umb-media-picker-modal")
       .getByLabel("Submit");
+    this.mediaPickerModalUploadBtn = page
+      .locator("umb-media-picker-modal")
+      .getByRole("button", { name: "Upload", exact: true });
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
@@ -1072,6 +1080,13 @@ export class UiBaseLocators extends BasePage {
       );
     }
     return response;
+  }
+
+  async doesWarningNotificationHaveText(text: string, isVisible: boolean = true) {
+    return await this.isVisible(
+      this.warningNotification.filter({ hasText: text }),
+      isVisible,
+    );
   }
 
   // Modal Methods
@@ -1757,6 +1772,20 @@ export class UiBaseLocators extends BasePage {
     await this.waitForVisible(mediaLocator);
     await this.hover(mediaLocator);
     await this.click(mediaLocator.locator("#select-checkbox"), {force: true});
+  }
+
+  async uploadFileInMediaPickerModal(filePath: string) {
+    const [fileChooser] = await Promise.all([
+      this.page.waitForEvent("filechooser"),
+      this.click(this.mediaPickerModalUploadBtn),
+    ]);
+    await fileChooser.setFiles(filePath);
+  }
+
+  async isMediaPickerModalCardWithNameSelected(mediaName: string) {
+    await expect(
+      this.page.locator(`umb-media-picker-modal uui-card-media[title="${mediaName}"]`),
+    ).toHaveAttribute("selected");
   }
 
   async clickMediaPickerModalSubmitButton() {

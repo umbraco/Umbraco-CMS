@@ -6,12 +6,15 @@ const contentName = 'TestContent';
 const documentTypeName = 'TestDocumentTypeForContent';
 const mediaFileName = 'TestMediaFileForContent';
 const mediaTypeName = 'File';
+// The dropzone names an uploaded media item after the file, without the extension.
+const uploadedMediaName = 'Umbraco';
 let mediaFileId = '';
 
 test.beforeEach(async ({umbracoApi}) => {
   await umbracoApi.documentType.ensureNameNotExists(documentTypeName);
   await umbracoApi.document.ensureNameNotExists(contentName);
   await umbracoApi.media.ensureNameNotExists(mediaFileName);
+  await umbracoApi.media.ensureNameNotExists(uploadedMediaName);
   // Any leftover extra language turns Save and publish into a variant picker this spec never dismisses.
   await umbracoApi.language.ensureOnlyDefaultLanguageExists();
   mediaFileId = await umbracoApi.media.createDefaultMediaFile(mediaFileName);
@@ -19,6 +22,7 @@ test.beforeEach(async ({umbracoApi}) => {
 
 test.afterEach(async ({umbracoApi}) => {
   await umbracoApi.media.ensureNameNotExists(mediaFileName);
+  await umbracoApi.media.ensureNameNotExists(uploadedMediaName);
   await umbracoApi.document.ensureNameNotExists(contentName);
   await umbracoApi.documentType.ensureNameNotExists(documentTypeName);
 });
@@ -218,4 +222,29 @@ test('can see discard changes when navigating away from content with a changed m
 
   // Assert
   await umbracoUi.content.isDiscardChangesModalVisible();
+});
+
+test('can upload a file in the media picker and pick the uploaded media', async ({umbracoApi, umbracoUi}) => {
+  // Arrange
+  const dataTypeData = await umbracoApi.dataType.getByName(dataTypeName);
+  await umbracoApi.documentType.createDocumentTypeWithPropertyEditor(documentTypeName, dataTypeName, dataTypeData.id);
+  await umbracoUi.goToBackOffice();
+  await umbracoUi.content.goToSection(ConstantHelper.sections.content);
+
+  // Act
+  await umbracoUi.content.clickActionsMenuAtRoot();
+  await umbracoUi.content.clickCreateActionMenuOption();
+  await umbracoUi.content.chooseDocumentType(documentTypeName);
+  await umbracoUi.content.enterContentName(contentName);
+  await umbracoUi.content.clickChooseMediaPickerButton();
+  await umbracoUi.content.uploadFileInMediaPickerModal('./fixtures/mediaLibrary/Umbraco.png');
+  await umbracoUi.content.isMediaPickerModalCardWithNameSelected(uploadedMediaName);
+  await umbracoUi.content.clickChooseModalButton();
+  await umbracoUi.content.clickSaveButtonAndWaitForContentToBeCreated();
+
+  // Assert
+  const uploadedMediaData = await umbracoApi.media.getByName(uploadedMediaName);
+  expect(uploadedMediaData).toBeTruthy();
+  const contentData = await umbracoApi.document.getByName(contentName);
+  expect(contentData.values[0].value[0].mediaKey).toEqual(uploadedMediaData.id);
 });

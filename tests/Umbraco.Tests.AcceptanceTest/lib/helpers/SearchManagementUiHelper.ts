@@ -9,7 +9,6 @@ export class SearchManagementUiHelper extends UiBaseLocators {
   private readonly statsBox: Locator;
   private readonly statsBoxHealthTag: Locator;
   private readonly rebuildConfirmBtn: Locator;
-  private readonly warningNotification: Locator;
   private readonly searchBox: Locator;
   private readonly searchInputTxt: Locator;
   private readonly searchCultureSelect: Locator;
@@ -27,7 +26,6 @@ export class SearchManagementUiHelper extends UiBaseLocators {
     this.statsBox = page.locator('umb-search-index-stats-box');
     this.statsBoxHealthTag = this.statsBox.locator('uui-tag');
     this.rebuildConfirmBtn = page.locator('#confirm').getByLabel('Rebuild', {exact: true});
-    this.warningNotification = page.locator('uui-toast-notification[open][color="warning"]');
     this.searchBox = page.locator('umb-search-index-search-box');
     this.searchInputTxt = this.searchBox.locator('#search-input').locator('#input');
     this.searchCultureSelect = this.searchBox.getByRole('combobox', {name: 'Culture', exact: true});

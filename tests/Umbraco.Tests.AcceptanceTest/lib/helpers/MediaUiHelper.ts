@@ -23,6 +23,16 @@ export class MediaUiHelper extends UiBaseLocators {
   private readonly mediaTreeItem: Locator;
   private readonly mediaPopoverLayout: Locator;
   private readonly mediaWorkspace: Locator;
+  private readonly mediaCollectionUploadInput: Locator;
+  private readonly focalPointImg: Locator;
+  private readonly cropZoomSlider: Locator;
+  private readonly saveCropBtn: Locator;
+  private readonly imageCropperPreview: Locator;
+  private readonly infoTab: Locator;
+  private readonly referencesItemsInInfoTab: Locator;
+  private readonly mediaLinkInInfoTab: Locator;
+  private readonly dropzoneMediaTypePickerModal: Locator;
+  private readonly removeFilesBtn: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -46,6 +56,17 @@ export class MediaUiHelper extends UiBaseLocators {
     this.mediaTreeItem = page.locator('umb-media-tree-item');
     this.mediaPopoverLayout = page.locator('umb-popover-layout');
     this.mediaWorkspace = page.locator('umb-media-workspace-editor');
+    // The collection's dropzone handles a file picked through its input the same way as a dropped file.
+    this.mediaCollectionUploadInput = page.locator('umb-media-collection umb-dropzone-media uui-file-dropzone #input');
+    this.focalPointImg = page.locator('umb-image-cropper-focus-setter #image');
+    this.cropZoomSlider = page.locator('umb-image-cropper uui-slider input');
+    this.saveCropBtn = page.locator('umb-image-cropper').getByRole('button', {name: 'Save', exact: true});
+    this.imageCropperPreview = page.locator('umb-image-cropper-preview');
+    this.infoTab = page.getByTestId('workspace:view-link:Umb.WorkspaceView.Media.Info');
+    this.referencesItemsInInfoTab = page.locator('umb-entity-references-workspace-info-app uui-ref-list umb-entity-item-ref');
+    this.mediaLinkInInfoTab = page.locator('umb-media-links-workspace-info-app a.link-item');
+    this.dropzoneMediaTypePickerModal = page.locator('umb-dropzone-media-type-picker-modal');
+    this.removeFilesBtn = page.locator('umb-input-upload-field').getByRole('button', {name: 'Clear file(s)', exact: true});
   }
 
   async clickCreateMediaItemButton() {
@@ -208,6 +229,18 @@ export class MediaUiHelper extends UiBaseLocators {
     await this.click(this.mediaTreeItem.getByText(mediaName, {exact: true}));
   }
 
+  /**
+   * Opens a media item and waits for its collection of children to load.
+   * Until then the collection's dropzone has no parent yet, so a file uploaded earlier is created at the media root.
+   */
+  async goToMediaWithNameAndWaitForCollectionToLoad(mediaName: string, mediaId: string) {
+    const collectionResponse = this.waitForResponse(
+      (response) => response.url().includes(ConstantHelper.apiEndpoints.mediaCollection) && new URL(response.url()).searchParams.get('id') === mediaId && response.ok(),
+    );
+    await this.goToMediaWithName(mediaName);
+    await collectionResponse;
+  }
+
   async clickSaveButtonAndWaitForMediaToBeCreated() {
     return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.media, this.clickSaveButton(), ConstantHelper.statusCodes.created);
   }
@@ -239,6 +272,95 @@ export class MediaUiHelper extends UiBaseLocators {
       ),
       this.clickChooseModalButton(),
     ]);
+  }
+
+  /**
+   * Uploads files through the dropzone of the open media collection, as a drop would.
+   * When the collection belongs to a media item, open it with {@link goToMediaWithNameAndWaitForCollectionToLoad} first.
+   */
+  async uploadFilesToMediaCollection(filePaths: string[]) {
+    await this.setInputFiles(this.mediaCollectionUploadInput, filePaths);
+  }
+
+  /**
+   * Checks the card of a created media item in the collection.
+   * Upload placeholders are rendered as cards too, but they are not matched: only a created media item has a media data-mark.
+   */
+  async isMediaItemCardWithNameVisible(name: string, isVisible: boolean = true) {
+    await this.isVisible(this.page.locator(`uui-card-media[data-mark^="media:"][name="${name}"]`), isVisible);
+  }
+
+  async isUploadPlaceholderWithFileNameFailed(fileName: string) {
+    await this.isVisible(this.page.locator(`uui-card-media.media-placeholder-item[name="${fileName}"] umb-temporary-file-badge[error]`));
+  }
+
+  /**
+   * Sets the focal point by clicking the image in the image cropper.
+   * @param widthPercentage - Horizontal position, as a percentage of the image width from its left edge
+   * @param heightPercentage - Vertical position, as a percentage of the image height from its top edge
+   */
+  async setFocalPoint(widthPercentage: number = 50, heightPercentage: number = 50) {
+    // The click position is computed from the rendered box, which is only final once the image has loaded.
+    await expect(this.focalPointImg).toHaveJSProperty('complete', true);
+    const box = await this.focalPointImg.boundingBox();
+    if (!box) {
+      throw new Error('Focal point image has no bounding box');
+    }
+    await this.click(this.focalPointImg, {position: {x: (box.width * widthPercentage) / 100, y: (box.height * heightPercentage) / 100}});
+  }
+
+  async clickCropWithLabel(cropLabel: string) {
+    await this.click(this.imageCropperPreview.filter({has: this.page.getByText(cropLabel, {exact: true})}));
+  }
+
+  async zoomCropToMaximum() {
+    await this.pressKey(this.cropZoomSlider, 'End');
+  }
+
+  async clickSaveCropButton() {
+    await this.click(this.saveCropBtn);
+  }
+
+  async isCropWithLabelUserDefined(cropLabel: string) {
+    const cropPreview = this.imageCropperPreview.filter({has: this.page.getByText(cropLabel, {exact: true})});
+    await this.isVisible(cropPreview.locator('#user-defined'));
+  }
+
+  async isMediaTypeOptionInDropzoneMediaTypePickerVisible(mediaTypeName: string, isVisible: boolean = true) {
+    await this.isVisible(this.dropzoneMediaTypePickerModal.getByRole('button', {name: mediaTypeName, exact: true}), isVisible);
+  }
+
+  async chooseMediaTypeInDropzoneMediaTypePicker(mediaTypeName: string) {
+    await this.click(this.dropzoneMediaTypePickerModal.getByRole('button', {name: mediaTypeName, exact: true}));
+  }
+
+  async clickRemoveFilesButton() {
+    await this.click(this.removeFilesBtn);
+  }
+
+  async clickInfoTab() {
+    await this.click(this.infoTab);
+  }
+
+  async doesReferencesItemsInInfoTabHaveCount(count: number) {
+    await this.hasCount(this.referencesItemsInInfoTab, count);
+  }
+
+  async doesMediaLinkInInfoTabHaveUrl(url: string) {
+    await this.hasAttribute(this.mediaLinkInInfoTab, 'href', url);
+  }
+
+  /**
+   * Clicks the media link in the info tab, which opens the file in a new page.
+   * @returns The new page, once it has loaded
+   */
+  async clickMediaLinkInInfoTabAndWaitForNewPage() {
+    const [newPage] = await Promise.all([
+      this.page.context().waitForEvent('page'),
+      this.click(this.mediaLinkInInfoTab),
+    ]);
+    await newPage.waitForLoadState();
+    return newPage;
   }
 
   /** @deprecated Prefer {@link clickChooseModalButtonAndWaitForMediaWithIdsToBeMoved}, which waits per media id (deterministic); kept for backwards compatibility. */

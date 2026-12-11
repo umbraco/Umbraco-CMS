@@ -53,6 +53,11 @@ export class MediaTypeBuilder {
     return this;
   }
 
+  withCollectionId(collectionId: string) {
+    this.collectionId = collectionId;
+    return this;
+  }
+
   withVariesByCulture(variesByCulture: boolean) {
     this.variesByCulture = variesByCulture;
     return this;

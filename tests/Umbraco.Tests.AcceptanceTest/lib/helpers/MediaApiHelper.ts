@@ -155,6 +155,28 @@ export class MediaApiHelper {
     return await this.api.put(this.api.baseUrl + '/umbraco/management/api/v1/media/' + media.id + '/move-to-recycle-bin');
   }
 
+  /**
+   * Restores a media item from the recycle bin.
+   * @param id - The id of the trashed media item
+   * @param parentId - The media item to restore under; without one, the media item is restored to the root, not to its original parent
+   */
+  async restoreMediaItem(id: string, parentId?: string) {
+    return await this.api.put(this.api.baseUrl + '/umbraco/management/api/v1/recycle-bin/media/' + id + '/restore', {target: parentId ? {id: parentId} : null});
+  }
+
+  async createMediaWithMediaTypeId(mediaName: string, mediaTypeId: string) {
+    await this.ensureNameNotExists(mediaName);
+
+    const media = new MediaBuilder()
+      .withMediaTypeId(mediaTypeId)
+      .addVariant()
+        .withName(mediaName)
+        .done()
+      .build();
+
+    return await this.create(media);
+  }
+
   async getMediaPathByName(name: string) {
     const media = await this.getByName(name);
     const mediaUrl = await this.getMediaUrlWithoutBaseUrl(media.id);
@@ -275,6 +297,26 @@ export class MediaApiHelper {
   async createDefaultMediaWithSVG(mediaName: string) {
     const temporaryFile = await this.api.temporaryFile.createDefaultTemporarySVGFile();
     return await this.createDefaultMediaItem(mediaName, temporaryFile);
+  }
+
+  async createMediaWithImageInProperty(mediaName: string, mediaTypeId: string, propertyAlias: string) {
+    await this.ensureNameNotExists(mediaName);
+    const temporaryFile = await this.api.temporaryFile.createDefaultTemporaryImageFile();
+
+    const media = new MediaBuilder()
+      .withMediaTypeId(mediaTypeId)
+      .addVariant()
+        .withName(mediaName)
+        .done()
+      .addValue()
+        .withAlias(propertyAlias)
+        .addValueData()
+          .withTemporaryFileId(temporaryFile.temporaryFileId)
+          .done()
+        .done()
+      .build();
+
+    return await this.create(media);
   }
 
   private async createDefaultMediaItem(mediaName: string, temporaryFile) {
