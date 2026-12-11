@@ -96,6 +96,9 @@ public static partial class UmbracoBuilderExtensions
         builder.AddNotificationAsyncHandler<RuntimeUnattendedInstallNotification, UnattendedInstaller>();
         builder.AddNotificationAsyncHandler<RuntimeUnattendedUpgradeNotification, UnattendedUpgrader>();
         builder.AddNotificationAsyncHandler<RuntimePremigrationsUpgradeNotification, PremigrationUpgrader>();
+
+        // TODO (V22): Remove with RepairMissingDocumentUrlSegmentsNotificationHandler.
+        builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, Migrations.Upgrade.V_17_10_0.RepairMissingDocumentUrlSegmentsNotificationHandler>();
         builder.Services.AddSingleton<IMigrationCoordinator, MigrationCoordinator>();
 
         // Registered here (rather than alongside TouchServerJob in AddBackgroundJobs()) because

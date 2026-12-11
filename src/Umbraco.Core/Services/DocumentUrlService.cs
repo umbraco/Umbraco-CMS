@@ -618,22 +618,35 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
     /// <inheritdoc/>
     public async Task CreateOrUpdateUrlSegmentsAsync(Guid key)
     {
-        IContent? content = _contentService.GetById(key);
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
+        // The document is loaded under the lock the write takes, so a save cannot change it between the load and the
+        // write and have its rows replaced with segments computed from the older document.
+        scope.ReadLock(Constants.Locks.ContentTree);
+
+        IContent? content = _contentService.GetById(key);
         if (content is not null)
         {
             await CreateOrUpdateUrlSegmentsAsync(content.Yield());
         }
+
+        scope.Complete();
     }
 
     /// <inheritdoc/>
     public async Task CreateOrUpdateUrlSegmentsWithDescendantsAsync(Guid key)
     {
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+
+        // As in CreateOrUpdateUrlSegmentsAsync(Guid), the documents are loaded under the lock the write takes.
+        scope.ReadLock(Constants.Locks.ContentTree);
+
         var id = _idKeyMap.GetIdForKey(key, UmbracoObjectTypes.Document).Result;
         IContent? item = _contentService.GetById(id);
         if (item is null)
         {
             _logger.LogDebug("Skipping URL segment rebuild for document with key {DocumentKey} was not found.", key);
+            scope.Complete();
             return;
         }
 
@@ -643,6 +656,8 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
         {
             item,
         });
+
+        scope.Complete();
     }
 
     /// <inheritdoc/>
@@ -684,63 +699,135 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
 
         await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
-        var toSave = new List<PublishedDocumentUrlSegment>();
+        // A save persists its own URL segment rows under the content tree write lock, so the read lock keeps this
+        // write from overlapping one for the same document. Same lock order as RebuildAllUrlsAsync.
+        if (skipDatabaseWrite is false)
+        {
+            scope.ReadLock(Constants.Locks.ContentTree);
+        }
 
-        IEnumerable<ILanguage> languages = await _languageService.GetAllAsync();
+        var toSave = new List<PublishedDocumentUrlSegment>();
+        Dictionary<string, ILanguage> languageDictionary = await GetLanguageDictionaryAsync();
+
+        foreach (IContent document in documents)
+        {
+            CollectUrlSegments(document, languageDictionary, toSave, _coreScopeProvider.Context!);
+        }
+
+        if (skipDatabaseWrite is false)
+        {
+            scope.WriteLock(Constants.Locks.DocumentUrls);
+            PersistUrlSegments(documents.Select(x => x.Key), toSave);
+        }
+
+        scope.Complete();
+    }
+
+    /// <inheritdoc/>
+    public async Task PersistUrlSegmentsAsync(IContent document, bool contentTreeWriteLockHeld)
+    {
+        if (document.Blueprint)
+        {
+            return;
+        }
+
+        // Every writer of the URL segment table takes the content tree lock first. A caller that holds it exclusively
+        // (the transaction persisting the document) cannot overlap any other writer, so taking the DocumentUrls lock
+        // as well would only hold a second global lock until every save commits. Every other caller takes the content
+        // tree lock shared, which keeps the write from overlapping a save, and then the DocumentUrls lock, which keeps
+        // it from overlapping another such caller, in the order the rebuild uses. An ambient scope says nothing about
+        // which locks are held, so only the caller's word is trusted.
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        if (contentTreeWriteLockHeld is false)
+        {
+            scope.ReadLock(Constants.Locks.ContentTree);
+            scope.WriteLock(Constants.Locks.DocumentUrls);
+        }
+
+        // Rows are written for every save, not only when the name or published state changes: a segment provider may
+        // read any property, so any edit can change the segments. This is cheap when nothing changed: the repository
+        // compares the rows with those already stored and only writes the differences.
+        var toSave = new List<PublishedDocumentUrlSegment>();
+        CollectUrlSegments(document, await GetLanguageDictionaryAsync(), toSave, scopeContext: null);
+        PersistUrlSegments(document.Key.Yield(), toSave);
+
+        scope.Complete();
+    }
+
+    private async Task<Dictionary<string, ILanguage>> GetLanguageDictionaryAsync()
+    {
+        IEnumerable<ILanguage> languages = (await _languageService.GetAllAsync()).ToArray();
 
         // Update culture-to-languageId map with any new languages created after InitAsync.
         PopulateCultureToLanguageIdMap(languages);
 
-        var languageDictionary = languages.ToDictionary(x => x.IsoCode);
+        return languages.ToDictionary(x => x.IsoCode);
+    }
 
-        foreach (IContent document in documents)
+    /// <summary>
+    /// Computes the URL segment rows of a document, adding them to <paramref name="toSave"/>, and, when a scope
+    /// context is given, updates the in-memory cache to match when that scope completes.
+    /// </summary>
+    private void CollectUrlSegments(
+        IContent document,
+        IDictionary<string, ILanguage> languageDictionary,
+        List<PublishedDocumentUrlSegment> toSave,
+        IScopeContext? scopeContext)
+    {
+        if (_logger.IsEnabled(LogLevel.Trace))
         {
-            if (_logger.IsEnabled(LogLevel.Trace))
-            {
-                _logger.LogTrace("Rebuilding urls for document with key {DocumentKey}", document.Key);
-            }
-
-            if (document.ContentType.VariesByCulture())
-            {
-                // Variant content: process per language.
-                foreach ((string culture, ILanguage language) in languageDictionary)
-                {
-                    HandleCaching(_coreScopeProvider.Context!, document, culture, language.Id, toSave);
-                }
-            }
-            else
-            {
-                // Invariant content: check if segments are identical across all cultures.
-                // In most case we expect them to be, but it's possible custom IUrlSegmentProvider implementations may return
-                // different segments for different cultures.
-                // If invariant segments are identical, we store once with NULL languageId.
-                // If they differ, we store per-language (like variant content) to ensure we correctly reflect what the URL provider
-                // has reported.
-                var useNullLanguageId = ShouldStoreNullLanguageIdForInvariantDocument(document, languageDictionary);
-
-                if (useNullLanguageId)
-                {
-                    // All segments identical (or single language): store once with NULL languageId.
-                    HandleCaching(_coreScopeProvider.Context!, document, null, null, toSave);
-                }
-                else
-                {
-                    // Segments differ by culture: store per-language (like variant content).
-                    foreach ((string culture, ILanguage language) in languageDictionary)
-                    {
-                        HandleCaching(_coreScopeProvider.Context!, document, culture, language.Id, toSave);
-                    }
-                }
-            }
+            _logger.LogTrace("Rebuilding urls for document with key {DocumentKey}", document.Key);
         }
 
-        if (skipDatabaseWrite is false && toSave.Count > 0)
+        if (document.ContentType.VariesByCulture())
         {
-            scope.WriteLock(Constants.Locks.DocumentUrls);
+            // Variant content: process per language.
+            foreach ((string culture, ILanguage language) in languageDictionary)
+            {
+                HandleCaching(scopeContext, document, culture, language.Id, toSave);
+            }
+
+            return;
+        }
+
+        // Invariant content: check if segments are identical across all cultures.
+        // In most case we expect them to be, but it's possible custom IUrlSegmentProvider implementations may return
+        // different segments for different cultures.
+        // If invariant segments are identical, we store once with NULL languageId.
+        // If they differ, we store per-language (like variant content) to ensure we correctly reflect what the URL provider
+        // has reported.
+        if (ShouldStoreNullLanguageIdForInvariantDocument(document, languageDictionary))
+        {
+            // All segments identical (or single language): store once with NULL languageId.
+            HandleCaching(scopeContext, document, null, null, toSave);
+        }
+        else
+        {
+            // Segments differ by culture: store per-language (like variant content).
+            foreach ((string culture, ILanguage language) in languageDictionary)
+            {
+                HandleCaching(scopeContext, document, culture, language.Id, toSave);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Replaces the persisted URL segment rows of the given documents with <paramref name="toSave"/>, removing all rows
+    /// of a document that has none left.
+    /// </summary>
+    private void PersistUrlSegments(IEnumerable<Guid> documentKeys, List<PublishedDocumentUrlSegment> toSave)
+    {
+        if (toSave.Count > 0)
+        {
             _documentUrlRepository.Save(toSave);
         }
 
-        scope.Complete();
+        var keysWithRows = toSave.Select(x => x.DocumentKey).ToHashSet();
+        Guid[] keysWithoutRows = documentKeys.Where(x => keysWithRows.Contains(x) is false).Distinct().ToArray();
+        if (keysWithoutRows.Length > 0)
+        {
+            _documentUrlRepository.DeleteByDocumentKey(keysWithoutRows);
+        }
     }
 
     private void PopulateCultureToLanguageIdMap(IEnumerable<ILanguage> languages)
@@ -767,7 +854,7 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
         }
 
         // Check published segment consistency (if document is published).
-        if (document.Published && document.Trashed is false)
+        if (IsPublished(document) && document.Trashed is false)
         {
             if (AreSegmentsIdenticalForAllCultures(document, languageDictionary, published: true) is false)
             {
@@ -836,18 +923,24 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
         return true;
     }
 
-    private void HandleCaching(IScopeContext scopeContext, IContent document, string? culture, int? languageId, List<PublishedDocumentUrlSegment> toSave)
+    private void HandleCaching(IScopeContext? scopeContext, IContent document, string? culture, int? languageId, List<PublishedDocumentUrlSegment> toSave)
     {
         foreach ((UrlCacheKey cacheKey, UrlSegmentCache? cache, bool shouldCache) in GenerateCacheEntries(document, culture, languageId))
         {
             if (shouldCache is false || cache is null)
             {
-                RemoveFromCache(scopeContext, cacheKey.DocumentKey, cacheKey.LanguageId, cacheKey.IsDraft);
+                if (scopeContext is not null)
+                {
+                    RemoveFromCache(scopeContext, cacheKey.DocumentKey, cacheKey.LanguageId, cacheKey.IsDraft);
+                }
             }
             else
             {
                 toSave.AddRange(ConvertToPersistedModel(cacheKey, cache));
-                UpdateCache(scopeContext, cacheKey, cache);
+                if (scopeContext is not null)
+                {
+                    UpdateCache(scopeContext, cacheKey, cache);
+                }
             }
         }
     }
@@ -903,11 +996,26 @@ public class DocumentUrlService : IDocumentUrlService, IMemoryCacheSizeReporter
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsInvariantAndPublished(IContent document)
         => document.ContentType.VariesByCulture() is false  // Is Invariant
-           && document.Published; // Is Published
+           && IsPublished(document);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsVariantAndPublishedForCulture(IContent document, string? culture) =>
-        document.PublishCultureInfos?.Values.Any(x => x.Culture == culture) ?? false;
+        document.PublishedState != PublishedState.Unpublishing
+        && (document.PublishCultureInfos?.Values.Any(x => x.Culture == culture) ?? false);
+
+    /// <summary>
+    /// Gets whether a document is published, including a publish or unpublish that is being persisted.
+    /// </summary>
+    /// <remarks>
+    /// The segments are persisted inside the transaction that persists the document, before the document's
+    /// <see cref="IContent.Published"/> flag is updated to reflect the publish or unpublish being persisted.
+    /// </remarks>
+    private static bool IsPublished(IContent document) => document.PublishedState switch
+    {
+        PublishedState.Publishing => true,
+        PublishedState.Unpublishing => false,
+        _ => document.Published,
+    };
 
     private static IEnumerable<PublishedDocumentUrlSegment> ConvertToPersistedModel(UrlCacheKey cacheKey, UrlSegmentCache cache)
     {
