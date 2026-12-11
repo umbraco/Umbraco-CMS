@@ -61,7 +61,7 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 
 	#collectionContext?: typeof UMB_DOCUMENT_COLLECTION_CONTEXT.TYPE;
 
-	#rowContexts = new Map<
+	#rowContextsMap = new Map<
 		string,
 		{
 			host: UmbElementControllerHost;
@@ -72,16 +72,16 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 	>();
 
 	#onRowRendered = (element: HTMLElement | undefined, row: UmbTableItem) => {
+		let rowContexts = this.#rowContextsMap.get(row.id);
+
 		if (!element) {
-			const existing = this.#rowContexts.get(row.id);
-			if (existing) {
-				existing.host.destroy();
-				this.#rowContexts.delete(row.id);
+			if (rowContexts) {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(row.id);
 			}
 			return;
 		}
 
-		let rowContexts = this.#rowContexts.get(row.id);
 		if (!rowContexts) {
 			const host = new UmbElementControllerHost(element);
 			host.hostConnected();
@@ -91,14 +91,14 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 				entityContentTypeContext: new UmbEntityContentTypeEntityContext(host),
 				ancestorsContext: new UmbAncestorsEntityContext(host),
 			};
-			this.#rowContexts.set(row.id, rowContexts);
+			this.#rowContextsMap.set(row.id, rowContexts);
 		}
 
 		this.#syncRowContexts(row.id);
 	};
 
 	#syncRowContexts(unique: string) {
-		const rowContexts = this.#rowContexts.get(unique);
+		const rowContexts = this.#rowContextsMap.get(unique);
 		if (!rowContexts) return;
 
 		const item = this._items.find((x) => x.unique === unique);
@@ -221,7 +221,7 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 					if (column.alias === 'entityActions') {
 						return {
 							columnAlias: 'entityActions',
-							value: {},
+							value: undefined,
 						};
 					}
 
@@ -254,13 +254,13 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 		});
 
 		const currentIds = new Set(this._tableItems.map((row) => row.id));
-		for (const [id, rowContexts] of this.#rowContexts) {
+		for (const [id, rowContexts] of this.#rowContextsMap) {
 			if (currentIds.has(id)) {
 				// Retained rows are not re-rendered by the table, so their contexts are refreshed here.
 				this.#syncRowContexts(id);
 			} else {
 				rowContexts.host.destroy();
-				this.#rowContexts.delete(id);
+				this.#rowContextsMap.delete(id);
 			}
 		}
 	}
@@ -303,10 +303,10 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 
 	override disconnectedCallback() {
 		super.disconnectedCallback();
-		for (const [, rowContexts] of this.#rowContexts) {
+		for (const [, rowContexts] of this.#rowContextsMap) {
 			rowContexts.host.destroy();
 		}
-		this.#rowContexts.clear();
+		this.#rowContextsMap.clear();
 	}
 
 	override render() {

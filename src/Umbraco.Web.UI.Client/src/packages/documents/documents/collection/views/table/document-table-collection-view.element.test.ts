@@ -243,7 +243,7 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 			await aTimeout(0);
 
 			const cell = getTable().items[0].data.find((d) => d.columnAlias === 'entityActions');
-			expect(cell?.value).to.deep.equal({});
+			expect(cell?.value).to.be.undefined;
 		});
 	});
 
