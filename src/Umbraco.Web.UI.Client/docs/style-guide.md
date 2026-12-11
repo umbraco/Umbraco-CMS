@@ -176,11 +176,9 @@ Use the correct capitalization for third-party libraries:
 
 ### Documentation
 
-- **Default to no comment.** Self-descriptive code (good names, small functions) is the primary documentation. See [Code Comment Policy](../../../CLAUDE.md#code-comment-policy) and [Clean Code → Comments and Documentation](./clean-code.md#comments-and-documentation) for the full rules and worked examples.
+- **Comments and TODOs** follow the repository-wide [Code Comment Policy](../../../CLAUDE.md#code-comment-policy); [Clean Code → Comments and Documentation](./clean-code.md#comments-and-documentation) has the TypeScript-specific worked examples.
 - **Public APIs**: JSDoc comments with `@description`, `@param`, `@returns`, `@example`
 - **Web Components**: JSDoc with web-component-analyzer tags
-- **Inline comments**: only for the non-obvious WHY (hidden constraints, ordering, workarounds, edge cases). Never restate what the code does.
-- **TODOs**: Format as `// TODO: description [initials]`
 - **Deprecated**: Use `@deprecated` tag with migration instructions
 
 
