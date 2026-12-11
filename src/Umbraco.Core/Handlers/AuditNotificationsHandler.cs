@@ -410,20 +410,10 @@ public sealed class AuditNotificationsHandler :
     /// <param name="appendType">If <c>true</c>, prepends "Member" to the output.</param>
     /// <returns>A formatted string containing member details.</returns>
     private static string FormatDetails(IMember member, bool appendType = false)
-        => FormatDetails(member.Id, member, appendType);
-
-    /// <summary>
-    ///     Formats member details for audit logging using the member ID and optional member instance.
-    /// </summary>
-    /// <param name="id">The member ID.</param>
-    /// <param name="member">The member instance, or <c>null</c> if not available.</param>
-    /// <param name="appendType">If <c>true</c>, prepends "Member" to the output.</param>
-    /// <returns>A formatted string containing member details.</returns>
-    private static string FormatDetails(int id, IMember? member, bool appendType = false)
     {
-        var userName = member?.Name ?? "(unknown)";
-        var details = appendType ? $"Member {id} \"{userName}\"" : $"{id} \"{userName}\"";
-        var email = FormatEmail(member?.Email);
+        var userName = member.Name ?? "(unknown)";
+        var details = appendType ? $"Member {member.Id} \"{userName}\"" : $"{member.Id} \"{userName}\"";
+        var email = FormatEmail(member.Email);
 
         return email is not null
             ? $"{details} {email}"

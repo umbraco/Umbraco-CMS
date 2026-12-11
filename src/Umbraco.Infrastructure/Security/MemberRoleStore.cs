@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 
 namespace Umbraco.Cms.Core.Security;
 
@@ -59,7 +60,11 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
 
         var memberGroup = new MemberGroup { Name = role.Name };
 
-        await _memberGroupService.CreateAsync(memberGroup, cancellationToken);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.CreateAsync(memberGroup, cancellationToken);
+        if (result.Success is false)
+        {
+            return MemberGroupOperationFailed(result.Status);
+        }
 
         role.Id = memberGroup.Id.ToString();
 
@@ -87,7 +92,11 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
         {
             if (MapToMemberGroup(role, memberGroup))
             {
-                await _memberGroupService.UpdateAsync(memberGroup, cancellationToken);
+                Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.UpdateAsync(memberGroup, cancellationToken);
+                if (result.Success is false)
+                {
+                    return MemberGroupOperationFailed(result.Status);
+                }
             }
 
             return IdentityResult.Success;
@@ -118,8 +127,10 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
             return IdentityResult.Failed(_memberGroupNotFoundError);
         }
 
-        await _memberGroupService.DeleteAsync(memberGroup.Key, cancellationToken);
-        return IdentityResult.Success;
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.DeleteAsync(memberGroup.Key, cancellationToken);
+        return result.Success
+            ? IdentityResult.Success
+            : MemberGroupOperationFailed(result.Status);
     }
 
     /// <inheritdoc />
@@ -293,4 +304,7 @@ public class MemberRoleStore : IQueryableRoleStore<UmbracoIdentityRole>
 
         return anythingChanged;
     }
+
+    private static IdentityResult MemberGroupOperationFailed(MemberGroupOperationStatus status) =>
+        IdentityResult.Failed(new IdentityError { Code = "IdentityMemberGroupOperationFailed", Description = status.ToString() });
 }

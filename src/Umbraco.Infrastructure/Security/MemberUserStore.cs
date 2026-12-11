@@ -86,7 +86,7 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
             }
 
             // Create the in-memory member entity before opening the write scope.
-            // CreateAsync only does a member type lookup (in its own read-only scope) and
+            // CreateAsync only reads the member type (in a scope of its own that only reads) and
             // builds the entity in memory — keeping it outside the write scope avoids holding
             // table locks that conflict with concurrent write transactions on SQLite.
             IMember memberEntity = await _memberService.CreateAsync(

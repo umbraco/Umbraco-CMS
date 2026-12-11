@@ -37,7 +37,7 @@ public class LegacyAssignedMemberRolesWebhookEvent : WebhookEventBase<AssignedMe
 
     /// <inheritdoc />
     /// <remarks>
-    ///     The legacy payload lists the members by their integer ids, as the notification once carried them.
+    ///     The legacy payload lists the members by their integer ids.
     /// </remarks>
     public override object ConvertNotificationToRequestPayload(AssignedMemberRolesNotification notification) =>
         new

@@ -16,11 +16,12 @@ namespace Umbraco.Cms.Core.Services;
 ///         synchronous.
 ///     </para>
 ///     <para>
-///         A role is a member group, identified by its name. A username, an email address and a role name given
-///         whole to assign, replace, dissociate or delete are matched whatever their case. Which letters have two
-///         cases is for the database to say: one that folds only the ASCII letters, as SQLite does without an
-///         extension, tells <c>É</c> from <c>é</c>. Reading the members in a role, and filtering members by
-///         role, compare the role name as the database's collation has it.
+///         A role is a member group, identified by its name. A username or an email address looked up whole, a
+///         value a find method matches exactly, and a role name given to add, assign, replace, dissociate or delete
+///         are matched whatever their case. Which letters have two cases is for the database to say: one that folds
+///         only the ASCII letters, as SQLite does without an extension, tells <c>É</c> from <c>é</c>. Reading the
+///         members in a role, and filtering members by role, compare the role name as the database's collation
+///         has it.
 ///     </para>
 /// </remarks>
 public interface IMemberService : IAsyncContentServiceBase<IMember>
@@ -128,7 +129,12 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <summary>
     ///     Gets a paged list of the members whose name matches a value, ordered by name.
     /// </summary>
-    /// <param name="value">The value to match names against.</param>
+    /// <param name="value">
+    ///     The value to match names against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed to
+    ///     the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
+    /// </param>
     /// <param name="matchType">How the value is matched against the name.</param>
     /// <param name="skip">The number of members to skip.</param>
     /// <param name="take">The maximum number of members to return.</param>
@@ -139,7 +145,12 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <summary>
     ///     Gets a paged list of the members whose email address matches a value, ordered by email address.
     /// </summary>
-    /// <param name="value">The value to match email addresses against.</param>
+    /// <param name="value">
+    ///     The value to match email addresses against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed to
+    ///     the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
+    /// </param>
     /// <param name="matchType">How the value is matched against the email address.</param>
     /// <param name="skip">The number of members to skip.</param>
     /// <param name="take">The maximum number of members to return.</param>
@@ -150,7 +161,12 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <summary>
     ///     Gets a paged list of the members whose username matches a value, ordered by username.
     /// </summary>
-    /// <param name="value">The value to match usernames against.</param>
+    /// <param name="value">
+    ///     The value to match usernames against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed to
+    ///     the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
+    /// </param>
     /// <param name="matchType">How the value is matched against the username.</param>
     /// <param name="skip">The number of members to skip.</param>
     /// <param name="take">The maximum number of members to return.</param>
@@ -163,14 +179,19 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// </summary>
     /// <param name="roleName">The name of the role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The members holding the role; empty when no role has that name.</returns>
+    /// <returns>The members holding the role, most recently updated first; empty when no role has that name.</returns>
     Task<IEnumerable<IMember>> GetMembersInRoleAsync(string roleName, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Gets the members that hold a given role and whose username matches a value.
     /// </summary>
     /// <param name="roleName">The name of the role.</param>
-    /// <param name="usernameToMatch">The value to match usernames against.</param>
+    /// <param name="usernameToMatch">
+    ///     The value to match usernames against. With <see cref="StringPropertyMatchType.Wildcard" /> it is passed
+    ///     to the database as a LIKE pattern as it is: <c>%</c> and <c>_</c> are wildcards, and any other pattern
+    ///     syntax depends on the database. Otherwise it is matched literally, and with
+    ///     <see cref="StringPropertyMatchType.Exact" /> whatever its case.
+    /// </param>
     /// <param name="matchType">How the value is matched against the username.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The matching members holding the role; empty when no role has that name.</returns>
@@ -252,7 +273,11 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="member">The member to save.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="ContentSaveOperationStatus.InvalidName" /> when the
+    ///     member has no name, checked before any notification is published, or
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" />; nothing is saved on either.
+    /// </returns>
     Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -262,7 +287,11 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="options">Which of the saving and saved notifications to publish.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="ContentSaveOperationStatus.InvalidName" /> when the
+    ///     member has no name, checked before any notification is published, or
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" />; nothing is saved on either.
+    /// </returns>
     Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, PublishNotificationSaveOptions options, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -274,7 +303,10 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// </remarks>
     /// <param name="member">The member that logged in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="ContentSaveOperationStatus.CancelledByNotification" />,
+    ///     with nothing saved, when a notification handler cancels the update.
+    /// </returns>
     Task<Attempt<ContentSaveOperationStatus>> UpdateLoginPropertiesAsync(IMember member, CancellationToken cancellationToken);
 
     /// <summary>
@@ -283,7 +315,10 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="member">The member to delete.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="ContentDeleteOperationStatus.CancelledByNotification" />,
+    ///     with nothing deleted, when a notification handler cancels the delete.
+    /// </returns>
     Task<Attempt<ContentDeleteOperationStatus>> DeleteAsync(IMember member, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -292,7 +327,11 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="memberTypeKey">The Guid key of the member type.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="ContentDeleteOfTypesOperationStatus.NotFound" /> when
+    ///     a member type does not exist, or <see cref="ContentDeleteOfTypesOperationStatus.CancelledByNotification" />;
+    ///     nothing is deleted on either. A delete writes one audit entry for the user.
+    /// </returns>
     Task<Attempt<ContentDeleteOfTypesOperationStatus>> DeleteOfTypeAsync(Guid memberTypeKey, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -301,7 +340,11 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="memberTypeKeys">The Guid keys of the member types.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="ContentDeleteOfTypesOperationStatus.NotFound" /> when
+    ///     a member type does not exist, or <see cref="ContentDeleteOfTypesOperationStatus.CancelledByNotification" />;
+    ///     nothing is deleted on either. A delete writes one audit entry for the user.
+    /// </returns>
     Task<Attempt<ContentDeleteOfTypesOperationStatus>> DeleteOfTypesAsync(IEnumerable<Guid> memberTypeKeys, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
@@ -310,8 +353,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="roleName">The name of the role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
-    ///     nothing created or assigned, when the role name is null, empty or white space.
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" /> when the
+    ///     role name is null, empty or white space, or <see cref="MemberRoleOperationStatus.CancelledByNotification" />
+    ///     when a notification handler cancels creating the role; nothing is created on either.
     /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> AddRoleAsync(string roleName, CancellationToken cancellationToken);
 
@@ -347,7 +391,12 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     ///     member holds it.
     /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An attempt carrying the operation status.</returns>
+    /// <returns>
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.RoleNotFound" /> when no
+    ///     role has the name, <see cref="MemberRoleOperationStatus.RoleInUse" /> as described above, or
+    ///     <see cref="MemberRoleOperationStatus.CancelledByNotification" /> when a notification handler cancels the
+    ///     delete of a member group with the name. The other member groups with the name are deleted all the same.
+    /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> DeleteRoleAsync(string roleName, bool failIfInUse, CancellationToken cancellationToken);
 
     /// <summary>
@@ -360,8 +409,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="roleNames">The names of the roles.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
-    ///     nothing created or assigned, when a role name is null, empty or white space.
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" /> when a
+    ///     role name is null, empty or white space, or <see cref="MemberRoleOperationStatus.CancelledByNotification" />
+    ///     when a notification handler cancels creating the missing roles; nothing is created or assigned on either.
     /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> AssignRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
@@ -388,8 +438,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="roleNames">The names of the roles the members end up with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
-    ///     nothing created or assigned, when a role name is null, empty or white space.
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" /> when a
+    ///     role name is null, empty or white space, or <see cref="MemberRoleOperationStatus.CancelledByNotification" />
+    ///     when a notification handler cancels creating the missing roles; nothing is created or assigned on either.
     /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> ReplaceRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
@@ -403,8 +454,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="roleNames">The names of the roles.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
-    ///     nothing created or assigned, when a role name is null, empty or white space.
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" /> when a
+    ///     role name is null, empty or white space, or <see cref="MemberRoleOperationStatus.CancelledByNotification" />
+    ///     when a notification handler cancels creating the missing roles; nothing is created or assigned on either.
     /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> AssignRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
@@ -433,8 +485,9 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="roleNames">The names of the roles the members end up with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" />, with
-    ///     nothing created or assigned, when a role name is null, empty or white space.
+    ///     An attempt carrying the operation status: <see cref="MemberRoleOperationStatus.InvalidRoleName" /> when a
+    ///     role name is null, empty or white space, or <see cref="MemberRoleOperationStatus.CancelledByNotification" />
+    ///     when a notification handler cancels creating the missing roles; nothing is created or assigned on either.
     /// </returns>
     Task<Attempt<MemberRoleOperationStatus>> ReplaceRolesByUsernameAsync(IReadOnlyCollection<string> usernames, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 }

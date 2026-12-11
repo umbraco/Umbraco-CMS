@@ -410,4 +410,28 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         Assert.AreEqual(ExternalMemberOperationStatus.Success, result.Status);
         Assert.AreEqual("unnamed-convert", result.Result!.Name);
     }
+
+    [Test]
+    public async Task Converting_Returns_InvalidName_And_Keeps_The_External_Member_When_The_Mapping_Clears_The_Name()
+    {
+        var identity = new ExternalMemberIdentityBuilder()
+            .WithEmail("cleared-name@test.com")
+            .WithUserName("cleared-name")
+            .WithName("Cleared Name")
+            .Build();
+        var createResult = await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None);
+        Assert.IsTrue(createResult.Success);
+
+        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+
+        var result = await ExternalMemberService.ConvertToContentMemberAsync(
+            createResult.Result!.Key,
+            memberType.Alias,
+            (member, _) => member.Name = string.Empty,
+            CancellationToken.None);
+
+        Assert.AreEqual(ExternalMemberOperationStatus.InvalidName, result.Status);
+        Assert.IsNotNull(await ExternalMemberService.GetByKeyAsync(createResult.Result.Key, CancellationToken.None));
+    }
 }

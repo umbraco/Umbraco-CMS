@@ -325,7 +325,7 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task Delete_Of_Type_Writes_No_Audit_Entry()
+    public async Task Delete_Of_Type_Writes_One_Delete_Audit_Entry_Against_The_Root_For_The_User()
     {
         await CreateAndSaveMemberAsync("first");
         await CreateAndSaveMemberAsync("second");
@@ -333,7 +333,13 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
         await MemberService.DeleteOfTypeAsync(_memberType.Key, Constants.Security.SuperUserKey, CancellationToken.None);
 
         PagedModel<IAuditItem> deletes = await AuditService.GetItemsAsync(0, 100, auditTypeFilter: [AuditType.Delete]);
-        Assert.That(deletes.Total, Is.Zero);
+        IAuditItem entry = deletes.Items.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(entry.Id, Is.EqualTo(Constants.System.Root));
+            Assert.That(entry.UserId, Is.EqualTo(Constants.Security.SuperUserId));
+            Assert.That(entry.EntityType, Is.EqualTo(UmbracoObjectTypes.Member.GetName()));
+        });
     }
 
     [Test]

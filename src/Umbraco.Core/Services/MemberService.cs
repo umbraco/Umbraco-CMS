@@ -830,6 +830,8 @@ public class MemberService : RepositoryService, IMemberService
             await DeleteLockedAsync(scope, member, eventMessages, notificationState: null, cancellationToken);
         }
 
+        await AuditAsync(AuditType.Delete, userKey, Constants.System.Root, $"Delete Members of types {string.Join(",", memberTypeKeysA)}");
+
         scope.Complete();
         return Attempt.Succeed(ContentDeleteOfTypesOperationStatus.Success);
     }

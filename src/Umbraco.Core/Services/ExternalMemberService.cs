@@ -356,7 +356,10 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         if (saveResult.Success is false)
         {
             scope.Complete();
-            return Attempt.FailWithStatus<IMember?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.CancelledByNotification, null);
+            ExternalMemberOperationStatus status = saveResult.Result is ContentSaveOperationStatus.InvalidName
+                ? ExternalMemberOperationStatus.InvalidName
+                : ExternalMemberOperationStatus.CancelledByNotification;
+            return Attempt.FailWithStatus<IMember?, ExternalMemberOperationStatus>(status, null);
         }
 
         // Migrate group memberships: read external roles, assign to content member. The roles exist already, so

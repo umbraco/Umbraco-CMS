@@ -108,8 +108,8 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
         ///     Gets or sets the unique key of the member, if known.
         /// </summary>
         /// <remarks>
-        ///     A payload created from an integer identifier alone, or received from a server that does not
-        ///     send the key, carries none; entries cached under the key are then left as they are.
+        ///     A payload whose key could not be resolved from the integer identifier, or one received from a server
+        ///     that does not send the key, carries none; entries cached under the key are then left as they are.
         /// </remarks>
         public Guid? Key { get; set; }
 
@@ -184,21 +184,12 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
                 memberCache.Result?.Clear(RepositoryCacheKeys.GetGuidKey<IMember>(key));
             }
 
-            memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, string>(p.Username));
-
-            // This specific cache key was introduced to fix an issue where the member username could not be the same as the member id, because the cache keys collided.
-            // This is done in a bit of a hacky way, because the cache key is created internally in the repository, but we need to clear it here.
-            // Ideally, we want to use a shared way of generating the key between this and the repository.
-            // Additionally, the RepositoryCacheKeys actually caches the string to avoid re-allocating memory; we would like to also use this in the repository
-            // See:
-            // https://github.com/umbraco/Umbraco-CMS/pull/17350
-            // https://github.com/umbraco/Umbraco-CMS/pull/17815
+            // The repository files a member by username under this prefix, so a username can never collide with
+            // another cache key of the same entity type.
             memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, string>(CacheKeys.MemberUserNameCachePrefix + p.Username));
 
-            // If provided, clear the cache by the previous user name too.
             if (string.IsNullOrEmpty(p.PreviousUsername) is false)
             {
-                memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, string>(p.PreviousUsername));
                 memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, string>(CacheKeys.MemberUserNameCachePrefix + p.PreviousUsername));
             }
         }
