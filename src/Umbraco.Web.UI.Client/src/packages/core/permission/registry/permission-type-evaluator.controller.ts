@@ -4,7 +4,7 @@ import type { UmbPermission } from '../types.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { createExtensionApi } from '@umbraco-cms/backoffice/extension-api';
-import { UmbArrayState, UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbArrayState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 
 /**
  * Creates one permission type evaluator, passes it the permissions it is given, and holds its verdicts.
@@ -13,7 +13,7 @@ import { UmbArrayState, UmbBasicState } from '@umbraco-cms/backoffice/observable
 export class UmbPermissionTypeEvaluatorController extends UmbControllerBase {
 	#permissions = new UmbArrayState<UmbPermission, unknown, undefined>(undefined, (x) => x);
 
-	#verdicts = new UmbBasicState<Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined>(undefined);
+	#verdicts = new UmbObjectState<Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined>(undefined);
 	/** `undefined` until the evaluator has answered. */
 	readonly verdicts = this.#verdicts.asObservable();
 
