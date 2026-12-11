@@ -30,6 +30,14 @@ export class UmbModalElement extends UmbLitElement {
 	#modalExtensionObserver?: UmbObserverController<ManifestModal | undefined>;
 	#modalRouterElement?: HTMLDivElement | UmbRouterSlotElement;
 
+	// Closing returns focus to the element that opened the modal. If that happens while the event that resolved the modal
+	// is still being dispatched, the rest of it goes to the newly focused element: an Enter keydown that submits a form
+	// is followed by a keypress, which activates the opener again and reopens the modal. Closing in a new task lets the
+	// triggering event finish first.
+	#closeAfterCurrentEvent() {
+		setTimeout(() => this.element?.close());
+	}
+
 	#onClose = (e: Event) => {
 		if (this.#modalContext?.isResolved() === false) {
 			// If not resolved, and has a router, then we do not want to close, but instead let the router try to change the path for that to eventually trigger another round of close.
@@ -65,12 +73,8 @@ export class UmbModalElement extends UmbLitElement {
 		).setIgnoreContextAliases([UMB_MODAL_CONTEXT.contextAlias]);
 
 		this.#modalContext.onSubmit().then(
-			() => {
-				this.element?.close();
-			},
-			() => {
-				this.element?.close();
-			},
+			() => this.#closeAfterCurrentEvent(),
+			() => this.#closeAfterCurrentEvent(),
 		);
 
 		/**
