@@ -240,7 +240,7 @@ export class UmbDashboardRedirectManagementElement extends UmbLitElement {
 						<uui-table-cell>${data.culture || '*'}</uui-table-cell>
 						<uui-table-cell>${this.#renderUrl(data.originalUrl)}</uui-table-cell>
 						<uui-table-cell aria-hidden="true">
-							<uui-icon name="icon-arrow-right"></uui-icon>
+							<uui-icon name="icon-arrow-forward"></uui-icon>
 						</uui-table-cell>
 						<uui-table-cell>${this.#renderUrl(data.destinationUrl)}</uui-table-cell>
 						<uui-table-cell>

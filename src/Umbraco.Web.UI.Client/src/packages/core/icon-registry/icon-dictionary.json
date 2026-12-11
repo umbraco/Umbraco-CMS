@@ -111,8 +111,20 @@
 			"file": "plane-landing.svg"
 		},
 		{
+			"name": "icon-arrow-back",
+			"file": "arrow-left.svg",
+			"internal": true,
+			"mirrorInRtl": true
+		},
+		{
 			"name": "icon-arrow-down",
 			"file": "arrow-down.svg"
+		},
+		{
+			"name": "icon-arrow-forward",
+			"file": "arrow-right.svg",
+			"internal": true,
+			"mirrorInRtl": true
 		},
 		{
 			"name": "icon-arrow-left",

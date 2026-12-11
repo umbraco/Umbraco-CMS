@@ -322,7 +322,7 @@ export class UiBaseLocators extends BasePage {
 
     // Navigation & Menu
     this.breadcrumbBtn = page.getByLabel("Breadcrumb");
-    this.leftArrowBtn = page.locator('[name="icon-arrow-left"] svg');
+    this.leftArrowBtn = page.locator('[name="icon-arrow-back"] svg');
     this.caretBtn = page.locator("#caret-button");
     this.modalCaretBtn = page
       .locator("uui-modal-sidebar")

@@ -31,7 +31,7 @@ export class UmbWorkspacePackageElement extends UmbLitElement {
 	private _renderHeader() {
 		return html`<div class="header" slot="header">
 			<uui-button compact @click="${this._navigateBack}">
-				<uui-icon name="icon-arrow-left"></uui-icon>
+				<uui-icon name="icon-arrow-back"></uui-icon>
 				<span data-mark="input:workspace-name">${this._package.name ?? 'Package name'}</span>
 			</uui-button>
 		</div>`;

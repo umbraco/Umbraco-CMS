@@ -264,7 +264,7 @@ export class UmbWorkspaceEditorElement extends UmbLitElement {
 				href=${this.backPath}
 				label=${this.localize.term('general_back')}
 				data-mark="action:back">
-				<uui-icon name="icon-arrow-left"></uui-icon>
+				<uui-icon name="icon-arrow-back"></uui-icon>
 			</uui-button>
 		`;
 	}
