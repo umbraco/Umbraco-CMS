@@ -124,6 +124,65 @@ internal sealed class ContentBaseFactory
     }
 
     /// <summary>
+    ///     Creates a <see cref="Member" /> entity from the EF Core rows a read query returns for a member.
+    /// </summary>
+    /// <param name="dto">The member row, carrying the credentials and the account state.</param>
+    /// <param name="node">The node row, which is where a member's name is stored.</param>
+    /// <param name="contentVersion">The content version row of the version being built.</param>
+    /// <param name="memberType">The member type; required, a member cannot exist without one.</param>
+    /// <returns>A <see cref="Member" /> instance populated from the rows.</returns>
+    /// <exception cref="ArgumentException">The node row has no name.</exception>
+    public static Member BuildEntity(
+        EFCoreDtos.MemberDto dto,
+        EFCoreDtos.NodeDto node,
+        EFCoreDtos.ContentVersionDto contentVersion,
+        IMemberType memberType)
+    {
+        var entity = new Member(
+            node.Text ?? throw new ArgumentException("The member did not have a name", nameof(node)),
+            dto.Email,
+            dto.LoginName,
+            dto.Password,
+            memberType);
+
+        try
+        {
+            entity.DisableChangeTracking();
+
+            entity.Id = node.NodeId;
+            entity.Key = node.UniqueId;
+            entity.VersionId = contentVersion.Id;
+            entity.Path = node.Path;
+            entity.Level = node.Level;
+            entity.ParentId = node.ParentId;
+            entity.SortOrder = node.SortOrder;
+            entity.Trashed = node.Trashed;
+            entity.CreatorId = node.UserId ?? Constants.Security.UnknownUserId;
+            entity.WriterId = contentVersion.UserId ?? Constants.Security.UnknownUserId;
+            entity.CreateDate = node.CreateDate.EnsureUtc();
+            entity.UpdateDate = contentVersion.VersionDate.EnsureUtc();
+
+            entity.SecurityStamp = dto.SecurityStampToken;
+            entity.PasswordConfiguration = dto.PasswordConfig;
+            entity.EmailConfirmedDate = dto.EmailConfirmedDate?.EnsureUtc();
+            entity.FailedPasswordAttempts = dto.FailedPasswordAttempts ?? 0;
+            entity.IsApproved = dto.IsApproved;
+            // The column is nullable, and a member whose row holds no value there is not locked out.
+            entity.IsLockedOut = dto.IsLockedOut ?? false;
+            entity.LastLockoutDate = dto.LastLockoutDate?.EnsureUtc();
+            entity.LastLoginDate = dto.LastLoginDate?.EnsureUtc();
+            entity.LastPasswordChangeDate = dto.LastPasswordChangeDate?.EnsureUtc();
+
+            entity.ResetDirtyProperties(false);
+            return entity;
+        }
+        finally
+        {
+            entity.EnableChangeTracking();
+        }
+    }
+
+    /// <summary>
     /// Builds a <see cref="Member"/> instance from the specified data transfer object and member type.
     /// </summary>
     /// <param name="dto">The <see cref="MemberDto"/> containing the member data.</param>
@@ -389,6 +448,34 @@ internal sealed class ContentBaseFactory
         {
             Id = entity.VersionId,
             Path = ResolveMediaPath(mediaUrlGenerators, entity),
+        };
+
+    /// <summary>
+    ///     Builds the EF Core <see cref="EFCoreDtos.MemberDto" /> row for the specified member, from the entity's
+    ///     credentials and account state.
+    /// </summary>
+    /// <param name="entity">The member entity, with its id assigned and the password to store on it.</param>
+    /// <param name="passwordConfiguration">
+    ///     The password configuration to persist, which is not always the entity's own: the caller decides when a
+    ///     default applies.
+    /// </param>
+    /// <returns>An EF Core <see cref="EFCoreDtos.MemberDto" /> for the specified member.</returns>
+    internal static EFCoreDtos.MemberDto BuildEFCoreMemberDto(IMember entity, string? passwordConfiguration) =>
+        new()
+        {
+            NodeId = entity.Id,
+            Email = entity.Email,
+            LoginName = entity.Username,
+            Password = entity.RawPasswordValue ?? string.Empty,
+            PasswordConfig = passwordConfiguration,
+            SecurityStampToken = entity.SecurityStamp,
+            EmailConfirmedDate = entity.EmailConfirmedDate,
+            FailedPasswordAttempts = entity.FailedPasswordAttempts,
+            IsLockedOut = entity.IsLockedOut,
+            IsApproved = entity.IsApproved,
+            LastLoginDate = entity.LastLoginDate,
+            LastLockoutDate = entity.LastLockoutDate,
+            LastPasswordChangeDate = entity.LastPasswordChangeDate,
         };
 
     // Only the conventional file property is considered; a media type storing files under another alias keeps a null path.

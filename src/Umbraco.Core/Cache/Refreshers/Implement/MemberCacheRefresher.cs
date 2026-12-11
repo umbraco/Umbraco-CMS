@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Cache.PartialViewCacheInvalidators;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -107,6 +105,15 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
         public string? PreviousUsername { get; set; }
 
         /// <summary>
+        ///     Gets or sets the unique key of the member, if known.
+        /// </summary>
+        /// <remarks>
+        ///     A payload created from an integer identifier alone, or received from a server that does not
+        ///     send the key, carries none; entries cached under the key are then left as they are.
+        /// </remarks>
+        public Guid? Key { get; set; }
+
+        /// <summary>
         ///     Gets a value indicating whether the member was removed.
         /// </summary>
         public bool Removed { get; }
@@ -165,6 +172,12 @@ public sealed class MemberCacheRefresher : PayloadCacheRefresherBase<MemberCache
             }
 
             memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, int>(p.Id));
+
+            if (p.Key is Guid key)
+            {
+                memberCache.Result?.Clear(RepositoryCacheKeys.GetGuidKey<IMember>(key));
+            }
+
             memberCache.Result?.Clear(RepositoryCacheKeys.GetKey<IMember, string>(p.Username));
 
             // This specific cache key was introduced to fix an issue where the member username could not be the same as the member id, because the cache keys collided.

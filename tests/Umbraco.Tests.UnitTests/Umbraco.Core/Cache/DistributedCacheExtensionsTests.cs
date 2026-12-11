@@ -42,18 +42,21 @@ public class DistributedCacheExtensionsTests
         var payloadForFred = payloads.First();
         Assert.AreEqual("fred", payloadForFred.Username);
         Assert.AreEqual(1, payloadForFred.Id);
+        Assert.AreEqual(member1Key, payloadForFred.Key);
         Assert.IsNull(payloadForFred.PreviousUsername);
         Assert.AreEqual(removed, payloadForFred.Removed);
 
         var payloadForSally = payloads.Skip(1).First();
         Assert.AreEqual("sally", payloadForSally.Username);
         Assert.AreEqual(2, payloadForSally.Id);
+        Assert.AreEqual(member2Key, payloadForSally.Key);
         Assert.IsNull(payloadForSally.PreviousUsername);
         Assert.AreEqual(removed, payloadForSally.Removed);
 
         var payloadForJane = payloads.Skip(2).First();
         Assert.AreEqual("jane", payloadForJane.Username);
         Assert.AreEqual(3, payloadForJane.Id);
+        Assert.AreEqual(member3Key, payloadForJane.Key);
         Assert.AreEqual("janeold", payloadForJane.PreviousUsername);
         Assert.AreEqual(removed, payloadForJane.Removed);
     }

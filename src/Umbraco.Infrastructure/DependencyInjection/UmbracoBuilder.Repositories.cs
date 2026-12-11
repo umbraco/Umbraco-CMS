@@ -49,6 +49,7 @@ public static partial class UmbracoBuilderExtensions
         builder.Services.AddUnique<IMemberGroupRepository, MemberGroupRepository>();
         builder.Services.AddUnique<IAsyncMemberGroupRepository, AsyncMemberGroupRepository>();
         builder.Services.AddUnique<IMemberRepository>(sp => ActivatorUtilities.CreateInstance<MemberRepository>(sp));
+        builder.Services.AddUnique<IAsyncMemberRepository, AsyncMemberRepository>();
         builder.Services.AddUnique<IExternalMemberRepository, ExternalMemberRepository>();
         builder.Services.AddUnique<IMemberFilterRepository, MemberFilterRepository>();
         builder.Services.AddUnique<IMemberTypeContainerRepository, MemberTypeContainerRepository>();

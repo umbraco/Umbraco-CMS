@@ -22,8 +22,8 @@ public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, I
     /// <param name="name">The name of the group.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    ///     The group, or <c>null</c> when no group has that name. The database's collation decides what matches; when
-    ///     more than one group does, the first created (lowest id) is returned.
+    ///     The group, or <c>null</c> when no group has that name. The name matches whatever its case; when more than
+    ///     one group does, the first created (lowest id) is returned.
     /// </returns>
     Task<IMemberGroup?> GetByNameAsync(string name, CancellationToken cancellationToken);
 
@@ -31,7 +31,7 @@ public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, I
     ///     Gets the member groups that have any of the given names, so a caller can tell in one read which roles
     ///     exist and which it has to create. The groups are always read from the database, never from a cache.
     /// </summary>
-    /// <param name="names">The names to look up; the database's collation decides what matches.</param>
+    /// <param name="names">The names to look up, each in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Every group one of the names matches, several when groups share a name; names no group has are left out.</returns>
     Task<IEnumerable<IMemberGroup>> GetByNamesAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken);
@@ -47,14 +47,14 @@ public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, I
     /// <summary>
     ///     Gets the member groups a member belongs to.
     /// </summary>
-    /// <param name="username">The username of the member.</param>
+    /// <param name="username">The username of the member, in any case.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The groups the member belongs to; empty when the member is unknown or belongs to none.</returns>
     Task<IEnumerable<IMemberGroup>> GetMemberGroupsForMemberAsync(string username, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Assigns roles to members, adding only the links that are missing. The database's collation decides which
-    ///     group a role name means, as in <see cref="GetByNameAsync" />.
+    ///     Assigns roles to members, adding only the links that are missing. A role name means the group
+    ///     <see cref="GetByNameAsync" /> finds for it, whatever its case.
     /// </summary>
     /// <param name="memberKeys">
     ///     The keys of the members. A key no member has is skipped, so one missing member does not stop the roles
@@ -76,8 +76,8 @@ public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, I
     Task ReplaceRolesAsync(IReadOnlyCollection<Guid> memberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Removes roles from members. A name removes the links to every group it matches under the database's
-    ///     collation, not only the first created; a name no group has and a key no member has are ignored.
+    ///     Removes roles from members. A name removes the links to every group it matches, whatever its case and not
+    ///     only the first created; a name no group has and a key no member has are ignored.
     /// </summary>
     /// <param name="memberKeys">The keys of the members.</param>
     /// <param name="roleNames">The names of the roles to remove.</param>

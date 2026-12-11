@@ -87,7 +87,7 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
         IMemberGroup? group = await AmbientScope.ExecuteWithContextAsync(async db =>
         {
             NodeDto? node = await MemberGroupNodes(db)
-                .Where(candidate => candidate.Text == name)
+                .Where(candidate => candidate.Text!.ToUpper() == EF.Parameter(name).ToUpper())
                 .OrderBy(candidate => candidate.NodeId)
                 .FirstOrDefaultAsync(cancellationToken);
             return node is null ? null : MemberGroupFactory.BuildEntity(node);
@@ -125,13 +125,13 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
         AmbientScope.ExecuteWithContextAsync(async db =>
         {
             List<NodeDto> nodes = await db.Members
-                .Where(member => member.LoginName == username)
+                .Where(member => member.LoginName.ToUpper() == EF.Parameter(username).ToUpper())
                 .Join(db.Member2MemberGroups, member => member.NodeId, link => link.Member, (member, link) => link)
                 .Join(MemberGroupNodes(db), link => link.MemberGroup, group => group.NodeId, (link, group) => group)
                 .OrderBy(group => group.NodeId)
                 .ToListAsync(cancellationToken);
 
-            // Login names are not unique under the collation, so two members can bring the same group.
+            // Usernames are not unique once their case is ignored, so two members can bring the same group.
             return BuildEntities([.. nodes.DistinctBy(node => node.NodeId)]);
         });
 
@@ -282,7 +282,9 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
     private static IQueryable<NodeDto> MemberGroupNodes(UmbracoDbContext db) =>
         db.Nodes.Where(node => node.NodeObjectType == Constants.ObjectTypes.MemberGroup);
 
-    // Every group any of the names matches under the database's collation, several when groups share a name.
+    // Every group any of the names matches, several when groups share a name. A name matches whatever its case: the
+    // database upper-cases both sides, so the match depends neither on the column's collation nor on .NET agreeing
+    // with the database about a letter's upper case.
     private static async Task<List<NodeDto>> FindGroupNodesByNamesAsync(UmbracoDbContext db, IReadOnlyCollection<string> names, CancellationToken cancellationToken)
     {
         List<NodeDto> nodes = [];
@@ -290,7 +292,7 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
         {
             List<string> nameBatchList = [.. nameBatch];
             nodes.AddRange(await MemberGroupNodes(db)
-                .Where(node => nameBatchList.Contains(node.Text!))
+                .Where(node => nameBatchList.Any(name => name.ToUpper() == node.Text!.ToUpper()))
                 .ToListAsync(cancellationToken));
         }
 
@@ -415,15 +417,15 @@ internal sealed class AsyncMemberGroupRepository : AsyncEntityRepositoryBase<Gui
         return memberIdsByKey;
     }
 
-    // One lookup per requested name, with the same query as GetByNameAsync, so the database's collation decides which
-    // group a name means and the lowest id wins when several match.
+    // One lookup per requested name, with the same query as GetByNameAsync, so a name means the same group in both
+    // and the lowest id wins when several match.
     private static async Task<Dictionary<string, int>> ResolveGroupIdsAsync(UmbracoDbContext db, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken)
     {
         Dictionary<string, int> groupIdsByName = new(StringComparer.Ordinal);
         foreach (string roleName in roleNames.Distinct(StringComparer.Ordinal))
         {
             int? groupId = await MemberGroupNodes(db)
-                .Where(node => node.Text == roleName)
+                .Where(node => node.Text!.ToUpper() == EF.Parameter(roleName).ToUpper())
                 .OrderBy(node => node.NodeId)
                 .Select(node => (int?)node.NodeId)
                 .FirstOrDefaultAsync(cancellationToken);
