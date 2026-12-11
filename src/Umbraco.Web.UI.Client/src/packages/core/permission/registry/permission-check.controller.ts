@@ -32,7 +32,10 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	#verbs: Array<string>;
 	#manifestAliases = new Set<string>();
 	#evaluators = new Map<string, UmbPermissionTypeEvaluatorController>();
-	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts>([], (entry) => entry.alias);
+	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts, unknown, undefined>(
+		undefined,
+		(entry) => entry.alias,
+	);
 
 	readonly result: Observable<UmbPermissionResult>;
 	readonly #determinedResult: Observable<UmbPermissionResult | undefined>;
@@ -67,6 +70,10 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	}
 
 	#gotManifests(manifests: Array<ManifestPermissionTypeEvaluator>) {
+		if (!this.#evaluatorVerdicts.getValue()) {
+			this.#evaluatorVerdicts.setValue([]);
+		}
+
 		this.#manifestAliases.forEach((alias) => {
 			if (manifests.some((manifest) => manifest.alias === alias)) return;
 			this.removeUmbControllerByAlias(this.#permissionsObserverAlias(alias));
@@ -135,13 +142,14 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	 * pending evaluators have answered.
 	 * @param {string} verb - The verb to decide.
 	 * @param {Array<UmbPermission>} globalPermissions - The permissions of the global type.
-	 * @param {Array<UmbPermissionEvaluatorVerdicts>} evaluators - The verdicts of the evaluators.
+	 * @param {Array<UmbPermissionEvaluatorVerdicts> | undefined} evaluators - The verdicts of the evaluators, `undefined`
+	 * until the evaluator manifests are known.
 	 * @returns {UmbPermissionVerbResult} The result for the verb.
 	 */
 	#verbResult(
 		verb: string,
 		globalPermissions: Array<UmbPermission>,
-		evaluators: Array<UmbPermissionEvaluatorVerdicts>,
+		evaluators: Array<UmbPermissionEvaluatorVerdicts> | undefined,
 	): UmbPermissionVerbResult {
 		const globalDenies = globalPermissions.filter((permission) => permission.deny?.includes(verb));
 		if (globalDenies.length > 0) {
@@ -149,6 +157,10 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 				permitted: false,
 				denyReasons: globalDenies.flatMap((permission) => (permission.denyReason ? [permission.denyReason] : [])),
 			};
+		}
+
+		if (!evaluators) {
+			return { permitted: undefined, denyReasons: [] };
 		}
 
 		const listing = evaluators.filter((evaluator) => evaluator.verbs.includes(verb));
