@@ -356,6 +356,7 @@
     <key alias="invalidNull"><![CDATA[Il valore non può essere nullo]]></key>
     <key alias="invalidEmpty"><![CDATA[Il valore non può essere vuoto]]></key>
     <key alias="invalidPattern"><![CDATA[Il valore non è valido, non corrisponde al pattern corretto]]></key>
+    <key alias="invalidDate">Data non valida</key>
     <key alias="entriesShort"><![CDATA[Minimo %0% voci, ne richiede <strong>%1%</strong> in più.]]></key>
     <key alias="entriesExceed"><![CDATA[Massimo %0% voci, <strong>%1%</strong> di troppo.]]></key>
   </area>
