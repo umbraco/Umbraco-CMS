@@ -2,7 +2,7 @@
   "campaign": "Member Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
-  "updated": "10-12-2026",
+  "updated": "11-12-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo",
     "title": "Member Repository Campaign"
@@ -346,10 +346,14 @@
         {
           "text": "Two independent reviews handled; draft #25052 opened against the PR 5b branch",
           "done": true
+        },
+        {
+          "text": "Review rounds 3 and 4 handled (three fixes, each red first)",
+          "done": true
         }
       ],
       "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
-      "notes": "Draft #25052 since 13-12-2026, four commits, head 270866e8c07, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged.",
+      "notes": "Draft #25052 since 10-12-2026, six commits, head 35b752e0388, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged. Review rounds 3 and 4 on 11-12-2026 fixed three more: the identity store ignored a rejected role replacement on update, DeleteRoleAsync could delete a role in use on a case-sensitive collation, and the legacy role webhooks lost their memberIds body.",
       "pr": "#25052",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25052"
     },
@@ -387,7 +391,11 @@
   ],
   "log": [
     {
-      "date": "13-12-2026",
+      "date": "11-12-2026",
+      "text": "PR 6 reviewed twice more at the user's request and the findings fixed and pushed (c3d6b86ce82, 35b752e0388): the identity store now fails an update whose role replacement is rejected, DeleteRoleAsync checks each found group's stored name before deleting, and the legacy role webhooks send memberIds again. Minor leftovers are listed in CAMPAIGN.md. Dates corrected: PR 6 was opened on 10-12-2026, not 13-12-2026."
+    },
+    {
+      "date": "10-12-2026",
       "text": "PR 6 opened as draft #25052, stacked on PR 5b: the member service cutover, with the parity suite, two independent reviews handled, green on both providers. Bulk save in one scope measured quadratic; the fix goes in a PR of its own on the wide base."
     },
     {
