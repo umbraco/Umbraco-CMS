@@ -58,7 +58,10 @@ internal sealed class ApiRichTextElementParser : ApiRichTextParserBase, IApiRich
         {
             var doc = new HtmlDocument();
             doc.LoadHtml(html);
-            return ParseRootElement(doc.DocumentNode, _publishedContentCache, _publishedMediaCache, richTextBlockModel);
+            RichTextBlockModel? orderedBlocks = richTextBlockModel is null
+                ? null
+                : new RichTextBlockModel(RichTextDeliveryBlockOrder.InMarkupOrder(html, richTextBlockModel));
+            return ParseRootElement(doc.DocumentNode, _publishedContentCache, _publishedMediaCache, orderedBlocks);
         }
         catch (Exception ex)
         {

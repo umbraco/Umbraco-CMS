@@ -1,8 +1,13 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Blocks;
+using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.IO;
+using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Media;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Blocks;
@@ -11,6 +16,10 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Templates;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 using Umbraco.Cms.Infrastructure.HybridCache;
 using Umbraco.Extensions;
@@ -429,6 +438,135 @@ public class RichTextParserTests : PropertyValueConverterTests
         Assert.AreEqual(456, block2.Content.Properties["number"]);
         Assert.AreEqual(block2SettingsId, block2.Settings!.Id);
         Assert.AreEqual(789, block2.Settings.Properties["number"]);
+    }
+
+    [Test]
+    public void ParseElement_OrdersLibraryPlacementsByMarkupPosition()
+    {
+        var parser = CreateRichTextElementParser();
+        (string markup, RichTextBlockModel model, Guid firstSettingsId, Guid secondSettingsId) = DuplicateLibraryPlacements();
+
+        var element = parser.Parse(markup, model) as RichTextRootElement;
+        Assert.IsNotNull(element);
+
+        ApiBlockItem[] blocks = element.Blocks.ToArray();
+        Assert.AreEqual(2, blocks.Length);
+        Assert.AreEqual(firstSettingsId, blocks[0].Settings!.Id);
+        Assert.AreEqual(11, blocks[0].Settings.Properties["number"]);
+        Assert.AreEqual(secondSettingsId, blocks[1].Settings!.Id);
+        Assert.AreEqual(22, blocks[1].Settings.Properties["number"]);
+
+        RichTextGenericElement[] rendered = element.Elements.OfType<RichTextGenericElement>().Where(candidate => candidate.Tag == "umb-rte-block").ToArray();
+        Assert.AreEqual(2, rendered.Length);
+        Assert.IsFalse(rendered[0].Attributes.ContainsKey("data-key"));
+        Assert.AreEqual(model.First().ContentKey, rendered[0].Attributes["content-id"]);
+        Assert.AreEqual(model.First().ContentKey, rendered[1].Attributes["content-id"]);
+    }
+
+    [Test]
+    public void ConvertIntermediateToDeliveryApiObject_OrdersLibraryPlacementsByMarkupPosition()
+    {
+        (string markup, RichTextBlockModel model, Guid firstSettingsId, Guid secondSettingsId) = DuplicateLibraryPlacements();
+        var elementBuilder = new ApiElementBuilder(CreateOutputExpansionStrategyAccessor());
+        RteBlockRenderingValueConverter converter = CreateRteBlockRenderingValueConverter(CreateRichTextMarkupParser(), elementBuilder);
+
+        var intermediate = new LibraryPlacementIntermediateValue(markup, model);
+        var result = converter.ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedElement>(),
+            Mock.Of<IPublishedPropertyType>(),
+            PropertyCacheLevel.Element,
+            intermediate,
+            false,
+            false) as RichTextModel;
+
+        Assert.IsNotNull(result);
+        Assert.IsFalse(result.Markup.Contains("data-key"));
+        Assert.IsTrue(result.Markup.Contains("data-content-id"));
+
+        ApiBlockItem[] blocks = result.Blocks.ToArray();
+        Assert.AreEqual(2, blocks.Length);
+        Assert.AreEqual(firstSettingsId, blocks[0].Settings!.Id);
+        Assert.AreEqual(11, blocks[0].Settings.Properties["number"]);
+        Assert.AreEqual(secondSettingsId, blocks[1].Settings!.Id);
+        Assert.AreEqual(22, blocks[1].Settings.Properties["number"]);
+    }
+
+    private (string Markup, RichTextBlockModel Model, Guid FirstSettingsId, Guid SecondSettingsId) DuplicateLibraryPlacements()
+    {
+        var contentId = Guid.NewGuid();
+        var firstLayoutKey = Guid.NewGuid();
+        var secondLayoutKey = Guid.NewGuid();
+        var firstSettingsId = Guid.NewGuid();
+        var secondSettingsId = Guid.NewGuid();
+
+        // The block after paragraph 2 was inserted first, so the stored model lists it before the block after paragraph 1.
+        RichTextBlockModel model = new(
+            new List<RichTextBlockItem>
+            {
+                new(contentId, CreateElement(contentId, 1), secondSettingsId, CreateElement(secondSettingsId, 22))
+                {
+                    LayoutKey = secondLayoutKey,
+                },
+                new(contentId, CreateElement(contentId, 1), firstSettingsId, CreateElement(firstSettingsId, 11))
+                {
+                    LayoutKey = firstLayoutKey,
+                },
+            });
+
+        var markup =
+            $"<p>Paragraph 1</p><umb-rte-block data-key=\"{firstLayoutKey:D}\" data-content-key=\"{contentId:D}\"></umb-rte-block>" +
+            $"<p>Paragraph 2</p><umb-rte-block data-key=\"{secondLayoutKey:D}\" data-content-key=\"{contentId:D}\"></umb-rte-block>";
+
+        return (markup, model, firstSettingsId, secondSettingsId);
+    }
+
+    private RteBlockRenderingValueConverter CreateRteBlockRenderingValueConverter(IApiRichTextMarkupParser markupParser, IApiElementBuilder elementBuilder)
+    {
+        var publishedUrlProvider = Mock.Of<IPublishedUrlProvider>();
+        var variationContextAccessor = Mock.Of<IVariationContextAccessor>();
+        var languageService = Mock.Of<ILanguageService>();
+        var blockEditorVarianceHandler = new BlockEditorVarianceHandler(languageService, Mock.Of<IContentTypeService>(), variationContextAccessor);
+
+        return new RteBlockRenderingValueConverter(
+            new HtmlLocalLinkParser(publishedUrlProvider),
+            new HtmlUrlParser(
+                Mock.Of<IOptionsMonitor<ContentSettings>>(x => x.CurrentValue == new ContentSettings()),
+                Mock.Of<ILogger<HtmlUrlParser>>(),
+                Mock.Of<IProfilingLogger>(),
+                Mock.Of<IIOHelper>()),
+            new HtmlImageSourceParser(publishedUrlProvider, Mock.Of<IImageUrlTokenGenerator>()),
+            Mock.Of<IApiRichTextElementParser>(),
+            markupParser,
+            Mock.Of<IPartialViewBlockEngine>(),
+            new BlockEditorConverter(
+                Mock.Of<IPublishedContentTypeCache>(),
+                Mock.Of<IPublishedModelFactory>(),
+                variationContextAccessor,
+                blockEditorVarianceHandler,
+                Mock.Of<IBlockElementService>()),
+            Mock.Of<IJsonSerializer>(),
+            elementBuilder,
+            new RichTextBlockPropertyValueConstructorCache(),
+            Mock.Of<ILogger<RteBlockRenderingValueConverter>>(),
+            variationContextAccessor,
+            blockEditorVarianceHandler,
+            Mock.Of<IOptionsMonitor<DeliveryApiSettings>>(x => x.CurrentValue == new DeliveryApiSettings()),
+            languageService,
+            Mock.Of<IPropertyRenderingContextAccessor>(),
+            Mock.Of<IElementCacheService>());
+    }
+
+    private sealed class LibraryPlacementIntermediateValue : IRichTextEditorIntermediateValue
+    {
+        public LibraryPlacementIntermediateValue(string markup, RichTextBlockModel model)
+        {
+            Markup = markup;
+            RichTextBlockModel = model;
+        }
+
+        public string Markup { get; }
+
+        public RichTextBlockModel? RichTextBlockModel { get; }
     }
 
     [Test]
