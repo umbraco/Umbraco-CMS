@@ -1,5 +1,7 @@
 # Value Summary
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 **Module**: `@umbraco-cms/backoffice/value-summary`
 **Location**: `src/packages/core/value-summary/`
 
@@ -8,6 +10,8 @@ Depends on: [Value Type](./value-type.md)
 ---
 
 Defines the `valueSummary` extension type and provides base classes, a batching coordinator, and built-in summaries. Used to render compact, formatted value representations in collection views.
+
+To add a value summary, use the `general-add-value-summary` skill.
 
 ## Extension type: `valueSummary`
 
@@ -84,7 +88,7 @@ interface UmbValueSummaryResolver<TValue, TResolved> extends UmbApi {
 }
 ```
 
-`data` must be the **same length** as `values` and **positionally aligned**. The resolver module must export the class as `valueResolver` (named export):
+`data` must be the **same length** as `values` and **positionally aligned**. The resolver module must export the class as `valueResolver` (named export) — the loader checks for this name:
 
 ```typescript
 export { UmbMyFeatureValueSummaryResolver as valueResolver } from './my-feature-value-summary.resolver.js';
@@ -147,9 +151,6 @@ This is used for non-property-editor columns where the value type is known at ma
 1. Always use `kind: 'default'` on `valueSummary` manifests unless creating a new kind.
 2. Always extend `UmbValueSummaryApiBase` and `UmbValueSummaryElementBase` — do not implement the interfaces from scratch.
 3. Never reference a `valueSummary` manifest by alias — consumers look up by `forValueType`.
-4. Resolver `data` array must be positionally aligned with the `values` input — same length, same order.
-5. Use `asObservable` in resolvers only when resolved data can change (e.g., linked entities that can be renamed).
-6. Export the resolver class as `valueResolver` (named export) — the loader checks for this name.
 
 ## File structure
 
@@ -161,7 +162,7 @@ my-feature/
     └── my-feature-value-summary.resolver.ts   # only if resolver is needed
 ```
 
-The `value-type/` folder lives alongside `value-summary/` — see [Value Type](./value-type.md) for its structure.
+The `value-type/` folder lives alongside `value-summary/` — the `general-add-value-type` skill scaffolds it.
 
 ## Reference implementations
 

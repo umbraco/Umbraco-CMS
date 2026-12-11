@@ -31,7 +31,7 @@ This file is the entry point to the repository's agent documentation. It holds t
 | Bump the version number | the `umb-bump-version` skill |
 | Tidy up release notes | the `umb-release-notes` skill |
 | Update NuGet dependencies for a minor release | the `umb-update-server-dependencies-for-minor` skill |
-| Edit any `CLAUDE.md`, doc or skill | [Editing These Docs](#editing-these-docs) |
+| Edit any `CLAUDE.md`, doc or skill | the `umb-edit-agent-docs` skill |
 
 ---
 
@@ -150,17 +150,6 @@ Each project's `CLAUDE.md` covers what is specific to that project and links bac
 **Tests**
 - [Umbraco.Tests.Integration](tests/Umbraco.Tests.Integration/CLAUDE.md) - Harness defaults that cause false greens
 - [Umbraco.Tests.AcceptanceTest](tests/Umbraco.Tests.AcceptanceTest/CLAUDE.md) - Playwright end-to-end tests
-
----
-
-## Editing These Docs
-
-Agent knowledge is organized as a graph: this file routes to topic docs and project guides, and each of those links back up.
-
-- **One home per fact.** Before adding a rule, search for where it already lives and link to it. A one-line summary beside the link is fine; a second copy of the rule is not.
-- **Routers stay short.** A `CLAUDE.md` holds what the folder is, the rules that must always be in context, and a table of what to read before acting. Detail goes in a `docs/` file beside it.
-- **Link, don't describe a path.** Use relative Markdown links with heading anchors (`[Scoping](docs/patterns.md#scoping)`), not bare paths or section numbers. Name skills by their exact `name`.
-- **Check before you push.** `node build/check-markdown-links.mjs` reports broken links, anchors, paths, skill names and unclosed code fences. It also runs in CI.
 
 ---
 
