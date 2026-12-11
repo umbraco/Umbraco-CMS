@@ -3,11 +3,13 @@
 
 using Microsoft.Extensions.Logging;
 using Moq;
+using Umbraco.Cms.Core;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.UnitTests.TestHelpers;
 
@@ -46,15 +48,48 @@ public class MemberServiceTests
         Assert.AreEqual(expected, member.Email);
     }
 
-    private static MemberService CreateMemberService(IMemberTypeRepository memberTypeRepository)
+    [Test]
+    public async Task DeleteRoleAsync_Checks_The_Stored_Role_Name_For_Members()
+    {
+        IMemberGroup group = new MemberGroup { Name = "Admin", Key = Guid.NewGuid() };
+        var memberGroupRepository = new Mock<IAsyncMemberGroupRepository>();
+        memberGroupRepository
+            .Setup(x => x.GetByNamesAsync(It.Is<IReadOnlyCollection<string>>(names => names.Single() == "admin"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([group]);
+        var memberRepository = new Mock<IAsyncMemberRepository>();
+        memberRepository
+            .Setup(x => x.GetByMemberGroupAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        memberRepository
+            .Setup(x => x.GetByMemberGroupAsync("Admin", It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Mock.Of<IMember>()]);
+        var memberGroupService = new Mock<IMemberGroupService>();
+        MemberService memberService = CreateMemberService(
+            Mock.Of<IMemberTypeRepository>(),
+            memberRepository.Object,
+            memberGroupRepository.Object,
+            memberGroupService.Object);
+
+        Attempt<MemberRoleOperationStatus> result = await memberService.DeleteRoleAsync("admin", true, CancellationToken.None);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(MemberRoleOperationStatus.RoleInUse, result.Result);
+        memberGroupService.Verify(x => x.DeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static MemberService CreateMemberService(
+        IMemberTypeRepository memberTypeRepository,
+        IAsyncMemberRepository? memberRepository = null,
+        IAsyncMemberGroupRepository? memberGroupRepository = null,
+        IMemberGroupService? memberGroupService = null)
         => new(
             TestHelper.CoreScopeProvider,
             Mock.Of<ILoggerFactory>(),
             Mock.Of<IEventMessagesFactory>(),
-            Mock.Of<IMemberGroupService>(),
-            Mock.Of<IAsyncMemberRepository>(),
+            memberGroupService ?? Mock.Of<IMemberGroupService>(),
+            memberRepository ?? Mock.Of<IAsyncMemberRepository>(),
             memberTypeRepository,
-            Mock.Of<IAsyncMemberGroupRepository>(),
+            memberGroupRepository ?? Mock.Of<IAsyncMemberGroupRepository>(),
             Mock.Of<IAuditService>(),
             Mock.Of<IUserIdKeyResolver>());
 }

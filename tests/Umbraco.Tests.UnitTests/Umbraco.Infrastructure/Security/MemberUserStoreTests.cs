@@ -193,6 +193,9 @@ public class MemberUserStoreTests
             .Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member))
             .ReturnsAsync(Attempt.Succeed(memberKey));
         _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMember);
+        _mockMemberService
+            .Setup(x => x.ReplaceRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(MemberRoleOperationStatus.Success));
 
         // Act
         var identityResult = await sut.UpdateAsync(fakeUser, CancellationToken.None);
@@ -615,6 +618,30 @@ public class MemberUserStoreTests
         Assert.IsFalse(result.Succeeded);
         Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
         _mockMemberService.Verify(x => x.UpdateLoginPropertiesAsync(member, It.IsAny<CancellationToken>()));
+        _mockExternalLoginService.Verify(x => x.Save(It.IsAny<Guid>(), It.IsAny<IEnumerable<IExternalLogin>>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Update_Fails_And_Writes_No_Logins_When_The_Roles_Are_Not_Replaced()
+    {
+        var memberKey = new Guid("3E7A9C1F-5B2D-4C8E-9A61-7D0F2B4E8C13");
+        var sut = CreateSut();
+        MemberIdentityUser user = CreateUserWithLogins(name: "changed name", withRoles: true);
+        IMember member = CreateIdentifiedMemberMock(memberKey);
+
+        _mockIdKeyMap.Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member)).ReturnsAsync(Attempt.Succeed(memberKey));
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(member);
+        _mockMemberService
+            .Setup(x => x.SaveAsync(member, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockMemberService
+            .Setup(x => x.ReplaceRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(MemberRoleOperationStatus.CancelledByNotification));
+
+        IdentityResult result = await sut.UpdateAsync(user, CancellationToken.None);
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
         _mockExternalLoginService.Verify(x => x.Save(It.IsAny<Guid>(), It.IsAny<IEnumerable<IExternalLogin>>()), Times.Never);
     }
 

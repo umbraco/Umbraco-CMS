@@ -239,8 +239,13 @@ public class MemberUserStore : UmbracoUserStore<MemberIdentityUser, UmbracoIdent
 
                     if (updateRoles)
                     {
-                        var identityUserRoles = user.Roles.Select(x => x.RoleId).ToArray();
-                        await _memberService.ReplaceRolesAsync([found.Key], identityUserRoles, CancellationToken.None);
+                        var identityUserRoles = user.Roles.Select(x => x.RoleId).Where(x => x is not null).ToArray();
+                        Attempt<MemberRoleOperationStatus> rolesAttempt = await _memberService.ReplaceRolesAsync([found.Key], identityUserRoles, CancellationToken.None);
+                        if (rolesAttempt.Success is false)
+                        {
+                            // The scope is left incomplete, so the member saved above is rolled back with it.
+                            return OperationFailed(rolesAttempt.Result is MemberRoleOperationStatus.CancelledByNotification, rolesAttempt.Result.ToString());
+                        }
                     }
                 }
 

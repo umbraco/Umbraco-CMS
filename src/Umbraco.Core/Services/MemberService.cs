@@ -570,21 +570,26 @@ public class MemberService : RepositoryService, IMemberService
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
-        if (failIfInUse)
-        {
-            IEnumerable<IMember> membersInRole = await _memberRepository.GetByMemberGroupAsync(roleName, cancellationToken);
-            if (membersInRole.Any())
-            {
-                scope.Complete();
-                return Attempt.Fail(MemberRoleOperationStatus.RoleInUse);
-            }
-        }
-
         IMemberGroup[] groups = [.. await _memberGroupRepository.GetByNamesAsync([roleName], cancellationToken)];
         if (groups.Length == 0)
         {
             scope.Complete();
             return Attempt.Fail(MemberRoleOperationStatus.RoleNotFound);
+        }
+
+        if (failIfInUse)
+        {
+            // The groups are found whatever the case of the name, while a member's groups are matched by the
+            // column's collation, so the check uses each group's stored name.
+            foreach (IMemberGroup group in groups)
+            {
+                IEnumerable<IMember> membersInRole = await _memberRepository.GetByMemberGroupAsync(group.Name!, cancellationToken);
+                if (membersInRole.Any())
+                {
+                    scope.Complete();
+                    return Attempt.Fail(MemberRoleOperationStatus.RoleInUse);
+                }
+            }
         }
 
         // Deleting through the member group service publishes the member group notifications. A handler can

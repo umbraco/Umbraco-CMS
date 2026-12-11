@@ -17,8 +17,10 @@ namespace Umbraco.Cms.Core.Services;
 ///     </para>
 ///     <para>
 ///         A role is a member group, identified by its name. A username, an email address and a role name given
-///         whole are matched whatever their case. Which letters have two cases is for the database to say: one that
-///         folds only the ASCII letters, as SQLite does without an extension, tells <c>É</c> from <c>é</c>.
+///         whole to assign, replace, dissociate or delete are matched whatever their case. Which letters have two
+///         cases is for the database to say: one that folds only the ASCII letters, as SQLite does without an
+///         extension, tells <c>É</c> from <c>é</c>. Reading the members in a role, and filtering members by
+///         role, compare the role name as the database's collation has it.
 ///     </para>
 /// </remarks>
 public interface IMemberService : IAsyncContentServiceBase<IMember>
