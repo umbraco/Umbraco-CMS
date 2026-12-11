@@ -1,5 +1,7 @@
 # Umbraco.Examine.Lucene
 
+[← Repository root](../../CLAUDE.md)
+
 Full-text search provider for Umbraco CMS using Examine and Lucene.NET. Provides content, media, member, and Delivery API indexing with configurable directory factories and index diagnostics.
 
 **Project Type**: Class Library (NuGet package)
@@ -8,12 +10,6 @@ Full-text search provider for Umbraco CMS using Examine and Lucene.NET. Provides
 **Namespace**: Umbraco.Cms.Infrastructure.Examine
 **Dependencies**: Umbraco.Infrastructure, Examine (Lucene.NET wrapper)
 
----
-
-## 1. Architecture
-
-### Project Purpose
-
 This project provides Lucene-based full-text search capabilities for Umbraco:
 
 1. **Index Types** - Content, Media, Member, and Delivery API indexes
@@ -21,7 +17,26 @@ This project provides Lucene-based full-text search capabilities for Umbraco:
 3. **Index Diagnostics** - Health checks and metadata for backoffice
 4. **Backoffice Search** - Unified search across content tree with permissions
 
-### Folder Structure
+---
+
+## Docs
+
+| Doc | Covers |
+|---|---|
+| [docs/indexes.md](docs/indexes.md) | `UmbracoExamineIndex`, `UmbracoContentIndex`, `DeliveryApiContentIndex`, directory factories, `ConfigureIndexOptions`, index diagnostics, index field names |
+| [docs/backoffice-search.md](docs/backoffice-search.md) | `BackOfficeExamineSearcher`: boosting, wildcards, entity type routing, Lucene query escaping, user start node filtering |
+
+## Read Before Acting
+
+| Before you... | Read |
+|---|---|
+| Change how an index is configured, stored or validated | [docs/indexes.md](docs/indexes.md) |
+| Change backoffice search queries or permissions filtering | [docs/backoffice-search.md](docs/backoffice-search.md) |
+| Change which fields an index writes | [Index Field Names](docs/indexes.md#index-field-names) |
+
+---
+
+## Folder Structure
 
 ```
 Umbraco.Examine.Lucene/
@@ -47,7 +62,7 @@ Umbraco.Examine.Lucene/
 └── UmbracoTempEnvFileSystemDirectoryFactory.cs  # Temp directory factory
 ```
 
-### Index Hierarchy
+## Index Hierarchy
 
 ```
 LuceneIndex (Examine)
@@ -59,15 +74,7 @@ LuceneIndex (Examine)
 
 ---
 
-## 2. Commands
-
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
-
----
-
-## 3. Key Components
-
-### Built-in Indexes (Constants.UmbracoIndexes)
+## Built-in Indexes (Constants.UmbracoIndexes)
 
 | Index Name | Type | Purpose |
 |------------|------|---------|
@@ -76,147 +83,11 @@ LuceneIndex (Examine)
 | `MembersIndex` | UmbracoMemberIndex | Member search |
 | `DeliveryApiContentIndex` | DeliveryApiContentIndex | Headless API content |
 
-**Note:** See [ConfigureIndexOptions](#configureindexoptions-dependencyinjectionconfigureindexoptionscs) for per-index analyzer and validator configuration.
-
-### UmbracoExamineIndex (UmbracoExamineIndex.cs)
-
-Base class for all Umbraco indexes. Key features:
-
-**Runtime State Check** (lines 84-95):
-```csharp
-protected bool CanInitialize()
-{
-    var canInit = _runtimeState.Level == RuntimeLevel.Run;
-    // Logs warning once if runtime not ready
-}
-```
-Prevents indexing during install/upgrade.
-
-**Special Field Transformations** (lines 130-152):
-- `__Path` field - Enables descendant queries via path matching
-- `__Icon` field - Preserves icon for display
-
-**Raw Field Storage** (lines 101-118):
-Fields prefixed with `__Raw_` are stored as `StoredField` (not analyzed), used for returning exact values.
-
-### UmbracoContentIndex (UmbracoContentIndex.cs)
-
-Handles content and media indexing with validation and cascade deletes.
-
-**Cascade Delete** (lines 128-157):
-When content deleted, automatically finds and removes all descendants:
-```csharp
-var descendantPath = $@"\-1\,*{nodeId}\,*";
-var rawQuery = $"{UmbracoExamineFieldNames.IndexPathFieldName}:{descendantPath}";
-```
-
-**Validation Groups** (lines 66-116):
-- `Valid` - Index normally
-- `Failed` - Skip (invalid data)
-- `Filtered` - Delete from index (moved to recycle bin)
-
-### DeliveryApiContentIndex (DeliveryApiContentIndex.cs)
-
-Specialized index for Delivery API with culture support.
-
-**Key Differences** (lines 20-34):
-- `ApplySpecialValueTransformations = false` - No path/icon transformations
-- `PublishedValuesOnly = false` - Handles via populator
-- `EnableDefaultEventHandler = false` - Custom event handling
-
-**Composite IDs** (lines 118-128):
-Index IDs can be composite: `"1234|da-DK"` (content ID + culture) or simple: `"1234"`.
-
-### BackOfficeExamineSearcher (BackOfficeExamineSearcher.cs)
-
-Unified search for backoffice tree with user permissions.
-
-**Search Features**:
-- Node name boosting (10x for exact match, line 316-327)
-- Wildcard support for partial matches (line 350-376)
-- User start node filtering (lines 378-456)
-- Recycle bin filtering (lines 185-191)
-- Multi-language variant search (all `nodeName_{lang}` fields)
-
-**Entity Type Routing** (lines 89-155): Member→MembersIndex, Media→InternalIndex, Document→InternalIndex
+**Note:** See [ConfigureIndexOptions](docs/indexes.md#configureindexoptions-dependencyinjectionconfigureindexoptionscs) for per-index analyzer and validator configuration.
 
 ---
 
-## 4. Directory Factories
-
-### Configuration Options (IndexCreatorSettings.LuceneDirectoryFactory)
-
-- `Default` - FileSystemDirectoryFactory (standard filesystem storage)
-- `TempFileSystemDirectoryFactory` - UmbracoTempEnvFileSystemDirectoryFactory (store in `%TEMP%/ExamineIndexes`)
-- `SyncedTempFileSystemDirectoryFactory` - SyncedFileSystemDirectoryFactory (temp with sync to persistent)
-
-### UmbracoTempEnvFileSystemDirectoryFactory (lines 20-34)
-
-Creates unique temp path using site name + application identifier hash:
-```csharp
-var hashString = hostingEnvironment.SiteName + "::" + applicationIdentifier.GetApplicationUniqueIdentifier();
-var cachePath = Path.Combine(Path.GetTempPath(), "ExamineIndexes", appDomainHash);
-```
-
-**Purpose**: Prevents index collisions when same app moves between workers in load-balanced scenarios.
-
-### ConfigurationEnabledDirectoryFactory (lines 34-62)
-
-Selector that creates appropriate factory based on `IndexCreatorSettings.LuceneDirectoryFactory` config value.
-
----
-
-## 5. Index Configuration
-
-### ConfigureIndexOptions (DependencyInjection/ConfigureIndexOptions.cs)
-
-Configures per-index options via `IConfigureNamedOptions<LuceneDirectoryIndexOptions>`.
-
-**Per-Index Settings** (lines 39-61):
-
-| Index | Analyzer | Validator |
-|-------|----------|-----------|
-| InternalIndex | CultureInvariantWhitespaceAnalyzer | ContentValueSetValidator |
-| ExternalIndex | StandardAnalyzer | PublishedContentValueSetValidator |
-| MembersIndex | CultureInvariantWhitespaceAnalyzer | MemberValueSetValidator |
-| DeliveryApiContentIndex | StandardAnalyzer | None (populator handles) |
-
-**Global Settings** (lines 63-70):
-- `UnlockIndex = true` - Always unlock on startup
-- Snapshot deletion policy when using SyncedTempFileSystemDirectoryFactory
-
----
-
-## 6. Index Diagnostics
-
-### LuceneIndexDiagnostics (LuceneIndexDiagnostics.cs)
-
-Provides health checks and metadata for backoffice examine dashboard.
-
-**Health Check** (lines 41-45):
-```csharp
-public Attempt<string?> IsHealthy()
-{
-    var isHealthy = Index.IsHealthy(out Exception? indexError);
-    return isHealthy ? Attempt<string?>.Succeed() : Attempt.Fail(indexError?.Message);
-}
-```
-
-**Metadata** (lines 51-92):
-- CommitCount, DefaultAnalyzer, LuceneDirectory type
-- LuceneIndexFolder (relative path)
-- DirectoryFactory and IndexDeletionPolicy types
-
-### UmbracoExamineIndexDiagnostics (UmbracoExamineIndexDiagnostics.cs)
-
-Extends base with Umbraco-specific metadata (lines 23-48):
-- EnableDefaultEventHandler
-- PublishedValuesOnly
-- Validator settings (IncludeItemTypes, ExcludeItemTypes, etc.)
-
----
-
-## 7. Project-Specific Notes
+## Project-Specific Notes
 
 ### Auto-Registration
 
@@ -245,31 +116,6 @@ Key services registered (lines 18-62): `IBackOfficeExamineSearcher`, `IIndexDiag
    ```csharp
    // TODO: I'd assume there would be a more strict way to parse the query but not that i can find yet
    ```
-
-### Index Field Names
-
-Key fields from `UmbracoExamineFieldNames` (defined in Umbraco.Core):
-- `__Path` - Content path for descendant queries
-- `__Icon` - Content icon
-- `__Raw_*` - Raw stored values (not analyzed)
-- `__Key` - Content GUID
-- `__NodeTypeAlias` - Content type alias
-- `__IndexType` - `content`, `media`, or `member`
-
-### Lucene Query Escaping
-
-`BackOfficeExamineSearcher.BuildQuery()` (lines 193-311) handles:
-- Special characters `*`, `-`, `_` removal/replacement
-- Quoted phrase search (`"exact match"`)
-- Query escaping via `QueryParserBase.Escape()`
-- Path escaping (replace `-` with `\-`, `,` with `\,`)
-
-### User Start Node Filtering
-
-`BackOfficeExamineSearcher.AppendPath()` (lines 378-456) ensures users only see content they have access to:
-1. Gets user's start nodes from `IBackOfficeSecurityAccessor`
-2. Filters search results to paths under start nodes
-3. Returns empty results if searchFrom outside user's access
 
 ---
 
