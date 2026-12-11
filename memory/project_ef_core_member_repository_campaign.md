@@ -62,6 +62,8 @@ Planned on 01-12-2026 at the user's request ("plan out the member migration like
 
 **10-12-2026 (PR 6, member service cutover):** draft #25052, branch `v20/feature/ef-core-member-repository-6-member-service-cutover`, four commits on PR 5b's head `90df2df1b1e`; targets PR 5b's branch. Found by the port: a member group without a creator was inserted with creator 0 (EF Core reads `NodeDto`'s backing field on insert, bypassing the getter that maps 0 to null) and failed the foreign key; fixed in the EF Core group factory. Check other EF Core inserts of `NodeDto.UserId` for the same gap. Bulk save of 3,000 members: about 95 s in one scope against 25 s in scopes of 500 on both providers, because the wide base keeps inserted rows tracked; fix goes in its own PR on the base. Next is PR 7 (renames), and the base fix.
 
+**11-12-2026:** PR 4 squash-merged as `29d438c40f6`. PR 7 opened as draft #25059 on PR 6's branch (commit `b6d951c57d8`, names only, including the username cache policy and `VersionedContentRepositoryBase`). Campaign close-out (grand plan, LEARNINGS) waits for the stack to merge.
+
 **Why:** members are the last content kind on NPoco; the campaign is what retires the NPoco content base and frees the content tier's names.
 
 **How to apply:** read `CAMPAIGN.md` top to bottom before any member PR; check §8 for the PR's questions and ask if one is unanswered; update `status.json` and republish the board at the points §6 names; never commit or push the campaign folder without being asked ([[feedback_dont_commit_without_explicit_ask]]). Upstream merges come from `v20/dev`; run [[project_merge_audit_procedure]] after each.

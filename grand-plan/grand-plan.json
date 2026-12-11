@@ -72,7 +72,7 @@
       "id": "A2",
       "title": "Members on the content tier",
       "status": "in-progress",
-      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026: PR 1 (#24906, the member DTOs) merged 04-12-2026 as 0f6b59c80a1; PR 2 (#24912, the versioned tier below the wide base and the per-kind ordering hook) in review; PR 3 (#24935, the EF Core member group repository, additive) ready for review since 07-12-2026, after a local review and the review bot's. PR 4 (#24977, the EF Core member repository, additive) open as a draft since 07-12-2026, stacked on PR 2 and PR 3.",
+      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026. By 11-12-2026 PRs 1 to 5b are merged (PR 4 #24977 as 29d438c40f6, PR 5 #25033 as a4d47a592e1, PR 5b #25041 as f2e2fb6e8f5); PR 6 (#25052, the member service cutover) is a draft on the integration branch after review rounds from Claude and Copilot; PR 7 (#25059, the renames) is a draft stacked on it.",
       "dependsOn": [],
       "repositories": [
         {
@@ -562,6 +562,10 @@
     }
   ],
   "log": [
+    {
+      "date": "11-12-2026",
+      "text": "Members (A2): PRs 4, 5 and 5b merged; PR 6 rebased onto the integration branch and through the Claude and Copilot rounds; PR 7 #25059 opened, stacked on PR 6."
+    },
     {
       "date": "11-12-2026",
       "text": "Members (A2): PR 6 #25052 review round 5; contract fixes pushed, still a draft."

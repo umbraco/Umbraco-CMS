@@ -97,3 +97,4 @@
 - [Guid-keyed async repositories need the Guid cache policy and detached inserts](feedback_guid_keyed_async_repositories_need_guid_cache_policy_and_detached_inserts.md) — the default policy keys writes by int id; set-based deletes leave tracked rows; the harness's NoCache hides both
 - [NPoco string comparison parity is per method](feedback_npoco_string_comparison_parity_is_per_method.md) — Equals and the wildcard helpers force upper(), == and WhereIn follow the collation; identity lookups stay case-insensitive via EF.Parameter(value).ToUpper()
 - [git add fails whole on a removed path](feedback_git_add_fails_whole_on_a_removed_path.md) — after `git rm`, leave the path out of `git add`; chain add and commit with `&&`
+- [zsh variable expansion traps](feedback_zsh_variable_expansion_traps.md) — `$B:a…` is a zsh modifier (lost a push lease); unquoted `$files` does not split; use `${B}` and `xargs -0`

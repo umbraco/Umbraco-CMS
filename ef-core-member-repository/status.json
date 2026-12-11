@@ -134,7 +134,7 @@
       "id": 4,
       "slug": "member-repository",
       "title": "AsyncMemberRepository (additive, no consumers switched)",
-      "status": "in-review",
+      "status": "merged",
       "branch": "v20/feature/ef-core-member-repository-4-member-repository",
       "dependsOn": [
         1,
@@ -197,15 +197,16 @@
         }
       ],
       "acceptance": "New fixture green on SQLite and SQL Server; document, element and media fixtures still green; no int id, IQuery or out total on the contract or the class.",
-      "notes": "Built on 07-12-2026 in three phases with an independent review, and opened as draft #24977 the same day. Branch: the integration head 0f6b59c80a1, PR 2's two commits, PR 3's three commits and one commit of its own, 689ba82ec68, stacked on both at the user's request; the draft targets the integration branch and says only the last commit is PR 4's. 118 integration cases in two fixtures (one with a real cache) and 21 unit cases for the ordering tiebreaks; green on SQLite and SQL Server; existing member, media, document and element fixtures green on SQLite; solution builds. Three questions wait for the user in the PR description: members of every same-named group or of one; matching by the column's collation or forced case-insensitive as NPoco; ExistsAsync(string) or ExistsByUsernameAsync. Found on the way: the wide base leaves inserted rows tracked, so save, delete, save again with the same key in one scope fails for media too (the member repository detaches its own rows). Decided 01-12-2026: the wide contract stays whole and RecycleBinKey throws as NPoco does (Q4); the member delete removes external logins itself (Q2); behaviour changes 5 and 6 are taken (Q8). Reviewed by the user's session at home on 08-12-2026 (approved with suggestions). PR 2 and PR 3 were squash-merged the same day; the branch was rebased onto the integration branch (the one commit is now e8e2578f926, content unchanged) and force-pushed with a lease, so the other machine's checkout needs a reset to the remote. Second commit 45dd85a725e: ExistsAsync(string) is ExistsByUsernameAsync; the lockout filter counts a NULL lockout flag as not locked out; a username change clears the member cached under the previous username; tests for the root read, the recycle bin reads and no children or descendants. The three questions are closed: every same-named group, collation-driven matching, the rename. 123 integration cases (116 and 7), green on SQLite and SQL Server after a non-incremental build. The description was rewritten to match. Still a draft. Third commit 095f33ff596 (08-12-2026): the user questioned collation-driven matching; NPoco turned out to force case-insensitivity on the lookups by username and email and on every find, and to follow the collation on the exists check and the keys lookup. Whole usernames and email addresses and exact find matches now upper-case both sides in the database (EF.Parameter(value).ToUpper(), never upper-cased in .NET); patterns and filter texts follow the collation. 124 integration cases, one of them SQL Server only, green on both providers. Open: the merged member group repository's GetByNameAsync has the same gap. Bot round (08-12-2026): the PR is marked ready and the automated review approved it with two suggestions. Both handled in the fourth commit d3400bee9ea, pushed: the username cache entry is filed under the member's own username, and a blank password configuration is stored as the default everywhere. The review's stale read in another casing does not occur, since cache keys are upper-cased. 127 integration cases, two of them SQL Server only. The description is updated and both of the automated review's inline comments are answered. Waiting for a human review. Copilot reviewed on 09-12-2026 with two comments; both are fixed in the fifth commit 779d30d953e, pushed and answered: the member cache refresher's payload carries the member's key and the refresher clears the entry cached under it (plan change 4, pulled forward from PR 6), and a change of email or username clears the email confirmation on the entity as well as in the row. 133 integration cases; 169 of 169 on SQL Server with the member group fixtures. The description is updated. Still waiting for a human review. End of 09-12-2026: the pipeline is green on 779d30d953e (build, unit, SQLite integration, search integration, SQL Server smoke tests, SonarCloud); only CodeScene's advisory gate fails, as on the previous head, on the size and complexity of the new repository and its test fixture. The fifth commit is a normal push on top of the fourth, so the other machine fast-forwards. Sixth commit 89cdf821cf5 (10-12-2026): the member group repository's case gap is fixed here at the user's choice. Group names, role names in assign, replace and dissociate, and the username in the groups-for-member lookup upper-case both sides in the database. Two SQL Server only tests in the member group fixture; the four member fixtures run 171 of 171 on SQL Server. Description updated. Still waiting for a human review.",
+      "notes": "Built on 07-12-2026 in three phases with an independent review, and opened as draft #24977 the same day. Branch: the integration head 0f6b59c80a1, PR 2's two commits, PR 3's three commits and one commit of its own, 689ba82ec68, stacked on both at the user's request; the draft targets the integration branch and says only the last commit is PR 4's. 118 integration cases in two fixtures (one with a real cache) and 21 unit cases for the ordering tiebreaks; green on SQLite and SQL Server; existing member, media, document and element fixtures green on SQLite; solution builds. Three questions wait for the user in the PR description: members of every same-named group or of one; matching by the column's collation or forced case-insensitive as NPoco; ExistsAsync(string) or ExistsByUsernameAsync. Found on the way: the wide base leaves inserted rows tracked, so save, delete, save again with the same key in one scope fails for media too (the member repository detaches its own rows). Decided 01-12-2026: the wide contract stays whole and RecycleBinKey throws as NPoco does (Q4); the member delete removes external logins itself (Q2); behaviour changes 5 and 6 are taken (Q8). Reviewed by the user's session at home on 08-12-2026 (approved with suggestions). PR 2 and PR 3 were squash-merged the same day; the branch was rebased onto the integration branch (the one commit is now e8e2578f926, content unchanged) and force-pushed with a lease, so the other machine's checkout needs a reset to the remote. Second commit 45dd85a725e: ExistsAsync(string) is ExistsByUsernameAsync; the lockout filter counts a NULL lockout flag as not locked out; a username change clears the member cached under the previous username; tests for the root read, the recycle bin reads and no children or descendants. The three questions are closed: every same-named group, collation-driven matching, the rename. 123 integration cases (116 and 7), green on SQLite and SQL Server after a non-incremental build. The description was rewritten to match. Still a draft. Third commit 095f33ff596 (08-12-2026): the user questioned collation-driven matching; NPoco turned out to force case-insensitivity on the lookups by username and email and on every find, and to follow the collation on the exists check and the keys lookup. Whole usernames and email addresses and exact find matches now upper-case both sides in the database (EF.Parameter(value).ToUpper(), never upper-cased in .NET); patterns and filter texts follow the collation. 124 integration cases, one of them SQL Server only, green on both providers. Open: the merged member group repository's GetByNameAsync has the same gap. Bot round (08-12-2026): the PR is marked ready and the automated review approved it with two suggestions. Both handled in the fourth commit d3400bee9ea, pushed: the username cache entry is filed under the member's own username, and a blank password configuration is stored as the default everywhere. The review's stale read in another casing does not occur, since cache keys are upper-cased. 127 integration cases, two of them SQL Server only. The description is updated and both of the automated review's inline comments are answered. Waiting for a human review. Copilot reviewed on 09-12-2026 with two comments; both are fixed in the fifth commit 779d30d953e, pushed and answered: the member cache refresher's payload carries the member's key and the refresher clears the entry cached under it (plan change 4, pulled forward from PR 6), and a change of email or username clears the email confirmation on the entity as well as in the row. 133 integration cases; 169 of 169 on SQL Server with the member group fixtures. The description is updated. Still waiting for a human review. End of 09-12-2026: the pipeline is green on 779d30d953e (build, unit, SQLite integration, search integration, SQL Server smoke tests, SonarCloud); only CodeScene's advisory gate fails, as on the previous head, on the size and complexity of the new repository and its test fixture. The fifth commit is a normal push on top of the fourth, so the other machine fast-forwards. Sixth commit 89cdf821cf5 (10-12-2026): the member group repository's case gap is fixed here at the user's choice. Group names, role names in assign, replace and dissociate, and the username in the groups-for-member lookup upper-case both sides in the database. Two SQL Server only tests in the member group fixture; the four member fixtures run 171 of 171 on SQL Server. Description updated. Still waiting for a human review. Squash-merged on 11-12-2026 as 29d438c40f6.",
       "pr": "#24977",
-      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24977"
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/24977",
+      "mergeCommit": "29d438c40f6"
     },
     {
       "id": 5,
       "slug": "external-member-repository",
       "title": "ExternalMemberRepository on EF Core (in place)",
-      "status": "in-review",
+      "status": "merged",
       "branch": "v20/feature/ef-core-member-repository-5-external-member-repository",
       "dependsOn": [
         1
@@ -242,15 +243,16 @@
         }
       ],
       "acceptance": "No NPoco reference left in the repository; external member and search fixtures green on both providers.",
-      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9). Started 10-12-2026 on branch v20/feature/ef-core-member-repository-5-external-member-repository, stacked on PR 4's head 89cdf821cf5 at the user's request. Implemented, reviewed independently and fixed, and verified on 10-12-2026: solution rebuilt with 0 errors, 59 unit cases, 183 integration cases on SQL Server and 180 passed with 3 skipped on SQLite. Committed as 3ec63a77ff3, pushed, and opened as draft #25033 against PR 4's branch on 10-12-2026. The user confirmed the case rule for external members the same day: keep it case-insensitive, although the NPoco external member repository followed the collation. Second commit 521302af77a (10-12-2026) after a second review the user brought: the cost of the case-insensitive fallback query is documented as deliberate, with a follow-up for a provider capability that would skip it where the database ignores case; removing roles filters on member group nodes; the service documents which member a lookup returns when several match; the index update for a changed member is not cancelled with the host. Green on both providers after a full rebuild. Waiting for review; needs a rebase and a new base once PR 4 is merged. Third commit 80c83bf22f8 (10-12-2026): the PR is marked ready and the automated review approved it with one suggestion. The repository contract now says that the database decides which letters have two cases (SQLite folds only ASCII letters), and the SQL Server test looks a non-ASCII value up in another case. Reply posted. Waiting for a human review.",
+      "notes": "Not started. Decided 01-12-2026: IExternalMemberService gains trailing tokens in this PR (Q9). Started 10-12-2026 on branch v20/feature/ef-core-member-repository-5-external-member-repository, stacked on PR 4's head 89cdf821cf5 at the user's request. Implemented, reviewed independently and fixed, and verified on 10-12-2026: solution rebuilt with 0 errors, 59 unit cases, 183 integration cases on SQL Server and 180 passed with 3 skipped on SQLite. Committed as 3ec63a77ff3, pushed, and opened as draft #25033 against PR 4's branch on 10-12-2026. The user confirmed the case rule for external members the same day: keep it case-insensitive, although the NPoco external member repository followed the collation. Second commit 521302af77a (10-12-2026) after a second review the user brought: the cost of the case-insensitive fallback query is documented as deliberate, with a follow-up for a provider capability that would skip it where the database ignores case; removing roles filters on member group nodes; the service documents which member a lookup returns when several match; the index update for a changed member is not cancelled with the host. Green on both providers after a full rebuild. Waiting for review; needs a rebase and a new base once PR 4 is merged. Third commit 80c83bf22f8 (10-12-2026): the PR is marked ready and the automated review approved it with one suggestion. The repository contract now says that the database decides which letters have two cases (SQLite folds only ASCII letters), and the SQL Server test looks a non-ASCII value up in another case. Reply posted. Waiting for a human review. Rebased on 11-12-2026 onto the integration branch after PR 4's squash merge (29d438c40f6 has the same tree as 89cdf821cf5): three commits 4bcb24aab51, 654f58f5e86, 1b61efa5337, same end tree, force-pushed with a lease; the stacking sentence removed from the description. Squash-merged on 11-12-2026 as a4d47a592e1.",
       "pr": "#25033",
-      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25033"
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25033",
+      "mergeCommit": "a4d47a592e1"
     },
     {
       "id": "5b",
       "slug": "member-filter-repository",
       "title": "MemberFilterRepository on EF Core (in place)",
-      "status": "in-review",
+      "status": "merged",
       "branch": "v20/feature/ef-core-member-repository-5b-member-filter-repository",
       "dependsOn": [
         1,
@@ -289,9 +291,10 @@
         }
       ],
       "acceptance": "No NPoco reference left in the repository; filter fixtures green on both providers.",
-      "notes": "#25041, opened 10-12-2026 and marked ready the same day; the automated review approved it with one naming suggestion that was not taken (the folder's fixtures are named ...Test), two commits, head 90df2df1b1e. Stacked on PR 5 (#25033) because the new fixture uses the EF Core member and external member repositories. The union of both stores translates on both providers. Differences from NPoco: any skip and take, a missing lockout value counts as not locked out, a member in several groups of one name is listed once, dates as UTC. Two independent reviews, no regression found. New fixture with 24 cases, green on SQLite and SQL Server. Needs a rebase and a new base once PR 4 and PR 5 are merged.",
+      "notes": "#25041, opened 10-12-2026 and marked ready the same day; the automated review approved it with one naming suggestion that was not taken (the folder's fixtures are named ...Test), two commits, head 90df2df1b1e. Stacked on PR 5 (#25033) because the new fixture uses the EF Core member and external member repositories. The union of both stores translates on both providers. Differences from NPoco: any skip and take, a missing lockout value counts as not locked out, a member in several groups of one name is listed once, dates as UTC. Two independent reviews, no regression found. New fixture with 24 cases, green on SQLite and SQL Server. Needs a rebase and a new base once PR 4 and PR 5 are merged. Rebased on 11-12-2026 onto the integration branch after PR 5's squash merge (a4d47a592e1, same tree as 1b61efa5337 and 80c83bf22f8): two commits b0d200ad3f6, 785202378f1, same end tree, force-pushed with a lease; GitHub had already retargeted the PR to the integration branch; the stacking sentence removed from the description. Andy's review (approved, four comments): LIKE escaping shared as LikeEscaping (71131efa565), its doc names no providers, the short-page comment says the trade-off is accepted; WhereMatchesFilter kept apart (different behaviour and row shapes). Squash-merged on 11-12-2026 as f2e2fb6e8f5.",
       "pr": "#25041",
-      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25041"
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25041",
+      "mergeCommit": "f2e2fb6e8f5"
     },
     {
       "id": 6,
@@ -357,7 +360,7 @@
         }
       ],
       "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
-      "notes": "Draft #25052 since 10-12-2026, seven commits, head 00f823de3ff, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged. Review rounds 3 and 4 on 11-12-2026 fixed three more: the identity store ignored a rejected role replacement on update, DeleteRoleAsync could delete a role in use on a case-sensitive collation, and the legacy role webhooks lost their memberIds body. Round 5 the same day: the flow review found nothing; the contract review led to the role store reporting rejected group writes, an audit entry for delete of type (replacing a parity rule; flagged), InvalidName on external member conversion, dead refresher clears removed and complete status docs.",
+      "notes": "Draft #25052 since 10-12-2026, seven commits, head 00f823de3ff, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged. Review rounds 3 and 4 on 11-12-2026 fixed three more: the identity store ignored a rejected role replacement on update, DeleteRoleAsync could delete a role in use on a case-sensitive collation, and the legacy role webhooks lost their memberIds body. Round 5 the same day: the flow review found nothing; the contract review led to the role store reporting rejected group writes, an audit entry for delete of type (replacing a parity rule; flagged), InvalidName on external member conversion, dead refresher clears removed and complete status docs. Rebased on 11-12-2026 onto the integration branch after PR 5b's squash merge: seven commits, head 85a52dea451, no conflicts; the tree differs from 00f823de3ff exactly by 5b's review fix 71131efa565; builds; force-pushed with a lease; stacking note removed from the description. Claude review on 11-12-2026 (approved with two suggestions): the external member conversion now rolls back when the role assignment fails (7f39c3157c0, unit test red first); batch SaveAsync not checking names left as is (shared contract, media and documents the same). Copilot round on 11-12-2026 (ddd24c9977f, both red first): a content type delete stops with CancelledByNotification when its items' delete is cancelled (shared hook now reports it; documents, elements, media, members), and the member refresher clears every member for a payload without key or username. Caches written before commit declined as the known cache-policy follow-up.",
       "pr": "#25052",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25052"
     },
@@ -365,7 +368,7 @@
       "id": 7,
       "slug": "drop-scaffolding-names",
       "title": "Drop the scaffolding names and the content tier's Async prefix",
-      "status": "planned",
+      "status": "in-review",
       "branch": "v20/feature/ef-core-member-repository-7-drop-scaffolding-names",
       "dependsOn": [
         6
@@ -374,15 +377,19 @@
       "tasks": [
         {
           "text": "Rename the AsyncMember and AsyncMemberGroup contracts, classes and fixtures",
-          "done": false
+          "done": true
         },
         {
           "text": "AsyncContentRepositoryBase, IAsyncContentRepository and IAsyncContentServiceBase lose the prefix",
-          "done": false
+          "done": true
         },
         {
-          "text": "CS1574 check on a no-incremental build; whole-file diff of every scripted edit",
-          "done": false
+          "text": "CS1574 check on the build; whole-file diff of every scripted edit (101 lines, each differing only by the name)",
+          "done": true
+        },
+        {
+          "text": "Draft #25059 opened against the PR 6 branch",
+          "done": true
         },
         {
           "text": "grand-plan.json, LEARNINGS.md and the memory snapshot updated",
@@ -390,10 +397,44 @@
         }
       ],
       "acceptance": "Solution builds; grep for the old names returns nothing; member, document, element and media fixtures green.",
-      "notes": "Not started. Also waits for PR 5 and PR 5b, so no NPoco member repository is left when the campaign closes."
+      "notes": "Draft #25059 since 11-12-2026, one commit b6d951c57d8 on PR 6's head 00f823de3ff. Fifteen git mv renames and the references, 101 lines each differing only by the name. Beyond the plan: AsyncMemberRepositoryUsernameCachePolicy and AsyncVersionedContentRepositoryBase also lose the prefix (their sync twins are gone; the acceptance grep requires the first). Solution builds, no CS1574 on a renamed type; renamed member fixtures, the external member and member filter fixtures and MediaRepositoryTest green on SQLite (254 passed, 5 SQL Server only skipped), unit fixtures 26 passed. Campaign bookkeeping (grand plan, LEARNINGS, campaign done) waits for the merges. Rebase once PR 6 is merged. Rebased on 11-12-2026 onto PR 6's rebased head 85a52dea451: one commit a0880efcca7, same rename (range-diff shows only context), builds, old-name grep clean, force-pushed with a lease. Rebased again on 11-12-2026 onto PR 6's head ddd24c9977f (GitHub reported a conflict: PR 6 had edited a file this PR renames): one commit a3c02c971f4, no conflicts locally, old-name grep clean, builds, force-pushed with a lease; mergeable again.",
+      "pr": "#25059",
+      "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25059"
     }
   ],
   "log": [
+    {
+      "date": "11-12-2026",
+      "text": "PR 7 (#25059) rebased onto PR 6's latest head after a conflict over a renamed test file; mergeable again."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 6 (#25052): Copilot's round handled in ddd24c9977f (type delete honours a cancelled item delete for every kind; refresher clears all members when it cannot find one); the pre-commit cache comment declined as a known follow-up. Replies posted, description updated."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 6 (#25052): the Claude review's conversion suggestion fixed and pushed (7f39c3157c0), the batch-save one declined; both threads answered."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 7 (#25059) rebased onto PR 6's new head and shows its one commit again."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 5b (#25041) squash-merged as f2e2fb6e8f5 after Andy's review. PR 6 (#25052) rebased onto the integration branch and shows its own seven commits. PR 7 still sits on PR 6's old commits."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 5 (#25033) squash-merged as a4d47a592e1. PR 5b (#25041) rebased onto the integration branch and shows its own two commits. PR 6 and 7 still sit on the old PR 5b commits."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 5 (#25033) rebased onto the integration branch now that PR 4 is merged: it shows its own three commits. PR 5b, 6 and 7 still sit on the old PR 5 commits."
+    },
+    {
+      "date": "11-12-2026",
+      "text": "PR 4 (#24977) squash-merged as 29d438c40f6. PR 7 opened as draft #25059, stacked on PR 6: the member and content tier scaffolding names dropped, names only, green on SQLite."
+    },
     {
       "date": "11-12-2026",
       "text": "PR 6 review round 5 at the user's request (00f823de3ff): the end-to-end flow review found nothing; the contract review led to MemberRoleStore failing rejected group writes, delete of type writing one audit entry for the user as media does (replaces the parity rule \"no audit entry\"; flagged in the PR for the reviewer), ExternalMemberOperationStatus.InvalidName, the refresher's dead username clears removed and IMemberService documenting every write's statuses."
