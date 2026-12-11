@@ -438,7 +438,7 @@ export class ContentUiHelper extends UiBaseLocators {
     this.treePickerSearchTxt = this.sidebarModal.locator('[data-mark="picker:search-input"] #input');
     this.searchTabInPickerModal = this.sidebarModal.locator('[data-mark="picker:tab:search"]');
     this.mediaPickerSearchTxt = this.page.locator('umb-media-picker-modal #search #input');
-    this.memberPickerSearchTxt = this.page.locator('umb-member-picker-modal #input');
+    this.memberPickerSearchTxt = this.sidebarModal.locator('umb-collection-filter-field #input');
     // Property Actions
     this.propertyActionMenu = page.locator('#property-action-popover umb-popover-layout');
     // List view custom
@@ -2044,7 +2044,30 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async enterSearchKeywordInMemberPickerModal(keyword: string) {
     await this.enterText(this.memberPickerSearchTxt, keyword);
-    await this.pressKey(this.memberPickerSearchTxt, 'Enter');
+  }
+
+  private memberPickerRowWithName(name: string) {
+    return this.sidebarModal
+      .locator('umb-member-table-collection-view uui-table-row')
+      .filter({has: this.page.getByText(name, {exact: true})});
+  }
+
+  async isMemberPickerRowWithNameVisible(name: string, isVisible: boolean = true) {
+    await this.isVisible(this.memberPickerRowWithName(name), isVisible);
+  }
+
+  async isMemberPickerRowWithNameSelectable(name: string, isSelectable: boolean = true) {
+    const row = this.memberPickerRowWithName(name);
+    await this.isVisible(row);
+    if (isSelectable) {
+      await expect(row).toHaveAttribute('selectable');
+    } else {
+      await expect(row).not.toHaveAttribute('selectable');
+    }
+  }
+
+  async selectMemberPickerRowWithName(name: string) {
+    await this.click(this.memberPickerRowWithName(name));
   }
 
   async isContentNameReadOnly() {

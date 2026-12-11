@@ -127,4 +127,60 @@ describe('UmbCollectionItemPickerModalElement', () => {
 			expect(element.shadowRoot?.querySelector('#selection-info')).to.exist;
 		});
 	});
+
+	describe('with a collection', () => {
+		beforeEach(async () => {
+			await setup({ collection: { alias: 'Umb.Test.Collection' } });
+		});
+
+		const getCollectionConfig = () =>
+			(
+				element.shadowRoot?.querySelector('umb-collection') as
+					| (HTMLElement & { config?: { hideItemActions?: boolean; hideCollectionActions?: boolean } })
+					| null
+			)?.config;
+
+		it('hides the item actions, as picking is the only action', () => {
+			expect(getCollectionConfig()?.hideItemActions === true).to.be.true;
+		});
+
+		it('hides the collection actions, so the picker is not left by creating an item', () => {
+			expect(getCollectionConfig()?.hideCollectionActions === true).to.be.true;
+		});
+	});
+
+	describe('with a collection and the deprecated filter', () => {
+		const getSelectableFilter = () =>
+			(
+				element.shadowRoot?.querySelector('umb-collection') as
+					| (HTMLElement & {
+							config?: { selectionConfiguration?: { selectableFilter?: (item: { unique: string }) => boolean } };
+						})
+					| null
+			)?.config?.selectionConfiguration?.selectableFilter;
+
+		it('prevents picking the items the filter rejects, as a paged collection cannot hide them', async () => {
+			await setup({
+				collection: { alias: 'Umb.Test.Collection' },
+				filter: (item) => item.unique !== 'rejected',
+			});
+
+			const selectableFilter = getSelectableFilter();
+			expect(selectableFilter?.({ unique: 'rejected' }) === false).to.be.true;
+			expect(selectableFilter?.({ unique: 'accepted' }) === true).to.be.true;
+		});
+
+		it('also applies the pickable filter', async () => {
+			await setup({
+				collection: { alias: 'Umb.Test.Collection' },
+				filter: (item) => item.unique !== 'rejected',
+				pickableFilter: (item) => item.unique !== 'not-pickable',
+			});
+
+			const selectableFilter = getSelectableFilter();
+			expect(selectableFilter?.({ unique: 'rejected' }) === false).to.be.true;
+			expect(selectableFilter?.({ unique: 'not-pickable' }) === false).to.be.true;
+			expect(selectableFilter?.({ unique: 'accepted' }) === true).to.be.true;
+		});
+	});
 });
