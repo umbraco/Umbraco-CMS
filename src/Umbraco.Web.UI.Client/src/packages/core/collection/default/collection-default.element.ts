@@ -40,6 +40,9 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 	private _initialLoadDone = false;
 
 	@state()
+	private _isLoading = false;
+
+	@state()
 	private _error?: Error;
 
 	constructor() {
@@ -62,6 +65,8 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 		this.observe(
 			this.#collectionContext.loading,
 			(isLoading) => {
+				this._isLoading = isLoading;
+
 				// We need to know when the initial loading has been done, to not show the empty state before that.
 				// We can't just check if there are items, because there might be none.
 				// So we check if it has been loading, and then when it stops loading we know the initial load is done.
@@ -134,7 +139,10 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 		if (!this._initialLoadDone || !this._viewElement) return html`<umb-view-loader></umb-view-loader>`;
 
 		return html`
-			<div id="view">${this._viewElement}</div>
+			<div id="view" aria-busy=${this._isLoading ? 'true' : 'false'}>
+				${this._isLoading ? html`<uui-loader-bar id="loading-indicator"></uui-loader-bar>` : nothing}
+				${this._viewElement}
+			</div>
 			${this.#isForbidden() && !this._hasItems ? nothing : this.renderToolbar()}
 			${this._hasItems ? this.#renderContent() : this._error ? this.#renderError() : this._renderEmptyState()}
 		`;
@@ -198,6 +206,17 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 
 			.has-items #view {
 				visibility: visible;
+			}
+
+			/* Visible even while the view is hidden for having no items, and delayed so a quick reload does not flash it. */
+			#loading-indicator {
+				visibility: visible;
+				position: absolute;
+				inset-inline: 0;
+				inset-block-start: 0;
+				z-index: 1;
+				opacity: 0;
+				animation: fadeIn 200ms 200ms forwards;
 			}
 
 			#empty-state {
