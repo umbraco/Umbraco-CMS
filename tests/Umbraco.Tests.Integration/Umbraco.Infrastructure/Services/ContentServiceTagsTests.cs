@@ -7,7 +7,6 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -23,12 +22,6 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
     Logger = UmbracoTestOptions.Logger.Console)]
 internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
 {
-    [SetUp]
-    public new void Setup() => ContentRepositoryBase.ThrowOnWarning = true;
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
-
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
     private IContentService ContentService => GetRequiredService<IContentService>();

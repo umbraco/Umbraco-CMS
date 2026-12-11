@@ -86,7 +86,7 @@ public class ProfileModelBuilder : MemberModelBuilderBase
         }
 
         // TODO: This wouldn't be required if we support exposing custom member properties on the MemberIdentityUser at the ASP.NET Identity level.
-        IMember? persistedMember = _memberService.GetById(member.Key);
+        IMember? persistedMember = await _memberService.GetByIdAsync(member.Key, CancellationToken.None);
         if (persistedMember == null)
         {
             // should never happen

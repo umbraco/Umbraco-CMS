@@ -56,7 +56,7 @@ internal sealed class EntityRepositoryTest : UmbracoIntegrationTest
         var memberType = MemberTypeBuilder.CreateSimpleMemberType("simple");
         await memberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         var createdMembers = MemberBuilder.CreateMultipleSimpleMembers(memberType, 10).ToList();
-        memberService.Save(createdMembers);
+        await memberService.SaveAsync(createdMembers, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var provider = ScopeProvider;
         using (provider.CreateScope())

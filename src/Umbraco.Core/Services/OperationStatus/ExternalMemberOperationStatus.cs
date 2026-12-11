@@ -37,4 +37,9 @@ public enum ExternalMemberOperationStatus
     ///     The operation is not yet implemented.
     /// </summary>
     NotImplemented,
+
+    /// <summary>
+    ///     The operation failed because the member it would save has no name.
+    /// </summary>
+    InvalidName,
 }

@@ -67,6 +67,17 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Save_Of_A_New_Group_Without_A_Creator_Stores_No_Creator()
+    {
+        var group = new MemberGroup { Name = "Editors" };
+
+        await WithRepositoryAsync(repository => repository.SaveAsync(group, CancellationToken.None));
+
+        NodeDto node = await ExecuteAsync(db => db.Nodes.SingleAsync(candidate => candidate.NodeId == group.Id));
+        Assert.That(node.UserId, Is.Null);
+    }
+
+    [Test]
     public async Task Save_Of_An_Existing_Group_Writes_The_Name_And_The_Creator()
     {
         IMemberGroup group = await CreateGroupAsync("Editors");
@@ -652,7 +663,7 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
         }
 
         IMember member = MemberBuilder.CreateSimpleMember(_memberType, username, $"{username}@example.com", "secret", username);
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
         return member;
     }
 

@@ -101,10 +101,13 @@ public class AuditNotificationsHandlerMemberTests
     {
         // Arrange
         IMemberType memberType = new MemberType(new MockShortStringHelper(), 77);
-        var member = new Member("Role Member", "role@example.com", "role", memberType) { Id = 789 };
-        _mockMemberService.Setup(x => x.GetAllMembers(It.IsAny<int[]>())).Returns(new[] { (IMember)member });
+        var memberKey = Guid.NewGuid();
+        var member = new Member("Role Member", "role@example.com", "role", memberType) { Id = 789, Key = memberKey };
+        _mockMemberService
+            .Setup(x => x.GetByIdsAsync(It.Is<IEnumerable<Guid>>(keys => keys.SequenceEqual(new[] { memberKey })), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { (IMember)member });
 
-        var notification = new AssignedMemberRolesNotification(new[] { 789 }, new[] { "Editors" });
+        var notification = new AssignedMemberRolesNotification(new[] { memberKey }, new[] { "Editors" });
 
         // Act
         await _sut.HandleAsync(notification, CancellationToken.None);
@@ -128,10 +131,13 @@ public class AuditNotificationsHandlerMemberTests
     {
         // Arrange
         IMemberType memberType = new MemberType(new MockShortStringHelper(), 77);
-        var member = new Member("Role Member", "role@example.com", "role", memberType) { Id = 789 };
-        _mockMemberService.Setup(x => x.GetAllMembers(It.IsAny<int[]>())).Returns(new[] { (IMember)member });
+        var memberKey = Guid.NewGuid();
+        var member = new Member("Role Member", "role@example.com", "role", memberType) { Id = 789, Key = memberKey };
+        _mockMemberService
+            .Setup(x => x.GetByIdsAsync(It.Is<IEnumerable<Guid>>(keys => keys.SequenceEqual(new[] { memberKey })), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { (IMember)member });
 
-        var notification = new RemovedMemberRolesNotification(new[] { 789 }, new[] { "Editors" });
+        var notification = new RemovedMemberRolesNotification(new[] { memberKey }, new[] { "Editors" });
 
         // Act
         await _sut.HandleAsync(notification, CancellationToken.None);

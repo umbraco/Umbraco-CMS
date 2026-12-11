@@ -892,7 +892,10 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
             return ContentTypeOperationStatus.CancelledByNotification;
         }
 
-        await PerformDeleteAsync(scope, item, deletingNotification, eventMessages, performingUserId);
+        if (await PerformDeleteAsync(scope, item, deletingNotification, eventMessages, performingUserId) is false)
+        {
+            return ContentTypeOperationStatus.CancelledByNotification;
+        }
 
         scope.Complete();
         return ContentTypeOperationStatus.Success;
@@ -916,7 +919,10 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
         }
 
         int userId = await _userIdKeyResolver.GetAsync(performingUserKey);
-        await PerformDeleteAsync(scope, item, deletingNotification, eventMessages, userId);
+        if (await PerformDeleteAsync(scope, item, deletingNotification, eventMessages, userId) is false)
+        {
+            return;
+        }
 
         scope.Complete();
     }
@@ -963,7 +969,10 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
         TItem[] changed = composed.Distinct().Except(allDescendantsAndSelf).ToArray();
 
         // delete content
-        await DeleteItemsOfTypesAsync(allDescendantsAndSelf.Select(x => x.Id));
+        if (await DeleteItemsOfTypesAsync(allDescendantsAndSelf.Select(x => x.Id)) is false)
+        {
+            return;
+        }
 
         int userId = await _userIdKeyResolver.GetAsync(performingUserKey);
 
@@ -991,7 +1000,8 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
         scope.Complete();
     }
 
-    private async Task PerformDeleteAsync(ICoreScope scope, TItem item, DeletingNotification<TItem> deletingNotification, EventMessages eventMessages, int userId)
+    // Returns false, leaving the scope to roll back, when deleting the items of the types was cancelled.
+    private async Task<bool> PerformDeleteAsync(ICoreScope scope, TItem item, DeletingNotification<TItem> deletingNotification, EventMessages eventMessages, int userId)
     {
         scope.WriteLock(WriteLockIds);
 
@@ -1008,7 +1018,10 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
 
         TItem[] changed = composed.Distinct().Except(descendantsAndSelf).ToArray();
 
-        await DeleteItemsOfTypesAsync(descendantsAndSelf.Select(x => x.Id));
+        if (await DeleteItemsOfTypesAsync(descendantsAndSelf.Select(x => x.Id)) is false)
+        {
+            return false;
+        }
 
         // remove references to this content type from other content types
         IEnumerable<TItem> referenceToAllowedContentTypes = (await GetAllAsync()).Where(q => q.AllowedContentTypes?.Any(p => p.Key == item.Key) ?? false);
@@ -1041,14 +1054,19 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
         scope.Notifications.Publish(deletedNotification);
 
         await AuditAsync(AuditType.Delete, userId, item.Id);
+        return true;
     }
 
     /// <summary>
     /// Deletes content items of the specified types.
     /// </summary>
     /// <param name="typeIds">The type IDs whose content should be deleted.</param>
+    /// <returns>
+    /// <c>false</c> when a notification handler cancelled deleting the items, in which case the types are not
+    /// deleted either; otherwise <c>true</c>.
+    /// </returns>
     // TODO (V19): Change to take Guid keys instead of int IDs, once IIdKeyMap resolution can be removed from callers.
-    protected abstract Task DeleteItemsOfTypesAsync(IEnumerable<int> typeIds);
+    protected abstract Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds);
 
     /// <summary>
     /// Determines whether the specified content type can be deleted.

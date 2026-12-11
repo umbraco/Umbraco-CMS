@@ -39,7 +39,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Returns_ContentNotFound_When_ProtectedNodeKey_Cannot_Be_Resolved()
+    public async Task CreatePublicAccessResponseModel_Returns_ContentNotFound_When_ProtectedNodeKey_Cannot_Be_Resolved()
     {
         // Arrange
         var contentKey = Guid.NewGuid();
@@ -49,7 +49,7 @@ public class PublicAccessPresentationFactoryTests
             .Returns(Attempt<Guid>.Fail());
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, contentKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, contentKey, CancellationToken.None);
 
         // Assert
         Assert.IsFalse(result.Success);
@@ -58,7 +58,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Returns_LoginNodeNotFound_When_LoginNodeKey_Cannot_Be_Resolved()
+    public async Task CreatePublicAccessResponseModel_Returns_LoginNodeNotFound_When_LoginNodeKey_Cannot_Be_Resolved()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -70,7 +70,7 @@ public class PublicAccessPresentationFactoryTests
             .Returns(Attempt<Guid>.Fail());
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsFalse(result.Success);
@@ -78,7 +78,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Returns_ErrorNodeNotFound_When_NoAccessNodeKey_Cannot_Be_Resolved()
+    public async Task CreatePublicAccessResponseModel_Returns_ErrorNodeNotFound_When_NoAccessNodeKey_Cannot_Be_Resolved()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -93,7 +93,7 @@ public class PublicAccessPresentationFactoryTests
             .Returns(Attempt<Guid>.Fail());
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsFalse(result.Success);
@@ -101,7 +101,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Sets_IsProtectedByAncestor_False_When_ContentKey_Matches_ProtectedNode()
+    public async Task CreatePublicAccessResponseModel_Sets_IsProtectedByAncestor_False_When_ContentKey_Matches_ProtectedNode()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -114,7 +114,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // Act — contentKey is the same as the protected node key (direct protection).
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -123,7 +123,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Sets_IsProtectedByAncestor_True_When_ContentKey_Differs_From_ProtectedNode()
+    public async Task CreatePublicAccessResponseModel_Sets_IsProtectedByAncestor_True_When_ContentKey_Differs_From_ProtectedNode()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -137,7 +137,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // Act — contentKey is different from the protected node key (ancestor protection).
-        var result = _factory.CreatePublicAccessResponseModel(entry, childContentKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, childContentKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -146,7 +146,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Populates_LoginDocument_And_ErrorDocument()
+    public async Task CreatePublicAccessResponseModel_Populates_LoginDocument_And_ErrorDocument()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -159,7 +159,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -168,7 +168,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Resolves_Members_From_Username_Rules()
+    public async Task CreatePublicAccessResponseModel_Resolves_Members_From_Username_Rules()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -190,13 +190,13 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         var member = Mock.Of<IMember>();
-        _memberService.Setup(x => x.GetByUsername("john.doe")).Returns(member);
+        _memberService.Setup(x => x.GetByUsernameAsync("john.doe", It.IsAny<CancellationToken>())).ReturnsAsync(member);
 
         var memberItemModel = new MemberItemResponseModel { Id = memberKey };
         _memberPresentationFactory.Setup(x => x.CreateItemResponseModel(member)).Returns(memberItemModel);
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -205,7 +205,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Resolves_Groups_From_Role_Rules()
+    public async Task CreatePublicAccessResponseModel_Resolves_Groups_From_Role_Rules()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -227,13 +227,13 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         var memberGroup = Mock.Of<IMemberGroup>(x => x.Name == "Editors" && x.Key == groupKey);
-        _memberGroupService.Setup(x => x.GetByName("Editors")).Returns(memberGroup);
+        _memberGroupService.Setup(x => x.GetByNameAsync("Editors", It.IsAny<CancellationToken>())).ReturnsAsync(memberGroup);
 
         var groupModel = new MemberGroupItemResponseModel { Id = groupKey, Name = "Editors" };
         _mapper.Setup(x => x.Map<MemberGroupItemResponseModel>(memberGroup)).Returns(groupModel);
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -242,7 +242,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Skips_Members_Not_Found_By_Username()
+    public async Task CreatePublicAccessResponseModel_Skips_Members_Not_Found_By_Username()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -262,10 +262,10 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(200, loginNodeKey);
         SetupNodeKeyResolution(300, errorNodeKey);
 
-        _memberService.Setup(x => x.GetByUsername("deleted.user")).Returns((IMember?)null);
+        _memberService.Setup(x => x.GetByUsernameAsync("deleted.user", It.IsAny<CancellationToken>())).ReturnsAsync((IMember?)null);
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -273,7 +273,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Skips_Groups_Not_Found_In_Roles()
+    public async Task CreatePublicAccessResponseModel_Skips_Groups_Not_Found_In_Roles()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -294,10 +294,10 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // No matching group exists
-        _memberGroupService.Setup(x => x.GetByName("DeletedGroup")).Returns((IMemberGroup?)null);
+        _memberGroupService.Setup(x => x.GetByNameAsync("DeletedGroup", It.IsAny<CancellationToken>())).ReturnsAsync((IMemberGroup?)null);
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -305,7 +305,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Handles_Mixed_Member_And_Group_Rules()
+    public async Task CreatePublicAccessResponseModel_Handles_Mixed_Member_And_Group_Rules()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -330,18 +330,18 @@ public class PublicAccessPresentationFactoryTests
 
         // Member setup
         var member = Mock.Of<IMember>();
-        _memberService.Setup(x => x.GetByUsername("jane.doe")).Returns(member);
+        _memberService.Setup(x => x.GetByUsernameAsync("jane.doe", It.IsAny<CancellationToken>())).ReturnsAsync(member);
         _memberPresentationFactory.Setup(x => x.CreateItemResponseModel(member))
             .Returns(new MemberItemResponseModel { Id = memberKey });
 
         // Group setup
         var memberGroup = Mock.Of<IMemberGroup>(x => x.Name == "VIPs" && x.Key == groupKey);
-        _memberGroupService.Setup(x => x.GetByName("VIPs")).Returns(memberGroup);
+        _memberGroupService.Setup(x => x.GetByNameAsync("VIPs", It.IsAny<CancellationToken>())).ReturnsAsync(memberGroup);
         _mapper.Setup(x => x.Map<MemberGroupItemResponseModel>(memberGroup))
             .Returns(new MemberGroupItemResponseModel { Id = groupKey, Name = "VIPs" });
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);
@@ -352,7 +352,7 @@ public class PublicAccessPresentationFactoryTests
     }
 
     [Test]
-    public void CreatePublicAccessResponseModel_Returns_Empty_Members_And_Groups_When_No_Rules()
+    public async Task CreatePublicAccessResponseModel_Returns_Empty_Members_And_Groups_When_No_Rules()
     {
         // Arrange
         var protectedNodeKey = Guid.NewGuid();
@@ -365,7 +365,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // Act
-        var result = _factory.CreatePublicAccessResponseModel(entry, protectedNodeKey);
+        var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
 
         // Assert
         Assert.IsTrue(result.Success);

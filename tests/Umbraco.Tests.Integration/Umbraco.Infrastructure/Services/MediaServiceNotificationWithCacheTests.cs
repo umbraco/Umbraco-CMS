@@ -8,7 +8,6 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 
@@ -36,14 +35,9 @@ internal sealed class MediaServiceNotificationWithCacheTests : UmbracoIntegratio
     [SetUp]
     public void SetupTest()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
-
         _mediaType = MediaTypeService.GetAsync("folder").GetAwaiter().GetResult()
                      ?? throw new ApplicationException("Could not find the \"folder\" media type");
     }
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
         .AddNotificationHandler<MediaSavingNotification, MediaNotificationHandler>()

@@ -44,7 +44,7 @@ public class ByKeyMemberGroupController : MemberGroupControllerBase
     [EndpointDescription("Gets a member group identified by the provided Id.")]
     public async Task<IActionResult> ByKey(CancellationToken cancellationToken, Guid id)
     {
-        IMemberGroup? memberGroup = await _memberGroupService.GetAsync(id);
+        IMemberGroup? memberGroup = await _memberGroupService.GetAsync(id, cancellationToken);
         if (memberGroup is null)
         {
             return MemberGroupNotFound();

@@ -288,7 +288,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return Attempt.FailWithStatus<ExternalMemberIdentity?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.NotFound, null);
         }
 
-        IReadOnlyCollection<Guid> groupKeys = await ResolveGroupKeysAsync(roleNames);
+        IReadOnlyCollection<Guid> groupKeys = await ResolveGroupKeysAsync(roleNames, cancellationToken);
         await _repository.AssignRolesAsync(memberKey, groupKeys, cancellationToken);
 
         scope.Notifications.Publish(new AssignedExternalMemberRolesNotification([memberKey], roleNames));
@@ -309,7 +309,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return Attempt.FailWithStatus<ExternalMemberIdentity?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.NotFound, null);
         }
 
-        IReadOnlyCollection<Guid> groupKeys = await ResolveGroupKeysAsync(roleNames);
+        IReadOnlyCollection<Guid> groupKeys = await ResolveGroupKeysAsync(roleNames, cancellationToken);
         await _repository.RemoveRolesAsync(memberKey, groupKeys, cancellationToken);
 
         scope.Notifications.Publish(new RemovedExternalMemberRolesNotification([memberKey], roleNames));
@@ -332,11 +332,12 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         }
 
         // Create the content member entity.
-        IMember contentMember = _memberService.CreateMember(
+        IMember contentMember = await _memberService.CreateAsync(
             externalMember.UserName,
             externalMember.Email,
-            externalMember.Name ?? externalMember.UserName,
-            memberTypeAlias);
+            string.IsNullOrWhiteSpace(externalMember.Name) ? externalMember.UserName : externalMember.Name,
+            memberTypeAlias,
+            cancellationToken);
 
         // Preserve the Guid key so external login links continue to resolve.
         contentMember.Key = externalMember.Key;
@@ -349,15 +350,29 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         // Allow the caller to map profileData fields to content properties before save.
         mapProfileData?.Invoke(contentMember, externalMember.ProfileData);
 
-        // Save the content member (this assigns the node ID).
-        _memberService.Save(contentMember);
+        // Save the content member (this assigns the node ID). When the save is refused, the external member
+        // is left as it is.
+        Attempt<ContentSaveOperationStatus> saveResult = await _memberService.SaveAsync(contentMember, Constants.Security.SuperUserKey, cancellationToken);
+        if (saveResult.Success is false)
+        {
+            scope.Complete();
+            ExternalMemberOperationStatus status = saveResult.Result is ContentSaveOperationStatus.InvalidName
+                ? ExternalMemberOperationStatus.InvalidName
+                : ExternalMemberOperationStatus.CancelledByNotification;
+            return Attempt.FailWithStatus<IMember?, ExternalMemberOperationStatus>(status, null);
+        }
 
-        // Migrate group memberships: read external roles, assign to content member.
+        // Migrate group memberships: read external roles, assign to content member. A role deleted meanwhile is
+        // created again, which a notification handler can cancel; the conversion then rolls back as a whole.
         IEnumerable<string> roles = await _repository.GetRolesAsync(externalMember.Key, cancellationToken);
         var roleNames = roles.ToArray();
         if (roleNames.Length > 0)
         {
-            _memberService.AssignRoles([contentMember.Id], roleNames);
+            Attempt<MemberRoleOperationStatus> assignResult = await _memberService.AssignRolesAsync([contentMember.Key], roleNames, cancellationToken);
+            if (assignResult.Success is false)
+            {
+                return Attempt.FailWithStatus<IMember?, ExternalMemberOperationStatus>(ExternalMemberOperationStatus.CancelledByNotification, null);
+            }
         }
 
         // Delete the external member record and its group memberships.
@@ -366,7 +381,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         scope.Complete();
 
         // Re-fetch to get the fully hydrated entity.
-        IMember? result = _memberService.GetById(contentMember.Key);
+        IMember? result = await _memberService.GetByIdAsync(contentMember.Key, cancellationToken);
         return Attempt.SucceedWithStatus(ExternalMemberOperationStatus.Success, result);
     }
 
@@ -394,7 +409,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         }
 
         // Check content store.
-        IMember? existingContent = _memberService.GetByUsername(username);
+        IMember? existingContent = await _memberService.GetByUsernameAsync(username, cancellationToken);
         if (existingContent is not null && existingContent.Key != excludeKey)
         {
             return ExternalMemberOperationStatus.DuplicateUsername;
@@ -413,7 +428,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         }
 
         // Check content store.
-        IMember? existingContent = _memberService.GetByEmail(email);
+        IMember? existingContent = await _memberService.GetByEmailAsync(email, cancellationToken);
         if (existingContent is not null && existingContent.Key != excludeKey)
         {
             return ExternalMemberOperationStatus.DuplicateEmail;
@@ -422,12 +437,12 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         return null;
     }
 
-    private async Task<IReadOnlyCollection<Guid>> ResolveGroupKeysAsync(string[] roleNames)
+    private async Task<IReadOnlyCollection<Guid>> ResolveGroupKeysAsync(string[] roleNames, CancellationToken cancellationToken)
     {
         var keys = new List<Guid>(roleNames.Length);
         foreach (var roleName in roleNames)
         {
-            IMemberGroup? group = await _memberGroupService.GetByNameAsync(roleName);
+            IMemberGroup? group = await _memberGroupService.GetByNameAsync(roleName, cancellationToken);
             if (group is not null)
             {
                 keys.Add(group.Key);

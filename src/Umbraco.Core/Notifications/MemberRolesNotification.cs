@@ -14,18 +14,18 @@ public abstract class MemberRolesNotification : INotification
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberRolesNotification"/> class.
     /// </summary>
-    /// <param name="memberIds">The IDs of the members affected by the role change.</param>
+    /// <param name="memberKeys">The unique keys of the members affected by the role change.</param>
     /// <param name="roles">The names of the roles being assigned or removed.</param>
-    protected MemberRolesNotification(int[] memberIds, string[] roles)
+    protected MemberRolesNotification(Guid[] memberKeys, string[] roles)
     {
-        MemberIds = memberIds;
+        MemberKeys = memberKeys;
         Roles = roles;
     }
 
     /// <summary>
-    ///     Gets the IDs of the members affected by the role change.
+    ///     Gets the unique keys of the members affected by the role change.
     /// </summary>
-    public int[] MemberIds { get; }
+    public Guid[] MemberKeys { get; }
 
     /// <summary>
     ///     Gets the names of the roles being assigned or removed.

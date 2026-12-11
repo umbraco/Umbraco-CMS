@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services.OperationStatus;
@@ -18,7 +17,7 @@ namespace Umbraco.Cms.Core.Services;
 /// </remarks>
 internal sealed class MemberGroupService : RepositoryService, IMemberGroupService
 {
-    private readonly IMemberGroupRepository _memberGroupRepository;
+    private readonly IAsyncMemberGroupRepository _memberGroupRepository;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberGroupService" /> class.
@@ -27,62 +26,54 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     /// <param name="loggerFactory">The factory for creating loggers.</param>
     /// <param name="eventMessagesFactory">The factory for creating event messages.</param>
     /// <param name="memberGroupRepository">The repository for member group operations.</param>
-    public MemberGroupService(ICoreScopeProvider provider, ILoggerFactory loggerFactory, IEventMessagesFactory eventMessagesFactory, IMemberGroupRepository memberGroupRepository)
+    public MemberGroupService(ICoreScopeProvider provider, ILoggerFactory loggerFactory, IEventMessagesFactory eventMessagesFactory, IAsyncMemberGroupRepository memberGroupRepository)
         : base(provider, loggerFactory, eventMessagesFactory) =>
         _memberGroupRepository = memberGroupRepository;
 
-    /// <inheritdoc />
-    public IMemberGroup? GetByName(string? name) => name is null ? null : GetByNameAsync(name).GetAwaiter().GetResult();
-
     /// <inheritdoc/>
-    public Task<IMemberGroup?> GetByNameAsync(string name)
+    public async Task<IMemberGroup?> GetByNameAsync(string name, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return Task.FromResult(_memberGroupRepository.GetByName(name));
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IMemberGroup? result = await _memberGroupRepository.GetByNameAsync(name, cancellationToken);
+        scope.Complete();
+        return result;
     }
 
     /// <inheritdoc/>
-    public Task<IMemberGroup?> GetAsync(Guid key)
+    public async Task<IMemberGroup?> GetAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return Task.FromResult(_memberGroupRepository.Get(key));
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IMemberGroup? result = await _memberGroupRepository.GetAsync(key, cancellationToken);
+        scope.Complete();
+        return result;
     }
 
     /// <inheritdoc/>
-    public Task<IEnumerable<IMemberGroup>> GetAsync(IEnumerable<Guid> keys)
+    public async Task<IEnumerable<IMemberGroup>> GetAsync(IEnumerable<Guid> keys, CancellationToken cancellationToken)
     {
-        List<Guid> keysAsList = [.. keys];
-        if (keysAsList.Count == 0)
+        Guid[] keysA = [.. keys];
+        if (keysA.Length == 0)
         {
-            return Task.FromResult<IEnumerable<IMemberGroup>>([]);
+            return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        IQuery<IMemberGroup> query = Query<IMemberGroup>().Where(x => keysAsList.Contains(x.Key));
-        return Task.FromResult(_memberGroupRepository.Get(query));
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IEnumerable<IMemberGroup> result = await _memberGroupRepository.GetManyAsync(keysA, cancellationToken);
+        scope.Complete();
+        return result;
     }
 
     /// <inheritdoc/>
-    public Task<IEnumerable<IMemberGroup>> GetAllAsync()
+    public async Task<IEnumerable<IMemberGroup>> GetAllAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return Task.FromResult(_memberGroupRepository.GetMany());
-    }
-
-    /// <inheritdoc />
-    public Task<IEnumerable<IMemberGroup>> GetByIdsAsync(IEnumerable<int> ids)
-    {
-        if (ids.Any() == false)
-        {
-            return Task.FromResult<IEnumerable<IMemberGroup>>(Array.Empty<IMemberGroup>());
-        }
-
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
-        return Task.FromResult(_memberGroupRepository.GetMany(ids.ToArray()));
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IEnumerable<IMemberGroup> result = await _memberGroupRepository.GetAllAsync(cancellationToken);
+        scope.Complete();
+        return result;
     }
 
     /// <inheritdoc/>
-    public async Task<Attempt<IMemberGroup?, MemberGroupOperationStatus>> CreateAsync(IMemberGroup memberGroup)
+    public async Task<Attempt<IMemberGroup?, MemberGroupOperationStatus>> CreateAsync(IMemberGroup memberGroup, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(memberGroup.Name))
         {
@@ -92,14 +83,16 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
-        IMemberGroup? existingMemberGroup = await GetAsync(memberGroup.Key);
+        IMemberGroup? existingMemberGroup = await _memberGroupRepository.GetAsync(memberGroup.Key, cancellationToken);
         if (existingMemberGroup is not null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateKey, null);
         }
 
-        if (await NameAlreadyExistsAsync(memberGroup))
+        if (await NameIsUsedByAnotherGroupAsync(memberGroup, cancellationToken))
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
 
@@ -110,23 +103,25 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.CancelledByNotification, null);
         }
 
-        _memberGroupRepository.Save(memberGroup);
-        scope.Complete();
+        await _memberGroupRepository.SaveAsync(memberGroup, cancellationToken);
 
         scope.Notifications.Publish(new MemberGroupSavedNotification(memberGroup, eventMessages).WithStateFrom(savingNotification));
+
+        scope.Complete();
         return Attempt.SucceedWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.Success, memberGroup);
     }
 
     /// <inheritdoc/>
-    public async Task<Attempt<IMemberGroup?, MemberGroupOperationStatus>> DeleteAsync(Guid key)
+    public async Task<Attempt<IMemberGroup?, MemberGroupOperationStatus>> DeleteAsync(Guid key, CancellationToken cancellationToken)
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
-        IMemberGroup? memberGroup = _memberGroupRepository.Get(key);
+        IMemberGroup? memberGroup = await _memberGroupRepository.GetAsync(key, cancellationToken);
 
         if (memberGroup is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.NotFound, null);
         }
 
@@ -137,16 +132,16 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.CancelledByNotification, null);
         }
 
-        _memberGroupRepository.Delete(memberGroup);
-        scope.Complete();
+        await _memberGroupRepository.DeleteAsync(memberGroup, cancellationToken);
 
         scope.Notifications.Publish(new MemberGroupDeletedNotification(memberGroup, eventMessages).WithStateFrom(deletingNotification));
 
+        scope.Complete();
         return Attempt.SucceedWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.Success, memberGroup);
     }
 
     /// <inheritdoc />
-    public async Task<Attempt<IMemberGroup?, MemberGroupOperationStatus>> UpdateAsync(IMemberGroup memberGroup)
+    public async Task<Attempt<IMemberGroup?, MemberGroupOperationStatus>> UpdateAsync(IMemberGroup memberGroup, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(memberGroup.Name))
         {
@@ -157,10 +152,9 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
-        IMemberGroup? existingMemberGroup = await GetByNameAsync(memberGroup.Name!);
-
-        if (existingMemberGroup is not null && existingMemberGroup.Key != memberGroup.Key)
+        if (await NameIsUsedByAnotherGroupAsync(memberGroup, cancellationToken))
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
 
@@ -171,24 +165,19 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.CancelledByNotification, null);
         }
 
-        _memberGroupRepository.Save(memberGroup);
-        scope.Complete();
+        await _memberGroupRepository.SaveAsync(memberGroup, cancellationToken);
 
         scope.Notifications.Publish(new MemberGroupSavedNotification(memberGroup, eventMessages).WithStateFrom(savingNotification));
+
+        scope.Complete();
         return Attempt.SucceedWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.Success, memberGroup);
     }
 
-    /// <summary>
-    ///     Determines whether a member group with the same name already exists.
-    /// </summary>
-    /// <param name="memberGroup">The member group to check for name duplication.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result is <c>true</c> if a member group with the same name exists; otherwise, <c>false</c>.
-    /// </returns>
-    private async Task<bool> NameAlreadyExistsAsync(IMemberGroup memberGroup)
+    // Reads the database rather than the repository's lookup by name, which may be served from a cache that a
+    // rolled-back scope has left a group in.
+    private async Task<bool> NameIsUsedByAnotherGroupAsync(IMemberGroup memberGroup, CancellationToken cancellationToken)
     {
-        IMemberGroup? existingMemberGroup = await GetByNameAsync(memberGroup.Name!);
-        return existingMemberGroup is not null;
+        IEnumerable<IMemberGroup> groupsWithName = await _memberGroupRepository.GetByNamesAsync([memberGroup.Name!], cancellationToken);
+        return groupsWithName.Any(group => group.Key != memberGroup.Key);
     }
 }

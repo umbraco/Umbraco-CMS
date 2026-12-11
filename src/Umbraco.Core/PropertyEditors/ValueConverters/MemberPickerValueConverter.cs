@@ -17,18 +17,25 @@ public class MemberPickerValueConverter : PropertyValueConverterBase, IDeliveryA
     private readonly IMemberService _memberService;
     private readonly IPublishedMemberCache _memberCache;
     private readonly IExternalMemberService _externalMemberService;
+    private readonly IIdKeyMap _idKeyMap;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberPickerValueConverter" /> class.
     /// </summary>
+    /// <param name="memberService">The member service.</param>
+    /// <param name="memberCache">The published member cache.</param>
+    /// <param name="externalMemberService">The external member service.</param>
+    /// <param name="idKeyMap">The ID to key map, which resolves a stored member id.</param>
     public MemberPickerValueConverter(
         IMemberService memberService,
         IPublishedMemberCache memberCache,
-        IExternalMemberService externalMemberService)
+        IExternalMemberService externalMemberService,
+        IIdKeyMap idKeyMap)
     {
         _memberService = memberService;
         _memberCache = memberCache;
         _externalMemberService = externalMemberService;
+        _idKeyMap = idKeyMap;
     }
 
     /// <inheritdoc />
@@ -76,7 +83,10 @@ public class MemberPickerValueConverter : PropertyValueConverterBase, IDeliveryA
 
         if (source is int id)
         {
-            IMember? m = _memberService.GetById(id);
+            Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForIdAsync(id, UmbracoObjectTypes.Member).GetAwaiter().GetResult();
+            IMember? m = keyAttempt.Success
+                ? _memberService.GetByIdAsync(keyAttempt.Result, CancellationToken.None).GetAwaiter().GetResult()
+                : null;
             if (m == null)
             {
                 return null;
@@ -95,7 +105,7 @@ public class MemberPickerValueConverter : PropertyValueConverterBase, IDeliveryA
                 return null;
             }
 
-            IMember? m = _memberService.GetById(sourceUdi.Guid);
+            IMember? m = _memberService.GetByIdAsync(sourceUdi.Guid, CancellationToken.None).GetAwaiter().GetResult();
             if (m != null)
             {
                 IPublishedContent? member = _memberCache.Get(m);

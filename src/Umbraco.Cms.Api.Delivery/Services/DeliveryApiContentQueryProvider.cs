@@ -277,8 +277,7 @@ internal sealed class DeliveryApiContentQueryProvider : IApiContentQueryProvider
         }
 
         Guid[]? memberGroupKeys = memberAccess.MemberRoles is { Length: > 0 }
-            ? _memberService
-                .GetAllRoles()
+            ? (await _memberService.GetAllRolesAsync(CancellationToken.None))
                 .Where(group => memberAccess.MemberRoles!.InvariantContains(group.Name ?? string.Empty))
                 .Select(group => group.Key)
                 .ToArray()

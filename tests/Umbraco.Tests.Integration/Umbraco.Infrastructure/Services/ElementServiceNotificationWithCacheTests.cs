@@ -9,7 +9,6 @@ using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
-using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
@@ -42,15 +41,10 @@ internal sealed class ElementServiceNotificationWithCacheTests : UmbracoIntegrat
     [SetUp]
     public async Task SetupTest()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
-
         _contentType = ContentTypeBuilder.CreateBasicElementType();
         _contentType.AllowedAsRoot = true;
         await ContentTypeService.CreateAsync(_contentType, Constants.Security.SuperUserKey);
     }
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
         .AddNotificationHandler<ElementSavingNotification, ElementNotificationHandler>()

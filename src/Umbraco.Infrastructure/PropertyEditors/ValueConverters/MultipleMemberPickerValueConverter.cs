@@ -1,7 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
 using Umbraco.Cms.Core.PublishedCache;
@@ -88,9 +87,7 @@ public class MultipleMemberPickerValueConverter : PropertyValueConverterBase, ID
 
         return keys is null
             ? []
-            : keys
-                .Select(key => _memberService.GetById(key))
-                .WhereNotNull()
+            : _memberService.GetByIdsAsync(keys, CancellationToken.None).GetAwaiter().GetResult()
                 .Select(member => _publishedMemberCache.Get(member) as IPublishedContent)
                 .WhereNotNull()
                 .ToArray();

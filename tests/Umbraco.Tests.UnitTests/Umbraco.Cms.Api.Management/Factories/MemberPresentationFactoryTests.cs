@@ -57,7 +57,7 @@ public class MemberPresentationFactoryTests
         var member = CreateMockMember(memberKey, "content@test.com", "content");
         var mappedModel = new MemberResponseModel { Id = memberKey, Email = "content@test.com" };
         _mockMapper.Setup(x => x.Map<MemberResponseModel>(member.Object)).Returns(mappedModel);
-        _mockMemberService.Setup(x => x.GetAllRoles("content")).Returns(Enumerable.Empty<string>());
+        _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync("content", It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
         var user = CreateMockUser(hasSensitiveAccess: true);
 
         // Act
@@ -77,7 +77,7 @@ public class MemberPresentationFactoryTests
         var member = CreateMockMember(memberKey, "2fa@test.com", "2fa-user");
         var mappedModel = new MemberResponseModel { Id = memberKey };
         _mockMapper.Setup(x => x.Map<MemberResponseModel>(member.Object)).Returns(mappedModel);
-        _mockMemberService.Setup(x => x.GetAllRoles("2fa-user")).Returns(Enumerable.Empty<string>());
+        _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync("2fa-user", It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
         _mockTwoFactorLoginService.Setup(x => x.IsTwoFactorEnabledAsync(memberKey)).ReturnsAsync(true);
         var user = CreateMockUser(hasSensitiveAccess: true);
 
@@ -96,7 +96,7 @@ public class MemberPresentationFactoryTests
         var member = CreateMockMember(memberKey, "regular@test.com", "regular");
         var mappedModel = new MemberResponseModel { Id = memberKey };
         _mockMapper.Setup(x => x.Map<MemberResponseModel>(member.Object)).Returns(mappedModel);
-        _mockMemberService.Setup(x => x.GetAllRoles("regular")).Returns(Enumerable.Empty<string>());
+        _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync("regular", It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
         var user = CreateMockUser(hasSensitiveAccess: true);
 
         // Act
@@ -115,10 +115,10 @@ public class MemberPresentationFactoryTests
         var member = CreateMockMember(memberKey, "roles@test.com", "roles-user");
         var mappedModel = new MemberResponseModel { Id = memberKey };
         _mockMapper.Setup(x => x.Map<MemberResponseModel>(member.Object)).Returns(mappedModel);
-        _mockMemberService.Setup(x => x.GetAllRoles("roles-user")).Returns(new[] { "Editors" });
+        _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync("roles-user", It.IsAny<CancellationToken>())).ReturnsAsync(new[] { "Editors" });
         var mockGroup = new Mock<IMemberGroup>();
         mockGroup.Setup(x => x.Key).Returns(groupKey);
-        _mockMemberGroupService.Setup(x => x.GetByName("Editors")).Returns(mockGroup.Object);
+        _mockMemberGroupService.Setup(x => x.GetByNameAsync("Editors", It.IsAny<CancellationToken>())).ReturnsAsync(mockGroup.Object);
         var user = CreateMockUser(hasSensitiveAccess: true);
 
         // Act
@@ -146,7 +146,7 @@ public class MemberPresentationFactoryTests
             Values = Enumerable.Empty<MemberValueResponseModel>(),
         };
         _mockMapper.Setup(x => x.Map<MemberResponseModel>(member.Object)).Returns(mappedModel);
-        _mockMemberService.Setup(x => x.GetAllRoles("sensitive-user")).Returns(Enumerable.Empty<string>());
+        _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync("sensitive-user", It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
 
         var mockMemberType = new Mock<IMemberType>();
         mockMemberType.Setup(x => x.PropertyTypes).Returns(Enumerable.Empty<IPropertyType>());
@@ -177,7 +177,7 @@ public class MemberPresentationFactoryTests
         {
             _mockMapper.Setup(x => x.Map<MemberResponseModel>(m.Object))
                 .Returns(new MemberResponseModel { Id = m.Object.Key });
-            _mockMemberService.Setup(x => x.GetAllRoles(m.Object.Username)).Returns(Enumerable.Empty<string>());
+            _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync(m.Object.Username, It.IsAny<CancellationToken>())).ReturnsAsync(Enumerable.Empty<string>());
         }
 
         var user = CreateMockUser(hasSensitiveAccess: true);
@@ -313,7 +313,7 @@ public class MemberPresentationFactoryTests
         mockGroup.Setup(x => x.Key).Returns(groupKey);
 
         _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { "TestGroup" });
-        _mockMemberGroupService.Setup(x => x.GetByName("TestGroup")).Returns(mockGroup.Object);
+        _mockMemberGroupService.Setup(x => x.GetByNameAsync("TestGroup", It.IsAny<CancellationToken>())).ReturnsAsync(mockGroup.Object);
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);

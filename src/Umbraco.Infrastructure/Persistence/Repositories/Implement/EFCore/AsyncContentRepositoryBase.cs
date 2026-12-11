@@ -25,9 +25,8 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 ///     covering reading and entity assembly, versioning, counting, recycle bin, and data integrity operations.
 /// </summary>
 /// <remarks>
-///     Mirrors the role of the NPoco <c>ContentRepositoryBase</c>, sitting between
-///     <see cref="AsyncEntityRepositoryBase{TKey,TEntity}" /> and the versioned tier that documents, elements and
-///     media build on.
+///     Sits between <see cref="AsyncEntityRepositoryBase{TKey,TEntity}" /> and the versioned tier that documents,
+///     elements and media build on.
 ///     Extend <see cref="AsyncVersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />
 ///     for a kind with a per-version table of its own, and this class directly for a kind whose own columns live in
 ///     one row per node.
@@ -505,10 +504,9 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             _ => throw new NotSupportedException($"Ordering by {ordering?.OrderBy} not supported."),
         };
 
-        // Break ties on node id so paged results stay stable/non-duplicated across separate fetches —
-        // mirrors NPoco's ContentRepositoryBase.PreparePageSql, which unconditionally appends "ORDER BY
-        // umbracoNode.id" after any user ordering (see http://issues.umbraco.org/issue/U4-8831). Skipped
-        // when already ordering by id, since that's already unique.
+        // Break ties on node id so paged results stay stable/non-duplicated across separate fetches
+        // (see http://issues.umbraco.org/issue/U4-8831). Skipped when already ordering by id, since that's
+        // already unique.
         return orderBy == "id" ? ordered : ordered.ThenBy(joined => joined.Node.NodeId);
     }
 
@@ -1449,8 +1447,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
                 // A fetched version can itself be the node's published version (e.g. fetching a specific,
                 // still-published version by id). PropertyFactory.BuildEntities classifies a dto as published
                 // purely by VersionId == publishedVersionId, so without a distinct draft-side entry every
-                // value would be published-only, leaving the unqualified (draft) accessor empty. Mirrors the
-                // "dirty corner case" handled the same way in ContentRepositoryBase.GetPropertyCollections.
+                // value would be published-only, leaving the unqualified (draft) accessor empty.
                 if (row.ContentVersion.Id == publishedVersionId)
                 {
                     versionPropertyDtos.AddRange(currentProps.Select(dto => dto.Clone(-1)));
@@ -1466,8 +1463,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
 
             if (propertyAliases is { Length: 0 })
             {
-                // Empty alias list means "no custom properties" - mirrors the NPoco path's short-circuit in
-                // ContentRepositoryBase.GetPropertyCollections, which skips property-slot creation entirely
+                // Empty alias list means "no custom properties": property-slot creation is skipped entirely
                 // rather than creating slots with unset values.
                 entity.Properties = new PropertyCollection(new List<IProperty>());
             }
@@ -1598,9 +1594,8 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
             : source.OrderBy(variantNameSelector).ThenBy(nodeIdSelector);
 
     // The four typed PropertyData value columns, plus the SortableValue override some property editors
-    // (e.g. IDataValueSortable) populate to take priority over the raw column. Mirrors the column
-    // priority in ContentRepositoryBase.ApplyCustomOrdering (NPoco), but compares each with its native
-    // .NET type instead of reformatting into a zero-padded string.
+    // (e.g. IDataValueSortable) populate to take priority over the raw column. Each is compared with its
+    // native .NET type rather than as a formatted string.
     private sealed record PropertyOrderingValue(
         string? SortableValue,
         int? IntegerValue,
@@ -1710,12 +1705,10 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
         return direction is Direction.Descending ? -comparison : comparison;
     }
 
-    // Column priority mirrors NPoco's CASE expression (ContentRepositoryBase.ApplyCustomOrdering):
-    // SortableValue overrides everything else, then IntegerValue, DecimalValue, DateValue, VarcharValue.
-    // Unlike NPoco — which collapses every row to one string and does a single flat ORDER BY — this forms
-    // a strict tier per row (whichever column is populated), so a mismatched pair (e.g. one row only has
-    // IntegerValue, another only has VarcharValue, because the alias is reused across content types with
-    // different storage types) compares by tier, not by NPoco's arbitrary cross-type string comparison.
+    // Column priority: SortableValue overrides everything else, then IntegerValue, DecimalValue, DateValue,
+    // VarcharValue. Each row falls in a strict tier (whichever column is populated), so a mismatched pair
+    // (e.g. one row only has IntegerValue, another only has VarcharValue, because the alias is reused across
+    // content types with different storage types) compares by tier rather than as strings across types.
     private static int CompareOrderingValues(PropertyOrderingValue left, PropertyOrderingValue right)
     {
         if (left.SortableValue is not null || right.SortableValue is not null)
@@ -2439,8 +2432,7 @@ internal abstract class AsyncContentRepositoryBase<TEntity, TRepository, TConten
     /// </summary>
     /// <remarks>
     ///     The narrowed fetch folds case the way the database does, so a sibling differing only in non-ASCII case
-    ///     is fetched under a case-insensitive SQL Server collation and not on SQLite. The NPoco base has the same
-    ///     split.
+    ///     is fetched under a case-insensitive SQL Server collation and not on SQLite.
     /// </remarks>
     protected virtual async Task<string?> EnsureUniqueNodeNameAsync(UmbracoDbContext db, int parentId, string? nodeName, int id)
     {

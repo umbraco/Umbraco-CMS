@@ -2,7 +2,6 @@
 // See LICENSE for more details.
 
 using System.Data;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
@@ -169,8 +168,8 @@ internal sealed class NPocoBulkInsertTests : UmbracoIntegrationTest
         var content = ContentBuilder.CreateSimpleContent(contentType);
         await contentService.SaveAsync(content, Constants.Security.SuperUserKey, null, CancellationToken.None);
 
-        // Replicate what ContentRepositoryBase.ReplacePropertyValues does:
-        // delete existing property data for the version, then re-insert via InsertBulk.
+        // Replace the property values of the version: delete the existing property data, then re-insert
+        // it via InsertBulk.
         //
         // NPoco's Database.InsertBulk() dispatches to DatabaseType.InsertBulk() →
         // SqlBulkCopyHelper.BulkInsert(). Without our UmbracoSqlServerDatabaseType override,

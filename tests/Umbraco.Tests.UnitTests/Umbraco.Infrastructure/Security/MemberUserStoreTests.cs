@@ -19,22 +19,27 @@ public class MemberUserStoreTests
 {
     private Mock<IMemberService> _mockMemberService;
     private Mock<IExternalMemberService> _mockExternalMemberService;
+    private Mock<IIdKeyMap> _mockIdKeyMap;
+    private Mock<IExternalLoginWithKeyService> _mockExternalLoginService;
 
-    public MemberUserStore CreateSut()
+    public MemberUserStore CreateSut(IUmbracoMapper? mapper = null)
     {
         _mockMemberService = new Mock<IMemberService>();
         _mockExternalMemberService = new Mock<IExternalMemberService>();
+        _mockIdKeyMap = new Mock<IIdKeyMap>();
+        _mockExternalLoginService = new Mock<IExternalLoginWithKeyService>();
         var mockScopeProvider = TestHelper.ScopeProvider;
 
         return new MemberUserStore(
             _mockMemberService.Object,
-            new UmbracoMapper(new MapDefinitionCollection(() => new List<IMapDefinition>()), mockScopeProvider, NullLogger<UmbracoMapper>.Instance),
+            mapper ?? new UmbracoMapper(new MapDefinitionCollection(() => new List<IMapDefinition>()), mockScopeProvider, NullLogger<UmbracoMapper>.Instance),
             mockScopeProvider,
             new IdentityErrorDescriber(),
-            Mock.Of<IExternalLoginWithKeyService>(),
+            _mockExternalLoginService.Object,
             Mock.Of<ITwoFactorLoginService>(),
             Mock.Of<IPublishedMemberCache>(),
-            _mockExternalMemberService.Object);
+            _mockExternalMemberService.Object,
+            _mockIdKeyMap.Object);
     }
 
     [Test]
@@ -85,9 +90,11 @@ public class MemberUserStoreTests
             m.HasIdentity == false);
 
         _mockMemberService
-            .Setup(x => x.CreateMember(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .Returns(mockMember);
-        _mockMemberService.Setup(x => x.Save(mockMember, Constants.Security.SuperUserId));
+            .Setup(x => x.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(mockMember);
+        _mockMemberService
+            .Setup(x => x.SaveAsync(mockMember, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
 
         // Act
         var actual = await sut.CreateAsync(null);
@@ -117,11 +124,14 @@ public class MemberUserStoreTests
             m.HasIdentity == true);
 
         _mockMemberService
-            .Setup(x => x.CreateMember(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .Returns(mockMember);
+            .Setup(x => x.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(mockMember);
         _mockMemberService
-            .Setup(x => x.Save(mockMember, PublishNotificationSaveOptions.Saving, Constants.Security.SuperUserId))
-            .Returns(Attempt.Succeed<OperationResult?>(null));
+            .Setup(x => x.SaveAsync(mockMember, PublishNotificationSaveOptions.Saving, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockMemberService
+            .Setup(x => x.AssignRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(MemberRoleOperationStatus.Success));
         // Act
         var identityResult = await sut.CreateAsync(fakeUser, CancellationToken.None);
 
@@ -129,14 +139,15 @@ public class MemberUserStoreTests
         Assert.IsTrue(identityResult.Succeeded);
         Assert.IsTrue(!identityResult.Errors.Any());
         _mockMemberService.Verify(x =>
-            x.CreateMember(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
-        _mockMemberService.Verify(x => x.Save(mockMember, PublishNotificationSaveOptions.Saving, Constants.Security.SuperUserId));
+            x.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()));
+        _mockMemberService.Verify(x => x.SaveAsync(mockMember, PublishNotificationSaveOptions.Saving, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()));
     }
 
     [Test]
     public async Task GivenIUpdateAUser_ThenIShouldGetASuccessResultAsync()
     {
         // Arrange
+        var memberKey = new Guid("D2A9F7C4-6B1E-4E0A-9C55-3F8B7A21E6D0");
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser
         {
@@ -160,6 +171,7 @@ public class MemberUserStoreTests
         IMemberType fakeMemberType = new MemberType(new MockShortStringHelper(), 77);
         var mockMember = Mock.Of<IMember>(m =>
             m.Id == 123 &&
+            m.Key == memberKey &&
             m.Name == "a" &&
             m.Email == "a@b.com" &&
             m.Username == "c" &&
@@ -174,8 +186,16 @@ public class MemberUserStoreTests
             m.RawPasswordValue == "xyz" &&
             m.SecurityStamp == "xyz");
 
-        _mockMemberService.Setup(x => x.Save(mockMember, Constants.Security.SuperUserId));
-        _mockMemberService.Setup(x => x.GetById(123)).Returns(mockMember);
+        _mockMemberService
+            .Setup(x => x.SaveAsync(mockMember, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockIdKeyMap
+            .Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member))
+            .ReturnsAsync(Attempt.Succeed(memberKey));
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMember);
+        _mockMemberService
+            .Setup(x => x.ReplaceRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(MemberRoleOperationStatus.Success));
 
         // Act
         var identityResult = await sut.UpdateAsync(fakeUser, CancellationToken.None);
@@ -197,15 +217,17 @@ public class MemberUserStoreTests
         Assert.AreEqual(fakeUser.SecurityStamp, mockMember.SecurityStamp);
         Assert.AreNotEqual(DateTime.MinValue, mockMember.EmailConfirmedDate.Value);
 
-        _mockMemberService.Verify(x => x.Save(mockMember, Constants.Security.SuperUserId));
-        _mockMemberService.Verify(x => x.GetById(123));
-        _mockMemberService.Verify(x => x.ReplaceRoles(new[] { 123 }, new[] { "role1", "role2" }));
+        _mockMemberService.Verify(x => x.SaveAsync(mockMember, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()));
+        _mockIdKeyMap.Verify(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member));
+        _mockMemberService.Verify(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>()));
+        _mockMemberService.Verify(x => x.ReplaceRolesAsync(new[] { memberKey }, new[] { "role1", "role2" }, It.IsAny<CancellationToken>()));
     }
 
     [Test]
     public async Task GivenIUpdateAUsersLoginPropertiesOnly_ThenIShouldGetASuccessResultAsync()
     {
         // Arrange
+        var memberKey = new Guid("7E3C1B58-0A4D-4F2B-8D6E-5C9A2F1B4E37");
         var sut = CreateSut();
         var fakeUser = new MemberIdentityUser
         {
@@ -221,6 +243,7 @@ public class MemberUserStoreTests
         IMemberType fakeMemberType = new MemberType(new MockShortStringHelper(), 77);
         var mockMember = Mock.Of<IMember>(m =>
             m.Id == 123 &&
+            m.Key == memberKey &&
             m.Name == "a" &&
             m.Email == "a@b.com" &&
             m.Username == "c" &&
@@ -234,8 +257,13 @@ public class MemberUserStoreTests
             m.RawPasswordValue == "xyz" &&
             m.SecurityStamp == "xyz");
 
-        _mockMemberService.Setup(x => x.UpdateLoginPropertiesAsync(mockMember));
-        _mockMemberService.Setup(x => x.GetById(123)).Returns(mockMember);
+        _mockMemberService
+            .Setup(x => x.UpdateLoginPropertiesAsync(mockMember, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockIdKeyMap
+            .Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member))
+            .ReturnsAsync(Attempt.Succeed(memberKey));
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMember);
 
         // Act
         var identityResult = await sut.UpdateAsync(fakeUser, CancellationToken.None);
@@ -255,9 +283,10 @@ public class MemberUserStoreTests
         Assert.AreEqual(fakeUser.IsApproved, mockMember.IsApproved);
         Assert.AreEqual(fakeUser.SecurityStamp, mockMember.SecurityStamp);
 
-        _mockMemberService.Verify(x => x.Save(mockMember, Constants.Security.SuperUserId), Times.Never);
-        _mockMemberService.Verify(x => x.UpdateLoginPropertiesAsync(mockMember));
-        _mockMemberService.Verify(x => x.GetById(123));
+        _mockMemberService.Verify(x => x.SaveAsync(mockMember, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()), Times.Never);
+        _mockMemberService.Verify(x => x.UpdateLoginPropertiesAsync(mockMember, It.IsAny<CancellationToken>()));
+        _mockIdKeyMap.Verify(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member));
+        _mockMemberService.Verify(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>()));
     }
 
     [Test]
@@ -296,9 +325,10 @@ public class MemberUserStoreTests
             RawPasswordValue = "fakePassword",
         };
 
-        _mockMemberService.Setup(x => x.GetById(mockMember.Id)).Returns(mockMember);
-        _mockMemberService.Setup(x => x.GetById(mockMember.Key)).Returns(mockMember);
-        _mockMemberService.Setup(x => x.Delete(mockMember, Constants.Security.SuperUserId));
+        _mockMemberService.Setup(x => x.GetByIdAsync(mockMember.Key, It.IsAny<CancellationToken>())).ReturnsAsync(mockMember);
+        _mockMemberService
+            .Setup(x => x.DeleteAsync(mockMember, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentDeleteOperationStatus.Success));
 
         // Act
         var identityResult = await sut.DeleteAsync(fakeUser, fakeCancellationToken);
@@ -306,8 +336,8 @@ public class MemberUserStoreTests
         // Assert
         Assert.IsTrue(identityResult.Succeeded);
         Assert.IsTrue(!identityResult.Errors.Any());
-        _mockMemberService.Verify(x => x.GetById(mockMember.Key));
-        _mockMemberService.Verify(x => x.Delete(mockMember, Constants.Security.SuperUserId));
+        _mockMemberService.Verify(x => x.GetByIdAsync(mockMember.Key, It.IsAny<CancellationToken>()));
+        _mockMemberService.Verify(x => x.DeleteAsync(mockMember, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()));
         _mockMemberService.VerifyNoOtherCalls();
     }
 
@@ -317,7 +347,7 @@ public class MemberUserStoreTests
         // Arrange
         var sut = CreateSut();
         var email = "external@test.com";
-        _mockMemberService.Setup(x => x.GetByEmail(email)).Returns((IMember?)null);
+        _mockMemberService.Setup(x => x.GetByEmailAsync(email, It.IsAny<CancellationToken>())).ReturnsAsync((IMember?)null);
 
         var externalMember = new ExternalMemberIdentity
         {
@@ -348,7 +378,7 @@ public class MemberUserStoreTests
         // Arrange
         var sut = CreateSut();
         var userName = "external@test.com";
-        _mockMemberService.Setup(x => x.GetByUsername(userName)).Returns((IMember?)null);
+        _mockMemberService.Setup(x => x.GetByUsernameAsync(userName, It.IsAny<CancellationToken>())).ReturnsAsync((IMember?)null);
 
         var externalMember = new ExternalMemberIdentity
         {
@@ -379,7 +409,7 @@ public class MemberUserStoreTests
         // Arrange
         var sut = CreateSut();
         var email = "nobody@test.com";
-        _mockMemberService.Setup(x => x.GetByEmail(email)).Returns((IMember?)null);
+        _mockMemberService.Setup(x => x.GetByEmailAsync(email, It.IsAny<CancellationToken>())).ReturnsAsync((IMember?)null);
         _mockExternalMemberService.Setup(x => x.GetByEmailAsync(email, It.IsAny<CancellationToken>())).ReturnsAsync((ExternalMemberIdentity?)null);
 
         // Act
@@ -401,7 +431,7 @@ public class MemberUserStoreTests
 
         // Assert
         Assert.IsNull(result);
-        _mockMemberService.Verify(x => x.GetById(It.IsAny<Guid>()), Times.Never);
+        _mockMemberService.Verify(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -442,7 +472,7 @@ public class MemberUserStoreTests
         Assert.IsTrue(identityResult.Succeeded);
         _mockExternalMemberService.Verify(x => x.CreateAsync(It.IsAny<ExternalMemberIdentity>(), null, It.IsAny<CancellationToken>()), Times.Once);
         _mockMemberService.Verify(
-            x => x.CreateMember(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
+            x => x.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -464,8 +494,8 @@ public class MemberUserStoreTests
         // Assert
         Assert.IsTrue(identityResult.Succeeded);
         _mockExternalMemberService.Verify(x => x.DeleteAsync(memberKey, It.IsAny<CancellationToken>()), Times.Once);
-        _mockMemberService.Verify(x => x.GetById(It.IsAny<Guid>()), Times.Never);
-        _mockMemberService.Verify(x => x.Delete(It.IsAny<IMember>(), It.IsAny<int>()), Times.Never);
+        _mockMemberService.Verify(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mockMemberService.Verify(x => x.DeleteAsync(It.IsAny<IMember>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -501,4 +531,179 @@ public class MemberUserStoreTests
             x => x.UpdateAsync(It.IsAny<ExternalMemberIdentity>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Test]
+    public async Task GivenMembersInARole_WhenGetUsersInRole_ThenTheMembersInTheRoleAreReturned()
+    {
+        var mapper = new Mock<IUmbracoMapper>();
+        mapper
+            .Setup(x => x.Map<MemberIdentityUser>(It.IsAny<object?>()))
+            .Returns((object? source) => new MemberIdentityUser { UserName = ((IMember)source!).Username });
+        var sut = CreateSut(mapper.Object);
+
+        IMember[] membersInRole =
+        [
+            Mock.Of<IMember>(m => m.Username == "first" && m.ContentTypeAlias == "Member"),
+            Mock.Of<IMember>(m => m.Username == "second" && m.ContentTypeAlias == "Member"),
+        ];
+        _mockMemberService
+            .Setup(x => x.GetMembersInRoleAsync("Editors", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membersInRole);
+
+        IList<MemberIdentityUser> result = await sut.GetUsersInRoleAsync("Editors", CancellationToken.None);
+
+        Assert.That(result.Select(x => x.UserName), Is.EqualTo(new[] { "first", "second" }));
+        _mockMemberService.Verify(x => x.GetMembersInRoleAsync("Editors", It.IsAny<CancellationToken>()), Times.Once);
+        _mockMemberService.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task Delete_Fails_And_Keeps_The_External_Logins_When_The_Member_Is_Not_Deleted()
+    {
+        var memberKey = new Guid("0C6E2A7B-3D1F-4B8E-A5C2-9E4D7F1A6B30");
+        var sut = CreateSut();
+        var user = new MemberIdentityUser(777) { Key = memberKey };
+        IMember member = new Member(new MemberType(new MockShortStringHelper(), 77)) { Id = 777, Key = memberKey, Name = "name" };
+
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(member);
+        _mockMemberService
+            .Setup(x => x.DeleteAsync(member, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(ContentDeleteOperationStatus.CancelledByNotification));
+
+        IdentityResult result = await sut.DeleteAsync(user, CancellationToken.None);
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
+        _mockExternalLoginService.Verify(x => x.DeleteUserLogins(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Update_Fails_And_Writes_No_Roles_Or_Logins_When_The_Member_Is_Not_Saved()
+    {
+        var memberKey = new Guid("5A1D8C3E-7F2B-4E69-B0D4-1C8E3A5F7B92");
+        var sut = CreateSut();
+        MemberIdentityUser user = CreateUserWithLogins(name: "changed name", withRoles: true);
+        IMember member = CreateIdentifiedMemberMock(memberKey);
+
+        _mockIdKeyMap.Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member)).ReturnsAsync(Attempt.Succeed(memberKey));
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(member);
+        _mockMemberService
+            .Setup(x => x.SaveAsync(member, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification));
+
+        IdentityResult result = await sut.UpdateAsync(user, CancellationToken.None);
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
+        _mockMemberService.Verify(x => x.ReplaceRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mockExternalLoginService.Verify(x => x.Save(It.IsAny<Guid>(), It.IsAny<IEnumerable<IExternalLogin>>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Update_Fails_And_Writes_No_Logins_When_The_Login_Properties_Are_Not_Saved()
+    {
+        var memberKey = new Guid("9F3B6E1A-2C8D-4A57-8E0B-6D2F4A9C1E85");
+        var sut = CreateSut();
+        MemberIdentityUser user = CreateUserWithLogins(name: "a", withRoles: false);
+        IMember member = CreateIdentifiedMemberMock(memberKey);
+
+        _mockIdKeyMap.Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member)).ReturnsAsync(Attempt.Succeed(memberKey));
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(member);
+        _mockMemberService
+            .Setup(x => x.UpdateLoginPropertiesAsync(member, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification));
+
+        IdentityResult result = await sut.UpdateAsync(user, CancellationToken.None);
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
+        _mockMemberService.Verify(x => x.UpdateLoginPropertiesAsync(member, It.IsAny<CancellationToken>()));
+        _mockExternalLoginService.Verify(x => x.Save(It.IsAny<Guid>(), It.IsAny<IEnumerable<IExternalLogin>>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Update_Fails_And_Writes_No_Logins_When_The_Roles_Are_Not_Replaced()
+    {
+        var memberKey = new Guid("3E7A9C1F-5B2D-4C8E-9A61-7D0F2B4E8C13");
+        var sut = CreateSut();
+        MemberIdentityUser user = CreateUserWithLogins(name: "changed name", withRoles: true);
+        IMember member = CreateIdentifiedMemberMock(memberKey);
+
+        _mockIdKeyMap.Setup(x => x.GetKeyForIdAsync(123, UmbracoObjectTypes.Member)).ReturnsAsync(Attempt.Succeed(memberKey));
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(member);
+        _mockMemberService
+            .Setup(x => x.SaveAsync(member, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockMemberService
+            .Setup(x => x.ReplaceRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(MemberRoleOperationStatus.CancelledByNotification));
+
+        IdentityResult result = await sut.UpdateAsync(user, CancellationToken.None);
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
+        _mockExternalLoginService.Verify(x => x.Save(It.IsAny<Guid>(), It.IsAny<IEnumerable<IExternalLogin>>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Create_Fails_When_The_Roles_Are_Not_Assigned()
+    {
+        var sut = CreateSut();
+        var user = new MemberIdentityUser();
+        user.AddRole("role");
+        var member = Mock.Of<IMember>(m => m.Name == "name" && m.HasIdentity == true);
+
+        _mockMemberService
+            .Setup(x => x.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(member);
+        _mockMemberService
+            .Setup(x => x.SaveAsync(member, PublishNotificationSaveOptions.Saving, Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockMemberService
+            .Setup(x => x.AssignRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(MemberRoleOperationStatus.CancelledByNotification));
+
+        IdentityResult result = await sut.CreateAsync(user, CancellationToken.None);
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.IsTrue(result.Errors.Any(x => x.Code == MemberUserStore.CancelledIdentityErrorCode));
+    }
+
+    private static MemberIdentityUser CreateUserWithLogins(string name, bool withRoles)
+    {
+        var user = new MemberIdentityUser
+        {
+            Id = "123",
+            Name = name,
+            Email = "a@b.com",
+            UserName = "c",
+            Comments = "e",
+            LastLoginDate = DateTime.UtcNow,
+            SecurityStamp = "abc",
+        };
+        if (withRoles)
+        {
+            user.Roles.Add(new IdentityUserRole<string> { RoleId = "role", UserId = "123" });
+        }
+
+        user.Logins.Add(new IdentityUserLogin("provider", "providerKey", "123"));
+        return user;
+    }
+
+    private static IMember CreateIdentifiedMemberMock(Guid memberKey) =>
+        Mock.Of<IMember>(m =>
+            m.Id == 123 &&
+            m.Key == memberKey &&
+            m.Name == "a" &&
+            m.Email == "a@b.com" &&
+            m.Username == "c" &&
+            m.Comments == "e" &&
+            m.ContentTypeAlias == "memberType" &&
+            m.HasIdentity == true &&
+            m.EmailConfirmedDate == DateTime.MinValue &&
+            m.FailedPasswordAttempts == 0 &&
+            m.LastLockoutDate == DateTime.MinValue &&
+            m.IsApproved == false &&
+            m.RawPasswordValue == "xyz" &&
+            m.SecurityStamp == "xyz");
 }

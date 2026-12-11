@@ -102,7 +102,7 @@ public class CustomContentIndexRegistrationTests : ContentBaseTestBase
             .Build();
         await GetRequiredService<IMemberTypeService>().CreateAsync(memberType, CoreConstants.Security.SuperUserKey);
 
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(MemberKey)
                 .WithMemberType(memberType)
@@ -112,7 +112,9 @@ public class CustomContentIndexRegistrationTests : ContentBaseTestBase
                 .AddPropertyData()
                 .WithKeyValue("organization", "The Organization")
                 .Done()
-                .Build());
+                .Build(),
+            Cms.Core.Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
         IndexerAndSearcher.Reset();
     }
@@ -122,7 +124,7 @@ public class CustomContentIndexRegistrationTests : ContentBaseTestBase
     {
         await ContentService.SaveAsync(Content(), Cms.Core.Constants.Security.SuperUserKey, null, CancellationToken.None);
         await MediaService.SaveAsync(Media(), Cms.Core.Constants.Security.SuperUserKey, CancellationToken.None);
-        MemberService.Save(Member());
+        await MemberService.SaveAsync(await MemberAsync(), Cms.Core.Constants.Security.SuperUserKey, CancellationToken.None);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump("My_Index");
         Assert.That(documents, Has.Count.EqualTo(3));
@@ -137,11 +139,12 @@ public class CustomContentIndexRegistrationTests : ContentBaseTestBase
             Assert.That(documents[2].ObjectType, Is.EqualTo(UmbracoObjectTypes.Member));
         });
 
+        IMember member = await MemberAsync();
         Assert.Multiple(() =>
         {
             VerifyDocumentSystemValues(documents[0], Content(), []);
             VerifyDocumentSystemValues(documents[1], Media(), []);
-            VerifyDocumentSystemValues(documents[2], Member(), []);
+            VerifyDocumentSystemValues(documents[2], member, []);
         });
     }
 
@@ -149,5 +152,5 @@ public class CustomContentIndexRegistrationTests : ContentBaseTestBase
 
     private IMedia Media() => MediaService.GetByIdAsync(MediaKey, CancellationToken.None).GetAwaiter().GetResult() ?? throw new InvalidOperationException("Media was not found");
 
-    private IMember Member() => MemberService.GetById(MemberKey) ?? throw new InvalidOperationException("Member was not found");
+    private async Task<IMember> MemberAsync() => await MemberService.GetByIdAsync(MemberKey, CancellationToken.None) ?? throw new InvalidOperationException("Member was not found");
 }

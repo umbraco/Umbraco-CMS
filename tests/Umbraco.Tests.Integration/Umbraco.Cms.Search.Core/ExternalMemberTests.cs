@@ -83,7 +83,7 @@ public class ExternalMemberTests : ContentBaseTestBase
         await GetRequiredService<IMemberTypeService>().CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         var contentMemberKey = Guid.NewGuid();
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(contentMemberKey)
                 .WithMemberType(memberType)
@@ -91,7 +91,9 @@ public class ExternalMemberTests : ContentBaseTestBase
                 .WithEmail("content-member@local")
                 .WithLogin("content-member-login", "Test123456")
                 .WithIsApproved(true)
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
         ExternalMemberIdentity externalMember = await CreateExternalMemberAsync("external-two@local", "External Two");
 
@@ -278,14 +280,16 @@ public class ExternalMemberTests : ContentBaseTestBase
         await GetRequiredService<IMemberTypeService>().CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         var contentMemberKey = Guid.NewGuid();
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(contentMemberKey)
                 .WithMemberType(memberType)
                 .WithName("Content Member")
                 .WithEmail("content-member@local")
                 .WithLogin("content-member@local", "Test123456")
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
         ExternalMemberIdentity externalMember = await CreateExternalMemberAsync("external-eight@local", "External Eight");
 
@@ -313,14 +317,16 @@ public class ExternalMemberTests : ContentBaseTestBase
         await GetRequiredService<IMemberTypeService>().CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         var contentMemberKey = Guid.NewGuid();
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(contentMemberKey)
                 .WithMemberType(memberType)
                 .WithName("Findable Content Member")
                 .WithEmail("content-member@local")
                 .WithLogin("content-member@local", "Test123456")
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
         ExternalMemberIdentity externalMember = await CreateExternalMemberAsync("external-ten@local", "Findable External Member");
         await CreateExternalMemberAsync("external-eleven@local", "Someone Else");

@@ -57,6 +57,8 @@ internal static class MemberGroupFactory
             NodeObjectType = Constants.ObjectTypes.MemberGroup,
             Text = entity.Name,
             CreateDate = entity.CreateDate,
-            UserId = entity.CreatorId,
+            // No user has id 0, so a group without a creator stores none. The row's getter maps 0 to null, but
+            // an insert reads the backing field.
+            UserId = entity.CreatorId == 0 ? null : entity.CreatorId,
         };
 }

@@ -3,13 +3,11 @@ using Umbraco.Cms.Core.Models;
 namespace Umbraco.Cms.Core.Services;
 
 /// <summary>
-///     Asynchronous counterpart of <see cref="IContentServiceBase" />.
+///     The root of the content-service hierarchy shared by documents, elements, media and members.
 /// </summary>
 /// <remarks>
-///     The root of the asynchronous content-service hierarchy shared by documents, elements, media and members.
-///     <see cref="IContentService" />, <see cref="IElementService" /> and <see cref="IMediaService" /> back it with
-///     asynchronous implementations; <see cref="IMemberService" /> implements it by delegating to its synchronous
-///     members so that members can share the asynchronous content editing base.
+///     <see cref="IContentService" />, <see cref="IElementService" />, <see cref="IMediaService" /> and
+///     <see cref="IMemberService" /> implement it.
 /// </remarks>
 public interface IAsyncContentServiceBase : IService
 {

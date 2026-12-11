@@ -4,13 +4,11 @@ using Umbraco.Cms.Core.Services.OperationStatus;
 namespace Umbraco.Cms.Core.Services;
 
 /// <summary>
-///     Asynchronous counterpart of <see cref="IContentServiceBase{TItem}" />.
+///     Provides the typed lookup and batch save every content service exposes.
 /// </summary>
 /// <remarks>
-///     Provides the typed lookup and batch save every asynchronous content service exposes.
-///     <see cref="IContentService" />, <see cref="IElementService" /> and <see cref="IMediaService" /> back it with
-///     asynchronous implementations; <see cref="IMemberService" /> implements it by delegating to its synchronous
-///     members so that members can share the asynchronous content editing base.
+///     <see cref="IContentService" />, <see cref="IElementService" />, <see cref="IMediaService" /> and
+///     <see cref="IMemberService" /> implement it.
 /// </remarks>
 /// <typeparam name="TContent">The type of content item managed by this service.</typeparam>
 public interface IAsyncContentServiceBase<TContent> : IAsyncContentServiceBase

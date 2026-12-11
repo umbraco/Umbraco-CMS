@@ -96,7 +96,7 @@ internal sealed class MemberTypeServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
         var initProps = member.Properties.Count;
 
         // remove a property (NOT ONE OF THE DEFAULTS)
@@ -106,7 +106,7 @@ internal sealed class MemberTypeServiceTests : UmbracoIntegrationTest
         await MemberTypeService.UpdateAsync(memberType, Constants.Security.SuperUserKey);
 
         // re-load it from the db
-        member = MemberService.GetById(member.Id);
+        member = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.AreEqual(initProps - 1, member.Properties.Count);
     }

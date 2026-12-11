@@ -48,19 +48,20 @@ internal sealed class ContentProtectionProvider : IContentProtectionProvider
 
         if (roles.Length > 0)
         {
-            IEnumerable<IMemberGroup> memberGroups = await _memberGroupService.GetAllAsync();
+            IEnumerable<IMemberGroup> memberGroups = await _memberGroupService.GetAllAsync(CancellationToken.None);
             accessKeys.AddRange(
                 memberGroups
                     .Where(role => role.Name.IsNullOrWhiteSpace() is false && roles.InvariantContains(role.Name))
                     .Select(role => role.Key));
         }
 
-        if (usernames.Length > 0)
+        foreach (var username in usernames)
         {
-            accessKeys.AddRange(
-                usernames.Select(username => _memberService.GetByUsername(username)?.Key ?? null)
-                    .Where(key => key.HasValue)
-                    .Select(key => key!.Value));
+            IMember? member = await _memberService.GetByUsernameAsync(username, CancellationToken.None);
+            if (member is not null)
+            {
+                accessKeys.Add(member.Key);
+            }
         }
 
         return accessKeys.Count > 0 ? new ContentProtection(accessKeys) : null;

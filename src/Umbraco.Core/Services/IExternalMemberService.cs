@@ -144,6 +144,12 @@ public interface IExternalMemberService
     ///     (e.g. <c>member.SetValue("department", ...)</c>).
     /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An <see cref="Attempt{TResult,TStatus}"/> with the newly created <see cref="IMember"/> on success.</returns>
+    /// <returns>
+    ///     An <see cref="Attempt{TResult,TStatus}"/> with the newly created <see cref="IMember"/> on success. When
+    ///     the content member is not saved, or its group memberships cannot be carried over, nothing is changed:
+    ///     the external member is left as it is and the status is
+    ///     <see cref="ExternalMemberOperationStatus.InvalidName" /> when the member has no name, otherwise
+    ///     <see cref="ExternalMemberOperationStatus.CancelledByNotification" />.
+    /// </returns>
     Task<Attempt<IMember?, ExternalMemberOperationStatus>> ConvertToContentMemberAsync(Guid memberKey, string memberTypeAlias, Action<IMember, string?>? mapProfileData, CancellationToken cancellationToken);
 }

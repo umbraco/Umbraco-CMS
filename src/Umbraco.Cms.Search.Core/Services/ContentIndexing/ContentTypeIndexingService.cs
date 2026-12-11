@@ -85,7 +85,7 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
         {
             UmbracoObjectTypes.Document => await GetDocumentKeysByContentTypesAsync(contentTypeKeys, cancellationToken),
             UmbracoObjectTypes.Media => await GetMediaKeysByMediaTypesAsync(contentTypeKeys, cancellationToken),
-            UmbracoObjectTypes.Member => await GetMemberKeysByMemberTypesAsync(contentTypeKeys),
+            UmbracoObjectTypes.Member => await GetMemberKeysByMemberTypesAsync(contentTypeKeys, cancellationToken),
             _ => [],
         };
 
@@ -205,10 +205,12 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
         return keys.ToArray();
     }
 
-    private async Task<Guid[]> GetMemberKeysByMemberTypesAsync(Guid[] memberTypeKeys)
+    private async Task<Guid[]> GetMemberKeysByMemberTypesAsync(Guid[] memberTypeKeys, CancellationToken cancellationToken)
     {
-        int[] directMemberTypeIds = (await _memberTypeService.GetManyAsync(memberTypeKeys))
-            .Select(mt => mt.Id)
+        IMemberType[] allMemberTypes = (await _memberTypeService.GetAllAsync()).ToArray();
+        int[] directMemberTypeIds = allMemberTypes
+            .Where(memberType => memberTypeKeys.Contains(memberType.Key))
+            .Select(memberType => memberType.Id)
             .ToArray();
 
         if (directMemberTypeIds.Length == 0)
@@ -216,22 +218,29 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
             return [];
         }
 
-        int[] allMemberTypeIds = await ExpandWithDependentMemberTypesAsync(directMemberTypeIds);
+        int[] allMemberTypeIds = ExpandWithDependentContentTypes(allMemberTypes, directMemberTypeIds);
+        Guid[] allMemberTypeKeys = allMemberTypes
+            .Where(memberType => allMemberTypeIds.Contains(memberType.Id))
+            .Select(memberType => memberType.Key)
+            .ToArray();
 
         var keys = new List<Guid>();
-        foreach (int memberTypeId in allMemberTypeIds)
+        int take = ContentChangeStrategyBase.ContentEnumerationPageSize;
+        foreach (Guid memberTypeKey in allMemberTypeKeys)
         {
-            IEnumerable<IMember> members = _memberService.GetMembersByMemberType(memberTypeId);
-            keys.AddRange(members.Select(m => m.Key));
+            var skip = 0;
+            Guid[] pageKeys;
+            do
+            {
+                PagedModel<IMember> page = await _memberService.GetPagedOfTypeAsync(memberTypeKey, skip, take, ordering: null, cancellationToken);
+                pageKeys = page.Items.Select(member => member.Key).ToArray();
+                keys.AddRange(pageKeys);
+                skip += take;
+            }
+            while (pageKeys.Length == take);
         }
 
         return keys.ToArray();
-    }
-
-    private async Task<int[]> ExpandWithDependentMemberTypesAsync(int[] contentTypeIds)
-    {
-        IMemberType[] allTypes = (await _memberTypeService.GetAllAsync()).ToArray();
-        return ExpandWithDependentContentTypes(allTypes, contentTypeIds);
     }
 
     private static int[] ExpandWithDependentContentTypes<T>(T[] allTypes, int[] contentTypeIds)

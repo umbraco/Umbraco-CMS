@@ -86,7 +86,7 @@ public class ProfileModelBuilderTests
 
         var mockMember = new Mock<IMember>();
         mockMember.Setup(x => x.Key).Returns(memberKey);
-        _mockMemberService.Setup(x => x.GetById(memberKey)).Returns(mockMember.Object);
+        _mockMemberService.Setup(x => x.GetByIdAsync(memberKey, It.IsAny<CancellationToken>())).ReturnsAsync(mockMember.Object);
 
         var sut = CreateSut();
 
@@ -155,7 +155,7 @@ public class ProfileModelBuilderTests
         await sut.BuildForCurrentMemberAsync();
 
         // Assert — neither IMemberService nor IMemberTypeService should be called.
-        _mockMemberService.Verify(x => x.GetById(It.IsAny<Guid>()), Times.Never);
+        _mockMemberService.Verify(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _mockMemberTypeService.Verify(x => x.GetAsync(It.IsAny<string>()), Times.Never);
     }
 

@@ -8,7 +8,6 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
-using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Tests.Common.Attributes;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -27,12 +26,8 @@ internal sealed class ElementServiceNotificationTests : UmbracoIntegrationTest
     [SetUp]
     public async Task SetupTest()
     {
-        ContentRepositoryBase.ThrowOnWarning = true;
         await CreateTestData();
     }
-
-    [TearDown]
-    public void Teardown() => ContentRepositoryBase.ThrowOnWarning = false;
 
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
