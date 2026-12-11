@@ -48,7 +48,7 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         // The service refuses a duplicate name, so the later group with the same name is written by the repository.
         using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
         {
-            await GetRequiredService<IAsyncMemberGroupRepository>().SaveAsync(new MemberGroup { Name = "EDITORS", CreatorId = -1 }, CancellationToken.None);
+            await GetRequiredService<IMemberGroupRepository>().SaveAsync(new MemberGroup { Name = "EDITORS", CreatorId = -1 }, CancellationToken.None);
             scope.Complete();
         }
 

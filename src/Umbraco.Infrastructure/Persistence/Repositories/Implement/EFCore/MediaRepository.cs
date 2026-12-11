@@ -20,11 +20,11 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 
 /// <summary>
 ///     The EF Core repository for <see cref="IMedia" /> entities. Everything generic to content lives on
-///     <see cref="AsyncVersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />; this
+///     <see cref="VersionedContentRepositoryBase{TEntity,TRepository,TContentType,TVersionDto,TJoinRow,TRow}" />; this
 ///     class supplies the media version table, keys, rows, delete clauses and the lookup by file path.
 /// </summary>
 internal sealed partial class MediaRepository
-    : AsyncVersionedContentRepositoryBase<
+    : VersionedContentRepositoryBase<
         IMedia,
         MediaRepository,
         IMediaType,

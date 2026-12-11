@@ -19,18 +19,18 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repos
 
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
+internal sealed class MemberGroupRepositoryTest : UmbracoIntegrationTest
 {
     private const int CreatorUserId = -1;
 
-    private readonly Mock<ILogger<AsyncMemberGroupRepository>> _logger = new();
+    private readonly Mock<ILogger<MemberGroupRepository>> _logger = new();
 
     private IMemberType? _memberType;
 
     [SetUp]
     public void ForgetMemberType() => _memberType = null;
 
-    private IAsyncMemberGroupRepository Repository => GetRequiredService<IAsyncMemberGroupRepository>();
+    private IMemberGroupRepository Repository => GetRequiredService<IMemberGroupRepository>();
 
     private IMemberService MemberService => GetRequiredService<IMemberService>();
 
@@ -41,7 +41,7 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
     private IRelationService RelationService => GetRequiredService<IRelationService>();
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
-        => builder.Services.AddUnique<ILogger<AsyncMemberGroupRepository>>(_ => _logger.Object);
+        => builder.Services.AddUnique<ILogger<MemberGroupRepository>>(_ => _logger.Object);
 
     [Test]
     public async Task Save_Of_A_New_Group_Writes_A_Root_Level_Node_Of_The_Member_Group_Type()
@@ -714,7 +714,7 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
             .OrderBy(groupId => groupId)
             .ToListAsync());
 
-    private async Task<InvalidOperationException> CompleteScopeAndCatchAsync(Func<IAsyncMemberGroupRepository, Task> action)
+    private async Task<InvalidOperationException> CompleteScopeAndCatchAsync(Func<IMemberGroupRepository, Task> action)
     {
         InvalidOperationException? caught = null;
         await WithRepositoryAsync(async repository =>
@@ -733,14 +733,14 @@ internal sealed class AsyncMemberGroupRepositoryTest : UmbracoIntegrationTest
         return caught!;
     }
 
-    private Task WithRepositoryAsync(Func<IAsyncMemberGroupRepository, Task> action) =>
+    private Task WithRepositoryAsync(Func<IMemberGroupRepository, Task> action) =>
         WithRepositoryAsync(async repository =>
         {
             await action(repository);
             return true;
         });
 
-    private async Task<T> WithRepositoryAsync<T>(Func<IAsyncMemberGroupRepository, Task<T>> action)
+    private async Task<T> WithRepositoryAsync<T>(Func<IMemberGroupRepository, Task<T>> action)
     {
         using IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope();
         T result = await action(Repository);

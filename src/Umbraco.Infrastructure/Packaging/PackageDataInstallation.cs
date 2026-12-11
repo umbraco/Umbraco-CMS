@@ -369,7 +369,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             IDictionary<string, IContentType> importedDocumentTypes,
             int userId,
             IContentTypeService typeService,
-            IAsyncContentServiceBase<TContentBase> service)
+            IContentServiceBase<TContentBase> service)
             where TContentBase : class, IContentBase
             => ImportContentBase(
                 docs,
@@ -395,7 +395,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             IDictionary<string, IMediaType> importedDocumentTypes,
             int userId,
             IMediaTypeService typeService,
-            IAsyncContentServiceBase<TContentBase> service)
+            IContentServiceBase<TContentBase> service)
             where TContentBase : class, IContentBase
             => ImportContentBase(
                 docs,
@@ -452,7 +452,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             IDictionary<string, IContentType> importedDocumentTypes,
             int userId,
             IContentTypeService typeService,
-            IAsyncContentServiceBase<TContentBase> service)
+            IContentServiceBase<TContentBase> service)
             where TContentBase : class, IContentBase
             => ImportContentBase(
                 roots,
@@ -2432,7 +2432,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
         private bool SaveImportedContent<TContentBase>(
             IEnumerable<TContentBase> contents,
             int userId,
-            IAsyncContentServiceBase<TContentBase> service)
+            IContentServiceBase<TContentBase> service)
             where TContentBase : class, IContentBase
         {
             Attempt<ContentSaveOperationStatus> result =

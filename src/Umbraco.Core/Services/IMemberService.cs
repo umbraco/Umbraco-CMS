@@ -24,7 +24,7 @@ namespace Umbraco.Cms.Core.Services;
 ///         has it.
 ///     </para>
 /// </remarks>
-public interface IMemberService : IAsyncContentServiceBase<IMember>
+public interface IMemberService : IContentServiceBase<IMember>
 {
     /// <summary>
     ///     Gets members by their unique identifiers.

@@ -6,7 +6,7 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 /// <summary>
 ///     Defines the repository contract for <see cref="IMedia" /> entities.
 /// </summary>
-public interface IMediaRepository : IAsyncContentRepository<IMedia>
+public interface IMediaRepository : IContentRepository<IMedia>
 {
     /// <summary>
     ///     Gets the media item whose file is stored at the given path.

@@ -11,10 +11,10 @@ namespace Umbraco.Cms.Core.Services;
 ///     the same name, growing one member at a time as each was converted; that conversion is complete, the
 ///     synchronous contract is gone, and this has taken its name as the single publishable-content contract.
 ///     It is implemented by <see cref="IContentService" /> and <see cref="IElementService" />.
-///     Media and members do not publish - they implement <see cref="IAsyncContentServiceBase{TContent}" /> directly.
+///     Media and members do not publish - they implement <see cref="IContentServiceBase{TContent}" /> directly.
 /// </remarks>
 /// <typeparam name="TContent">The type of content item managed by this service.</typeparam>
-public interface IPublishableContentService<TContent> : IAsyncContentServiceBase<TContent>
+public interface IPublishableContentService<TContent> : IContentServiceBase<TContent>
     where TContent : class, IContentBase
 {
     /// <summary>

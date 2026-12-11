@@ -5,7 +5,7 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 /// <summary>
 ///     Defines the repository contract for publishable content items, adding publishing and scheduling operations.
 /// </summary>
-public interface IPublishableContentRepository<TContent> : IAsyncContentRepository<TContent>
+public interface IPublishableContentRepository<TContent> : IContentRepository<TContent>
     where TContent : IPublishableContentBase
 {
     /// <summary>

@@ -7,7 +7,7 @@ namespace Umbraco.Cms.Core.Persistence.Repositories;
 /// <summary>
 ///     Defines the base async repository contract for content items.
 /// </summary>
-public interface IAsyncContentRepository<TEntity> : IAsyncReadWriteRepository<Guid, TEntity>
+public interface IContentRepository<TEntity> : IAsyncReadWriteRepository<Guid, TEntity>
     where TEntity : IUmbracoEntity
 {
     /// <summary>

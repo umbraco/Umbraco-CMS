@@ -11,7 +11,7 @@ namespace Umbraco.Cms.Core.Services;
 ///     <see cref="Attempt{TStatus}" />; only the four file-system members, which wrap the media file system rather than
 ///     persistence, are synchronous.
 /// </remarks>
-public interface IMediaService : IAsyncContentServiceBase<IMedia>
+public interface IMediaService : IContentServiceBase<IMedia>
 {
     /// <summary>
     ///     Gets media items by their unique identifiers.
