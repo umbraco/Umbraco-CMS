@@ -16,15 +16,17 @@ public interface IMemberFilterService
     ///     ordered and paginated at the database level.
     /// </summary>
     /// <param name="filter">The filter criteria.</param>
-    /// <param name="orderBy">The field to order by (e.g. "username", "email"). Defaults to "username".</param>
+    /// <param name="orderBy">The field to order by (e.g. "username", "email"); a field that is not known orders by username.</param>
     /// <param name="orderDirection">The sort direction.</param>
     /// <param name="skip">The number of items to skip.</param>
     /// <param name="take">The number of items to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A paged model of <see cref="MemberFilterItem"/> instances.</returns>
     Task<PagedModel<MemberFilterItem>> FilterAsync(
         MemberFilter filter,
-        string orderBy = "username",
-        Direction orderDirection = Direction.Ascending,
-        int skip = 0,
-        int take = 100);
+        string orderBy,
+        Direction orderDirection,
+        int skip,
+        int take,
+        CancellationToken cancellationToken);
 }

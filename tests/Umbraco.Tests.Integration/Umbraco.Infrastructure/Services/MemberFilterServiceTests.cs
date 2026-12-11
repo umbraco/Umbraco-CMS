@@ -30,6 +30,14 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
 
     private IMemberGroupService MemberGroupService => GetRequiredService<IMemberGroupService>();
 
+    private Task<PagedModel<MemberFilterItem>> FilterAsync(
+        MemberFilter filter,
+        string orderBy = "username",
+        Direction orderDirection = Direction.Ascending,
+        int skip = 0,
+        int take = 100) =>
+        MemberFilterService.FilterAsync(filter, orderBy, orderDirection, skip, take, CancellationToken.None);
+
     [Test]
     public async Task Filter_Returns_Group_Keys_For_Both_Stores()
     {
@@ -46,7 +54,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await ExternalMemberService.AssignRolesAsync(externalMember!.Key, ["FilterGroupKeysGroup"], CancellationToken.None);
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter());
+        PagedModel<MemberFilterItem> result = await FilterAsync(new MemberFilter());
 
         // Assert — both members report the shared group's key.
         Assert.AreEqual(2, result.Total);
@@ -63,7 +71,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateContentMemberAsync("content@test.com", "content-user");
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter());
+        PagedModel<MemberFilterItem> result = await FilterAsync(new MemberFilter());
 
         // Assert
         Assert.AreEqual(1, result.Total);
@@ -83,7 +91,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateExternalMemberAsync("external@test.com", "external-user");
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter());
+        PagedModel<MemberFilterItem> result = await FilterAsync(new MemberFilter());
 
         // Assert
         Assert.AreEqual(1, result.Total);
@@ -103,7 +111,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateExternalMemberAsync("external@test.com", "external-user");
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter());
+        PagedModel<MemberFilterItem> result = await FilterAsync(new MemberFilter());
 
         // Assert
         Assert.AreEqual(2, result.Total);
@@ -120,10 +128,10 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateContentMemberAsync("c-content@test.com", "c-content");
 
         // Act — get page 1 (take 2).
-        PagedModel<MemberFilterItem> page1 = await MemberFilterService.FilterAsync(new MemberFilter(), orderBy: "username", skip: 0, take: 2);
+        PagedModel<MemberFilterItem> page1 = await FilterAsync(new MemberFilter(), orderBy: "username", skip: 0, take: 2);
 
         // Act — get page 2 (take 2).
-        PagedModel<MemberFilterItem> page2 = await MemberFilterService.FilterAsync(new MemberFilter(), orderBy: "username", skip: 2, take: 2);
+        PagedModel<MemberFilterItem> page2 = await FilterAsync(new MemberFilter(), orderBy: "username", skip: 2, take: 2);
 
         // Assert
         Assert.AreEqual(3, page1.Total);
@@ -145,7 +153,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateContentMemberAsync("m-content@test.com", "m-content");
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter(), orderBy: "username", orderDirection: Direction.Ascending);
 
         // Assert — should be sorted: a-external, m-content, z-content.
@@ -167,16 +175,15 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
     [TestCase("lastlogindate", Direction.Descending)]
     public async Task Filter_Orders_By_Each_Supported_Column(string orderBy, Direction direction)
     {
-        // Arrange — one of each so both UNION branches contribute to the ordered result.
+        // Arrange — one of each so both stores contribute to the ordered result.
         await CreateContentMemberAsync("content@test.com", "content-user");
         await CreateExternalMemberAsync("external@test.com", "external-user");
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter(), orderBy: orderBy, orderDirection: direction);
 
-        // Assert — query executes for every supported orderBy column and direction,
-        // guarding against typos or casing mismatches in MapOrderByColumn's QCol(...) literals.
+        // Assert — the query runs for every supported field and direction.
         Assert.AreEqual(2, result.Total);
         Assert.AreEqual(2, result.Items.Count());
     }
@@ -193,7 +200,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateExternalMemberAsync("external@test.com", "external-user");
 
         // Act — filter by the content member's type ID.
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter { MemberTypeId = memberType.Key });
 
         // Assert — only the content member should be returned.
@@ -215,7 +222,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await ExternalMemberService.CreateAsync(unapprovedExternal, null, CancellationToken.None);
 
         // Act — filter for approved only.
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter { IsApproved = true });
 
         // Assert — only the approved content member.
@@ -232,7 +239,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await CreateContentMemberAsync("bob@test.com", "bob-content");
 
         // Act — search for "alice".
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter { Filter = "alice" });
 
         // Assert — both Alice members, not Bob.
@@ -262,7 +269,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
             (await ExternalMemberService.GetByUsernameAsync("external-user", CancellationToken.None))!.Key, ["FilterTestGroup"], CancellationToken.None);
 
         // Act — filter by both type and group.
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter { MemberTypeId = memberType.Key, MemberGroupName = "FilterTestGroup" });
 
         // Assert — only the content member that matches both type AND group.
@@ -290,7 +297,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await ExternalMemberService.AssignRolesAsync(createResult.Result!.Key, ["ApprovalTestGroup"], CancellationToken.None);
 
         // Act — filter by group AND approved.
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter { MemberGroupName = "ApprovalTestGroup", IsApproved = true });
 
         // Assert — only the approved content member.
@@ -313,7 +320,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         await ExternalMemberService.AssignRolesAsync(externalMember!.Key, ["SharedGroup"], CancellationToken.None);
 
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(
+        PagedModel<MemberFilterItem> result = await FilterAsync(
             new MemberFilter { MemberGroupName = "SharedGroup" });
 
         // Assert — both members from the shared group.
@@ -326,7 +333,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
     public async Task Filter_Empty_Returns_Empty()
     {
         // Act
-        PagedModel<MemberFilterItem> result = await MemberFilterService.FilterAsync(new MemberFilter());
+        PagedModel<MemberFilterItem> result = await FilterAsync(new MemberFilter());
 
         // Assert
         Assert.AreEqual(0, result.Total);

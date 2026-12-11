@@ -32,12 +32,15 @@ internal sealed class MemberFilterService : IMemberFilterService
     /// <inheritdoc />
     public async Task<PagedModel<MemberFilterItem>> FilterAsync(
         MemberFilter filter,
-        string orderBy = "username",
-        Direction orderDirection = Direction.Ascending,
-        int skip = 0,
-        int take = 100)
+        string orderBy,
+        Direction orderDirection,
+        int skip,
+        int take,
+        CancellationToken cancellationToken)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true);
-        return await _repository.GetPagedByFilterAsync(filter, skip, take, Ordering.By(orderBy, orderDirection));
+        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        PagedModel<MemberFilterItem> page = await _repository.GetPagedByFilterAsync(filter, skip, take, Ordering.By(orderBy, orderDirection), cancellationToken);
+        scope.Complete();
+        return page;
     }
 }

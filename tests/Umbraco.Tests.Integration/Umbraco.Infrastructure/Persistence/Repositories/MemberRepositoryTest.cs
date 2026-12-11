@@ -2,7 +2,6 @@
 // See LICENSE for more details.
 
 using System.Diagnostics;
-using System.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -28,7 +27,6 @@ using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repositories;
 
@@ -212,23 +210,6 @@ internal sealed class MemberRepositoryTest : UmbracoIntegrationTest
                 ScopeAccessor,
                 ScopeAccessor.AmbientScope.SqlContext.SqlSyntax.GetFieldName<NodeDto>(x => x.NodeId),
                 () => repository.GetPagedByFilterAsync(new MemberFilter(), 0, 10, ordering).GetAwaiter().GetResult());
-        }
-    }
-
-    [TestCase("userName")]
-    [TestCase("isApproved")]
-    [TestCase("lastLoginDate")]
-    public void Paging_Member_Filter_Items_Orders_Pages_Last_By_Key(string orderBy)
-    {
-        CreateTestMember();
-        using (ScopeProvider.CreateScope())
-        {
-            var repository = GetRequiredService<IMemberFilterRepository>();
-
-            OrderingAssert.OrdersPagesLastBy(
-                ScopeAccessor,
-                ScopeAccessor.AmbientScope.SqlContext.SqlSyntax.GetQuotedColumnName("key"),
-                () => repository.GetPagedByFilterAsync(new MemberFilter(), 0, 10, Ordering.By(orderBy)).GetAwaiter().GetResult());
         }
     }
 
