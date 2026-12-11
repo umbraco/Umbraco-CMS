@@ -11,6 +11,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseModelDefinitions;
+using Umbraco.Cms.Infrastructure.Persistence.Mappers;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
@@ -1137,6 +1138,8 @@ public abstract class SqlSyntaxProviderBase<TSyntax> : ISqlSyntaxProvider
             ? DbTypeMap.ColumnDbTypeMap.First(x => x.Value == column.Type.Value).Key
             : column.PropertyType;
 
+        type = GetUnderlyingTypeIfEnum(type);
+
         if (type == typeof(string))
         {
             var valueOrDefault = column.Size != default ? column.Size : DefaultStringLength;
@@ -1156,6 +1159,24 @@ public abstract class SqlSyntaxProviderBase<TSyntax> : ISqlSyntaxProvider
             : definition;
         //NOTE Precision is left out
         return dbTypeDefinition;
+    }
+
+    /// <summary>
+    /// Gets the underlying integral type of an enum or nullable enum, which is what NPoco stores by default.
+    /// </summary>
+    /// <param name="type">The type of the column.</param>
+    /// <returns>The underlying type (nullable for a nullable enum), or <paramref name="type"/> if it isn't an enum.</returns>
+    private static Type GetUnderlyingTypeIfEnum(Type type)
+    {
+        Type? nullableUnderlying = Nullable.GetUnderlyingType(type);
+        Type inner = nullableUnderlying ?? type;
+        if (inner.IsEnum)
+        {
+            Type underlying = Enum.GetUnderlyingType(inner);
+            return nullableUnderlying is null ? underlying : typeof(Nullable<>).MakeGenericType(underlying);
+        }
+
+        return type;
     }
 
     protected virtual string FormatNullable(ColumnDefinition column) => column.IsNullable ? "NULL" : "NOT NULL";

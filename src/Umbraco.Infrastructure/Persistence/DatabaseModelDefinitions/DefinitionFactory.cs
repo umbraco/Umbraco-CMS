@@ -129,7 +129,7 @@ public static class DefinitionFactory
         }
         else
         {
-            definition.PropertyType = propertyInfo.PropertyType;
+            definition.PropertyType = GetColumnPropertyType(propertyInfo);
         }
 
         // Look for Primary Key for the current column
@@ -247,5 +247,20 @@ public static class DefinitionFactory
         }
 
         return definition;
+    }
+
+    /// <summary>
+    /// Gets the type to create the column with. NPoco stores an enum with a <see cref="ColumnTypeAttribute"/> as that type
+    /// (e.g. its name for <see cref="string"/>), so the column is created with that type to keep it in line with the stored values.
+    /// </summary>
+    /// <param name="propertyInfo">The <see cref="PropertyInfo"/> representing the property to map as a database column.</param>
+    /// <returns>The type to create the column with.</returns>
+    private static Type GetColumnPropertyType(PropertyInfo propertyInfo)
+    {
+        Type propertyType = propertyInfo.PropertyType;
+        ColumnTypeAttribute? columnTypeAttribute = propertyInfo.FirstAttribute<ColumnTypeAttribute>();
+        return columnTypeAttribute != null && (Nullable.GetUnderlyingType(propertyType) ?? propertyType).IsEnum
+            ? columnTypeAttribute.Type
+            : propertyType;
     }
 }
