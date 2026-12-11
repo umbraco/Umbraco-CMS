@@ -350,10 +350,14 @@
         {
           "text": "Review rounds 3 and 4 handled (three fixes, each red first)",
           "done": true
+        },
+        {
+          "text": "Review round 5 handled (flows clean; contract fixes)",
+          "done": true
         }
       ],
       "acceptance": "Every member fixture green on SQLite; the SQL Server run differs from the parent branch only by the known-flaky search jobs; greps prove no old contract, IQuery or sync bridge is left in the member services.",
-      "notes": "Draft #25052 since 10-12-2026, six commits, head 35b752e0388, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged. Review rounds 3 and 4 on 11-12-2026 fixed three more: the identity store ignored a rejected role replacement on update, DeleteRoleAsync could delete a role in use on a case-sensitive collation, and the legacy role webhooks lost their memberIds body.",
+      "notes": "Draft #25052 since 10-12-2026, seven commits, head 00f823de3ff, stacked on PR 5b. IMemberService and IMemberGroupService async and Guid-keyed over the EF Core repositories; NPoco member repositories, the NPoco content base and the sync contracts deleted; tests ported; MemberServiceParityTests added. Found and fixed a PR 3 defect: a group without a creator was inserted with creator 0 and failed the foreign key. Green on SQLite and SQL Server. Needs a rebase and a new base once PRs 4, 5 and 5b are merged. Review rounds 3 and 4 on 11-12-2026 fixed three more: the identity store ignored a rejected role replacement on update, DeleteRoleAsync could delete a role in use on a case-sensitive collation, and the legacy role webhooks lost their memberIds body. Round 5 the same day: the flow review found nothing; the contract review led to the role store reporting rejected group writes, an audit entry for delete of type (replacing a parity rule; flagged), InvalidName on external member conversion, dead refresher clears removed and complete status docs.",
       "pr": "#25052",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25052"
     },
@@ -390,6 +394,10 @@
     }
   ],
   "log": [
+    {
+      "date": "11-12-2026",
+      "text": "PR 6 review round 5 at the user's request (00f823de3ff): the end-to-end flow review found nothing; the contract review led to MemberRoleStore failing rejected group writes, delete of type writing one audit entry for the user as media does (replaces the parity rule \"no audit entry\"; flagged in the PR for the reviewer), ExternalMemberOperationStatus.InvalidName, the refresher's dead username clears removed and IMemberService documenting every write's statuses."
+    },
     {
       "date": "11-12-2026",
       "text": "PR 6 reviewed twice more at the user's request and the findings fixed and pushed (c3d6b86ce82, 35b752e0388): the identity store now fails an update whose role replacement is rejected, DeleteRoleAsync checks each found group's stored name before deleting, and the legacy role webhooks send memberIds again. Minor leftovers are listed in CAMPAIGN.md. Dates corrected: PR 6 was opened on 10-12-2026, not 13-12-2026."
