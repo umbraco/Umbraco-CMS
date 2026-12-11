@@ -26,8 +26,6 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
 /// </remarks>
 internal sealed class MemberFilterRepository : IMemberFilterRepository
 {
-    private const string LikeEscapeCharacter = @"\";
-
     private readonly IEFCoreScopeAccessor<UmbracoDbContext> _scopeAccessor;
 
     /// <summary>
@@ -111,7 +109,8 @@ internal sealed class MemberFilterRepository : IMemberFilterRepository
             List<MemberFilterItem> items = [];
             foreach (PageEntry entry in entries)
             {
-                // A member deleted between the two reads is left out of the page.
+                // A member deleted between the two reads is left out of the page, which then comes back one item
+                // short with a total one too high. Accepted as rare: the next read is right again.
                 if ((entry.IsExternalOnly ? externalItems : contentItems).TryGetValue(entry.Key, out MemberFilterItem? item))
                 {
                     items.Add(item);
@@ -190,11 +189,11 @@ internal sealed class MemberFilterRepository : IMemberFilterRepository
 
         if (!filter.Filter.IsNullOrWhiteSpace())
         {
-            string pattern = $"%{EscapeLikeValue(filter.Filter)}%";
+            string pattern = $"%{LikeEscaping.EscapeValue(filter.Filter)}%";
             members = members.Where(member =>
-                EF.Functions.Like(member.Member.Email, pattern, LikeEscapeCharacter)
-                || EF.Functions.Like(member.Member.LoginName, pattern, LikeEscapeCharacter)
-                || EF.Functions.Like(member.Node.Text, pattern, LikeEscapeCharacter));
+                EF.Functions.Like(member.Member.Email, pattern, LikeEscaping.EscapeCharacter)
+                || EF.Functions.Like(member.Member.LoginName, pattern, LikeEscaping.EscapeCharacter)
+                || EF.Functions.Like(member.Node.Text, pattern, LikeEscaping.EscapeCharacter));
         }
 
         return members;
@@ -222,11 +221,11 @@ internal sealed class MemberFilterRepository : IMemberFilterRepository
 
         if (!filter.Filter.IsNullOrWhiteSpace())
         {
-            string pattern = $"%{EscapeLikeValue(filter.Filter)}%";
+            string pattern = $"%{LikeEscaping.EscapeValue(filter.Filter)}%";
             members = members.Where(member =>
-                EF.Functions.Like(member.Email, pattern, LikeEscapeCharacter)
-                || EF.Functions.Like(member.UserName, pattern, LikeEscapeCharacter)
-                || EF.Functions.Like(member.Name, pattern, LikeEscapeCharacter));
+                EF.Functions.Like(member.Email, pattern, LikeEscaping.EscapeCharacter)
+                || EF.Functions.Like(member.UserName, pattern, LikeEscaping.EscapeCharacter)
+                || EF.Functions.Like(member.Name, pattern, LikeEscaping.EscapeCharacter));
         }
 
         return members;
@@ -234,14 +233,6 @@ internal sealed class MemberFilterRepository : IMemberFilterRepository
 
     private static IQueryable<NodeDto> MemberGroupNodes(UmbracoDbContext db, string groupName) =>
         db.Nodes.Where(groupNode => groupNode.NodeObjectType == Constants.ObjectTypes.MemberGroup && groupNode.Text == groupName);
-
-    // The character set opener is a wildcard on SQL Server only; escaped, it matches itself on both providers.
-    private static string EscapeLikeValue(string value) =>
-        value
-            .Replace(@"\", @"\\")
-            .Replace("%", @"\%")
-            .Replace("_", @"\_")
-            .Replace("[", @"\[");
 
     private static async Task<Dictionary<Guid, MemberFilterItem>> GetContentItemsAsync(UmbracoDbContext db, IReadOnlyCollection<Guid> keys, CancellationToken cancellationToken)
     {

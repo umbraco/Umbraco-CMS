@@ -43,8 +43,6 @@ internal sealed class AsyncMemberRepository
         MemberRow>,
       IAsyncMemberRepository
 {
-    private const string LikeEscapeCharacter = @"\";
-
     private readonly IJsonSerializer _jsonSerializer;
     private readonly IPasswordHasher _passwordHasher;
     private readonly SecuritySettings _securitySettings;
@@ -604,9 +602,9 @@ internal sealed class AsyncMemberRepository
             // database upper-cases both sides, so the match depends neither on the column's collation nor on
             // .NET agreeing with the database about a letter's upper case.
             StringPropertyMatchType.Exact => candidate => candidate!.ToUpper() == EF.Parameter(value).ToUpper(),
-            StringPropertyMatchType.Contains => LikeLiteral($"%{EscapeLikeValue(value)}%"),
-            StringPropertyMatchType.StartsWith => LikeLiteral($"{EscapeLikeValue(value)}%"),
-            StringPropertyMatchType.EndsWith => LikeLiteral($"%{EscapeLikeValue(value)}"),
+            StringPropertyMatchType.Contains => LikeLiteral($"%{LikeEscaping.EscapeValue(value)}%"),
+            StringPropertyMatchType.StartsWith => LikeLiteral($"{LikeEscaping.EscapeValue(value)}%"),
+            StringPropertyMatchType.EndsWith => LikeLiteral($"%{LikeEscaping.EscapeValue(value)}"),
             StringPropertyMatchType.Wildcard => candidate => EF.Functions.Like(candidate, value),
             _ => throw new ArgumentOutOfRangeException(nameof(matchType), matchType, null),
         };
@@ -616,16 +614,8 @@ internal sealed class AsyncMemberRepository
         return members.Where(Expression.Lambda<Func<TSource, bool>>(matchesText, text.Parameters));
 
         static Expression<Func<string?, bool>> LikeLiteral(string pattern) =>
-            candidate => EF.Functions.Like(candidate, pattern, LikeEscapeCharacter);
+            candidate => EF.Functions.Like(candidate, pattern, LikeEscaping.EscapeCharacter);
     }
-
-    // The character set opener is a wildcard on SQL Server only; escaped, it matches itself on both providers.
-    private static string EscapeLikeValue(string value) =>
-        value
-            .Replace(@"\", @"\\")
-            .Replace("%", @"\%")
-            .Replace("_", @"\_")
-            .Replace("[", @"\[");
 
     private static IQueryable<MemberJoinRow> WhereMatchesFilter(UmbracoDbContext db, IQueryable<MemberJoinRow> members, MemberFilter filter)
     {
@@ -655,15 +645,15 @@ internal sealed class AsyncMemberRepository
 
         if (filter.Filter is not null)
         {
-            string pattern = $"%{EscapeLikeValue(filter.Filter)}%";
+            string pattern = $"%{LikeEscaping.EscapeValue(filter.Filter)}%";
             int? id = int.TryParse(filter.Filter, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedId) ? parsedId : null;
             Guid? key = Guid.TryParse(filter.Filter, out Guid parsedKey) ? parsedKey : null;
 
             // A text that is not an id or a key leaves that comparison against null, which no member matches.
             members = members.Where(joined =>
-                EF.Functions.Like(joined.Node.Text, pattern, LikeEscapeCharacter)
-                || EF.Functions.Like(joined.Member.Email, pattern, LikeEscapeCharacter)
-                || EF.Functions.Like(joined.Member.LoginName, pattern, LikeEscapeCharacter)
+                EF.Functions.Like(joined.Node.Text, pattern, LikeEscaping.EscapeCharacter)
+                || EF.Functions.Like(joined.Member.Email, pattern, LikeEscaping.EscapeCharacter)
+                || EF.Functions.Like(joined.Member.LoginName, pattern, LikeEscaping.EscapeCharacter)
                 || joined.Node.NodeId == id
                 || joined.Node.UniqueId == key);
         }
