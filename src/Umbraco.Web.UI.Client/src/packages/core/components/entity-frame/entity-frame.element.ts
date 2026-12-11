@@ -9,10 +9,12 @@ import { css, customElement, html, property, LitElement } from '@umbraco-cms/bac
  * clip overflow above its top edge (the tab renders outside the parent's content box).
  * @element umb-entity-frame
  * @slot - Optional rich content for the tab. Falls back to the `label` property.
- * @cssprop --umb-entity-frame-border-width - Thickness of the border. Defaults to `2px`.
+ * @cssprop --umb-entity-frame-border-width - Thickness of the border. Defaults to `1px`.
  * @cssprop --umb-entity-frame-color - Accent colour for the border and tab background. Defaults to `--uui-color-focus`.
  * @cssprop --umb-entity-frame-contrast-color - Text colour for the tab. Defaults to `--uui-color-selected-contrast`. Override when using a custom `--umb-entity-frame-color` that does not pair with the default contrast token.
+ * @cssprop --umb-entity-frame-offset - Distance the border is inset from the parent's edge. Defaults to `0px`. A negative value moves the frame (and its tab) outwards, e.g. `-1px` places it one pixel further out.
  * @cssprop --umb-entity-frame-opacity - Opacity of the border and tab. Defaults to `1`. Set to `0` on the parent and toggle to `1` on `:hover` / `:focus-within` to gate visibility.
+ * @cssprop --umb-entity-frame-tab-pointer-events - Pointer events of the tab. Defaults to `none`, so a hidden tab does not take the pointer from what is below it. Set to `auto` on the parent while the frame is shown, to make the tab clickable.
  * @augments {LitElement}
  */
 @customElement('umb-entity-frame')
@@ -50,24 +52,45 @@ export class UmbEntityFrameElement extends LitElement {
 
 			.border {
 				position: absolute;
-				inset: 0;
-				border: var(--umb-entity-frame-border-width, 2px) solid var(--umb-entity-frame-color, var(--uui-color-focus));
+				inset: var(--umb-entity-frame-offset, 0px);
+				border: var(--umb-entity-frame-border-width, 1px) solid var(--umb-entity-frame-color, var(--uui-color-focus));
 				border-radius: var(--uui-border-radius);
-				border-top-right-radius: 0;
 				box-sizing: border-box;
 				pointer-events: none;
 			}
 
 			.tab {
 				position: absolute;
-				bottom: 100%;
-				right: 0;
+				display: flex;
+				align-items: center;
+				gap: var(--uui-size-1);
+				min-height: calc(var(--uui-size-7) - var(--umb-entity-frame-border-width, 1px));
+				bottom: calc(100% - var(--umb-entity-frame-offset, 0px));
+				inset-inline-end: var(--umb-entity-frame-offset, 0px);
 				background: var(--umb-entity-frame-color, var(--uui-color-focus));
 				color: var(--umb-entity-frame-contrast-color, var(--uui-color-selected-contrast));
-				padding: var(--uui-size-2) var(--uui-size-2) var(--uui-size-1);
+				padding: calc(var(--umb-entity-frame-border-width, 1px) + 1px) var(--uui-size-2) 0;
 				border-radius: var(--uui-border-radius) var(--uui-border-radius) 0 0;
 				font-size: var(--uui-type-small-size);
-				line-height: 1;
+				line-height: 1.125;
+				pointer-events: var(--umb-entity-frame-tab-pointer-events, none);
+			}
+
+			.tab::before {
+				content: '';
+				position: absolute;
+				background-color: transparent;
+				bottom: calc((var(--uui-border-radius) * -2) - var(--umb-entity-frame-border-width, 1px));
+				height: calc(var(--uui-border-radius) * 2);
+				width: var(--uui-border-radius);
+				inset-inline-end: 0;
+				z-index: -1;
+				border-start-end-radius: var(--uui-border-radius);
+				box-shadow: 0 calc(var(--uui-border-radius) * -1) 0 0 var(--umb-entity-frame-color, var(--uui-color-focus));
+			}
+
+			::slotted(uui-icon) {
+				margin-top: -0.125em;
 			}
 		`,
 	];

@@ -6,7 +6,7 @@ import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registr
 import { UmbDeselectedEvent, UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
 import { UmbRoutePathAddendumContext } from '@umbraco-cms/backoffice/router';
 import { UMB_MARK_ATTRIBUTE_NAME } from '@umbraco-cms/backoffice/const';
-import { UUIBlinkAnimationValue } from '@umbraco-cms/backoffice/external/uui';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes } from '@umbraco-cms/backoffice/external/uui';
 import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 
@@ -181,11 +181,13 @@ export class UmbEntityItemRefElement extends UmbLitElement {
 				component.addEventListener(UmbSelectedEvent.TYPE, this.#boundOnSelected);
 				component.addEventListener(UmbDeselectedEvent.TYPE, this.#boundOnDeselected);
 
-				// Proxy the actions slot to the component
-				const slotElement = document.createElement('slot');
-				slotElement.name = 'actions';
-				slotElement.setAttribute('slot', 'actions');
-				component.appendChild(slotElement);
+				// Proxy the actions and detail slots to the component
+				for (const slotName of ['actions', 'detail']) {
+					const slotElement = document.createElement('slot');
+					slotElement.name = slotName;
+					slotElement.setAttribute('slot', slotName);
+					component.appendChild(slotElement);
+				}
 
 				this._component = component;
 			},
@@ -228,7 +230,8 @@ export class UmbEntityItemRefElement extends UmbLitElement {
 		super.destroy();
 	}
 
-	static override styles = [
+	static override readonly styles = [
+		UUIBlinkKeyframes,
 		css`
 			:host {
 				display: block;

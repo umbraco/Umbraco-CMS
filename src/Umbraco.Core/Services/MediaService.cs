@@ -20,6 +20,8 @@ namespace Umbraco.Cms.Core.Services
     /// </summary>
     public class MediaService : RepositoryService, IMediaService
     {
+        private const string SortOrderField = "sortOrder";
+
         private readonly IMediaRepository _mediaRepository;
         private readonly IMediaTypeRepository _mediaTypeRepository;
         private readonly IAuditService _auditService;
@@ -376,7 +378,9 @@ namespace Umbraco.Cms.Core.Services
             if (withIdentity)
             {
                 var savingNotification = new MediaSavingNotification(media, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     return;
                 }
@@ -460,6 +464,32 @@ namespace Umbraco.Cms.Core.Services
         }
 
         /// <inheritdoc />
+        public IEnumerable<IMedia> GetByIds(IEnumerable<Guid> ids, string[]? propertyAliases)
+        {
+            Guid[] idsA = ids.Distinct().ToArray();
+            if (idsA.Length == 0)
+            {
+                return Enumerable.Empty<IMedia>();
+            }
+
+            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+            scope.ReadLock(Constants.Locks.MediaTree);
+
+            var index = new Dictionary<Guid, IMedia>(idsA.Length);
+            foreach (IEnumerable<Guid> group in idsA.InGroupsOf(Constants.Sql.MaxParameterCount))
+            {
+                List<Guid> groupKeys = group.ToList();
+                IQuery<IMedia>? query = Query<IMedia>()?.Where(x => groupKeys.Contains(x.Key));
+                foreach (IMedia item in _mediaRepository.GetPage(query, 0, groupKeys.Count, out _, propertyAliases, null, Ordering.By(SortOrderField)))
+                {
+                    index[item.Key] = item;
+                }
+            }
+
+            return idsA.Select(x => index.GetValueOrDefault(x)).WhereNotNull();
+        }
+
+        /// <inheritdoc />
         public IEnumerable<IMedia> GetPagedOfType(int contentTypeId, long pageIndex, int pageSize, out long totalRecords, IQuery<IMedia>? filter = null, Ordering? ordering = null)
         {
             if (pageIndex < 0)
@@ -474,7 +504,7 @@ namespace Umbraco.Cms.Core.Services
 
             if (ordering == null)
             {
-                ordering = Ordering.By("sortOrder");
+                ordering = Ordering.By(SortOrderField);
             }
 
             using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
@@ -497,7 +527,7 @@ namespace Umbraco.Cms.Core.Services
 
             if (ordering == null)
             {
-                ordering = Ordering.By("sortOrder");
+                ordering = Ordering.By(SortOrderField);
             }
 
             // Need to use a List here because the expression tree cannot convert the array when used in Contains.
@@ -590,7 +620,11 @@ namespace Umbraco.Cms.Core.Services
         }
 
         /// <inheritdoc />
-        public IEnumerable<IMedia> GetPagedChildren(int id, long pageIndex, int pageSize, out long totalChildren, IQuery<IMedia>? filter = null, Ordering? ordering = null)
+        public IEnumerable<IMedia> GetPagedChildren(int id, long pageIndex, int pageSize, out long totalRecords, IQuery<IMedia>? filter = null, Ordering? ordering = null)
+            => GetPagedChildren(id, pageIndex, pageSize, out totalRecords, propertyAliases: null, filter, ordering);
+
+        /// <inheritdoc />
+        public IEnumerable<IMedia> GetPagedChildren(int id, long pageIndex, int pageSize, out long totalRecords, string[]? propertyAliases, IQuery<IMedia>? filter, Ordering? ordering)
         {
             if (pageIndex < 0)
             {
@@ -604,14 +638,14 @@ namespace Umbraco.Cms.Core.Services
 
             if (ordering == null)
             {
-                ordering = Ordering.By("sortOrder");
+                ordering = Ordering.By(SortOrderField);
             }
 
             using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
             scope.ReadLock(Constants.Locks.MediaTree);
 
             IQuery<IMedia>? query = Query<IMedia>()?.Where(x => x.ParentId == id);
-            return _mediaRepository.GetPage(query, pageIndex, pageSize, out totalChildren, propertyAliases: null, filter, ordering);
+            return _mediaRepository.GetPage(query, pageIndex, pageSize, out totalRecords, propertyAliases, filter, ordering);
         }
 
         /// <inheritdoc />
@@ -787,7 +821,9 @@ namespace Umbraco.Cms.Core.Services
                 scope.WriteLock(Constants.Locks.MediaTree);
 
                 var savingNotification = new MediaSavingNotification(media, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Attempt.Cancel(eventMessages);
@@ -855,7 +891,9 @@ namespace Umbraco.Cms.Core.Services
                 scope.WriteLock(Constants.Locks.MediaTree);
 
                 var savingNotification = new MediaSavingNotification(mediasA, messages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Attempt.Cancel(messages);
@@ -900,7 +938,9 @@ namespace Umbraco.Cms.Core.Services
             {
                 scope.WriteLock(Constants.Locks.MediaTree);
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(new MediaDeletingNotification(media, messages)))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Attempt.Cancel(messages);
@@ -986,7 +1026,9 @@ namespace Umbraco.Cms.Core.Services
             }
 
             var deletingVersionsNotification = new MediaDeletingVersionsNotification(id, evtMsgs, dateToRetain: versionDate);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 return;
             }
@@ -1013,7 +1055,9 @@ namespace Umbraco.Cms.Core.Services
             scope.WriteLock(Constants.Locks.MediaTree);
 
             var deletingVersionsNotification = new MediaDeletingVersionsNotification(id, evtMsgs, specificVersion: versionId);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -1062,7 +1106,9 @@ namespace Umbraco.Cms.Core.Services
                 var moveEventInfo = new MoveToRecycleBinEventInfo<IMedia>(media, originalPath);
 
                 var movingToRecycleBinNotification = new MediaMovingToRecycleBinNotification(moveEventInfo, messages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(movingToRecycleBinNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Attempt.Cancel(messages);
@@ -1132,7 +1178,9 @@ namespace Umbraco.Cms.Core.Services
                 // FIXME: Use MoveEventInfo that also takes a parent key when implementing move with parentKey.
                 var moveEventInfo = new MoveEventInfo<IMedia>(media, media.Path, parentId);
                 var movingNotification = new MediaMovingNotification(moveEventInfo, messages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(movingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Attempt.Cancel(messages);
@@ -1333,7 +1381,9 @@ namespace Umbraco.Cms.Core.Services
                 IMedia[] medias = _mediaRepository.Get(query)?.ToArray() ?? Array.Empty<IMedia>();
 
                 var emptyingRecycleBinNotification = new MediaEmptyingRecycleBinNotification(medias, messages);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(emptyingRecycleBinNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Cancel(messages);
@@ -1398,8 +1448,10 @@ namespace Umbraco.Cms.Core.Services
                     .WhereNotNull()
                     .ToArray();
 
-                var savingNotification = new MediaSavingNotification(itemsA, messages);
+                var savingNotification = new MediaSavingNotification(itemsA, messages) { IsSorting = true };
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return false;
@@ -1624,7 +1676,9 @@ namespace Umbraco.Cms.Core.Services
                 IQuery<IMedia>? query = Query<IMedia>().WhereIn(x => x.ContentTypeId, mediaTypeIdsA);
                 IMedia[] medias = _mediaRepository.Get(query)?.ToArray() ?? Array.Empty<IMedia>();
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(new MediaDeletingNotification(medias, messages)))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return;

@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
@@ -63,84 +61,6 @@ namespace Umbraco.Cms.Core.Services
             _userIdKeyResolver = userIdKeyResolver;
             _memberGroupService = memberGroupService ?? throw new ArgumentNullException(nameof(memberGroupService));
             _logger = loggerFactory.CreateLogger<MemberService>();
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="MemberService"/> class.
-        /// </summary>
-        /// <param name="provider">The core scope provider for managing database operations.</param>
-        /// <param name="loggerFactory">The factory for creating loggers.</param>
-        /// <param name="eventMessagesFactory">The factory for creating event messages.</param>
-        /// <param name="memberGroupService">The service for managing member groups.</param>
-        /// <param name="memberRepository">The repository for member data access.</param>
-        /// <param name="memberTypeRepository">The repository for member type data access.</param>
-        /// <param name="memberGroupRepository">The repository for member group data access.</param>
-        /// <param name="auditRepository">The repository for audit data access (obsolete).</param>
-        /// <param name="idKeyMap">The lazy-loaded service for mapping between IDs and keys.</param>
-        [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 19.")]
-        public MemberService(
-            ICoreScopeProvider provider,
-            ILoggerFactory loggerFactory,
-            IEventMessagesFactory eventMessagesFactory,
-            IMemberGroupService memberGroupService,
-            IMemberRepository memberRepository,
-            IMemberTypeRepository memberTypeRepository,
-            IMemberGroupRepository memberGroupRepository,
-            IAuditRepository auditRepository,
-            Lazy<IIdKeyMap> idKeyMap)
-            : this(
-                provider,
-                loggerFactory,
-                eventMessagesFactory,
-                memberGroupService,
-                memberRepository,
-                memberTypeRepository,
-                memberGroupRepository,
-                StaticServiceProvider.Instance.GetRequiredService<IAuditService>(),
-                idKeyMap,
-                StaticServiceProvider.Instance.GetRequiredService<IUserIdKeyResolver>())
-        {
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="MemberService"/> class.
-        /// </summary>
-        /// <param name="provider">The core scope provider for managing database operations.</param>
-        /// <param name="loggerFactory">The factory for creating loggers.</param>
-        /// <param name="eventMessagesFactory">The factory for creating event messages.</param>
-        /// <param name="memberGroupService">The service for managing member groups.</param>
-        /// <param name="memberRepository">The repository for member data access.</param>
-        /// <param name="memberTypeRepository">The repository for member type data access.</param>
-        /// <param name="memberGroupRepository">The repository for member group data access.</param>
-        /// <param name="auditService">The service for audit logging.</param>
-        /// <param name="auditRepository">The repository for audit data access (obsolete).</param>
-        /// <param name="idKeyMap">The lazy-loaded service for mapping between IDs and keys.</param>
-        /// <param name="userIdKeyResolver">The resolver for user ID to key mapping.</param>
-        [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 19.")]
-        public MemberService(
-            ICoreScopeProvider provider,
-            ILoggerFactory loggerFactory,
-            IEventMessagesFactory eventMessagesFactory,
-            IMemberGroupService memberGroupService,
-            IMemberRepository memberRepository,
-            IMemberTypeRepository memberTypeRepository,
-            IMemberGroupRepository memberGroupRepository,
-            IAuditService auditService,
-            IAuditRepository auditRepository,
-            Lazy<IIdKeyMap> idKeyMap,
-            IUserIdKeyResolver userIdKeyResolver)
-            : this(
-                provider,
-                loggerFactory,
-                eventMessagesFactory,
-                memberGroupService,
-                memberRepository,
-                memberTypeRepository,
-                memberGroupRepository,
-                auditService,
-                idKeyMap,
-                userIdKeyResolver)
-        {
         }
 
         #endregion
@@ -207,7 +127,7 @@ namespace Umbraco.Cms.Core.Services
             int skip = 0,
             int take = 100)
         {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
             scope.ReadLock(Constants.Locks.MemberTypes);
             scope.ReadLock(Constants.Locks.MemberTree);
 
@@ -234,7 +154,7 @@ namespace Umbraco.Cms.Core.Services
                 throw new ArgumentException("No member type with that alias.", nameof(memberTypeAlias));
             }
 
-            var member = new Member(name, email.ToLower().Trim(), username, memberType, 0);
+            var member = new Member(name, email.ToLowerInvariant().Trim(), username, memberType, 0);
 
             return member;
         }
@@ -257,7 +177,7 @@ namespace Umbraco.Cms.Core.Services
                 throw new ArgumentNullException(nameof(memberType));
             }
 
-            var member = new Member(name, email.ToLower().Trim(), username, memberType, 0);
+            var member = new Member(name, email.ToLowerInvariant().Trim(), username, memberType, 0);
 
             return member;
         }
@@ -328,7 +248,7 @@ namespace Umbraco.Cms.Core.Services
                     throw new ArgumentException("No member type with that alias.", nameof(memberTypeAlias)); // causes rollback // causes rollback
                 }
 
-                var member = new Member(name, email.ToLower().Trim(), username, passwordValue, memberType, isApproved, -1);
+                var member = new Member(name, email.ToLowerInvariant().Trim(), username, passwordValue, memberType, isApproved, -1);
 
                 Save(member);
 
@@ -404,7 +324,7 @@ namespace Umbraco.Cms.Core.Services
                 throw new ArgumentException($"Member type with alias {memberType.Alias} does not exist or is a different member type."); // causes rollback
             }
 
-            var member = new Member(name, email.ToLower().Trim(), username, passwordValue, memberType, isApproved, -1);
+            var member = new Member(name, email.ToLowerInvariant().Trim(), username, passwordValue, memberType, isApproved, -1);
 
             Save(member);
 
@@ -779,7 +699,9 @@ namespace Umbraco.Cms.Core.Services
             if (publishNotificationSaveOptions.HasFlag(PublishNotificationSaveOptions.Saving))
             {
                 savingNotification = new MemberSavingNotification(member, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     scope.Complete();
                     return OperationResult.Attempt.Cancel(evtMsgs);
@@ -835,7 +757,9 @@ namespace Umbraco.Cms.Core.Services
             scope.WriteLock(Constants.Locks.MemberTree);
 
             var savingNotification = new MemberSavingNotification(membersA, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Attempt.Cancel(evtMsgs);
@@ -888,7 +812,7 @@ namespace Umbraco.Cms.Core.Services
         {
             EventMessages evtMsgs = EventMessagesFactory.Get();
 
-            using ICoreScope scope = ScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
             if (_logger.IsEnabled(LogLevel.Debug))
             {
@@ -898,12 +822,12 @@ namespace Umbraco.Cms.Core.Services
             }
 
             // Login is not a member update: UpdateDate is intentionally left untouched, and the
-            // IndexableFieldsChanged state flag tells the Examine indexing handler to skip the
-            // re-index since no indexed field has changed.
+            // IndexableFieldsChanged state flag tells search indexing to skip the re-index since
+            // no indexed field has changed.
             var savingNotification = new MemberSavingNotification(member, evtMsgs);
             savingNotification.State.Add(Constants.Conventions.Member.LoginPropertiesOnlyStateKey, true);
             savingNotification.State.Add(Constants.Conventions.Member.IndexableFieldsChangedStateKey, false);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (await scope.Notifications.PublishCancelableAsync(savingNotification))
             {
                 scope.Complete();
                 return;
@@ -929,7 +853,9 @@ namespace Umbraco.Cms.Core.Services
             scope.WriteLock(Constants.Locks.MemberTree);
 
             var deletingNotification = new MemberDeletingNotification(member, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Attempt.Cancel(evtMsgs);
@@ -1207,12 +1133,13 @@ namespace Umbraco.Cms.Core.Services
         /// </remarks>
         public MemberExportModel? ExportMember(Guid key)
         {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+            using ICoreScope scope = ScopeProvider.CreateCoreScope();
             IQuery<IMember>? query = Query<IMember>().Where(x => x.Key == key);
             IMember? member = _memberRepository.Get(query)?.FirstOrDefault();
 
             if (member == null)
             {
+                scope.Complete();
                 return null;
             }
 
@@ -1231,6 +1158,7 @@ namespace Umbraco.Cms.Core.Services
             };
 
             scope.Notifications.Publish(new ExportedMemberNotification(member, model));
+            scope.Complete();
 
             return model;
         }
@@ -1287,7 +1215,9 @@ namespace Umbraco.Cms.Core.Services
                 return;
             }
 
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(new MemberDeletingNotification(members, evtMsgs)))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;

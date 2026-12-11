@@ -1,6 +1,3 @@
-using System.ComponentModel;
-using Microsoft.Extensions.DependencyInjection;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -80,255 +77,6 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         // so as long as we have the cache manager, which casts the IElementsCache to a simple AppCache we might as well use that.
         // see also ElementCacheRefresher.
         _cacheManager = cacheManager;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentCacheRefresher"/> class.
-    /// </summary>
-    [Obsolete("Please use the non-obsolete constructor. Scheduled for removal in Umbraco 19.")]
-    public ContentCacheRefresher(
-        AppCaches appCaches,
-        IJsonSerializer serializer,
-        IIdKeyMap idKeyMap,
-        IDomainService domainService,
-        IEventAggregator eventAggregator,
-        ICacheRefresherNotificationFactory factory,
-        IDocumentUrlService documentUrlService,
-        IDocumentUrlAliasService documentUrlAliasService,
-        IDomainCacheService domainCacheService,
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IDocumentNavigationManagementService documentNavigationManagementService,
-        IContentService contentService,
-        IDocumentPublishStatusManagementService publishStatusManagementService,
-        IDocumentCacheService documentCacheService,
-        ICacheManager cacheManager)
-        : this(
-            appCaches,
-            serializer,
-            idKeyMap,
-            domainService,
-            eventAggregator,
-            factory,
-            documentUrlService,
-            documentUrlAliasService,
-            domainCacheService,
-            documentNavigationQueryService,
-            documentNavigationManagementService,
-            contentService,
-            publishStatusManagementService,
-            documentCacheService,
-            cacheManager,
-            StaticServiceProvider.Instance.GetRequiredService<IPublishedContentTypeCache>())
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentCacheRefresher"/> class.
-    /// </summary>
-    [Obsolete("Please use the non-obsolete constructor. Scheduled for removal in Umbraco 19.")]
-    public ContentCacheRefresher(
-        AppCaches appCaches,
-        IJsonSerializer serializer,
-        IIdKeyMap idKeyMap,
-        IDomainService domainService,
-        IEventAggregator eventAggregator,
-        ICacheRefresherNotificationFactory factory,
-        IDocumentUrlService documentUrlService,
-        IDomainCacheService domainCacheService,
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IDocumentNavigationManagementService documentNavigationManagementService,
-        IContentService contentService,
-        IPublishStatusManagementService publishStatusManagementService,
-        IDocumentCacheService documentCacheService,
-        ICacheManager cacheManager)
-        : this(
-            appCaches,
-            serializer,
-            idKeyMap,
-            domainService,
-            eventAggregator,
-            factory,
-            documentUrlService,
-            StaticServiceProvider.Instance.GetRequiredService<IDocumentUrlAliasService>(),
-            domainCacheService,
-            documentNavigationQueryService,
-            documentNavigationManagementService,
-            contentService,
-            StaticServiceProvider.Instance.GetRequiredService<IDocumentPublishStatusManagementService>(),
-            documentCacheService,
-            cacheManager,
-            StaticServiceProvider.Instance.GetRequiredService<IPublishedContentTypeCache>())
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentCacheRefresher"/> class.
-    /// </summary>
-    [Obsolete("Please use the non-obsolete constructor. Scheduled for removal in Umbraco 19.")]
-    public ContentCacheRefresher(
-        AppCaches appCaches,
-        IJsonSerializer serializer,
-        IIdKeyMap idKeyMap,
-        IDomainService domainService,
-        IEventAggregator eventAggregator,
-        ICacheRefresherNotificationFactory factory,
-        IDocumentUrlService documentUrlService,
-        IDocumentUrlAliasService documentUrlAliasService,
-        IDomainCacheService domainCacheService,
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IDocumentNavigationManagementService documentNavigationManagementService,
-        IContentService contentService,
-        IPublishStatusManagementService publishStatusManagementService,
-        IDocumentCacheService documentCacheService,
-        ICacheManager cacheManager)
-        : this(
-            appCaches,
-            serializer,
-            idKeyMap,
-            domainService,
-            eventAggregator,
-            factory,
-            documentUrlService,
-            documentUrlAliasService,
-            domainCacheService,
-            documentNavigationQueryService,
-            documentNavigationManagementService,
-            contentService,
-            StaticServiceProvider.Instance.GetRequiredService<IDocumentPublishStatusManagementService>(),
-            documentCacheService,
-            cacheManager,
-            StaticServiceProvider.Instance.GetRequiredService<IPublishedContentTypeCache>())
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentCacheRefresher"/> class.
-    /// </summary>
-    [Obsolete("Please use the non-obsolete constructor. Scheduled for removal in Umbraco 19.")]
-    public ContentCacheRefresher(
-        AppCaches appCaches,
-        IJsonSerializer serializer,
-        IIdKeyMap idKeyMap,
-        IDomainService domainService,
-        IEventAggregator eventAggregator,
-        ICacheRefresherNotificationFactory factory,
-        IDocumentUrlService documentUrlService,
-        IDocumentUrlAliasService documentUrlAliasService,
-        IDomainCacheService domainCacheService,
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IDocumentNavigationManagementService documentNavigationManagementService,
-        IContentService contentService,
-        IPublishStatusManagementService publishStatusManagementService,
-        IDocumentCacheService documentCacheService,
-        ICacheManager cacheManager,
-        IPublishedContentTypeCache publishedContentTypeCache)
-        : this(
-            appCaches,
-            serializer,
-            idKeyMap,
-            domainService,
-            eventAggregator,
-            factory,
-            documentUrlService,
-            documentUrlAliasService,
-            domainCacheService,
-            documentNavigationQueryService,
-            documentNavigationManagementService,
-            contentService,
-            StaticServiceProvider.Instance.GetRequiredService<IDocumentPublishStatusManagementService>(),
-            documentCacheService,
-            cacheManager,
-            publishedContentTypeCache)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentCacheRefresher"/> class.
-    /// </summary>
-    [Obsolete("Please use the non-obsolete constructor. Scheduled for removal in Umbraco 19.")]
-    public ContentCacheRefresher(
-        AppCaches appCaches,
-        IJsonSerializer serializer,
-        IIdKeyMap idKeyMap,
-        IDomainService domainService,
-        IEventAggregator eventAggregator,
-        ICacheRefresherNotificationFactory factory,
-        IDocumentUrlService documentUrlService,
-        IDocumentUrlAliasService documentUrlAliasService,
-        IDomainCacheService domainCacheService,
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IDocumentNavigationManagementService documentNavigationManagementService,
-        IContentService contentService,
-        IPublishStatusManagementService publishStatusManagementService,
-        IDocumentPublishStatusManagementService documentPublishStatusManagementService,
-        IDocumentCacheService documentCacheService,
-        ICacheManager cacheManager)
-        : this(
-            appCaches,
-            serializer,
-            idKeyMap,
-            domainService,
-            eventAggregator,
-            factory,
-            documentUrlService,
-            documentUrlAliasService,
-            domainCacheService,
-            documentNavigationQueryService,
-            documentNavigationManagementService,
-            contentService,
-            documentPublishStatusManagementService,
-            documentCacheService,
-            cacheManager,
-            StaticServiceProvider.Instance.GetRequiredService<IPublishedContentTypeCache>())
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentCacheRefresher"/> class.
-    /// </summary>
-    /// <remarks>
-    /// This constructor exists solely to disambiguate DI container constructor resolution between the new
-    /// and the existing obsolete constructors; all parameters except those forwarded to the non-obsolete
-    /// constructor are ignored.
-    /// </remarks>
-    [Obsolete("Please use the non-obsolete constructor. Scheduled for removal in Umbraco 19.")]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public ContentCacheRefresher(
-        AppCaches appCaches,
-        IJsonSerializer serializer,
-        IIdKeyMap idKeyMap,
-        IDomainService domainService,
-        IEventAggregator eventAggregator,
-        ICacheRefresherNotificationFactory factory,
-        IDocumentUrlService documentUrlService,
-        IDocumentUrlAliasService documentUrlAliasService,
-        IDomainCacheService domainCacheService,
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IDocumentNavigationManagementService documentNavigationManagementService,
-        IContentService contentService,
-        IPublishStatusManagementService publishStatusManagementService,
-        IDocumentPublishStatusManagementService documentPublishStatusManagementService,
-        IDocumentCacheService documentCacheService,
-        ICacheManager cacheManager,
-        IPublishedContentTypeCache publishedContentTypeCache)
-        : this(
-            appCaches,
-            serializer,
-            idKeyMap,
-            domainService,
-            eventAggregator,
-            factory,
-            documentUrlService,
-            documentUrlAliasService,
-            domainCacheService,
-            documentNavigationQueryService,
-            documentNavigationManagementService,
-            contentService,
-            documentPublishStatusManagementService,
-            documentCacheService,
-            cacheManager,
-            publishedContentTypeCache)
-    {
     }
 
     #region Indirect
@@ -436,8 +184,11 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
                 HandleRouting(payload);
             }
 
-            HandleNavigation(payload);
+            // Update publish status before navigation: once navigation places a node under new ancestors, the
+            // published-ancestor check reads their status, so it must already be current. Publish status is read
+            // from the database, so it doesn't depend on navigation having run.
             HandlePublishStatus(payload);
+            HandleNavigation(payload);
 
             HandleMemoryCache(payload);
 
@@ -476,8 +227,10 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             // There's no other way to detect trashed state as the change type is only Remove when deleted permanently
             var isTrashed = change.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) && change.PublishedCultures is null && change.UnpublishedCultures is null;
 
-            // Only clear the partial cache for removals or refreshes with changes
-            return isTrashed || (isRelevantChangeType && hasChanges);
+            // Only clear the partial cache for removals, restores or refreshes with changes
+            return isTrashed
+                || IsRestoreOfUnpublishedRoot(change.ChangeTypes, change.PublishedCultures, change.UnpublishedCultures)
+                || (isRelevantChangeType && hasChanges);
         });
 
     private static bool ShouldClearPartialViewCache(JsonPayload[] payloads)
@@ -710,7 +463,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         {
             _publishStatusManagementService.AddOrUpdateStatus(payload.Key.Value);
         }
-        else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) && HasPublishStatusUpdates(payload))
+        else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) && (HasPublishStatusUpdates(payload) || IsRestoreOfUnpublishedRoot(payload)))
         {
             _publishStatusManagementService.AddOrUpdateStatusWithDescendants(payload.Key.Value);
         }
@@ -719,6 +472,16 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
     private static bool HasPublishStatusUpdates(JsonPayload payload) =>
         (payload.PublishedCultures is not null && payload.PublishedCultures.Length > 0) ||
         (payload.UnpublishedCultures is not null && payload.UnpublishedCultures.Length > 0);
+
+    // An empty, rather than null, set of unpublished cultures on a branch refresh marks the restore of a root that
+    // was already unpublished: no culture changed, but the publish status held for the branch can be stale.
+    private static bool IsRestoreOfUnpublishedRoot(JsonPayload payload) =>
+        IsRestoreOfUnpublishedRoot(payload.ChangeTypes, payload.PublishedCultures, payload.UnpublishedCultures);
+
+    private static bool IsRestoreOfUnpublishedRoot(TreeChangeTypes changeTypes, string[]? publishedCultures, string[]? unpublishedCultures) =>
+        changeTypes.HasType(TreeChangeTypes.RefreshBranch) &&
+        publishedCultures is null &&
+        unpublishedCultures is { Length: 0 };
 
     private void HandleIdKeyMap(JsonPayload payload)
     {

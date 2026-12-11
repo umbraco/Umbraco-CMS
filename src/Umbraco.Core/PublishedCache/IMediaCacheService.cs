@@ -35,23 +35,43 @@ public interface IMediaCacheService : IContentCacheService
     /// <remarks>
     /// Used to materialise sets of keys (e.g. children/descendants) without the per-item database
     /// round trip and scope of repeated <see cref="GetByKeyAsync"/> calls when the cache is cold.
-    /// The default implementation falls back to per-key retrieval so existing implementations keep working.
     /// </remarks>
-    // TODO (V19): Remove the default implementation and reference to it in the remarks.
-    async Task<IReadOnlyList<IPublishedContent>> GetByKeysAsync(IReadOnlyCollection<Guid> keys)
-    {
-        var result = new List<IPublishedContent>(keys.Count);
-        foreach (Guid key in keys)
-        {
-            IPublishedContent? content = await GetByKeyAsync(key);
-            if (content is not null)
-            {
-                result.Add(content);
-            }
-        }
+    Task<IReadOnlyList<IPublishedContent>> GetByKeysAsync(IReadOnlyCollection<Guid> keys);
 
-        return result;
-    }
+    /// <summary>
+    /// Gets a published media item by its unique key, for synchronous callers.
+    /// </summary>
+    /// <param name="key">The unique key of the media.</param>
+    /// <returns>The published media content, or <c>null</c> if not found.</returns>
+    /// <remarks>
+    /// Implementations should avoid blocking on <see cref="GetByKeyAsync"/>, and read synchronously from the
+    /// backing stores that support it: a caller blocked on asynchronous work needs a second thread to complete it.
+    /// A store with no synchronous read, for example a distributed cache, may still have to be waited on.
+    /// The default implementation blocks on <see cref="GetByKeyAsync"/>.
+    /// </remarks>
+    // TODO (V20): Remove the default implementation and reference to it in the remarks.
+    IPublishedContent? GetByKey(Guid key)
+        => GetByKeyAsync(key).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets a published media item by its integer identifier, for synchronous callers.
+    /// </summary>
+    /// <param name="id">The integer identifier of the media.</param>
+    /// <returns>The published media content, or <c>null</c> if not found.</returns>
+    /// <remarks>See <see cref="GetByKey"/>. The default implementation blocks on <see cref="GetByIdAsync"/>.</remarks>
+    // TODO (V20): Remove the default implementation and reference to it in the remarks.
+    IPublishedContent? GetById(int id)
+        => GetByIdAsync(id).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets multiple published media items by their unique keys, for synchronous callers.
+    /// </summary>
+    /// <param name="keys">The unique keys of the media to retrieve.</param>
+    /// <returns>The published media items that exist, in the same order as <paramref name="keys"/> (missing items omitted).</returns>
+    /// <remarks>See <see cref="GetByKey"/>. The default implementation blocks on <see cref="GetByKeysAsync"/>.</remarks>
+    // TODO (V20): Remove the default implementation and reference to it in the remarks.
+    IReadOnlyList<IPublishedContent> GetByKeys(IReadOnlyCollection<Guid> keys)
+        => GetByKeysAsync(keys).GetAwaiter().GetResult();
 
     /// <summary>
     /// Attempts to retrieve a media item from the in-memory converted-content cache without
@@ -66,12 +86,7 @@ public interface IMediaCacheService : IContentCacheService
     /// the caller falls back to the existing async path. The default implementation always
     /// returns <c>false</c> so the caller takes the async path.
     /// </remarks>
-    // TODO (V19): Remove the default implementation.
-    bool TryGetCached(Guid key, out IPublishedContent? content)
-    {
-        content = null;
-        return false;
-    }
+    bool TryGetCached(Guid key, out IPublishedContent? content);
 
     /// <summary>
     /// Determines whether media with the specified identifier exists in the cache.
@@ -104,5 +119,11 @@ public interface IMediaCacheService : IContentCacheService
     /// </summary>
     /// <param name="contentType">The published content type to filter by.</param>
     /// <returns>A collection of published media items of the specified type.</returns>
+    /// <remarks>
+    ///     Items are read from the database on every call rather than from the cache. To get media of a type from the
+    ///     cache, for example in front-end code, find the keys with
+    ///     <see cref="Umbraco.Cms.Core.Services.Navigation.IMediaNavigationQueryService" /> and get the items from
+    ///     <see cref="IPublishedMediaCache" />.
+    /// </remarks>
     IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType);
 }

@@ -5,6 +5,7 @@ export type UmbMbcsValue = UmbMockDocumentModel['values'][number];
 
 let pickerItemCounter = 0;
 let blockCounter = 0;
+let layoutCounter = 0;
 
 const invariant = (editorAlias: string, alias: string, value: unknown): Array<UmbMbcsValue> => [
 	{ editorAlias, alias, culture: null, segment: null, value },
@@ -49,12 +50,14 @@ export const richTextValue = (
 				: {},
 			contentData: instances.map(toContentData),
 			settingsData: [],
-			expose: instances.flatMap(toExposeEntries),
+			expose: instances.flatMap((block) => toExposeEntries(block)),
 		},
 	});
 };
 
 export const invariantTextValue = (alias: string, value: string) => invariant('Umbraco.TextBox', alias, value);
+
+export const invariantTextareaValue = (alias: string, value: string) => invariant('Umbraco.TextArea', alias, value);
 
 export const toggleValue = (alias: string, value: boolean) => invariant('Umbraco.TrueFalse', alias, value);
 
@@ -77,6 +80,15 @@ export const documentPickerValue = (alias: string, documentIds: Array<string>) =
 		alias,
 		documentIds.map((unique) => ({ type: 'document', unique })),
 	);
+
+export const elementPickerValue = (alias: string, elementIds: Array<string>) =>
+	invariant('Umbraco.ElementPicker', alias, elementIds);
+
+export const libraryBlock = (elementTypeId: string, libraryElementId: string, columnSpan = 12): UmbMbcsBlock => ({
+	elementTypeId,
+	columnSpan,
+	libraryElementId,
+});
 
 export const mediaPickerValue = (alias: string, mediaId: string) =>
 	invariant('Umbraco.MediaPicker3', alias, [
@@ -104,6 +116,8 @@ type UmbMbcsBlockPropertyValue = {
 export interface UmbMbcsBlock {
 	elementTypeId: string;
 	columnSpan: number;
+	/** Set for a block that points at a library element instead of owning its content. */
+	libraryElementId?: string;
 	values?: Array<UmbMbcsBlockPropertyValue>;
 	areas?: Array<{ key: string; items: Array<UmbMbcsBlock> }>;
 }
@@ -115,28 +129,31 @@ interface UmbMbcsBlockInstance extends UmbMbcsBlock {
 
 const withKeys = (block: UmbMbcsBlock): UmbMbcsBlockInstance => ({
 	...block,
-	key: mbcsId('block', ++blockCounter),
+	key: block.libraryElementId ?? mbcsId('block', ++blockCounter),
 	areas: block.areas?.map((area) => ({ key: area.key, items: area.items.map(withKeys) })),
 });
 
 const toLayoutItem = (block: UmbMbcsBlockInstance): Record<string, unknown> => ({
+	key: mbcsId('layout', ++layoutCounter),
 	columnSpan: block.columnSpan,
 	rowSpan: 1,
 	areas: (block.areas ?? []).map((area) => ({ key: area.key, items: area.items.map(toLayoutItem) })),
-	contentUdi: mbcsElementUdi(block.key),
-	settingsUdi: null,
-	contentKey: block.key,
-	settingsKey: null,
+	...(block.libraryElementId
+		? { contentKey: block.key, settingsKey: null, isExternalContent: true }
+		: {
+				contentUdi: mbcsElementUdi(block.key),
+				settingsUdi: null,
+				contentKey: block.key,
+				settingsKey: null,
+			}),
 });
 
-const flatten = (block: UmbMbcsBlockInstance): Array<UmbMbcsBlockInstance> => [
-	block,
-	...(block.areas ?? []).flatMap((area) => area.items.flatMap(flatten)),
-];
+const flatten = (block: UmbMbcsBlockInstance): Array<UmbMbcsBlockInstance> =>
+	block.libraryElementId ? [] : [block, ...(block.areas ?? []).flatMap((area) => area.items.flatMap(flatten))];
 
 /**
  * The Block Grid itself is invariant; text inside the blocks varies through the element types (block-level variation),
- * so every block is exposed in each culture.
+ * so every block is exposed in each culture, unless a block grid limits it with `exposedCultures`.
  */
 const toContentData = (block: UmbMbcsBlockInstance) => ({
 	contentTypeKey: block.elementTypeId,
@@ -163,17 +180,21 @@ const toContentData = (block: UmbMbcsBlockInstance) => ({
 	),
 });
 
-const toExposeEntries = (block: UmbMbcsBlockInstance) =>
-	CULTURES.map((culture) => ({ contentKey: block.key, culture, segment: null }));
+const toExposeEntries = (block: UmbMbcsBlockInstance, cultures: ReadonlyArray<string> = CULTURES) =>
+	cultures.map((culture) => ({ contentKey: block.key, culture, segment: null }));
 
-export const blockGridValue = (alias: string, blocks: Array<UmbMbcsBlock>): Array<UmbMbcsValue> => {
+export const blockGridValue = (
+	alias: string,
+	blocks: Array<UmbMbcsBlock>,
+	exposedCultures?: ReadonlyArray<string>,
+): Array<UmbMbcsValue> => {
 	const instances = blocks.map(withKeys);
 	const all = instances.flatMap(flatten);
 
 	return invariant('Umbraco.BlockGrid', alias, {
 		contentData: all.map(toContentData),
 		settingsData: [],
-		expose: all.flatMap(toExposeEntries),
+		expose: all.flatMap((block) => toExposeEntries(block, exposedCultures)),
 		layout: { 'Umbraco.BlockGrid': instances.map(toLayoutItem) },
 	});
 };
@@ -184,7 +205,7 @@ const toBlockListValue = (blocks: Array<UmbMbcsBlock>) => {
 	return {
 		contentData: instances.map(toContentData),
 		settingsData: [],
-		expose: instances.flatMap(toExposeEntries),
+		expose: instances.flatMap((block) => toExposeEntries(block)),
 		layout: {
 			'Umbraco.BlockList': instances.map((block) => ({
 				contentUdi: mbcsElementUdi(block.key),

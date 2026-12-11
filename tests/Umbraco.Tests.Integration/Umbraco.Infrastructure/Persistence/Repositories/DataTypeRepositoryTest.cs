@@ -4,11 +4,12 @@
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
-using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Builders;
@@ -48,7 +49,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by Id should hit the database.
         repository.Get(dataType.Id);
@@ -83,7 +84,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(dataType.Key);
@@ -151,7 +152,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by ID should hit the database.
         repository.Get(dataType.Id);
@@ -189,7 +190,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(dataType.Key);
@@ -245,7 +246,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         CreateDataType(repository);
 
         // Clear the isolated cache so the next GetAll hits the database.
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         database.EnableSqlCount = true;
 
@@ -322,7 +323,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         var dataType = CreateDataType(repository);
 
         // Clear the isolated cache so the next retrieval hits the database.
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         var guidRepo = (IReadRepository<Guid, IDataType>)repository;
 
@@ -342,6 +343,14 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         Assert.IsNotNull(cached);
         Assert.AreEqual(dataType.Key, cached!.Key);
         Assert.AreEqual(0, database.SqlCount);
+    }
+
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((Scope)ScopeAccessor.AmbientScope).GetRepositoryCache<T>(globalCache).Clear();
     }
 
     private static AppCaches CreateAppCaches() =>
@@ -374,7 +383,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
             .WithId(0)
             .WithName("Test Data Type")
             .AddEditor()
-                .WithAlias(Cms.Core.Constants.PropertyEditors.Aliases.TextBox)
+                .WithAlias(Constants.PropertyEditors.Aliases.TextBox)
                 .Done()
             .Build();
 

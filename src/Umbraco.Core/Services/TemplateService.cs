@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -46,57 +45,6 @@ public class TemplateService : RepositoryService, ITemplateService
         _templateRepository = templateRepository;
         _auditService = auditService;
         _templateContentParserService = templateContentParserService;
-    }
-
-    /// <inheritdoc />
-    [Obsolete("Use the overload that includes name and alias parameters instead. Scheduled for removal in Umbraco 19.")]
-    public async Task<Attempt<ITemplate, TemplateOperationStatus>> CreateForContentTypeAsync(
-        string contentTypeAlias,
-        string? contentTypeName,
-        Guid userKey)
-    {
-        ITemplate template = new Template(
-            _shortStringHelper,
-            contentTypeName,
-            // NOTE: We are NOT passing in the content type alias here, we want to use it's name since we don't
-            // want to save template file names as camelCase, the Template ctor will clean the alias as
-            // `alias.ToCleanString(CleanStringType.UnderscoreAlias)` which has been the default.
-            // This fixes: http://issues.umbraco.org/issue/U4-7953
-            contentTypeName);
-
-        if (IsValidAlias(template.Alias) == false)
-        {
-            return Attempt.FailWithStatus(TemplateOperationStatus.InvalidAlias, template);
-        }
-
-        EventMessages eventMessages = EventMessagesFactory.Get();
-
-        // check that the template hasn't been created on disk before creating the content type
-        // if it exists, set the new template content to the existing file content
-        var content = GetViewContent(template.Alias);
-        if (content != null)
-        {
-            template.Content = content;
-        }
-
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
-        {
-            var savingEvent = new TemplateSavingNotification(template, eventMessages, true, contentTypeAlias!);
-            if (await scope.Notifications.PublishCancelableAsync(savingEvent))
-            {
-                scope.Complete();
-                return Attempt.FailWithStatus(TemplateOperationStatus.CancelledByNotification, template);
-            }
-
-            _templateRepository.Save(template);
-            scope.Notifications.Publish(
-                new TemplateSavedNotification(template, eventMessages).WithStateFrom(savingEvent));
-
-            await Audit(AuditType.New, userKey, template.Id, UmbracoObjectTypes.Template.GetName());
-            scope.Complete();
-        }
-
-        return Attempt.SucceedWithStatus(TemplateOperationStatus.Success, template);
     }
 
     /// <inheritdoc />
@@ -255,7 +203,7 @@ public class TemplateService : RepositoryService, ITemplateService
             return Attempt.FailWithStatus(TemplateOperationStatus.InvalidAlias, template);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             TemplateOperationStatus scopeValidatorStatus = scopeValidatorAsync is not null
                 ? await scopeValidatorAsync()
@@ -484,7 +432,7 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <returns>An attempt result containing the deleted template and operation status.</returns>
     private async Task<Attempt<ITemplate?, TemplateOperationStatus>> DeleteAsync(Func<Task<ITemplate?>> getTemplate, Guid userKey)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             ITemplate? template = await getTemplate();
             if (template == null)
@@ -501,7 +449,7 @@ public class TemplateService : RepositoryService, ITemplateService
 
             EventMessages eventMessages = EventMessagesFactory.Get();
             var deletingNotification = new TemplateDeletingNotification(template, eventMessages);
-            if (scope.Notifications.PublishCancelable(deletingNotification))
+            if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
             {
                 scope.Complete();
                 return Attempt.FailWithStatus<ITemplate?, TemplateOperationStatus>(TemplateOperationStatus.CancelledByNotification, template);

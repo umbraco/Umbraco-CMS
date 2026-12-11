@@ -186,13 +186,15 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
             return;
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
-
+        // The rebuild runs in its own scope rather than inside the caching scope below, so that it can take its write
+        // lock before anything in its transaction reads (see RebuildAllAliasesAsync).
         if (SkipDatabaseWrites() is false && ShouldRebuildAliases())
         {
             _logger.LogInformation("Rebuilding all document aliases.");
             await RebuildAllAliasesAsync();
         }
+
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         _logger.LogInformation("Caching document aliases.");
 
@@ -295,7 +297,7 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
     /// <inheritdoc/>
     public async Task CreateOrUpdateAliasesAsync(Guid documentKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         // A save persists its own alias rows under the content tree write lock, so the read lock keeps this
         // write from overlapping one for the same document. Same lock order as RebuildAllAliasesAsync.
@@ -310,7 +312,7 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
     /// <inheritdoc/>
     public async Task CreateOrUpdateAliasesWithDescendantsAsync(Guid documentKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         // A save persists its own alias rows under the content tree write lock, so the read lock keeps this
         // write from overlapping one for the same document. Same lock order as RebuildAllAliasesAsync.
@@ -360,7 +362,7 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
         // content tree lock shared, which keeps the write from overlapping a save, and the DocumentUrlAliases lock,
         // which keeps it from overlapping the rebuild, in the rebuild's order. An ambient scope says nothing about
         // which locks are held, so only the caller's word is trusted.
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (contentTreeWriteLockHeld is false)
         {
             scope.ReadLock(Constants.Locks.ContentTree);
@@ -388,7 +390,7 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
     /// <inheritdoc/>
     public async Task UpdateAliasCacheAsync(Guid documentKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         await CreateOrUpdateAliasesInternalAsync(documentKey, forceSkipDatabaseWrite: true);
         scope.Complete();
     }
@@ -396,7 +398,7 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
     /// <inheritdoc/>
     public async Task UpdateAliasCacheWithDescendantsAsync(Guid documentKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         var documentKeys = new List<Guid> { documentKey };
         if (_documentNavigationQueryService.TryGetDescendantsKeys(documentKey, out IEnumerable<Guid> descendantKeys))
@@ -476,7 +478,7 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
     public bool HasAny()
     {
         ThrowIfNotInitialized();
-        return _aliasCache.Count > 0;
+        return _aliasCache.IsEmpty is false;
     }
 
     /// <inheritdoc/>
@@ -488,8 +490,12 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
             return;
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
+
+        // Take the write lock before the first read. Some providers (for example SQLite in WAL mode) cannot let a
+        // transaction that has already read become the writer once another connection has committed.
+        scope.WriteLock(Constants.Locks.DocumentUrlAliases);
 
         // Get all languages for culture-to-languageId mapping
         var languages = (await _languageService.GetAllAsync()).ToList();
@@ -528,8 +534,6 @@ public class DocumentUrlAliasService : IDocumentUrlAliasService
                 }
             }
         }
-
-        scope.WriteLock(Constants.Locks.DocumentUrlAliases);
 
         // Clear the table first and repopulate from scratch in case the rebuild no longer includes document URL aliases
         // that are currently stored.

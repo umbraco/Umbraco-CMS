@@ -102,6 +102,7 @@ public class DatabaseSchemaCreator
         typeof(DistributedJobDto),
         typeof(LastSyncedDto),
         typeof(RepositoryCacheVersionDto),
+        typeof(IndexDocumentDto),
     };
 
     private readonly IUmbracoDatabase _database;
@@ -425,7 +426,9 @@ public class DatabaseSchemaCreator
         //These are just column indexes NOT constraints or Keys
         //var colIndexesInDatabase = result.DbIndexDefinitions.Where(x => x.IndexName.InvariantStartsWith("IX_")).Select(x => x.IndexName).ToList();
         var colIndexesInDatabase = result.IndexDefinitions.Select(x => x.IndexName).ToList();
-        var indexesInSchema = result.TableDefinitions.SelectMany(x => x.Indexes.Select(y => y.Name)).ToList();
+        var indexesInSchema = result.TableDefinitions
+            .SelectMany(x => x.Indexes.Select(y => y.Name is null ? null : SqlSyntax.TruncateConstraintName<IndexDefinition>(y.Name)))
+            .ToList();
 
         //Add valid and invalid index differences to the result object
         IEnumerable<string?> validColIndexDifferences =
@@ -453,15 +456,19 @@ public class DatabaseSchemaCreator
     ///     Publishes the <see cref="Notifications.DatabaseSchemaCreatingNotification" /> notification.
     /// </summary>
     /// <param name="notification">Cancelable notification marking the creation having begun.</param>
+#pragma warning disable CS0618 // Type or member is obsolete
     internal virtual void FireBeforeCreation(DatabaseSchemaCreatingNotification notification) =>
         _eventAggregator.Publish(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
     /// <summary>
     ///     Publishes the <see cref="DatabaseSchemaCreatedNotification" /> notification.
     /// </summary>
     /// <param name="notification">Notification marking the creation having completed.</param>
+#pragma warning disable CS0618 // Type or member is obsolete
     internal virtual void FireAfterCreation(DatabaseSchemaCreatedNotification notification) =>
         _eventAggregator.Publish(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
     #endregion
 

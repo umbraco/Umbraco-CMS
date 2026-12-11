@@ -1,11 +1,9 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
@@ -64,6 +62,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <param name="idKeyMap">The ID key map.</param>
     /// <param name="optionsMonitor">The content settings options monitor.</param>
     /// <param name="relationService">The relation service.</param>
+    /// <param name="userService">The user service, resolved lazily to avoid a circular dependency.</param>
     public ContentService(
         ICoreScopeProvider provider,
         ILoggerFactory loggerFactory,
@@ -81,7 +80,8 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         PropertyEditorCollection propertyEditorCollection,
         IIdKeyMap idKeyMap,
         IOptionsMonitor<ContentSettings> optionsMonitor,
-        IRelationService relationService)
+        IRelationService relationService,
+        Lazy<IUserService> userService)
         : base(
             provider,
             loggerFactory,
@@ -94,7 +94,8 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             cultureImpactFactory,
             userIdKeyResolver,
             propertyEditorCollection,
-            idKeyMap)
+            idKeyMap,
+            userService)
     {
         _documentRepository = documentRepository;
         _entityRepository = entityRepository;
@@ -113,128 +114,6 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         });
         _relationService = relationService;
         _logger = loggerFactory.CreateLogger<ContentService>();
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentService"/> class.
-    /// </summary>
-    /// <param name="provider">The core scope provider.</param>
-    /// <param name="loggerFactory">The logger factory.</param>
-    /// <param name="eventMessagesFactory">The event messages factory.</param>
-    /// <param name="documentRepository">The document repository.</param>
-    /// <param name="entityRepository">The entity repository.</param>
-    /// <param name="auditRepository">The audit repository.</param>
-    /// <param name="contentTypeRepository">The content type repository.</param>
-    /// <param name="documentBlueprintRepository">The document blueprint repository.</param>
-    /// <param name="languageRepository">The language repository.</param>
-    /// <param name="propertyValidationService">The property validation service.</param>
-    /// <param name="shortStringHelper">The short string helper.</param>
-    /// <param name="cultureImpactFactory">The culture impact factory.</param>
-    /// <param name="userIdKeyResolver">The user ID key resolver.</param>
-    /// <param name="propertyEditorCollection">The property editor collection.</param>
-    /// <param name="idKeyMap">The ID key map.</param>
-    /// <param name="optionsMonitor">The content settings options monitor.</param>
-    /// <param name="relationService">The relation service.</param>
-    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 19.")]
-    public ContentService(
-        ICoreScopeProvider provider,
-        ILoggerFactory loggerFactory,
-        IEventMessagesFactory eventMessagesFactory,
-        IDocumentRepository documentRepository,
-        IEntityRepository entityRepository,
-        IAuditRepository auditRepository,
-        IContentTypeRepository contentTypeRepository,
-        IDocumentBlueprintRepository documentBlueprintRepository,
-        ILanguageRepository languageRepository,
-        Lazy<IPropertyValidationService> propertyValidationService,
-        IShortStringHelper shortStringHelper,
-        ICultureImpactFactory cultureImpactFactory,
-        IUserIdKeyResolver userIdKeyResolver,
-        PropertyEditorCollection propertyEditorCollection,
-        IIdKeyMap idKeyMap,
-        IOptionsMonitor<ContentSettings> optionsMonitor,
-        IRelationService relationService)
-        : this(
-            provider,
-            loggerFactory,
-            eventMessagesFactory,
-            documentRepository,
-            entityRepository,
-            StaticServiceProvider.Instance.GetRequiredService<IAuditService>(),
-            contentTypeRepository,
-            documentBlueprintRepository,
-            languageRepository,
-            propertyValidationService,
-            shortStringHelper,
-            cultureImpactFactory,
-            userIdKeyResolver,
-            propertyEditorCollection,
-            idKeyMap,
-            optionsMonitor,
-            relationService)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentService"/> class.
-    /// </summary>
-    /// <param name="provider">The core scope provider.</param>
-    /// <param name="loggerFactory">The logger factory.</param>
-    /// <param name="eventMessagesFactory">The event messages factory.</param>
-    /// <param name="documentRepository">The document repository.</param>
-    /// <param name="entityRepository">The entity repository.</param>
-    /// <param name="auditRepository">The audit repository.</param>
-    /// <param name="auditService">The audit service.</param>
-    /// <param name="contentTypeRepository">The content type repository.</param>
-    /// <param name="documentBlueprintRepository">The document blueprint repository.</param>
-    /// <param name="languageRepository">The language repository.</param>
-    /// <param name="propertyValidationService">The property validation service.</param>
-    /// <param name="shortStringHelper">The short string helper.</param>
-    /// <param name="cultureImpactFactory">The culture impact factory.</param>
-    /// <param name="userIdKeyResolver">The user ID key resolver.</param>
-    /// <param name="propertyEditorCollection">The property editor collection.</param>
-    /// <param name="idKeyMap">The ID key map.</param>
-    /// <param name="optionsMonitor">The content settings options monitor.</param>
-    /// <param name="relationService">The relation service.</param>
-    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 19.")]
-    public ContentService(
-        ICoreScopeProvider provider,
-        ILoggerFactory loggerFactory,
-        IEventMessagesFactory eventMessagesFactory,
-        IDocumentRepository documentRepository,
-        IEntityRepository entityRepository,
-        IAuditRepository auditRepository,
-        IAuditService auditService,
-        IContentTypeRepository contentTypeRepository,
-        IDocumentBlueprintRepository documentBlueprintRepository,
-        ILanguageRepository languageRepository,
-        Lazy<IPropertyValidationService> propertyValidationService,
-        IShortStringHelper shortStringHelper,
-        ICultureImpactFactory cultureImpactFactory,
-        IUserIdKeyResolver userIdKeyResolver,
-        PropertyEditorCollection propertyEditorCollection,
-        IIdKeyMap idKeyMap,
-        IOptionsMonitor<ContentSettings> optionsMonitor,
-        IRelationService relationService)
-        : this(
-            provider,
-            loggerFactory,
-            eventMessagesFactory,
-            documentRepository,
-            entityRepository,
-            auditService,
-            contentTypeRepository,
-            documentBlueprintRepository,
-            languageRepository,
-            propertyValidationService,
-            shortStringHelper,
-            cultureImpactFactory,
-            userIdKeyResolver,
-            propertyEditorCollection,
-            idKeyMap,
-            optionsMonitor,
-            relationService)
-    {
     }
 
     #endregion
@@ -559,11 +438,6 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     }
 
     /// <inheritdoc />
-    [Obsolete("Please use the method overload with all parameters. Scheduled for removal in Umbraco 19.")]
-    public IEnumerable<IContent> GetPagedChildren(int id, long pageIndex, int pageSize, out long totalChildren, IQuery<IContent>? filter = null, Ordering? ordering = null)
-        => GetPagedChildren(id, pageIndex, pageSize, out totalChildren, propertyAliases: null, filter: filter, ordering: ordering);
-
-    /// <inheritdoc />
     public IEnumerable<IContent> GetPagedChildren(int id, long pageIndex, int pageSize, out long totalChildren, string[]? propertyAliases, IQuery<IContent>? filter, Ordering? ordering, bool loadTemplates = true)
     {
         if (pageIndex < 0)
@@ -588,7 +462,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     }
 
     /// <inheritdoc />
-    [Obsolete("Please use the method overload with all parameters. Scheduled for removal in Umbraco 19.")]
+    [Obsolete("Please use the method overload with all parameters. Scheduled for removal in Umbraco 20.")]
     public IEnumerable<IContent> GetPagedDescendants(int id, long pageIndex, int pageSize, out long totalChildren, IQuery<IContent>? filter = null, Ordering? ordering = null)
         => GetPagedDescendants(id, pageIndex, pageSize, out totalChildren, propertyAliases: null, filter: filter, ordering: ordering);
 
@@ -706,30 +580,6 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         }
     }
 
-    /// <inheritdoc/>
-    [Obsolete("Use GetContentSchedulesByKeys instead. Scheduled for removal in Umbraco 19.")]
-    public IDictionary<int, IEnumerable<ContentSchedule>> GetContentSchedulesByIds(Guid[] keys)
-    {
-        if (keys.Length == 0)
-        {
-            return ImmutableDictionary<int, IEnumerable<ContentSchedule>>.Empty;
-        }
-
-        IDictionary<Guid, IEnumerable<ContentSchedule>> guidKeyedResults = GetContentSchedulesByKeys(keys);
-
-        var intKeyedResults = new Dictionary<int, IEnumerable<ContentSchedule>>(guidKeyedResults.Count);
-        foreach (KeyValuePair<Guid, IEnumerable<ContentSchedule>> entry in guidKeyedResults)
-        {
-            Attempt<int> contentId = _idKeyMap.GetIdForKey(entry.Key, UmbracoObjectTypes.Document);
-            if (contentId.Success)
-            {
-                intKeyedResults[contentId.Result] = entry.Value;
-            }
-        }
-
-        return intKeyedResults;
-    }
-
     /// <summary>
     ///     Checks if the passed in <see cref="IContent" /> can be published based on the ancestors publish state.
     /// </summary>
@@ -797,7 +647,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             scope.WriteLock(Constants.Locks.ContentTree);
 
             var savingNotification = new ContentSavingNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
@@ -811,7 +663,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     }
 
     // utility 'PublishCultures' func used by SaveAndPublishBranch
-    private bool PublishBranch_PublishCultures(IContent content, HashSet<string> culturesToPublish, IReadOnlyCollection<ILanguage> allLangs)
+    private bool PublishBranch_PublishCultures(IContent content, HashSet<string> culturesToPublish, IUser user)
     {
         // variant content type - publish specified cultures
         // invariant content type - publish only the invariant culture
@@ -821,7 +673,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         {
             return culturesToPublish.All(culture =>
             {
-                CultureImpact? impact = _cultureImpactFactory.Create(culture, IsDefaultCulture(allLangs, culture), content);
+                CultureImpact? impact = _cultureImpactFactory.Create(culture, content, includeInvariantForVariant: user.HasAccessToInvariantForVariant());
                 return content.PublishCulture(impact, publishTime, _propertyEditorCollection) &&
                        _propertyValidationService.Value.IsPropertyDataValid(content, out _, impact);
             });
@@ -924,7 +776,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         return cultures.Select(x => x.EnsureCultureCode()!).ToArray();
     }
 
-    private static bool ProvidedCulturesIndicatePublishAll(string[] cultures) => cultures.Length == 0 || (cultures.Length == 1 && cultures[0] == "invariant");
+    // An empty array means "publish all". "invariant" may also appear more than once, for example when a caller
+    // sends it once per segment. Duplicates are tolerated here as they are for actual culture codes.
+    private static bool ProvidedCulturesIndicatePublishAll(string[] cultures) => cultures.All(culture => culture == "invariant");
 
     /// <summary>
     /// Publishes a branch of content items starting from the specified document.
@@ -937,7 +791,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     internal IEnumerable<PublishResult> PublishBranch(
         IContent document,
         Func<IContent, HashSet<string>?> shouldPublish,
-        Func<IContent, HashSet<string>, IReadOnlyCollection<ILanguage>, bool> publishCultures,
+        Func<IContent, HashSet<string>, IUser, bool> publishCultures,
         int userId = Constants.Security.SuperUserId)
     {
         if (shouldPublish == null)
@@ -956,6 +810,8 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            IUser user = GetRequiredUser(userId);
+
             scope.WriteLock(Constants.Locks.ContentTree);
 
             var allLangs = _languageRepository.GetMany().ToList();
@@ -990,7 +846,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
             // deal with the branch root - if it fails, abort
             HashSet<string>? culturesToPublish = shouldPublish(document);
-            PublishResult? result = PublishBranchItem(scope, document, culturesToPublish, publishCultures, true, publishedDocuments, eventMessages, userId, allLangs, out IDictionary<string, object?>? notificationState);
+            PublishResult? result = PublishBranchItem(scope, document, culturesToPublish, publishCultures, true, publishedDocuments, eventMessages, user, allLangs, out IDictionary<string, object?>? notificationState);
             if (result != null)
             {
                 results.Add(result);
@@ -1030,7 +886,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
                     // no need to check path here, parent has to be published here
                     culturesToPublish = shouldPublish(d);
-                    result = PublishBranchItem(scope, d, culturesToPublish, publishCultures, false, publishedDocuments, eventMessages, userId, allLangs, out _);
+                    result = PublishBranchItem(scope, d, culturesToPublish, publishCultures, false, publishedDocuments, eventMessages, user, allLangs, out _);
                     if (result != null)
                     {
                         results.Add(result);
@@ -1083,12 +939,11 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         ICoreScope scope,
         IContent document,
         HashSet<string>? culturesToPublish,
-        Func<IContent, HashSet<string>, IReadOnlyCollection<ILanguage>,
-            bool> publishCultures,
+        Func<IContent, HashSet<string>, IUser, bool> publishCultures,
         bool isRoot,
         ICollection<IContent> publishedDocuments,
         EventMessages evtMsgs,
-        int userId,
+        IUser user,
         IReadOnlyCollection<ILanguage> allLangs,
         out IDictionary<string, object?>? initialNotificationState)
     {
@@ -1113,19 +968,21 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         }
 
         var savingNotification = new ContentSavingNotification(document, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, document);
         }
 
         // publish & check if values are valid
-        if (!publishCultures(document, culturesToPublish, allLangs))
+        if (!publishCultures(document, culturesToPublish, user))
         {
             // TODO: Based on this callback behavior there is no way to know which properties may have been invalid if this failed, see other results of FailedPublishContentInvalid
             return new PublishResult(PublishResultType.FailedPublishContentInvalid, evtMsgs, document);
         }
 
-        PublishResult result = CommitContentChangesInternal(scope, document, evtMsgs, allLangs, savingNotification.State, userId, true, isRoot);
+        PublishResult result = CommitContentChangesInternal(scope, document, evtMsgs, allLangs, savingNotification.State, user.Id, true, isRoot);
         if (result.Success)
         {
             publishedDocuments.Add(document);
@@ -1154,7 +1011,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
             var movingToRecycleBinNotification =
                 new ContentMovingToRecycleBinNotification(moveEventInfo, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(movingToRecycleBinNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages); // causes rollback
@@ -1251,7 +1110,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             var moveEventInfo = new MoveEventInfo<IContent>(content, content.Path, parentKey);
 
             var movingNotification = new ContentMovingNotification(moveEventInfo, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(movingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages); // causes rollback
@@ -1266,15 +1127,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             // trashed and are re-homed under the recycle bin root - see PerformMoveLocked
             var leaveDescendantsInRecycleBin = includeDescendants is false && content.Trashed && parentId != Constants.System.RecycleBinContent;
 
-            // if the content was trashed under another content, and so has a published version,
-            // it cannot move back as published but has to be unpublished first - that's for the
-            // root content, everything underneath will retain its published status
-            if (content.Trashed && content.Published)
-            {
-                // however, it had been masked when being trashed, so there's no need for
-                // any special event here - just change its state
-                content.PublishedState = PublishedState.Unpublishing;
-            }
+            string[]? culturesUnpublishedByRestore = UnpublishRestoredRoot(content);
 
             PerformMoveLocked(content, parentId, parent, userId, moves, trashed, includeDescendants);
 
@@ -1288,12 +1141,16 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                     .Where(x => x.ParentId == Constants.System.RecycleBinContent)
                     .ToArray();
                 scope.Notifications.Publish(
-                    new ContentTreeChangeNotification(content.Yield().Concat(rehomedChildren), TreeChangeTypes.RefreshBranch, eventMessages));
+                    new ContentTreeChangeNotification(
+                        rehomedChildren
+                            .Select(child => new TreeChange<IContent>(child, TreeChangeTypes.RefreshBranch))
+                            .Prepend(new TreeChange<IContent>(content, TreeChangeTypes.RefreshBranch, null, culturesUnpublishedByRestore)),
+                        eventMessages));
             }
             else
             {
                 scope.Notifications.Publish(
-                    new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshBranch, eventMessages));
+                    new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshBranch, null, culturesUnpublishedByRestore, eventMessages));
             }
 
             // changes
@@ -1313,6 +1170,30 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             scope.Complete();
             return OperationResult.Succeed(eventMessages);
         }
+    }
+
+    // A root restored from the recycle bin can't come back published; its descendants keep their status.
+    // Report the cultures unpublished here so publish status and caches update. A root that was already
+    // unpublished reports an empty set rather than null: saving it rewrites its culture flags, so its
+    // publish status still has to be read again.
+    private static string[]? UnpublishRestoredRoot(IContent content)
+    {
+        if (content.Trashed is false)
+        {
+            return null;
+        }
+
+        if (content.Published is false)
+        {
+            return [];
+        }
+
+        string[] unpublishedCultures = content.ContentType.VariesByCulture()
+            ? content.PublishedCultures.ToArray()
+            : ["*"];
+        content.UnpublishCulture("*");
+        content.PublishedState = PublishedState.Unpublishing;
+        return unpublishedCultures;
     }
 
     // MUST be called from within WriteLock
@@ -1444,7 +1325,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
             var emptyingRecycleBinNotification = new ContentEmptyingRecycleBinNotification(contents, eventMessages);
             var deletingContentNotification = new ContentDeletingNotification(contents, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(emptyingRecycleBinNotification) || scope.Notifications.PublishCancelable(deletingContentNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -1545,7 +1428,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             scope.WriteLock(Constants.Locks.ContentTree);
 
             TryGetParentKey(parentId, out Guid? parentKey);
-            if (scope.Notifications.PublishCancelable(new ContentCopyingNotification(content, copy, parentKey, eventMessages)))
+            if (PublishCancelableSynchronously(scope, new ContentCopyingNotification(content, copy, parentKey, eventMessages)))
             {
                 scope.Complete();
                 return null;
@@ -1619,7 +1502,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                         IContent descendantCopy = descendant.DeepCloneWithResetIdentities();
                         descendantCopy.ParentId = parentId;
 
-                        if (scope.Notifications.PublishCancelable(new ContentCopyingNotification(descendant, descendantCopy, parentKey, eventMessages)))
+                        if (PublishCancelableSynchronously(scope, new ContentCopyingNotification(descendant, descendantCopy, parentKey, eventMessages)))
                         {
                             continue;
                         }
@@ -1697,7 +1580,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var sendingToPublishNotification = new ContentSendingToPublishNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(sendingToPublishNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return false;
@@ -1852,13 +1737,17 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         var savingNotification = new ContentSavingNotification(itemsA, eventMessages);
 
         // raise cancelable sorting event
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(sortingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return OperationResult.Cancel(eventMessages);
         }
 
         // raise cancelable saving event
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return OperationResult.Cancel(eventMessages);
         }
@@ -1994,7 +1883,9 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                 return;
             }
 
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(new ContentDeletingNotification(contents, eventMessages)))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;

@@ -1,6 +1,5 @@
 import type { ManifestElement } from '@umbraco-cms/backoffice/extension-api';
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- referenced only via {@link} in JSDoc below
-import type { UUIButtonElement, UUIInterfaceColor, UUIInterfaceLook } from '@umbraco-cms/backoffice/external/uui';
+import type { UUIInterfaceColor, UUIInterfaceLook } from '@umbraco-cms/backoffice/external/uui';
 
 /**
  * Represents an authentication provider that can be used to authenticate users.
@@ -27,7 +26,7 @@ export interface MetaAuthProvider {
 
 	/**
 	 * The default view of the provider that is shown to the user.
-	 * If no element is provided, then the button will be rendered as a {@link UUIButtonElement} using these options.
+	 * If no element is provided, then the button will be rendered as a button using these options.
 	 */
 	defaultView?: {
 		/**
@@ -71,6 +70,7 @@ export interface MetaAuthProvider {
 		 * The features of the popup that is opened when the user logs in.
 		 * @default "width=600,height=600,menubar=no,location=no,resizable=yes,scrollbars=yes,status=no,toolbar=no"
 		 * @remarks This is the features of the window that is opened when the user logs in.
+		 * `noopener` and `noreferrer` are not supported: the backoffice needs the reference `window.open()` returns to close the popup after sign-in.
 		 * @see https://developer.mozilla.org/en-US/docs/Web/API/Window/open#features
 		 */
 		popupFeatures?: string;

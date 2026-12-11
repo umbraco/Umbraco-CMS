@@ -800,6 +800,15 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
                 entity.StartElementIds);
         }
 
+        if (entity.IsPropertyDirty("StartDocumentBlueprintIds"))
+        {
+            AddingOrUpdateStartNodes(
+                entity,
+                Enumerable.Empty<UserStartNodeDto>(),
+                UserStartNodeDto.StartNodeTypeValue.DocumentBlueprint,
+                entity.StartDocumentBlueprintIds);
+        }
+
         if (entity.IsPropertyDirty("Groups"))
         {
             // Lookup all assigned groups.
@@ -918,7 +927,10 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
             Database.Update(userDto, changedCols);
         }
 
-        if (entity.IsPropertyDirty("StartContentIds") || entity.IsPropertyDirty("StartMediaIds") || entity.IsPropertyDirty("StartElementIds"))
+        if (entity.IsPropertyDirty("StartContentIds")
+            || entity.IsPropertyDirty("StartMediaIds")
+            || entity.IsPropertyDirty("StartElementIds")
+            || entity.IsPropertyDirty("StartDocumentBlueprintIds"))
         {
             Sql<ISqlContext> sql = SqlContext.Sql()
                 .SelectAll()
@@ -940,6 +952,11 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
             if (entity.IsPropertyDirty("StartElementIds"))
             {
                 AddingOrUpdateStartNodes(entity, assignedStartNodes, UserStartNodeDto.StartNodeTypeValue.Element, entity.StartElementIds);
+            }
+
+            if (entity.IsPropertyDirty("StartDocumentBlueprintIds"))
+            {
+                AddingOrUpdateStartNodes(entity, assignedStartNodes, UserStartNodeDto.StartNodeTypeValue.DocumentBlueprint, entity.StartDocumentBlueprintIds);
             }
         }
 
@@ -1001,7 +1018,13 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
 
     private void ClearRepositoryCacheForUserGroup(int id)
     {
+        // In a default mode scope, the global cache is only cleared once the scope completes
+        MarkCacheWritten<IUserGroup>();
         IAppPolicyCache userGroupCache = AppCaches.IsolatedCaches.GetOrCreate<IUserGroup>();
+        if (AmbientScope is Scope scope)
+        {
+            userGroupCache = scope.GetRepositoryCache<IUserGroup>(userGroupCache);
+        }
 
         string cacheKey = RepositoryCacheKeys.GetKey<IUserGroup, int>(id);
         userGroupCache.Clear(cacheKey);
@@ -1109,6 +1132,8 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
     /// </returns>
     public IUser? Get(int id)
     {
+        EnsureIsolatedCacheIsSynced();
+
         string cacheKey = RepositoryCacheKeys.GetKey<IUser, int>(id);
         IUser? cachedUser = IsolatedCache.GetCacheItem<IUser>(cacheKey);
         if (cachedUser is not null)

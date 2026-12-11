@@ -5,6 +5,7 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -111,7 +112,8 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
                 scheduleDto.Date,
                 scheduleDto.Action == ContentScheduleAction.Release.ToString()
                     ? ContentScheduleAction.Release
-                    : ContentScheduleAction.Expire));
+                    : ContentScheduleAction.Expire,
+                scheduleDto.IncludeInvariantForVariant));
         }
 
         return result;
@@ -180,7 +182,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
 
                 // when invariant, ie 'variations' does not have the culture flag (value 1), it should be safe to simply use the published flag on umbracoDocument/umbracoElement,
                 // otherwise check if there's a version culture variation for the lang, via ccv.id
-                $", (CASE WHEN (ctype.variations & 1) = 0 THEN ({SqlSyntax.GetFieldName<TEntityDto>(x => x.Published)}) ELSE (CASE WHEN ccvp.id IS NULL THEN 0 ELSE 1 END) END) AS ordering "); // trailing space is important!
+                $", (CASE WHEN (ctype.variations & 1) = 0 THEN ({SqlSyntax.GetFieldName<TEntityDto>(x => x.Published)}) ELSE (CASE WHEN ccvp.id IS NULL THEN {SqlSyntax.ConvertIntegerToBoolean(0)} ELSE {SqlSyntax.ConvertIntegerToBoolean(1)} END) END) AS ordering "); // trailing space is important!
 
             sql = Sql(sqlText, sql.Arguments);
 
@@ -712,7 +714,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     protected void AddGetByQueryOrderBy(Sql<ISqlContext> sql) =>
         sql
             .OrderBy<NodeDto>(x => x.Level)
-            .OrderBy<NodeDto>(x => x.SortOrder);
+            .OrderBy<NodeDto>(x => x.SortOrder, x => x.NodeId);
 
     /// <inheritdoc />
     protected override Sql<ISqlContext> GetBaseQuery(QueryType queryType) => GetBaseQuery(queryType, true);
@@ -1474,6 +1476,11 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
 
     protected override void PersistDeletedItem(TEntity entity)
     {
+        // The delete clauses also remove the entity's public access rules, start nodes and permissions
+        MarkCacheWritten<PublicAccessEntry>();
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+
         // Raise event first else potential FK issues
         OnUowRemovingEntity(entity);
 
@@ -1544,17 +1551,6 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     }
 
     /// <inheritdoc />
-    [Obsolete("Please use the method overload with all parameters. Scheduled for removal in Umbraco 19.")]
-    public override IEnumerable<TEntity> GetPage(
-        IQuery<TEntity>? query,
-        long pageIndex,
-        int pageSize,
-        out long totalRecords,
-        IQuery<TEntity>? filter,
-        Ordering? ordering)
-        => GetPage(query, pageIndex, pageSize, out totalRecords, propertyAliases: null, filter: filter, ordering: ordering, loadTemplates: true);
-
-    /// <inheritdoc />
     public override IEnumerable<TEntity> GetPage(
         IQuery<TEntity>? query,
         long pageIndex,
@@ -1622,7 +1618,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
     /// <returns><c>true</c> if the recycle bin contains at least one item; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _appCaches.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<TEntity>(AmbientScope, _appCaches.RuntimeCache);
 
         // always cache either true or false
         return cache.GetCacheItem(RecycleBinCacheKey, () => CountChildren(RecycleBinId) > 0);
@@ -1891,7 +1887,8 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
                     scheduleDto.Date,
                     scheduleDto.Action == ContentScheduleAction.Release.ToString()
                         ? ContentScheduleAction.Release
-                        : ContentScheduleAction.Expire))
+                        : ContentScheduleAction.Expire,
+                    scheduleDto.IncludeInvariantForVariant))
                     .ToList().AsEnumerable()); // We have to materialize it here,
                                                // to avoid this being used after the scope is disposed.
 

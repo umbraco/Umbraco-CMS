@@ -1,6 +1,8 @@
 using System.Data;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DistributedLocking;
 using Umbraco.Cms.Core.Events;
@@ -18,7 +20,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
     internal sealed class Scope : CoreScope, ICoreScope, IScope, Core.Scoping.IScope
     {
         private readonly bool _autoComplete;
-        private readonly CoreDebugSettings _coreDebugSettings;
+        private readonly DebugSettings _coreDebugSettings;
         private readonly IsolationLevel _isolationLevel;
         private readonly ILogger<Scope> _logger;
         private readonly MediaFileManager _mediaFileManager;
@@ -27,14 +29,17 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         private IUmbracoDatabase? _database;
 
         private bool _disposed;
+        private bool _deferScopedNotifications;
+        private bool _scopedNotificationsDeferred;
         private IEventDispatcher? _eventDispatcher;
 
         private EventMessages? _messages;
+        private WrittenRepositoryCaches? _writtenRepositoryCaches;
 
         // initializes a new scope
         private Scope(
             ScopeProvider scopeProvider,
-            CoreDebugSettings coreDebugSettings,
+            DebugSettings coreDebugSettings,
             IDistributedLockingMechanismFactory distributedLockingMechanismFactory,
             ILoggerFactory loggerFactory,
             MediaFileManager mediaFileManager,
@@ -138,7 +143,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         /// <param name="autoComplete">If <c>true</c>, the scope will automatically complete when disposed.</param>
         public Scope(
             ScopeProvider scopeProvider,
-            CoreDebugSettings coreDebugSettings,
+            DebugSettings coreDebugSettings,
             MediaFileManager mediaFileManager,
             IDistributedLockingMechanismFactory distributedLockingMechanismFactory,
             ILoggerFactory loggerFactory,
@@ -198,7 +203,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         /// <param name="autoComplete">If <c>true</c>, the scope will automatically complete when disposed; otherwise, completion must be explicit.</param>
         public Scope(
             ScopeProvider scopeProvider,
-            CoreDebugSettings coreDebugSettings,
+            DebugSettings coreDebugSettings,
             MediaFileManager mediaFileManager,
             IDistributedLockingMechanismFactory distributedLockingMechanismFactory,
             ILoggerFactory loggerFactory,
@@ -250,6 +255,8 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         /// </summary>
         /// <remarks>the parent scope (in a nested scopes chain)</remarks>
         public Scope? ParentScope { get; set; }
+
+        private Scope RootScope => ParentScope?.RootScope ?? this;
 
         /// <summary>
         /// Gets or sets a value indicating whether this scope is currently attached to a parent or ambient scope.
@@ -485,6 +492,72 @@ namespace Umbraco.Cms.Infrastructure.Scoping
             _disposed = true;
         }
 
+        /// <summary>
+        ///     Disposes the current scope instance, publishing the pending scoped notifications of the outermost scope asynchronously.
+        /// </summary>
+        /// <remarks>
+        ///     Everything except the notification publishing runs synchronously, before anything is awaited, so changes to the
+        ///     ambient scope and scope context are visible to the caller.
+        /// </remarks>
+        /// <returns>A task that represents the asynchronous dispose operation.</returns>
+        public override ValueTask DisposeAsync()
+        {
+            // A detachable scope restores the original ambient scope after the notifications are published.
+            if (Detachable)
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+
+            ExceptionDispatchInfo? disposeException = null;
+            _deferScopedNotifications = true;
+            try
+            {
+                Dispose();
+            }
+            catch (Exception ex)
+            {
+                disposeException = ExceptionDispatchInfo.Capture(ex);
+            }
+            finally
+            {
+                _deferScopedNotifications = false;
+            }
+
+            if (!_scopedNotificationsDeferred)
+            {
+                disposeException?.Throw();
+                return ValueTask.CompletedTask;
+            }
+
+            _scopedNotificationsDeferred = false;
+            return PublishDeferredScopedNotificationsAsync(disposeException);
+        }
+
+        /// <summary>
+        ///     Switches <typeparamref name="TEntity" /> to scope-local caches for the rest of the outermost scope, when that
+        ///     scope is in <see cref="RepositoryCacheMode.Default" /> mode.
+        /// </summary>
+        /// <typeparam name="TEntity">The written entity type.</typeparam>
+        internal void MarkRepositoryCacheWritten<TEntity>()
+        {
+            Scope rootScope = RootScope;
+            if (rootScope.RepositoryCacheMode == RepositoryCacheMode.Default)
+            {
+                (rootScope._writtenRepositoryCaches ??= new WrittenRepositoryCaches()).MarkWritten<TEntity>();
+            }
+        }
+
+        /// <summary>
+        ///     Gets the cache for <typeparamref name="TEntity" /> in <see cref="RepositoryCacheMode.Default" /> mode: the
+        ///     scope-local cache once the type was written in this scope, otherwise the global cache.
+        /// </summary>
+        /// <typeparam name="TEntity">The cached entity type.</typeparam>
+        /// <param name="globalCache">The global cache.</param>
+        /// <returns>The cache to use.</returns>
+        internal IAppPolicyCache GetRepositoryCache<TEntity>(IAppPolicyCache globalCache)
+            => RootScope._writtenRepositoryCaches?.GetCache<TEntity>(globalCache) ?? globalCache;
+
         /// <inheritdoc />
         protected override void ChildCompleted(bool? completed)
         {
@@ -580,6 +653,28 @@ namespace Umbraco.Cms.Infrastructure.Scoping
             RobustExit(completed, false);
         }
 
+        private async ValueTask PublishDeferredScopedNotificationsAsync(ExceptionDispatchInfo? disposeException)
+        {
+            try
+            {
+                await HandleScopedNotificationsAsync();
+            }
+            catch (Exception ex)
+            {
+                // Collect the failures of every exit step, as the synchronous dispose does.
+                Exception[] exitExceptions = disposeException?.SourceException switch
+                {
+                    null => [],
+                    AggregateException aggregate => [.. aggregate.InnerExceptions],
+                    { } exception => [exception],
+                };
+
+                throw new AggregateException(exitExceptions.Append(ex));
+            }
+
+            disposeException?.Throw();
+        }
+
         // this chains some try/finally blocks to
         // - complete and dispose the scoped filesystems
         // - deal with events if appropriate
@@ -617,6 +712,13 @@ namespace Umbraco.Cms.Infrastructure.Scoping
                 }
             }
 
+            void HandleWrittenRepositoryCaches()
+            {
+                WrittenRepositoryCaches? writtenRepositoryCaches = _writtenRepositoryCaches;
+                _writtenRepositoryCaches = null;
+                writtenRepositoryCaches?.ScopeExit(completed);
+            }
+
             void HandleDetachedScopes()
             {
                 if (Detachable)
@@ -641,10 +743,24 @@ namespace Umbraco.Cms.Infrastructure.Scoping
                 }
             }
 
+            void HandleOrDeferScopedNotifications()
+            {
+                if (_deferScopedNotifications)
+                {
+                    _scopedNotificationsDeferred = true;
+                    return;
+                }
+
+#pragma warning disable CS0618 // Type or member is obsolete
+                HandleScopedNotifications();
+#pragma warning restore CS0618 // Type or member is obsolete
+            }
+
             TryFinally(
                 HandleScopedFileSystems,
+                HandleWrittenRepositoryCaches,
                 HandleScopeContext,
-                HandleScopedNotifications,
+                HandleOrDeferScopedNotifications,
                 HandleDetachedScopes);
         }
 

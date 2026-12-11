@@ -1,8 +1,11 @@
 using System.Collections.Immutable;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Exceptions;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -38,7 +41,9 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     private readonly IUserIdKeyResolver _userIdKeyResolver;
     private readonly PropertyEditorCollection _propertyEditorCollection;
     private readonly IIdKeyMap _idKeyMap;
+    private readonly Lazy<IUserService> _userService;
 
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 21.")]
     protected PublishableContentServiceBase(
         ICoreScopeProvider provider,
         ILoggerFactory loggerFactory,
@@ -52,6 +57,53 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         IUserIdKeyResolver userIdKeyResolver,
         PropertyEditorCollection propertyEditorCollection,
         IIdKeyMap idKeyMap)
+        : this(
+            provider,
+            loggerFactory,
+            eventMessagesFactory,
+            auditService,
+            contentTypeRepository,
+            contentRepository,
+            languageRepository,
+            propertyValidationService,
+            cultureImpactFactory,
+            userIdKeyResolver,
+            propertyEditorCollection,
+            idKeyMap,
+            StaticServiceProvider.Instance.GetRequiredService<Lazy<IUserService>>())
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PublishableContentServiceBase{TContent}"/> class.
+    /// </summary>
+    /// <param name="provider">The core scope provider.</param>
+    /// <param name="loggerFactory">The logger factory.</param>
+    /// <param name="eventMessagesFactory">The event messages factory.</param>
+    /// <param name="auditService">The audit service.</param>
+    /// <param name="contentTypeRepository">The backing content type repository.</param>
+    /// <param name="contentRepository">The backing content repository.</param>
+    /// <param name="languageRepository">The language repository.</param>
+    /// <param name="propertyValidationService">The property validation service.</param>
+    /// <param name="cultureImpactFactory">The culture impact factory.</param>
+    /// <param name="userIdKeyResolver">The user ID key resolver.</param>
+    /// <param name="propertyEditorCollection">The property editor collection.</param>
+    /// <param name="idKeyMap">The ID key map.</param>
+    /// <param name="userService">The user service, resolved lazily to avoid a circular dependency.</param>
+    protected PublishableContentServiceBase(
+        ICoreScopeProvider provider,
+        ILoggerFactory loggerFactory,
+        IEventMessagesFactory eventMessagesFactory,
+        IAuditService auditService,
+        IContentTypeRepository contentTypeRepository,
+        IPublishableContentRepository<TContent> contentRepository,
+        ILanguageRepository languageRepository,
+        Lazy<IPropertyValidationService> propertyValidationService,
+        ICultureImpactFactory cultureImpactFactory,
+        IUserIdKeyResolver userIdKeyResolver,
+        PropertyEditorCollection propertyEditorCollection,
+        IIdKeyMap idKeyMap,
+        Lazy<IUserService> userService)
         : base(provider, loggerFactory, eventMessagesFactory)
     {
         _auditService = auditService;
@@ -63,6 +115,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         _userIdKeyResolver = userIdKeyResolver;
         _propertyEditorCollection = propertyEditorCollection;
         _idKeyMap = idKeyMap;
+        _userService = userService;
     }
 
     protected abstract UmbracoObjectTypes ContentObjectType { get; }
@@ -75,14 +128,39 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
     protected abstract ILogger<PublishableContentServiceBase<TContent>> Logger { get; }
 
+    /// <summary>
+    ///     Persists the pending changes of a content item, publishing or unpublishing it as its published state dictates.
+    /// </summary>
+    /// <param name="scope">The scope to persist within.</param>
+    /// <param name="content">The content item to persist.</param>
+    /// <param name="eventMessages">The event messages to report to.</param>
+    /// <param name="allLangs">All languages.</param>
+    /// <param name="notificationState">The notification state to pass on to notifications.</param>
+    /// <param name="userId">The identifier of the user performing the operation.</param>
+    /// <param name="includeInvariantForVariant">
+    ///     Whether publishing includes invariant properties of variant content. When <c>null</c>, it is determined by the
+    ///     invariant-for-variant permission of the user identified by <paramref name="userId"/>.
+    /// </param>
+    /// <returns>The result of the operation.</returns>
     protected virtual PublishResult CommitContentChanges(
         ICoreScope scope,
         TContent content,
         EventMessages eventMessages,
         IReadOnlyCollection<ILanguage> allLangs,
         IDictionary<string, object?>? notificationState,
-        int userId)
-        => CommitContentChangesInternal(scope, content, eventMessages, allLangs, notificationState, userId);
+        int userId,
+        bool? includeInvariantForVariant)
+        => CommitContentChangesInternal(
+            scope,
+            content,
+            eventMessages,
+            allLangs,
+            notificationState,
+            userId,
+            branchOne: false,
+            branchRoot: false,
+            raiseSavedNotification: false,
+            includeInvariantForVariant);
 
     protected abstract void DeleteLocked(ICoreScope scope, TContent content, EventMessages evtMsgs);
 
@@ -233,7 +311,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var rollingBackNotification = RollingBackNotification(content, evtMsgs);
-            if (scope.Notifications.PublishCancelable(rollingBackNotification))
+            if (PublishCancelableSynchronously(scope, rollingBackNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(evtMsgs);
@@ -479,6 +557,32 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         }
     }
 
+    /// <inheritdoc/>
+    public IEnumerable<TContent> GetByIds(IEnumerable<Guid> ids, string[]? propertyAliases, bool loadTemplates = true)
+    {
+        Guid[] idsA = ids.Distinct().ToArray();
+        if (idsA.Length == 0)
+        {
+            return Enumerable.Empty<TContent>();
+        }
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        scope.ReadLock(ReadLockIds);
+
+        var index = new Dictionary<Guid, TContent>(idsA.Length);
+        foreach (IEnumerable<Guid> group in idsA.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            List<Guid> groupKeys = group.ToList();
+            IQuery<TContent>? query = Query<TContent>()?.Where(x => groupKeys.Contains(x.Key));
+            foreach (TContent item in _contentRepository.GetPage(query, 0, groupKeys.Count, out _, propertyAliases, null, Ordering.By("sortOrder"), loadTemplates))
+            {
+                index[item.Key] = item;
+            }
+        }
+
+        return idsA.Select(x => index.GetValueOrDefault(x)).WhereNotNull();
+    }
+
     /// <inheritdoc />
     public IEnumerable<TContent> GetPagedOfType(
         int contentTypeId,
@@ -684,7 +788,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             scope.WriteLock(WriteLockIds);
 
             SavingNotification<TContent> savingNotification = SavingNotification(content, eventMessages);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (PublishCancelableSynchronously(scope, savingNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -761,7 +865,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             scope.WriteLock(WriteLockIds);
 
             SavingNotification<TContent> savingNotification = SavingNotification(contentsA, eventMessages);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (PublishCancelableSynchronously(scope, savingNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -869,13 +973,15 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            IUser user = GetRequiredUser(userId);
+
             scope.WriteLock(WriteLockIds);
 
             var allLangs = _languageRepository.GetMany().ToList();
 
             // this will create the correct culture impact even if culture is * or null
             IEnumerable<CultureImpact?> impacts =
-                cultures.Select(culture => _cultureImpactFactory.Create(culture, IsDefaultCulture(allLangs, culture), content));
+                cultures.Select(culture => _cultureImpactFactory.Create(culture, content, includeInvariantForVariant: user.HasAccessToInvariantForVariant()));
 
             // publish the culture(s)
             // we don't care about the response here, this response will be rechecked below but we need to set the culture info values now.
@@ -888,7 +994,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             // Change state to publishing
             content.PublishedState = PublishedState.Publishing;
 
-            PublishResult result = CommitContentChanges(scope, content, evtMsgs, allLangs, new Dictionary<string, object?>(), userId);
+            PublishResult result = CommitContentChanges(scope, content, evtMsgs, allLangs, new Dictionary<string, object?>(), userId, includeInvariantForVariant: null);
             scope.Complete();
             return result;
         }
@@ -937,13 +1043,16 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
         SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
-        if (scope.Notifications.PublishCancelable(savingNotification))
+        if (PublishCancelableSynchronously(scope, savingNotification))
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
 
-        IEnumerable<CultureImpact> impacts =
-            culturesToPublish.Select(x => _cultureImpactFactory.ImpactExplicit(x, IsDefaultCulture(allLangs, x)));
+        IUser user = GetRequiredUser(userId);
+        IEnumerable<CultureImpact> impacts = culturesToPublish
+            .Select(x => _cultureImpactFactory.ImpactExplicit(
+                x,
+                includeInvariantForVariant: user.HasAccessToInvariantForVariant()));
 
         // publish the culture(s)
         // we don't care about the response here, this response will be rechecked below but we need to set the culture info values now.
@@ -1000,13 +1109,17 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         // Change state to publishing
         content.PublishedState = PublishedState.Publishing;
         SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
-        if (scope.Notifications.PublishCancelable(savingNotification))
+        if (PublishCancelableSynchronously(scope, savingNotification))
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
 
         // this will create the correct culture impact even if culture is * or null
-        var impact = _cultureImpactFactory.Create(culture, IsDefaultCulture(allLangs, culture), content);
+        IUser user = GetRequiredUser(userId);
+        var impact = _cultureImpactFactory.Create(
+            culture,
+            content,
+            includeInvariantForVariant: user.HasAccessToInvariantForVariant());
 
         // publish the culture(s)
         // we don't care about the response here, this response will be rechecked below but we need to set the culture info values now.
@@ -1099,7 +1212,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             var allLangs = _languageRepository.GetMany().ToList();
 
             SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (PublishCancelableSynchronously(scope, savingNotification))
             {
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
@@ -1112,7 +1225,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                 // We are however unpublishing all cultures, so we will set this to unpublishing.
                 content.UnpublishCulture(culture);
                 content.PublishedState = PublishedState.Unpublishing;
-                PublishResult result = CommitContentChanges(scope, content, evtMsgs, allLangs, savingNotification.State, userId);
+                PublishResult result = CommitContentChanges(scope, content, evtMsgs, allLangs, savingNotification.State, userId, includeInvariantForVariant: null);
                 scope.Complete();
                 return result;
             }
@@ -1126,7 +1239,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                 var removed = content.UnpublishCulture(culture);
 
                 // Save and publish any changes
-                PublishResult result = CommitContentChanges(scope, content, evtMsgs, allLangs, savingNotification.State, userId);
+                PublishResult result = CommitContentChanges(scope, content, evtMsgs, allLangs, savingNotification.State, userId, includeInvariantForVariant: null);
 
                 scope.Complete();
 
@@ -1183,7 +1296,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                     }
 
                     SavingNotification<TContent> savingNotification = SavingNotification(d, evtMsgs);
-                    if (scope.Notifications.PublishCancelable(savingNotification))
+                    if (PublishCancelableSynchronously(scope, savingNotification))
                     {
                         results.Add(new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, d));
                         continue;
@@ -1199,7 +1312,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                     }
 
                     _contentRepository.PersistContentSchedule(d, contentSchedule);
-                    PublishResult result = CommitContentChanges(scope, d, evtMsgs, allLangs.Value, savingNotification.State, d.WriterId);
+                    PublishResult result = CommitContentChanges(scope, d, evtMsgs, allLangs.Value, savingNotification.State, d.WriterId, includeInvariantForVariant: true);
                     if (result.Success == false)
                     {
                         Logger.LogError(null, "Failed to publish content id={ContentId}, key={ContentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
@@ -1244,7 +1357,8 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                 if (d.ContentType.VariesByCulture())
                 {
                     // find which cultures have pending schedules
-                    var pendingCultures = contentSchedule.GetPending(ContentScheduleAction.Release, date)
+                    IReadOnlyList<ContentSchedule> pendingReleases = contentSchedule.GetPending(ContentScheduleAction.Release, date);
+                    var pendingCultures = pendingReleases
                         .Select(x => x.Culture)
                         .Distinct()
                         .ToList();
@@ -1253,8 +1367,13 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                     {
                         continue; // shouldn't happen but no point in processing this content if there's nothing there
                     }
+
+                    // The release applies the invariant-for-variant access stored when it was scheduled, so the invariant properties
+                    // are released with the cultures if any of them was scheduled with that access. The writer's access can't be used
+                    // instead: the writer is the last user to save the content, not the user who scheduled it.
+                    var includeInvariantForVariant = pendingReleases.Any(x => x.IncludeInvariantForVariant);
                     SavingNotification<TContent> savingNotification = SavingNotification(d, evtMsgs);
-                    if (scope.Notifications.PublishCancelable(savingNotification))
+                    if (PublishCancelableSynchronously(scope, savingNotification))
                     {
                         results.Add(new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, d));
                         continue;
@@ -1274,7 +1393,8 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
                         // publish the culture values and validate the property values, if validation fails, log the invalid properties so the develeper has an idea of what has failed
                         IProperty[]? invalidProperties = null;
-                        CultureImpact impact = _cultureImpactFactory.ImpactExplicit(culture, IsDefaultCulture(allLangs.Value, culture));
+
+                        CultureImpact impact = _cultureImpactFactory.ImpactExplicit(culture, includeInvariantForVariant);
                         var tryPublish = d.PublishCulture(impact, date, _propertyEditorCollection) &&
                                          _propertyValidationService.Value.IsPropertyDataValid(d, out invalidProperties, impact);
                         if (invalidProperties != null && invalidProperties.Length > 0)
@@ -1306,7 +1426,14 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                     else
                     {
                         _contentRepository.PersistContentSchedule(d, contentSchedule);
-                        result = CommitContentChanges(scope, d, evtMsgs, allLangs.Value, savingNotification.State, d.WriterId);
+                        result = CommitContentChanges(
+                            scope,
+                            d,
+                            evtMsgs,
+                            allLangs.Value,
+                            savingNotification.State,
+                            d.WriterId,
+                            includeInvariantForVariant);
                     }
 
                     if (result.Success == false)
@@ -1407,6 +1534,34 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         bool branchOne,
         bool branchRoot,
         bool raiseSavedNotification)
+        => CommitContentChangesInternal(
+            scope,
+            content,
+            eventMessages,
+            allLangs,
+            notificationState,
+            userId,
+            branchOne,
+            branchRoot,
+            raiseSavedNotification,
+            includeInvariantForVariant: null);
+
+    /// <inheritdoc cref="CommitContentChangesInternal(ICoreScope, TContent, EventMessages, IReadOnlyCollection{ILanguage}, IDictionary{string, object}, int, bool, bool, bool)" />
+    /// <param name="includeInvariantForVariant">
+    ///     Whether publishing includes invariant properties of variant content. When <c>null</c>, it is determined by the
+    ///     invariant-for-variant permission of the user identified by <paramref name="userId"/>.
+    /// </param>
+    private PublishResult CommitContentChangesInternal(
+        ICoreScope scope,
+        TContent content,
+        EventMessages eventMessages,
+        IReadOnlyCollection<ILanguage> allLangs,
+        IDictionary<string, object?>? notificationState,
+        int userId,
+        bool branchOne,
+        bool branchRoot,
+        bool raiseSavedNotification,
+        bool? includeInvariantForVariant)
     {
         if (scope == null)
         {
@@ -1497,12 +1652,15 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                 culturesUnpublishing,
                 eventMessages,
                 allLangs,
-                notificationState);
+                notificationState,
+                userId,
+                includeInvariantForVariant);
 
             if (publishResult.Success)
             {
                 // raise Publishing notification
-                if (scope.Notifications.PublishCancelable(
+                if (PublishCancelableSynchronously(
+                        scope,
                         PublishingNotification(content, eventMessages).WithState(notificationState)))
                 {
                     Logger.LogInformation("Content {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}", content.Name, content.Id, content.Key, "publishing was cancelled");
@@ -1787,7 +1945,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         {
             scope.WriteLock(WriteLockIds);
 
-            if (scope.Notifications.PublishCancelable(DeletingNotification(content, eventMessages)))
+            if (PublishCancelableSynchronously(scope, DeletingNotification(content, eventMessages)))
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -1837,7 +1995,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
             var deletingVersionsNotification =
                 new ContentDeletingVersionsNotification(id, evtMsgs, dateToRetain: versionDate);
-            if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+            if (PublishCancelableSynchronously(scope, deletingVersionsNotification))
             {
                 scope.Complete();
                 return;
@@ -1870,7 +2028,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         {
             scope.WriteLock(WriteLockIds);
             var deletingVersionsNotification = new ContentDeletingVersionsNotification(id, evtMsgs, versionId);
-            if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+            if (PublishCancelableSynchronously(scope, deletingVersionsNotification))
             {
                 scope.Complete();
                 return;
@@ -1906,8 +2064,17 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
     protected static bool HasUnsavedChanges(TContent content) => content.HasIdentity is false || content.IsDirty();
 
-    protected static bool IsDefaultCulture(IReadOnlyCollection<ILanguage>? langs, string culture) =>
-        langs?.Any(x => x.IsDefault && x.IsoCode.InvariantEquals(culture)) ?? false;
+    /// <summary>
+    ///     Publishes a cancelable notification synchronously within the scope.
+    /// </summary>
+    /// <param name="scope">The scope to publish the notification in.</param>
+    /// <param name="notification">The notification to publish.</param>
+    /// <returns><c>true</c> if the notification was cancelled by a subscriber; otherwise, <c>false</c>.</returns>
+    // TODO (V21): Publish these notifications asynchronously before the synchronous publish methods are removed.
+    private protected static bool PublishCancelableSynchronously(ICoreScope scope, ICancelableNotification notification)
+#pragma warning disable CS0618 // Type or member is obsolete
+        => scope.Notifications.PublishCancelable(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
     /// <inheritdoc />
     public abstract ContentDataIntegrityReport CheckDataIntegrity(ContentDataIntegrityReportOptions options);
@@ -1929,6 +2096,16 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
         return report;
     }
+
+    /// <summary>
+    ///     Gets the user performing an operation, so that their permissions can be applied to it.
+    /// </summary>
+    /// <param name="userId">The identifier of the user.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="ArgumentException">No user exists with the supplied identifier.</exception>
+    protected IUser GetRequiredUser(int userId)
+        => _userService.Value.GetUserById(userId)
+           ?? throw new ArgumentException("Could not find the supplied user", nameof(userId));
 
     #endregion
 
@@ -2062,18 +2239,25 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         IReadOnlyCollection<string>? culturesUnpublishing,
         EventMessages evtMsgs,
         IReadOnlyCollection<ILanguage> allLangs,
-        IDictionary<string, object?>? notificationState)
+        IDictionary<string, object?>? notificationState,
+        int userId,
+        bool? includeInvariantForVariant)
     {
         var variesByCulture = content.ContentType.VariesByCulture();
 
         // If it's null it's invariant
-        CultureImpact[] impactsToPublish = culturesPublishing == null
-                ? new[] { _cultureImpactFactory.ImpactInvariant() }
-            : culturesPublishing.Select(x =>
-                _cultureImpactFactory.ImpactExplicit(
-                        x,
-                        allLangs.Any(lang => lang.IsoCode.InvariantEquals(x) && lang.IsMandatory)))
-                    .ToArray();
+        CultureImpact[] impactsToPublish;
+        if (culturesPublishing == null)
+        {
+            impactsToPublish = [_cultureImpactFactory.ImpactInvariant()];
+        }
+        else
+        {
+            var includeInvariant = includeInvariantForVariant ?? GetRequiredUser(userId).HasAccessToInvariantForVariant();
+            impactsToPublish = culturesPublishing
+                .Select(x => _cultureImpactFactory.ImpactExplicit(x, includeInvariantForVariant: includeInvariant))
+                .ToArray();
+        }
 
         // publish the culture(s)
         var publishTime = DateTime.UtcNow;
@@ -2314,7 +2498,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     {
         // raise Unpublishing notification
         CancelableEnumerableObjectNotification<TContent> notification = UnpublishingNotification(content, evtMsgs).WithState(notificationState);
-        var notificationResult = scope.Notifications.PublishCancelable(notification);
+        var notificationResult = PublishCancelableSynchronously(scope, notification);
 
         if (notificationResult)
         {

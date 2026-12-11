@@ -57,7 +57,7 @@ public class RepositoryCacheVersionAccessor : IRepositoryCacheVersionAccessor
             return cached;
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true);
 
         RepositoryCacheVersion? databaseVersion = await _repositoryCacheVersionRepository.GetAsync(cacheKey);
         return Store(cacheKey, databaseVersion, scopeCache);
@@ -99,15 +99,6 @@ public class RepositoryCacheVersionAccessor : IRepositoryCacheVersionAccessor
 
         // Clear request cache (keep in sync with scope cache).
         _requestCache.Remove(cacheKey);
-    }
-
-    /// <inheritdoc />
-    [Obsolete("Use the overload that takes the adopted versions. Scheduled for removal in Umbraco 19.")]
-    public void CachesSynced()
-    {
-        // Clear scope cache so fresh versions are read from the DB after a full reload.
-        GetOrRegisterScopeVersionCache()?.Clear();
-        _requestCache.ClearOfType<RepositoryCacheVersion>();
     }
 
     /// <inheritdoc />

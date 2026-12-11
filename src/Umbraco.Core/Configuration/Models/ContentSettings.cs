@@ -1,4 +1,4 @@
-// Copyright (c) Umbraco.
+﻿// Copyright (c) Umbraco.
 // See LICENSE for more details.
 
 using System.ComponentModel;
@@ -69,6 +69,11 @@ public class ContentSettings
     internal const string StaticBackOfficeLogoAlternative = "assets/logo_blue.svg";
 
     /// <summary>
+    ///     The default path for the back-office favicon.
+    /// </summary>
+    internal const string StaticBackOfficeFavicon = "backoffice/assets/favicon.svg";
+
+    /// <summary>
     ///     The default value for hiding the back-office logo.
     /// </summary>
     internal const bool StaticHideBackOfficeLogo = false;
@@ -86,6 +91,7 @@ public class ContentSettings
     /// <summary>
     ///     The default value for allowing edit of invariant properties from non-default language.
     /// </summary>
+    [Obsolete("No longer used. Superseded by the HasAccessToInvariantForVariant user-group permission. Scheduled for removal in Umbraco 22.")]
     internal const bool StaticAllowEditInvariantFromNonDefault = false;
 
     /// <summary>
@@ -168,6 +174,11 @@ public class ContentSettings
     /// <summary>
     ///     Gets or sets a value indicating whether deprecated property editors should be shown.
     /// </summary>
+    /// <remarks>
+    ///     No longer used. The setting moved to <see cref="DataTypesSettings.OfferDeprecatedPropertyEditors" />, and
+    ///     only that one is read.
+    /// </remarks>
+    [Obsolete("No longer used. Use DataTypesSettings.OfferDeprecatedPropertyEditors instead. Scheduled for removal in Umbraco 21.")]
     [DefaultValue(StaticShowDeprecatedPropertyEditors)]
     public bool ShowDeprecatedPropertyEditors { get; set; } = StaticShowDeprecatedPropertyEditors;
 
@@ -209,6 +220,16 @@ public class ContentSettings
     public string BackOfficeLogoAlternative { get; set; } = StaticBackOfficeLogoAlternative;
 
     /// <summary>
+    ///     Gets or sets a value for the path to the favicon shown for the backoffice and its login screen.
+    /// </summary>
+    /// <remarks>
+    ///     Like the other backoffice graphics, the path is relative to the <c>wwwroot/umbraco</c> folder.
+    ///     For example, <c>../favicon.ico</c> uses the favicon in the root of <c>wwwroot</c>.
+    /// </remarks>
+    [DefaultValue(StaticBackOfficeFavicon)]
+    public string BackOfficeFavicon { get; set; } = StaticBackOfficeFavicon;
+
+    /// <summary>
     ///     Gets or sets a value indicating whether to disable the deletion of items referenced by other items.
     /// </summary>
     [DefaultValue(StaticDisableDeleteWhenReferenced)]
@@ -228,8 +249,16 @@ public class ContentSettings
     /// <summary>
     /// Gets or sets a value indicating whether to allow editing invariant properties from a non-default language variation.
     /// </summary>
+    /// <remarks>
+    ///     No longer consulted by the content editing pipeline. Invariant-property editing is gated by the
+    ///     <c>HasAccessToInvariantForVariant</c> user-group permission. The setting is read once during the
+    ///     v19 upgrade migration to backfill existing user groups — remove no earlier than Umbraco 22.
+    /// </remarks>
+#pragma warning disable CS0618 // Type or member is obsolete
     [DefaultValue(StaticAllowEditInvariantFromNonDefault)]
+    [Obsolete("No longer used. Superseded by the HasAccessToInvariantForVariant user-group permission. Scheduled for removal in Umbraco 22.")]
     public bool AllowEditInvariantFromNonDefault { get; set; } = StaticAllowEditInvariantFromNonDefault;
+#pragma warning restore CS0618 // Type or member is obsolete
 
     /// <summary>
     ///     Gets or sets a value for the collection of file extensions that are allowed for upload.

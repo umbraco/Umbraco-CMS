@@ -163,7 +163,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             return Attempt.FailWithStatus(UserGroupOperationStatus.MissingUser, new PagedModel<IUserGroup>());
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         var groups = _userGroupRepository
             .GetMany()
             .Where(group => filter.IsNullOrWhiteSpace() || group.Name?.InvariantContains(filter) is true)
@@ -207,7 +207,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             }
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var deletingNotification = new UserGroupDeletingNotification(userGroupsToDelete, eventMessages);
 
@@ -230,28 +230,13 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         return Attempt.Succeed(UserGroupOperationStatus.Success);
     }
 
-    // TODO (V19): Collapse the following three methods into a single one, once the obsolete overload
-    // of UpdateUserGroupsOnUsersAsync is removed from the interface.
-
     /// <inheritdoc />
-    public Task<Attempt<UserGroupOperationStatus>> UpdateUserGroupsOnUsersAsync(
-        ISet<Guid> userGroupKeys,
-        ISet<Guid> userKeys)
-        => UpdateUserGroupsOnUsersInternalAsync(userGroupKeys, userKeys, performingUserKey: null);
-
-    /// <inheritdoc />
-    public Task<Attempt<UserGroupOperationStatus>> UpdateUserGroupsOnUsersAsync(
+    public async Task<Attempt<UserGroupOperationStatus>> UpdateUserGroupsOnUsersAsync(
         ISet<Guid> userGroupKeys,
         ISet<Guid> userKeys,
         Guid performingUserKey)
-        => UpdateUserGroupsOnUsersInternalAsync(userGroupKeys, userKeys, performingUserKey);
-
-    private async Task<Attempt<UserGroupOperationStatus>> UpdateUserGroupsOnUsersInternalAsync(
-        ISet<Guid> userGroupKeys,
-        ISet<Guid> userKeys,
-        Guid? performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IUser[] users = (await _userService.GetAsync(userKeys)).ToArray();
 
@@ -259,38 +244,17 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             .Select(x => x.ToReadOnlyGroup())
             .ToArray();
 
-        // Authorize the performing user if provided.
-        if (performingUserKey.HasValue)
+        IUser? performingUser = await _userService.GetAsync(performingUserKey);
+        if (performingUser is null)
         {
-            IUser? performingUser = await _userService.GetAsync(performingUserKey.Value);
-            if (performingUser is null)
-            {
-                scope.Complete();
-                return Attempt.Fail(UserGroupOperationStatus.MissingUser);
-            }
+            scope.Complete();
+            return Attempt.Fail(UserGroupOperationStatus.MissingUser);
+        }
 
-            if (performingUser.IsAdmin() is false)
-            {
-                string[] performingUserGroupAliases = performingUser.Groups.Select(g => g.Alias).ToArray();
-                string[] requestedGroupAliases = userGroups.Select(g => g.Alias).ToArray();
-
-                foreach (IUser user in users)
-                {
-                    IEnumerable<string> existingGroupAliases = user.Groups.Select(g => g.Alias);
-
-                    IReadOnlyList<string> unauthorized = UserGroupAssignmentAuthorization
-                        .GetUnauthorizedGroupAssignments(performingUserGroupAliases, requestedGroupAliases, existingGroupAliases);
-
-                    if (unauthorized.Count > 0)
-                    {
-                        _logger.LogInformation(
-                            "The performing user is not allowed to assign user group(s) '{GroupAliases}' because they do not belong to them.",
-                            string.Join(", ", unauthorized));
-                        scope.Complete();
-                        return Attempt.Fail(UserGroupOperationStatus.Unauthorized);
-                    }
-                }
-            }
+        if (IsAuthorizedToAssignGroups(performingUser, userGroups, users) is false)
+        {
+            scope.Complete();
+            return Attempt.Fail(UserGroupOperationStatus.Unauthorized);
         }
 
         // This means that we're potentially de-admining a user, which might cause the admin group to be empty.
@@ -325,6 +289,35 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         return Attempt.Succeed(UserGroupOperationStatus.Success);
     }
 
+    private bool IsAuthorizedToAssignGroups(IUser performingUser, IReadOnlyUserGroup[] userGroups, IUser[] users)
+    {
+        if (performingUser.IsAdmin())
+        {
+            return true;
+        }
+
+        string[] performingUserGroupAliases = performingUser.Groups.Select(g => g.Alias).ToArray();
+        string[] requestedGroupAliases = userGroups.Select(g => g.Alias).ToArray();
+
+        foreach (IUser user in users)
+        {
+            IEnumerable<string> existingGroupAliases = user.Groups.Select(g => g.Alias);
+
+            IReadOnlyList<string> unauthorized = UserGroupAssignmentAuthorization
+                .GetUnauthorizedGroupAssignments(performingUserGroupAliases, requestedGroupAliases, existingGroupAliases);
+
+            if (unauthorized.Count > 0)
+            {
+                _logger.LogInformation(
+                    "The performing user is not allowed to assign user group(s) '{GroupAliases}' because they do not belong to them.",
+                    string.Join(", ", unauthorized));
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>
     ///     Validates that a user group can be deleted.
     /// </summary>
@@ -351,7 +344,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         Guid userKey,
         Guid[]? groupMembersKeys = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IUser? performingUser = await _userService.GetAsync(userKey);
         if (performingUser is null)
@@ -439,7 +432,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         IUserGroup userGroup,
         Guid userKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IUser? performingUser = await _userService.GetAsync(userKey);
         if (performingUser is null)
@@ -494,7 +487,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
     /// <inheritdoc />
     public async Task<Attempt<UserGroupOperationStatus>> AddUsersToUserGroupAsync(UsersToUserGroupManipulationModel addUsersModel, Guid performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         Attempt<ResolvedUserToUserGroupManipulationModel?, UserGroupOperationStatus> resolveAttempt = await ResolveUserGroupManipulationModel(addUsersModel, performingUserKey);
 
@@ -525,7 +518,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
     /// <inheritdoc />
     public async Task<Attempt<UserGroupOperationStatus>> RemoveUsersFromUserGroupAsync(UsersToUserGroupManipulationModel removeUsersModel, Guid performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         Attempt<ResolvedUserToUserGroupManipulationModel?, UserGroupOperationStatus> resolveAttempt = await ResolveUserGroupManipulationModel(removeUsersModel, performingUserKey);
 
@@ -710,6 +703,13 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             && _entityService.Exists(userGroup.StartElementId.Value, UmbracoObjectTypes.ElementContainer) is false)
         {
             return UserGroupOperationStatus.ElementStartNodeKeyNotFound;
+        }
+
+        if (userGroup.StartDocumentBlueprintId is not null
+            && userGroup.StartDocumentBlueprintId is not Constants.System.Root
+            && _entityService.Exists(userGroup.StartDocumentBlueprintId.Value, UmbracoObjectTypes.DocumentBlueprintContainer) is false)
+        {
+            return UserGroupOperationStatus.DocumentBlueprintStartNodeKeyNotFound;
         }
 
         return UserGroupOperationStatus.Success;

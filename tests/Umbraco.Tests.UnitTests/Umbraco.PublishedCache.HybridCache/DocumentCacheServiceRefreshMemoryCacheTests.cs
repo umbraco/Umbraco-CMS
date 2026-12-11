@@ -14,6 +14,7 @@ using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Infrastructure.HybridCache;
 using Umbraco.Cms.Infrastructure.HybridCache.Factories;
 using Umbraco.Cms.Infrastructure.HybridCache.Persistence;
+using Umbraco.Cms.Infrastructure.HybridCache.Serialization;
 using Umbraco.Cms.Infrastructure.HybridCache.Services;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.PublishedCache.HybridCache;
@@ -351,10 +352,11 @@ public class DocumentCacheServiceRefreshMemoryCacheTests
             [],
             new OptionsWrapper<CacheSettings>(new CacheSettings()),
             Mock.Of<IPublishedModelFactory>(),
-            Mock.Of<IPreviewService>(),
+            Mock.Of<IPreviewSessionService>(),
             publishStatus.Object,
             NullLogger<DocumentCacheService>.Instance,
             cacheFactory.Object,
-            Mock.Of<IPreviewAccessEvaluator>());
+            Mock.Of<IPreviewAccessEvaluator>(),
+            Mock.Of<IContentCacheDataSerializerFactory>());
     }
 }

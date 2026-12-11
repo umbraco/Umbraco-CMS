@@ -1,10 +1,8 @@
 using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NPoco;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
@@ -105,48 +103,6 @@ internal class DocumentRepository : PublishableContentRepositoryBase<IContent, D
         _shortStringHelper = shortStringHelper;
     }
 
-    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 19.")]
-    public DocumentRepository(
-            IScopeAccessor scopeAccessor,
-            AppCaches appCaches,
-            ILogger<DocumentRepository> logger,
-            ILoggerFactory loggerFactory,
-            IContentTypeRepository contentTypeRepository,
-            ITemplateRepository templateRepository,
-            ITagRepository tagRepository,
-            ILanguageRepository languageRepository,
-            IRelationRepository relationRepository,
-            IRelationTypeRepository relationTypeRepository,
-            PropertyEditorCollection propertyEditors,
-            DataValueReferenceFactoryCollection dataValueReferenceFactories,
-            IDataTypeService dataTypeService,
-            IJsonSerializer serializer,
-            IEventAggregator eventAggregator,
-            IRepositoryCacheVersionService repositoryCacheVersionService,
-            ICacheSyncService cacheSyncService)
-            : this(
-                scopeAccessor,
-                appCaches,
-                logger,
-                loggerFactory,
-                contentTypeRepository,
-                templateRepository,
-                tagRepository,
-                languageRepository,
-                relationRepository,
-                relationTypeRepository,
-                propertyEditors,
-                dataValueReferenceFactories,
-                dataTypeService,
-                StaticServiceProvider.Instance.GetRequiredService<IIdKeyMap>(),
-                serializer,
-                eventAggregator,
-                repositoryCacheVersionService,
-                cacheSyncService,
-                StaticServiceProvider.Instance.GetRequiredService<IShortStringHelper>())
-    {
-    }
-
     protected override DocumentRepository This => this;
 
     // note: is ok to 'new' the repo here as it's a sub-repo really
@@ -241,6 +197,14 @@ internal class DocumentRepository : PublishableContentRepositoryBase<IContent, D
     #region Repository Base
 
     protected override Guid NodeObjectTypeId => Constants.ObjectTypes.Document;
+
+    /// <inheritdoc />
+    protected override void PersistDeletedItem(IContent entity)
+    {
+        // The delete clauses also remove the document's domains
+        MarkCacheWritten<IDomain>();
+        base.PersistDeletedItem(entity);
+    }
 
     protected override IEnumerable<string> GetEntityDeleteClauses()
     {

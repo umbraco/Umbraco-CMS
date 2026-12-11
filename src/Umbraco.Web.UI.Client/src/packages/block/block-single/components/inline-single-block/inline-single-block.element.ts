@@ -1,6 +1,6 @@
 import { UMB_BLOCK_SINGLE_ENTRY_CONTEXT } from '../../context/index.js';
 import { UMB_BLOCK_WORKSPACE_ALIAS, UmbBlockRefNameSlotMixin } from '@umbraco-cms/backoffice/block';
-import { css, customElement, html, nothing, property, state, when } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbExtensionApiInitializer, UmbExtensionsApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLanguageItemRepository } from '@umbraco-cms/backoffice/language';
@@ -13,6 +13,7 @@ import type {
 	UMB_BLOCK_WORKSPACE_CONTEXT,
 } from '@umbraco-cms/backoffice/block';
 
+import '../../../block/components/block-state-tag/block-state-tag.element.js';
 import '../../../block/workspace/views/edit/block-workspace-view-edit-content-no-router.element.js';
 
 const apiArgsCreator: UmbApiConstructorArgumentsMethodType<unknown> = (manifest: unknown) => {
@@ -26,7 +27,7 @@ const apiArgsCreator: UmbApiConstructorArgumentsMethodType<unknown> = (manifest:
 @customElement('umb-inline-single-block')
 export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLitElement) {
 	#blockContext?: typeof UMB_BLOCK_SINGLE_ENTRY_CONTEXT.TYPE;
-	#contentKey?: string;
+	#key?: string;
 
 	@property({ type: String, reflect: false })
 	icon?: string;
@@ -62,11 +63,11 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 			this.#blockContext = blockContext;
 			this.observe(
 				this.#blockContext?.unique,
-				(contentKey) => {
-					this.#contentKey = contentKey;
+				(key) => {
+					this.#key = key;
 					this.#load();
 				},
-				'observeContentKey',
+				'observeKey',
 			);
 		});
 
@@ -124,8 +125,8 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 	}
 
 	#load() {
-		if (!this._workspaceContext || !this.#contentKey) return;
-		this._workspaceContext.load(this.#contentKey);
+		if (!this._workspaceContext || !this.#key) return;
+		this._workspaceContext.load(this.#key);
 	}
 
 	readonly #expose = () => {
@@ -166,14 +167,7 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 				</span>
 				<div id="info">${this.renderNameSlot(blockValue)}</div>
 			</span>
-			${when(
-				this.unpublished,
-				() => html`
-					<uui-tag slot="name" look="secondary" title=${this.localize.term('blockEditor_notExposedDescription')}>
-						<umb-localize key="blockEditor_notExposedLabel"></umb-localize>
-					</uui-tag>
-				`,
-			)}
+			<umb-block-state-tag slot="name"></umb-block-state-tag>
 		`;
 	}
 
@@ -256,7 +250,7 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 				border: 0;
 				padding: 0;
 				background-color: transparent;
-				text-align: left;
+				text-align: start;
 				color: var(--uui-color-text);
 			}
 
@@ -274,7 +268,7 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 				cursor: pointer;
 
 				display: flex;
-				text-align: left;
+				text-align: start;
 				align-items: center;
 				justify-content: flex-start;
 				width: 100%;
@@ -287,8 +281,8 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 
 			#icon {
 				font-size: 1.2em;
-				margin-left: var(--uui-size-2);
-				margin-right: var(--uui-size-1);
+				margin-inline-start: var(--uui-size-2);
+				margin-inline-end: var(--uui-size-1);
 			}
 
 			#info {
@@ -297,19 +291,12 @@ export class UmbInlineSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLit
 				align-items: start;
 				justify-content: center;
 				height: 100%;
-				padding-left: var(--uui-size-2, 6px);
+				padding-inline-start: var(--uui-size-2, 6px);
 			}
 
 			#name,
 			::slotted([slot='name']) {
 				font-weight: 700;
-			}
-
-			uui-tag {
-				margin-left: 0.5em;
-				margin-bottom: -0.3em;
-				margin-top: -0.3em;
-				vertical-align: text-top;
 			}
 
 			:host(:not([disabled])) #open-part:hover #icon {

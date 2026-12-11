@@ -49,7 +49,7 @@ export class UmbTrashedDocumentNameTableColumnElement extends UmbLitElement impl
 	static override styles = [
 		css`
 			uui-button {
-				text-align: left;
+				text-align: start;
 			}
 		`,
 	];

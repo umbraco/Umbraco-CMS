@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
@@ -12,6 +13,7 @@ using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.Security;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
+using Umbraco.Cms.Tests.Integration.Attributes;
 using Umbraco.Cms.Tests.Integration.Testing;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
@@ -119,6 +121,29 @@ internal sealed class MemberEditingServiceTests : UmbracoIntegrationTest
 
         Assert.AreEqual("The updated title value", member.GetValue<string>("title"));
         Assert.AreEqual("The updated author value", member.GetValue<string>("author"));
+    }
+
+    public static void ConfigureAllowAnyUsernameCharacters(IUmbracoBuilder builder)
+        => builder.Services.Configure<SecuritySettings>(settings => settings.AllowedUserNameCharacters = string.Empty);
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureAllowAnyUsernameCharacters))]
+    public async Task Can_Update_Member_Username_With_Any_Characters_When_Allowed_Characters_Is_Empty()
+    {
+        var member = await CreateMemberAsync();
+
+        var updateModel = new MemberUpdateModel
+        {
+            Email = member.Email,
+            Username = "tëst!#",
+            IsApproved = true,
+            Variants = [new VariantModel { Name = member.Name! }],
+        };
+
+        var result = await MemberEditingService.UpdateAsync(member.Key, updateModel, SuperUser());
+        Assert.IsTrue(result.Success);
+        Assert.AreEqual(MemberEditingOperationStatus.Success, result.Status.MemberEditingOperationStatus);
+        Assert.AreEqual("tëst!#", result.Result.Content!.Username);
     }
 
     [Test]

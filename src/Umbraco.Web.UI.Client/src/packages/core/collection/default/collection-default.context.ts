@@ -25,9 +25,10 @@ import {
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbExtensionApiInitializer } from '@umbraco-cms/backoffice/extension-api';
-import { UmbPaginationManager, UmbDeprecation, debounce } from '@umbraco-cms/backoffice/utils';
+import { UmbPaginationManager, debounce } from '@umbraco-cms/backoffice/utils';
 import type { ManifestRepository } from '@umbraco-cms/backoffice/extension-registry';
 import type { UmbPagedModel } from '@umbraco-cms/backoffice/repository';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import type { UmbApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import {
@@ -39,8 +40,6 @@ import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { UMB_ENTITY_CONTEXT, UmbParentEntityContext, type UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import { UMB_WORKSPACE_MODAL } from '@umbraco-cms/backoffice/workspace';
 import { UmbModalRouteRegistrationController, type UmbModalRouteBuilder } from '@umbraco-cms/backoffice/router';
-
-const LOCAL_STORAGE_KEY = 'umb-collection-view';
 
 const FILTER_MEMORY_UNIQUE = 'UmbCollectionFilter';
 const ORDER_MEMORY_UNIQUE = 'UmbCollectionOrder';
@@ -70,6 +69,12 @@ export class UmbDefaultCollectionContext<
 	// TODO: replace with a state manager
 	protected _loading = new UmbObjectState<boolean>(false);
 	public readonly loading = this._loading.asObservable();
+
+	#error = new UmbBasicState<Error | undefined>(undefined);
+	/**
+	 * The error of the latest collection request, or `undefined` when it succeeded. A cancelled request is not an error.
+	 */
+	public readonly error = this.#error.asObservable();
 
 	protected _items = new UmbArrayState<CollectionItemType>([], (x) => x.unique);
 	public readonly items = this._items.asObservable();
@@ -317,22 +322,6 @@ export class UmbDefaultCollectionContext<
 	that will trigger multiple load calls with different filter arguments */
 	public loadCollection = debounce(() => this._requestCollection(), 100);
 
-	/**
-	 * Requests the collection from the repository.
-	 * @returns {Promise<void>}
-	 * @deprecated Deprecated since v.17.0.0. Use `loadCollection` instead.
-	 * @memberof UmbCollectionContext
-	 */
-	public async requestCollection() {
-		new UmbDeprecation({
-			removeInVersion: '19.0.0',
-			deprecated: 'requestCollection',
-			solution: 'Use .loadCollection method instead',
-		}).warn();
-
-		return this._requestCollection();
-	}
-
 	protected async _requestCollection() {
 		await this._init;
 
@@ -344,9 +333,11 @@ export class UmbDefaultCollectionContext<
 
 		try {
 			const filter = this._filter.getValue();
-			const { data } = await this._repository.requestCollection(filter);
+			const { data, error } = await this._repository.requestCollection(filter);
 
 			if (requestId !== this.#latestRequestId) return;
+
+			this.#error.setValue(UmbCancelError.isUmbCancelError(error) ? undefined : error);
 
 			if (data) {
 				this._setCollectionData(data);
@@ -522,52 +513,6 @@ export class UmbDefaultCollectionContext<
 		return Math.floor(skip / pageSize) + 1;
 	}
 
-	/**
-	 * Returns the alias of the view the collection was last left in.
-	 * @param {(string | undefined)} unique - The unique of the entity holding the collection.
-	 * @returns {(string | undefined)} The alias of the last selected view.
-	 * @deprecated Deprecated since v17. The current view is remembered in the interaction memory of the collection,
-	 * see the `UmbCollectionCurrentView` memory on `.interactionMemory`. Scheduled for removal in Umbraco 19.
-	 */
-	public getLastSelectedView(unique: string | undefined): string | undefined {
-		new UmbDeprecation({
-			deprecated: 'UmbDefaultCollectionContext.getLastSelectedView()',
-			removeInVersion: '19.0.0',
-			solution: 'Read the UmbCollectionCurrentView memory from the interactionMemory of the collection instead.',
-		}).warn();
-
-		if (!unique) return undefined;
-
-		const layouts = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) ?? '{}') ?? {};
-		if (!layouts) return undefined;
-
-		return layouts[unique];
-	}
-
-	/**
-	 * Stores the alias of the view the collection was last left in.
-	 * @param {(string | undefined)} unique - The unique of the entity holding the collection.
-	 * @param {string} viewAlias - The alias of the view.
-	 * @deprecated Deprecated since v17. The current view is remembered in the interaction memory of the collection,
-	 * see the `UmbCollectionCurrentView` memory on `.interactionMemory`. Scheduled for removal in Umbraco 19.
-	 */
-	public setLastSelectedView(unique: string | undefined, viewAlias: string) {
-		new UmbDeprecation({
-			deprecated: 'UmbDefaultCollectionContext.setLastSelectedView()',
-			removeInVersion: '19.0.0',
-			solution: 'The current view is remembered by the collection view manager, no call is needed.',
-		}).warn();
-
-		if (!unique) return;
-
-		const layouts = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) ?? '{}') ?? {};
-		if (!layouts) return;
-
-		layouts[unique] = viewAlias;
-
-		localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(layouts));
-	}
-
 	#onReloadStructureRequest = (event: UmbRequestReloadStructureForEntityEvent) => {
 		const items = this._items.getValue();
 		const hasItem = items.some((item) => item.unique === event.getUnique());
@@ -589,6 +534,9 @@ export class UmbDefaultCollectionContext<
 	};
 
 	override destroy(): void {
+		// Drop a load that was queued but has not run yet; it would otherwise run on the destroyed context.
+		this.loadCollection.cancel();
+
 		this.#actionEventContext?.removeEventListener(
 			UmbRequestReloadStructureForEntityEvent.TYPE,
 			this.#onReloadStructureRequest as unknown as EventListener,

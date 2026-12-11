@@ -20,7 +20,7 @@ import type {
 } from '@umbraco-cms/backoffice/external/backend-api';
 
 export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
-	tree = new UmbMockEntityTreeManager<UmbMockElementModel>(this, treeItemMapper);
+	tree = new UmbMockEntityTreeManager<UmbMockElementModel>(this, (item) => treeItemMapper(item, this));
 	item = new UmbMockEntityItemManager<UmbMockElementModel>(this, itemMapper);
 	detail = new UmbMockEntityDetailManager<UmbMockElementModel>(this, createMockElementMapper, detailResponseMapper);
 	folder = new UmbMockEntityFolderManager<UmbMockElementModel>(this, createMockElementFolderMapper);
@@ -33,19 +33,18 @@ export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
 
 	getConfiguration(): ElementConfigurationResponseModel {
 		return {
-			allowEditInvariantFromNonDefault: true,
-			allowNonExistingSegmentsCreation: false,
 			disableDeleteWhenReferenced: true,
 			disableUnpublishWhenReferenced: true,
 		};
 	}
 }
 
-const treeItemMapper = (model: UmbMockElementModel): ElementTreeItemResponseModel => {
+const treeItemMapper = (model: UmbMockElementModel, db: UmbElementMockDB): ElementTreeItemResponseModel => {
 	return {
 		hasChildren: model.hasChildren,
 		id: model.id,
 		parent: model.parent,
+		parentIsFolder: model.parent ? (db.read(model.parent.id)?.isFolder ?? false) : false,
 		flags: model.flags,
 		name: model.name,
 		isFolder: model.isFolder,
@@ -102,7 +101,6 @@ const createMockElementMapper = (request: CreateElementRequestModel): UmbMockEle
 		variants: request.variants.map((variantRequest) => {
 			return {
 				culture: variantRequest.culture,
-				segment: variantRequest.segment,
 				name: variantRequest.name,
 				createDate: now,
 				updateDate: now,
@@ -156,7 +154,6 @@ const detailResponseMapper = (model: UmbMockElementModel): ElementResponseModel 
 		values: model.values,
 		variants: model.variants.map((v) => ({
 			culture: v.culture,
-			segment: null,
 			name: v.name,
 			createDate: model.createDate,
 			updateDate: model.createDate,

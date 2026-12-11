@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Collections;
 using Umbraco.Cms.Core.Models;
@@ -17,6 +16,7 @@ internal sealed class PublishedProperty : PublishedPropertyBase
     private readonly IPropertyRenderingContextAccessor _propertyRenderingContextAccessor;
     private readonly IElementsCache _elementsCache;
     private readonly bool _isMember;
+    private readonly int? _owningContentId;
     private string? _valuesCacheKey;
 
     // the invariant-neutral source and inter values
@@ -76,6 +76,7 @@ internal sealed class PublishedProperty : PublishedPropertyBase
         _isPreviewing = preview;
         _isMember = element.ContentType.ItemType == PublishedItemType.Member;
         _elementsCache = elementsElementsCache;
+        _owningContentId = element.OwningContentId;
 
         // this variable is used for contextualizing the variation level when calculating property values.
         // it must be set to the union of variance (the combination of content type and property type variance).
@@ -101,7 +102,7 @@ internal sealed class PublishedProperty : PublishedPropertyBase
     // determines whether a property has value
     public override bool HasValue(string? culture = null, string? segment = null)
     {
-        _variationContextAccessor.ContextualizeVariation(_variations, _element.Id, PropertyType.Alias, ref culture, ref segment);
+        _variationContextAccessor.ContextualizeVariation(_variations, ContentIdForContextualization, PropertyType.Alias, ref culture, ref segment);
 
         var value = GetSourceValue(culture, segment);
         var isValue = PropertyType.IsValue(value, PropertyValueLevel.Source);
@@ -125,7 +126,7 @@ internal sealed class PublishedProperty : PublishedPropertyBase
 
     public override object? GetSourceValue(string? culture = null, string? segment = null)
     {
-        _variationContextAccessor.ContextualizeVariation(_sourceVariations, _element.Id, PropertyType.Alias, ref culture, ref segment);
+        _variationContextAccessor.ContextualizeVariation(_sourceVariations, ContentIdForContextualization, PropertyType.Alias, ref culture, ref segment);
 
         // source values are tightly bound to the property/schema culture and segment configurations, so we need to
         // sanitize the contextualized culture/segment states before using them to access the source values.
@@ -168,13 +169,13 @@ internal sealed class PublishedProperty : PublishedPropertyBase
 
     public override object? GetValue(string? culture = null, string? segment = null)
     {
-        _variationContextAccessor.ContextualizeVariation(_variations, _element.Id, PropertyType.Alias, ref culture, ref segment);
+        _variationContextAccessor.ContextualizeVariation(_variations, ContentIdForContextualization, PropertyType.Alias, ref culture, ref segment);
 
         // Include the fallback policy in the cache key so that different fallback strategies
         // produce separate cached values (e.g., block editors filter differently with Fallback.ToLanguage).
         Fallback fallback = _propertyRenderingContextAccessor.PropertyRenderingContext?.Fallback ?? default;
 
-        CacheValue cacheValues = GetCacheValues(PropertyType.CacheLevel).For(culture, segment, fallback);
+        CacheValue cacheValues = GetCacheValues(PropertyType.CacheLevel).For(culture, segment, ContextCulture, fallback);
 
         // initial reference cache level always is .Content
         const PropertyCacheLevel initialCacheLevel = PropertyCacheLevel.Element;
@@ -189,6 +190,9 @@ internal sealed class PublishedProperty : PublishedPropertyBase
 
         return cacheValues.ObjectValue;
     }
+
+    // Converters can depend on the context culture independently of the culture used to read the property.
+    private string? ContextCulture => _variationContextAccessor.VariationContext?.Culture;
 
     private CacheValues GetCacheValues(PropertyCacheLevel cacheLevel)
     {
@@ -237,10 +241,10 @@ internal sealed class PublishedProperty : PublishedPropertyBase
 
     public override object? GetDeliveryApiValue(bool expanding, string? culture = null, string? segment = null)
     {
-        _variationContextAccessor.ContextualizeVariation(_variations, _element.Id, PropertyType.Alias, ref culture, ref segment);
+        _variationContextAccessor.ContextualizeVariation(_variations, ContentIdForContextualization, PropertyType.Alias, ref culture, ref segment);
 
         object? value;
-        CacheValue cacheValues = GetCacheValues(expanding ? PropertyType.DeliveryApiCacheLevelForExpansion : PropertyType.DeliveryApiCacheLevel).For(culture, segment);
+        CacheValue cacheValues = GetCacheValues(expanding ? PropertyType.DeliveryApiCacheLevelForExpansion : PropertyType.DeliveryApiCacheLevel).For(culture, segment, ContextCulture);
 
 
         // initial reference cache level always is .Content
@@ -299,34 +303,50 @@ internal sealed class PublishedProperty : PublishedPropertyBase
     private sealed class CacheValues : CacheValue
     {
         private readonly Lock _locko = new();
-        private ConcurrentDictionary<CompositeStringArrayKey, CacheValue>? _values;
+        private string? _invariantContextCulture;
+        private ConcurrentDictionary<CacheValueKey, CacheValue>? _values;
 
-        public CacheValue For(string? culture, string? segment, Fallback fallback = default)
+        public CacheValue For(string? culture, string? segment, string? contextCulture, Fallback fallback = default)
         {
             // As noted on IPropertyValue, null value means invariant
             // But as we need an actual string value to build a cache key
             // We need to convert null to empty
             culture ??= string.Empty;
             segment ??= string.Empty;
+            contextCulture ??= string.Empty;
 
-            if (culture == string.Empty && segment == string.Empty && fallback.HasPolicies is false)
+            // CacheValues is itself a CacheValue, so it can hold one value without the dictionary. Invariant reads
+            // use it for the first context culture, so a property only ever read under one context culture never
+            // allocates the dictionary.
+            bool isInvariantRead = culture.Length == 0 && segment.Length == 0 && fallback.HasPolicies is false;
+            if (isInvariantRead && TryUseInvariantValue(contextCulture))
             {
                 return this;
             }
 
+            return GetOrAddValue(new CacheValueKey(culture, segment, contextCulture, ToFallbackKey(fallback)));
+        }
+
+        private CacheValue GetOrAddValue(CacheValueKey key)
+        {
             if (_values == null)
             {
                 lock (_locko)
                 {
-                    _values ??= InitializeConcurrentDictionary<CompositeStringArrayKey, CacheValue>();
+                    _values ??= InitializeConcurrentDictionary<CacheValueKey, CacheValue>();
                 }
             }
 
-            var k = new CompositeStringArrayKey(culture, segment, ToFallbackKey(fallback));
+            return _values.GetOrAdd(key, static _ => new CacheValue());
+        }
 
-            CacheValue value = _values.GetOrAdd(k, _ => new CacheValue());
-
-            return value;
+        private bool TryUseInvariantValue(string contextCulture)
+        {
+            // Reserve the inline value for the first context culture so it can skip the dictionary.
+            string firstCulture = _invariantContextCulture
+                ?? Interlocked.CompareExchange(ref _invariantContextCulture, contextCulture, null)
+                ?? contextCulture;
+            return StringComparer.OrdinalIgnoreCase.Equals(firstCulture, contextCulture);
         }
 
         private static string ToFallbackKey(Fallback fallback)
@@ -357,6 +377,22 @@ internal sealed class PublishedProperty : PublishedPropertyBase
                 _ => string.Empty,
             };
         }
+    }
+
+    private readonly record struct CacheValueKey(string Culture, string Segment, string ContextCulture, string Fallback)
+    {
+        public bool Equals(CacheValueKey other)
+            => StringComparer.OrdinalIgnoreCase.Equals(Culture, other.Culture)
+               && StringComparer.OrdinalIgnoreCase.Equals(Segment, other.Segment)
+               && StringComparer.OrdinalIgnoreCase.Equals(ContextCulture, other.ContextCulture)
+               && Fallback == other.Fallback;
+
+        public override int GetHashCode()
+            => HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(Culture),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(Segment),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(ContextCulture),
+                Fallback);
     }
 
     private class CacheValue
@@ -390,4 +426,6 @@ internal sealed class PublishedProperty : PublishedPropertyBase
             _sourceValues ??= InitializeConcurrentDictionary<CompositeStringStringKey, SourceInterValue>();
         }
     }
+
+    private int ContentIdForContextualization => _owningContentId ?? _element.Id;
 }

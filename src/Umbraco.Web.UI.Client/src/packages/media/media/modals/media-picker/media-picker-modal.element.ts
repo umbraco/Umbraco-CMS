@@ -19,17 +19,18 @@ import {
 	repeat,
 	state,
 } from '@umbraco-cms/backoffice/external/lit';
-import { debounce, UmbPaginationManager } from '@umbraco-cms/backoffice/utils';
+import { debounce, UmbDeprecation, UmbPaginationManager } from '@umbraco-cms/backoffice/utils';
 import { observeMultiple } from '@umbraco-cms/backoffice/observable-api';
 import { UmbFileDropzoneItemStatus } from '@umbraco-cms/backoffice/dropzone';
 import { UmbMediaTypeStructureRepository } from '@umbraco-cms/backoffice/media-type';
 import { UmbPickerModalBaseElement } from '@umbraco-cms/backoffice/picker';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
 import { UMB_PROPERTY_TYPE_BASED_PROPERTY_CONTEXT } from '@umbraco-cms/backoffice/content';
 import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
 import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbDropzoneChangeEvent } from '@umbraco-cms/backoffice/dropzone';
-import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
+import type { UmbEntityModel, UmbEntityOpenedEvent } from '@umbraco-cms/backoffice/entity';
 import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
 import type { UmbPickerContext } from '@umbraco-cms/backoffice/picker';
 import type {
@@ -39,6 +40,7 @@ import type {
 	UmbTableItem,
 	UmbTableSelectedEvent,
 } from '@umbraco-cms/backoffice/components';
+import type { UmbSelectionChangeEvent } from '@umbraco-cms/backoffice/event';
 import type {
 	UUIInputEvent,
 	UUIPaginationEvent,
@@ -111,6 +113,15 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 	@state()
 	private _searching: boolean = false;
 
+	@state()
+	private _openClipboard = false;
+
+	@state()
+	private _loadError?: Error;
+
+	@state()
+	private _searchError?: Error;
+
 	@query('#dropzone')
 	private _dropzone!: UmbDropzoneMediaElement;
 
@@ -161,6 +172,19 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 			// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 			// @ts-ignore
 			this._selectableFilter = this.data?.pickableFilter;
+		}
+	}
+
+	protected override willUpdate(_changedProperties: PropertyValues): void {
+		super.willUpdate(_changedProperties);
+
+		// eslint-disable-next-line @typescript-eslint/no-deprecated
+		if (_changedProperties.has('data') && this.data?.filter) {
+			new UmbDeprecation({
+				deprecated: 'The `filter` option of UmbMediaPickerModalData has no effect.',
+				removeInVersion: '21.0.0',
+				solution: 'Use `pickableFilter` to prevent media from being picked instead.',
+			}).warn();
 		}
 	}
 
@@ -273,7 +297,7 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 		const skip = paginationManager.getSkip();
 		const take = paginationManager.getPageSize();
 
-		const { data } = await this.#mediaTreeRepository.requestTreeItemsOf({
+		const { data, error } = await this.#mediaTreeRepository.requestTreeItemsOf({
 			parent: {
 				unique: this._currentMediaEntity.unique,
 				entityType: this._currentMediaEntity.entityType,
@@ -282,6 +306,7 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 			paging: { skip, take },
 		});
 
+		this._loadError = UmbCancelError.isUmbCancelError(error) ? undefined : error;
 		this._currentChildren = data?.items ?? [];
 		paginationManager.setTotalItems(data?.total ?? 0);
 		this._currentPage = paginationManager.getCurrentPageNumber();
@@ -310,11 +335,11 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 			const existingSelection = this.value?.selection ?? [];
 			const newSelection = [...new Set([...existingSelection, ...completedUniques])];
 			this._isSelectionMode = newSelection.length > 0;
-			this.modalContext?.setValue({ selection: newSelection });
+			this.updateValue({ selection: newSelection });
 		} else {
 			// Single selection: select the first uploaded item
 			this._isSelectionMode = true;
-			this.modalContext?.setValue({ selection: [completedUniques[0]] });
+			this.updateValue({ selection: [completedUniques[0]] });
 		}
 	}
 
@@ -366,19 +391,20 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 	#onSelected(unique: string) {
 		const selection = this.data?.multiple ? [...this.value.selection, unique] : [unique];
 		this._isSelectionMode = selection.length > 0;
-		this.modalContext?.setValue({ selection });
+		this.updateValue({ selection });
 	}
 
 	#onDeselected(unique: string) {
 		const selection = this.value.selection.filter((value) => value !== unique);
 		this._isSelectionMode = selection.length > 0;
-		this.modalContext?.setValue({ selection });
+		this.updateValue({ selection });
 	}
 
 	// TODO: move to search manager in context
 	#clearSearch() {
 		this._searchQuery = '';
 		this._searchResult = [];
+		this._searchError = undefined;
 	}
 
 	// TODO: move to search manager in context
@@ -390,7 +416,7 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 		}
 
 		const query = this._searchQuery;
-		const { data } = await this.#mediaSearchProvider.search({
+		const { data, error } = await this.#mediaSearchProvider.search({
 			query,
 			includeTrashed: false,
 			searchFrom: this._searchFrom,
@@ -398,6 +424,8 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 			dataTypeUnique: this.#dataType?.unique,
 			...this.data?.search?.queryParams,
 		});
+
+		this._searchError = UmbCancelError.isUmbCancelError(error) ? undefined : error;
 
 		if (!data) {
 			// No search results.
@@ -526,7 +554,8 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 	override render() {
 		return html`
 			<umb-body-layout headline=${this.localize.term('defaultdialogs_chooseMedia')}>
-				${this.#renderBody()} ${this.#renderBreadcrumb()}
+				${this.#renderNavigation()}
+				${this._openClipboard ? this.#renderClipboard() : html`${this.#renderBody()} ${this.#renderBreadcrumb()}`}
 				<div slot="actions">
 					<uui-button label=${this.localize.term('general_close')} @click=${this._rejectModal}></uui-button>
 					<uui-button
@@ -536,6 +565,42 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 						@click=${this._submitModal}></uui-button>
 				</div>
 			</umb-body-layout>
+		`;
+	}
+
+	#renderNavigation() {
+		if (!this.data?.clipboard?.enabled) return nothing;
+		return html`
+			<uui-tab-group slot="navigation">
+				<uui-tab
+					label=${this.localize.term('general_choose')}
+					?active=${!this._openClipboard}
+					@click=${() => (this._openClipboard = false)}>
+					<umb-icon slot="icon" name="icon-picture"></umb-icon>
+					${this.localize.term('general_choose')}
+				</uui-tab>
+				<uui-tab
+					label=${this.localize.term('general_clipboard')}
+					?active=${this._openClipboard}
+					@click=${() => (this._openClipboard = true)}>
+					<umb-icon slot="icon" name="icon-clipboard"></umb-icon>
+					${this.localize.term('general_clipboard')}
+				</uui-tab>
+			</uui-tab-group>
+		`;
+	}
+
+	#renderClipboard() {
+		return html`
+			<umb-clipboard-entry-picker
+				.selection=${this.value?.clipboard?.selection ?? []}
+				.config=${{
+					multiple: this.data?.multiple ?? false,
+					entryTypes: this.data?.clipboard?.types ?? [],
+					pickableFilter: this.data?.clipboard?.pickableFilter,
+				}}
+				@selection-change=${this.#onClipboardSelectionChange}
+				@entity-opened=${this.#onClipboardEntityOpened}></umb-clipboard-entry-picker>
 		`;
 	}
 
@@ -555,10 +620,17 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 		return html` <umb-empty-media-state @browse=${() => this._dropzone.browse()}> </umb-empty-media-state> `;
 	}
 
+	#renderLoadError(error: Error) {
+		const forbidden = UmbApiError.isUmbApiError(error) && error.status === 403;
+		return html`<p>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</p>`;
+	}
+
 	#renderSearchResult() {
 		return html`
 			${!this._searchResult.length && !this._searching
-				? this.#renderEmptyState()
+				? this._searchError
+					? this.#renderLoadError(this._searchError)
+					: this.#renderEmptyState()
 				: this._currentView === 'table'
 					? this.#renderTable(this._searchResult)
 					: html`<div id="media-grid">
@@ -574,7 +646,9 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 	#renderCurrentChildren() {
 		return html`
 			${!this._currentChildren.length
-				? this.#renderEmptyState()
+				? this._loadError
+					? this.#renderLoadError(this._loadError)
+					: this.#renderEmptyState()
 				: html`${this._currentView === 'table'
 						? this.#renderTable(this._currentChildren)
 						: html`<div id="media-grid">
@@ -650,6 +724,20 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 				</uui-popover-container>
 			</div>
 		`;
+	}
+
+	#onClipboardSelectionChange(event: UmbSelectionChangeEvent) {
+		const target = event.target as HTMLElement & { selection?: Array<string | null> };
+		const selection = (target.selection ?? []).filter(
+			(unique): unique is string => typeof unique === 'string' && unique.length > 0,
+		);
+
+		this.updateValue({ clipboard: { selection } });
+	}
+
+	#onClipboardEntityOpened(event: UmbEntityOpenedEvent) {
+		this.updateValue({ clipboard: { selection: [event.unique] } });
+		this._submitModal();
 	}
 
 	#renderCard(item: UmbMediaTreeItemModel | UmbMediaSearchItemModel) {
@@ -769,6 +857,12 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 
 	static override styles = [
 		css`
+			uui-tab-group {
+				--uui-tab-divider: var(--uui-color-border);
+				border-left: 1px solid var(--uui-color-border);
+				border-right: 1px solid var(--uui-color-border);
+			}
+
 			#toolbar {
 				display: flex;
 				gap: var(--uui-size-6);

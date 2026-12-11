@@ -1,39 +1,57 @@
+import { UMB_BLOCK_ENTRY_CONTEXT } from '../../../block/context/block-entry.context-token.js';
+import { getUnsupportedBlockMessageKeys } from '../../../block/utils/get-unsupported-block-message-keys.function.js';
+import type { UmbBlockExternalContentFailureReason } from '../../../block/types.js';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import { css, customElement, html } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 
 @customElement('umb-block-grid-block-unsupported')
 export class UmbBlockGridBlockUnsupportedElement extends UmbLitElement {
+	@state()
+	private _externalContentFailure?: UmbBlockExternalContentFailureReason;
+
+	constructor() {
+		super();
+		this.consumeContext(UMB_BLOCK_ENTRY_CONTEXT, (context) => {
+			this.observe(
+				context?.externalContentFailure,
+				(failure) => (this._externalContentFailure = failure),
+				'observeExternalContentFailure',
+			);
+		});
+	}
+
 	override render() {
+		const keys = getUnsupportedBlockMessageKeys(this._externalContentFailure);
 		return html`
 			<div id="host">
 				<div id="open-part">
-					${this.#renderBlockInfo()}
+					${this.#renderBlockInfo(keys.nameKey)}
 					<slot></slot>
 					<slot name="tag"></slot>
 				</div>
-				${this.#renderInside()}
+				${this.#renderInside(keys.descriptionKey)}
 			</div>
 		`;
 	}
 
-	#renderBlockInfo() {
+	#renderBlockInfo(nameKey: string) {
 		return html`
 			<span id="content">
 				<span id="icon">
 					<umb-icon name="icon-alert"></umb-icon>
 				</span>
 				<div id="info">
-					<span id="name">${this.localize.term('blockEditor_unsupportedBlockName')}</span>
+					<span id="name">${this.localize.term(nameKey)}</span>
 				</div>
 			</span>
 		`;
 	}
 
-	#renderInside() {
+	#renderInside(descriptionKey: string) {
 		return html`
 			<div id="inside" draggable="false">
-				${this.localize.term('blockEditor_unsupportedBlockDescription')}
+				${this.localize.term(descriptionKey)}
 				<umb-block-grid-areas-container slot="areas"></umb-block-grid-areas-container>
 			</div>
 		`;
@@ -102,7 +120,7 @@ export class UmbBlockGridBlockUnsupportedElement extends UmbLitElement {
 				text-decoration: none;
 
 				display: flex;
-				text-align: left;
+				text-align: start;
 				align-items: center;
 				justify-content: flex-start;
 				width: 100%;
@@ -115,8 +133,8 @@ export class UmbBlockGridBlockUnsupportedElement extends UmbLitElement {
 
 			#icon {
 				font-size: 1.2em;
-				margin-left: var(--uui-size-2);
-				margin-right: var(--uui-size-1);
+				margin-inline-start: var(--uui-size-2);
+				margin-inline-end: var(--uui-size-1);
 			}
 
 			#info {
@@ -125,7 +143,7 @@ export class UmbBlockGridBlockUnsupportedElement extends UmbLitElement {
 				align-items: start;
 				justify-content: center;
 				height: 100%;
-				padding-left: var(--uui-size-2, 6px);
+				padding-inline-start: var(--uui-size-2, 6px);
 			}
 
 			#name {
@@ -133,7 +151,7 @@ export class UmbBlockGridBlockUnsupportedElement extends UmbLitElement {
 			}
 
 			uui-tag {
-				margin-left: 0.5em;
+				margin-inline-start: 0.5em;
 				margin-bottom: -0.3em;
 				margin-top: -0.3em;
 				vertical-align: text-top;
