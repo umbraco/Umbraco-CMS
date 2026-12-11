@@ -49,4 +49,21 @@ public static class EntityExtensions
             entity.UpdateDate = now;
         }
     }
+
+    /// <summary>
+    ///     Gets a batch of entities in identifier order, starting after the entity with the given identifier.
+    /// </summary>
+    /// <param name="entities">The entities.</param>
+    /// <param name="afterId">
+    ///     The identifier of the last entity of the previous batch, or <see cref="int.MinValue" /> to start with the first entity.
+    /// </param>
+    /// <param name="batchSize">The maximum number of entities to get.</param>
+    /// <returns>The entities of the batch, in identifier order.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is zero or negative.</exception>
+    internal static IEnumerable<T> TakeBatchAfterId<T>(this IEnumerable<T> entities, int afterId, int batchSize)
+        where T : IEntity
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+        return entities.Where(x => x.Id > afterId).OrderBy(x => x.Id).Take(batchSize);
+    }
 }

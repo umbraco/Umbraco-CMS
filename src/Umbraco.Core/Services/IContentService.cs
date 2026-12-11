@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Querying;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Services;
 
@@ -336,6 +337,33 @@ public interface IContentService : IContentServiceBase<IContent>
     IEnumerable<IContent> GetPagedDescendants(int id, long pageIndex, int pageSize, out long totalRecords, string[]? propertyAliases, IQuery<IContent>? filter, Ordering? ordering)
         => GetPagedDescendants(id, pageIndex, pageSize, out totalRecords, filter, ordering);
 #pragma warning restore CS0618 // Type or member is obsolete
+
+    /// <summary>
+    ///     Gets a batch of descendant documents of a given parent, in identifier order, starting after the descendant with the given identifier.
+    /// </summary>
+    /// <param name="id">The parent identifier, or <see cref="Constants.System.Root" /> for all documents.</param>
+    /// <param name="afterId">
+    ///     The identifier of the last descendant of the previous batch, or <see cref="int.MinValue" /> to start with the
+    ///     first descendant.
+    /// </param>
+    /// <param name="batchSize">The maximum number of descendants to get.</param>
+    /// <param name="propertyAliases">
+    ///     The property aliases to load. If null, all properties are loaded.
+    ///     If empty array, no custom properties are loaded.
+    /// </param>
+    /// <param name="filter">Query filter.</param>
+    /// <returns>The descendant documents in the batch, in identifier order.</returns>
+    /// <remarks>
+    ///     Unlike a page, a batch doesn't skip the descendants before it and isn't counted, so its cost doesn't grow with
+    ///     its position. Use it to enumerate many descendants, passing the identifier of the last descendant of each batch
+    ///     to get the next.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is zero or negative.</exception>
+    // TODO (V19): Remove the default implementation.
+    // It is inefficient, as it loads all descendants for each batch, but returns the correct data for custom
+    // implementations that don't provide this method.
+    IEnumerable<IContent> GetDescendantsAfterId(int id, int afterId, int batchSize, string[]? propertyAliases, IQuery<IContent>? filter)
+        => GetPagedDescendants(id, 0, int.MaxValue, out _, propertyAliases, filter, Ordering.By("id")).TakeBatchAfterId(afterId, batchSize);
 
     /// <summary>
     ///     Gets paged documents of a content type.

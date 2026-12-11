@@ -1746,41 +1746,58 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
         IQuery<IContent>? filter,
         Ordering? ordering,
         bool loadTemplates)
-    {
-        Sql<ISqlContext>? filterSql = null;
-
-        // if we have a filter, map its clauses to an Sql statement
-        if (filter != null)
-        {
-            // if the clause works on "name", we need to swap the field and use the variantName instead,
-            // so that querying also works on variant content (for instance when searching a listview).
-
-            // figure out how the "name" field is going to look like - so we can look for it
-            var nameField = SqlContext.VisitModelField<IContent>(x => x.Name);
-
-            filterSql = Sql();
-            foreach (Tuple<string, object[]> filterClause in filter.GetWhereClauses())
-            {
-                var clauseSql = filterClause.Item1;
-                var clauseArgs = filterClause.Item2;
-
-                // replace the name field
-                // we cannot reference an aliased field in a WHERE clause, so have to repeat the expression here
-                clauseSql = clauseSql.Replace(nameField, VariantNameSqlExpression);
-
-                // append the clause
-                filterSql.Append($"AND ({clauseSql})", clauseArgs);
-            }
-        }
-
-        return GetPage<DocumentDto>(
+        => GetPage<DocumentDto>(
             query,
             pageIndex,
             pageSize,
             out totalRecords,
             x => MapDtosToContent(x, propertyAliases: propertyAliases, loadTemplates: loadTemplates),
-            filterSql,
+            GetFilterSql(filter),
             ordering);
+
+    /// <inheritdoc />
+    public IEnumerable<IContent> GetBatchAfterId(
+        IQuery<IContent>? query,
+        int afterId,
+        int batchSize,
+        string[]? propertyAliases,
+        IQuery<IContent>? filter)
+        => GetBatchAfterId<DocumentDto>(
+            query,
+            afterId,
+            batchSize,
+            x => MapDtosToContent(x, propertyAliases: propertyAliases, loadTemplates: true),
+            GetFilterSql(filter));
+
+    // maps the clauses of a filter to an Sql statement
+    private Sql<ISqlContext>? GetFilterSql(IQuery<IContent>? filter)
+    {
+        if (filter == null)
+        {
+            return null;
+        }
+
+        // if the clause works on "name", we need to swap the field and use the variantName instead,
+        // so that querying also works on variant content (for instance when searching a listview).
+
+        // figure out how the "name" field is going to look like - so we can look for it
+        var nameField = SqlContext.VisitModelField<IContent>(x => x.Name);
+
+        Sql<ISqlContext> filterSql = Sql();
+        foreach (Tuple<string, object[]> filterClause in filter.GetWhereClauses())
+        {
+            var clauseSql = filterClause.Item1;
+            var clauseArgs = filterClause.Item2;
+
+            // replace the name field
+            // we cannot reference an aliased field in a WHERE clause, so have to repeat the expression here
+            clauseSql = clauseSql.Replace(nameField, VariantNameSqlExpression);
+
+            // append the clause
+            filterSql.Append($"AND ({clauseSql})", clauseArgs);
+        }
+
+        return filterSql;
     }
 
     /// <summary>
