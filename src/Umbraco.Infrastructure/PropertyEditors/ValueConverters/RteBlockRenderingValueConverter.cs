@@ -20,6 +20,7 @@ using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Templates;
+using Umbraco.Cms.Infrastructure.DeliveryApi;
 using Umbraco.Cms.Infrastructure.Extensions;
 using Umbraco.Extensions;
 
@@ -410,8 +411,11 @@ public class RteBlockRenderingValueConverter : SimpleRichTextValueConverter, IDe
     {
         var markup = _apiRichTextMarkupParser.Parse(richTextEditorIntermediateValue.Markup);
 
+        // Match on the original markup. The markup parser removes data-key, and a library element
+        // reused twice shares one content id, so the cleaned markup cannot tell the placements apart.
         ApiBlockItem[] blocks = richTextEditorIntermediateValue.RichTextBlockModel is not null
-            ? richTextEditorIntermediateValue.RichTextBlockModel
+            ? RichTextDeliveryBlockOrder
+                .InMarkupOrder(richTextEditorIntermediateValue.Markup, richTextEditorIntermediateValue.RichTextBlockModel)
                 .Select(item => item.CreateApiBlockItem(_apiElementBuilder))
                 .ToArray()
             : Array.Empty<ApiBlockItem>();
