@@ -191,6 +191,13 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
 
     protected void MapBlockValueFromEditor(TValue? editedBlockValue, TValue? currentBlockValue, Guid contentKey)
     {
+        // Read fills missing layout keys. Save has to do the same, or a value written without
+        // keys (Management API, import, data from before the key existed) is stored as Guid.Empty.
+        if (editedBlockValue is not null)
+        {
+            EnsureLayoutItemKeys(editedBlockValue);
+        }
+
         MapBlockItemDataFromEditor(
             editedBlockValue?.ContentData ?? [],
             currentBlockValue?.ContentData ?? [],
@@ -323,6 +330,8 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
     }
 
     // Ensures that all layout items have a key (for backwards data format compatibility).
+    // A missing key deserializes to Guid.Empty. Items inside areas are layout items too, and an
+    // area item can contain further areas, so the fallback has to walk every contained layout.
     private static void EnsureLayoutItemKeys(TValue blockValue)
     {
         if (!blockValue.Layout.TryGetValue(blockValue.PropertyEditorAlias, out IEnumerable<IBlockLayoutItem>? layout))
@@ -330,11 +339,22 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
             return;
         }
 
-        // All layout items with an empty key will be assigned the content key of the layout item.
-        // This ensures data consistency across multiple sessions.
-        foreach (IBlockLayoutItem layoutItem in layout.Where(layoutItem => layoutItem.Key == Guid.Empty))
+        foreach (IBlockLayoutItem layoutItem in layout)
+        {
+            EnsureLayoutItemKey(layoutItem);
+        }
+    }
+
+    private static void EnsureLayoutItemKey(IBlockLayoutItem layoutItem)
+    {
+        if (layoutItem.Key == Guid.Empty)
         {
             layoutItem.Key = layoutItem.ContentKey;
+        }
+
+        foreach (IBlockLayoutItem containedLayout in layoutItem.GetContainedLayouts())
+        {
+            EnsureLayoutItemKey(containedLayout);
         }
     }
 
