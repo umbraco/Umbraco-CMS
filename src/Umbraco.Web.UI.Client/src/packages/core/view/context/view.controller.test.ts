@@ -122,6 +122,67 @@ describe('UmbViewController', () => {
 			expect(document.title).to.equal('Parent | Shown | Umbraco');
 		});
 
+		it('restores the title of the active inheriting view when a view that took over is removed', async () => {
+			const { host: parentHost, view: parentView } = createView('parent');
+			parentView.setTitle('Parent');
+			const { view: childView } = createView('child', parentHost, true);
+			childView.setTitle('Child');
+			await nextFrame();
+			expect(document.title).to.equal('Parent | Child | Umbraco');
+
+			const { host: overlayHost, view: overlayView } = createView('overlay', parentHost);
+			overlayView.setTitle('Overlay');
+			await nextFrame();
+			expect(document.title).to.equal('Overlay | Umbraco');
+
+			overlayHost.remove();
+			await nextFrame();
+
+			expect(childView.isActive).to.be.true;
+			expect(document.title).to.equal('Parent | Child | Umbraco');
+		});
+
+		it('restores the title of the active descendant views when a view that took over is removed from an ancestor', async () => {
+			const { host: ancestorHost, view: ancestorView } = createView('ancestor');
+			ancestorView.setTitle('Ancestor');
+			const { host: parentHost, view: parentView } = createView('parent', ancestorHost);
+			parentView.setTitle('Parent');
+			const { view: childView } = createView('child', parentHost, true);
+			childView.setTitle('Child');
+			await nextFrame();
+			expect(document.title).to.equal('Parent | Child | Umbraco');
+
+			const { host: overlayHost } = createView('overlay', ancestorHost);
+			await nextFrame();
+
+			overlayHost.remove();
+			await nextFrame();
+
+			expect(ancestorView.isActive).to.be.false;
+			expect(document.title).to.equal('Parent | Child | Umbraco');
+		});
+
+		it('restores the title of the view that took over first when a view that took over from it is removed', async () => {
+			const { host: parentHost, view: parentView } = createView('parent');
+			parentView.setTitle('Parent');
+			const { view: childView } = createView('child', parentHost, true);
+			childView.setTitle('Child');
+			const { host: firstOverlayHost, view: firstOverlayView } = createView('firstOverlay', parentHost);
+			firstOverlayView.setTitle('First overlay');
+			const { host: secondOverlayHost, view: secondOverlayView } = createView('secondOverlay', firstOverlayHost);
+			secondOverlayView.setTitle('Second overlay');
+			await nextFrame();
+			expect(document.title).to.equal('Second overlay | Umbraco');
+
+			secondOverlayHost.remove();
+			await nextFrame();
+			expect(document.title).to.equal('First overlay | Umbraco');
+
+			firstOverlayHost.remove();
+			await nextFrame();
+			expect(document.title).to.equal('Parent | Child | Umbraco');
+		});
+
 		it('localizes the title when its localization is registered while the view is not connected', async () => {
 			const { host, view } = createView('reconnected');
 			view.setTitle('#viewControllerTest_lateDisconnected');
