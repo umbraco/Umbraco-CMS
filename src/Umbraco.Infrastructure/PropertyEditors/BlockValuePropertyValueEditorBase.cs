@@ -917,7 +917,7 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
     /// <summary>
     /// Determines whether two stored block property values represent the same content. Block item values and
     /// exposures are compared regardless of their order, while the layout is compared exactly, as it defines the
-    /// order of the blocks.
+    /// order of the blocks. An empty layout key is the content key, so persisting that fallback is not a difference.
     /// </summary>
     /// <param name="editedValue">The edited property value.</param>
     /// <param name="publishedValue">The published property value.</param>
@@ -947,6 +947,7 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
     /// <summary>
     /// Determines whether two block values represent the same content. Block item values and exposures are compared
     /// regardless of their order, while the layout is compared exactly, as it defines the order of the blocks.
+    /// An empty layout key is treated as the content key, including keys nested in areas.
     /// </summary>
     /// <param name="editedBlockValue">The edited block value, or <c>null</c> if it has no blocks.</param>
     /// <param name="publishedBlockValue">The published block value, or <c>null</c> if it has no blocks.</param>
@@ -957,6 +958,11 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
         {
             return editedBlockValue is null && publishedBlockValue is null;
         }
+
+        // A missing key deserializes to Guid.Empty and is replaced with the content key on read and on save.
+        // Writing that fallback, at every depth, is not a content edit.
+        EnsureLayoutItemKeys(editedBlockValue);
+        EnsureLayoutItemKeys(publishedBlockValue);
 
         return _jsonSerializer.Serialize(editedBlockValue.GetLayouts()?.ToArray()) == _jsonSerializer.Serialize(publishedBlockValue.GetLayouts()?.ToArray())
                && BlockItemDataAreEquivalent(editedBlockValue.ContentData, publishedBlockValue.ContentData)
