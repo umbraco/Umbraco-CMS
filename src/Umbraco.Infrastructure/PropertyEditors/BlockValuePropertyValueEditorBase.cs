@@ -191,6 +191,13 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
 
     protected void MapBlockValueFromEditor(TValue? editedBlockValue, TValue? currentBlockValue, Guid contentKey)
     {
+        // Read fills missing layout keys. Save has to do the same, or a value written without
+        // keys (Management API, import, data from before the key existed) is stored as Guid.Empty.
+        if (editedBlockValue is not null)
+        {
+            EnsureLayoutItemKeys(editedBlockValue);
+        }
+
         MapBlockItemDataFromEditor(
             editedBlockValue?.ContentData ?? [],
             currentBlockValue?.ContentData ?? [],
@@ -323,6 +330,8 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
     }
 
     // Ensures that all layout items have a key (for backwards data format compatibility).
+    // A missing key deserializes to Guid.Empty. Items inside areas are layout items too, and an
+    // area item can contain further areas, so the fallback has to walk every contained layout.
     private static void EnsureLayoutItemKeys(TValue blockValue)
     {
         if (!blockValue.Layout.TryGetValue(blockValue.PropertyEditorAlias, out IEnumerable<IBlockLayoutItem>? layout))
@@ -330,11 +339,22 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
             return;
         }
 
-        // All layout items with an empty key will be assigned the content key of the layout item.
-        // This ensures data consistency across multiple sessions.
-        foreach (IBlockLayoutItem layoutItem in layout.Where(layoutItem => layoutItem.Key == Guid.Empty))
+        foreach (IBlockLayoutItem layoutItem in layout)
+        {
+            EnsureLayoutItemKey(layoutItem);
+        }
+    }
+
+    private static void EnsureLayoutItemKey(IBlockLayoutItem layoutItem)
+    {
+        if (layoutItem.Key == Guid.Empty)
         {
             layoutItem.Key = layoutItem.ContentKey;
+        }
+
+        foreach (IBlockLayoutItem containedLayout in layoutItem.GetContainedLayouts())
+        {
+            EnsureLayoutItemKey(containedLayout);
         }
     }
 
@@ -897,7 +917,7 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
     /// <summary>
     /// Determines whether two stored block property values represent the same content. Block item values and
     /// exposures are compared regardless of their order, while the layout is compared exactly, as it defines the
-    /// order of the blocks.
+    /// order of the blocks. An empty layout key is the content key, so persisting that fallback is not a difference.
     /// </summary>
     /// <param name="editedValue">The edited property value.</param>
     /// <param name="publishedValue">The published property value.</param>
@@ -927,6 +947,7 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
     /// <summary>
     /// Determines whether two block values represent the same content. Block item values and exposures are compared
     /// regardless of their order, while the layout is compared exactly, as it defines the order of the blocks.
+    /// An empty layout key is treated as the content key, including keys nested in areas.
     /// </summary>
     /// <param name="editedBlockValue">The edited block value, or <c>null</c> if it has no blocks.</param>
     /// <param name="publishedBlockValue">The published block value, or <c>null</c> if it has no blocks.</param>
@@ -937,6 +958,11 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
         {
             return editedBlockValue is null && publishedBlockValue is null;
         }
+
+        // A missing key deserializes to Guid.Empty and is replaced with the content key on read and on save.
+        // Writing that fallback, at every depth, is not a content edit.
+        EnsureLayoutItemKeys(editedBlockValue);
+        EnsureLayoutItemKeys(publishedBlockValue);
 
         return _jsonSerializer.Serialize(editedBlockValue.GetLayouts()?.ToArray()) == _jsonSerializer.Serialize(publishedBlockValue.GetLayouts()?.ToArray())
                && BlockItemDataAreEquivalent(editedBlockValue.ContentData, publishedBlockValue.ContentData)
