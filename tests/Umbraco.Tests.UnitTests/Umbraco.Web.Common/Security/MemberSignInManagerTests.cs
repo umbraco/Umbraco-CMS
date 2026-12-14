@@ -37,7 +37,8 @@ public class MemberSignInManagerTests
 
     public MemberSignInManager CreateSut(
         IdentityOptions? identityOptions = null,
-        IMemberExternalLoginProviders? externalLoginProviders = null)
+        IMemberExternalLoginProviders? externalLoginProviders = null,
+        IUserConfirmation<MemberIdentityUser>? confirmation = null)
     {
         _memberManager = MockMemberManager();
         _mockEventAggregator = new Mock<IEventAggregator>();
@@ -83,7 +84,7 @@ public class MemberSignInManagerTests
                 : Mock.Of<IOptions<IdentityOptions>>(),
             _mockLogger.Object,
             Mock.Of<IAuthenticationSchemeProvider>(),
-            Mock.Of<IUserConfirmation<MemberIdentityUser>>(),
+            confirmation ?? Mock.Of<IUserConfirmation<MemberIdentityUser>>(),
             externalLoginProviders ?? Mock.Of<IMemberExternalLoginProviders>(),
             _mockEventAggregator.Object,
             Mock.Of<IOptions<SecuritySettings>>(x => x.Value == new SecuritySettings()),
@@ -397,6 +398,53 @@ public class MemberSignInManagerTests
 
         // Assert
         Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_To_A_Locked_Out_Member()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(new IdentityOptions(), MockExternalLoginProviders(provider));
+        var existingMember = new MemberIdentityUser(777) { Email = "test@example.com", UserName = "test@example.com", IsApproved = true };
+        _memberManager.Setup(x => x.FindByEmailAsync("test@example.com")).ReturnsAsync(existingMember);
+        _memberManager.Setup(x => x.SupportsUserLockout).Returns(true);
+        _memberManager.Setup(x => x.IsLockedOutAsync(existingMember)).ReturnsAsync(true);
+        _memberManager.Setup(x => x.GetLoginsAsync(existingMember)).ReturnsAsync([]);
+        _memberManager
+            .Setup(x => x.AddLoginAsync(existingMember, It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(SignInResult.LockedOut, actual);
+        _memberManager.Verify(x => x.AddLoginAsync(It.IsAny<MemberIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_To_An_Unapproved_Member()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(
+            new IdentityOptions { SignIn = { RequireConfirmedAccount = true } },
+            MockExternalLoginProviders(provider),
+            new UmbracoUserConfirmation<MemberIdentityUser>());
+        var existingMember = new MemberIdentityUser(777) { Email = "test@example.com", UserName = "test@example.com", IsApproved = false };
+        _memberManager.Setup(x => x.FindByEmailAsync("test@example.com")).ReturnsAsync(existingMember);
+        _memberManager.Setup(x => x.GetLoginsAsync(existingMember)).ReturnsAsync([]);
+        _memberManager
+            .Setup(x => x.AddLoginAsync(existingMember, It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(SignInResult.NotAllowed, actual);
+        _memberManager.Verify(x => x.AddLoginAsync(It.IsAny<MemberIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
     }
 
     private static MemberExternalSignInAutoLinkOptions RefusingAutoLinkOptions()
