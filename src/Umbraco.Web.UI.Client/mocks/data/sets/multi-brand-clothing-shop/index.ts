@@ -3,6 +3,8 @@ import { DataTypeChangeModeModel } from '@umbraco-cms/backoffice/external/backen
 
 import { data as auditLogs } from './audit-log.data.js';
 import { data as dataType } from './data-type.data.js';
+import { data as dictionary } from './dictionary.data.js';
+import { data as documentBlueprint } from './document-blueprint.data.js';
 import { data as document } from './document.data.js';
 import { data as documentType } from './document-type.data.js';
 import { data as element } from './element.data.js';
@@ -24,7 +26,9 @@ import { buildReferencedByMap } from '../../utils/build-referenced-by-map.js';
 export {
 	auditLogs,
 	dataType,
+	dictionary,
 	document,
+	documentBlueprint,
 	documentType,
 	element,
 	language,
