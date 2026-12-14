@@ -1,10 +1,11 @@
 ﻿import * as fs from "fs";
+import {getWorkerFilePath} from "../umbraco.config";
 
 export class ConsoleErrorHelper {
 
   writeConsoleErrorToFile(error) {
-    const filePath = process.env.CONSOLE_ERRORS_PATH;
-    if (filePath) {
+    if (process.env.CONSOLE_ERRORS_PATH) {
+      const filePath = getWorkerFilePath(process.env.CONSOLE_ERRORS_PATH);
       try {
         let data = { consoleErrors: [] };
         if (fs.existsSync(filePath)) {

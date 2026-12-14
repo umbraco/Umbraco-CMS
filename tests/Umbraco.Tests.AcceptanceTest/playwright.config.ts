@@ -20,8 +20,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: 2,
-  // We don't want to run parallel, as tests might differ in state
-  workers: 1,
+  // Tests share state on the Umbraco instance they run against, so each worker needs an instance of its own (see URLS)
+  workers: Math.max((process.env.URLS ?? '').split(',').filter(url => url.trim()).length, 1),
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   //reporter: process.env.CI ? 'line' : 'html',
   reporter: process.env.CI ? [['line'], ['junit', {outputFile: 'results/results.xml'}]] : 'html',

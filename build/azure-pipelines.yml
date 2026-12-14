@@ -14,6 +14,10 @@ parameters:
     displayName: Run SQLite Acceptance Tests
     type: boolean
     default: false
+  - name: acceptanceTestInstanceCount
+    displayName: Umbraco instances (and Playwright workers) per acceptance test agent
+    type: number
+    default: 2
   - name: myGetDeploy
     displayName: Deploy to MyGet
     type: boolean
@@ -746,6 +750,7 @@ stages:
               DatabaseType: ${{ variables.DatabaseType }}
               buildConfiguration: ${{ variables.buildConfiguration }}
               additionalEnvironmentVariables: ${{ variables.additionalEnvironmentVariables }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
           # Run tests Template
           - template: nightly-E2E-run-tests-template.yml
@@ -753,6 +758,7 @@ stages:
               testCommand: $(testCommand)
               ASPNETCORE_URLS: ${{ variables.ASPNETCORE_URLS }}
               DatabaseType: ${{ variables.DatabaseType }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
       - job:
         displayName: E2E Smoke Tests (SQL Server)
@@ -824,6 +830,7 @@ stages:
               buildConfiguration: ${{ variables.buildConfiguration }}
               DatabaseType: ${{ variables.DatabaseType }}
               additionalEnvironmentVariables: ${{ variables.additionalEnvironmentVariables }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
           # Run tests Template
           - template: nightly-E2E-run-tests-template.yml
@@ -831,6 +838,7 @@ stages:
               testCommand: $(testCommand)
               ASPNETCORE_URLS: ${{ variables.ASPNETCORE_URLS }}
               DatabaseType: ${{ variables.DatabaseType }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
   - stage: Dependency_Track
     displayName: Dependency Track

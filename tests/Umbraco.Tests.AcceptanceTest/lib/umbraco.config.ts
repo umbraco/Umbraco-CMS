@@ -1,6 +1,13 @@
+// URLS lists one Umbraco instance per Playwright worker (comma-separated), so workers never share data.
+const instanceUrls = (process.env.URLS ?? "").split(",").map(url => url.trim()).filter(Boolean);
+const parallelIndex = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
+
 const umbracoConfig = {
   environment: {
-    baseUrl: process.env.URL || "https://localhost:44339"
+    baseUrl: instanceUrls.length > 0
+      ? instanceUrls[parallelIndex % instanceUrls.length]
+      : process.env.URL || "https://localhost:44339",
+    instanceCount: Math.max(instanceUrls.length, 1)
   },
   user: {
     login: process.env.UMBRACO_USER_LOGIN || "nge@umbraco.dk",
@@ -12,4 +19,10 @@ const umbracoConfig = {
   }
 };
 
-export { umbracoConfig };
+// Workers running against separate instances each need their own copy of the files tests write to.
+const getWorkerFilePath = (filePath: string) =>
+  umbracoConfig.environment.instanceCount > 1
+    ? filePath.replace(/(\.[^./\\]+)?$/, `.${parallelIndex}$1`)
+    : filePath;
+
+export { umbracoConfig, getWorkerFilePath };

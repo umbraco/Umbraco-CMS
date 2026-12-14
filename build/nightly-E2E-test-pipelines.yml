@@ -32,6 +32,11 @@ parameters:
     type: boolean
     default: true
 
+  - name: acceptanceTestInstanceCount
+    displayName: Umbraco instances (and Playwright workers) per acceptance test agent
+    type: number
+    default: 2
+
 variables:
   solution: umbraco.sln
   buildConfiguration: Release
@@ -435,6 +440,7 @@ stages:
               DatabaseType: ${{ variables.DatabaseType }}
               buildConfiguration: ${{ variables.buildConfiguration }}
               additionalEnvironmentVariables: ${{ variables.additionalEnvironmentVariables }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
           # Run tests Template
           - template: nightly-E2E-run-tests-template.yml
@@ -442,6 +448,7 @@ stages:
               testCommand: $(testCommand)
               ASPNETCORE_URLS: ${{ variables.ASPNETCORE_URLS }}
               DatabaseType: ${{ variables.DatabaseType }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
       - job:
         displayName: E2E Tests (SQL Server)
@@ -519,6 +526,7 @@ stages:
               buildConfiguration: ${{ variables.buildConfiguration }}
               DatabaseType: ${{ variables.DatabaseType }}
               additionalEnvironmentVariables: ${{ variables.additionalEnvironmentVariables }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
           # Run tests Template
           - template: nightly-E2E-run-tests-template.yml
@@ -526,6 +534,7 @@ stages:
               testCommand: $(testCommand)
               ASPNETCORE_URLS: ${{ variables.ASPNETCORE_URLS }}
               DatabaseType: ${{ variables.DatabaseType }}
+              instanceCount: ${{ parameters.acceptanceTestInstanceCount }}
 
   - stage: AdditionalConfigE2E
     displayName: Additional Config E2E Tests

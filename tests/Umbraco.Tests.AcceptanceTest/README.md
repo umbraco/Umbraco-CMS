@@ -178,6 +178,7 @@ CONSOLE_ERRORS_PATH=<path to this folder>/console-errors.json
 
 - `STORAGE_STATE_PATH` lets the `umbracoApi` fixture save the refreshed admin session after each test. Without it, every test starts from the session saved by `auth.setup.ts`. With concurrent logins disabled (the default), any later admin sign-in invalidates that session, so specs that open the back office before using `umbracoApi` land on the login screen.
 - `CONSOLE_ERRORS_PATH` is where console errors captured during a run are written.
+- `URLS` (optional) is a comma-separated list of Umbraco instances, for example `URLS=https://localhost:44339,https://localhost:44340`. It replaces `URL` and starts one Playwright worker per instance. Each instance needs its own database, as every worker treats its instance as its own. The files above are then written once per worker (`user.0.json`, `console-errors.1.json`, …).
 
 To reconfigure, or to add missing variables to an older `.env`:
 ```bash
@@ -240,7 +241,7 @@ Key settings in `playwright.config.ts`:
 - **Test timeout**: 30 seconds per test
 - **Expect timeout**: 5 seconds for assertions
 - **Retries**: 2 retries on CI (0 locally)
-- **Workers**: 1 (sequential execution for state consistency)
+- **Workers**: 1 per Umbraco instance (see `URLS`), as tests share state on the instance they run against
 - **Browser**: Desktop Chrome with HTTPS
 - **Test identifier**: `data-mark` attribute
 

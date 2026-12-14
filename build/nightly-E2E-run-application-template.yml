@@ -15,6 +15,12 @@
     type: string
     default: ''
 
+  # Runs this many instances of the application, so each Playwright worker can run against one of its own.
+  # Instance N (from 0) listens on the port of ASPNETCORE_URLS plus N.
+  - name: instanceCount
+    type: number
+    default: 1
+
 steps:
   # Skips the SQLServer setup if the databaseType does not match
   - ${{ if eq(parameters.DatabaseType, 'SQLServer') }}:
@@ -27,6 +33,17 @@ steps:
       - pwsh: SqlLocalDB start MSSQLLocalDB
         displayName: Start SQL Server LocalDB (Windows)
         condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
+
+  # Each additional instance runs from its own copy of the application, so instances share no files or database.
+  # The copies are made before the first instance starts writing to the application folder.
+  - ${{ if gt(parameters.instanceCount, 1) }}:
+      - pwsh: |
+          for ($i = 1; $i -lt ${{ parameters.instanceCount }}; $i++) {
+            Copy-Item UmbracoProject "UmbracoProject$i" -Recurse
+          }
+        displayName: Copy application for additional instances
+        condition: and(succeeded(), eq(variables['additionalEnvironmentVariables'], 'false'))
+        workingDirectory: $(Agent.BuildDirectory)/app
 
   # Run application for Linux
   - bash: |
@@ -43,3 +60,29 @@ steps:
     displayName: Run application (Windows)
     condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'), eq(variables['additionalEnvironmentVariables'], 'false'))
     workingDirectory: $(Agent.BuildDirectory)/app
+
+  - ${{ if gt(parameters.instanceCount, 1) }}:
+      - pwsh: |
+          $firstUrl = [Uri]$env:ASPNETCORE_URLS
+          $connectionString = $env:CONNECTIONSTRINGS__UMBRACODBDSN
+          $urls = @("$($firstUrl.Scheme)://$($firstUrl.Authority)")
+          $processIds = @()
+
+          for ($i = 1; $i -lt ${{ parameters.instanceCount }}; $i++) {
+            $url = "$($firstUrl.Scheme)://$($firstUrl.Host):$($firstUrl.Port + $i)"
+            $env:ASPNETCORE_URLS = $url
+            $env:UMBRACO__CMS__WEBROUTING__UMBRACOAPPLICATIONURL = "$url/"
+            # A database server shared by the instances needs a database per instance; file based databases are already separate.
+            $env:CONNECTIONSTRINGS__UMBRACODBDSN = $connectionString -replace 'Database=Umbraco;', "Database=Umbraco$i;"
+
+            $application = Get-ChildItem "UmbracoProject$i/bin/${{ parameters.buildConfiguration }}" -Recurse -Filter UmbracoProject.dll | Select-Object -First 1
+            $process = Start-Process dotnet $application.FullName -WorkingDirectory "UmbracoProject$i" -PassThru -NoNewWindow -RedirectStandardOutput "$(Build.ArtifactStagingDirectory)/playwright-$i.log" -RedirectStandardError "$(Build.ArtifactStagingDirectory)/playwright-$i-error.log"
+            $urls += $url
+            $processIds += $process.Id
+          }
+
+          Write-Host "##vso[task.setvariable variable=AcceptanceTestInstanceUrls]$($urls -join ',')"
+          Write-Host "##vso[task.setvariable variable=AdditionalAcceptanceTestProcessIds]$($processIds -join ',')"
+        displayName: Run additional application instances
+        condition: and(succeeded(), eq(variables['additionalEnvironmentVariables'], 'false'))
+        workingDirectory: $(Agent.BuildDirectory)/app

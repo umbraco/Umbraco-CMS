@@ -1,9 +1,31 @@
-import {test as base} from "@playwright/test"
+import {test as base, PlaywrightTestOptions} from "@playwright/test"
 import * as fs from "fs";
 import {ApiHelpers, UiHelpers} from ".";
 import {ConsoleErrorHelper} from "./ConsoleErrorHelper";
+import {getWorkerFilePath, umbracoConfig} from "../umbraco.config";
 
-const test = base.extend<{ umbracoApi: ApiHelpers } & { umbracoUi: UiHelpers }>({
+const test = base.extend<{ umbracoApi: ApiHelpers } & { umbracoUi: UiHelpers }, { workerStorageState: PlaywrightTestOptions['storageState'] }>({
+  // With an instance per worker, the configured session belongs to another instance, so each worker
+  // signs in to its own instance once and starts every test from that session instead.
+  workerStorageState: [async ({browser}, use, workerInfo) => {
+    const storageState = workerInfo.project.use.storageState;
+    if (umbracoConfig.environment.instanceCount === 1 || typeof storageState !== 'string') {
+      await use(storageState);
+      return;
+    }
+
+    const filePath = getWorkerFilePath(storageState);
+    const context = await browser.newContext({ignoreHTTPSErrors: true});
+    await new ApiHelpers(await context.newPage()).loginToAdminUser();
+    await context.storageState({path: filePath});
+    await context.close();
+    await use(filePath);
+  }, {scope: 'worker'}],
+
+  storageState: async ({workerStorageState}, use) => {
+    await use(workerStorageState);
+  },
+
   umbracoApi: async ({page}, use, testInfo) => {
     const umbracoApi = new ApiHelpers(page);
     // Keep the shared admin session valid before each umbracoApi test.
@@ -13,8 +35,8 @@ const test = base.extend<{ umbracoApi: ApiHelpers } & { umbracoUi: UiHelpers }>(
     // Persist a valid session for the next test. Only the cookies carry over: the back office's
     // localStorage (e.g. the chosen app language) must not, whichever page the test ended on.
     try {
-      const filePath = process.env.STORAGE_STATE_PATH;
-      if (filePath) {
+      if (process.env.STORAGE_STATE_PATH) {
+        const filePath = getWorkerFilePath(process.env.STORAGE_STATE_PATH);
         const state = await page.context().storageState();
         fs.writeFileSync(filePath, JSON.stringify({...state, origins: []}));
       }

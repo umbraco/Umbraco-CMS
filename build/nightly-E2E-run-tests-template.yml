@@ -23,6 +23,11 @@
     type: string
     default: ''
 
+  # The number of application instances started by nightly-E2E-run-application-template.yml.
+  - name: instanceCount
+    type: number
+    default: 1
+
 steps:
   # Ensures we have the package wait-on installed
   - pwsh: npm install wait-on
@@ -44,6 +49,11 @@ steps:
     displayName: Wait for application
     workingDirectory: tests/Umbraco.Tests.AcceptanceTest
 
+  - ${{ if gt(parameters.instanceCount, 1) }}:
+      - pwsh: npx wait-on -v --interval 1000 --timeout 120000 ('$(AcceptanceTestInstanceUrls)' -split ',')
+        displayName: Wait for additional application instances
+        workingDirectory: tests/Umbraco.Tests.AcceptanceTest
+
   # Install Playwright and dependencies
   - pwsh: npx playwright install chromium
     displayName: Install Playwright only with Chromium browser
@@ -62,6 +72,8 @@ steps:
       UmbracoVersion: $(umbracoVersion)
       AZUREADB2CTESTUSEREMAIL: ${{ parameters.AZUREB2CTESTUSEREMAIL }}
       AZUREADB2CTESTUSERPASSWORD: ${{ parameters.AZUREB2CTESTUSERPASSWORD }}
+      ${{ if gt(parameters.instanceCount, 1) }}:
+        URLS: $(AcceptanceTestInstanceUrls)
 
   # Stop application
   - bash: kill -15 $(AcceptanceTestProcessId)
@@ -71,6 +83,11 @@ steps:
   - pwsh: Stop-Process -Id $(AcceptanceTestProcessId)
     displayName: Stop application (Windows)
     condition: and(succeededOrFailed(), ne(variables.AcceptanceTestProcessId, ''), eq(variables['Agent.OS'], 'Windows_NT'))
+
+  - ${{ if gt(parameters.instanceCount, 1) }}:
+      - pwsh: Stop-Process -Id ('$(AdditionalAcceptanceTestProcessIds)' -split ',')
+        displayName: Stop additional application instances
+        condition: and(succeededOrFailed(), ne(variables.AdditionalAcceptanceTestProcessIds, ''))
 
   - ${{ if eq(parameters.DatabaseType, 'SQLServer') }}:
       # Stop SQL Server
