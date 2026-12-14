@@ -40,12 +40,8 @@ export class UmbClipboardCopyPropertyValueTranslatorValueResolver extends UmbCon
 		);
 		const translatedValues = await Promise.all(valuePromises);
 
-		// Map to clipboard entry value models with entry type and value
-		const entryValues = translatedValues.map((value: any, index: number) => {
-			const valueType = manifests[index].toClipboardEntryValueType;
-			return { type: valueType, value };
-		});
-
-		return entryValues;
+		return translatedValues
+			.map((value: any, index: number) => ({ type: manifests[index].toClipboardEntryValueType, value }))
+			.filter((entryValue) => entryValue.value !== undefined);
 	}
 }
