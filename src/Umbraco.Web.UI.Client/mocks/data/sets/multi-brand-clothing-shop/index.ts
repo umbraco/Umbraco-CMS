@@ -9,12 +9,30 @@ import { data as element } from './element.data.js';
 import { data as language } from './language.data.js';
 import { data as media } from './media.data.js';
 import { data as mediaType } from './media-type.data.js';
+import { data as member } from './member.data.js';
+import { data as memberGroup } from './member-group.data.js';
+import { data as memberType } from './member-type.data.js';
 import { data as news } from './umbraco-news.data.js';
 import { data as user } from './user.data.js';
 import { data as userGroup } from './user-group.data.js';
 import { buildReferencedByMap } from '../../utils/build-referenced-by-map.js';
 
-export { auditLogs, dataType, document, documentType, element, language, media, mediaType, news, user, userGroup };
+export {
+	auditLogs,
+	dataType,
+	document,
+	documentType,
+	element,
+	language,
+	media,
+	mediaType,
+	member,
+	memberGroup,
+	memberType,
+	news,
+	user,
+	userGroup,
+};
 
 export const referencedBy = buildReferencedByMap({ document, element, media, documentType, mediaType });
 
@@ -36,6 +54,9 @@ export const documentTypeConfiguration = {
 	language,
 	media,
 	mediaType,
+	member,
+	memberGroup,
+	memberType,
 	news,
 	referencedBy,
 	user,
