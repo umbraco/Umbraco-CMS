@@ -59,6 +59,7 @@ import { getSustainabilityCopy } from './sustainability-copy.js';
 import { getOurStoryCopy } from './our-story-copy.js';
 import { getPageCopy } from './page-copy.js';
 import { getProductDocuments } from './product-documents.js';
+import { PAGE_TEMPLATE_IDS } from './template.data.js';
 import { littleOnesProducts, outdoorShopProducts, type UmbMbcsProductRow } from './products.data.js';
 import { littleOnesStores, outdoorShopStores, type UmbMbcsStoreRow } from './stores.data.js';
 
@@ -127,7 +128,7 @@ const createDocument = (init: UmbMbcsDocumentInit): UmbMockDocumentModel => ({
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
-	template: null,
+	template: PAGE_TEMPLATE_IDS[init.documentTypeId] ? { id: PAGE_TEMPLATE_IDS[init.documentTypeId] } : null,
 	variants: CULTURES.map((culture) => {
 		const state =
 			culture === CULTURE_DA

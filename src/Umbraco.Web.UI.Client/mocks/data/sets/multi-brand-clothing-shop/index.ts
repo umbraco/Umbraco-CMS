@@ -13,6 +13,10 @@ import { data as member } from './member.data.js';
 import { data as memberGroup } from './member-group.data.js';
 import { data as memberType } from './member-type.data.js';
 import { data as news } from './umbraco-news.data.js';
+import { data as partialView } from './partial-view.data.js';
+import { data as script } from './script.data.js';
+import { data as stylesheet } from './stylesheet.data.js';
+import { data as template } from './template.data.js';
 import { data as user } from './user.data.js';
 import { data as userGroup } from './user-group.data.js';
 import { buildReferencedByMap } from '../../utils/build-referenced-by-map.js';
@@ -30,6 +34,10 @@ export {
 	memberGroup,
 	memberType,
 	news,
+	partialView,
+	script,
+	stylesheet,
+	template,
 	user,
 	userGroup,
 };
@@ -58,7 +66,11 @@ export const documentTypeConfiguration = {
 	memberGroup,
 	memberType,
 	news,
+	partialView,
 	referencedBy,
+	script,
+	stylesheet,
+	template,
 	user,
 	userGroup,
 }) satisfies UmbMockDataSet;

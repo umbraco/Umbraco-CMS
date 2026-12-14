@@ -1,6 +1,7 @@
 import { CompositionTypeModel } from '@umbraco-cms/backoffice/external/backend-api';
 import type { UmbMockDocumentTypeModel } from '../../mock-data-set.types.js';
 import { DATA_TYPE_IDS, DOCUMENT_TYPE_IDS, mbcsId } from './ids.js';
+import { PAGE_TEMPLATE_IDS } from './template.data.js';
 
 type UmbMbcsProperty = UmbMockDocumentTypeModel['properties'][number];
 type UmbMbcsContainer = UmbMockDocumentTypeModel['containers'][number];
@@ -70,8 +71,8 @@ const documentType = (options: UmbMbcsDocumentTypeOptions): UmbMockDocumentTypeM
 	name: options.name,
 	description: options.description ?? null,
 	icon: options.icon,
-	allowedTemplates: [],
-	defaultTemplate: null,
+	allowedTemplates: PAGE_TEMPLATE_IDS[options.id] ? [{ id: PAGE_TEMPLATE_IDS[options.id] }] : [],
+	defaultTemplate: PAGE_TEMPLATE_IDS[options.id] ? { id: PAGE_TEMPLATE_IDS[options.id] } : null,
 	allowedAsRoot: options.allowedAsRoot ?? false,
 	allowedInLibrary: options.allowedInLibrary ?? false,
 	noAccess: false,
