@@ -61,6 +61,8 @@ public abstract class UmbracoIntegrationTestBase
         {
             a();
         }
+
+        TestHelper.ConsoleLoggerFactory.Dispose();
     }
 
     [TearDown]

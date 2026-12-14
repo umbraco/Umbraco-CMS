@@ -127,7 +127,7 @@ public abstract class UmbracoIntegrationTest : UmbracoIntegrationTestBase
             {
                 ConfigureServices(services);
                 ConfigureTestServices(services);
-                services.AddUnique(CreateLoggerFactory());
+                services.AddUnique(_ => CreateLoggerFactory());
 
                 if (!TestOptions.Boot)
                 {
