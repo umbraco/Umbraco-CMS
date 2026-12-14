@@ -102,6 +102,12 @@
     -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!--
+      OpenIddict (via Microsoft.IdentityModel.Tokens) otherwise resolves Microsoft.Bcl.Cryptography down to a
+      vulnerable 10.0.2 (GHSA-jhxf-6qff-p2jg).
+      Pin it forward until that dependency references a fixed version.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!--
       Microsoft.AspNetCore.OpenApi and Swashbuckle only require Microsoft.OpenApi >= 2.0.0, which otherwise
       resolves to a vulnerable 2.0.0 (CVE-2026-49451, GHSA-v5pm-xwqc-g5wc). Pin forward to a patched 2.x
       until the referencing packages raise their floor.

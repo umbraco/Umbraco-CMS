@@ -32,7 +32,7 @@ class UmbTestToggleCondition extends UmbConditionBase<UmbConditionConfigBase> im
 describe('UmbGlobalPermissionManifestSource', () => {
 	let host: UmbTestPermissionHostElement;
 	let aliases: Array<string>;
-	let results: Array<Array<UmbPermission>>;
+	let results: Array<Array<UmbPermission> | undefined>;
 	let subscription: Subscription;
 
 	before(() => {
@@ -64,7 +64,10 @@ describe('UmbGlobalPermissionManifestSource', () => {
 		umbExtensionsRegistry.unregisterMany(aliases);
 	});
 
-	function registerPermission(meta: ManifestGlobalPermission['meta'], conditions?: ManifestGlobalPermission['conditions']) {
+	function registerPermission(
+		meta: ManifestGlobalPermission['meta'],
+		conditions?: ManifestGlobalPermission['conditions'],
+	) {
 		const alias = `Test.GlobalPermission.${aliases.length}`;
 		umbExtensionsRegistry.register({ type: 'globalPermission', alias, name: alias, meta, conditions });
 		aliases.push(alias);

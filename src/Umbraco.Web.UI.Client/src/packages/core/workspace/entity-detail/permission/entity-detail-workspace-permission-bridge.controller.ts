@@ -15,7 +15,7 @@ export interface UmbEntityDetailWorkspacePermissionBridgeControllerArgs {
 /**
  * Applies the permission registry's results to the entity-detail workspace: a read-only rule while saving is denied
  * (the create verb for a new entity, the update verb for an existing one), and the forbidden state while creating is
- * denied. Nothing changes while a result is undetermined. Read the workspace's `readOnlyGuard` and `forbidden` state,
+ * denied. While a result is undetermined, the last decided one keeps applying. Read the workspace's `readOnlyGuard` and `forbidden` state,
  * not this controller.
  */
 export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbControllerBase {
@@ -31,6 +31,7 @@ export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbContr
 			this.observe(
 				umbPermissionRegistry.permissionResult(this, { allOf: [args.create] }),
 				(result) => {
+					if (result.permitted === undefined) return;
 					this.#createResult = result;
 					this.#update();
 				},
@@ -42,6 +43,7 @@ export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbContr
 			this.observe(
 				umbPermissionRegistry.permissionResult(this, { allOf: [args.update] }),
 				(result) => {
+					if (result.permitted === undefined) return;
 					this.#updateResult = result;
 					this.#update();
 				},

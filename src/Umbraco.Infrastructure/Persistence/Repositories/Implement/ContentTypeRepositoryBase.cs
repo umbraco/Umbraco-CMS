@@ -169,6 +169,13 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
     /// <returns></returns>
     public TEntity? Get(string alias) => PerformGet(alias);
 
+    /// <inheritdoc />
+    public override void Save(TEntity entity)
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        base.Save(entity);
+    }
+
     protected override IEnumerable<TEntity> PerformGetAll(params int[]? ids)
     {
         IEnumerable<TEntity>? result = GetAllWithFullCachePolicy();
@@ -195,6 +202,7 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
 
     protected override void PersistDeletedItem(TEntity entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
         base.PersistDeletedItem(entity);
         CommonRepository.ClearCache(); // always
     }

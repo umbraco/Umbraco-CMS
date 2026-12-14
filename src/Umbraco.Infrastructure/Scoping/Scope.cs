@@ -2,6 +2,7 @@ using System.Data;
 using System.Runtime.ExceptionServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DistributedLocking;
 using Umbraco.Cms.Core.Events;
@@ -33,6 +34,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         private IEventDispatcher? _eventDispatcher;
 
         private EventMessages? _messages;
+        private WrittenRepositoryCaches? _writtenRepositoryCaches;
 
         // initializes a new scope
         private Scope(
@@ -253,6 +255,8 @@ namespace Umbraco.Cms.Infrastructure.Scoping
         /// </summary>
         /// <remarks>the parent scope (in a nested scopes chain)</remarks>
         public Scope? ParentScope { get; set; }
+
+        private Scope RootScope => ParentScope?.RootScope ?? this;
 
         /// <summary>
         /// Gets or sets a value indicating whether this scope is currently attached to a parent or ambient scope.
@@ -530,6 +534,30 @@ namespace Umbraco.Cms.Infrastructure.Scoping
             return PublishDeferredScopedNotificationsAsync(disposeException);
         }
 
+        /// <summary>
+        ///     Switches <typeparamref name="TEntity" /> to scope-local caches for the rest of the outermost scope, when that
+        ///     scope is in <see cref="RepositoryCacheMode.Default" /> mode.
+        /// </summary>
+        /// <typeparam name="TEntity">The written entity type.</typeparam>
+        internal void MarkRepositoryCacheWritten<TEntity>()
+        {
+            Scope rootScope = RootScope;
+            if (rootScope.RepositoryCacheMode == RepositoryCacheMode.Default)
+            {
+                (rootScope._writtenRepositoryCaches ??= new WrittenRepositoryCaches()).MarkWritten<TEntity>();
+            }
+        }
+
+        /// <summary>
+        ///     Gets the cache for <typeparamref name="TEntity" /> in <see cref="RepositoryCacheMode.Default" /> mode: the
+        ///     scope-local cache once the type was written in this scope, otherwise the global cache.
+        /// </summary>
+        /// <typeparam name="TEntity">The cached entity type.</typeparam>
+        /// <param name="globalCache">The global cache.</param>
+        /// <returns>The cache to use.</returns>
+        internal IAppPolicyCache GetRepositoryCache<TEntity>(IAppPolicyCache globalCache)
+            => RootScope._writtenRepositoryCaches?.GetCache<TEntity>(globalCache) ?? globalCache;
+
         /// <inheritdoc />
         protected override void ChildCompleted(bool? completed)
         {
@@ -684,6 +712,13 @@ namespace Umbraco.Cms.Infrastructure.Scoping
                 }
             }
 
+            void HandleWrittenRepositoryCaches()
+            {
+                WrittenRepositoryCaches? writtenRepositoryCaches = _writtenRepositoryCaches;
+                _writtenRepositoryCaches = null;
+                writtenRepositoryCaches?.ScopeExit(completed);
+            }
+
             void HandleDetachedScopes()
             {
                 if (Detachable)
@@ -723,6 +758,7 @@ namespace Umbraco.Cms.Infrastructure.Scoping
 
             TryFinally(
                 HandleScopedFileSystems,
+                HandleWrittenRepositoryCaches,
                 HandleScopeContext,
                 HandleOrDeferScopedNotifications,
                 HandleDetachedScopes);

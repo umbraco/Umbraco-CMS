@@ -15,7 +15,7 @@ const VERB = 'Test.UserEntryPoint.Read';
 describe('user management entry point', () => {
 	let host: UmbTestCurrentUserDefaultPermissionHostElement;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	beforeEach(() => {
 		host = new UmbTestCurrentUserDefaultPermissionHostElement();
