@@ -766,19 +766,32 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 		// Prevent concurrent loads (e.g. save-and-publish calls #clear then reload,
 		// which can trigger this from both the persistedData observer and explicitly).
 		if (this.#loadingPublishedUnique === unique) return;
-		this.#loadingPublishedUnique = unique;
 
-		try {
-			const { data } = await this.#publishingRepository.published(unique);
-			// #clear has run in the meantime, so the workspace has moved on from this load.
-			if (this.#loadingPublishedUnique !== unique) return;
-			this.#publishedDocumentData = data;
-			this.#processPendingChanges();
-		} finally {
-			if (this.#loadingPublishedUnique === unique) {
-				this.#loadingPublishedUnique = undefined;
-			}
-		}
+		await this.#loadPublished(unique);
+	}
+
+	async #loadPublished(unique: string) {
+		this.#loadingPublishedUnique = unique;
+		const { data } = await this.#publishingRepository.published(unique).catch((error) => {
+			this.#finishLoadingPublished(unique);
+			throw error;
+		});
+
+		// #clear has run in the meantime, so the workspace has moved on from this load.
+		if (!this.#finishLoadingPublished(unique)) return;
+		this.#publishedDocumentData = data;
+		this.#processPendingChanges();
+	}
+
+	/**
+	 * Ends the load of the published version of a document.
+	 * @param {string} unique - The document whose published version was loaded.
+	 * @returns {boolean} Whether the workspace is still on that document.
+	 */
+	#finishLoadingPublished(unique: string): boolean {
+		if (this.#loadingPublishedUnique !== unique) return false;
+		this.#loadingPublishedUnique = undefined;
+		return true;
 	}
 
 	#processPendingChanges() {
