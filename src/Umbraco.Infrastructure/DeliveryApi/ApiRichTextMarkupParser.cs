@@ -144,7 +144,7 @@ internal sealed class ApiRichTextMarkupParser : ApiRichTextParserBase, IApiRichT
         HtmlNode[] blocks = doc.DocumentNode.SelectNodes("//*[starts-with(local-name(),'umb-rte-block')]")?.ToArray() ?? Array.Empty<HtmlNode>();
         foreach (HtmlNode block in blocks)
         {
-            // The layout key is editor-internal bookkeeping and must not leak into Delivery API output.
+            var dataLayoutKey = block.GetAttributeValue(BlockLayoutKeyAttribute, string.Empty);
             block.Attributes.Remove(BlockLayoutKeyAttribute);
 
             var dataKey = block.GetAttributeValue(BlockContentKeyAttribute, string.Empty);
@@ -156,6 +156,11 @@ internal sealed class ApiRichTextMarkupParser : ApiRichTextParserBase, IApiRichT
             // swap the content UDI for the content ID
             block.Attributes.Remove(BlockContentKeyAttribute);
             block.SetAttributeValue("data-content-id", key.ToString("D"));
+
+            if (Guid.TryParse(dataLayoutKey, out Guid layoutKey) && layoutKey != Guid.Empty)
+            {
+                block.SetAttributeValue("data-block-id", layoutKey.ToString("D"));
+            }
 
             // remove the inner comment placed by the RTE
             block.RemoveAllChildren();

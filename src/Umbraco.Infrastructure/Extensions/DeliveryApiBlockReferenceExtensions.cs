@@ -10,7 +10,13 @@ internal static class DeliveryApiBlockReferenceExtensions
     internal static ApiBlockItem CreateApiBlockItem(
         this IBlockReference<IPublishedElement, IPublishedElement> blockItem,
         IApiElementBuilder apiElementBuilder)
-        => new ApiBlockItem(
+    {
+        Guid? id = blockItem is RichTextBlockItem { LayoutKey: var layoutKey } && layoutKey != Guid.Empty
+            ? layoutKey
+            : null;
+        return new ApiBlockItem(
             apiElementBuilder.Build(blockItem.Content),
-            blockItem.Settings != null ? apiElementBuilder.Build(blockItem.Settings) : null);
+            blockItem.Settings != null ? apiElementBuilder.Build(blockItem.Settings) : null,
+            id);
+    }
 }

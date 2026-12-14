@@ -58,10 +58,7 @@ internal sealed class ApiRichTextElementParser : ApiRichTextParserBase, IApiRich
         {
             var doc = new HtmlDocument();
             doc.LoadHtml(html);
-            RichTextBlockModel? orderedBlocks = richTextBlockModel is null
-                ? null
-                : new RichTextBlockModel(RichTextDeliveryBlockOrder.InMarkupOrder(html, richTextBlockModel));
-            return ParseRootElement(doc.DocumentNode, _publishedContentCache, _publishedMediaCache, orderedBlocks);
+            return ParseRootElement(doc.DocumentNode, _publishedContentCache, _publishedMediaCache, richTextBlockModel);
         }
         catch (Exception ex)
         {
@@ -213,7 +210,12 @@ internal sealed class ApiRichTextElementParser : ApiRichTextParserBase, IApiRich
             return;
         }
 
-        // The layout key is editor-internal bookkeeping and must not leak into Delivery API output.
+        Guid? layoutKey = attributes.TryGetValue(BlockLayoutKeyAttribute, out object? blockLayoutKeyAttribute)
+            && blockLayoutKeyAttribute is string dataLayoutKey
+            && Guid.TryParse(dataLayoutKey, out Guid parsedLayoutKey)
+            && parsedLayoutKey != Guid.Empty
+                ? parsedLayoutKey
+                : null;
         attributes.Remove(BlockLayoutKeyAttribute);
 
         if (attributes.TryGetValue(BlockContentKeyAttribute, out object? blockContentKeyAttribute) is false || blockContentKeyAttribute is not string dataKey)
@@ -228,6 +230,11 @@ internal sealed class ApiRichTextElementParser : ApiRichTextParserBase, IApiRich
 
         attributes["content-id"] = key;
         attributes.Remove(BlockContentKeyAttribute);
+
+        if (layoutKey.HasValue)
+        {
+            attributes["block-id"] = layoutKey.Value;
+        }
     }
 
     private static void SanitizeAttributes(Dictionary<string, object> attributes)

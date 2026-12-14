@@ -411,11 +411,8 @@ public class RteBlockRenderingValueConverter : SimpleRichTextValueConverter, IDe
     {
         var markup = _apiRichTextMarkupParser.Parse(richTextEditorIntermediateValue.Markup);
 
-        // Match on the original markup. The markup parser removes data-key, and a library element
-        // reused twice shares one content id, so the cleaned markup cannot tell the placements apart.
         ApiBlockItem[] blocks = richTextEditorIntermediateValue.RichTextBlockModel is not null
-            ? RichTextDeliveryBlockOrder
-                .InMarkupOrder(richTextEditorIntermediateValue.Markup, richTextEditorIntermediateValue.RichTextBlockModel)
+            ? richTextEditorIntermediateValue.RichTextBlockModel
                 .Select(item => item.CreateApiBlockItem(_apiElementBuilder))
                 .ToArray()
             : Array.Empty<ApiBlockItem>();

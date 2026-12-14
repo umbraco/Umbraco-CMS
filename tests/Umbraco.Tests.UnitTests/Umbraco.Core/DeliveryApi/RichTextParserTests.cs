@@ -368,7 +368,7 @@ public class RichTextParserTests : PropertyValueConverterTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public void ParseElement_CleansUpBlocks_RemovesLayoutKey(bool inlineBlock)
+    public void ParseElement_CleansUpBlocks_ReplacesLayoutKeyWithBlockId(bool inlineBlock)
     {
         var parser = CreateRichTextElementParser();
         var id = Guid.NewGuid();
@@ -381,9 +381,11 @@ public class RichTextParserTests : PropertyValueConverterTests
         Assert.IsNotNull(paragraph);
         var block = paragraph.Elements.Single() as RichTextGenericElement;
         Assert.IsNotNull(block);
-        Assert.AreEqual(1, block.Attributes.Count);
+        Assert.AreEqual(2, block.Attributes.Count);
         Assert.IsTrue(block.Attributes.ContainsKey("content-id"));
         Assert.AreEqual(id, block.Attributes["content-id"]);
+        Assert.IsTrue(block.Attributes.ContainsKey("block-id"));
+        Assert.AreEqual(layoutKey, block.Attributes["block-id"]);
     }
 
     [TestCase(true)]
@@ -441,32 +443,38 @@ public class RichTextParserTests : PropertyValueConverterTests
     }
 
     [Test]
-    public void ParseElement_OrdersLibraryPlacementsByMarkupPosition()
+    public void ParseElement_ExposesBlockIdForLibraryPlacements()
     {
         var parser = CreateRichTextElementParser();
-        (string markup, RichTextBlockModel model, Guid firstSettingsId, Guid secondSettingsId) = DuplicateLibraryPlacements();
+        (string markup, RichTextBlockModel model, Guid firstLayoutKey, Guid secondLayoutKey, Guid firstSettingsId, Guid secondSettingsId) = DuplicateLibraryPlacements();
 
         var element = parser.Parse(markup, model) as RichTextRootElement;
         Assert.IsNotNull(element);
 
         ApiBlockItem[] blocks = element.Blocks.ToArray();
         Assert.AreEqual(2, blocks.Length);
-        Assert.AreEqual(firstSettingsId, blocks[0].Settings!.Id);
-        Assert.AreEqual(11, blocks[0].Settings.Properties["number"]);
-        Assert.AreEqual(secondSettingsId, blocks[1].Settings!.Id);
-        Assert.AreEqual(22, blocks[1].Settings.Properties["number"]);
 
         RichTextGenericElement[] rendered = element.Elements.OfType<RichTextGenericElement>().Where(candidate => candidate.Tag == "umb-rte-block").ToArray();
         Assert.AreEqual(2, rendered.Length);
         Assert.IsFalse(rendered[0].Attributes.ContainsKey("data-key"));
         Assert.AreEqual(model.First().ContentKey, rendered[0].Attributes["content-id"]);
+        Assert.AreEqual(firstLayoutKey, rendered[0].Attributes["block-id"]);
         Assert.AreEqual(model.First().ContentKey, rendered[1].Attributes["content-id"]);
+        Assert.AreEqual(secondLayoutKey, rendered[1].Attributes["block-id"]);
+
+        ApiBlockItem firstPlacementBlock = blocks.Single(b => b.Id == (Guid)rendered[0].Attributes["block-id"]);
+        Assert.AreEqual(firstSettingsId, firstPlacementBlock.Settings!.Id);
+        Assert.AreEqual(11, firstPlacementBlock.Settings.Properties["number"]);
+
+        ApiBlockItem secondPlacementBlock = blocks.Single(b => b.Id == (Guid)rendered[1].Attributes["block-id"]);
+        Assert.AreEqual(secondSettingsId, secondPlacementBlock.Settings!.Id);
+        Assert.AreEqual(22, secondPlacementBlock.Settings.Properties["number"]);
     }
 
     [Test]
-    public void ConvertIntermediateToDeliveryApiObject_OrdersLibraryPlacementsByMarkupPosition()
+    public void ConvertIntermediateToDeliveryApiObject_ExposesBlockIdForLibraryPlacements()
     {
-        (string markup, RichTextBlockModel model, Guid firstSettingsId, Guid secondSettingsId) = DuplicateLibraryPlacements();
+        (string markup, RichTextBlockModel model, Guid firstLayoutKey, Guid secondLayoutKey, Guid firstSettingsId, Guid secondSettingsId) = DuplicateLibraryPlacements();
         var elementBuilder = new ApiElementBuilder(CreateOutputExpansionStrategyAccessor());
         RteBlockRenderingValueConverter converter = CreateRteBlockRenderingValueConverter(CreateRichTextMarkupParser(), elementBuilder);
 
@@ -481,17 +489,64 @@ public class RichTextParserTests : PropertyValueConverterTests
 
         Assert.IsNotNull(result);
         Assert.IsFalse(result.Markup.Contains("data-key"));
-        Assert.IsTrue(result.Markup.Contains("data-content-id"));
+        Assert.IsTrue(result.Markup.Contains($"data-block-id=\"{firstLayoutKey:D}\""));
+        Assert.IsTrue(result.Markup.Contains($"data-block-id=\"{secondLayoutKey:D}\""));
 
         ApiBlockItem[] blocks = result.Blocks.ToArray();
         Assert.AreEqual(2, blocks.Length);
-        Assert.AreEqual(firstSettingsId, blocks[0].Settings!.Id);
-        Assert.AreEqual(11, blocks[0].Settings.Properties["number"]);
-        Assert.AreEqual(secondSettingsId, blocks[1].Settings!.Id);
-        Assert.AreEqual(22, blocks[1].Settings.Properties["number"]);
+
+        ApiBlockItem firstPlacementBlock = blocks.Single(b => b.Id == firstLayoutKey);
+        Assert.AreEqual(firstSettingsId, firstPlacementBlock.Settings!.Id);
+        Assert.AreEqual(11, firstPlacementBlock.Settings.Properties["number"]);
+
+        ApiBlockItem secondPlacementBlock = blocks.Single(b => b.Id == secondLayoutKey);
+        Assert.AreEqual(secondSettingsId, secondPlacementBlock.Settings!.Id);
+        Assert.AreEqual(22, secondPlacementBlock.Settings.Properties["number"]);
     }
 
-    private (string Markup, RichTextBlockModel Model, Guid FirstSettingsId, Guid SecondSettingsId) DuplicateLibraryPlacements()
+    [Test]
+    public void RichTextWithoutLayoutKey_OmitsBlockIdAttributeAndProperty()
+    {
+        var contentId = Guid.NewGuid();
+        var model = new RichTextBlockModel(
+            new List<RichTextBlockItem>
+            {
+                new(contentId, CreateElement(contentId, 123), null, null),
+            });
+        var markup = $"<p><umb-rte-block data-content-key=\"{contentId:D}\"></umb-rte-block></p>";
+
+        var elementParser = CreateRichTextElementParser();
+        var element = elementParser.Parse(markup, model) as RichTextRootElement;
+        Assert.IsNotNull(element);
+        var paragraph = element.Elements.Single() as RichTextGenericElement;
+        Assert.IsNotNull(paragraph);
+        var blockElement = paragraph.Elements.Single() as RichTextGenericElement;
+        Assert.IsNotNull(blockElement);
+        Assert.IsFalse(blockElement.Attributes.ContainsKey("block-id"));
+        Assert.IsNull(element.Blocks.Single().Id);
+
+        var elementBuilder = new ApiElementBuilder(CreateOutputExpansionStrategyAccessor());
+        RteBlockRenderingValueConverter converter = CreateRteBlockRenderingValueConverter(CreateRichTextMarkupParser(), elementBuilder);
+        var result = converter.ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedElement>(),
+            Mock.Of<IPublishedPropertyType>(),
+            PropertyCacheLevel.Element,
+            new LibraryPlacementIntermediateValue(markup, model),
+            false,
+            false) as RichTextModel;
+
+        Assert.IsNotNull(result);
+        Assert.IsFalse(result.Markup.Contains("data-block-id"));
+        Assert.IsNull(result.Blocks.Single().Id);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(
+            result.Blocks.Single(),
+            new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+        using var jsonDoc = System.Text.Json.JsonDocument.Parse(json);
+        Assert.IsFalse(jsonDoc.RootElement.TryGetProperty("id", out _));
+    }
+
+    private (string Markup, RichTextBlockModel Model, Guid FirstLayoutKey, Guid SecondLayoutKey, Guid FirstSettingsId, Guid SecondSettingsId) DuplicateLibraryPlacements()
     {
         var contentId = Guid.NewGuid();
         var firstLayoutKey = Guid.NewGuid();
@@ -517,7 +572,7 @@ public class RichTextParserTests : PropertyValueConverterTests
             $"<p>Paragraph 1</p><umb-rte-block data-key=\"{firstLayoutKey:D}\" data-content-key=\"{contentId:D}\"></umb-rte-block>" +
             $"<p>Paragraph 2</p><umb-rte-block data-key=\"{secondLayoutKey:D}\" data-content-key=\"{contentId:D}\"></umb-rte-block>";
 
-        return (markup, model, firstSettingsId, secondSettingsId);
+        return (markup, model, firstLayoutKey, secondLayoutKey, firstSettingsId, secondSettingsId);
     }
 
     private RteBlockRenderingValueConverter CreateRteBlockRenderingValueConverter(IApiRichTextMarkupParser markupParser, IApiElementBuilder elementBuilder)
