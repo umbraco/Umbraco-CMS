@@ -33,16 +33,16 @@ const DOCUMENT_ENTITY_TYPES = [
 
 /**
  * Grants and denies document permission verbs for the document in context, from the permissions of the document
- * permission type. In a document context it denies every verb it doesn't grant, so an allow from elsewhere, such as
- * the current user's default permissions, can't permit what the document's permissions withhold.
+ * permission type. It denies every verb it doesn't grant, so an allow from elsewhere, such as the current user's
+ * default permissions, can't permit what the document's permissions withhold.
  *
  * - Grants come from the nearest permission on the document's path (the document and its ancestors) that has an
  *   `allow` list, even an empty one; without one, from the permissions without `meta.document` (the defaults).
  * - A deny on the document or an ancestor, or without `meta.document`, denies the verb.
  * - Outside the current user's document start nodes it grants nothing. At the content and recycle bin roots the path
  *   is empty, so only root access passes and the defaults decide.
- * - Without a document entity in context it gives no verdict. It answers `undefined` until it knows the entity and
- *   the current user.
+ * - Without a document entity in context it denies every verb. It answers `undefined` until it knows the entity,
+ *   and in a document context until it knows the current user.
  */
 export class UmbDocumentPermissionTypeEvaluator
 	extends UmbControllerBase
@@ -137,7 +137,9 @@ export class UmbDocumentPermissionTypeEvaluator
 		startNodes: UmbDocumentPermissionStartNodes | undefined,
 	): Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined {
 		if (entity === undefined) return undefined;
-		if (entity === null || !DOCUMENT_ENTITY_TYPES.includes(entity.entityType)) return {};
+		if (entity === null || !DOCUMENT_ENTITY_TYPES.includes(entity.entityType)) {
+			return Object.fromEntries(verbs.map((verb) => [verb, { permitted: false }]));
+		}
 		if (startNodes === undefined) return undefined;
 
 		const path =
