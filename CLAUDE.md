@@ -22,7 +22,7 @@ This file is the entry point to the repository's agent documentation. It holds t
 | Create a branch, write a commit message, or open a PR | [docs/git-workflow.md](docs/git-workflow.md) |
 | Change Management API controllers, endpoints or models | [Management API: updating OpenApi.json](src/Umbraco.Cms.Api.Management/CLAUDE.md#updating-openapijson) and the `umb-update-openapi` skill |
 | Build a `WHERE IN` from a collection whose size depends on data | [Infrastructure: the 2100-parameter limit](src/Umbraco.Infrastructure/CLAUDE.md#avoiding-the-sql-server-2100-parameter-limit) |
-| Work on authentication, tokens or cookies | [Api.Common: OpenIddict](src/Umbraco.Cms.Api.Common/CLAUDE.md#5-openiddict-authentication) , [Backoffice: security](src/Umbraco.Web.UI.Client/docs/security.md#authentication--authorization) and [Backoffice: auth and cross-tab coordination](src/Umbraco.Web.UI.Client/docs/edge-cases.md#auth--cross-tab-coordination) |
+| Work on authentication, tokens or cookies | [Api.Common: OpenIddict authentication](src/Umbraco.Cms.Api.Common/docs/openiddict-authentication.md) , [Backoffice: security](src/Umbraco.Web.UI.Client/docs/security.md#authentication--authorization) and [Backoffice: auth and cross-tab coordination](src/Umbraco.Web.UI.Client/docs/edge-cases.md#auth--cross-tab-coordination) |
 | Run tests, or switch the integration-test database | [docs/testing.md](docs/testing.md) |
 | Write an integration test that touches caching | [tests/Umbraco.Tests.Integration/CLAUDE.md](tests/Umbraco.Tests.Integration/CLAUDE.md) |
 | Change the build pipeline, SBOM steps, package versions or the Claude GitHub workflows | [docs/build-and-ci.md](docs/build-and-ci.md) |
@@ -31,7 +31,7 @@ This file is the entry point to the repository's agent documentation. It holds t
 | Bump the version number | the `umb-bump-version` skill |
 | Tidy up release notes | the `umb-release-notes` skill |
 | Update NuGet dependencies for a minor release | the `umb-update-server-dependencies-for-minor` skill |
-| Edit any `CLAUDE.md`, doc or skill | [Editing These Docs](#editing-these-docs) |
+| Edit any `CLAUDE.md`, doc or skill | the `umb-edit-agent-docs` skill |
 
 ---
 
@@ -119,11 +119,16 @@ Each project's `CLAUDE.md` covers what is specific to that project and links bac
 - [Umbraco.Core](src/Umbraco.Core/CLAUDE.md) - Domain contracts, notifications, composers, scoping, property editors, cache refreshers
 - [Umbraco.Infrastructure](src/Umbraco.Infrastructure/CLAUDE.md) - Service implementations, NPoco persistence, migrations, background jobs
 - [Umbraco.PublishedCache.HybridCache](src/Umbraco.PublishedCache.HybridCache/CLAUDE.md) - Published content cache: seeding, serialization, invalidation
+- [Umbraco.PublishedCache.HybridCache.Bounded](src/Umbraco.PublishedCache.HybridCache.Bounded/CLAUDE.md) - Opt-in bounded in-memory published-content cache
 - [Umbraco.Examine.Lucene](src/Umbraco.Examine.Lucene/CLAUDE.md) - Full-text indexing and search
 
 **Persistence providers**
 - [Umbraco.Cms.Persistence.Sqlite](src/Umbraco.Cms.Persistence.Sqlite/CLAUDE.md) and [Umbraco.Cms.Persistence.SqlServer](src/Umbraco.Cms.Persistence.SqlServer/CLAUDE.md) - NPoco database providers
 - [Umbraco.Cms.Persistence.EFCore](src/Umbraco.Cms.Persistence.EFCore/CLAUDE.md) - EF Core scoping, locking and migrations, with providers [EFCore.Sqlite](src/Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md) and [EFCore.SqlServer](src/Umbraco.Cms.Persistence.EFCore.SqlServer/CLAUDE.md)
+
+**Packages**
+- [Umbraco.Cms](src/Umbraco.Cms/CLAUDE.md) - Meta-package for a default install
+- [Umbraco.Cms.Targets](src/Umbraco.Cms.Targets/CLAUDE.md) - Minimal-install package: build props and targets shipped to every site, generated JSON schemas
 
 **APIs**
 - [Umbraco.Cms.Api.Common](src/Umbraco.Cms.Api.Common/CLAUDE.md) - OpenAPI handlers, serialization, OpenIddict authentication
@@ -145,17 +150,6 @@ Each project's `CLAUDE.md` covers what is specific to that project and links bac
 **Tests**
 - [Umbraco.Tests.Integration](tests/Umbraco.Tests.Integration/CLAUDE.md) - Harness defaults that cause false greens
 - [Umbraco.Tests.AcceptanceTest](tests/Umbraco.Tests.AcceptanceTest/CLAUDE.md) - Playwright end-to-end tests
-
----
-
-## Editing These Docs
-
-Agent knowledge is organized as a graph: this file routes to topic docs and project guides, and each of those links back up.
-
-- **One home per fact.** Before adding a rule, search for where it already lives and link to it. A one-line summary beside the link is fine; a second copy of the rule is not.
-- **Routers stay short.** A `CLAUDE.md` holds what the folder is, the rules that must always be in context, and a table of what to read before acting. Detail goes in a `docs/` file beside it.
-- **Link, don't describe a path.** Use relative Markdown links with heading anchors (`[Scoping](docs/patterns.md#scoping)`), not bare paths or section numbers. Name skills by their exact `name`.
-- **Check before you push.** `node build/check-markdown-links.mjs` reports broken links, anchors, paths, skill names and unclosed code fences. It also runs in CI.
 
 ---
 
