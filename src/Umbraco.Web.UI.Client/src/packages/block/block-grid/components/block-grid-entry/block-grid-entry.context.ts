@@ -1,5 +1,10 @@
 import { closestColumnSpanOption, forEachBlockLayoutEntryOf } from '../../utils/index.js';
-import type { UmbBlockGridLayoutModel, UmbBlockGridTypeModel, UmbBlockGridValueModel } from '../../types.js';
+import type {
+	UmbBlockGridLayoutModel,
+	UmbBlockGridTypeColumnSpanOption,
+	UmbBlockGridTypeModel,
+	UmbBlockGridValueModel,
+} from '../../types.js';
 import {
 	UMB_BLOCK_GRID_PROPERTY_EDITOR_SCHEMA_ALIAS,
 	UMB_BLOCK_GRID_PROPERTY_EDITOR_UI_ALIAS,
@@ -37,6 +42,9 @@ export class UmbBlockGridEntryContext
 	readonly rowSpan = this._layout.asObservablePart((x) => (x ? (x.rowSpan ?? null) : undefined));
 	readonly layoutAreas = this._layout.asObservablePart((x) => x?.areas);
 	readonly columnSpanOptions = this._blockType.asObservablePart((x) => x?.columnSpanOptions ?? []);
+	readonly #blockTypeColumnSpanOptions = this._blockType.asObservablePart((x) =>
+		x ? (x.columnSpanOptions ?? []) : undefined,
+	);
 	readonly areaTypeGridColumns = this._blockType.asObservablePart((x) => x?.areaGridColumns);
 	readonly areas = this._blockType.asObservablePart((x) => x?.areas ?? []);
 	readonly minMaxRowSpan = this._blockType.asObservablePart((x) =>
@@ -191,12 +199,7 @@ export class UmbBlockGridEntryContext
 			observeMultiple([this.minMaxRowSpan, this.columnSpanOptions, this._entries.layoutColumns]),
 			([minMaxRowSpan, columnSpanOptions, layoutColumns]) => {
 				if (!layoutColumns || !minMaxRowSpan) return;
-				const relevantColumnSpanOptions = columnSpanOptions
-					? columnSpanOptions
-							.filter((x) => x.columnSpan <= layoutColumns)
-							.map((x) => x.columnSpan)
-							.sort((a, b) => (a > b ? 1 : b > a ? -1 : 0))
-					: [];
+				const relevantColumnSpanOptions = this.#getRelevantColumnSpanOptions(columnSpanOptions, layoutColumns);
 				this.#relevantColumnSpanOptions.setValue(relevantColumnSpanOptions);
 				const hasRelevantColumnSpanOptions = relevantColumnSpanOptions.length > 1;
 				const hasRowSpanOptions = minMaxRowSpan[0] !== minMaxRowSpan[1];
@@ -240,13 +243,14 @@ export class UmbBlockGridEntryContext
 		);
 
 		// Secure columnSpan fits options:
+		// The options are derived here rather than read from relevantColumnSpanOptions, which may not yet reflect the current layoutColumns.
 		this.observe(
-			observeMultiple([this.columnSpan, this.relevantColumnSpanOptions, this._entries.layoutColumns]),
-			([columnSpan, relevantColumnSpanOptions, layoutColumns]) => {
-				if (!layoutColumns || columnSpan === undefined) return;
+			observeMultiple([this.columnSpan, this.#blockTypeColumnSpanOptions, this._entries.layoutColumns]),
+			([columnSpan, columnSpanOptions, layoutColumns]) => {
+				if (!layoutColumns || columnSpan === undefined || columnSpanOptions === undefined) return;
 				const newColumnSpan = this.#calcColumnSpan(
 					columnSpan ?? layoutColumns,
-					relevantColumnSpanOptions,
+					this.#getRelevantColumnSpanOptions(columnSpanOptions, layoutColumns),
 					layoutColumns,
 				);
 				if (newColumnSpan !== columnSpan) {
@@ -287,6 +291,13 @@ export class UmbBlockGridEntryContext
 	}
 
 	protected override _gotContentType() {}
+
+	#getRelevantColumnSpanOptions(columnSpanOptions: Array<UmbBlockGridTypeColumnSpanOption>, layoutColumns: number) {
+		return columnSpanOptions
+			.filter((x) => x.columnSpan <= layoutColumns)
+			.map((x) => x.columnSpan)
+			.sort((a, b) => (a > b ? 1 : b > a ? -1 : 0));
+	}
 
 	#calcColumnSpan(columnSpan: number, relevantColumnSpanOptions: number[], layoutColumns: number) {
 		if (relevantColumnSpanOptions.length > 0) {
