@@ -93,6 +93,25 @@ stages:
             submodules: false
             lfs: false,
             fetchDepth: 500
+          # A pull request build checks out the merge of the pull request into its target branch, so comparing that
+          # merge to its first parent lists the files the pull request changes. Anything outside the folders that no
+          # .NET test depends on counts as a backend change, as does a build where the comparison is not possible.
+          - pwsh: |
+              $backendChanged = $true
+              if ("$(Build.Reason)" -eq "PullRequest") {
+                $changedFiles = git diff --name-only HEAD^1 HEAD
+                if ($LASTEXITCODE -eq 0 -and $changedFiles) {
+                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|.*\.md$)'
+                  $backendFiles = @($changedFiles | Where-Object { $_ -notmatch $notBackend })
+                  $backendChanged = $backendFiles.Count -gt 0
+                  Write-Host ("{0} changed files, {1} of them backend" -f @($changedFiles).Count, $backendFiles.Count)
+                  $backendFiles | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" }
+                }
+              }
+              Write-Host "Backend changed: $backendChanged"
+              Write-Host "##vso[task.setvariable variable=backendChanged;isOutput=true]$backendChanged"
+            name: changes
+            displayName: Detect changed areas
           - template: templates/backoffice-install.yml
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
@@ -341,6 +360,8 @@ stages:
   - stage: Unit
     displayName: Unit Tests
     dependsOn: Build
+    # Skipped for pull requests that change no backend code
+    condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     jobs:
       # Unit Tests
       - job:
@@ -383,6 +404,8 @@ stages:
   - stage: Integration
     displayName: Integration Tests
     dependsOn: Build
+    # Skipped for pull requests that change no backend code
+    condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     variables:
       isReleaseTestRun: $[ or(eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq('${{ parameters.forceReleaseTestFilter }}', 'True')) ]
     jobs:
