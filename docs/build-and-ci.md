@@ -23,7 +23,7 @@ dotnet format
 dotnet pack -c Release
 
 # Check links between CLAUDE.md files, their docs and skills (also runs in CI)
-node build/check-markdown-links.mjs
+node build/check-markdown-links.mjs --fail-on-unreachable
 ```
 
 ## Important Files
