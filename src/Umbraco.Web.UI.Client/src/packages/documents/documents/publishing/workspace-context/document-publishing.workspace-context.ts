@@ -59,7 +59,7 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 	#eventContext?: typeof UMB_ACTION_EVENT_CONTEXT.TYPE;
 	#publishingRepository = new UmbDocumentPublishingRepository(this);
 	#publishedDocumentData?: UmbDocumentDetailModel;
-	#loadingPublishedData = false;
+	#loadingPublishedUnique?: string;
 	#currentUnique?: UmbEntityUnique;
 	#variesByCulture?: boolean;
 	#notificationContext?: typeof UMB_NOTIFICATION_CONTEXT.TYPE;
@@ -765,15 +765,19 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 
 		// Prevent concurrent loads (e.g. save-and-publish calls #clear then reload,
 		// which can trigger this from both the persistedData observer and explicitly).
-		if (this.#loadingPublishedData) return;
-		this.#loadingPublishedData = true;
+		if (this.#loadingPublishedUnique === unique) return;
+		this.#loadingPublishedUnique = unique;
 
 		try {
 			const { data } = await this.#publishingRepository.published(unique);
+			// #clear has run in the meantime, so the workspace has moved on from this load.
+			if (this.#loadingPublishedUnique !== unique) return;
 			this.#publishedDocumentData = data;
 			this.#processPendingChanges();
 		} finally {
-			this.#loadingPublishedData = false;
+			if (this.#loadingPublishedUnique === unique) {
+				this.#loadingPublishedUnique = undefined;
+			}
 		}
 	}
 
@@ -789,7 +793,7 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 
 	#clear() {
 		this.#publishedDocumentData = undefined;
-		this.#loadingPublishedData = false;
+		this.#loadingPublishedUnique = undefined;
 		this.publishedPendingChanges.clear();
 	}
 }

@@ -16,6 +16,7 @@ import { UmbContentUnpublishEntityAction } from '@umbraco-cms/backoffice/content
 
 const SERVER_ASSIGNED_KEY = 'a0000000-0000-4000-8000-000000000001';
 const VARIANT_DOCUMENT_ID = 'variant-documents-variant-document-id';
+const INVARIANT_DOCUMENT_ID = 'variant-documents-invariant-document-id';
 const INVARIANT_DOCUMENT_TYPE_ID = 'variant-documents-invariant-document-type-id';
 const PARENT_ENTITY = { entityType: 'document', unique: null } as const;
 const EN_US = UmbVariantId.Create({ culture: 'en-US', segment: null });
@@ -81,6 +82,23 @@ async function withFailingPublish(run: () => Promise<unknown>): Promise<void> {
 	}
 }
 
+/**
+ * Holds back the published version of `unique` until `release` is called; `restore` removes the hold.
+ * @param {string} unique - The document whose published version is held back.
+ * @returns {{ release: () => void; restore: () => void }} Functions to release the response and remove the hold.
+ */
+function holdPublishedResponseOf(unique: string): { release: () => void; restore: () => void } {
+	const originalPublished = UmbDocumentPublishingServerDataSource.prototype.published;
+	let release!: () => void;
+	const released = new Promise<void>((resolve) => (release = resolve));
+	UmbDocumentPublishingServerDataSource.prototype.published = async function (requested: string) {
+		const response = await originalPublished.call(this, requested);
+		if (requested === unique) await released;
+		return response;
+	};
+	return { release, restore: () => (UmbDocumentPublishingServerDataSource.prototype.published = originalPublished) };
+}
+
 describe('UmbDocumentPublishingWorkspaceContext', function () {
 	// The publish-with-descendants mock polls once with a one second delay before completing.
 	this.timeout(10000);
@@ -113,6 +131,33 @@ describe('UmbDocumentPublishingWorkspaceContext', function () {
 	afterEach(() => {
 		document.body.innerHTML = '';
 		resetMockHandlers();
+	});
+
+	describe('switching to another document', () => {
+		it('ignores the published version of a document the workspace has switched away from', async () => {
+			const held = holdPublishedResponseOf(INVARIANT_DOCUMENT_ID);
+			const compared: Array<string> = [];
+			const originalProcess = publishingContext.publishedPendingChanges.process.bind(
+				publishingContext.publishedPendingChanges,
+			);
+			publishingContext.publishedPendingChanges.process = async (args) => {
+				compared.push(`${args.persistedData.unique} with ${args.publishedData.unique}`);
+				return originalProcess(args);
+			};
+
+			try {
+				await context.load(INVARIANT_DOCUMENT_ID);
+				await aTimeout(0);
+				await context.load(VARIANT_DOCUMENT_ID);
+				await aTimeout(50);
+				held.release();
+				await aTimeout(50);
+
+				expect(compared).to.deep.equal([`${VARIANT_DOCUMENT_ID} with ${VARIANT_DOCUMENT_ID}`]);
+			} finally {
+				held.restore();
+			}
+		});
 	});
 
 	describe('publish with descendants', () => {

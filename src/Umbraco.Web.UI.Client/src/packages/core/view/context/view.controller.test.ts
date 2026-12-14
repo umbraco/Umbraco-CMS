@@ -158,4 +158,17 @@ describe('UmbViewController', () => {
 			}
 		});
 	});
+
+	describe('provideAt', () => {
+		it('is ignored once the view has been destroyed', () => {
+			const host = new UmbTestViewControllerHostElement();
+			document.body.appendChild(host);
+			hosts.push(host);
+			const view = new UmbViewController(host, 'destroyed');
+			view.destroy();
+
+			expect(() => view.provideAt(host)).not.to.throw();
+			expect(() => view.unprovide()).not.to.throw();
+		});
+	});
 });
