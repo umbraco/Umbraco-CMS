@@ -64,6 +64,8 @@ Planned on 01-12-2026 at the user's request ("plan out the member migration like
 
 **11-12-2026:** PR 4 squash-merged as `29d438c40f6`. PR 7 opened as draft #25059 on PR 6's branch (commit `b6d951c57d8`, names only, including the username cache policy and `VersionedContentRepositoryBase`). Campaign close-out (grand plan, LEARNINGS) waits for the stack to merge.
 
+**14-12-2026:** PR 6 #25052 and PR 7 #25059 have been ready for review since 11-12-2026. Andy reviewed PR 6 on 14-12-2026 with six inline points (name length, parity test for the other kinds, sync over async in MemberPresentationFactory, bulk username lookup, caching after commit, CreateAndSaveLockedAsync failing by exception); none handled yet, several offered as follow-ups.
+
 **Why:** members are the last content kind on NPoco; the campaign is what retires the NPoco content base and frees the content tier's names.
 
 **How to apply:** read `CAMPAIGN.md` top to bottom before any member PR; check §8 for the PR's questions and ask if one is unanswered; update `status.json` and republish the board at the points §6 names; never commit or push the campaign folder without being asked ([[feedback_dont_commit_without_explicit_ask]]). Upstream merges come from `v20/dev`; run [[project_merge_audit_procedure]] after each.
