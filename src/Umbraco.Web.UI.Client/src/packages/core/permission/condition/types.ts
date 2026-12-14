@@ -14,6 +14,11 @@ export interface UmbPermissionConditionConfig
 	 * @example ["Umb.Document.Publish", "Umb.Document.Unpublish"]
 	 */
 	oneOf?: Array<string>;
+	/**
+	 * The entity types the verbs are checked for. Leave out to involve every evaluator.
+	 * @example ["document"]
+	 */
+	entityTypes?: Array<string>;
 }
 
 declare global {

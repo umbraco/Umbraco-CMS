@@ -20,6 +20,11 @@ export interface UmbPermissionConfig {
 	allOf?: Array<string>;
 	/** At least one verb must be permitted. */
 	oneOf?: Array<string>;
+	/**
+	 * The entity types the verbs are checked for. Only the evaluators for one of them, or for no entity type, take part.
+	 * Leave out to involve every evaluator.
+	 */
+	entityTypes?: Array<string>;
 }
 
 export interface UmbPermissionResult {

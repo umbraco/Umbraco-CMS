@@ -45,12 +45,24 @@ describe('UmbPermissionCheckController', () => {
 	 * those verbs involve the evaluator.
 	 * @param {Array<string>} mentionedVerbs - The verbs a permission of the type mentions.
 	 * @param {string} forPermissionType - The type the evaluator reads.
+	 * @param {Array<string>} [forEntityTypes] - The entity types the evaluator is for.
 	 * @returns {ReturnType<typeof createTestEvaluatorClass>} The evaluator class.
 	 */
-	function registerEvaluator(mentionedVerbs: Array<string>, forPermissionType = TEST_TYPE) {
+	function registerEvaluator(
+		mentionedVerbs: Array<string>,
+		forPermissionType = TEST_TYPE,
+		forEntityTypes?: Array<string>,
+	) {
 		const api = createTestEvaluatorClass();
 		const alias = `Test.PermissionTypeEvaluator.${aliases.length}`;
-		umbExtensionsRegistry.register({ type: 'permissionTypeEvaluator', alias, name: alias, forPermissionType, api });
+		umbExtensionsRegistry.register({
+			type: 'permissionTypeEvaluator',
+			alias,
+			name: alias,
+			forPermissionType,
+			forEntityTypes,
+			api,
+		});
 		aliases.push(alias);
 		if (mentionedVerbs.length > 0) {
 			registry.setSource(`Test.Mention.${alias}`, [{ type: forPermissionType, allow: mentionedVerbs }]);
@@ -565,6 +577,40 @@ describe('UmbPermissionCheckController', () => {
 			registry.setSource('Test.Source', [{ type: 'test-unread-type', allow: [READ] }]);
 
 			expect((await getResult({ allOf: [READ] })).permitted).to.be.false;
+		});
+	});
+
+	describe('entity types', () => {
+		const THING = 'test-thing';
+		const OTHER_THING = 'test-other-thing';
+
+		it('leaves out an evaluator for other entity types, and decides without it', async () => {
+			registry.setSource('Test.Global', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+			const evaluator = registerEvaluator([READ], TEST_TYPE, [OTHER_THING]);
+
+			expect((await getResult({ allOf: [READ], entityTypes: [THING] })).permitted).to.be.true;
+			expect(evaluator.instances).to.have.lengthOf(0);
+		});
+
+		it('involves an evaluator for one of the entity types', async () => {
+			const evaluator = registerEvaluator([READ], TEST_TYPE, [OTHER_THING, THING]);
+			observeResults({ allOf: [READ], entityTypes: [THING] });
+
+			await waitFor(() => evaluator.instances.length === 1);
+		});
+
+		it('involves an evaluator for no entity type in a check for entity types', async () => {
+			const evaluator = registerEvaluator([READ]);
+			observeResults({ allOf: [READ], entityTypes: [THING] });
+
+			await waitFor(() => evaluator.instances.length === 1);
+		});
+
+		it('involves an evaluator for entity types in a check without entity types', async () => {
+			const evaluator = registerEvaluator([READ], TEST_TYPE, [OTHER_THING]);
+			observeResults({ allOf: [READ] });
+
+			await waitFor(() => evaluator.instances.length === 1);
 		});
 	});
 

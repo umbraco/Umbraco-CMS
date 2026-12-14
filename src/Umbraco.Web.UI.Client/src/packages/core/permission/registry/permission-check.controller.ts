@@ -24,8 +24,9 @@ interface UmbPermissionEvaluatorVerdicts {
 }
 
 /**
- * Checks the verbs of one config where they are asked. Keeps an evaluator for each evaluator manifest whose type's
- * permissions mention a requested verb, and decides the result from the global permissions and the evaluators' verdicts.
+ * Checks the verbs of one config where they are asked. Keeps an evaluator for each evaluator manifest for the config's
+ * entity types whose type's permissions mention a requested verb, and decides the result from the global permissions
+ * and the evaluators' verdicts.
  */
 export class UmbPermissionCheckController extends UmbControllerBase {
 	#registry: UmbPermissionRegistry;
@@ -42,8 +43,15 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		this.#registry = registry;
 		this.#verbs = [...new Set([...(config.allOf ?? []), ...(config.oneOf ?? [])])];
 
+		const entityTypes = config.entityTypes;
 		this.observe(
-			umbExtensionsRegistry.byType('permissionTypeEvaluator'),
+			umbExtensionsRegistry.byTypeAndFilter(
+				'permissionTypeEvaluator',
+				(manifest) =>
+					!entityTypes ||
+					!manifest.forEntityTypes ||
+					manifest.forEntityTypes.some((entityType) => entityTypes.includes(entityType)),
+			),
 			(manifests) => this.#gotManifests(manifests),
 			null,
 		);
