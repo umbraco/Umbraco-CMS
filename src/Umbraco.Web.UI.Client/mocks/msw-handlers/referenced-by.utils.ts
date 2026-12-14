@@ -1,4 +1,5 @@
 import { umbMockManager } from '../mock-manager.js';
+import { resolveTrackedReferences } from '../db/tracked-reference.resolver.js';
 import type {
 	PagedIReferenceResponseModel,
 	PagedReferenceByIdModel,
@@ -32,7 +33,9 @@ export function getReferencedByPage(
 	legacyItems: () => PagedIReferenceResponseModel['items'],
 ): PagedIReferenceResponseModel {
 	const map = getReferencedByMap();
-	const data: PagedIReferenceResponseModel['items'] = map ? (map[id] ?? []) : legacyItems();
+	const data: PagedIReferenceResponseModel['items'] = map
+		? resolveTrackedReferences(map[id] ?? []).sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
+		: legacyItems();
 	const { skip, take } = getPaging(request);
 	return { total: data.length, items: data.slice(skip, skip + take) };
 }

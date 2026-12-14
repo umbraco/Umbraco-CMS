@@ -16,7 +16,6 @@ export const data: Array<UmbMockDictionaryModel> = items.map(([name, en, da], in
 	name,
 	id: `mbcs-dictionary-${index + 1}-id`,
 	parent: null,
-	hasChildren: false,
 	translatedIsoCodes: [CULTURE_EN, CULTURE_DA],
 	translations: [
 		{ isoCode: CULTURE_EN, translation: en },

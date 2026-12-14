@@ -21,29 +21,15 @@ const LITTLE_ONES_PRODUCTS_ID = mbcsId('document', 3);
 const OUTDOOR_SHOP_PRODUCTS_ID = mbcsId('document', 4);
 const OUTDOOR_SHOP_FIRST_PRODUCT_ID = mbcsId('document', 20001);
 
-const ICONS = {
-	promoBanner: 'icon-megaphone',
-	sizeGuide: 'icon-ruler',
-	heroBlock: 'icon-picture',
-	textBlock: 'icon-font',
-} as const;
-
 type UmbMbcsElementState = (typeof UmbElementVariantState)[keyof typeof UmbElementVariantState];
 
 let variantCounter = 0;
 
-const folder = (
-	id: string,
-	name: string,
-	parentId: string | null,
-	ancestorIds: Array<string>,
-): UmbMockElementModel => ({
-	ancestors: ancestorIds.map((ancestorId) => ({ id: ancestorId })),
+const folder = (id: string, name: string, parentId: string | null): UmbMockElementModel => ({
 	id,
 	createDate: CREATE_DATE,
 	parent: parentId ? { id: parentId } : null,
 	documentType: null,
-	hasChildren: true,
 	isTrashed: false,
 	isFolder: true,
 	name,
@@ -57,9 +43,7 @@ interface UmbMbcsElementInit {
 	id: string;
 	name: string;
 	documentTypeId: string;
-	icon: string;
 	parentId: string;
-	ancestorIds: Array<string>;
 	values: Array<UmbMbcsValue>;
 	/** The state per culture. A single state makes the element invariant. */
 	state: UmbMbcsElementState | { [CULTURE_EN]: UmbMbcsElementState; [CULTURE_DA]: UmbMbcsElementState };
@@ -73,13 +57,11 @@ const element = (init: UmbMbcsElementInit): UmbMockElementModel => {
 	const trashed = init.trashed ?? false;
 
 	return {
-		ancestors: trashed ? [] : init.ancestorIds.map((id) => ({ id })),
 		id: init.id,
 		createDate: CREATE_DATE,
 		parent: trashed ? null : { id: init.parentId },
 		...(trashed ? { originalParent: { id: init.parentId } } : {}),
-		documentType: { id: init.documentTypeId, icon: init.icon },
-		hasChildren: false,
+		documentType: { id: init.documentTypeId },
 		isTrashed: trashed,
 		isFolder: false,
 		name: init.name,
@@ -101,34 +83,20 @@ const element = (init: UmbMbcsElementInit): UmbMockElementModel => {
 
 const { PUBLISHED, DRAFT } = UmbElementVariantState;
 
-const SHARED = [ELEMENT_FOLDER_IDS.shared];
-const LITTLE_ONES_PROMOTIONS = [ELEMENT_FOLDER_IDS.littleOnes, ELEMENT_FOLDER_IDS.littleOnesPromotions];
-const LITTLE_ONES_HEROES = [ELEMENT_FOLDER_IDS.littleOnes, ELEMENT_FOLDER_IDS.littleOnesHeroes];
-const OUTDOOR_SHOP_PROMOTIONS = [ELEMENT_FOLDER_IDS.outdoorShop, ELEMENT_FOLDER_IDS.outdoorShopPromotions];
-const OUTDOOR_SHOP_HEROES = [ELEMENT_FOLDER_IDS.outdoorShop, ELEMENT_FOLDER_IDS.outdoorShopHeroes];
-
 export const data: Array<UmbMockElementModel> = [
-	folder(ELEMENT_FOLDER_IDS.shared, 'Shared', null, []),
-	folder(ELEMENT_FOLDER_IDS.littleOnes, 'Little Ones', null, []),
-	folder(ELEMENT_FOLDER_IDS.littleOnesPromotions, 'Promotions', ELEMENT_FOLDER_IDS.littleOnes, [
-		ELEMENT_FOLDER_IDS.littleOnes,
-	]),
-	folder(ELEMENT_FOLDER_IDS.littleOnesHeroes, 'Heroes', ELEMENT_FOLDER_IDS.littleOnes, [ELEMENT_FOLDER_IDS.littleOnes]),
-	folder(ELEMENT_FOLDER_IDS.outdoorShop, 'The Outdoor Shop', null, []),
-	folder(ELEMENT_FOLDER_IDS.outdoorShopPromotions, 'Promotions', ELEMENT_FOLDER_IDS.outdoorShop, [
-		ELEMENT_FOLDER_IDS.outdoorShop,
-	]),
-	folder(ELEMENT_FOLDER_IDS.outdoorShopHeroes, 'Heroes', ELEMENT_FOLDER_IDS.outdoorShop, [
-		ELEMENT_FOLDER_IDS.outdoorShop,
-	]),
+	folder(ELEMENT_FOLDER_IDS.shared, 'Shared', null),
+	folder(ELEMENT_FOLDER_IDS.littleOnes, 'Little Ones', null),
+	folder(ELEMENT_FOLDER_IDS.littleOnesPromotions, 'Promotions', ELEMENT_FOLDER_IDS.littleOnes),
+	folder(ELEMENT_FOLDER_IDS.littleOnesHeroes, 'Heroes', ELEMENT_FOLDER_IDS.littleOnes),
+	folder(ELEMENT_FOLDER_IDS.outdoorShop, 'The Outdoor Shop', null),
+	folder(ELEMENT_FOLDER_IDS.outdoorShopPromotions, 'Promotions', ELEMENT_FOLDER_IDS.outdoorShop),
+	folder(ELEMENT_FOLDER_IDS.outdoorShopHeroes, 'Heroes', ELEMENT_FOLDER_IDS.outdoorShop),
 
 	element({
 		id: ELEMENT_IDS.sizeGuideKids,
 		name: 'Size guide: Kids',
 		documentTypeId: DOCUMENT_TYPE_IDS.sizeGuide,
-		icon: ICONS.sizeGuide,
 		parentId: ELEMENT_FOLDER_IDS.shared,
-		ancestorIds: SHARED,
 		state: PUBLISHED,
 		values: [
 			...invariantTextValue('title', 'Kids size guide'),
@@ -140,9 +108,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.sizeGuideOutdoor,
 		name: 'Size guide: Outdoor',
 		documentTypeId: DOCUMENT_TYPE_IDS.sizeGuide,
-		icon: ICONS.sizeGuide,
 		parentId: ELEMENT_FOLDER_IDS.shared,
-		ancestorIds: SHARED,
 		state: PUBLISHED,
 		values: [
 			...invariantTextValue('title', 'Outdoor size guide'),
@@ -154,9 +120,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.deliveryAndReturns,
 		name: 'Delivery & returns',
 		documentTypeId: DOCUMENT_TYPE_IDS.textBlock,
-		icon: ICONS.textBlock,
 		parentId: ELEMENT_FOLDER_IDS.shared,
-		ancestorIds: SHARED,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: PUBLISHED },
 		values: [
 			...richTextValue(
@@ -170,9 +134,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.backToSchool,
 		name: 'Back to school',
 		documentTypeId: DOCUMENT_TYPE_IDS.promoBanner,
-		icon: ICONS.promoBanner,
 		parentId: ELEMENT_FOLDER_IDS.littleOnesPromotions,
-		ancestorIds: LITTLE_ONES_PROMOTIONS,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: PUBLISHED },
 		values: [
 			...textValue('headline', 'Back to school'),
@@ -185,9 +147,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.winterSale,
 		name: 'Winter sale',
 		documentTypeId: DOCUMENT_TYPE_IDS.promoBanner,
-		icon: ICONS.promoBanner,
 		parentId: ELEMENT_FOLDER_IDS.littleOnesPromotions,
-		ancestorIds: LITTLE_ONES_PROMOTIONS,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: DRAFT },
 		values: [
 			...textValue('headline', 'Winter sale'),
@@ -199,9 +159,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.summerClearance,
 		name: 'Summer clearance 2025',
 		documentTypeId: DOCUMENT_TYPE_IDS.promoBanner,
-		icon: ICONS.promoBanner,
 		parentId: ELEMENT_FOLDER_IDS.littleOnesPromotions,
-		ancestorIds: LITTLE_ONES_PROMOTIONS,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: PUBLISHED },
 		trashed: true,
 		values: [
@@ -214,9 +172,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.littleOnesHero,
 		name: 'Little Ones seasonal hero',
 		documentTypeId: DOCUMENT_TYPE_IDS.heroBlock,
-		icon: ICONS.heroBlock,
 		parentId: ELEMENT_FOLDER_IDS.littleOnesHeroes,
-		ancestorIds: LITTLE_ONES_HEROES,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: PUBLISHED },
 		values: [
 			...textValue('headline', 'Little Ones'),
@@ -230,9 +186,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.freeDeliveryWeekend,
 		name: 'Free delivery weekend',
 		documentTypeId: DOCUMENT_TYPE_IDS.promoBanner,
-		icon: ICONS.promoBanner,
 		parentId: ELEMENT_FOLDER_IDS.outdoorShopPromotions,
-		ancestorIds: OUTDOOR_SHOP_PROMOTIONS,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: PUBLISHED },
 		values: [
 			...textValue('headline', 'Free delivery weekend'),
@@ -244,9 +198,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.springTrailKit,
 		name: 'Spring trail kit',
 		documentTypeId: DOCUMENT_TYPE_IDS.promoBanner,
-		icon: ICONS.promoBanner,
 		parentId: ELEMENT_FOLDER_IDS.outdoorShopPromotions,
-		ancestorIds: OUTDOOR_SHOP_PROMOTIONS,
 		state: { [CULTURE_EN]: DRAFT, [CULTURE_DA]: DRAFT },
 		values: [
 			...textValue('headline', 'Spring trail kit'),
@@ -259,9 +211,7 @@ export const data: Array<UmbMockElementModel> = [
 		id: ELEMENT_IDS.outdoorShopHero,
 		name: 'Outdoor seasonal hero',
 		documentTypeId: DOCUMENT_TYPE_IDS.heroBlock,
-		icon: ICONS.heroBlock,
 		parentId: ELEMENT_FOLDER_IDS.outdoorShopHeroes,
-		ancestorIds: OUTDOOR_SHOP_HEROES,
 		state: { [CULTURE_EN]: PUBLISHED, [CULTURE_DA]: PUBLISHED },
 		values: [
 			...textValue('headline', 'The Outdoor Shop'),

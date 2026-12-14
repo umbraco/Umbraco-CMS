@@ -66,18 +66,6 @@ import { littleOnesStores, outdoorShopStores, type UmbMbcsStoreRow } from './sto
 const CREATE_DATE = '2026-01-15T10:00:00.000Z';
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
-const DOCUMENT_TYPE_ICONS = {
-	siteRoot: 'icon-home',
-	contentPage: 'icon-document',
-	products: 'icon-shopping-basket-alt-2',
-	stores: 'icon-store',
-	store: 'icon-pin-location',
-	product: 'icon-tag',
-	productDocument: 'icon-document',
-	articles: 'icon-newspaper-alt',
-	article: 'icon-article',
-} as const;
-
 let variantCounter = 0;
 let pageCounter = 0;
 
@@ -102,12 +90,8 @@ const splitTags = (tags: string) => tags.split(',').map((tag) => tag.trim());
 interface UmbMbcsDocumentInit {
 	id: string;
 	parentId: string | null;
-	ancestorIds: Array<string>;
 	documentTypeId: string;
-	icon: string;
-	collectionDataTypeId?: string;
 	name: string;
-	hasChildren: boolean;
 	values: Array<UmbMbcsValue>;
 	updateDate: string;
 	daState?: PublishableVariantStateModel;
@@ -118,13 +102,7 @@ const createDocument = (init: UmbMbcsDocumentInit): UmbMockDocumentModel => ({
 	id: init.id,
 	createDate: CREATE_DATE,
 	parent: init.parentId ? { id: init.parentId } : null,
-	ancestors: init.ancestorIds.map((id) => ({ id })),
-	documentType: {
-		id: init.documentTypeId,
-		icon: init.icon,
-		...(init.collectionDataTypeId ? { collection: { id: init.collectionDataTypeId } } : {}),
-	},
-	hasChildren: init.hasChildren,
+	documentType: { id: init.documentTypeId },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -253,7 +231,6 @@ const buildProducts = (
 	site: UmbMbcsSiteCode,
 	rows: Array<UmbMbcsProductRow>,
 	parentId: string,
-	ancestorIds: Array<string>,
 ): Array<UmbMockDocumentModel> =>
 	rows.flatMap(([sku, name, tagList, price], index) => {
 		const number = index + 1;
@@ -270,12 +247,8 @@ const buildProducts = (
 		const product = createDocument({
 			id,
 			parentId,
-			ancestorIds,
 			documentTypeId: DOCUMENT_TYPE_IDS.product,
-			icon: DOCUMENT_TYPE_ICONS.product,
-			collectionDataTypeId: DATA_TYPE_IDS.productDocumentsCollection,
 			name,
-			hasChildren: documents.length > 0,
 			updateDate,
 			daState: number % 17 === 0 ? PublishableVariantStateModel.DRAFT : PublishableVariantStateModel.PUBLISHED,
 			values: [
@@ -298,11 +271,8 @@ const buildProducts = (
 			createDocument({
 				id: productDocumentId(site, number, documentIndex),
 				parentId: id,
-				ancestorIds: [...ancestorIds, id],
 				documentTypeId: DOCUMENT_TYPE_IDS.productDocument,
-				icon: DOCUMENT_TYPE_ICONS.productDocument,
 				name: productDocument.title,
-				hasChildren: false,
 				updateDate: `${productDocument.revisionDate}T10:00:00.000Z`,
 				daState: productDocument.isDraft ? PublishableVariantStateModel.DRAFT : PublishableVariantStateModel.PUBLISHED,
 				values: [
@@ -372,7 +342,6 @@ const buildArticles = (
 	rows: Array<UmbMbcsArticleRow>,
 	productRows: Array<UmbMbcsProductRow>,
 	parentId: string,
-	ancestorIds: Array<string>,
 ): Array<UmbMockDocumentModel> =>
 	rows.map(([, title, tagList], index) => {
 		const number = index + 1;
@@ -397,11 +366,8 @@ const buildArticles = (
 		return createDocument({
 			id: articleId(site, number),
 			parentId,
-			ancestorIds,
 			documentTypeId: DOCUMENT_TYPE_IDS.article,
-			icon: DOCUMENT_TYPE_ICONS.article,
 			name: title,
-			hasChildren: false,
 			updateDate: isoDate(publishDate),
 			values: [
 				...textareaValue('teaser', teaser),
@@ -427,7 +393,6 @@ const buildStores = (
 	site: UmbMbcsSiteCode,
 	rows: Array<UmbMbcsStoreRow>,
 	parentId: string,
-	ancestorIds: Array<string>,
 ): Array<UmbMockDocumentModel> =>
 	rows.map(([name, address, phone], index) => {
 		const siteName = SITES[site].name;
@@ -436,11 +401,8 @@ const buildStores = (
 		return createDocument({
 			id: mbcsId('document', (site === 'LO' ? 50000 : 60000) + index + 1),
 			parentId,
-			ancestorIds,
 			documentTypeId: DOCUMENT_TYPE_IDS.store,
-			icon: DOCUMENT_TYPE_ICONS.store,
 			name,
-			hasChildren: false,
 			updateDate: '2026-09-01T10:00:00.000Z',
 			values: [
 				...textareaValue('address', address),
@@ -753,17 +715,15 @@ const buildPages = (
 	site: UmbMbcsSiteCode,
 	pages: Array<UmbMbcsPage>,
 	parentId: string,
-	ancestorIds: Array<string>,
+	isFirstLevel: boolean,
 	output: Array<UmbMockDocumentModel>,
 ) => {
 	const siteName = SITES[site].name;
 	const productRows = site === 'LO' ? littleOnesProducts : outdoorShopProducts;
 	const articleRows = site === 'LO' ? littleOnesArticles : outdoorShopArticles;
 	const storeRows = site === 'LO' ? littleOnesStores : outdoorShopStores;
-	const isFirstLevel = ancestorIds.length === 0;
 
 	pages.forEach((entry, index) => {
-		const ancestors = [...ancestorIds, parentId];
 		const id =
 			entry.kind === 'products'
 				? productsNodeId(site)
@@ -780,28 +740,20 @@ const buildPages = (
 			const listing = isProducts
 				? {
 						documentTypeId: DOCUMENT_TYPE_IDS.products,
-						icon: DOCUMENT_TYPE_ICONS.products,
-						collectionDataTypeId: DATA_TYPE_IDS.productsCollection,
 					}
 				: isStores
 					? {
 							documentTypeId: DOCUMENT_TYPE_IDS.stores,
-							icon: DOCUMENT_TYPE_ICONS.stores,
-							collectionDataTypeId: DATA_TYPE_IDS.storesCollection,
 						}
 					: {
 							documentTypeId: DOCUMENT_TYPE_IDS.articles,
-							icon: DOCUMENT_TYPE_ICONS.articles,
-							collectionDataTypeId: DATA_TYPE_IDS.articlesCollection,
 						};
 			output.push(
 				createDocument({
 					id,
 					parentId,
-					ancestorIds: ancestors,
 					...listing,
 					name: entry.name,
-					hasChildren: true,
 					updateDate: '2026-09-01T10:00:00.000Z',
 					values: [
 						...textValue('title', entry.name),
@@ -815,10 +767,10 @@ const buildPages = (
 			);
 			output.push(
 				...(isProducts
-					? buildProducts(site, productRows, id, [...ancestors, id])
+					? buildProducts(site, productRows, id)
 					: isStores
-						? buildStores(site, storeRows, id, [...ancestors, id])
-						: buildArticles(site, articleRows, productRows, id, [...ancestors, id])),
+						? buildStores(site, storeRows, id)
+						: buildArticles(site, articleRows, productRows, id)),
 			);
 			return;
 		}
@@ -828,11 +780,8 @@ const buildPages = (
 			createDocument({
 				id,
 				parentId,
-				ancestorIds: ancestors,
 				documentTypeId: DOCUMENT_TYPE_IDS.contentPage,
-				icon: DOCUMENT_TYPE_ICONS.contentPage,
 				name: entry.name,
-				hasChildren: (entry.children?.length ?? 0) > 0,
 				updateDate: '2026-09-01T10:00:00.000Z',
 				values: [
 					...(isFirstLevel
@@ -850,7 +799,7 @@ const buildPages = (
 			}),
 		);
 
-		if (entry.children) buildPages(site, entry.children, id, ancestors, output);
+		if (entry.children) buildPages(site, entry.children, id, false, output);
 	});
 };
 
@@ -861,11 +810,8 @@ const buildSite = (site: UmbMbcsSiteCode, pages: Array<UmbMbcsPage>): Array<UmbM
 		createDocument({
 			id,
 			parentId: null,
-			ancestorIds: [],
 			documentTypeId: DOCUMENT_TYPE_IDS.siteRoot,
-			icon: DOCUMENT_TYPE_ICONS.siteRoot,
 			name,
-			hasChildren: true,
 			updateDate: '2026-09-01T10:00:00.000Z',
 			domains: { defaultIsoCode: CULTURE_EN, domains },
 			values: [
@@ -880,7 +826,7 @@ const buildSite = (site: UmbMbcsSiteCode, pages: Array<UmbMbcsPage>): Array<UmbM
 		}),
 	];
 
-	buildPages(site, pages, id, [], output);
+	buildPages(site, pages, id, true, output);
 	return output;
 };
 

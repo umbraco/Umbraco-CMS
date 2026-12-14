@@ -45,7 +45,6 @@ const createDetailMockMapper = (request: CreateMemberTypeRequestModel): UmbMockM
 		isElement: request.isElement,
 		compositions: request.compositions,
 		noAccess: false,
-		hasChildren: false,
 		parent: null,
 		hasListView: false,
 		isFolder: false,
@@ -74,7 +73,6 @@ const detailResponseMapper = (item: UmbMockMemberTypeModel): MemberTypeResponseM
 const memberTypeTreeItemMapper = (item: UmbMockMemberTypeModel, db: UmbMemberTypeMockDB): any => {
 	return {
 		name: item.name,
-		hasChildren: item.hasChildren,
 		id: item.id,
 		parent: item.parent,
 		parentIsFolder: item.parent ? (db.read(item.parent.id)?.isFolder ?? false) : false,

@@ -96,7 +96,6 @@ const createMockDocumentTypeFolderMapper = (request: CreateFolderRequestModel): 
 		allowedDocumentTypes: [],
 		compositions: [],
 		isFolder: true,
-		hasChildren: false,
 		allowedTemplates: [],
 		cleanup: {
 			preventCleanup: false,
@@ -126,7 +125,6 @@ const createMockDocumentTypeMapper = (request: CreateDocumentTypeRequestModel): 
 		compositions: request.compositions,
 		parent: request.parent,
 		isFolder: false,
-		hasChildren: false,
 		allowedTemplates: [],
 		cleanup: {
 			preventCleanup: false,
@@ -163,10 +161,9 @@ const documentTypeDetailMapper = (item: UmbMockDocumentTypeModel): DocumentTypeR
 const documentTypeTreeItemMapper = (
 	item: UmbMockDocumentTypeModel,
 	db: UmbDocumentTypeMockDB,
-): DocumentTypeTreeItemResponseModel => {
+): Omit<DocumentTypeTreeItemResponseModel, 'hasChildren'> => {
 	return {
 		name: item.name,
-		hasChildren: item.hasChildren,
 		id: item.id,
 		parent: item.parent,
 		parentIsFolder: item.parent ? (db.read(item.parent.id)?.isFolder ?? false) : false,

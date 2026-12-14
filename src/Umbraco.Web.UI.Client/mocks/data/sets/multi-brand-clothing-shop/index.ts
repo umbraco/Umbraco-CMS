@@ -72,7 +72,7 @@ export {
 	templateQuerySettings,
 };
 
-export const referencedBy = buildReferencedByMap({ document, element, media, documentType, mediaType });
+export const referencedBy = buildReferencedByMap({ document, element, media });
 
 export const documentTypeConfiguration = {
 	dataTypesCanBeChanged: DataTypeChangeModeModel.TRUE,
