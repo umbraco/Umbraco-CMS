@@ -351,19 +351,14 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
             .Select(layoutItem => layoutItem.Key)
             .ToHashSet();
 
-        // Continues each content key's occurrence count from where the previous placement stopped, so a value with
-        // many placements of the same content is filled in linear time.
-        var nextOccurrences = new Dictionary<Guid, int>();
         foreach (IBlockLayoutItem layoutItem in layoutItems.Where(layoutItem => layoutItem.Key == Guid.Empty && layoutItem.ContentKey != Guid.Empty).ToList())
         {
             Guid key = layoutItem.ContentKey;
-            var occurrence = nextOccurrences.GetValueOrDefault(layoutItem.ContentKey, 1);
-            while (usedKeys.Contains(key))
+            for (var occurrence = 1; usedKeys.Contains(key); occurrence++)
             {
-                key = BlockLayoutItemKeyGenerator.CreateKey(layoutItem.ContentKey, occurrence++);
+                key = BlockLayoutItemKeyGenerator.CreateKey(layoutItem.ContentKey, occurrence);
             }
 
-            nextOccurrences[layoutItem.ContentKey] = occurrence;
             layoutItem.Key = key;
             usedKeys.Add(key);
         }

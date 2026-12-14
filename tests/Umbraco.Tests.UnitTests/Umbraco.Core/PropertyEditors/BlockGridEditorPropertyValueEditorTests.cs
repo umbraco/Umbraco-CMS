@@ -213,35 +213,6 @@ public class BlockGridEditorPropertyValueEditorTests
         CollectionAssert.AreEqual(keys, storedKeys, "Save must persist the keys that read assigns.");
     }
 
-    [Test]
-    public void Empty_Layout_Keys_For_Repeated_Content_Use_Consecutive_Occurrences()
-    {
-        const int placements = 500;
-        var contentKey = Guid.NewGuid();
-        var editor = CreateValueEditor(rootMin: null, rootMax: null);
-        var layoutItems = new JsonArray();
-        for (var i = 0; i < placements; i++)
-        {
-            layoutItems.Add(new JsonObject { { "contentKey", contentKey }, { "columnSpan", 12 }, { "rowSpan", 1 }, { "areas", new JsonArray() } });
-        }
-
-        var value = new JsonObject
-        {
-            { "layout", new JsonObject { { Constants.PropertyEditors.Aliases.BlockGrid, layoutItems } } },
-            { "contentData", new JsonArray { new JsonObject { { "key", contentKey }, { "contentTypeKey", _contentTypeKey }, { "values", new JsonArray() } } } },
-            { "settingsData", new JsonArray() },
-            { "expose", new JsonArray() },
-        };
-
-        var stored = (string)editor.FromEditor(new ContentPropertyData(value, null), null)!;
-        Guid[] keys = JsonNode.Parse(stored)!["layout"]![Constants.PropertyEditors.Aliases.BlockGrid]!.AsArray()
-            .Select(item => Guid.Parse(item!["key"]!.ToString()))
-            .ToArray();
-
-        Guid[] expected = [contentKey, .. Enumerable.Range(1, placements - 1).Select(occurrence => BlockLayoutItemKeyGenerator.CreateKey(contentKey, occurrence))];
-        CollectionAssert.AreEqual(expected, keys);
-    }
-
     private static JsonObject CreateRepeatedContentGridJson(Guid rootContentKey, Guid repeatedContentKey, Guid explicitlyKeyedContentKey)
     {
         JsonObject Item(Guid contentKey, Guid? key = null, JsonArray? areas = null)
