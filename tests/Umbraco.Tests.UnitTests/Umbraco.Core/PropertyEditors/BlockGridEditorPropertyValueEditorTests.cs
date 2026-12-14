@@ -15,7 +15,6 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Models.Validation;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
-using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Serialization;
@@ -176,6 +175,96 @@ public class BlockGridEditorPropertyValueEditorTests
         Assert.AreNotEqual(Guid.Parse(areaItems[0]!["key"]!.ToString()), Guid.Parse(areaItems[1]!["key"]!.ToString()));
         Assert.AreEqual(nestedContentKey, Guid.Parse(areaItems[0]!["areas"]![0]!["items"]![0]!["key"]!.ToString()));
         Assert.AreEqual(keptLayoutKey, Guid.Parse(areaItems[2]!["key"]!.ToString()));
+    }
+
+    [Test]
+    public void Empty_Layout_Keys_Are_Unique_And_Stable_When_Content_Is_Placed_More_Than_Once()
+    {
+        var rootContentKey = Guid.NewGuid();
+        var repeatedContentKey = Guid.NewGuid();
+        var explicitlyKeyedContentKey = Guid.NewGuid();
+        var editor = CreateValueEditor(rootMin: null, rootMax: null);
+        JsonObject value = CreateRepeatedContentGridJson(rootContentKey, repeatedContentKey, explicitlyKeyedContentKey);
+
+        Guid[] ReadKeys()
+        {
+            var property = new Property(new PropertyType(Mock.Of<IShortStringHelper>(), "Umbraco.BlockGrid", ValueStorageType.Ntext));
+            property.SetValue(value.ToJsonString());
+            BlockGridLayoutItem root = ((BlockGridValue)editor.ToEditor(property)).GetLayouts()!.Single();
+            return [root.Key, .. root.Areas.Single().Items.Select(item => item.Key)];
+        }
+
+        Guid[] keys = ReadKeys();
+
+        Assert.AreEqual(6, keys.Distinct().Count(), "Every layout item must have its own key.");
+        Assert.IsFalse(keys.Contains(Guid.Empty));
+        Assert.AreEqual(rootContentKey, keys[0]);
+        Assert.AreEqual(repeatedContentKey, keys[1]);
+        Assert.AreEqual(explicitlyKeyedContentKey, keys[4]);
+        CollectionAssert.AreEqual(keys, ReadKeys(), "The fallback must assign the same keys on every read.");
+
+        var stored = (string)editor.FromEditor(new ContentPropertyData(value, null), null)!;
+        JsonNode storedRoot = JsonNode.Parse(stored)!["layout"]![Constants.PropertyEditors.Aliases.BlockGrid]![0]!;
+        Guid[] storedKeys =
+        [
+            Guid.Parse(storedRoot["key"]!.ToString()),
+            .. storedRoot["areas"]![0]!["items"]!.AsArray().Select(item => Guid.Parse(item!["key"]!.ToString())),
+        ];
+        CollectionAssert.AreEqual(keys, storedKeys, "Save must persist the keys that read assigns.");
+    }
+
+    private static JsonObject CreateRepeatedContentGridJson(Guid rootContentKey, Guid repeatedContentKey, Guid explicitlyKeyedContentKey)
+    {
+        JsonObject Item(Guid contentKey, Guid? key = null, JsonArray? areas = null)
+        {
+            var item = new JsonObject
+            {
+                { "contentKey", contentKey },
+                { "columnSpan", 6 },
+                { "rowSpan", 1 },
+                { "areas", areas ?? new JsonArray() },
+            };
+            if (key.HasValue)
+            {
+                item["key"] = key.Value;
+            }
+
+            return item;
+        }
+
+        JsonObject Content(Guid contentKey) =>
+            new()
+            {
+                { "key", contentKey },
+                { "contentTypeKey", _contentTypeKey },
+                { "values", new JsonArray() },
+            };
+
+        JsonArray areas = new()
+        {
+            new JsonObject
+            {
+                { "key", _areaKey },
+                {
+                    "items", new JsonArray
+                    {
+                        Item(repeatedContentKey),
+                        Item(repeatedContentKey),
+                        Item(rootContentKey),
+                        Item(explicitlyKeyedContentKey, key: explicitlyKeyedContentKey),
+                        Item(explicitlyKeyedContentKey),
+                    }
+                },
+            },
+        };
+
+        return new JsonObject
+        {
+            { "layout", new JsonObject { { Constants.PropertyEditors.Aliases.BlockGrid, new JsonArray { Item(rootContentKey, areas: areas) } } } },
+            { "contentData", new JsonArray { Content(rootContentKey), Content(repeatedContentKey), Content(explicitlyKeyedContentKey) } },
+            { "settingsData", new JsonArray() },
+            { "expose", new JsonArray() },
+        };
     }
 
     private static JsonObject CreateBlocksJson(int numberOfBlocks, int numberOfItemsInArea = 0)
