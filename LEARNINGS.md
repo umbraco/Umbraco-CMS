@@ -8,7 +8,7 @@ Campaigns so far:
 |---|---|---|---|
 | Element repository and service | `ef-core-element-repository/` | 08-10-2026 to 19-11-2026 | Nine, all merged; last one `cfaf78790e7` (#24678) |
 | Media repository and service | `ef-core-media-repository/` | 20-11-2026 to 01-12-2026 | Eight merged (1, 1b, 2, 3, 3b, 4, 6, 7; PR 5 withdrawn); last one `b071a81783a` (#24837) |
-| Member repositories and service | `ef-core-member-repository/` | planned 01-12-2026, not started | Eight planned (1, 2, 3, 4, 5, 5b, 6, 7) |
+| Member repositories and service | `ef-core-member-repository/` | 01-12-2026 to 14-12-2026 | Eight; 1 to 6 merged, last one `7efa3f2c1f1` (#25052); PR 7 (#25059, renames) open on 14-12-2026 |
 
 ## How this branch is organised
 
@@ -28,6 +28,10 @@ Campaigns so far:
 - **`status.json` as the single source of truth**, with the page only rendering it. Any session on any machine can pick up from it.
 - **A dated decisions table in the plan.** Most "why is it like this" questions in later PRs were answered from it.
 - **Independent reviewer after each PR.** It caught the one real regression of the campaign (an empty notification and an audit row on every content type delete) and one wrongly removed public member.
+- **Review rounds with different angles (members).** On the service cutover, one reviewer traced end-to-end flows (login, registration, public access, back-office editing) down to the repositories, another checked contracts and conventions, a third looked for what the others likely missed. Each round found something real (a role store ignoring a rejected write, a delete that was case-sensitive on one collation, webhook bodies losing their member ids).
+- **Brief a reviewer with the defect class, not the fix (members).** After a reviewer found that a cache fix only worked in one kind of scope, a second reviewer given the class of the bug and the files, but not the fix, found the remaining instances and two older defects in the shared scoping code, and said what it had checked and found fine.
+- **Measure before hoisting (members).** A bulk save of 3 000 members was timed in one scope and in batches before deciding on a base change. The numbers, not the principle, decided whether the wide base's tracked rows got their own PR.
+- **A parity suite with a coverage table from the start (members).** The lesson of the element campaign was applied: `MemberServiceParityTests` mapped every kept and changed behaviour of the plan to a named test before review.
 
 ## What cost time, and what to do instead
 
@@ -46,6 +50,16 @@ Campaigns so far:
 
 - **A hoist that does not shrink the code is not worth its hooks.** The media campaign implemented a wide service base (PR 5) that moved about 1 000 lines into a dozen hooks every kind had to go through, for a benefit only the next cutover would see. It was withdrawn the same day and `MediaService` was written as a self-contained copy instead; the accepted cost is a hand-walked merge-up. Decide a service-tier hoist on the diff it produces, not on the principle.
 
+- **Tests that only use a root EF Core scope (members).** Services open an NPoco core scope, so EF Core repositories run inside a bridge scope; nested EF Core scopes are another shape again. `AmbientScope.ScopeContext` is null in both, so a cache change deferred through it passed its tests and did nothing in production. Read the context from `IAmbientScopeContextStack`, and test scope-dependent behaviour through `ICoreScopeProvider`, a nested scope and a root EF Core scope.
+- **The integration harness hides cache bugs.** `AppCaches.NoCache`, a no-op messenger and unregistered cache notification handlers make cache tests pass either way (`tests/Umbraco.Tests.Integration/CLAUDE.md`). A Guid-keyed repository on the default cache policy files writes by int id and reads by Guid, and set-based deletes leave rows tracked; both only showed with a real cache.
+- **EF Core tracking and materialisation differ from NPoco (members).** A tracked `NodeDto` collides on its `UniqueId` alternate key when the same node is added again in one scope: detach after insert. EF Core writes the backing field on insert, bypassing a getter that maps 0 to null, so a group without a creator failed its foreign key. Check every EF Core insert of a DTO whose NPoco getter or setter carries logic.
+- **String comparison parity is per method (members).** In NPoco, `Equals` and the wildcard helpers force `upper()`, while `==` and `WhereIn` follow the collation, so one repository can mix both. Decide case handling per lookup and write it into the plan; identity lookups (username, email, group name) stay case-insensitive on every collation.
+- **Bulk operations and missing items (members).** A bulk role assignment first threw on one unknown member, which stopped the whole batch. Skip and log missing items instead, and say so in the contract.
+- **Never run two integration test hosts at once.** A SQLite and a SQL Server run in parallel both write `Views/defaultTemplate.cshtml`, and the loser fails random tests in `SetUp`.
+- **Review points offered as follow-ups (members).** The reviewer offered several points as later work; the user chose to handle them all in the open PR. One of them (create-and-save returning an attempt) only made sense aligned across documents, media and members, so a member PR changed the other kinds too. Expect alignment changes to reach every kind, and budget a review round for them before the PR is called done.
+- **Long stacks and squash merges (members).** Four PRs were stacked (4, 5, 5b, 6, then 7 on 6) and rebased in turn after each squash merge. Before each `rebase --onto`, prove the squash commit's tree equals the lower PR's head (`git rev-parse <sha>^{tree}`). A rename PR stacked on a PR under review conflicts with every late edit to the files it renames, and picks up new references under the old names: grep the old names after every rebase.
+- **Scripted edits after hand edits.** A generic regex run after some call sites had been edited by hand wrapped those sites twice. Run the scripted pass first and hand-edit after, or make the pattern skip what is already converted.
+
 ## Working agreements that held throughout
 
 - Never commit, push or open a PR without being asked in that moment. Never commit this folder on a PR branch.
@@ -54,12 +68,12 @@ Campaigns so far:
 - Review bots flag breaking changes on every PR; answer once that they are allowed here.
 - Locally, run the tests the change touches plus a red-first proof for behaviour changes. Full suites run on the pipeline.
 
-## Pointers for the next campaign (members)
+## Pointers for the next campaign
 
-The member campaign is planned since 01-12-2026: `ef-core-member-repository/CAMPAIGN.md` supersedes these pointers where they differ. Verified against the integration branch on 01-12-2026; check again before relying on them.
+Members closed the content tier on 14-12-2026 (PR 7, the renames, still open that day). The grand plan lists what is left; check it before relying on these.
 
-- Members retire the NPoco `ContentRepositoryBase`, `IContentRepository<int, T>` and the sync `IContentServiceBase<T>`, which frees the content tier's `Async*` names (`AsyncContentRepositoryBase`, `IAsyncContentRepository`, `IAsyncContentServiceBase`). The entity and repository bases keep their prefix: NPoco `EntityRepositoryBase` still has subclasses outside the content tier. Rename in the last PR, as the media campaign did.
-- Four known gaps are recorded on the grand plan (campaign A2): the per-version table the wide base requires and members do not have, the recycle bin and tree members on the wide contract (members have neither), an ordering hook for member fields (`ApplyOrdering` is a fixed list), and the by-level, ancestors and recycle-bin-smells cores that only documents and media expose.
-- `IMemberService`'s async members are merge artifacts that delegate to the sync members; they do not mean members are migrated.
-- Version, container and database-cache repositories stayed NPoco in all three campaigns so far.
-- `MediaService.cs` and `MediaRepository.cs` now carry the sync file names; every merge-up from `v20/dev` (the upstream branch for this work since 01-12-2026) has to be audited for upstream media hunks landing in them.
+- Still on NPoco across all three content campaigns: versions, containers and the database cache (campaigns C and G on the grand plan), the entity tier (B), users and security (E).
+- Two shared EF Core scoping defects are grand plan loose ends since 14-12-2026: a root EF Core scope exits its scope context before its NPoco inner scope commits, and reports its own `Completed` flag; the bridge scope ignores a nested core scope's repository cache mode. Anything that defers work to scope exit, or relies on a scoped cache, is affected until they are fixed.
+- The by-key cache policies still write to the global cache before the scope commits. The member group by-name cache shows the rollback-safe pattern (record in the ambient scope context, apply when the outermost scope completes, per scope's cache).
+- `MediaService.cs`, `MediaRepository.cs` and, once PR 7 merges, `MemberRepository.cs` and `MemberGroupRepository.cs` carry the sync file names. Every merge-up from `v20/dev` has to be audited for upstream hunks landing in them.
+- `Async*` names outside the content tier (content type bases, editing and list-view service bases, the entity and repository bases) still carry the prefix; the grand plan lists them as a loose end.

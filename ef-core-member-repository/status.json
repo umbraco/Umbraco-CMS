@@ -396,7 +396,11 @@
           "done": true
         },
         {
-          "text": "grand-plan.json, LEARNINGS.md and the memory snapshot updated",
+          "text": "LEARNINGS.md and the memory snapshot updated",
+          "done": true
+        },
+        {
+          "text": "After the merge: grand plan A2 to done, campaign marked done",
           "done": false
         }
       ],
@@ -407,6 +411,10 @@
     }
   ],
   "log": [
+    {
+      "date": "14-12-2026",
+      "text": "LEARNINGS.md gets the member campaign's lessons and new pointers; memory snapshot refreshed. Left for after PR 7 merges: grand plan A2 to done, campaign marked done."
+    },
     {
       "date": "14-12-2026",
       "text": "PR 6 (#25052) squash-merged as 7efa3f2c1f1. PR 7 (#25059) rebased onto the integration branch (7873482b9da, tree unchanged), description updated; mergeable, the last open PR of the campaign."
