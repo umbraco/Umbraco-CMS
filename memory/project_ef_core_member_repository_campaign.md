@@ -68,6 +68,8 @@ Planned on 01-12-2026 at the user's request ("plan out the member migration like
 
 **14-12-2026, later:** all six points handled in PR 6 itself (user's call, no follow-up PR), plus Andy's follow-up on the name cache: the deferral must read `IAmbientScopeContextStack.AmbientContext`, because `AmbientScope.ScopeContext` is null under bridge and nested scopes. PR 6 head `0a75291d482`, PR 7 rebased to `13409db421c`, both pushed. `CreateAndSaveAsync` now returns an attempt for documents, media and members. Replies to Andy's threads not posted yet. Two shared EF Core scoping issues went to the grand plan as loose ends.
 
+**14-12-2026, merged:** PR 6 squash-merged as `7efa3f2c1f1`. PR 7 #25059 rebased onto the integration branch (`7873482b9da`) and is the last open PR. When it merges, the close-out remains: grand plan A2 to done, LEARNINGS.md, the memory snapshot (PR 7's open task).
+
 **Why:** members are the last content kind on NPoco; the campaign is what retires the NPoco content base and frees the content tier's names.
 
 **How to apply:** read `CAMPAIGN.md` top to bottom before any member PR; check §8 for the PR's questions and ask if one is unanswered; update `status.json` and republish the board at the points §6 names; never commit or push the campaign folder without being asked ([[feedback_dont_commit_without_explicit_ask]]). Upstream merges come from `v20/dev`; run [[project_merge_audit_procedure]] after each.
