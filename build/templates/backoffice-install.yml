@@ -16,10 +16,8 @@ steps:
       versionSource: 'fromFile'
       versionFilePath: src/Umbraco.Web.UI.Client/.nvmrc
 
-  - template: set-npm-version.yml
-    parameters:
-      workingDirectory: src/Umbraco.Web.UI.Client
-
+  # The cache key is taken from package-lock.json before the version step below writes the build's version into it,
+  # so builds with the same dependencies share a cache entry.
   - task: Cache@2
     displayName: Cache node_modules
     inputs:
@@ -28,6 +26,10 @@ steps:
         "npm_client" | "$(Agent.OS)"
         "npm_client"
       path: $(npm_config_cache)
+
+  - template: set-npm-version.yml
+    parameters:
+      workingDirectory: src/Umbraco.Web.UI.Client
 
   - script: npm ci --no-fund --no-audit --prefer-offline
     displayName: Run npm ci (Bellissima)

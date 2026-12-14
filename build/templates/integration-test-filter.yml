@@ -1,0 +1,28 @@
+# Combines the job's testFilter with the category filter for non-release builds, and sets it as fullTestFilter.
+# The decision is made at runtime, as the build's release status and the agent OS are not known at compile time.
+parameters:
+  - name: isReleaseTestRun
+    type: string
+  - name: windowsNonReleaseTestFilter
+    type: string
+  - name: nonWindowsNonReleaseTestFilter
+    type: string
+
+steps:
+  - pwsh: |
+      $testFilter = '$(testFilter)'
+      if ('${{ parameters.isReleaseTestRun }}' -eq 'True') {
+        $categoryFilter = ''
+      } elseif ($env:AGENT_OS -eq 'Windows_NT') {
+        $categoryFilter = '${{ parameters.windowsNonReleaseTestFilter }}'
+      } else {
+        $categoryFilter = '${{ parameters.nonWindowsNonReleaseTestFilter }}'
+      }
+
+      if ($categoryFilter.Trim()) {
+        $testFilter = "($testFilter) & ($categoryFilter)"
+      }
+
+      Write-Host "Test filter: $testFilter"
+      Write-Host "##vso[task.setvariable variable=fullTestFilter]$testFilter"
+    displayName: Determine test filter
