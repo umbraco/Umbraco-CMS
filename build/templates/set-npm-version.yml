@@ -8,8 +8,9 @@ steps:
       dotnet tool install --tool-path . nbgv
       echo "##[command]Running nbgv get-version"
       PACKAGE_VERSION=$(nbgv get-version -v NpmPackageVersion)
-      echo "##[command]Running npm version"
+      echo "##[command]Running npm pkg set version"
       echo "##[debug]Version: $PACKAGE_VERSION"
       cd ${{ parameters.workingDirectory }}
-      npm version $PACKAGE_VERSION --allow-same-version --no-git-tag-version
+      # Only package.json carries the version, so the lockfile, which keys the npm caches, stays as committed.
+      npm pkg set version=$PACKAGE_VERSION
     displayName: Set NPM Version
