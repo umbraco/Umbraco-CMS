@@ -76,6 +76,7 @@ variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   npm_config_cache: $(Pipeline.Workspace)/.npm_client
+  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
   NODE_OPTIONS: --max_old_space_size=16384
 
 stages:
@@ -98,11 +99,15 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - task: DotNetCoreCLI@2
-            displayName: Run dotnet restore
+          - task: Cache@2
+            displayName: Cache NuGet packages
             inputs:
-              command: restore
-              projects: $(solution)
+              key: 'nuget | "$(Agent.OS)" | **/packages.lock.json,!**/bin/**,!**/obj/**,!**/node_modules/**'
+              restoreKeys: |
+                nuget | "$(Agent.OS)"
+              path: $(NUGET_PACKAGES)
+          - script: dotnet restore $(solution) --locked-mode
+            displayName: Run dotnet restore
           - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore --property:ContinuousIntegrationBuild=true --property:GeneratePackageOnBuild=true --property:PackageOutputPath=$(Build.ArtifactStagingDirectory)/nupkg
             name: build
             displayName: Run dotnet build and generate NuGet packages
@@ -744,9 +749,9 @@ stages:
               # umbraco-sbom scans every project in the solution and requires each to be restored.
               # These two are excluded from the solution build configuration, so the solution restore
               # skips them; restore them explicitly to avoid a failure.
-              dotnet restore $(solution)
-              dotnet restore $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest.UmbracoProject/Umbraco.Tests.AcceptanceTest.UmbracoProject.csproj
-              dotnet restore $(Build.SourcesDirectory)/tools/Umbraco.JsonSchema/Umbraco.JsonSchema.csproj
+              dotnet restore $(solution) --locked-mode
+              dotnet restore $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest.UmbracoProject/Umbraco.Tests.AcceptanceTest.UmbracoProject.csproj --locked-mode
+              dotnet restore $(Build.SourcesDirectory)/tools/Umbraco.JsonSchema/Umbraco.JsonSchema.csproj --locked-mode
               umbraco-sbom $(solution) --output-file $(Build.ArtifactStagingDirectory)/bom/bom-dotnet.xml --allow-package nuget:SixLabors.*
               if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 10) { exit $LASTEXITCODE }
               exit 0
