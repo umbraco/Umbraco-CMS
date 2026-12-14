@@ -4,6 +4,8 @@ import { startMockServiceWorker } from './mocks/index.js';
 import { UmbAppElement } from '@umbraco-cms/backoffice/app';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 
+const exampleModules = import.meta.glob<Record<string, unknown>>('./examples/*/index.ts');
+
 function getExamplePaths(mockSet?: string): Array<string> {
 	const mockSetExamples = mockSetManifests.find((manifest) => manifest.alias === mockSet)?.examples ?? [];
 	const names = [...getSelectedExampleNames(), ...mockSetExamples];
@@ -46,9 +48,9 @@ async function bootstrap() {
 	const examplePaths = getExamplePaths(mockSet);
 	Promise.allSettled(
 		examplePaths.map(async (path) => {
-			// A bare variable keeps esbuild (Vite's dependency scanner) from expanding this into a `**/index.ts` glob.
-			const url = './' + path + '/index.ts';
-			const js = await import(/* @vite-ignore */ url);
+			const load = exampleModules[`./${path}/index.ts`];
+			if (!load) throw new Error(`No example found at "${path}"`);
+			const js = await load();
 			if (js) {
 				Object.keys(js).forEach((key) => {
 					const value = js[key];
