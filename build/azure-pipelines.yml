@@ -76,7 +76,6 @@ variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   npm_config_cache: $(Pipeline.Workspace)/.npm_client
-  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
   NODE_OPTIONS: --max_old_space_size=16384
 
 stages:
@@ -99,13 +98,6 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - task: Cache@2
-            displayName: Cache NuGet packages
-            inputs:
-              key: 'nuget | "$(Agent.OS)" | **/packages.lock.json,!**/bin/**,!**/obj/**,!**/node_modules/**'
-              restoreKeys: |
-                nuget | "$(Agent.OS)"
-              path: $(NUGET_PACKAGES)
           - script: dotnet restore $(solution) --locked-mode
             displayName: Run dotnet restore
           - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore --property:ContinuousIntegrationBuild=true --property:GeneratePackageOnBuild=true --property:PackageOutputPath=$(Build.ArtifactStagingDirectory)/nupkg
