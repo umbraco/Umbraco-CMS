@@ -118,6 +118,36 @@ internal sealed class AsyncMemberGroupRepositoryCacheTest : UmbracoIntegrationTe
         });
     }
 
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Serve_A_Group_Read_By_Name_In_A_Scope_That_Rolled_Back()
+    {
+        using (NewScopeProvider.CreateScope())
+        {
+            await Repository.SaveAsync(new MemberGroup { Name = "Editors", CreatorId = -1 }, CancellationToken.None);
+            await Repository.GetByNameAsync("Editors", CancellationToken.None);
+        }
+
+        IMemberGroup? afterRollback = await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+
+        Assert.That(afterRollback, Is.Null);
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Serve_A_Group_Read_By_Name_And_Then_Deleted_In_One_Scope()
+    {
+        IMemberGroup group = await CreateGroupAsync("Editors");
+
+        await WithRepositoryAsync(async repository =>
+        {
+            await repository.GetByNameAsync("Editors", CancellationToken.None);
+            await repository.DeleteAsync(group, CancellationToken.None);
+        });
+
+        IMemberGroup? afterDelete = await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+
+        Assert.That(afterDelete, Is.Null);
+    }
+
     private async Task<IMemberGroup> CreateGroupAsync(string name)
     {
         var group = new MemberGroup { Name = name, CreatorId = -1 };

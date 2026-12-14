@@ -743,8 +743,8 @@ public class MemberService : RepositoryService, IMemberService
         return true;
     }
 
-    // Reads the database rather than the repository's lookup by name, which may be served from a cache that a
-    // rolled-back scope has left a group in.
+    // Reads the database rather than the repository's cached lookup by name, which can lag a change made on another
+    // server.
     private async Task<bool> RoleExistsAsync(string roleName, CancellationToken cancellationToken) =>
         (await _memberGroupRepository.GetByNamesAsync([roleName], cancellationToken)).Any();
 

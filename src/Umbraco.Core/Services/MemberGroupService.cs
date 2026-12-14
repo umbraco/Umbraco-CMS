@@ -173,8 +173,8 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
         return Attempt.SucceedWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.Success, memberGroup);
     }
 
-    // Reads the database rather than the repository's lookup by name, which may be served from a cache that a
-    // rolled-back scope has left a group in.
+    // Reads the database rather than the repository's cached lookup by name, which can lag a change made on another
+    // server, and finds every group with the name rather than the first.
     private async Task<bool> NameIsUsedByAnotherGroupAsync(IMemberGroup memberGroup, CancellationToken cancellationToken)
     {
         IEnumerable<IMemberGroup> groupsWithName = await _memberGroupRepository.GetByNamesAsync([memberGroup.Name!], cancellationToken);
