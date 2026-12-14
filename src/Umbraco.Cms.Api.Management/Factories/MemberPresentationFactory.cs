@@ -91,12 +91,12 @@ internal sealed class MemberPresentationFactory : IMemberPresentationFactory
     }
 
     /// <inheritdoc/>
-    public MemberItemResponseModel CreateItemResponseModel(IMemberEntitySlim entity)
-        => CreateItemResponseModel<IMemberEntitySlim>(entity);
+    public Task<MemberItemResponseModel> CreateItemResponseModelAsync(IMemberEntitySlim entity)
+        => CreateItemResponseModelAsync<IMemberEntitySlim>(entity);
 
     /// <inheritdoc/>
-    public MemberItemResponseModel CreateItemResponseModel(IMember entity)
-        => CreateItemResponseModel<IMember>(entity);
+    public Task<MemberItemResponseModel> CreateItemResponseModelAsync(IMember entity)
+        => CreateItemResponseModelAsync<IMember>(entity);
 
     /// <inheritdoc/>
     public async Task<MemberResponseModel> CreateExternalMemberResponseModelAsync(ExternalMemberIdentity member, IUser currentUser)
@@ -183,14 +183,14 @@ internal sealed class MemberPresentationFactory : IMemberPresentationFactory
             Groups = item.Groups,
         };
 
-    private MemberItemResponseModel CreateItemResponseModel<T>(T entity)
+    private async Task<MemberItemResponseModel> CreateItemResponseModelAsync<T>(T entity)
         where T : ITreeEntity
         => new()
         {
             Id = entity.Key,
             MemberType = _umbracoMapper.Map<MemberTypeReferenceResponseModel>(entity)!,
             Variants = CreateVariantsItemResponseModels(entity),
-            Kind = GetMemberKindAsync(entity.Key).GetAwaiter().GetResult(),
+            Kind = await GetMemberKindAsync(entity.Key),
         };
 
     private static IEnumerable<VariantItemResponseModel> CreateVariantsItemResponseModels(ITreeEntity entity)
@@ -218,17 +218,12 @@ internal sealed class MemberPresentationFactory : IMemberPresentationFactory
 
     private async Task<Guid[]> GetGroupKeysAsync(IEnumerable<string> roles)
     {
-        var groupKeys = new List<Guid>();
-        foreach (var role in roles)
-        {
-            IMemberGroup? group = await _memberGroupService.GetByNameAsync(role, CancellationToken.None);
-            if (group is not null)
-            {
-                groupKeys.Add(group.Key);
-            }
-        }
+        string[] rolesA = [.. roles];
+        Dictionary<string, Guid> groupKeysByName = (await _memberGroupService.GetByNamesAsync(rolesA, CancellationToken.None))
+            .Where(group => group.Name is not null)
+            .ToDictionary(group => group.Name!, group => group.Key, StringComparer.OrdinalIgnoreCase);
 
-        return groupKeys.ToArray();
+        return [.. rolesA.Where(groupKeysByName.ContainsKey).Select(role => groupKeysByName[role])];
     }
 
     private async Task<MemberKind> GetMemberKindAsync(Guid key)
@@ -242,17 +237,8 @@ internal sealed class MemberPresentationFactory : IMemberPresentationFactory
                                                                        .Select(m => m.UserName).ToArray()
                                                                    ?? [];
 
-            var clientCredentialsMemberKeys = new List<Guid>();
-            foreach (var userName in clientCredentialsMemberUserNames)
-            {
-                IMember? member = await _memberService.GetByUsernameAsync(userName, CancellationToken.None);
-                if (member is not null)
-                {
-                    clientCredentialsMemberKeys.Add(member.Key);
-                }
-            }
-
-            _clientCredentialsMemberKeys = clientCredentialsMemberKeys;
+            IEnumerable<IMember> clientCredentialsMembers = await _memberService.GetByUsernamesAsync(clientCredentialsMemberUserNames, CancellationToken.None);
+            _clientCredentialsMemberKeys = [.. clientCredentialsMembers.Select(member => member.Key)];
         }
 
         return _clientCredentialsMemberKeys.Contains(key) ? MemberKind.Api : MemberKind.Default;

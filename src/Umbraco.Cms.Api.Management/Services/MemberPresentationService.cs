@@ -64,8 +64,11 @@ internal sealed class MemberPresentationService : IMemberPresentationService
             .OfType<IMemberEntitySlim>()
             .ToArray();
 
-        var responseModels = new List<MemberItemResponseModel>(
-            contentMembers.Select(_memberPresentationFactory.CreateItemResponseModel));
+        var responseModels = new List<MemberItemResponseModel>(contentMembers.Length);
+        foreach (IMemberEntitySlim contentMember in contentMembers)
+        {
+            responseModels.Add(await _memberPresentationFactory.CreateItemResponseModelAsync(contentMember));
+        }
 
         var resolvedIds = contentMembers.Select(m => m.Key).ToHashSet();
         Guid[] unresolvedIds = ids.Where(id => resolvedIds.Contains(id) is false).ToArray();

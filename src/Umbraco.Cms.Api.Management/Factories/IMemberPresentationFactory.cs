@@ -32,15 +32,15 @@ public interface IMemberPresentationFactory
     /// Creates a response model for a member item based on the provided member entity.
     /// </summary>
     /// <param name="entity">The member entity slim instance to create the response model from.</param>
-    /// <returns>A <see cref="MemberItemResponseModel"/> representing the member item response.</returns>
-    MemberItemResponseModel CreateItemResponseModel(IMemberEntitySlim entity);
+    /// <returns>A task whose result is a <see cref="MemberItemResponseModel"/> representing the member item response.</returns>
+    Task<MemberItemResponseModel> CreateItemResponseModelAsync(IMemberEntitySlim entity);
 
     /// <summary>
     /// Creates a response model for the given member entity.
     /// </summary>
     /// <param name="entity">The member entity to create the response model from.</param>
-    /// <returns>A MemberItemResponseModel representing the member entity.</returns>
-    MemberItemResponseModel CreateItemResponseModel(IMember entity);
+    /// <returns>A task whose result is a <see cref="MemberItemResponseModel"/> representing the member entity.</returns>
+    Task<MemberItemResponseModel> CreateItemResponseModelAsync(IMember entity);
 
     /// <summary>
     /// Creates a response model for an external-only member, omitting any values the current user is not

@@ -727,6 +727,23 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Get_By_Usernames_Returns_The_Members_Found_Whatever_The_Case()
+    {
+        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+        IMember first = MemberBuilder.CreateSimpleMember(memberType, "First", "first@test.com", "pass", "first");
+        IMember second = MemberBuilder.CreateSimpleMember(memberType, "Second", "second@test.com", "pass", "second");
+        IMember other = MemberBuilder.CreateSimpleMember(memberType, "Other", "other@test.com", "pass", "other");
+        await MemberService.SaveAsync(first, Constants.Security.SuperUserKey, CancellationToken.None);
+        await MemberService.SaveAsync(second, Constants.Security.SuperUserKey, CancellationToken.None);
+        await MemberService.SaveAsync(other, Constants.Security.SuperUserKey, CancellationToken.None);
+
+        IEnumerable<IMember> members = await MemberService.GetByUsernamesAsync(["first", "SECOND", "notFound"], CancellationToken.None);
+
+        Assert.That(members.Select(member => member.Key), Is.EquivalentTo(new[] { first.Key, second.Key }));
+    }
+
+    [Test]
     public async Task Get_By_Key()
     {
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();

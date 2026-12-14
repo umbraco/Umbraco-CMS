@@ -124,6 +124,29 @@ public class MemberService : RepositoryService, IMemberService
     }
 
     /// <inheritdoc />
+    public async Task<IEnumerable<IMember>> GetByUsernamesAsync(IEnumerable<string> usernames, CancellationToken cancellationToken)
+    {
+        string[] usernamesA = [.. usernames.Distinct(StringComparer.Ordinal)];
+        if (usernamesA.Length == 0)
+        {
+            return [];
+        }
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.ReadLock(Constants.Locks.MemberTree);
+
+        IEnumerable<Guid> keys = await _memberRepository.GetKeysByUsernamesAsync(usernamesA, cancellationToken);
+        var members = new List<IMember>();
+        foreach (IEnumerable<Guid> keyBatch in keys.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            members.AddRange(await _memberRepository.GetManyAsync([.. keyBatch], cancellationToken));
+        }
+
+        scope.Complete();
+        return members;
+    }
+
+    /// <inheritdoc />
     public async Task<IMember?> GetByEmailAsync(string email, CancellationToken cancellationToken)
     {
         IEnumerable<IMember> members = await GetMembersByEmailAsync(email, cancellationToken);

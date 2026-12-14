@@ -76,13 +76,16 @@ public class PublicAccessPresentationFactory : IPublicAccessPresentationFactory
             .WhereNotNull()
             .ToArray();
 
+        Dictionary<string, IMember> membersByUsername = (await _memberService.GetByUsernamesAsync(usernames, cancellationToken))
+            .DistinctBy(member => member.Username, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(member => member.Username, StringComparer.OrdinalIgnoreCase);
+
         var members = new List<MemberItemResponseModel>();
         foreach (var username in usernames)
         {
-            IMember? member = await _memberService.GetByUsernameAsync(username, cancellationToken);
-            if (member is not null)
+            if (membersByUsername.TryGetValue(username, out IMember? member))
             {
-                members.Add(_memberPresentationFactory.CreateItemResponseModel(member));
+                members.Add(await _memberPresentationFactory.CreateItemResponseModelAsync(member));
             }
         }
 
@@ -94,11 +97,14 @@ public class PublicAccessPresentationFactory : IPublicAccessPresentationFactory
             .WhereNotNull()
             .ToArray();
 
+        Dictionary<string, IMemberGroup> groupsByName = (await _memberGroupService.GetByNamesAsync(roleNames, cancellationToken))
+            .Where(group => group.Name is not null)
+            .ToDictionary(group => group.Name!, StringComparer.OrdinalIgnoreCase);
+
         var memberGroups = new List<MemberGroupItemResponseModel>();
         foreach (var roleName in roleNames)
         {
-            IMemberGroup? group = await _memberGroupService.GetByNameAsync(roleName, cancellationToken);
-            if (group is not null)
+            if (groupsByName.TryGetValue(roleName, out IMemberGroup? group))
             {
                 memberGroups.Add(_mapper.Map<MemberGroupItemResponseModel>(group)!);
             }

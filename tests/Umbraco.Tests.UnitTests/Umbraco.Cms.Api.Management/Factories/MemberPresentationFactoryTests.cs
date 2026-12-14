@@ -118,7 +118,8 @@ public class MemberPresentationFactoryTests
         _mockMemberService.Setup(x => x.GetAllRolesByUsernameAsync("roles-user", It.IsAny<CancellationToken>())).ReturnsAsync(new[] { "Editors" });
         var mockGroup = new Mock<IMemberGroup>();
         mockGroup.Setup(x => x.Key).Returns(groupKey);
-        _mockMemberGroupService.Setup(x => x.GetByNameAsync("Editors", It.IsAny<CancellationToken>())).ReturnsAsync(mockGroup.Object);
+        mockGroup.Setup(x => x.Name).Returns("Editors");
+        _mockMemberGroupService.Setup(x => x.GetByNamesAsync(new[] { "Editors" }, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { mockGroup.Object });
         var user = CreateMockUser(hasSensitiveAccess: true);
 
         // Act
@@ -191,7 +192,7 @@ public class MemberPresentationFactoryTests
     }
 
     [Test]
-    public void CreateItemResponseModel_IMember_Sets_Key_And_Kind()
+    public async Task CreateItemResponseModelAsync_IMember_Sets_Key_And_Kind()
     {
         // Arrange
         var memberKey = Guid.NewGuid();
@@ -200,7 +201,7 @@ public class MemberPresentationFactoryTests
             .Returns(new MemberTypeReferenceResponseModel());
 
         // Act
-        MemberItemResponseModel result = _sut.CreateItemResponseModel(member.Object);
+        MemberItemResponseModel result = await _sut.CreateItemResponseModelAsync(member.Object);
 
         // Assert
         Assert.AreEqual(memberKey, result.Id);
@@ -208,7 +209,7 @@ public class MemberPresentationFactoryTests
     }
 
     [Test]
-    public void CreateItemResponseModel_IMember_Includes_Name_In_Variants()
+    public async Task CreateItemResponseModelAsync_IMember_Includes_Name_In_Variants()
     {
         // Arrange
         var member = CreateMockMember(Guid.NewGuid(), "variants@test.com", "variants-user");
@@ -217,7 +218,7 @@ public class MemberPresentationFactoryTests
             .Returns(new MemberTypeReferenceResponseModel());
 
         // Act
-        MemberItemResponseModel result = _sut.CreateItemResponseModel(member.Object);
+        MemberItemResponseModel result = await _sut.CreateItemResponseModelAsync(member.Object);
 
         // Assert
         Assert.AreEqual(1, result.Variants.Count());
@@ -311,9 +312,10 @@ public class MemberPresentationFactoryTests
         var groupKey = Guid.NewGuid();
         var mockGroup = new Mock<IMemberGroup>();
         mockGroup.Setup(x => x.Key).Returns(groupKey);
+        mockGroup.Setup(x => x.Name).Returns("TestGroup");
 
         _mockExternalMemberService.Setup(x => x.GetRolesAsync(member.Key, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { "TestGroup" });
-        _mockMemberGroupService.Setup(x => x.GetByNameAsync("TestGroup", It.IsAny<CancellationToken>())).ReturnsAsync(mockGroup.Object);
+        _mockMemberGroupService.Setup(x => x.GetByNamesAsync(new[] { "TestGroup" }, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { mockGroup.Object });
 
         // Act
         MemberResponseModel result = await _sut.CreateExternalMemberResponseModelAsync(member, CreateMockUser(true).Object);

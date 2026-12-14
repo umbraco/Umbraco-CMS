@@ -43,6 +43,14 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     Task<IMember?> GetByUsernameAsync(string username, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Gets the members with the given usernames.
+    /// </summary>
+    /// <param name="usernames">The usernames of the members, each in any case.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The members found, in no particular order; a username no member has is left out.</returns>
+    Task<IEnumerable<IMember>> GetByUsernamesAsync(IEnumerable<string> usernames, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Gets a member by its email address.
     /// </summary>
     /// <param name="email">The email address of the member.</param>

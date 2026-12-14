@@ -439,16 +439,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
     private async Task<IReadOnlyCollection<Guid>> ResolveGroupKeysAsync(string[] roleNames, CancellationToken cancellationToken)
     {
-        var keys = new List<Guid>(roleNames.Length);
-        foreach (var roleName in roleNames)
-        {
-            IMemberGroup? group = await _memberGroupService.GetByNameAsync(roleName, cancellationToken);
-            if (group is not null)
-            {
-                keys.Add(group.Key);
-            }
-        }
-
-        return keys;
+        IEnumerable<IMemberGroup> groups = await _memberGroupService.GetByNamesAsync(roleNames, cancellationToken);
+        return [.. groups.Select(group => group.Key)];
     }
 }

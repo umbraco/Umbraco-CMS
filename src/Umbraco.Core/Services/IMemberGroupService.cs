@@ -17,6 +17,17 @@ public interface IMemberGroupService : IService
     Task<IMemberGroup?> GetByNameAsync(string name, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Gets the member groups with the given names.
+    /// </summary>
+    /// <param name="names">The names of the member groups, each in any case.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    ///     For each name, the group <see cref="GetByNameAsync" /> returns for it, in no particular order; a name no
+    ///     member group has is left out.
+    /// </returns>
+    Task<IEnumerable<IMemberGroup>> GetByNamesAsync(IEnumerable<string> names, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Gets a member group by its key.
     /// </summary>
     /// <param name="key">The key of the member group.</param>

@@ -40,6 +40,26 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     }
 
     /// <inheritdoc/>
+    public async Task<IEnumerable<IMemberGroup>> GetByNamesAsync(IEnumerable<string> names, CancellationToken cancellationToken)
+    {
+        string[] namesA = [.. names.Distinct(StringComparer.Ordinal)];
+        if (namesA.Length == 0)
+        {
+            return [];
+        }
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetByNamesAsync(namesA, cancellationToken);
+        scope.Complete();
+
+        // Groups that share a name match the same names, so each name resolves to the first created, as it does alone.
+        return groups
+            .GroupBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(sameName => sameName.MinBy(group => group.Id)!)
+            .ToArray();
+    }
+
+    /// <inheritdoc/>
     public async Task<IMemberGroup?> GetAsync(Guid key, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();

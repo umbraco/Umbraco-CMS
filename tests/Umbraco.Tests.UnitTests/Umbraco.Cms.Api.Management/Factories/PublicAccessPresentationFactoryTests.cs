@@ -189,11 +189,11 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(200, loginNodeKey);
         SetupNodeKeyResolution(300, errorNodeKey);
 
-        var member = Mock.Of<IMember>();
-        _memberService.Setup(x => x.GetByUsernameAsync("john.doe", It.IsAny<CancellationToken>())).ReturnsAsync(member);
+        var member = Mock.Of<IMember>(x => x.Username == "john.doe");
+        _memberService.Setup(x => x.GetByUsernamesAsync(new[] { "john.doe" }, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { member });
 
         var memberItemModel = new MemberItemResponseModel { Id = memberKey };
-        _memberPresentationFactory.Setup(x => x.CreateItemResponseModel(member)).Returns(memberItemModel);
+        _memberPresentationFactory.Setup(x => x.CreateItemResponseModelAsync(member)).ReturnsAsync(memberItemModel);
 
         // Act
         var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
@@ -227,7 +227,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         var memberGroup = Mock.Of<IMemberGroup>(x => x.Name == "Editors" && x.Key == groupKey);
-        _memberGroupService.Setup(x => x.GetByNameAsync("Editors", It.IsAny<CancellationToken>())).ReturnsAsync(memberGroup);
+        _memberGroupService.Setup(x => x.GetByNamesAsync(new[] { "Editors" }, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { memberGroup });
 
         var groupModel = new MemberGroupItemResponseModel { Id = groupKey, Name = "Editors" };
         _mapper.Setup(x => x.Map<MemberGroupItemResponseModel>(memberGroup)).Returns(groupModel);
@@ -262,7 +262,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(200, loginNodeKey);
         SetupNodeKeyResolution(300, errorNodeKey);
 
-        _memberService.Setup(x => x.GetByUsernameAsync("deleted.user", It.IsAny<CancellationToken>())).ReturnsAsync((IMember?)null);
+        _memberService.Setup(x => x.GetByUsernamesAsync(new[] { "deleted.user" }, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<IMember>());
 
         // Act
         var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
@@ -294,7 +294,7 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // No matching group exists
-        _memberGroupService.Setup(x => x.GetByNameAsync("DeletedGroup", It.IsAny<CancellationToken>())).ReturnsAsync((IMemberGroup?)null);
+        _memberGroupService.Setup(x => x.GetByNamesAsync(new[] { "DeletedGroup" }, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<IMemberGroup>());
 
         // Act
         var result = await _factory.CreatePublicAccessResponseModelAsync(entry, protectedNodeKey, CancellationToken.None);
@@ -329,14 +329,14 @@ public class PublicAccessPresentationFactoryTests
         SetupNodeKeyResolution(300, errorNodeKey);
 
         // Member setup
-        var member = Mock.Of<IMember>();
-        _memberService.Setup(x => x.GetByUsernameAsync("jane.doe", It.IsAny<CancellationToken>())).ReturnsAsync(member);
-        _memberPresentationFactory.Setup(x => x.CreateItemResponseModel(member))
-            .Returns(new MemberItemResponseModel { Id = memberKey });
+        var member = Mock.Of<IMember>(x => x.Username == "jane.doe");
+        _memberService.Setup(x => x.GetByUsernamesAsync(new[] { "jane.doe" }, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { member });
+        _memberPresentationFactory.Setup(x => x.CreateItemResponseModelAsync(member))
+            .ReturnsAsync(new MemberItemResponseModel { Id = memberKey });
 
         // Group setup
         var memberGroup = Mock.Of<IMemberGroup>(x => x.Name == "VIPs" && x.Key == groupKey);
-        _memberGroupService.Setup(x => x.GetByNameAsync("VIPs", It.IsAny<CancellationToken>())).ReturnsAsync(memberGroup);
+        _memberGroupService.Setup(x => x.GetByNamesAsync(new[] { "VIPs" }, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { memberGroup });
         _mapper.Setup(x => x.Map<MemberGroupItemResponseModel>(memberGroup))
             .Returns(new MemberGroupItemResponseModel { Id = groupKey, Name = "VIPs" });
 

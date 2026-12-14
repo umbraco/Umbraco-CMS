@@ -106,7 +106,7 @@ public class MemberPresentationServiceTests
         _mockEntityService
             .Setup(x => x.GetAll(UmbracoObjectTypes.Member, It.Is<Guid[]>(a => a.Contains(id))))
             .Returns([entity.Object]);
-        _mockFactory.Setup(x => x.CreateItemResponseModel(entity.Object)).Returns(expected);
+        _mockFactory.Setup(x => x.CreateItemResponseModelAsync(entity.Object)).ReturnsAsync(expected);
 
         // Act
         IEnumerable<MemberItemResponseModel> results = await _sut.CreateItemResponseModelsAsync([id]);
@@ -130,7 +130,7 @@ public class MemberPresentationServiceTests
         _mockEntityService
             .Setup(x => x.GetAll(UmbracoObjectTypes.Member, It.IsAny<Guid[]>()))
             .Returns(new[] { contentEntity.Object });
-        _mockFactory.Setup(x => x.CreateItemResponseModel(contentEntity.Object)).Returns(contentItem);
+        _mockFactory.Setup(x => x.CreateItemResponseModelAsync(contentEntity.Object)).ReturnsAsync(contentItem);
         _mockExternalMemberService
             .Setup(x => x.GetByKeysAsync(It.Is<IEnumerable<Guid>>(keys => keys.SequenceEqual(new[] { externalId })), It.IsAny<CancellationToken>()))
             .ReturnsAsync([externalMember]);
@@ -209,7 +209,7 @@ public class MemberPresentationServiceTests
         _mockEntityService
             .Setup(x => x.GetAll(UmbracoObjectTypes.Member, It.IsAny<Guid[]>()))
             .Returns([entity.Object]);
-        _mockFactory.Setup(x => x.CreateItemResponseModel(entity.Object)).Returns(new MemberItemResponseModel { Id = id });
+        _mockFactory.Setup(x => x.CreateItemResponseModelAsync(entity.Object)).ReturnsAsync(new MemberItemResponseModel { Id = id });
 
         // Act
         await _sut.CreateItemResponseModelsAsync([id]);

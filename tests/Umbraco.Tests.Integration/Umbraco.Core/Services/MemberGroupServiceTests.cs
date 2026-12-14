@@ -1,5 +1,7 @@
 using NUnit.Framework;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Persistence.Repositories;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -31,6 +33,32 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         {
             Assert.IsNotNull(fetchedGroup);
             Assert.AreEqual(fetchedGroup, memberGroup);
+        });
+    }
+
+    [Test]
+    public async Task Get_By_Names_Returns_The_Group_Each_Name_Resolves_To_On_Its_Own()
+    {
+        var editors = new MemberGroup { Name = "Editors" };
+        var authors = new MemberGroup { Name = "Authors" };
+        await MemberGroupService.CreateAsync(editors, CancellationToken.None);
+        await MemberGroupService.CreateAsync(authors, CancellationToken.None);
+        await MemberGroupService.CreateAsync(new MemberGroup { Name = "Others" }, CancellationToken.None);
+
+        // The service refuses a duplicate name, so the later group with the same name is written by the repository.
+        using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
+        {
+            await GetRequiredService<IAsyncMemberGroupRepository>().SaveAsync(new MemberGroup { Name = "EDITORS", CreatorId = -1 }, CancellationToken.None);
+            scope.Complete();
+        }
+
+        IEnumerable<IMemberGroup> groups = await MemberGroupService.GetByNamesAsync(["editors", "AUTHORS", "Missing"], CancellationToken.None);
+        IMemberGroup? editorsAlone = await MemberGroupService.GetByNameAsync("editors", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(groups.Select(group => group.Key), Is.EquivalentTo(new[] { editors.Key, authors.Key }));
+            Assert.That(editorsAlone!.Key, Is.EqualTo(editors.Key));
         });
     }
 
