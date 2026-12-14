@@ -139,14 +139,19 @@ export abstract class UmbCollectionViewElementBase<
 			return;
 		}
 
+		this.#syncMultipleSelection(manager, selection);
+	}
+
+	#syncMultipleSelection(
+		manager: NonNullable<typeof UMB_COLLECTION_CONTEXT.TYPE>['selection'],
+		selection: Array<string>,
+	) {
 		const next = new Set(selection);
-		for (const unique of [...manager.getSelection()]) {
-			if (unique !== null && next.has(unique)) continue;
-			manager.deselect(unique);
-		}
-		for (const unique of selection) {
-			if (!manager.isSelected(unique)) manager.select(unique);
-		}
+		const removed = manager.getSelection().filter((unique) => unique === null || !next.has(unique));
+		removed.forEach((unique) => manager.deselect(unique));
+
+		const added = [...next].filter((unique) => !manager.isSelected(unique));
+		added.forEach((unique) => manager.select(unique));
 	}
 
 	/**
