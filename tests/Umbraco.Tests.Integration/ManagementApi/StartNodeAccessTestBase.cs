@@ -32,7 +32,8 @@ public abstract class StartNodeAccessTestBase<T> : ManagementApiTest<T>
         string[] sections,
         int? startContentId = null,
         int? startMediaId = null,
-        IList<IGranularPermission>? granularPermissions = null)
+        IList<IGranularPermission>? granularPermissions = null,
+        ISet<string>? permissions = null)
     {
         var alias = $"restricted{Guid.NewGuid():N}";
 
@@ -40,7 +41,7 @@ public abstract class StartNodeAccessTestBase<T> : ManagementApiTest<T>
             .WithAlias(alias)
             .WithName(alias)
             .WithAllowedSections(sections)
-            .WithPermissions(new HashSet<string> { ActionBrowse.ActionLetter })
+            .WithPermissions(permissions ?? new HashSet<string> { ActionBrowse.ActionLetter })
             .WithGranularPermissions(granularPermissions ?? []);
         if (startContentId is not null)
         {
