@@ -270,12 +270,12 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 			expect(latest).to.deep.equal({ [READ]: { permitted: true } });
 		});
 
-		it('gives no verdict for another entity type', async () => {
+		it('denies outside a document entity', async () => {
 			host.setEntity('media', 'media-item');
-			expect(await evaluate([READ], [defaults(READ)])).to.deep.equal({});
+			expect(await evaluate([READ], [defaults(READ)])).to.deep.equal({ [READ]: { permitted: false } });
 		});
 
-		it('gives no verdict without an entity context', async () => {
+		it('denies without an entity context', async () => {
 			host = new UmbTestDocumentPermissionHostElement();
 			document.body.appendChild(host);
 			host.setUser({});
@@ -283,7 +283,7 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 			await evaluate([READ], [defaults(READ)]);
 			await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-			expect(latest).to.deep.equal({});
+			expect(latest).to.deep.equal({ [READ]: { permitted: false } });
 		});
 	});
 

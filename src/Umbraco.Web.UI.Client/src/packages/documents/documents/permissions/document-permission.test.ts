@@ -161,7 +161,7 @@ describe('Document permissions', () => {
 		expect(await permitted({ allOf: [DOCUMENT_TYPE_CREATE] })).to.be.true;
 	});
 
-	it('leaves document verbs to global permissions without an entity context', async () => {
+	it('leaves verbs no document permission mentions to global permissions without an entity context', async () => {
 		setUser(WRITER);
 		setPackagePermissions([{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [DELETE] }]);
 		const withoutEntity = new UmbTestDocumentPermissionHostElement();
@@ -233,13 +233,13 @@ describe('Document permissions', () => {
 			expect(await permitted({ allOf: [UPDATE] })).to.be.false;
 		});
 
-		it('permits default verbs without an entity context', async () => {
+		it('denies default verbs without an entity context', async () => {
 			setUser(WRITER);
 			const withoutEntity = new UmbTestDocumentPermissionHostElement();
 			document.body.appendChild(withoutEntity);
 			withoutEntity.setUser(WRITER);
 
-			expect((await umbPermissionRegistry.getPermissionResult(withoutEntity, { allOf: [READ] })).permitted).to.be.true;
+			expect((await umbPermissionRegistry.getPermissionResult(withoutEntity, { allOf: [READ] })).permitted).to.be.false;
 		});
 
 		it('permits a default verb not declared for documents in any document', async () => {
