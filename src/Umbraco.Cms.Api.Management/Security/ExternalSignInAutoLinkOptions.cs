@@ -2,7 +2,6 @@ using System.Runtime.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Security;
-using SecurityConstants = Umbraco.Cms.Core.Constants.Security;
 
 namespace Umbraco.Cms.Api.Management.Security;
 
