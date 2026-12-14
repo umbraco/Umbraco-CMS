@@ -482,7 +482,9 @@ internal sealed class RichTextElementLevelVariationTests : BlockEditorElementVar
             Assert.AreEqual(1, indexValue.Values.Count());
             var indexedValue = indexValue.Values.First() as string;
             Assert.IsNotNull(indexedValue);
-            var values = indexedValue.Split(Environment.NewLine).Select(s => s.Trim()).Where(s => s.IsNullOrWhiteSpace() is false).ToArray();
+            // The markup literal's line breaks follow the OS that compiled the tests, while the index factory uses Environment.NewLine of the OS running them, so we normalize them before splitting.
+            var normalizedValue = indexedValue.ReplaceLineEndings();
+            var values = normalizedValue.Split(Environment.NewLine).Select(s => s.Trim()).Where(s => s.IsNullOrWhiteSpace() is false).ToArray();
             Assert.AreEqual(expectedIndexedValues.Length, values.Length);
             Assert.IsTrue(values.ContainsAll(expectedIndexedValues));
         }
@@ -562,7 +564,9 @@ internal sealed class RichTextElementLevelVariationTests : BlockEditorElementVar
             Assert.AreEqual(1, indexValue.Values.Count());
             var indexedValue = indexValue.Values.First() as string;
             Assert.IsNotNull(indexedValue);
-            var values = indexedValue.Split(Environment.NewLine).Select(s => s.Trim()).Where(s => s.IsNullOrWhiteSpace() is false).ToArray();
+            // The markup literal's line breaks follow the OS that compiled the tests, while the index factory uses Environment.NewLine of the OS running them, so we normalize them before splitting.
+            var normalizedValue = indexedValue.ReplaceLineEndings();
+            var values = normalizedValue.Split(Environment.NewLine).Select(s => s.Trim()).Where(s => s.IsNullOrWhiteSpace() is false).ToArray();
             Assert.AreEqual(expectedIndexedValues.Length, values.Length);
             Assert.IsTrue(values.ContainsAll(expectedIndexedValues));
         }
@@ -624,7 +628,9 @@ internal sealed class RichTextElementLevelVariationTests : BlockEditorElementVar
             Assert.AreEqual(1, indexValue.Values.Count());
             var indexedValue = indexValue.Values.First() as string;
             Assert.IsNotNull(indexedValue);
-            var values = indexedValue.Split(Environment.NewLine).Select(s => s.Trim()).Where(s => s.IsNullOrWhiteSpace() is false).ToArray();
+            // The markup literal's line breaks follow the OS that compiled the tests, while the index factory uses Environment.NewLine of the OS running them, so we normalize them before splitting.
+            var normalizedValue = indexedValue.ReplaceLineEndings();
+            var values = normalizedValue.Split(Environment.NewLine).Select(s => s.Trim()).Where(s => s.IsNullOrWhiteSpace() is false).ToArray();
             Assert.AreEqual(expectedIndexedValues.Length, values.Length);
             Assert.IsTrue(values.ContainsAll(expectedIndexedValues));
         }
