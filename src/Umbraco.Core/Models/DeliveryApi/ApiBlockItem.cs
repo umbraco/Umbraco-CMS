@@ -22,8 +22,9 @@ public class ApiBlockItem
     /// </summary>
     /// <param name="content">The content element of the block.</param>
     /// <param name="settings">The optional settings element of the block.</param>
-    /// <param name="id">The optional layout key identifying this block placement.</param>
-    public ApiBlockItem(IApiElement content, IApiElement? settings, Guid? id)
+    /// <param name="id">The optional key that identifies this placement of the block.</param>
+    [JsonConstructor]
+    public ApiBlockItem(IApiElement content, IApiElement? settings, Guid? id = null)
     {
         Content = content;
         Settings = settings;
@@ -31,8 +32,12 @@ public class ApiBlockItem
     }
 
     /// <summary>
-    ///     Gets the optional layout key identifying this block placement.
+    ///     Gets the optional key that identifies this placement of the block.
     /// </summary>
+    /// <remarks>
+    ///     Distinguishes placements that share the same content element. Rich text markup refers to it from each
+    ///     block tag (<c>data-block-id</c>, or <c>block-id</c> in the JSON element output).
+    /// </remarks>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? Id { get; }
 
