@@ -287,6 +287,7 @@ namespace Umbraco.Cms.Tests.Integration.TestServerTest
             services.AddTransient<TestUmbracoDatabaseFactoryProvider>();
 
             TypeLoader typeLoader = services.AddSharedTypeLoader(GetType().Assembly, Configuration);
+            services.AddSharedDataProtectionKeys();
 
             services.AddLogger(TestHelper.GetWebHostEnvironment(), Configuration);
 
