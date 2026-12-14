@@ -4,7 +4,9 @@ import { startMockServiceWorker } from './mocks/index.js';
 import { UmbAppElement } from '@umbraco-cms/backoffice/app';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 
-const exampleModules = import.meta.glob<Record<string, unknown>>('./examples/*/index.ts');
+const exampleModules = import.meta.glob<Record<string, UmbExtensionManifest | Array<UmbExtensionManifest>>>(
+	'./examples/*/index.ts',
+);
 
 function getExamplePaths(mockSet?: string): Array<string> {
 	const mockSetExamples = mockSetManifests.find((manifest) => manifest.alias === mockSet)?.examples ?? [];
