@@ -30,7 +30,7 @@ class UmbTestServerEntryPointHostElement extends UmbControllerHostElementMixin(H
 describe('server entry point', () => {
 	let host: UmbTestServerEntryPointHostElement;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	beforeEach(() => {
 		host = new UmbTestServerEntryPointHostElement();
@@ -46,7 +46,7 @@ describe('server entry point', () => {
 		document.body.innerHTML = '';
 	});
 
-	const isDenied = () => permissions.some((permission) => permission.deny?.includes(DENIED));
+	const isDenied = () => permissions?.some((permission) => permission.deny?.includes(DENIED));
 
 	it('is a backoffice entry point, so it runs after login', () => {
 		const entryPoint = manifests.find((manifest) => manifest.alias === 'Umb.EntryPoint.Server');

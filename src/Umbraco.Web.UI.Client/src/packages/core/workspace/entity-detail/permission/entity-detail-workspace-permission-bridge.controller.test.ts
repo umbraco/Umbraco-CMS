@@ -19,6 +19,7 @@ import {
 const CREATE = 'Test.EntityDetailWorkspace.Create';
 const UPDATE = 'Test.EntityDetailWorkspace.Update';
 const SOURCE = 'Test.EntityDetailWorkspacePermission';
+const PENDING_SOURCE = 'Test.EntityDetailWorkspacePermission.Pending';
 const EVALUATOR_ALIAS = 'Test.EntityDetailWorkspacePermission.Evaluator';
 const EVALUATOR_TYPE = 'Test.EntityDetailWorkspacePermission.Type';
 const EVALUATOR_SOURCE = 'Test.EntityDetailWorkspacePermission.EvaluatorType';
@@ -64,6 +65,7 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 		umbPermissionRegistry.removeSource(SOURCE);
+		umbPermissionRegistry.removeSource(PENDING_SOURCE);
 		umbPermissionRegistry.removeSource(EVALUATOR_SOURCE);
 		umbExtensionsRegistry.unregister(EVALUATOR_ALIAS);
 	});
@@ -144,6 +146,25 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			expect(permissionRule()?.message).to.equal(LOCKED.title);
 		});
 
+		it('stays read-only while update becomes undetermined, until it is permitted', async () => {
+			umbPermissionRegistry.setSource(SOURCE, [allow(CREATE, UPDATE)]);
+			const evaluator = registerPendingEvaluator([UPDATE]);
+			await createController();
+			await waitFor(() => evaluator.instances.length > 0);
+			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: false, denyReasons: [ARCHIVED] } });
+
+			expect(permissionRule()?.message).to.equal(ARCHIVED.title);
+
+			umbPermissionRegistry.setSource(PENDING_SOURCE, undefined);
+
+			expect(permissionRule()?.message).to.equal(ARCHIVED.title);
+
+			umbPermissionRegistry.setSource(PENDING_SOURCE, []);
+			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: true } });
+
+			expect(permissionRule()).to.be.undefined;
+		});
+
 		it('is no longer read-only once update is permitted again', async () => {
 			umbPermissionRegistry.setSource(SOURCE, [deny(UPDATE, LOCKED)]);
 			await createController();
@@ -218,6 +239,23 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			evaluator.instances[0].verdictsState.setValue({ [CREATE]: { permitted: false, denyReasons: [LOCKED] } });
 
 			expect(forbiddenState()?.reason).to.deep.equal(LOCKED);
+		});
+
+		it('stays forbidden while create becomes undetermined, until it is permitted', async () => {
+			umbPermissionRegistry.setSource(SOURCE, [allow(UPDATE)]);
+			await createController();
+
+			expect(forbiddenState()).to.not.be.undefined;
+
+			umbPermissionRegistry.setSource(PENDING_SOURCE, undefined);
+
+			expect(forbiddenState()).to.not.be.undefined;
+			expect(permissionRule()).to.not.be.undefined;
+
+			umbPermissionRegistry.setSource(PENDING_SOURCE, [allow(CREATE)]);
+
+			expect(forbiddenState()).to.be.undefined;
+			expect(permissionRule()).to.be.undefined;
 		});
 
 		it('is no longer forbidden once create is permitted again', async () => {

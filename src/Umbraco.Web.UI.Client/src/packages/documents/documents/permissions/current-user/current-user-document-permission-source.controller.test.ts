@@ -36,7 +36,7 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 	let host: UmbTestDocumentPermissionHostElement;
 	let source: UmbCurrentUserDocumentPermissionSourceController;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	before(() => {
 		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
@@ -103,7 +103,7 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 		});
 		await createSource();
 
-		expect(permissions.map((permission) => permission.allow)).to.deep.equal([[READ], [UPDATE]]);
+		expect(permissions?.map((permission) => permission.allow)).to.deep.equal([[READ], [UPDATE]]);
 	});
 
 	it('keeps the verbs that packages register for documents', async () => {
@@ -114,17 +114,17 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 		});
 		await createSource();
 
-		expect(permissions.map((permission) => permission.allow)).to.deep.equal([[READ, CUSTOM], [CUSTOM]]);
+		expect(permissions?.map((permission) => permission.allow)).to.deep.equal([[READ, CUSTOM], [CUSTOM]]);
 	});
 
 	it('keeps a verb once a package registers it for documents', async () => {
 		host.setUser({ fallbackPermissions: [READ, CUSTOM] });
 		await createSource();
-		expect(permissions[0].allow).to.deep.equal([READ]);
+		expect(permissions?.[0].allow).to.deep.equal([READ]);
 
 		registerCustomDocumentVerb();
 
-		expect(permissions[0].allow).to.deep.equal([READ, CUSTOM]);
+		expect(permissions?.[0].allow).to.deep.equal([READ, CUSTOM]);
 	});
 
 	it('drops verbs that no permission registers for documents', async () => {
@@ -134,7 +134,7 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 		});
 		await createSource();
 
-		expect(permissions.map((permission) => permission.allow)).to.deep.equal([[READ], [UPDATE]]);
+		expect(permissions?.map((permission) => permission.allow)).to.deep.equal([[READ], [UPDATE]]);
 	});
 
 	it('keeps a document permission without document verbs, so it still replaces the defaults', async () => {
@@ -144,7 +144,7 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 		});
 		await createSource();
 
-		expect(permissions[1]).to.deep.equal({
+		expect(permissions?.[1]).to.deep.equal({
 			type: UMB_DOCUMENT_PERMISSION_TYPE,
 			meta: { document: { unique: 'products' } },
 			allow: [],

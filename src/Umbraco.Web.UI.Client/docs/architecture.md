@@ -6,7 +6,7 @@
 
 > Exact versions are in `package.json` (root and workspace packages). Only major versions that affect API usage are listed here.
 
-- **Runtime**: Node.js >=22, npm >=10 (see `engines` in `package.json`)
+- **Runtime**: Node.js >=24.13, npm >=11 (see `engines` in `package.json`)
 - **Language**: TypeScript 5.x (strict mode, ESM — all imports must use `.js` extensions)
 - **Framework**: **Lit 3** — Web Components with reactive templates, decorators, and `html`/`css` tagged template literals
 - **UI Library**: **@umbraco-ui/uui 1.x** — 80+ Web Components (`<uui-button>`, `<uui-input>`, `<uui-box>`, etc.). Always prefer UUI components over native HTML or custom implementations.
@@ -49,7 +49,7 @@ src/
 
 *Note: The extension-first mindset is the guiding principle, and the frontend fully embraces this by treating all features as manifest-registered, replaceable extensions.*
 
-Extension-first also constrains how shared code is written: it must serve any implementation of an extension point, not only the one that prompted the change. See [General-Purpose by Default](../../../CLAUDE.md#2-general-purpose-by-default).
+Extension-first also constrains how shared code is written: it must serve any implementation of an extension point, not only the one that prompted the change. See [General-Purpose by Default](../../../CLAUDE.md#general-purpose-by-default).
 
 ---
 

@@ -19,6 +19,7 @@ const DELETE = 'Test.Delete';
 const TEST_TYPE = 'test-type';
 const OTHER_TYPE = 'test-other-type';
 const LOCKED = { title: 'Locked', detail: 'The thing is locked.' };
+const ARCHIVED = { title: 'Archived', detail: 'Restore it first.' };
 
 describe('UmbPermissionRegistry', () => {
 	let host: UmbTestPermissionHostElement;
@@ -58,7 +59,7 @@ describe('UmbPermissionRegistry', () => {
 	}
 
 	function observePermissionsOfType(type: string) {
-		const results: Array<Array<UmbPermission>> = [];
+		const results: Array<Array<UmbPermission> | undefined> = [];
 		subscriptions.push(registry.permissionsOfType(type).subscribe((permissions) => results.push(permissions)));
 		return results;
 	}
@@ -100,6 +101,22 @@ describe('UmbPermissionRegistry', () => {
 
 			expect(warnings).to.have.lengthOf(2);
 			expect(results).to.deep.equal([[]]);
+		});
+
+		it('is undefined while a source is pending', () => {
+			const results = observePermissionsOfType(TEST_TYPE);
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ] }]);
+			registry.setSource('Test.Pending', undefined);
+
+			expect(results.at(-1)).to.be.undefined;
+		});
+
+		it('replaces a pending source with the permissions it sets', () => {
+			const results = observePermissionsOfType(TEST_TYPE);
+			registry.setSource('Test.Pending', undefined);
+			registry.setSource('Test.Pending', [{ type: TEST_TYPE, allow: [UPDATE] }]);
+
+			expect(results.at(-1)).to.deep.equal([{ type: TEST_TYPE, allow: [UPDATE] }]);
 		});
 	});
 
@@ -472,6 +489,101 @@ describe('UmbPermissionRegistry', () => {
 			expect(results.at(-1)).to.deep.equal({ permitted: true, denyReasons: [] });
 		});
 
+		it('is undefined while a source is pending, until it sets its permissions', () => {
+			registry.setSource('Test.Source', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+			registry.setSource('Test.Pending', undefined);
+			const results = observeResults({ allOf: [READ] });
+
+			expect(results.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+
+			registry.setSource('Test.Pending', []);
+
+			expect(results.at(-1)).to.deep.equal({ permitted: true, denyReasons: [] });
+		});
+
+		it('waits for a pending source before a global deny decides', () => {
+			registry.setSource('Test.Source', [{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: [READ], denyReason: LOCKED }]);
+			registry.setSource('Test.Pending', undefined);
+			const results = observeResults({ allOf: [READ] });
+
+			expect(results.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+
+			registry.setSource('Test.Pending', []);
+
+			expect(results.at(-1)).to.deep.equal({ permitted: false, denyReasons: [LOCKED] });
+		});
+
+		it('gives an evaluator no permissions until every source has set them', async () => {
+			const evaluator = registerEvaluator([READ]);
+			registry.setSource('Test.Pending', undefined);
+			const results = observeResults({ allOf: [READ] });
+			await new Promise((resolve) => setTimeout(resolve, 20));
+
+			expect(evaluator.instances).to.have.lengthOf(0);
+			expect(results.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+
+			registry.setSource('Test.Pending', [{ type: TEST_TYPE, deny: [READ] }]);
+			await waitFor(() => evaluator.instances.length === 1);
+
+			expect(evaluator.instances[0].receivedPermissions).to.deep.equal([
+				[
+					{ type: TEST_TYPE, allow: [READ] },
+					{ type: TEST_TYPE, deny: [READ] },
+				],
+			]);
+		});
+
+		it('does not let a denying verdict decide while a source is pending, since the source can change it', async () => {
+			const evaluator = registerEvaluator([READ]);
+			const results = observeResults({ allOf: [READ] });
+			await waitFor(() => evaluator.instances.length === 1);
+			evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: false, denyReasons: [LOCKED] } });
+			registry.setSource('Test.Pending', undefined);
+
+			expect(results.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+		});
+
+		it('holds every result back when a source becomes pending after the results have settled, and decides again once it has answered', async () => {
+			registry.setSource('Test.Global', [
+				{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ], deny: [DELETE], denyReason: LOCKED },
+			]);
+			const evaluator = registerEvaluator([UPDATE]);
+			const read = observeResults({ allOf: [READ] });
+			const update = observeResults({ allOf: [UPDATE] });
+			const remove = observeResults({ allOf: [DELETE] });
+			await waitFor(() => evaluator.instances.length === 1);
+			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: false, denyReasons: [ARCHIVED] } });
+
+			expect(read.at(-1)).to.deep.equal({ permitted: true, denyReasons: [] });
+			expect(update.at(-1)).to.deep.equal({ permitted: false, denyReasons: [ARCHIVED] });
+			expect(remove.at(-1)).to.deep.equal({ permitted: false, denyReasons: [LOCKED] });
+
+			registry.setSource('Test.Late', undefined);
+
+			expect(read.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+			expect(update.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+			expect(remove.at(-1)).to.deep.equal({ permitted: undefined, denyReasons: [] });
+
+			registry.setSource('Test.Late', [{ type: TEST_TYPE, allow: [UPDATE] }]);
+
+			expect(evaluator.instances[0].receivedPermissions.at(-1)).to.deep.include({ type: TEST_TYPE, allow: [UPDATE] });
+
+			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: true } });
+
+			expect(read.at(-1)).to.deep.equal({ permitted: true, denyReasons: [] });
+			expect(update.at(-1)).to.deep.equal({ permitted: true, denyReasons: [] });
+			expect(remove.at(-1)).to.deep.equal({ permitted: false, denyReasons: [LOCKED] });
+		});
+
+		it('stops waiting for a pending source once it is removed', () => {
+			registry.setSource('Test.Source', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+			registry.setSource('Test.Pending', undefined);
+			const results = observeResults({ allOf: [READ] });
+			registry.removeSource('Test.Pending');
+
+			expect(results.at(-1)).to.deep.equal({ permitted: true, denyReasons: [] });
+		});
+
 		it('lets a global deny win over a permitting verdict', async () => {
 			registry.setSource('Test.Global', [{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: [READ], denyReason: LOCKED }]);
 			const evaluator = registerEvaluator([READ]);
@@ -655,6 +767,21 @@ describe('UmbPermissionRegistry', () => {
 			expect(resolved).to.be.undefined;
 
 			evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: true } });
+			await waitFor(() => resolved !== undefined);
+
+			expect(resolved).to.deep.equal({ permitted: true, denyReasons: [] });
+		});
+
+		it('waits for a pending source', async () => {
+			registry.setSource('Test.Source', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+			registry.setSource('Test.Pending', undefined);
+			let resolved: UmbPermissionResult | undefined;
+			registry.getPermissionResult(host, { allOf: [READ] }).then((result) => (resolved = result));
+			await new Promise((resolve) => setTimeout(resolve, 20));
+
+			expect(resolved).to.be.undefined;
+
+			registry.setSource('Test.Pending', [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [UPDATE] }]);
 			await waitFor(() => resolved !== undefined);
 
 			expect(resolved).to.deep.equal({ permitted: true, denyReasons: [] });

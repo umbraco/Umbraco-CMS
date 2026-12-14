@@ -16,6 +16,8 @@ This document describes how to detect and validate breaking changes during PR re
 
 ## Backend (.NET) Breaking Changes
 
+The patterns for avoiding breaking changes are defined in [docs/breaking-changes.md](../../../../docs/breaking-changes.md). This section covers how to verify them in a diff.
+
 ### What Constitutes a Breaking Change
 
 Any of these on a `public` or `protected` member:
@@ -31,25 +33,7 @@ Any of these on a `public` or `protected` member:
 
 ### Pattern 1: Obsolete Constructor + StaticServiceProvider
 
-When a public class needs new dependencies, the existing constructor must be preserved.
-
-**Correct pattern:**
-
-```csharp
-[Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 19.")]
-public MyService(IDependencyA depA)
-    : this(
-        depA,
-        StaticServiceProvider.Instance.GetRequiredService<IDependencyB>())
-{
-}
-
-public MyService(IDependencyA depA, IDependencyB depB)
-{
-    _depA = depA;
-    _depB = depB;
-}
-```
+When a public class needs new dependencies, the existing constructor must be preserved. The correct pattern is defined in [Obsolete Constructor + StaticServiceProvider](../../../../docs/breaking-changes.md#obsolete-constructor--staticserviceprovider).
 
 **Validation checklist:**
 
@@ -69,20 +53,7 @@ public MyService(IDependencyA depA, IDependencyB depB)
 
 ### Pattern 2: Obsolete Method + New Overload
 
-When a method signature needs to change, add the new overload and obsolete the old.
-
-**Correct pattern:**
-
-```csharp
-[Obsolete("Use the overload taking all parameters. Scheduled for removal in Umbraco 19.")]
-public void DoThing(string name)
-    => DoThing(name, extraParam: null);
-
-public void DoThing(string name, string? extraParam)
-{
-    // Real implementation here
-}
-```
+When a method signature needs to change, add the new overload and obsolete the old. The correct pattern is defined in [Obsolete Method + New Overload](../../../../docs/breaking-changes.md#obsolete-method--new-overload).
 
 **Validation checklist:**
 
@@ -93,26 +64,7 @@ public void DoThing(string name, string? extraParam)
 
 ### Pattern 3: Default Interface Implementation
 
-When adding methods to a public interface, provide a default implementation.
-
-**Correct pattern:**
-
-```csharp
-public interface IMyService
-{
-    void ExistingMethod();
-
-    // New method with default implementation
-    void NewMethod(string param)
-        => ExistingMethod(); // delegate to existing if possible
-}
-```
-
-**Strategies for defaults (in order of preference):**
-
-1. Use existing interface methods to satisfy the contract
-2. Return a sensible default (empty collection, null, etc.)
-3. Throw `NotImplementedException` if no reasonable default exists
+When adding methods to a public interface, provide a default implementation. The correct pattern, and the order of preference for what the default should do, are defined in [Default Interface Implementation](../../../../docs/breaking-changes.md#default-interface-implementation).
 
 **Validation checklist:**
 

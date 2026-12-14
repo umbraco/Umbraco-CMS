@@ -32,7 +32,7 @@ describe('UmbEnvironmentPermissionSourceController', () => {
 	let host: UmbTestEnvironmentPermissionHostElement;
 	let source: UmbEnvironmentPermissionSourceController;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	beforeEach(() => {
 		host = new UmbTestEnvironmentPermissionHostElement();

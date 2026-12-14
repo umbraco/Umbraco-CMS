@@ -11,12 +11,13 @@ import {
 const READ = 'Test.Thing.Read';
 const UPDATE = 'Test.Thing.Update';
 const DELETE = 'Test.Thing.Delete';
+const OTHER_SOURCE = 'Test.CurrentUserDefaultPermission.Other';
 
 describe('UmbCurrentUserDefaultPermissionSourceController', () => {
 	let host: UmbTestCurrentUserDefaultPermissionHostElement;
 	let source: UmbCurrentUserDefaultPermissionSourceController;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	beforeEach(() => {
 		host = new UmbTestCurrentUserDefaultPermissionHostElement();
@@ -29,6 +30,7 @@ describe('UmbCurrentUserDefaultPermissionSourceController', () => {
 	afterEach(() => {
 		subscription.unsubscribe();
 		source?.destroy();
+		umbPermissionRegistry.removeSource(OTHER_SOURCE);
 		document.body.innerHTML = '';
 	});
 
@@ -37,10 +39,24 @@ describe('UmbCurrentUserDefaultPermissionSourceController', () => {
 		await aTimeout(0);
 	}
 
-	it('sets nothing before the current user is known', async () => {
+	it('is pending before the current user is known', async () => {
 		await createSource();
 
-		expect(permissions).to.be.empty;
+		expect(permissions).to.be.undefined;
+	});
+
+	it('holds checks back until the current user is known', async () => {
+		umbPermissionRegistry.setSource(OTHER_SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+		await createSource();
+		const results: Array<boolean | undefined> = [];
+		const resultSubscription = umbPermissionRegistry
+			.permissionResult(host, { allOf: [READ] })
+			.subscribe((result) => results.push(result.permitted));
+
+		host.setDefaultPermissions([UPDATE]);
+		resultSubscription.unsubscribe();
+
+		expect(results).to.deep.equal([undefined, true]);
 	});
 
 	it("allows the current user's default permissions everywhere", async () => {

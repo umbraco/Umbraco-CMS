@@ -13,15 +13,17 @@ const UMB_CURRENT_USER_DEFAULT_PERMISSION_SOURCE_KEY = 'Umb.CurrentUserPermissio
 export class UmbCurrentUserDefaultPermissionSourceController extends UmbControllerBase {
 	constructor(host: UmbControllerHost) {
 		super(host);
+		umbPermissionRegistry.setSource(UMB_CURRENT_USER_DEFAULT_PERMISSION_SOURCE_KEY, undefined);
 
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
 			this.observe(
 				context?.currentUser,
-				(user) =>
-					umbPermissionRegistry.setSource(
-						UMB_CURRENT_USER_DEFAULT_PERMISSION_SOURCE_KEY,
-						user ? [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: user.fallbackPermissions }] : [],
-					),
+				(user) => {
+					if (!user) return;
+					umbPermissionRegistry.setSource(UMB_CURRENT_USER_DEFAULT_PERMISSION_SOURCE_KEY, [
+						{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: user.fallbackPermissions },
+					]);
+				},
 				'_observeCurrentUser',
 			);
 		});
