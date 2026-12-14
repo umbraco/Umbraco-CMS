@@ -273,7 +273,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
                                  autoLinkOptions.OnExternalLogin(autoLinkUser, loginInfo);
             if (shouldLinkUser)
             {
-                return await LinkUser(autoLinkUser, loginInfo);
+                return await LinkUser(autoLinkUser, loginInfo, createdForThisLogin: false);
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
@@ -327,7 +327,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
                                  autoLinkOptions.OnExternalLogin(autoLinkUser, loginInfo);
             if (shouldLinkUser)
             {
-                return await LinkUser(autoLinkUser, loginInfo);
+                return await LinkUser(autoLinkUser, loginInfo, createdForThisLogin: true);
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
@@ -368,8 +368,17 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         }
     }
 
-    private async Task<SignInResult> LinkUser(MemberIdentityUser autoLinkUser, ExternalLoginInfo loginInfo)
+    private async Task<SignInResult> LinkUser(MemberIdentityUser autoLinkUser, ExternalLoginInfo loginInfo, bool createdForThisLogin)
     {
+        if (createdForThisLogin is false)
+        {
+            SignInResult? error = await PreSignInCheck(autoLinkUser);
+            if (error != null)
+            {
+                return error;
+            }
+        }
+
         IList<UserLoginInfo>? existingLogins = await UserManager.GetLoginsAsync(autoLinkUser);
         UserLoginInfo? exists = existingLogins.FirstOrDefault(x =>
             x.LoginProvider == loginInfo.LoginProvider && x.ProviderKey == loginInfo.ProviderKey);

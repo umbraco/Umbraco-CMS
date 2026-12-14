@@ -290,7 +290,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
                                  autoLinkOptions.OnExternalLogin(autoLinkUser, loginInfo);
             if (shouldLinkUser)
             {
-                return await LinkUser(autoLinkUser, loginInfo);
+                return await LinkUser(autoLinkUser, loginInfo, createdForThisLogin: false);
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
@@ -337,7 +337,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
                                  autoLinkOptions.OnExternalLogin(autoLinkUser, loginInfo);
             if (shouldLinkUser)
             {
-                return await LinkUser(autoLinkUser, loginInfo);
+                return await LinkUser(autoLinkUser, loginInfo, createdForThisLogin: true);
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
@@ -379,8 +379,17 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         }
     }
 
-    private async Task<SignInResult> LinkUser(BackOfficeIdentityUser autoLinkUser, ExternalLoginInfo loginInfo)
+    private async Task<SignInResult> LinkUser(BackOfficeIdentityUser autoLinkUser, ExternalLoginInfo loginInfo, bool createdForThisLogin)
     {
+        if (createdForThisLogin is false)
+        {
+            SignInResult? error = await PreSignInCheck(autoLinkUser);
+            if (error != null)
+            {
+                return error;
+            }
+        }
+
         IList<UserLoginInfo>? existingLogins = await _userManager.GetLoginsAsync(autoLinkUser);
         UserLoginInfo? exists = existingLogins.FirstOrDefault(x =>
             x.LoginProvider == loginInfo.LoginProvider && x.ProviderKey == loginInfo.ProviderKey);
@@ -399,19 +408,17 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             return await SignInOrTwoFactorAsync(autoLinkUser, false, loginInfo.LoginProvider);
         }
 
-        //If this fails, we should really delete the user since it will be in an inconsistent state!
+        if (createdForThisLogin is false)
+        {
+            return AutoLinkSignInResult.FailedLinkingUser(linkResult.Errors.Select(x => x.Description).ToList());
+        }
+
+        // A user created for this login can't be signed in with it, so it must not be left behind.
         IdentityResult? deleteResult = await _userManager.DeleteAsync(autoLinkUser);
-        if (deleteResult.Succeeded)
-        {
-            var errors = linkResult.Errors.Select(x => x.Description).ToList();
-            return AutoLinkSignInResult.FailedLinkingUser(errors);
-        }
-        else
-        {
-            //DOH! ... this isn't good, combine all errors to be shown
-            var errors = linkResult.Errors.Concat(deleteResult.Errors).Select(x => x.Description).ToList();
-            return AutoLinkSignInResult.FailedLinkingUser(errors);
-        }
+        IEnumerable<IdentityError> errors = deleteResult.Succeeded
+            ? linkResult.Errors
+            : linkResult.Errors.Concat(deleteResult.Errors);
+        return AutoLinkSignInResult.FailedLinkingUser(errors.Select(x => x.Description).ToList());
     }
 
     protected override async Task<SignInResult> SignInOrTwoFactorAsync(BackOfficeIdentityUser user, bool isPersistent, string? loginProvider = null, bool bypassTwoFactor = false)
