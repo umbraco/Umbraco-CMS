@@ -4,7 +4,9 @@
 export async function onInit() {
 	if (import.meta.env.VITE_UMBRACO_USE_MSW !== 'on') return;
 
-	const { useMockSet } = await import('@umbraco-cms/internal/mock-manager');
+	const { umbMockManager, useMockSet } = await import('@umbraco-cms/internal/mock-manager');
+	if (umbMockManager.currentSetName === 'multiBrandClothingShop') return;
+
 	await useMockSet('multiBrandClothingShop');
 }
 

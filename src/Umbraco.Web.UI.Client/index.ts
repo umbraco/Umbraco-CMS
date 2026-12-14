@@ -22,7 +22,9 @@ async function bootstrap() {
 	if (import.meta.env.VITE_UMBRACO_USE_MSW === 'on') {
 		appElement.bypassAuth = true;
 
-		mockSet = localStorage.getItem('umb:mockSet') || import.meta.env.VITE_MOCK_SET || 'multiBrandClothingShop';
+		// Only the mock set switcher stores a pick, and it is only registered in development mode.
+		const pickedMockSet = import.meta.env.MODE === 'development' ? localStorage.getItem('umb:mockSet') : null;
+		mockSet = pickedMockSet || import.meta.env.VITE_MOCK_SET || 'multiBrandClothingShop';
 		await startMockServiceWorker({
 			mockSet,
 			useCustomServiceWorker: true,
