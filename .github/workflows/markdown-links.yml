@@ -1,6 +1,7 @@
 name: Markdown Links
 
 on:
+  pull_request:
 
   # Allows GitHub to use this workflow to validate the merge queue
   merge_group:
@@ -21,4 +22,4 @@ jobs:
         with:
           node-version-file: src/Umbraco.Web.UI.Client/.nvmrc
       - name: Check links in CLAUDE.md files, their docs and skills
-        run: node build/check-markdown-links.mjs
+        run: node build/check-markdown-links.mjs --fail-on-unreachable

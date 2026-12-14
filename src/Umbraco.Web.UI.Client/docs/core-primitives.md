@@ -1,5 +1,7 @@
 # Core Primitives
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 The foundational building blocks that all backoffice code is built on. These live in `src/libs/` and are framework-agnostic (no CMS domain knowledge).
 
 ---
@@ -117,6 +119,8 @@ html`<span>${this.localize.term('general_close')}</span>`
 // In code
 const label = this.localize.term('content_createBlueprintFrom');
 ```
+
+To add dictionary keys or localize outside elements, use the `general-add-localization` skill.
 
 ---
 

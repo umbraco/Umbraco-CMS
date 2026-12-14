@@ -17,7 +17,7 @@ Create a new extension kind — a reusable default implementation for an extensi
 
 ## When to create a kind
 
-Create a kind when **multiple extensions of the same type share the same element/API implementation** and only differ in meta configuration. If the implementation is unique, a kind adds unnecessary indirection.
+Create a kind when **multiple extensions of the same type share the same element/API implementation** and only differ in meta configuration. If the implementation is unique, a kind adds unnecessary indirection. See [Architecture — Kinds](../../../docs/architecture.md#kinds) for the best practices.
 
 ## Files to create
 
@@ -66,6 +66,8 @@ export const manifest = UMB_MY_FEATURE_MY_KIND_MANIFEST;
 - **`matchType`**: The extension type this kind applies to
 - **`matchKind`**: The kind name that extensions reference
 - **`manifest`**: Partial manifest with defaults — any property here becomes the base for extensions using this kind
+
+Extensions are matched to the kind by `matchType` and `matchKind`, not by the kind's alias — see [Manifests & Aliases — Kinds](../../../docs/manifests.md#kinds).
 
 ## Step 2: Create the default element (if providing UI)
 
@@ -156,9 +158,7 @@ Extensions reference the kind and only specify what differs:
 }
 ```
 
-The registry merges the kind defaults with the extension manifest:
-- Extension properties **override** kind properties
-- `meta` is **shallow-merged** (extension meta extends kind meta, doesn't replace it)
+The registry merges the kind defaults with the extension manifest — see the merge rules in [Architecture — Kinds](../../../docs/architecture.md#kinds).
 
 ## Extending an existing kind
 
