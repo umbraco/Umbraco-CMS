@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
@@ -12,6 +13,7 @@ using OpenIddict.Server.AspNetCore;
 using Umbraco.Cms.Api.Delivery.Routing;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Web.Common.Security;
 using Umbraco.Extensions;
@@ -29,13 +31,33 @@ public class MemberController : DeliveryApiControllerBase
     private readonly IMemberManager _memberManager;
     private readonly IMemberClientCredentialsManager _memberClientCredentialsManager;
     private readonly DeliveryApiSettings _deliveryApiSettings;
+    private readonly SecuritySettings _securitySettings;
     private readonly ILogger<MemberController> _logger;
 
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 20.")]
     public MemberController(
         IMemberSignInManager memberSignInManager,
         IMemberManager memberManager,
         IMemberClientCredentialsManager memberClientCredentialsManager,
         IOptions<DeliveryApiSettings> deliveryApiSettings,
+        ILogger<MemberController> logger)
+        : this(
+            memberSignInManager,
+            memberManager,
+            memberClientCredentialsManager,
+            deliveryApiSettings,
+            StaticServiceProvider.Instance.GetRequiredService<IOptions<SecuritySettings>>(),
+            logger)
+    {
+    }
+
+    [ActivatorUtilitiesConstructor]
+    public MemberController(
+        IMemberSignInManager memberSignInManager,
+        IMemberManager memberManager,
+        IMemberClientCredentialsManager memberClientCredentialsManager,
+        IOptions<DeliveryApiSettings> deliveryApiSettings,
+        IOptions<SecuritySettings> securitySettings,
         ILogger<MemberController> logger)
     {
         _memberSignInManager = memberSignInManager;
@@ -43,6 +65,7 @@ public class MemberController : DeliveryApiControllerBase
         _memberClientCredentialsManager = memberClientCredentialsManager;
         _logger = logger;
         _deliveryApiSettings = deliveryApiSettings.Value;
+        _securitySettings = securitySettings.Value;
     }
 
     [HttpGet("authorize")]
@@ -170,10 +193,8 @@ public class MemberController : DeliveryApiControllerBase
             return Challenge(properties, provider);
         }
 
-        // NOTE: if we're going to support 2FA for members, we need to:
-        //       - use SecuritySettings.MemberBypassTwoFactorForExternalLogins instead of the hardcoded value (true) for "bypassTwoFactor".
-        //       - handle IdentitySignInResult.TwoFactorRequired
-        IdentitySignInResult result = await _memberSignInManager.ExternalLoginSignInAsync(loginInfo, false, true);
+        // Two-factor authentication isn't supported here, so a member who must complete it is refused.
+        IdentitySignInResult result = await _memberSignInManager.ExternalLoginSignInAsync(loginInfo, false, _securitySettings.MemberBypassTwoFactorForExternalLogins);
         if (result == IdentitySignInResult.Success)
         {
             // get the member and perform sign-in
