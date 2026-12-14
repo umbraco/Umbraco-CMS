@@ -41,7 +41,7 @@ export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
 }
 
 /** An element can outlive its element type, so a missing type gives a reference without an icon instead of failing. */
-export const documentTypeReference = (id: string) => {
+export const elementTypeReference = (id: string) => {
 	const documentType = umbDocumentTypeMockDb.read(id);
 	return { id, icon: documentType?.icon ?? '', collection: documentType?.collection };
 };
@@ -58,7 +58,7 @@ const treeItemMapper = (
 		name: model.name,
 		isFolder: model.isFolder,
 		createDate: model.createDate,
-		documentType: model.documentType ? documentTypeReference(model.documentType.id) : null,
+		documentType: model.documentType ? elementTypeReference(model.documentType.id) : null,
 		variants: model.variants,
 		noAccess: model.noAccess,
 	};
@@ -70,7 +70,7 @@ const recycleBinItemMapper = (model: UmbMockElementModel): ElementRecycleBinItem
 		createDate: model.createDate,
 		hasChildren: umbElementMockDb.tree.hasChildren(model.id),
 		parent: model.parent ? { id: model.parent.id } : null,
-		documentType: model.documentType ? documentTypeReference(model.documentType.id) : null,
+		documentType: model.documentType ? elementTypeReference(model.documentType.id) : null,
 		variants: model.variants,
 		isFolder: model.isFolder,
 		name: model.name,
@@ -126,7 +126,7 @@ const createMockElementFolderMapper = (request: CreateFolderRequestModel): UmbMo
 
 const detailResponseMapper = (model: UmbMockElementModel): ElementResponseModel => {
 	return {
-		documentType: documentTypeReference(model.documentType!.id),
+		documentType: elementTypeReference(model.documentType!.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		values: model.values,
@@ -148,7 +148,7 @@ const detailResponseMapper = (model: UmbMockElementModel): ElementResponseModel 
 
 const itemMapper = (model: UmbMockElementModel): ElementItemResponseModel => {
 	return {
-		documentType: documentTypeReference(model.documentType!.id),
+		documentType: elementTypeReference(model.documentType!.id),
 		hasChildren: umbElementMockDb.tree.hasChildren(model.id),
 		id: model.id,
 		isTrashed: model.isTrashed,

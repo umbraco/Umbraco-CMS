@@ -1,6 +1,6 @@
 const { http, HttpResponse } = window.MockServiceWorker;
 import { createProblemDetails } from '../../utils.js';
-import { documentTypeReference, umbElementMockDb } from '../../db/element.db.js';
+import { elementTypeReference, umbElementMockDb } from '../../db/element.db.js';
 import { UMB_SLUG } from './slug.js';
 import type {
 	PublishedElementResponseModel,
@@ -35,7 +35,7 @@ export const publishingHandlers = [
 		if (!element?.documentType) return new HttpResponse(null, { status: 404 });
 
 		return HttpResponse.json<PublishedElementResponseModel>({
-			documentType: documentTypeReference(element.documentType.id),
+			documentType: elementTypeReference(element.documentType.id),
 			id: element.id,
 			isTrashed: element.isTrashed,
 			values: element.values,
