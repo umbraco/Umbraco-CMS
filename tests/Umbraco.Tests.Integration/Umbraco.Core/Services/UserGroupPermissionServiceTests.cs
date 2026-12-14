@@ -292,7 +292,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
     }
 
     private async Task<IMedia> CreateMediaFolderAsync(string name, Guid? parentKey)
-        => await MediaService.CreateAndSaveAsync(name, parentKey, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None);
+        => (await MediaService.CreateAndSaveAsync(name, parentKey, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
     private async Task<EntityContainer> CreateElementFolderAsync(string name, Guid? parentKey)
     {

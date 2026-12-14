@@ -544,12 +544,14 @@ public interface IContentService : IPublishableContentService<IContent>
     /// <param name="contentTypeAlias">The content type alias.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The created and saved document.</returns>
-    /// <exception cref="InvalidOperationException">The document cannot be saved because its name or published state is invalid.</exception>
-    /// <remarks>
-    ///     When a saving notification cancels the save, the document is returned unsaved (without an identity).
-    /// </remarks>
-    Task<IContent> CreateAndSaveAsync(string name, Guid? parentKey, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken);
+    /// <returns>
+    ///     An attempt with the created and saved document on success. When the save is rejected, for example with
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" /> or
+    ///     <see cref="ContentSaveOperationStatus.InvalidName" />, nothing is saved and the result is <c>null</c>.
+    /// </returns>
+    /// <exception cref="ArgumentException">No document has the parent key.</exception>
+    /// <exception cref="Exception">No content type has the alias.</exception>
+    Task<Attempt<IContent?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, Guid? parentKey, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Creates and saves a document.
@@ -559,12 +561,13 @@ public interface IContentService : IPublishableContentService<IContent>
     /// <param name="contentTypeAlias">The content type alias.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The created and saved document.</returns>
-    /// <exception cref="InvalidOperationException">The document cannot be saved because its name or published state is invalid.</exception>
-    /// <remarks>
-    ///     When a saving notification cancels the save, the document is returned unsaved (without an identity).
-    /// </remarks>
-    Task<IContent> CreateAndSaveAsync(string name, IContent parent, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken);
+    /// <returns>
+    ///     An attempt with the created and saved document on success. When the save is rejected, for example with
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" /> or
+    ///     <see cref="ContentSaveOperationStatus.InvalidName" />, nothing is saved and the result is <c>null</c>.
+    /// </returns>
+    /// <exception cref="Exception">No content type has the alias.</exception>
+    Task<Attempt<IContent?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, IContent parent, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken);
 
     #endregion
 

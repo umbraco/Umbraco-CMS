@@ -1071,14 +1071,14 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         var username = Path.GetRandomFileName();
 
         // Act
-        var member = await MemberService.CreateAndSaveAsync(
+        IMember member = (await MemberService.CreateAndSaveAsync(
             username,
             $"{username}@domain.email",
             Path.GetFileNameWithoutExtension(username),
             memberType,
             true,
             Constants.Security.SuperUserKey,
-            CancellationToken.None);
+            CancellationToken.None)).Result!;
         var found = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         // Assert

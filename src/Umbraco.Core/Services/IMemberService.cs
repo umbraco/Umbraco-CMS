@@ -247,12 +247,13 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="isApproved">Whether the member is approved.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The created and saved member.</returns>
+    /// <returns>
+    ///     An attempt with the created and saved member on success. When the save is rejected, for example with
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" /> or
+    ///     <see cref="ContentSaveOperationStatus.InvalidName" />, nothing is saved and the result is <c>null</c>.
+    /// </returns>
     /// <exception cref="ArgumentException">No member type has that alias.</exception>
-    /// <exception cref="InvalidOperationException">
-    ///     The save is rejected, because the name is empty or a notification handler cancelled it; nothing is saved.
-    /// </exception>
-    Task<IMember> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken);
+    Task<Attempt<IMember?, ContentSaveOperationStatus>> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Creates and saves a member.
@@ -268,12 +269,13 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="isApproved">Whether the member is approved.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The created and saved member.</returns>
+    /// <returns>
+    ///     An attempt with the created and saved member on success. When the save is rejected, for example with
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" /> or
+    ///     <see cref="ContentSaveOperationStatus.InvalidName" />, nothing is saved and the result is <c>null</c>.
+    /// </returns>
     /// <exception cref="ArgumentException">The member type does not exist, or another member type has its alias.</exception>
-    /// <exception cref="InvalidOperationException">
-    ///     The save is rejected, because the name is empty or a notification handler cancelled it; nothing is saved.
-    /// </exception>
-    Task<IMember> CreateAndSaveAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken);
+    Task<Attempt<IMember?, ContentSaveOperationStatus>> CreateAndSaveAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Saves a member.

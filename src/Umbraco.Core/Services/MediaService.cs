@@ -388,7 +388,7 @@ public class MediaService : RepositoryService, IMediaService
     }
 
     /// <inheritdoc />
-    public async Task<IMedia> CreateAndSaveAsync(string name, Guid? parentKey, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken)
+    public async Task<Attempt<IMedia?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, Guid? parentKey, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
@@ -412,15 +412,17 @@ public class MediaService : RepositoryService, IMediaService
         IMedia media = NewMedia(name, parent, mediaType, userId);
 
         Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(media, userKey, cancellationToken);
-        ThrowIfSaveRejected(media, saveResult);
+        if (saveResult.Result is not ContentSaveOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus<IMedia?, ContentSaveOperationStatus>(saveResult.Result, null);
+        }
 
         scope.Complete();
-
-        return media;
+        return Attempt.SucceedWithStatus<IMedia?, ContentSaveOperationStatus>(ContentSaveOperationStatus.Success, media);
     }
 
     /// <inheritdoc />
-    public async Task<IMedia> CreateAndSaveAsync(string name, IMedia parent, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken)
+    public async Task<Attempt<IMedia?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, IMedia parent, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(parent);
 
@@ -436,10 +438,13 @@ public class MediaService : RepositoryService, IMediaService
         IMedia media = NewMedia(name, parent, mediaType, userId);
 
         Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(media, userKey, cancellationToken);
-        ThrowIfSaveRejected(media, saveResult);
+        if (saveResult.Result is not ContentSaveOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus<IMedia?, ContentSaveOperationStatus>(saveResult.Result, null);
+        }
 
         scope.Complete();
-        return media;
+        return Attempt.SucceedWithStatus<IMedia?, ContentSaveOperationStatus>(ContentSaveOperationStatus.Success, media);
     }
 
     private static IMedia NewMedia(string name, IMedia? parent, IMediaType mediaType, int userId)
@@ -450,24 +455,6 @@ public class MediaService : RepositoryService, IMediaService
         media.CreatorId = userId;
         media.WriterId = userId;
         return media;
-    }
-
-    // Saving rejects an invalid name or key with a status; creating-and-saving surfaces it as an exception so the
-    // caller is never handed back an item that was silently left unsaved.
-    private static void ThrowIfSaveRejected(IMedia media, Attempt<ContentSaveOperationStatus> saveResult)
-    {
-        switch (saveResult.Result)
-        {
-            case ContentSaveOperationStatus.InvalidName:
-                throw new InvalidOperationException(
-                    $"Media with the name {media.Name} cannot be empty or more than {Constants.Validation.MaxNameLength} characters in length.");
-            case ContentSaveOperationStatus.InvalidKey:
-                throw new InvalidOperationException(
-                    $"Media with the name {media.Name} has a version 7 Guid key, which the registered media path scheme cannot use.");
-            case ContentSaveOperationStatus.DuplicateKey:
-                throw new InvalidOperationException(
-                    $"Media with the name {media.Name} has a key that already exists.");
-        }
     }
 
     #endregion

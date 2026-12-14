@@ -287,20 +287,24 @@ public class MemberService : RepositoryService, IMemberService
     }
 
     /// <inheritdoc />
-    public async Task<IMember> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken)
+    public async Task<Attempt<IMember?, ContentSaveOperationStatus>> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken)
     {
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         IMemberType memberType = await GetMemberTypeAsync(scope, memberTypeAlias, cancellationToken);
-        IMember member = await CreateAndSaveLockedAsync(username, email, name, memberType, isApproved, userKey, cancellationToken);
+        Attempt<IMember?, ContentSaveOperationStatus> result = await CreateAndSaveLockedAsync(username, email, name, memberType, isApproved, userKey, cancellationToken);
 
-        scope.Complete();
-        return member;
+        if (result.Success)
+        {
+            scope.Complete();
+        }
+
+        return result;
     }
 
     /// <inheritdoc />
-    public async Task<IMember> CreateAndSaveAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken)
+    public async Task<Attempt<IMember?, ContentSaveOperationStatus>> CreateAndSaveAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(memberType);
 
@@ -316,42 +320,26 @@ public class MemberService : RepositoryService, IMemberService
             throw new ArgumentException($"Member type with alias {memberType.Alias} does not exist or is a different member type.", nameof(memberType));
         }
 
-        IMember member = await CreateAndSaveLockedAsync(username, email, name, memberType, isApproved, userKey, cancellationToken);
+        Attempt<IMember?, ContentSaveOperationStatus> result = await CreateAndSaveLockedAsync(username, email, name, memberType, isApproved, userKey, cancellationToken);
 
-        scope.Complete();
-        return member;
+        if (result.Success)
+        {
+            scope.Complete();
+        }
+
+        return result;
     }
 
-    private async Task<IMember> CreateAndSaveLockedAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken)
+    private async Task<Attempt<IMember?, ContentSaveOperationStatus>> CreateAndSaveLockedAsync(string username, string email, string name, IMemberType memberType, bool isApproved, Guid userKey, CancellationToken cancellationToken)
     {
         int userId = await _userIdKeyResolver.GetAsync(userKey);
 
         var member = new Member(name, email.ToLowerInvariant().Trim(), username, string.Empty, memberType, isApproved, userId);
 
         Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(member, userKey, cancellationToken);
-        ThrowIfSaveRejected(member, saveResult);
-
-        return member;
-    }
-
-    // Saving reports a rejected save with a status; creating-and-saving surfaces it as an exception so the caller
-    // is never handed back a member that was silently left unsaved.
-    private static void ThrowIfSaveRejected(IMember member, Attempt<ContentSaveOperationStatus> saveResult)
-    {
-        switch (saveResult.Result)
-        {
-            case ContentSaveOperationStatus.Success:
-                return;
-            case ContentSaveOperationStatus.InvalidName:
-                throw new InvalidOperationException(
-                    $"Member with the username {member.Username} cannot be saved with an empty name or one longer than {Constants.Validation.MaxNameLength} characters.");
-            case ContentSaveOperationStatus.CancelledByNotification:
-                throw new InvalidOperationException(
-                    $"Member with the username {member.Username} was not saved, because a notification handler cancelled the save.");
-            default:
-                throw new InvalidOperationException(
-                    $"Member with the username {member.Username} could not be saved: {saveResult.Result}.");
-        }
+        return saveResult.Result is ContentSaveOperationStatus.Success
+            ? Attempt.SucceedWithStatus<IMember?, ContentSaveOperationStatus>(ContentSaveOperationStatus.Success, member)
+            : Attempt.FailWithStatus<IMember?, ContentSaveOperationStatus>(saveResult.Result, null);
     }
 
     #endregion

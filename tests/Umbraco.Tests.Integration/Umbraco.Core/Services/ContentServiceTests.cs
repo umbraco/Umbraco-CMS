@@ -632,7 +632,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
         // Arrange
 
         // Act
-        var content = await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
+        var content = (await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
         var contentSchedule = ContentScheduleCollection.CreateWithEntry(null, DateTime.UtcNow.AddHours(2));
         await ContentService.SaveAsync(content, Constants.Security.SuperUserKey, contentSchedule, CancellationToken.None);
@@ -656,7 +656,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
     public async Task SaveAsync_WithContentSchedule_PersistsThenRemovesSchedule()
     {
         // Arrange
-        var content = await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
+        var content = (await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
         // Act
         var contentSchedule = ContentScheduleCollection.CreateWithEntry(null, DateTime.UtcNow.AddHours(2));
@@ -683,7 +683,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
     {
         // Arrange
         // Act
-        var content = await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
+        var content = (await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
         for (var i = 0; i < 20; i++)
         {
             content.SetValue("bodyText", "hello world " + Guid.NewGuid());
@@ -707,7 +707,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
     [LongRunning]
     public async Task GetVersionsSlimAsync_ReturnsAPageOfTheUnpagedSequence()
     {
-        IContent content = await ContentService.CreateAndSaveAsync("Slim Versions", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
+        IContent content = (await ContentService.CreateAndSaveAsync("Slim Versions", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
         for (var i = 0; i < 4; i++)
         {
             content.SetValue("bodyText", $"body {i}");
@@ -736,7 +736,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
     [Test]
     public async Task DeleteVersionAsync_WithDeletePriorVersions_KeepsThePublishedVersion()
     {
-        IContent content = await ContentService.CreateAndSaveAsync("Prior Versions", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
+        IContent content = (await ContentService.CreateAndSaveAsync("Prior Versions", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
         content.SetValue("bodyText", "published body");
         await ContentService.SaveAsync(content, Constants.Security.SuperUserKey, null, CancellationToken.None);
         Assert.That((await ContentService.PublishAsync(content, content.AvailableCultures.ToArray(), Constants.Security.SuperUserKey, CancellationToken.None)).Success, Is.True);
@@ -1001,7 +1001,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
         var results = new List<IContent>();
         for (var i = 0; i < 20; i++)
         {
-            results.Add(await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None));
+            results.Add((await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None)).Result!);
         }
 
         var sortedGet = (await ContentService.GetByIdsAsync(new[] { results[10].Key, results[5].Key, results[12].Key }, CancellationToken.None))
@@ -1058,7 +1058,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
         var contentType =
             ContentTypeBuilder.CreateSimpleContentType("umbBlah", "test Doc Type", defaultTemplateId: template.Id);
         await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
-        var parent = await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbBlah", Constants.Security.SuperUserKey, CancellationToken.None);
+        var parent = (await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbBlah", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
         // Act
         for (var i = 0; i < 20; i++)
@@ -1080,13 +1080,13 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
         var contentType =
             ContentTypeBuilder.CreateSimpleContentType("umbBlah", "test Doc Type", defaultTemplateId: template.Id);
         await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
-        var parent = await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbBlah", Constants.Security.SuperUserKey, CancellationToken.None);
+        var parent = (await ContentService.CreateAndSaveAsync("Test", (Guid?)null, "umbBlah", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
         // Act
         var current = parent;
         for (var i = 0; i < 20; i++)
         {
-            current = await ContentService.CreateAndSaveAsync("Test", current, "umbBlah", Constants.Security.SuperUserKey, CancellationToken.None);
+            current = (await ContentService.CreateAndSaveAsync("Test", current, "umbBlah", Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
         }
 
         // Assert
@@ -3938,25 +3938,39 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
     }
 
     [Test]
-    public async Task CreateAndSaveAsync_WithParentKey_NameTooLong_ThrowsAndPersistsNothing()
+    public async Task CreateAndSaveAsync_WithParentKey_NameTooLong_Returns_InvalidName_And_Persists_Nothing()
     {
         var countBefore = await ContentService.CountAsync(null, CancellationToken.None);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => ContentService.CreateAndSaveAsync(
-            new string('a', 256), Textpage.Key, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None));
+        Attempt<IContent?, ContentSaveOperationStatus> result = await ContentService.CreateAndSaveAsync(
+            new string('a', 256), Textpage.Key, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
 
-        Assert.That(await ContentService.CountAsync(null, CancellationToken.None), Is.EqualTo(countBefore));
+        var countAfter = await ContentService.CountAsync(null, CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(ContentSaveOperationStatus.InvalidName));
+            Assert.That(result.Result, Is.Null);
+            Assert.That(countAfter, Is.EqualTo(countBefore));
+        });
     }
 
     [Test]
-    public async Task CreateAndSaveAsync_WithParent_NameTooLong_ThrowsAndPersistsNothing()
+    public async Task CreateAndSaveAsync_WithParent_NameTooLong_Returns_InvalidName_And_Persists_Nothing()
     {
         var countBefore = await ContentService.CountAsync(null, CancellationToken.None);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => ContentService.CreateAndSaveAsync(
-            new string('a', 256), Textpage, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None));
+        Attempt<IContent?, ContentSaveOperationStatus> result = await ContentService.CreateAndSaveAsync(
+            new string('a', 256), Textpage, "umbTextpage", Constants.Security.SuperUserKey, CancellationToken.None);
 
-        Assert.That(await ContentService.CountAsync(null, CancellationToken.None), Is.EqualTo(countBefore));
+        var countAfter = await ContentService.CountAsync(null, CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(ContentSaveOperationStatus.InvalidName));
+            Assert.That(result.Result, Is.Null);
+            Assert.That(countAfter, Is.EqualTo(countBefore));
+        });
     }
 
     [Test]

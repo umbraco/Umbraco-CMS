@@ -771,18 +771,23 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task Create_And_Save_Throws_When_The_Save_Is_Rejected()
+    public async Task Create_And_Save_Returns_The_Save_Status_And_No_Member_When_The_Save_Is_Rejected()
     {
+        Attempt<IMember?, ContentSaveOperationStatus> unnamed = await MemberService.CreateAndSaveAsync("unnamed", "unnamed@test.com", " ", _memberType.Alias, true, Constants.Security.SuperUserKey, CancellationToken.None);
         RecordingNotificationHandler.CancelWhen = notification => notification is MemberSavingNotification;
+        Attempt<IMember?, ContentSaveOperationStatus> byAlias = await MemberService.CreateAndSaveAsync("byAlias", "byAlias@test.com", "By Alias", _memberType.Alias, true, Constants.Security.SuperUserKey, CancellationToken.None);
+        Attempt<IMember?, ContentSaveOperationStatus> byType = await MemberService.CreateAndSaveAsync("byType", "byType@test.com", "By Type", _memberType, true, Constants.Security.SuperUserKey, CancellationToken.None);
 
+        int count = await MemberService.CountAsync(MemberCountType.All, CancellationToken.None);
         Assert.Multiple(() =>
         {
-            Assert.ThrowsAsync<InvalidOperationException>(() => MemberService.CreateAndSaveAsync("byAlias", "byAlias@test.com", "By Alias", _memberType.Alias, true, Constants.Security.SuperUserKey, CancellationToken.None));
-            Assert.ThrowsAsync<InvalidOperationException>(() => MemberService.CreateAndSaveAsync("byType", "byType@test.com", "By Type", _memberType, true, Constants.Security.SuperUserKey, CancellationToken.None));
-            Assert.ThrowsAsync<InvalidOperationException>(() => MemberService.CreateAndSaveAsync("unnamed", "unnamed@test.com", " ", _memberType.Alias, true, Constants.Security.SuperUserKey, CancellationToken.None));
+            Assert.That(unnamed.Status, Is.EqualTo(ContentSaveOperationStatus.InvalidName));
+            Assert.That(byAlias.Status, Is.EqualTo(ContentSaveOperationStatus.CancelledByNotification));
+            Assert.That(byType.Status, Is.EqualTo(ContentSaveOperationStatus.CancelledByNotification));
+            Assert.That(new[] { unnamed, byAlias, byType }.Select(result => result.Success), Is.All.False);
+            Assert.That(new[] { unnamed, byAlias, byType }.Select(result => result.Result), Is.All.Null);
+            Assert.That(count, Is.Zero);
         });
-
-        Assert.That(await MemberService.CountAsync(MemberCountType.All, CancellationToken.None), Is.Zero);
     }
 
     [TestCase("")]

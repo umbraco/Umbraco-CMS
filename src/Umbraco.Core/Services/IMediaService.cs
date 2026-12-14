@@ -234,12 +234,13 @@ public interface IMediaService : IAsyncContentServiceBase<IMedia>
     /// <param name="mediaTypeAlias">The media type alias.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The created and saved media item.</returns>
-    /// <exception cref="InvalidOperationException">The media item cannot be saved because its name or key is invalid.</exception>
-    /// <remarks>
-    ///     When a saving notification cancels the save, the media item is returned unsaved (without an identity).
-    /// </remarks>
-    Task<IMedia> CreateAndSaveAsync(string name, Guid? parentKey, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken);
+    /// <returns>
+    ///     An attempt with the created and saved media item on success. When the save is rejected, for example with
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" /> or
+    ///     <see cref="ContentSaveOperationStatus.InvalidName" />, nothing is saved and the result is <c>null</c>.
+    /// </returns>
+    /// <exception cref="ArgumentException">No media type has the alias, or no media item has the parent key.</exception>
+    Task<Attempt<IMedia?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, Guid? parentKey, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Creates and saves a media item.
@@ -249,12 +250,13 @@ public interface IMediaService : IAsyncContentServiceBase<IMedia>
     /// <param name="mediaTypeAlias">The media type alias.</param>
     /// <param name="userKey">The Guid key of the user performing the action.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The created and saved media item.</returns>
-    /// <exception cref="InvalidOperationException">The media item cannot be saved because its name or key is invalid.</exception>
-    /// <remarks>
-    ///     When a saving notification cancels the save, the media item is returned unsaved (without an identity).
-    /// </remarks>
-    Task<IMedia> CreateAndSaveAsync(string name, IMedia parent, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken);
+    /// <returns>
+    ///     An attempt with the created and saved media item on success. When the save is rejected, for example with
+    ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" /> or
+    ///     <see cref="ContentSaveOperationStatus.InvalidName" />, nothing is saved and the result is <c>null</c>.
+    /// </returns>
+    /// <exception cref="ArgumentException">No media type has the alias.</exception>
+    Task<Attempt<IMedia?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, IMedia parent, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Saves a media item.

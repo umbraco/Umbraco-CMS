@@ -88,7 +88,7 @@ internal sealed class MediaPermissionServiceTests : UmbracoIntegrationTest
     }
 
     private async Task<IMedia> CreateFolderAsync(Guid? parentKey)
-        => await MediaService.CreateAndSaveAsync(Guid.NewGuid().ToString(), parentKey, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None);
+        => (await MediaService.CreateAndSaveAsync(Guid.NewGuid().ToString(), parentKey, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
     private async Task<IUser> CreateUserWithStartMediaAsync(int startMediaId)
     {

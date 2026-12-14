@@ -197,7 +197,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     }
 
     /// <inheritdoc />
-    public async Task<IContent> CreateAndSaveAsync(string name, Guid? parentKey, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken)
+    public async Task<Attempt<IContent?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, Guid? parentKey, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
         // TODO: what about culture?
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
@@ -224,15 +224,17 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             : new Content(name, Constants.System.Root, contentType, userId);
 
         Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(content, userKey, null, cancellationToken);
-        ThrowIfSaveRejected(content, saveResult);
+        if (saveResult.Result is not ContentSaveOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus<IContent?, ContentSaveOperationStatus>(saveResult.Result, null);
+        }
 
         scope.Complete();
-
-        return content;
+        return Attempt.SucceedWithStatus<IContent?, ContentSaveOperationStatus>(ContentSaveOperationStatus.Success, content);
     }
 
     /// <inheritdoc />
-    public async Task<IContent> CreateAndSaveAsync(string name, IContent parent, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken)
+    public async Task<Attempt<IContent?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, IContent parent, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
         // TODO: what about culture?
         ArgumentNullException.ThrowIfNull(parent);
@@ -249,25 +251,13 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         var content = new Content(name, parent, contentType, userId);
 
         Attempt<ContentSaveOperationStatus> saveResult = await SaveAsync(content, userKey, null, cancellationToken);
-        ThrowIfSaveRejected(content, saveResult);
+        if (saveResult.Result is not ContentSaveOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus<IContent?, ContentSaveOperationStatus>(saveResult.Result, null);
+        }
 
         scope.Complete();
-        return content;
-    }
-
-    // Saving rejects an invalid name or published state with a status; creating-and-saving surfaces it as an
-    // exception so the caller is never handed back an item that was silently left unsaved.
-    private static void ThrowIfSaveRejected(IContent content, Attempt<ContentSaveOperationStatus> saveResult)
-    {
-        switch (saveResult.Result)
-        {
-            case ContentSaveOperationStatus.InvalidPublishedState:
-                throw new InvalidOperationException(
-                    $"Cannot save (un)publishing content with name: {content.Name} - and state: {content.PublishedState}.");
-            case ContentSaveOperationStatus.InvalidName:
-                throw new InvalidOperationException(
-                    $"Content with the name {content.Name} cannot be more than 255 characters in length.");
-        }
+        return Attempt.SucceedWithStatus<IContent?, ContentSaveOperationStatus>(ContentSaveOperationStatus.Success, content);
     }
 
     #endregion
