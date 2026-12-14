@@ -6,7 +6,6 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
-using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Cms.Api.Delivery.Handlers;
 
@@ -20,18 +19,15 @@ internal sealed class RevokeMemberAuthenticationTokensNotificationHandler
         INotificationAsyncHandler<AssignedExternalMemberRolesNotification>,
         INotificationAsyncHandler<RemovedExternalMemberRolesNotification>
 {
-    private readonly IMemberService _memberService;
     private readonly IOpenIddictTokenManager _tokenManager;
     private readonly bool _enabled;
     private readonly ILogger<RevokeMemberAuthenticationTokensNotificationHandler> _logger;
 
     public RevokeMemberAuthenticationTokensNotificationHandler(
-        IMemberService memberService,
         IOpenIddictTokenManager tokenManager,
         IOptions<DeliveryApiSettings> deliveryApiSettings,
         ILogger<RevokeMemberAuthenticationTokensNotificationHandler> logger)
     {
-        _memberService = memberService;
         _tokenManager = tokenManager;
         _logger = logger;
         _enabled = deliveryApiSettings.Value.MemberAuthorizationIsEnabled();
@@ -124,16 +120,9 @@ internal sealed class RevokeMemberAuthenticationTokensNotificationHandler
             return;
         }
 
-        foreach (var memberId in notification.MemberIds)
+        foreach (Guid memberKey in notification.MemberKeys)
         {
-            IMember? member = _memberService.GetById(memberId);
-            if (member is null)
-            {
-                _logger.LogWarning("Unable to find member with ID {id}", memberId);
-                continue;
-            }
-
-            await RevokeTokensAsync(member);
+            await RevokeTokensByKeyAsync(memberKey);
         }
     }
 
@@ -158,7 +147,7 @@ internal sealed class RevokeMemberAuthenticationTokensNotificationHandler
             return;
         }
 
-        _logger.LogInformation("Revoking {count} active tokens for external member with key {memberKey}", tokens.Length, memberKey);
+        _logger.LogInformation("Revoking {count} active tokens for member with key {memberKey}", tokens.Length, memberKey);
         foreach (var token in tokens)
         {
             await _tokenManager.DeleteAsync(token);

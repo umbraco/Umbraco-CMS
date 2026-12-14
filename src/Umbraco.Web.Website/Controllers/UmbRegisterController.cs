@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
@@ -7,6 +8,7 @@ using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Web.Common.Filters;
@@ -146,7 +148,7 @@ public class UmbRegisterController : SurfaceController
         {
             // Update the custom properties
             // TODO: See TODO in MembersIdentityUser, Should we support custom member properties for persistence/retrieval?
-            IMember? member = _memberService.GetById(identityUser.Key);
+            IMember? member = await _memberService.GetByIdAsync(identityUser.Key, CancellationToken.None);
             if (member == null)
             {
                 // should never happen
@@ -159,7 +161,16 @@ public class UmbRegisterController : SurfaceController
                 member.Properties[property.Alias]?.SetValue(property.Value);
             }
 
-            _memberService.Save(member);
+            Attempt<ContentSaveOperationStatus> propertiesSaveResult = await _memberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+            if (propertiesSaveResult.Success is false)
+            {
+                // The scope is left incomplete, so the member created above is rolled back too.
+                return IdentityResult.Failed(new IdentityError
+                {
+                    Code = propertiesSaveResult.Result.ToString(),
+                    Description = "The member could not be registered.",
+                });
+            }
 
             if (model.AutomaticLogIn)
             {

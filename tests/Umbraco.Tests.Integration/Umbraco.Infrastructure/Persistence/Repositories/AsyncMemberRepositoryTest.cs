@@ -53,8 +53,8 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task GetAsync_Finds_A_Member_By_Its_Key()
     {
-        IMember johnny = CreateMember("Johnny Hefty", "hefty");
-        CreateMember("Jane Doe", "jane");
+        IMember johnny = await CreateMemberAsync("Johnny Hefty", "hefty");
+        await CreateMemberAsync("Jane Doe", "jane");
 
         (IMember? found, IMember? unknown) = await WithRepositoryAsync(async repository =>
         (
@@ -73,9 +73,9 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task GetManyAsync_Returns_Only_The_Members_With_The_Given_Keys()
     {
-        IMember johnny = CreateMember("Johnny Hefty", "hefty");
-        IMember jane = CreateMember("Jane Doe", "jane");
-        CreateMember("Left Out", "leftout");
+        IMember johnny = await CreateMemberAsync("Johnny Hefty", "hefty");
+        IMember jane = await CreateMemberAsync("Jane Doe", "jane");
+        await CreateMemberAsync("Left Out", "leftout");
 
         IEnumerable<IMember> members = await WithRepositoryAsync(repository =>
             repository.GetManyAsync([johnny.Key, jane.Key, Guid.NewGuid()], CancellationToken.None));
@@ -86,9 +86,9 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task GetAllAsync_Returns_Every_Member_And_Nothing_Else()
     {
-        IMember johnny = CreateMember("Johnny Hefty", "hefty");
-        IMember jane = CreateMember("Jane Doe", "jane");
-        MemberService.AddRole("Editors");
+        IMember johnny = await CreateMemberAsync("Johnny Hefty", "hefty");
+        IMember jane = await CreateMemberAsync("Jane Doe", "jane");
+        await MemberService.AddRoleAsync("Editors", CancellationToken.None);
 
         IEnumerable<IMember> members = await WithRepositoryAsync(repository => repository.GetAllAsync(CancellationToken.None));
 
@@ -98,7 +98,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task ExistsAsync_Is_True_Only_For_The_Key_Of_A_Member()
     {
-        IMember johnny = CreateMember("Johnny Hefty", "hefty");
+        IMember johnny = await CreateMemberAsync("Johnny Hefty", "hefty");
 
         (bool member, bool unknown, bool otherKind) = await WithRepositoryAsync(async repository =>
         (
@@ -133,8 +133,8 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         member.LastLockoutDate = lastLockoutDate;
         member.LastLoginDate = lastLoginDate;
         member.LastPasswordChangeDate = lastPasswordChangeDate;
-        MemberService.Save(member);
-        IMember stored = MemberService.GetById(member.Key)!;
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+        IMember stored = (await MemberService.GetByIdAsync(member.Key, CancellationToken.None))!;
 
         IMember fetched = (await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None)))!;
 
@@ -182,7 +182,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task A_Member_Without_Account_Dates_Or_Failed_Attempts_Reads_As_Never_And_Zero()
     {
-        IMember member = CreateMember("Johnny Hefty", "hefty");
+        IMember member = await CreateMemberAsync("Johnny Hefty", "hefty");
         await ExecuteAsync(db => db.Members
             .Where(row => row.NodeId == member.Id)
             .ExecuteUpdateAsync(setters => setters
@@ -209,7 +209,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task A_Member_Read_Carries_Its_Property_Values()
     {
-        IMember member = CreateMember("Johnny Hefty", "hefty");
+        IMember member = await CreateMemberAsync("Johnny Hefty", "hefty");
 
         IMember fetched = (await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None)))!;
 
@@ -228,7 +228,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task A_Member_Has_No_Parent_Key()
     {
-        IMember member = CreateMember("Johnny Hefty", "hefty");
+        IMember member = await CreateMemberAsync("Johnny Hefty", "hefty");
 
         IMember fetched = (await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None)))!;
 
@@ -242,7 +242,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task The_Member_Name_Is_The_Name_Of_Its_Node()
     {
-        IMember member = CreateMember("Johnny Hefty", "hefty");
+        IMember member = await CreateMemberAsync("Johnny Hefty", "hefty");
         await ExecuteAsync(db => db.Nodes
             .Where(node => node.NodeId == member.Id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(node => node.Text, "Name on the node")));
@@ -263,7 +263,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     [Test]
     public async Task A_Member_Whose_Node_Has_No_Name_Cannot_Be_Read()
     {
-        IMember member = CreateMember("Johnny Hefty", "hefty");
+        IMember member = await CreateMemberAsync("Johnny Hefty", "hefty");
         await ExecuteAsync(db => db.Nodes
             .Where(node => node.NodeId == member.Id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(node => node.Text, (string?)null)));
@@ -283,7 +283,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     {
         Member johnny = await SaveNewMemberAsync("Johnny Hefty", "hefty");
         Member jane = await SaveNewMemberAsync("Jane Doe", "jane");
-        MemberService.AddRole("Editors");
+        await MemberService.AddRoleAsync("Editors", CancellationToken.None);
 
         IEnumerable<IMember> members = await WithRepositoryAsync(repository => repository.GetRootContentAsync(CancellationToken.None));
 
@@ -333,9 +333,9 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     }
 
     [Test]
-    public void DeleteVersionAsync_Refuses_The_Current_Version()
+    public async Task DeleteVersionAsync_Refuses_The_Current_Version()
     {
-        IMember member = CreateMember("Johnny Hefty", "hefty");
+        IMember member = await CreateMemberAsync("Johnny Hefty", "hefty");
 
         InvalidOperationException? exception = Assert.ThrowsAsync<InvalidOperationException>(() =>
             WithRepositoryAsync(async repository =>
@@ -932,7 +932,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         await SaveAsync(other);
         await SaveAsync(third);
 
-        MemberService.AddRole("Editors");
+        await MemberService.AddRoleAsync("Editors", CancellationToken.None);
         (int deletedLoginId, int otherLoginId) = await ExecuteAsync(async db =>
         {
             int groupId = await db.Nodes
@@ -1018,7 +1018,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         await SaveAsync(member);
 
         IMember fetched = (await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None)))!;
-        IMember? readTheOldWay = MemberService.GetById(member.Key);
+        IMember? readThroughTheService = await MemberService.GetByIdAsync(member.Key, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -1054,10 +1054,10 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
             Assert.That(fetched.GetValue<string>("bodyText"), Is.EqualTo("Member profile"));
             Assert.That(fetched.GetValue<string>("author"), Is.EqualTo("John Doe"));
 
-            Assert.That(readTheOldWay, Is.Not.Null, "the rows are the ones the member service reads");
-            Assert.That(readTheOldWay!.Username, Is.EqualTo("hefty"));
-            Assert.That(readTheOldWay.IsApproved, Is.False);
-            Assert.That(readTheOldWay.GetValue<string>("title"), Is.EqualTo("Johnny Hefty member"));
+            Assert.That(readThroughTheService, Is.Not.Null, "the rows are the ones the member service reads");
+            Assert.That(readThroughTheService!.Username, Is.EqualTo("hefty"));
+            Assert.That(readThroughTheService.IsApproved, Is.False);
+            Assert.That(readThroughTheService.GetValue<string>("title"), Is.EqualTo("Johnny Hefty member"));
         });
     }
 
@@ -1266,7 +1266,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         await ExecuteAsync(db => db.Members
             .Where(row => row.NodeId == withoutLockoutState.Id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.IsLockedOut, (bool?)null)));
-        MemberService.AddRole("Editors");
+        await MemberService.AddRoleAsync("Editors", CancellationToken.None);
 
         (int all, int lockedOut, int approved) = await WithRepositoryAsync(async repository =>
         (
@@ -1361,10 +1361,10 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         Member ofAnotherGroup = await SaveNewMemberAsync("Of another group", "of-another-group");
         foreach (Member member in new[] { secondTwin, oldest, sortedLast, newest, firstTwin })
         {
-            MemberService.AssignRoles([member.Id], ["Editors"]);
+            await MemberService.AssignRolesAsync([member.Key], ["Editors"], CancellationToken.None);
         }
 
-        MemberService.AssignRoles([ofAnotherGroup.Id], ["Authors"]);
+        await MemberService.AssignRolesAsync([ofAnotherGroup.Key], ["Authors"], CancellationToken.None);
         await SetVersionDateAndSortOrderAsync(oldest, oldDate, 1);
         await SetVersionDateAndSortOrderAsync(newest, recentDate, 20);
         await SetVersionDateAndSortOrderAsync(sortedLast, sharedDate, 9);
@@ -1393,8 +1393,8 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     public async Task GetByMemberGroupAsync_Returns_Nothing_When_No_Group_Has_The_Name_Or_The_Group_Has_No_Members()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
-        MemberService.AssignRoles([member.Id], ["Editors"]);
-        MemberService.AddRole("Authors");
+        await MemberService.AssignRolesAsync([member.Key], ["Editors"], CancellationToken.None);
+        await MemberService.AddRoleAsync("Authors", CancellationToken.None);
 
         (IEnumerable<IMember> ofNoGroup, IEnumerable<IMember> ofAnEmptyGroup) = await WithRepositoryAsync(async repository =>
         (
@@ -1424,8 +1424,8 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         Member analog = await SaveNewMemberAsync("Four", "ANALOG");
         Member ana = await SaveNewMemberAsync("Five", "ana");
         Member outsider = await SaveNewMemberAsync("Six", "anaconda");
-        MemberService.AssignRoles([canal.Id, banana.Id, delta.Id, analog.Id, ana.Id], ["Editors"]);
-        MemberService.AssignRoles([outsider.Id], ["Authors"]);
+        await MemberService.AssignRolesAsync([canal.Key, banana.Key, delta.Key, analog.Key, ana.Key], ["Editors"], CancellationToken.None);
+        await MemberService.AssignRolesAsync([outsider.Key], ["Authors"], CancellationToken.None);
         await SetSortOrderAsync(banana, 1);
         await SetSortOrderAsync(ana, 2);
         await SetSortOrderAsync(delta, 3);
@@ -1446,7 +1446,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
     public async Task FindMembersInRoleAsync_Returns_Nothing_When_No_Group_Has_The_Name()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
-        MemberService.AssignRoles([member.Id], ["Editors"]);
+        await MemberService.AssignRolesAsync([member.Key], ["Editors"], CancellationToken.None);
 
         IEnumerable<IMember> found = await WithRepositoryAsync(repository =>
             repository.FindMembersInRoleAsync("Publishers", "hefty", StringPropertyMatchType.Exact, CancellationToken.None));
@@ -1482,7 +1482,7 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         string expectedUsernames)
     {
         Member[] members = await SaveMembersWithWildcardCharactersInTheirUsernamesAsync();
-        MemberService.AssignRoles([.. members.Select(member => member.Id)], ["Editors"]);
+        await MemberService.AssignRolesAsync([.. members.Select(member => member.Key)], ["Editors"], CancellationToken.None);
 
         (IEnumerable<IMember> inRole, PagedModel<IMember> byUsername) = await WithRepositoryAsync(async repository =>
         (
@@ -1615,8 +1615,8 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         Member unapprovedAuthor = await SaveNewMemberAsync("Unapproved author", "unapproved-author", member => member.IsApproved = false);
         Member editorOfTheOtherType = await SaveNewMemberAsync("Editor of the other type", "other@example.com", "other", otherType);
         Member[] members = [plain, editor, lockedOutEditor, unapprovedAuthor, editorOfTheOtherType];
-        MemberService.AssignRoles([editor.Id, lockedOutEditor.Id, editorOfTheOtherType.Id], ["Editors"]);
-        MemberService.AssignRoles([unapprovedAuthor.Id], ["Authors"]);
+        await MemberService.AssignRolesAsync([editor.Key, lockedOutEditor.Key, editorOfTheOtherType.Key], ["Editors"], CancellationToken.None);
+        await MemberService.AssignRolesAsync([unapprovedAuthor.Key], ["Authors"], CancellationToken.None);
 
         async Task<string> FilterAsync(MemberFilter filter)
         {
@@ -1825,9 +1825,9 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
         var secondGroup = new MemberGroup { Name = "editors" };
         using (ICoreScope scope = ScopeProvider.CreateScope())
         {
-            IMemberGroupRepository memberGroupRepository = GetRequiredService<IMemberGroupRepository>();
-            memberGroupRepository.Save(firstGroup);
-            memberGroupRepository.Save(secondGroup);
+            IAsyncMemberGroupRepository memberGroupRepository = GetRequiredService<IAsyncMemberGroupRepository>();
+            await memberGroupRepository.SaveAsync(firstGroup, CancellationToken.None);
+            await memberGroupRepository.SaveAsync(secondGroup, CancellationToken.None);
             scope.Complete();
         }
 
@@ -1956,10 +1956,10 @@ internal sealed class AsyncMemberRepositoryTest : UmbracoIntegrationTest
             HashAlgorithm = GetRequiredService<IOptions<SecuritySettings>>().Value.MemberPassword.HashAlgorithmType,
         });
 
-    private IMember CreateMember(string name, string username)
+    private async Task<IMember> CreateMemberAsync(string name, string username)
     {
         Member member = MemberBuilder.CreateSimpleMember(_memberType, name, $"{username}@example.com", "secret", username);
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
         return member;
     }
 

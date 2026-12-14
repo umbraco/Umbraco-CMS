@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
@@ -12,6 +13,7 @@ using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common;
 using Umbraco.Cms.Web.Common.Security;
 using Umbraco.Cms.Web.Website.ActionResults;
@@ -175,7 +177,7 @@ public class UmbRegisterControllerTests
         Assert.IsInstanceOf<UmbracoPageResult>(result);
         Assert.IsTrue(controller.ModelState["registerModel"]!.Errors
             .Any(e => e.ErrorMessage == "Password too short"));
-        _memberServiceMock.Verify(x => x.Save(It.IsAny<IMember>(), It.IsAny<int>()), Times.Never);
+        _memberServiceMock.Verify(x => x.SaveAsync(It.IsAny<IMember>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -226,6 +228,30 @@ public class UmbRegisterControllerTests
         Assert.AreEqual("customMemberType", createdUser!.MemberTypeAlias);
     }
 
+    [Test]
+    public async Task HandleRegisterMember_MemberPropertiesNotSaved_AddsModelErrorAndDoesNotSignIn()
+    {
+        SetupSuccessfulMemberCreation();
+        _memberServiceMock
+            .Setup(x => x.SaveAsync(It.IsAny<IMember>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification));
+
+        var controller = CreateController();
+
+        IActionResult result = await controller.HandleRegisterMember(new RegisterModel
+        {
+            Email = "new@example.com",
+            Password = "Password1",
+            Name = "New Member",
+            AutomaticLogIn = true,
+        });
+
+        Assert.IsInstanceOf<UmbracoPageResult>(result);
+        Assert.IsTrue(controller.ModelState["registerModel"]!.Errors.Any());
+        Assert.IsFalse(controller.TempData.ContainsKey("FormSuccess"));
+        _signInManagerMock.Verify(x => x.SignInAsync(It.IsAny<MemberIdentityUser>(), It.IsAny<bool>(), It.IsAny<string?>()), Times.Never);
+    }
+
     private void SetupSuccessfulMemberCreation()
     {
         _memberManagerMock
@@ -234,7 +260,10 @@ public class UmbRegisterControllerTests
 
         var member = new Mock<IMember>();
         member.Setup(x => x.Properties).Returns(new PropertyCollection());
-        _memberServiceMock.Setup(x => x.GetById(It.IsAny<Guid>())).Returns(member.Object);
+        _memberServiceMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(member.Object);
+        _memberServiceMock
+            .Setup(x => x.SaveAsync(member.Object, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
     }
 
     private UmbRegisterController CreateController()

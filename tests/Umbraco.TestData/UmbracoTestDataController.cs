@@ -209,7 +209,7 @@ public class UmbracoTestDataController : SurfaceController
     private IEnumerable<Udi> CreateMediaTree(string company, Faker faker, int count, int depth)
     {
         var parent =
-            Services.MediaService.CreateAndSaveAsync(company, parentKey: null, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None).GetAwaiter().GetResult();
+            Services.MediaService.CreateAndSaveAsync(company, parentKey: null, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None).GetAwaiter().GetResult().Result!;
 
         return CreateHierarchy(parent, count, depth, currParent =>
         {
@@ -229,7 +229,7 @@ public class UmbracoTestDataController : SurfaceController
             return (media, () =>
             {
                 // create a folder to contain child media
-                var container = Services.MediaService.CreateAndSaveAsync(faker.Commerce.Department(), currParent, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None).GetAwaiter().GetResult();
+                var container = Services.MediaService.CreateAndSaveAsync(faker.Commerce.Department(), currParent, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None).GetAwaiter().GetResult().Result!;
                 return container;
             }
             );

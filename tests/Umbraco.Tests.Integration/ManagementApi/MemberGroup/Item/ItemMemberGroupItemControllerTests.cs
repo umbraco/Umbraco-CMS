@@ -16,7 +16,7 @@ public class ItemMemberGroupItemControllerTests : ManagementApiUserGroupTestBase
     public async Task SetUp()
     {
         var memberGroup = new Core.Models.MemberGroup { Name = "Test Member Group" };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
         _memberGroupKey = memberGroup.Key;
     }
 

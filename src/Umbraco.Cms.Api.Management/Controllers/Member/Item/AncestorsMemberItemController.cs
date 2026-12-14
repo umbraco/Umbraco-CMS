@@ -42,10 +42,16 @@ public class AncestorsMemberItemController : MemberItemControllerBase
             UmbracoObjectTypes.Member,
             null,
             ids,
-            ancestors => Task.FromResult(
-                ancestors
-                    .OfType<IMemberEntitySlim>()
-                    .Select(_memberPresentationFactory.CreateItemResponseModel)));
+            async Task<IEnumerable<MemberItemResponseModel>> (ancestors) =>
+            {
+                var items = new List<MemberItemResponseModel>();
+                foreach (IMemberEntitySlim ancestor in ancestors.OfType<IMemberEntitySlim>())
+                {
+                    items.Add(await _memberPresentationFactory.CreateItemResponseModelAsync(ancestor));
+                }
+
+                return items;
+            });
 
         return Ok(result);
     }

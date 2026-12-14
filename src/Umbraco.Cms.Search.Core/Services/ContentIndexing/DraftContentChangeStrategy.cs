@@ -160,7 +160,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
         }
 
         IMember[] members;
-        var pageIndex = 0;
+        var skip = 0;
         do
         {
             if (cancellationToken.IsCancellationRequested)
@@ -168,7 +168,8 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 break;
             }
 
-            members = _memberService.GetAll(pageIndex, ContentEnumerationPageSize, out _).ToArray();
+            PagedModel<IMember> page = await _memberService.GetPagedAsync(skip, ContentEnumerationPageSize, ordering: null, cancellationToken);
+            members = page.Items.ToArray();
             foreach (IMember member in members)
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -177,7 +178,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 }
                 await UpdateIndexAsync([indexInfo], ContentChange.Member(member.Key, ChangeImpact.Refresh, ContentState.Draft), member, cancellationToken);
             }
-            pageIndex++;
+            skip += ContentEnumerationPageSize;
         }
         while (members.Length == ContentEnumerationPageSize);
 
@@ -352,7 +353,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
         {
             UmbracoObjectTypes.Document => await _contentService.GetByIdAsync(change.Id, cancellationToken),
             UmbracoObjectTypes.Media => await _mediaService.GetByIdAsync(change.Id, cancellationToken),
-            UmbracoObjectTypes.Member => _memberService.GetById(change.Id),
+            UmbracoObjectTypes.Member => await _memberService.GetByIdAsync(change.Id, cancellationToken),
             UmbracoObjectTypes.Element => await _elementService.GetByIdAsync(change.Id, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(change), change.ObjectType, "This strategy only supports documents, media, members and elements")
         };

@@ -1,6 +1,4 @@
-using System.Runtime.CompilerServices;
 using System.Text;
-using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
@@ -96,15 +94,14 @@ public sealed class AuditNotificationsHandler :
     {
         IUser? performingUser = await GetCurrentPerformingUser();
         var roles = string.Join(", ", notification.Roles);
-        var members = _memberService.GetAllMembers(notification.MemberIds).ToDictionary(x => x.Id, x => x);
-        foreach (var id in notification.MemberIds)
+        IEnumerable<IMember> members = await _memberService.GetByIdsAsync(notification.MemberKeys, cancellationToken);
+        var membersByKey = members.ToDictionary(member => member.Key);
+        foreach (Guid memberKey in notification.MemberKeys)
         {
-            members.TryGetValue(id, out IMember? member);
-
             await Audit(
                 performingUser,
                 null,
-                affectedDetails: FormatDetails(id, member, appendType: true),
+                affectedDetails: FormatDetails(memberKey, membersByKey.GetValueOrDefault(memberKey)),
                 "umbraco/member/roles/assigned",
                 $"roles modified, assigned {roles}");
         }
@@ -185,15 +182,14 @@ public sealed class AuditNotificationsHandler :
     {
         IUser? performingUser = await GetCurrentPerformingUser();
         var roles = string.Join(", ", notification.Roles);
-        var members = _memberService.GetAllMembers(notification.MemberIds).ToDictionary(x => x.Id, x => x);
-        foreach (var id in notification.MemberIds)
+        IEnumerable<IMember> members = await _memberService.GetByIdsAsync(notification.MemberKeys, cancellationToken);
+        var membersByKey = members.ToDictionary(member => member.Key);
+        foreach (Guid memberKey in notification.MemberKeys)
         {
-            members.TryGetValue(id, out IMember? member);
-
             await Audit(
                 performingUser,
                 null,
-                affectedDetails: FormatDetails(id, member, appendType: true),
+                affectedDetails: FormatDetails(memberKey, membersByKey.GetValueOrDefault(memberKey)),
                 "umbraco/member/roles/removed",
                 $"roles modified, removed {roles}");
         }
@@ -414,20 +410,10 @@ public sealed class AuditNotificationsHandler :
     /// <param name="appendType">If <c>true</c>, prepends "Member" to the output.</param>
     /// <returns>A formatted string containing member details.</returns>
     private static string FormatDetails(IMember member, bool appendType = false)
-        => FormatDetails(member.Id, member, appendType);
-
-    /// <summary>
-    ///     Formats member details for audit logging using the member ID and optional member instance.
-    /// </summary>
-    /// <param name="id">The member ID.</param>
-    /// <param name="member">The member instance, or <c>null</c> if not available.</param>
-    /// <param name="appendType">If <c>true</c>, prepends "Member" to the output.</param>
-    /// <returns>A formatted string containing member details.</returns>
-    private static string FormatDetails(int id, IMember? member, bool appendType = false)
     {
-        var userName = member?.Name ?? "(unknown)";
-        var details = appendType ? $"Member {id} \"{userName}\"" : $"{id} \"{userName}\"";
-        var email = FormatEmail(member?.Email);
+        var userName = member.Name ?? "(unknown)";
+        var details = appendType ? $"Member {member.Id} \"{userName}\"" : $"{member.Id} \"{userName}\"";
+        var email = FormatEmail(member.Email);
 
         return email is not null
             ? $"{details} {email}"
@@ -440,6 +426,17 @@ public sealed class AuditNotificationsHandler :
     /// <param name="group">The user group to format details for.</param>
     /// <returns>A formatted string containing user group details.</returns>
     private static string FormatDetails(IUserGroup group) => $"{group.Id} \"{group.Name}\" ({group.Alias})";
+
+    /// <summary>
+    ///     Formats the details of the member with the given key for audit logging.
+    /// </summary>
+    /// <param name="memberKey">The member key.</param>
+    /// <param name="member">The member with that key, or <c>null</c> if it could not be found.</param>
+    /// <returns>A formatted string containing member details.</returns>
+    private static string FormatDetails(Guid memberKey, IMember? member)
+        => member is null
+            ? $"Member {memberKey} \"(unknown)\""
+            : FormatDetails(member, appendType: true);
 
     /// <summary>
     ///     Formats an email address for display in audit logs.

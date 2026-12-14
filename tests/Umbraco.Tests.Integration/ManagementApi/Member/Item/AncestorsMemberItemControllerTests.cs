@@ -25,8 +25,8 @@ public class AncestorsMemberItemControllerTests : ManagementApiUserGroupTestBase
         var memberTypeResponse = await MemberTypeEditingService.CreateAsync(memberTypeModel, Constants.Security.SuperUserKey);
 
         // Member
-        var member = MemberService.CreateMember(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), memberTypeResponse.Result.Alias);
-        MemberService.Save(member);
+        var member = await MemberService.CreateAsync(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), memberTypeResponse.Result.Alias, CancellationToken.None);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
         _memberKey = member.Key;
     }
 

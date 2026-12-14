@@ -81,7 +81,7 @@ public class MemberEntitySearchTests : SearcherTestBase
                     .WithKeyValue("organization", ContentMemberOrganization)
                     .Done()
                 .Build();
-            GetRequiredService<IMemberService>().Save(member);
+            await GetRequiredService<IMemberService>().SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
             _contentMemberKey = member.Key;
 
             Attempt<ExternalMemberIdentity, ExternalMemberOperationStatus> result = await GetRequiredService<IExternalMemberService>().CreateAsync(

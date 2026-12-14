@@ -95,10 +95,9 @@ public class MemberServiceTests : UmbracoIntegrationTest
         // Update the member name
         _member.Name = "Updated Member Name";
 
-        await WaitForIndexing(global::Umbraco.Cms.Core.Constants.Search.IndexAliases.DraftMembers, () =>
+        await WaitForIndexing(global::Umbraco.Cms.Core.Constants.Search.IndexAliases.DraftMembers, async () =>
         {
-            MemberService.Save(_member);
-            return Task.CompletedTask;
+            await MemberService.SaveAsync(_member, global::Umbraco.Cms.Core.Constants.Security.SuperUserKey, CancellationToken.None);
         });
 
         using (ScopeProvider.CreateScope(autoComplete: true))
@@ -124,7 +123,7 @@ public class MemberServiceTests : UmbracoIntegrationTest
         }
 
         // Delete the member
-        MemberService.Delete(_member);
+        await MemberService.DeleteAsync(_member, global::Umbraco.Cms.Core.Constants.Security.SuperUserKey, CancellationToken.None);
         await Task.Delay(4000);
 
         using (ScopeProvider.CreateScope(autoComplete: true))
@@ -149,7 +148,7 @@ public class MemberServiceTests : UmbracoIntegrationTest
             .Build();
         await MemberTypeService.CreateAsync(memberType, global::Umbraco.Cms.Core.Constants.Security.SuperUserKey);
 
-        await WaitForIndexing(global::Umbraco.Cms.Core.Constants.Search.IndexAliases.DraftMembers, () =>
+        await WaitForIndexing(global::Umbraco.Cms.Core.Constants.Search.IndexAliases.DraftMembers, async () =>
         {
             _member = new MemberBuilder()
                 .WithMemberType(memberType)
@@ -160,8 +159,7 @@ public class MemberServiceTests : UmbracoIntegrationTest
                 .WithKeyValue("organization", "Test Organization")
                 .Done()
                 .Build();
-            MemberService.Save(_member);
-            return Task.CompletedTask;
+            await MemberService.SaveAsync(_member, global::Umbraco.Cms.Core.Constants.Security.SuperUserKey, CancellationToken.None);
         });
     }
 

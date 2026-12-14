@@ -15,6 +15,7 @@ using Umbraco.Cms.Core.Net;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
@@ -57,7 +58,8 @@ public class MemberManagerTests
             Mock.Of<IExternalLoginWithKeyService>(),
             Mock.Of<ITwoFactorLoginService>(),
             Mock.Of<IPublishedMemberCache>(),
-            Mock.Of<IExternalMemberService>());
+            Mock.Of<IExternalMemberService>(),
+            Mock.Of<IIdKeyMap>());
 
         _mockIdentityOptions = new Mock<IOptions<IdentityOptions>>();
         var idOptions = new IdentityOptions { Lockout = { AllowedForNewUsers = false } };
@@ -160,7 +162,7 @@ public class MemberManagerTests
 
         MockMemberServiceForCreateMember(fakeMember);
 
-        _mockMemberService.Setup(x => x.GetByUsername(It.Is<string>(y => y == fakeUser.UserName))).Returns(fakeMember);
+        _mockMemberService.Setup(x => x.GetByUsernameAsync(It.Is<string>(y => y == fakeUser.UserName), It.IsAny<CancellationToken>())).ReturnsAsync(fakeMember);
 
         _mockPasswordHasher
             .Setup(x => x.VerifyHashedPassword(It.IsAny<MemberIdentityUser>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -188,7 +190,7 @@ public class MemberManagerTests
 
         MockMemberServiceForCreateMember(fakeMember);
 
-        _mockMemberService.Setup(x => x.GetByUsername(It.Is<string>(y => y == fakeUser.UserName))).Returns(fakeMember);
+        _mockMemberService.Setup(x => x.GetByUsernameAsync(It.Is<string>(y => y == fakeUser.UserName), It.IsAny<CancellationToken>())).ReturnsAsync(fakeMember);
 
         _mockPasswordHasher
             .Setup(x => x.VerifyHashedPassword(It.IsAny<MemberIdentityUser>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -215,7 +217,7 @@ public class MemberManagerTests
 
         MockMemberServiceForCreateMember(fakeMember);
 
-        _mockMemberService.Setup(x => x.GetByUsername(It.Is<string>(y => y == fakeUser.UserName))).Returns(fakeMember);
+        _mockMemberService.Setup(x => x.GetByUsernameAsync(It.Is<string>(y => y == fakeUser.UserName), It.IsAny<CancellationToken>())).ReturnsAsync(fakeMember);
 
         _mockPasswordHasher
             .Setup(x => x.VerifyHashedPassword(It.IsAny<MemberIdentityUser>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -236,7 +238,7 @@ public class MemberManagerTests
         var password = "password";
         var sut = CreateSut();
 
-        _mockMemberService.Setup(x => x.GetByUsername(It.Is<string>(y => y == "testUser"))).Returns((IMember)null);
+        _mockMemberService.Setup(x => x.GetByUsernameAsync(It.Is<string>(y => y == "testUser"), It.IsAny<CancellationToken>())).ReturnsAsync((IMember)null);
 
         // act
         var result = await sut.ValidateCredentialsAsync("testUser", password);
@@ -259,7 +261,7 @@ public class MemberManagerTests
 
         MockMemberServiceForCreateMember(fakeMember);
 
-        _mockMemberService.Setup(x => x.GetByUsername(It.Is<string>(y => y == fakeUser.UserName))).Returns(fakeMember);
+        _mockMemberService.Setup(x => x.GetByUsernameAsync(It.Is<string>(y => y == fakeUser.UserName), It.IsAny<CancellationToken>())).ReturnsAsync(fakeMember);
 
         _mockPasswordHasher
             .Setup(x => x.VerifyHashedPassword(It.IsAny<MemberIdentityUser>(), It.IsAny<string>(), It.Is<string>(p => p == currentPassword)))
@@ -334,11 +336,13 @@ public class MemberManagerTests
     private void MockMemberServiceForCreateMember(IMember fakeMember)
     {
         _mockMemberService
-            .Setup(x => x.CreateMember(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .Returns(fakeMember);
+            .Setup(x => x.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(fakeMember);
         _mockMemberService
-            .Setup(x => x.Save(fakeMember, It.IsAny<PublishNotificationSaveOptions>(), Constants.Security.SuperUserId))
-            .Returns(Attempt.Succeed<OperationResult?>(null));
-
+            .Setup(x => x.SaveAsync(fakeMember, It.IsAny<PublishNotificationSaveOptions>(), Constants.Security.SuperUserKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
+        _mockMemberService
+            .Setup(x => x.AssignRolesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(MemberRoleOperationStatus.Success));
     }
 }

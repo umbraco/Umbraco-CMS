@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Logging;
 using Umbraco.Cms.Core.Models;
@@ -12,6 +13,7 @@ using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common;
 using Umbraco.Cms.Web.Website.ActionResults;
 using Umbraco.Cms.Web.Website.Controllers;
@@ -152,6 +154,24 @@ public class UmbProfileControllerTests
         Assert.AreEqual("Updated comments", user.Comments);
     }
 
+    [Test]
+    public async Task HandleUpdateProfile_MemberPropertiesNotSaved_AddsModelErrorAndReturnsCurrentPage()
+    {
+        SetupSuccessfulUpdate(out _);
+        _memberServiceMock
+            .Setup(x => x.SaveAsync(It.IsAny<IMember>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Fail(ContentSaveOperationStatus.CancelledByNotification));
+
+        var controller = CreateController();
+
+        IActionResult result = await controller.HandleUpdateProfile(CreateModel());
+
+        Assert.IsInstanceOf<UmbracoPageResult>(result);
+        Assert.IsFalse(controller.ModelState.IsValid);
+        Assert.IsTrue(controller.ModelState["profileModel"]!.Errors.Any());
+        Assert.IsFalse(controller.TempData.ContainsKey("FormSuccess"));
+    }
+
     private static ProfileModel CreateModel(string? redirectUrl = null) =>
         new()
         {
@@ -180,7 +200,10 @@ public class UmbProfileControllerTests
         var member = new Mock<IMember>();
         member.Setup(x => x.ContentTypeId).Returns(1234);
         member.Setup(x => x.Properties).Returns(new PropertyCollection());
-        _memberServiceMock.Setup(x => x.GetById(It.IsAny<Guid>())).Returns(member.Object);
+        _memberServiceMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(member.Object);
+        _memberServiceMock
+            .Setup(x => x.SaveAsync(member.Object, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Attempt.Succeed(ContentSaveOperationStatus.Success));
 
         var memberType = new Mock<IMemberType>();
         _memberTypeServiceMock.Setup(x => x.GetAsync(It.IsAny<int>())).ReturnsAsync(memberType.Object);

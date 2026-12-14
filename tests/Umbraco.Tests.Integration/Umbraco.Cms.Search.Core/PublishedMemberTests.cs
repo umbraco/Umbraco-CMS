@@ -35,11 +35,11 @@ public class PublishedMemberTests : TestBase
 
     private Guid MemberThreeKey { get; } = Guid.NewGuid();
 
-    private IMember MemberOne() => MemberService.GetById(MemberOneKey) ?? throw new InvalidOperationException("Member one was not found");
+    private async Task<IMember> MemberOne() => await MemberService.GetByIdAsync(MemberOneKey, CancellationToken.None) ?? throw new InvalidOperationException("Member one was not found");
 
-    private IMember MemberTwo() => MemberService.GetById(MemberTwoKey) ?? throw new InvalidOperationException("Member two was not found");
+    private async Task<IMember> MemberTwo() => await MemberService.GetByIdAsync(MemberTwoKey, CancellationToken.None) ?? throw new InvalidOperationException("Member two was not found");
 
-    private IMember MemberThree() => MemberService.GetById(MemberThreeKey) ?? throw new InvalidOperationException("Member three was not found");
+    private async Task<IMember> MemberThree() => await MemberService.GetByIdAsync(MemberThreeKey, CancellationToken.None) ?? throw new InvalidOperationException("Member three was not found");
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
@@ -73,7 +73,7 @@ public class PublishedMemberTests : TestBase
             .Build();
         await MemberTypeService.CreateAsync(memberType, Cms.Core.Constants.Security.SuperUserKey);
 
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(MemberOneKey)
                 .WithMemberType(memberType)
@@ -84,9 +84,11 @@ public class PublishedMemberTests : TestBase
                 .WithKeyValue("organization", "Organization One")
                 .WithKeyValue("tags", "[\"tag1\",\"tag2\"]")
                 .Done()
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(MemberTwoKey)
                 .WithMemberType(memberType)
@@ -97,9 +99,11 @@ public class PublishedMemberTests : TestBase
                 .WithKeyValue("organization", "Organization Two")
                 .WithKeyValue("tags", "[\"tag3\",\"tag4\"]")
                 .Done()
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
-        MemberService.Save(
+        await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithKey(MemberThreeKey)
                 .WithMemberType(memberType)
@@ -110,15 +114,17 @@ public class PublishedMemberTests : TestBase
                 .WithKeyValue("organization", "Organization Three")
                 .WithKeyValue("tags", "[\"tag5\",\"tag6\"]")
                 .Done()
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
         IndexerAndSearcher.Reset();
     }
 
     [Test]
-    public void AllMembers_YieldsAllDocuments()
+    public async Task AllMembers_YieldsAllDocuments()
     {
-        MemberService.Save([MemberOne(), MemberTwo(), MemberThree()]);
+        await MemberService.SaveAsync([await MemberOne(), await MemberTwo(), await MemberThree()], Constants.Security.SuperUserKey, CancellationToken.None);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump(PublishedMemberIndexAlias);
         Assert.That(documents, Has.Count.EqualTo(3));
@@ -134,9 +140,9 @@ public class PublishedMemberTests : TestBase
     }
 
     [Test]
-    public void AllMembers_YieldsCorrectPropertyValues()
+    public async Task AllMembers_YieldsCorrectPropertyValues()
     {
-        MemberService.Save([MemberOne(), MemberTwo(), MemberThree()]);
+        await MemberService.SaveAsync([await MemberOne(), await MemberTwo(), await MemberThree()], Constants.Security.SuperUserKey, CancellationToken.None);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump(PublishedMemberIndexAlias);
         Assert.That(documents, Has.Count.EqualTo(3));
@@ -150,9 +156,9 @@ public class PublishedMemberTests : TestBase
     }
 
     [Test]
-    public void AllMembers_YieldsCorrectStructureValues()
+    public async Task AllMembers_YieldsCorrectStructureValues()
     {
-        MemberService.Save([MemberOne(), MemberTwo(), MemberThree()]);
+        await MemberService.SaveAsync([await MemberOne(), await MemberTwo(), await MemberThree()], Constants.Security.SuperUserKey, CancellationToken.None);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump(PublishedMemberIndexAlias);
         Assert.That(documents, Has.Count.EqualTo(3));
@@ -166,10 +172,10 @@ public class PublishedMemberTests : TestBase
     }
 
     [Test]
-    public void MemberDeleted_RemovesDocument()
+    public async Task MemberDeleted_RemovesDocument()
     {
-        MemberService.Save([MemberOne(), MemberTwo(), MemberThree()]);
-        MemberService.Delete(MemberTwo());
+        await MemberService.SaveAsync([await MemberOne(), await MemberTwo(), await MemberThree()], Constants.Security.SuperUserKey, CancellationToken.None);
+        await MemberService.DeleteAsync(await MemberTwo(), Constants.Security.SuperUserKey, CancellationToken.None);
 
         IReadOnlyList<TestIndexDocument> documents = IndexerAndSearcher.Dump(PublishedMemberIndexAlias);
         Assert.That(documents, Has.Count.EqualTo(2));
@@ -183,11 +189,11 @@ public class PublishedMemberTests : TestBase
 
     [TestCase(true)]
     [TestCase(false)]
-    public void AllMembers_RebuildIndexYieldsAllDocuments(bool populateIndexBeforeRebuild)
+    public async Task AllMembers_RebuildIndexYieldsAllDocuments(bool populateIndexBeforeRebuild)
     {
         if (populateIndexBeforeRebuild)
         {
-            MemberService.Save([MemberOne(), MemberTwo(), MemberThree()]);
+            await MemberService.SaveAsync([await MemberOne(), await MemberTwo(), await MemberThree()], Constants.Security.SuperUserKey, CancellationToken.None);
         }
 
         ContentIndexingService.Rebuild(PublishedMemberIndexAlias, DefaultOrigin);
@@ -213,9 +219,9 @@ public class PublishedMemberTests : TestBase
     }
 
     [Test]
-    public void AllMembers_DoesNotAffectDraftMemberIndex()
+    public async Task AllMembers_DoesNotAffectDraftMemberIndex()
     {
-        MemberService.Save([MemberOne(), MemberTwo(), MemberThree()]);
+        await MemberService.SaveAsync([await MemberOne(), await MemberTwo(), await MemberThree()], Constants.Security.SuperUserKey, CancellationToken.None);
 
         // the published member index should have documents
         IReadOnlyList<TestIndexDocument> publishedDocuments = IndexerAndSearcher.Dump(PublishedMemberIndexAlias);

@@ -50,12 +50,12 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         member.LastLoginDate = LastLogin;
         member.LastLockoutDate = LastLockout;
         member.LastPasswordChangeDate = LastPasswordChange;
-        MemberService.Save(member);
-        MemberService.AddRole("Mapped Role");
-        MemberService.AssignRoles([member.Id], ["Mapped Role"]);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+        await MemberService.AddRoleAsync("Mapped Role", CancellationToken.None);
+        await MemberService.AssignRolesAsync([member.Key], ["Mapped Role"], CancellationToken.None);
 
-        IMember saved = MemberService.GetById(member.Id)!;
-        int groupId = MemberGroupService.GetByName("Mapped Role")!.Id;
+        IMember saved = (await MemberService.GetByIdAsync(member.Key, CancellationToken.None))!;
+        int groupId = (await MemberGroupService.GetByNameAsync("Mapped Role", CancellationToken.None))!.Id;
 
         (MemberDto Member, List<Member2MemberGroupDto> Links) rows = await ExecuteAsync(async db =>
         (
@@ -86,7 +86,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
     public async Task Member_Locked_Out_Null_Reads_Back_As_Null_Through_EF_Core_And_As_False_Through_The_Service()
     {
         IMember member = await CreateMemberAsync();
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         using (IScope scope = ScopeProvider.CreateScope())
         {
@@ -97,11 +97,12 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         }
 
         MemberDto row = await ExecuteAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
+        IMember readBack = (await MemberService.GetByIdAsync(member.Key, CancellationToken.None))!;
 
         Assert.Multiple(() =>
         {
             Assert.That(row.IsLockedOut, Is.Null);
-            Assert.That(MemberService.GetById(member.Id)!.IsLockedOut, Is.False);
+            Assert.That(readBack.IsLockedOut, Is.False);
         });
     }
 
@@ -117,10 +118,10 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
             .WithProfileData("{\"plan\":\"gold\"}")
             .Build();
         ExternalMemberIdentity created = (await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None)).Result;
-        MemberService.AddRole("External Role");
+        await MemberService.AddRoleAsync("External Role", CancellationToken.None);
         Assert.That((await ExternalMemberService.AssignRolesAsync(created.Key, ["External Role"], CancellationToken.None)).Success, Is.True);
 
-        int groupId = MemberGroupService.GetByName("External Role")!.Id;
+        int groupId = (await MemberGroupService.GetByNameAsync("External Role", CancellationToken.None))!.Id;
 
         (ExternalMemberDto Member, List<ExternalMember2MemberGroupDto> Links) rows = await ExecuteAsync(async db =>
         (
@@ -151,7 +152,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
     public async Task External_Login_Tables_Read_Back_Through_EF_Core()
     {
         IMember member = await CreateMemberAsync();
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
         ExternalLoginService.Save(member.Key, [new ExternalLogin("mapped-provider", "provider-key", "{\"scope\":\"profile\"}")]);
         ExternalLoginService.Save(member.Key, [new ExternalLoginToken("mapped-provider", "access_token", "token-value")]);
 
@@ -179,7 +180,7 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
     public async Task Unapproved_Member_Inserted_Through_EF_Core_Reads_Back_Unapproved()
     {
         IMember member = await CreateMemberAsync();
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         await ExecuteAsync(async db =>
         {
@@ -202,11 +203,12 @@ internal sealed class MemberDtoMappingTests : UmbracoIntegrationTest
         });
 
         MemberDto row = await ExecuteAsync(db => db.Members.SingleAsync(candidate => candidate.NodeId == member.Id));
+        IMember readBack = (await MemberService.GetByIdAsync(member.Key, CancellationToken.None))!;
 
         Assert.Multiple(() =>
         {
             Assert.That(row.IsApproved, Is.False);
-            Assert.That(MemberService.GetById(member.Id)!.IsApproved, Is.False);
+            Assert.That(readBack.IsApproved, Is.False);
         });
     }
 

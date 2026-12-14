@@ -78,7 +78,7 @@ public class GetPublicAccessDocumentController : DocumentControllerBase
         }
 
         Attempt<PublicAccessResponseModel?, PublicAccessOperationStatus> responseModelAttempt =
-            _publicAccessPresentationFactory.CreatePublicAccessResponseModel(accessAttempt.Result, id);
+            await _publicAccessPresentationFactory.CreatePublicAccessResponseModelAsync(accessAttempt.Result, id, cancellationToken);
 
         if (responseModelAttempt.Success is false)
         {

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
@@ -63,11 +64,8 @@ internal sealed class MemberContentEditingService
     }
 
     /// <inheritdoc />
-    public override Task<IMember?> GetAsync(Guid key)
-    {
-        IMember? content = ContentService.GetById(key);
-        return Task.FromResult(content);
-    }
+    public override async Task<IMember?> GetAsync(Guid key)
+        => await ContentService.GetByIdAsync(key, CancellationToken.None);
 
     /// <inheritdoc />
     public async Task<Attempt<ContentValidationResult, ContentEditingOperationStatus>> ValidateAsync(MemberEditingModelBase editingModel, Guid memberTypeKey)
@@ -103,8 +101,7 @@ internal sealed class MemberContentEditingService
         ContentEditingOperationStatus validationStatus = result.Status;
         ContentValidationResult validationResult = result.Result.ValidationResult;
 
-        var currentUserId = await GetUserIdAsync(userKey);
-        ContentEditingOperationStatus operationStatus = Save(member, currentUserId);
+        ContentEditingOperationStatus operationStatus = await SaveAsync(member, userKey);
         return operationStatus == ContentEditingOperationStatus.Success
             ? Attempt.SucceedWithStatus(validationStatus, new MemberUpdateResult { Content = member, ValidationResult = validationResult })
             : Attempt.FailWithStatus(operationStatus, new MemberUpdateResult { Content = member });
@@ -133,32 +130,29 @@ internal sealed class MemberContentEditingService
     /// <inheritdoc />
     protected override async Task<OperationResult?> DeleteAsync(IMember member, Guid userKey)
     {
-        // The member service is still synchronous and identifies its user by id.
-        var userId = await GetUserIdAsync(userKey);
-        return ContentService.Delete(member, userId).Result;
+        Attempt<ContentDeleteOperationStatus> result = await ContentService.DeleteAsync(member, userKey, CancellationToken.None);
+        return result.Success ? OperationResult.Succeed(new EventMessages()) : OperationResult.Cancel(new EventMessages());
     }
 
     /// <summary>
-    ///     Saves the specified member with the given user ID.
+    ///     Saves the specified member on behalf of the given user.
     /// </summary>
     /// <param name="member">The member to save.</param>
-    /// <param name="userId">The ID of the user performing the save operation.</param>
+    /// <param name="userKey">The key of the user performing the save operation.</param>
     /// <returns>
     ///     The operation status indicating success or failure of the save operation.
     /// </returns>
-    private ContentEditingOperationStatus Save(IMember member, int userId)
+    private async Task<ContentEditingOperationStatus> SaveAsync(IMember member, Guid userKey)
     {
         try
         {
-            Attempt<OperationResult?> saveResult = ContentService.Save(member, userId);
-            return saveResult.Result?.Result switch
+            Attempt<ContentSaveOperationStatus> saveResult = await ContentService.SaveAsync(member, userKey, CancellationToken.None);
+            return saveResult.Result switch
             {
-                // these are the only result states currently expected from Save
-                OperationResultType.Success => ContentEditingOperationStatus.Success,
-                OperationResultType.FailedCancelledByEvent => ContentEditingOperationStatus.CancelledByNotification,
-
-                // for any other state we'll return "unknown" so we know that we need to amend this
-                _ => ContentEditingOperationStatus.Unknown
+                ContentSaveOperationStatus.Success => ContentEditingOperationStatus.Success,
+                ContentSaveOperationStatus.CancelledByNotification => ContentEditingOperationStatus.CancelledByNotification,
+                ContentSaveOperationStatus.InvalidName => ContentEditingOperationStatus.InvalidName,
+                _ => ContentEditingOperationStatus.Unknown,
             };
         }
         catch (Exception ex)

@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -117,6 +118,113 @@ internal sealed class AsyncMemberGroupRepositoryCacheTest : UmbracoIntegrationTe
             Assert.That(afterRename, Is.Null, "a group the repository renamed is not served under its old name");
         });
     }
+
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Serve_A_Group_Read_By_Name_In_A_Scope_That_Rolled_Back()
+    {
+        using (NewScopeProvider.CreateScope())
+        {
+            await Repository.SaveAsync(new MemberGroup { Name = "Editors", CreatorId = -1 }, CancellationToken.None);
+            await Repository.GetByNameAsync("Editors", CancellationToken.None);
+        }
+
+        IMemberGroup? afterRollback = await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+
+        Assert.That(afterRollback, Is.Null);
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Serve_A_Group_Read_By_Name_In_A_Core_Scope_That_Rolled_Back()
+    {
+        var scopeProvider = GetRequiredService<ICoreScopeProvider>();
+        using (scopeProvider.CreateCoreScope())
+        {
+            await Repository.SaveAsync(new MemberGroup { Name = "Editors", CreatorId = -1 }, CancellationToken.None);
+            await Repository.GetByNameAsync("Editors", CancellationToken.None);
+        }
+
+        using ICoreScope scope = scopeProvider.CreateCoreScope();
+        IMemberGroup? afterRollback = await Repository.GetByNameAsync("Editors", CancellationToken.None);
+        scope.Complete();
+
+        Assert.That(afterRollback, Is.Null);
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Serve_A_Group_Read_By_Name_In_A_Nested_Scope_Whose_Outer_Scope_Rolled_Back()
+    {
+        using (NewScopeProvider.CreateScope())
+        {
+            using (IEFCoreScope<UmbracoDbContext> inner = NewScopeProvider.CreateScope())
+            {
+                await Repository.SaveAsync(new MemberGroup { Name = "Editors", CreatorId = -1 }, CancellationToken.None);
+                await Repository.GetByNameAsync("Editors", CancellationToken.None);
+                inner.Complete();
+            }
+        }
+
+        IMemberGroup? afterRollback = await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+
+        Assert.That(afterRollback, Is.Null);
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Serve_A_Group_Read_By_Name_And_Then_Deleted_In_One_Scope()
+    {
+        IMemberGroup group = await CreateGroupAsync("Editors");
+
+        await WithRepositoryAsync(async repository =>
+        {
+            await repository.GetByNameAsync("Editors", CancellationToken.None);
+            await repository.DeleteAsync(group, CancellationToken.None);
+        });
+
+        IMemberGroup? afterDelete = await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+
+        Assert.That(afterDelete, Is.Null);
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Does_Not_Cache_A_Group_Read_By_Name_In_A_Core_Scope_That_Rolled_Back()
+    {
+        await CreateGroupAsync("Editors");
+
+        using (GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
+        {
+            await Repository.GetByNameAsync("Editors", CancellationToken.None);
+        }
+
+        Assert.That(GetGlobalNameCacheEntry("Editors"), Is.Null);
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Caches_Each_Group_Read_By_Name_In_The_Cache_Of_The_Scope_That_Read_It()
+    {
+        await CreateGroupAsync("Editors");
+        await CreateGroupAsync("Writers");
+
+        using (IEFCoreScope<UmbracoDbContext> outer = NewScopeProvider.CreateScope())
+        {
+            await Repository.GetByNameAsync("Editors", CancellationToken.None);
+            using (IEFCoreScope<UmbracoDbContext> inner = NewScopeProvider.CreateScope(RepositoryCacheMode.Scoped))
+            {
+                await Repository.GetByNameAsync("Writers", CancellationToken.None);
+                inner.Complete();
+            }
+
+            outer.Complete();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(GetGlobalNameCacheEntry("Editors"), Is.Not.Null);
+            Assert.That(GetGlobalNameCacheEntry("Writers"), Is.Null);
+        });
+    }
+
+    private IMemberGroup? GetGlobalNameCacheEntry(string name) =>
+        GetRequiredService<AppCaches>().IsolatedCaches.GetOrCreate<IMemberGroup>()
+            .GetCacheItem<IMemberGroup>(typeof(IMemberGroup).FullName + "." + name);
 
     private async Task<IMemberGroup> CreateGroupAsync(string name)
     {

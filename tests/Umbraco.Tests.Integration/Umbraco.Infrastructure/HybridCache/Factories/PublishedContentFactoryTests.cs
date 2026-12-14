@@ -157,8 +157,8 @@ internal sealed class PublishedContentFactoryTests : UmbracoIntegrationTestWithC
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType("testMemberType", "Test Member Type");
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
 
-        MemberService.AddRole("TestRole");
-        var group = MemberGroupService.GetByName("TestRole");
+        await MemberService.AddRoleAsync("TestRole", CancellationToken.None);
+        var group = await MemberGroupService.GetByNameAsync("TestRole", CancellationToken.None);
 
         var memberCreateModel = new MemberCreateModel
         {

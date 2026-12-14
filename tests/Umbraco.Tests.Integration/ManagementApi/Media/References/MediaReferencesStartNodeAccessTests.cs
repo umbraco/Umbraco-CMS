@@ -74,5 +74,5 @@ public class MediaReferencesStartNodeAccessTests : StartNodeAccessTestBase<Refer
         WithIds(GetManagementApiUrl<AreReferencedMediaController>(x => x.GetPagedReferencedItems(CancellationToken.None, new HashSet<Guid>(), 0, 20)), ids);
 
     private async Task<IMedia> CreateFolderAsync(Guid? parentKey)
-        => await MediaService.CreateAndSaveAsync(Guid.NewGuid().ToString(), parentKey, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None);
+        => (await MediaService.CreateAndSaveAsync(Guid.NewGuid().ToString(), parentKey, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 }

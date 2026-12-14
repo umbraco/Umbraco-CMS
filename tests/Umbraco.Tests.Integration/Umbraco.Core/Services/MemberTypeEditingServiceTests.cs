@@ -229,12 +229,12 @@ internal sealed class MemberTypeEditingServiceTests : ContentTypeEditingServiceT
         var memberService = GetRequiredService<IMemberService>();
         foreach (IMember member in composingMembers)
         {
-            Assert.That(memberService.GetById(member.Id)!.Properties.Contains("compositionText"), Is.False);
+            Assert.That((await memberService.GetByIdAsync(member.Key, CancellationToken.None))!.Properties.Contains("compositionText"), Is.False);
         }
 
         foreach (IMember member in otherComposingMembers)
         {
-            Assert.That(memberService.GetById(member.Id)!.GetValue<string>("compositionText"), Is.Not.Empty);
+            Assert.That((await memberService.GetByIdAsync(member.Key, CancellationToken.None))!.GetValue<string>("compositionText"), Is.Not.Empty);
         }
     }
 

@@ -517,8 +517,8 @@ internal sealed class UserGroupServiceTests : UmbracoIntegrationTest
         var allowedContentChild = ContentBuilder.CreateSimpleContent(contentType, "allowed child", allowedContent.Id);
         await ContentService.SaveAsync(allowedContentChild, Constants.Security.SuperUserKey, null, CancellationToken.None);
 
-        var allowedMedia = await MediaService.CreateAndSaveAsync("allowed", parentKey: null, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None);
-        var allowedMediaChild = await MediaService.CreateAndSaveAsync("allowed child", allowedMedia, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None);
+        var allowedMedia = (await MediaService.CreateAndSaveAsync("allowed", parentKey: null, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
+        var allowedMediaChild = (await MediaService.CreateAndSaveAsync("allowed child", allowedMedia, Constants.Conventions.MediaTypes.Folder, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
         var allowedElementFolder = await CreateElementFolderAsync("allowed", null);
         var allowedElementFolderChild = await CreateElementFolderAsync("allowed child", allowedElementFolder.Key);

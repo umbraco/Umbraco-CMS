@@ -15,9 +15,9 @@ public interface IAsyncMemberGroupRepository : IAsyncReadWriteRepository<Guid, I
     ///     Gets the member group with the given name.
     /// </summary>
     /// <remarks>
-    ///     The result may come from a cache that is filled when a group is read, also inside a scope that is not
-    ///     committed yet, so an entry can outlive a scope that rolls back. To decide during a write whether a role
-    ///     exists, use <see cref="GetByNamesAsync" />, which always reads the database.
+    ///     The result may come from a cache. An implementation caches only committed groups, so a scope that rolls
+    ///     back leaves nothing behind, but an entry can still lag a change another server made. To decide during a
+    ///     write whether a role exists, use <see cref="GetByNamesAsync" />, which always reads the database.
     /// </remarks>
     /// <param name="name">The name of the group.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

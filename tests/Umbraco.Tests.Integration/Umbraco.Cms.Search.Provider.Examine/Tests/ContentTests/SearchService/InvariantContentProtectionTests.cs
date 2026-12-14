@@ -26,7 +26,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
     [TestCase(false)]
     public async Task CannotGetProtectedContent_Group(bool publish)
     {
-        await MemberGroupService.CreateAsync(new MemberGroup() { Name = "testGroup" });
+        await MemberGroupService.CreateAsync(new MemberGroup() { Name = "testGroup" }, CancellationToken.None);
 
         await WaitForIndexing(Constants.Search.IndexAliases.PublishedContent, async () =>
         {
@@ -54,7 +54,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         Member customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
         await WaitForIndexing(Constants.Search.IndexAliases.PublishedContent, async () =>
         {
@@ -78,7 +78,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
     [TestCase(false)]
     public async Task CanGetProtectedContent_Group(bool publish)
     {
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup" });
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup" }, CancellationToken.None);
 
         await WaitForIndexing(Constants.Search.IndexAliases.PublishedContent, async () =>
         {
@@ -96,7 +96,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         Member customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var accessContext = new AccessContext(customMember.Key, [result.Result!.Key]);
         var indexAlias = GetIndexAlias(publish);
@@ -114,7 +114,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         Member customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
         await WaitForIndexing(Constants.Search.IndexAliases.PublishedContent, async () =>
         {
@@ -140,8 +140,8 @@ public class InvariantContentProtectionTests : SearcherTestBase
     [TestCase(false)]
     public async Task CanGetProtectedContent_IfAuthenticatedToWrongGroup(bool publish)
     {
-        await MemberGroupService.CreateAsync(new MemberGroup { Name = "rightGroup" });
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> wrongGroupAttempt = await MemberGroupService.CreateAsync(new MemberGroup { Name = "wrongGroup" });
+        await MemberGroupService.CreateAsync(new MemberGroup { Name = "rightGroup" }, CancellationToken.None);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> wrongGroupAttempt = await MemberGroupService.CreateAsync(new MemberGroup { Name = "wrongGroup" }, CancellationToken.None);
 
         await WaitForIndexing(Constants.Search.IndexAliases.PublishedContent, async () =>
         {
@@ -160,7 +160,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
 
         Member customMember = MemberBuilder.CreateSimpleMember(memberType, "hello", "hello@test.com", "hello", "hello");
-        MemberService.Save(customMember);
+        await MemberService.SaveAsync(customMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var accessContext = new AccessContext(customMember.Key, [wrongGroupAttempt.Result!.Key]);
         var indexAlias = GetIndexAlias(publish);
@@ -173,7 +173,7 @@ public class InvariantContentProtectionTests : SearcherTestBase
     [Test]
     public async Task CanBypassProtection()
     {
-        await MemberGroupService.CreateAsync(new MemberGroup() { Name = "testGroup" });
+        await MemberGroupService.CreateAsync(new MemberGroup() { Name = "testGroup" }, CancellationToken.None);
 
         await WaitForIndexing(Constants.Search.IndexAliases.PublishedContent, async () =>
         {

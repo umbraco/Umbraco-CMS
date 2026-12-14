@@ -42,12 +42,12 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
     public async Task Filter_Returns_Group_Keys_For_Both_Stores()
     {
         // Arrange — one group shared by a content member and an external member.
-        MemberService.AddRole("FilterGroupKeysGroup");
-        IMemberGroup group = MemberGroupService.GetByName("FilterGroupKeysGroup")!;
+        await MemberService.AddRoleAsync("FilterGroupKeysGroup", CancellationToken.None);
+        IMemberGroup group = (await MemberGroupService.GetByNameAsync("FilterGroupKeysGroup", CancellationToken.None))!;
 
         await CreateContentMemberAsync("content@test.com", "content-user");
-        IMember? contentMember = MemberService.GetByEmail("content@test.com");
-        MemberService.AssignRoles([contentMember!.Id], ["FilterGroupKeysGroup"]);
+        IMember? contentMember = await MemberService.GetByEmailAsync("content@test.com", CancellationToken.None);
+        await MemberService.AssignRolesAsync([contentMember!.Key], ["FilterGroupKeysGroup"], CancellationToken.None);
 
         await CreateExternalMemberAsync("external@test.com", "external-user");
         ExternalMemberIdentity? externalMember = await ExternalMemberService.GetByUsernameAsync("external-user", CancellationToken.None);
@@ -195,7 +195,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember contentMember = MemberBuilder.CreateSimpleMember(memberType, "content", "content@test.com", "password", "content-user");
-        MemberService.Save(contentMember);
+        await MemberService.SaveAsync(contentMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
         await CreateExternalMemberAsync("external@test.com", "external-user");
 
@@ -254,14 +254,14 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember contentMember = MemberBuilder.CreateSimpleMember(memberType, "grouped", "grouped@test.com", "password", "grouped-user");
-        MemberService.Save(contentMember);
+        await MemberService.SaveAsync(contentMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
-        MemberService.AddRole("FilterTestGroup");
-        MemberService.AssignRoles([contentMember.Id], ["FilterTestGroup"]);
+        await MemberService.AddRoleAsync("FilterTestGroup", CancellationToken.None);
+        await MemberService.AssignRolesAsync([contentMember.Key], ["FilterTestGroup"], CancellationToken.None);
 
         // Create another content member of the same type but NOT in the group.
         IMember ungroupedMember = MemberBuilder.CreateSimpleMember(memberType, "ungrouped", "ungrouped@test.com", "password", "ungrouped-user");
-        MemberService.Save(ungroupedMember);
+        await MemberService.SaveAsync(ungroupedMember, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Create an external member in the group (should be excluded by type filter).
         await CreateExternalMemberAsync("external@test.com", "external-user");
@@ -282,11 +282,11 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
     public async Task Filter_By_MemberGroupName_And_IsApproved()
     {
         // Arrange — create members in a group with different approval states.
-        MemberService.AddRole("ApprovalTestGroup");
+        await MemberService.AddRoleAsync("ApprovalTestGroup", CancellationToken.None);
 
         await CreateContentMemberAsync("approved@test.com", "approved-content");
-        IMember? approvedMember = MemberService.GetByEmail("approved@test.com");
-        MemberService.AssignRoles([approvedMember!.Id], ["ApprovalTestGroup"]);
+        IMember? approvedMember = await MemberService.GetByEmailAsync("approved@test.com", CancellationToken.None);
+        await MemberService.AssignRolesAsync([approvedMember!.Key], ["ApprovalTestGroup"], CancellationToken.None);
 
         var unapprovedExternal = new ExternalMemberIdentityBuilder()
             .WithEmail("unapproved@test.com")
@@ -309,11 +309,11 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
     public async Task Filter_By_MemberGroupName_Returns_Both_Stores()
     {
         // Arrange — create members in the same group across both stores.
-        MemberService.AddRole("SharedGroup");
+        await MemberService.AddRoleAsync("SharedGroup", CancellationToken.None);
 
         await CreateContentMemberAsync("content@test.com", "content-user");
-        IMember? contentMember = MemberService.GetByEmail("content@test.com");
-        MemberService.AssignRoles([contentMember!.Id], ["SharedGroup"]);
+        IMember? contentMember = await MemberService.GetByEmailAsync("content@test.com", CancellationToken.None);
+        await MemberService.AssignRolesAsync([contentMember!.Key], ["SharedGroup"], CancellationToken.None);
 
         await CreateExternalMemberAsync("external@test.com", "external-user");
         var externalMember = await ExternalMemberService.GetByUsernameAsync("external-user", CancellationToken.None);
@@ -345,7 +345,7 @@ internal sealed class MemberFilterServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, username, email, "password123!", username);
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
     }
 
     private async Task CreateExternalMemberAsync(string email, string username)

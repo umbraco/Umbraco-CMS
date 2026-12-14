@@ -50,8 +50,8 @@ internal sealed class MemberHybridCacheTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         memberType.SetIsSensitiveProperty("title", titleIsSensitive);
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
-        MemberService.AddRole("RoleOne");
-        var group = MemberGroupService.GetByName("RoleOne");
+        await MemberService.AddRoleAsync("RoleOne", CancellationToken.None);
+        var group = await MemberGroupService.GetByNameAsync("RoleOne", CancellationToken.None);
 
         var createModel = new MemberCreateModel
         {

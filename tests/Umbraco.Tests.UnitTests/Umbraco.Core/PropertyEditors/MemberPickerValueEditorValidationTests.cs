@@ -186,7 +186,8 @@ internal sealed class MemberPickerValueEditorValidationTests
             new DataEditorAttribute("alias"),
             memberService.Object,
             Mock.Of<ILocalizedTextService>(),
-            coreScopeProvider.Object)
+            coreScopeProvider.Object,
+            Mock.Of<IIdKeyMap>())
         {
             ConfigurationObject = new MemberPickerConfiguration(),
         };
@@ -214,10 +215,9 @@ internal sealed class MemberPickerValueEditorValidationTests
         IMember[] members)
     {
         var memberService = new Mock<IMemberService>();
-        foreach (IMember member in members)
-        {
-            memberService.Setup(x => x.GetById(member.Key)).Returns(member);
-        }
+        memberService
+            .Setup(x => x.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IEnumerable<Guid> keys, CancellationToken _) => members.Where(member => keys.Contains(member.Key)).ToArray());
 
         var coreScopeProvider = new Mock<ICoreScopeProvider>();
         coreScopeProvider

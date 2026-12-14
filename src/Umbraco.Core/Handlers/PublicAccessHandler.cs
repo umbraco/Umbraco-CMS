@@ -41,11 +41,11 @@ public sealed class PublicAccessHandler :
 
     /// <inheritdoc />
     public async Task HandleAsync(MemberGroupSavingNotification notification, CancellationToken cancellationToken)
-        => await SaveStateAsync(notification.SavedEntities, notification);
+        => await SaveStateAsync(notification.SavedEntities, notification, cancellationToken);
 
     /// <inheritdoc />
     public async Task HandleAsync(MemberGroupDeletingNotification notification, CancellationToken cancellationToken)
-        => await SaveStateAsync(notification.DeletedEntities, notification);
+        => await SaveStateAsync(notification.DeletedEntities, notification, cancellationToken);
 
     /// <inheritdoc />
     public Task HandleAsync(MemberGroupDeletedNotification notification, CancellationToken cancellationToken)
@@ -60,13 +60,14 @@ public sealed class PublicAccessHandler :
     /// </summary>
     /// <param name="affectedEntities">The member groups being affected by the operation.</param>
     /// <param name="notification">The notification containing the state dictionary.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    private async Task SaveStateAsync(IEnumerable<IMemberGroup> affectedEntities, IStatefulNotification notification)
+    private async Task SaveStateAsync(IEnumerable<IMemberGroup> affectedEntities, IStatefulNotification notification, CancellationToken cancellationToken)
     {
         foreach (IMemberGroup memberGroup in affectedEntities)
         {
             // store the current group name in the notification state
-            var currentMemberGroupName = (await _memberGroupService.GetAsync(memberGroup.Key))?.Name;
+            var currentMemberGroupName = (await _memberGroupService.GetAsync(memberGroup.Key, cancellationToken))?.Name;
             if (currentMemberGroupName.IsNullOrWhiteSpace())
             {
                 continue;

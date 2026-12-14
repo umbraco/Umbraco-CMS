@@ -360,7 +360,7 @@ internal sealed class RelationRepositoryTest : UmbracoIntegrationTest
         var memberType = MemberTypeBuilder.CreateSimpleMemberType("simple");
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         createdMembers.AddRange(MemberBuilder.CreateSimpleMembers(memberType, 3));
-        GetMemberService().Save(createdMembers);
+        await GetMemberService().SaveAsync(createdMembers, Constants.Security.SuperUserKey, CancellationToken.None);
 
         var relatedMediaRelType =
             await RelationService.GetRelationTypeByAliasAsync(Constants.Conventions.RelationTypes.RelatedMediaAlias);

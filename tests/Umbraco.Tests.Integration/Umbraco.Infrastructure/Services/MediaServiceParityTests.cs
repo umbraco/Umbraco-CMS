@@ -169,9 +169,9 @@ internal sealed class MediaServiceParityTests : UmbracoIntegrationTest
 
         IMedia folder = await CreateFolderAsync("Folder", null);
         IMedia deletedSubFolder = await CreateFolderAsync("Deleted sub folder", folder.Key);
-        IMedia deepImage = await MediaService.CreateAndSaveAsync("Deep image", deletedSubFolder.Key, ImageAlias, Constants.Security.SuperUserKey, CancellationToken.None);
-        IMedia survivingSubFolder = await MediaService.CreateAndSaveAsync("Surviving sub folder", folder.Key, survivingFolderType.Alias, Constants.Security.SuperUserKey, CancellationToken.None);
-        IMedia nestedImage = await MediaService.CreateAndSaveAsync("Nested image", survivingSubFolder.Key, ImageAlias, Constants.Security.SuperUserKey, CancellationToken.None);
+        IMedia deepImage = (await MediaService.CreateAndSaveAsync("Deep image", deletedSubFolder.Key, ImageAlias, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
+        IMedia survivingSubFolder = (await MediaService.CreateAndSaveAsync("Surviving sub folder", folder.Key, survivingFolderType.Alias, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
+        IMedia nestedImage = (await MediaService.CreateAndSaveAsync("Nested image", survivingSubFolder.Key, ImageAlias, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
         MediaNotificationRecorder.Reset();
 
         Attempt<ContentDeleteOfTypesOperationStatus> result = await MediaService.DeleteOfTypesAsync([_folderType.Key], Constants.Security.SuperUserKey, CancellationToken.None);
@@ -205,7 +205,7 @@ internal sealed class MediaServiceParityTests : UmbracoIntegrationTest
 
         IMedia ancestor = await CreateFolderAsync("Ancestor", null);
         IMedia descendant = await CreateFolderAsync("Descendant", ancestor.Key);
-        IMedia newerParent = await MediaService.CreateAndSaveAsync("Newer parent", (Guid?)null, survivingFolderType.Alias, Constants.Security.SuperUserKey, CancellationToken.None);
+        IMedia newerParent = (await MediaService.CreateAndSaveAsync("Newer parent", (Guid?)null, survivingFolderType.Alias, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
         await MediaService.MoveAsync(ancestor, newerParent.Key, true, Constants.Security.SuperUserKey, CancellationToken.None);
         MediaNotificationRecorder.Reset();
 
@@ -463,8 +463,8 @@ internal sealed class MediaServiceParityTests : UmbracoIntegrationTest
         Assert.That(await MediaService.GetByIdAsync(referenced.Key, CancellationToken.None), Is.Null);
     }
 
-    private Task<IMedia> CreateFolderAsync(string name, Guid? parentKey)
-        => MediaService.CreateAndSaveAsync(name, parentKey, FolderAlias, Constants.Security.SuperUserKey, CancellationToken.None);
+    private async Task<IMedia> CreateFolderAsync(string name, Guid? parentKey)
+        => (await MediaService.CreateAndSaveAsync(name, parentKey, FolderAlias, Constants.Security.SuperUserKey, CancellationToken.None)).Result!;
 
     private async Task<IUser> CreateUserAsync()
     {

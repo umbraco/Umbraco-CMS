@@ -76,8 +76,8 @@ public class GetPublicAccessDocumentControllerTests : ManagementApiUserGroupTest
         // Member
         var memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
-        var member = MemberService.CreateMember("test", "test@test.com", "T. Est", memberType.Alias);
-        MemberService.Save(member);
+        var member = await MemberService.CreateAsync("test", "test@test.com", "T. Est", memberType.Alias, CancellationToken.None);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Public Access
         PublicAccessEntrySlim publicAccessEntry = new()

@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PublishedCache;
@@ -58,7 +59,7 @@ internal sealed class MemberCacheServiceTests : UmbracoIntegrationTestWithConten
             .WithEmail("test@example.com")
             .WithName("Test Member")
             .Build();
-        MemberService.Save(Member);
+        await MemberService.SaveAsync(Member, Constants.Security.SuperUserKey, CancellationToken.None);
     }
 
     [Test]

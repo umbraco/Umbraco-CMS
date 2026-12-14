@@ -44,7 +44,7 @@ public class ItemMemberGroupItemController : MemberGroupItemControllerBase
 
         // Resolve via IMemberGroupService so custom implementations are honoured, rather than
         // going directly to the entity/repository layer.
-        IEnumerable<IMemberGroup> memberGroups = await _memberGroupService.GetAsync(ids);
+        IEnumerable<IMemberGroup> memberGroups = await _memberGroupService.GetAsync(ids, cancellationToken);
         List<MemberGroupItemResponseModel> responseModel = _mapper.MapEnumerable<IMemberGroup, MemberGroupItemResponseModel>(memberGroups);
         return Ok(responseModel);
     }

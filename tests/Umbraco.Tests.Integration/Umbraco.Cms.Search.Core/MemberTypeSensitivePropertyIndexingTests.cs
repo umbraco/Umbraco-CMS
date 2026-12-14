@@ -140,12 +140,12 @@ public class MemberTypeSensitivePropertyIndexingTests : ContentBaseTestBase
         memberType.SetIsSensitiveProperty(PropertyAlias, isSensitive);
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
 
-        SaveMember(memberType, "one", "Organization One");
-        SaveMember(memberType, "two", "Organization Two");
+        await SaveMember(memberType, "one", "Organization One");
+        await SaveMember(memberType, "two", "Organization Two");
     }
 
-    private void SaveMember(IMemberType memberType, string name, string organization)
-        => MemberService.Save(
+    private async Task SaveMember(IMemberType memberType, string name, string organization)
+        => await MemberService.SaveAsync(
             new MemberBuilder()
                 .WithMemberType(memberType)
                 .WithName($"Member {name}")
@@ -154,7 +154,9 @@ public class MemberTypeSensitivePropertyIndexingTests : ContentBaseTestBase
                 .AddPropertyData()
                     .WithKeyValue(PropertyAlias, organization)
                     .Done()
-                .Build());
+                .Build(),
+            Constants.Security.SuperUserKey,
+            CancellationToken.None);
 
     private async Task SetSensitive(bool isSensitive)
     {

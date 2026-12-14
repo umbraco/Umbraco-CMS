@@ -201,7 +201,7 @@ public class ContentTypeService : AsyncContentTypeServiceBase<IContentTypeReposi
     }
 
     /// <inheritdoc />
-    protected override async Task DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
+    protected override async Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
@@ -227,12 +227,23 @@ public class ContentTypeService : AsyncContentTypeServiceBase<IContentTypeReposi
 
             if (typeKeys.Count > 0)
             {
-                await _contentService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+                Attempt<ContentDeleteOfTypesOperationStatus> contentResult = await _contentService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+                if (contentResult.Result is ContentDeleteOfTypesOperationStatus.CancelledByNotification)
+                {
+                    return false;
+                }
+
                 await _contentService.DeleteBlueprintsOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
-                await _elementService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+
+                Attempt<ContentDeleteOfTypesOperationStatus> elementResult = await _elementService.DeleteOfTypesAsync(typeKeys, Constants.Security.SuperUserKey, CancellationToken.None);
+                if (elementResult.Result is ContentDeleteOfTypesOperationStatus.CancelledByNotification)
+                {
+                    return false;
+                }
             }
 
             scope.Complete();
+            return true;
         }
     }
 

@@ -210,7 +210,7 @@ public class MultiNodeTreePickerValidationTests
 
         var memberMock = new Mock<IMember>();
         memberMock.Setup(x => x.ContentType).Returns(contentTypeMock.Object);
-        memberService.Setup(x => x.GetById(expectedEntityKey)).Returns(memberMock.Object);
+        memberService.Setup(x => x.GetByIdAsync(expectedEntityKey, It.IsAny<CancellationToken>())).ReturnsAsync(memberMock.Object);
 
         var actualkey = findsContent ? expectedEntityKey : Guid.NewGuid();
         var value = $"[{{\"type\":\"document\",\"unique\":\"{actualkey}\"}}]";

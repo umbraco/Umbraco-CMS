@@ -3,8 +3,6 @@
 
 using System.ComponentModel.DataAnnotations;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Models.Validation;
-using Umbraco.Cms.Core.PropertyEditors.Validation;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
@@ -60,14 +58,11 @@ internal static class MemberTypeFilterValidator
             return [];
         }
 
-        // The member service has no lookup by several keys, so the picked members are fetched one at a time. The
-        // number of them is bounded by what an editor can pick.
-        // TODO: fetch in one go once IMemberService gains a lookup by several keys.
         using ICoreScope scope = coreScopeProvider.CreateCoreScope();
-        IMember?[] members = keys.Select(memberService.GetById).ToArray();
+        IMember[] members = [.. memberService.GetByIdsAsync(keys, CancellationToken.None).GetAwaiter().GetResult()];
         scope.Complete();
 
-        if (members.Any(member => member is null))
+        if (members.Length != keys.Length)
         {
             return
             [
@@ -77,7 +72,7 @@ internal static class MemberTypeFilterValidator
             ];
         }
 
-        if (members.WhereNotNull().Any(member => allowedMemberTypeKeys.Contains(member.ContentType.Key) is false))
+        if (members.Any(member => allowedMemberTypeKeys.Contains(member.ContentType.Key) is false))
         {
             return
             [

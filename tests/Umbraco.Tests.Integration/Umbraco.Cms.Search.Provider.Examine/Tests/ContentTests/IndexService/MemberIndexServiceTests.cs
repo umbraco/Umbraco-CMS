@@ -91,9 +91,9 @@ public class MemberIndexServiceTests : IndexTestBase
             .Build();
         await GetRequiredService<IMemberTypeService>().CreateAsync(memberType, Cms.Core.Constants.Security.SuperUserKey);
 
-        await WaitForIndexing(Constants.Search.IndexAliases.DraftMembers, () =>
+        await WaitForIndexing(Constants.Search.IndexAliases.DraftMembers, async () =>
         {
-            GetRequiredService<IMemberService>().Save(
+            await GetRequiredService<IMemberService>().SaveAsync(
                 new MemberBuilder()
                     .WithMemberType(memberType)
                     .WithName("The Member")
@@ -102,8 +102,9 @@ public class MemberIndexServiceTests : IndexTestBase
                     .AddPropertyData()
                     .WithKeyValue("organization", "The Organization")
                     .Done()
-                    .Build());
-            return Task.CompletedTask;
+                    .Build(),
+                Cms.Core.Constants.Security.SuperUserKey,
+                CancellationToken.None);
         });
     }
 }

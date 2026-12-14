@@ -60,12 +60,13 @@ public abstract class MemberSensitiveDataTestBase<T> : ManagementApiTest<T>
             await MemberTypeEditingService.CreateAsync(memberTypeModel, Constants.Security.SuperUserKey);
         Assert.IsTrue(memberType.Success, memberType.Status.ToString());
 
-        IMember member = MemberService.CreateMember(
+        IMember member = await MemberService.CreateAsync(
             $"member{suffix}",
             $"member{suffix}@umbraco.com",
             "Test Member",
-            memberType.Result!.Alias);
-        MemberService.Save(member);
+            memberType.Result!.Alias,
+            CancellationToken.None);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Mirror the state a front-end sign-in leaves behind: a successful login, followed by enough failed
         // attempts to lock the member out.
@@ -73,7 +74,7 @@ public abstract class MemberSensitiveDataTestBase<T> : ManagementApiTest<T>
         member.FailedPasswordAttempts = ExpectedFailedPasswordAttempts;
         member.IsLockedOut = true;
         member.LastLockoutDate = ExpectedLastLockoutDate;
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         MemberKey = member.Key;
         MethodSelector = BuildMethodSelector();

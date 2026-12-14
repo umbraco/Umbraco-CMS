@@ -47,15 +47,20 @@ public class MemberGroupPickerPropertyEditor : DataEditor, IValueSchemaProvider
     private sealed class MemberGroupPickerPropertyValueEditor : DataValueEditor
     {
         private readonly IMemberGroupService _memberGroupService;
+        private readonly IIdKeyMap _idKeyMap;
 
         public MemberGroupPickerPropertyValueEditor(
             IShortStringHelper shortStringHelper,
             IJsonSerializer jsonSerializer,
             IIOHelper ioHelper,
             DataEditorAttribute attribute,
-            IMemberGroupService memberGroupService)
+            IMemberGroupService memberGroupService,
+            IIdKeyMap idKeyMap)
             : base(shortStringHelper, jsonSerializer, ioHelper, attribute)
-            => _memberGroupService = memberGroupService;
+        {
+            _memberGroupService = memberGroupService;
+            _idKeyMap = idKeyMap;
+        }
 
         public override object? ToEditor(IProperty property, string? culture = null, string? segment = null)
         {
@@ -66,14 +71,17 @@ public class MemberGroupPickerPropertyEditor : DataEditor, IValueSchemaProvider
                 return value;
             }
 
-            var memberGroupIds = stringValue
+            Guid[] memberGroupKeys = stringValue
                 .Split(Constants.CharArrays.Comma)
                 .Select(memberGroupIdStringValue =>
                     int.TryParse(memberGroupIdStringValue, out int memberId) ? memberId : -1)
                 .Where(id => id > 0)
+                .Select(id => _idKeyMap.GetKeyForIdAsync(id, UmbracoObjectTypes.MemberGroup).GetAwaiter().GetResult())
+                .Where(keyAttempt => keyAttempt.Success)
+                .Select(keyAttempt => keyAttempt.Result)
                 .ToArray();
 
-            IEnumerable<IMemberGroup> memberGroups = _memberGroupService.GetByIdsAsync(memberGroupIds).GetAwaiter().GetResult();
+            IEnumerable<IMemberGroup> memberGroups = _memberGroupService.GetAsync(memberGroupKeys, CancellationToken.None).GetAwaiter().GetResult();
             return string.Join(',', memberGroups.Select(group => group.Key));
         }
 
@@ -94,7 +102,7 @@ public class MemberGroupPickerPropertyEditor : DataEditor, IValueSchemaProvider
                 .ToArray();
 
             IMemberGroup[] memberGroups = memberGroupKeys
-                .Select(memberGroupKey => _memberGroupService.GetAsync(memberGroupKey).GetAwaiter().GetResult())
+                .Select(memberGroupKey => _memberGroupService.GetAsync(memberGroupKey, CancellationToken.None).GetAwaiter().GetResult())
                 .WhereNotNull()
                 .ToArray();
 

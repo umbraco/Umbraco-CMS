@@ -146,7 +146,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
 
         if (indexInfo.ContainedObjectTypes.Contains(UmbracoObjectTypes.Member))
         {
-            var pageIndex = 0;
+            var skip = 0;
             long totalRecords;
             do
             {
@@ -156,8 +156,9 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                     return;
                 }
 
-                IMember[] members = _memberService.GetAll(pageIndex, ContentEnumerationPageSize, out totalRecords).ToArray();
-                foreach (IMember member in members)
+                PagedModel<IMember> page = await _memberService.GetPagedAsync(skip, ContentEnumerationPageSize, ordering: null, cancellationToken);
+                totalRecords = page.Total;
+                foreach (IMember member in page.Items)
                 {
                     if (cancellationToken.IsCancellationRequested)
                     {
@@ -168,9 +169,9 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
                     await ReindexAsync(indexInfos, member, UmbracoObjectTypes.Member, false, cancellationToken);
                 }
 
-                pageIndex++;
+                skip += ContentEnumerationPageSize;
             }
-            while (pageIndex * ContentEnumerationPageSize < totalRecords);
+            while (skip < totalRecords);
         }
     }
 
@@ -316,7 +317,7 @@ internal sealed class PublishedContentChangeStrategy : ContentChangeStrategyBase
         {
             UmbracoObjectTypes.Document => await _contentService.GetByIdAsync(change.Id, cancellationToken),
             UmbracoObjectTypes.Media => await _mediaService.GetByIdAsync(change.Id, cancellationToken),
-            UmbracoObjectTypes.Member => _memberService.GetById(change.Id),
+            UmbracoObjectTypes.Member => await _memberService.GetByIdAsync(change.Id, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(change), change.ObjectType, "This strategy only supports documents, media and members")
         };
 

@@ -159,7 +159,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         var createResult = await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None);
         Assert.IsTrue(createResult.Success);
 
-        MemberService.AddRole("ExternalTestGroup");
+        await MemberService.AddRoleAsync("ExternalTestGroup", CancellationToken.None);
 
         // Act
         var assignResult = await ExternalMemberService.AssignRolesAsync(createResult.Result.Key, ["ExternalTestGroup"], CancellationToken.None);
@@ -179,7 +179,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         var createResult = await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None);
         Assert.IsTrue(createResult.Success);
 
-        MemberService.AddRole("RemovableGroup");
+        await MemberService.AddRoleAsync("RemovableGroup", CancellationToken.None);
         await ExternalMemberService.AssignRolesAsync(createResult.Result.Key, ["RemovableGroup"], CancellationToken.None);
 
         // Verify role is assigned
@@ -261,7 +261,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "content-member@test.com", "password", "shared-username");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Act - creating an external member with the same username should fail.
         var externalIdentity = new ExternalMemberIdentityBuilder()
@@ -284,7 +284,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
         await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
         IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "shared@test.com", "password", "content-user");
-        MemberService.Save(member);
+        await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
 
         // Act - creating an external member with the same email should fail.
         var externalIdentity = new ExternalMemberIdentityBuilder()
@@ -313,7 +313,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         Assert.IsTrue(createResult.Success);
         var originalKey = createResult.Result.Key;
 
-        MemberService.AddRole("ConvertGroup");
+        await MemberService.AddRoleAsync("ConvertGroup", CancellationToken.None);
         await ExternalMemberService.AssignRolesAsync(originalKey, ["ConvertGroup"], CancellationToken.None);
 
         IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
@@ -334,7 +334,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         Assert.IsNull(externalMember);
 
         // Assert — group memberships migrated.
-        IEnumerable<string> contentRoles = MemberService.GetAllRoles(result.Result.Username);
+        IEnumerable<string> contentRoles = await MemberService.GetAllRolesByUsernameAsync(result.Result.Username, CancellationToken.None);
         Assert.That(contentRoles.ToList(), Does.Contain("ConvertGroup"));
     }
 
@@ -370,7 +370,7 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         Assert.IsTrue(result.Success);
         Assert.AreEqual(profileJson, capturedProfileData);
 
-        IMember? reloaded = MemberService.GetById(result.Result!.Key);
+        IMember? reloaded = await MemberService.GetByIdAsync(result.Result!.Key, CancellationToken.None);
         Assert.IsNotNull(reloaded);
         Assert.AreEqual("From Profile: Engineering", reloaded!.GetValue<string>("title"));
 
@@ -389,4 +389,49 @@ internal sealed class ExternalMemberServiceTests : UmbracoIntegrationTest
         Assert.AreEqual(ExternalMemberOperationStatus.NotFound, result.Status);
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    public async Task Converting_Names_The_Content_Member_After_The_Username_When_The_External_Name_Is_Missing(string? externalName)
+    {
+        var identity = new ExternalMemberIdentityBuilder()
+            .WithEmail("unnamed-convert@test.com")
+            .WithUserName("unnamed-convert")
+            .WithName(externalName)
+            .Build();
+        var createResult = await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None);
+        Assert.IsTrue(createResult.Success);
+
+        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+
+        var result = await ExternalMemberService.ConvertToContentMemberAsync(createResult.Result!.Key, memberType.Alias, null, CancellationToken.None);
+
+        Assert.AreEqual(ExternalMemberOperationStatus.Success, result.Status);
+        Assert.AreEqual("unnamed-convert", result.Result!.Name);
+    }
+
+    [Test]
+    public async Task Converting_Returns_InvalidName_And_Keeps_The_External_Member_When_The_Mapping_Clears_The_Name()
+    {
+        var identity = new ExternalMemberIdentityBuilder()
+            .WithEmail("cleared-name@test.com")
+            .WithUserName("cleared-name")
+            .WithName("Cleared Name")
+            .Build();
+        var createResult = await ExternalMemberService.CreateAsync(identity, null, CancellationToken.None);
+        Assert.IsTrue(createResult.Success);
+
+        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+
+        var result = await ExternalMemberService.ConvertToContentMemberAsync(
+            createResult.Result!.Key,
+            memberType.Alias,
+            (member, _) => member.Name = string.Empty,
+            CancellationToken.None);
+
+        Assert.AreEqual(ExternalMemberOperationStatus.InvalidName, result.Status);
+        Assert.IsNotNull(await ExternalMemberService.GetByKeyAsync(createResult.Result.Key, CancellationToken.None));
+    }
 }

@@ -37,7 +37,7 @@ public class DeleteMemberGroupController : MemberGroupControllerBase
     [EndpointDescription("Deletes a member group identified by the provided Id.")]
     public async Task<IActionResult> Delete(CancellationToken cancellationToken, Guid id)
     {
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.DeleteAsync(id);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await _memberGroupService.DeleteAsync(id, cancellationToken);
         return result.Success
             ? Ok()
             : MemberGroupOperationStatusResult(result.Status);

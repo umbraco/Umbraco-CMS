@@ -267,7 +267,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
 
     private IPublishedContent? GetMember(Guid key)
     {
-        IMember? member = _memberService.GetById(key);
+        IMember? member = _memberService.GetByIdAsync(key, CancellationToken.None).GetAwaiter().GetResult();
         return member is null ? null : _memberCache.Get(member);
     }
 }

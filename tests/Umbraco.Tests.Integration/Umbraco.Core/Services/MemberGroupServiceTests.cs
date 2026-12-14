@@ -1,5 +1,7 @@
 using NUnit.Framework;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Persistence.Repositories;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -23,14 +25,40 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         {
             Name = "TestGroup",
         };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
 
-        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key);
+        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
             Assert.IsNotNull(fetchedGroup);
             Assert.AreEqual(fetchedGroup, memberGroup);
+        });
+    }
+
+    [Test]
+    public async Task Get_By_Names_Returns_The_Group_Each_Name_Resolves_To_On_Its_Own()
+    {
+        var editors = new MemberGroup { Name = "Editors" };
+        var authors = new MemberGroup { Name = "Authors" };
+        await MemberGroupService.CreateAsync(editors, CancellationToken.None);
+        await MemberGroupService.CreateAsync(authors, CancellationToken.None);
+        await MemberGroupService.CreateAsync(new MemberGroup { Name = "Others" }, CancellationToken.None);
+
+        // The service refuses a duplicate name, so the later group with the same name is written by the repository.
+        using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
+        {
+            await GetRequiredService<IAsyncMemberGroupRepository>().SaveAsync(new MemberGroup { Name = "EDITORS", CreatorId = -1 }, CancellationToken.None);
+            scope.Complete();
+        }
+
+        IEnumerable<IMemberGroup> groups = await MemberGroupService.GetByNamesAsync(["editors", "AUTHORS", "Missing"], CancellationToken.None);
+        IMemberGroup? editorsAlone = await MemberGroupService.GetByNameAsync("editors", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(groups.Select(group => group.Key), Is.EquivalentTo(new[] { editors.Key, authors.Key }));
+            Assert.That(editorsAlone!.Key, Is.EqualTo(editors.Key));
         });
     }
 
@@ -43,9 +71,9 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
             Name = "TestGroup",
             Key = key,
         };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
 
-        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key);
+        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -63,12 +91,12 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         {
             Name = "TestGroup",
         };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
 
         memberGroup.Name = updatedName;
-        await MemberGroupService.UpdateAsync(memberGroup);
+        await MemberGroupService.UpdateAsync(memberGroup, CancellationToken.None);
 
-        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key);
+        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -85,16 +113,16 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         {
             Name = "TestGroup",
         };
-        await MemberGroupService.CreateAsync(memberGroup);
+        await MemberGroupService.CreateAsync(memberGroup, CancellationToken.None);
 
-        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key);
+        var fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key, CancellationToken.None);
 
         Assert.IsNotNull(fetchedGroup);
 
-        await MemberGroupService.DeleteAsync(memberGroup.Key);
+        await MemberGroupService.DeleteAsync(memberGroup.Key, CancellationToken.None);
 
         // re-get
-        fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key);
+        fetchedGroup = await MemberGroupService.GetAsync(memberGroup.Key, CancellationToken.None);
 
         Assert.IsNull(fetchedGroup);
     }
@@ -111,7 +139,7 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         {
             Name = name,
         };
-        var attemptOne = await MemberGroupService.CreateAsync(memberGroupOne);
+        var attemptOne = await MemberGroupService.CreateAsync(memberGroupOne, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -119,7 +147,7 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
             Assert.AreEqual(MemberGroupOperationStatus.Success, attemptOne.Status);
         });
 
-        var attemptTwo = await MemberGroupService.CreateAsync(memberGroupTwo);
+        var attemptTwo = await MemberGroupService.CreateAsync(memberGroupTwo, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -134,11 +162,11 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         var groupOne = new MemberGroup { Name = "GroupOne" };
         var groupTwo = new MemberGroup { Name = "GroupTwo" };
         var groupThree = new MemberGroup { Name = "GroupThree" };
-        await MemberGroupService.CreateAsync(groupOne);
-        await MemberGroupService.CreateAsync(groupTwo);
-        await MemberGroupService.CreateAsync(groupThree);
+        await MemberGroupService.CreateAsync(groupOne, CancellationToken.None);
+        await MemberGroupService.CreateAsync(groupTwo, CancellationToken.None);
+        await MemberGroupService.CreateAsync(groupThree, CancellationToken.None);
 
-        IMemberGroup[] result = (await MemberGroupService.GetAsync([groupOne.Key, groupThree.Key])).ToArray();
+        IMemberGroup[] result = (await MemberGroupService.GetAsync([groupOne.Key, groupThree.Key], CancellationToken.None)).ToArray();
 
         Assert.Multiple(() =>
         {
@@ -161,8 +189,8 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         {
             Name = "TestGroupTwo",
         };
-        var attemptOne = await MemberGroupService.CreateAsync(memberGroupOne);
-        var attemptTwo = await MemberGroupService.CreateAsync(memberGroupTwo);
+        var attemptOne = await MemberGroupService.CreateAsync(memberGroupOne, CancellationToken.None);
+        var attemptTwo = await MemberGroupService.CreateAsync(memberGroupTwo, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -174,7 +202,7 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
 
         // Update to already existing name.
         memberGroupTwo.Name = name;
-        var updateAttempt = await MemberGroupService.UpdateAsync(memberGroupTwo);
+        var updateAttempt = await MemberGroupService.UpdateAsync(memberGroupTwo, CancellationToken.None);
 
         Assert.Multiple(() =>
         {

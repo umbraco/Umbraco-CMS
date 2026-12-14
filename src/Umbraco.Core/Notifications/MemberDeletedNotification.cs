@@ -10,7 +10,7 @@ namespace Umbraco.Cms.Core.Notifications;
 ///     Notification that is published after a member has been deleted.
 /// </summary>
 /// <remarks>
-///     This notification is published by the <see cref="Services.IMemberService"/> when Delete or DeleteMembersOfType methods complete.
+///     This notification is published by the <see cref="Services.IMemberService"/> when a member, or every member of a member type, has been deleted.
 ///     It is not cancelable since the delete operation has already completed.
 /// </remarks>
 public sealed class MemberDeletedNotification : DeletedNotification<IMember>

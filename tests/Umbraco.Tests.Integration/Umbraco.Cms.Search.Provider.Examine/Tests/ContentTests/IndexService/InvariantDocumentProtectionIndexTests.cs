@@ -23,7 +23,7 @@ public class InvariantDocumentProtectionIndexTests : IndexTestBase
     [Test]
     public async Task CanIndexContentProtection()
     {
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup" });
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> result = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup" }, CancellationToken.None);
 
         await WaitForIndexing(CoreConstants.Search.IndexAliases.PublishedContent, async () =>
         {
@@ -47,11 +47,11 @@ public class InvariantDocumentProtectionIndexTests : IndexTestBase
     [Test]
     public async Task CanIndexMultipleContentProtection()
     {
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> group = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup" });
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> group2 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 2" });
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> group3 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 3" });
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> group4 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 4" });
-        Attempt<IMemberGroup?, MemberGroupOperationStatus> group5 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 5" });
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> group = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup" }, CancellationToken.None);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> group2 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 2" }, CancellationToken.None);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> group3 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 3" }, CancellationToken.None);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> group4 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 4" }, CancellationToken.None);
+        Attempt<IMemberGroup?, MemberGroupOperationStatus> group5 = await MemberGroupService.CreateAsync(new MemberGroup { Name = "testGroup 5" }, CancellationToken.None);
 
         await WaitForIndexing(CoreConstants.Search.IndexAliases.PublishedContent, async () =>
         {

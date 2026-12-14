@@ -78,7 +78,7 @@ public class DistributedContentIndexRebuilderTests : TestBase
                 .WithMemberType(memberType)
                 .WithName($"Member {i}")
                 .Build();
-            MemberService.Save(member);
+            await MemberService.SaveAsync(member, Cms.Core.Constants.Security.SuperUserKey, CancellationToken.None);
         }
 
         IndexerAndSearcher.Reset();
