@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "11-12-2026",
+  "updated": "14-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -558,10 +558,22 @@
     },
     {
       "where": "Repository cache policies (and the member group by-name cache)",
-      "what": "In the default cache mode entries are written to the global cache inside the still uncommitted scope, and nothing clears them when the scope rolls back, so a rolled-back create or read leaves an entry for a row that does not exist until it expires. Confirmed for the member group by-name cache on 07-12-2026 and documented there in member PR 3; a fix belongs in the policies."
+      "what": "In the default cache mode entries are written to the global cache inside the still uncommitted scope, and nothing clears them when the scope rolls back, so a rolled-back create or read leaves an entry for a row that does not exist until it expires. A fix belongs in the policies. The member group by-name cache no longer has this problem: since member PR 6 (14-12-2026) it records its reads and writes in the ambient scope context and applies them when the outermost scope exits, which is the pattern the policies could follow."
+    },
+    {
+      "where": "EFCoreScope.Dispose (root EF Core scope over a shared NPoco connection)",
+      "what": "The root EF Core scope exits its scope context before its inner NPoco scope commits or rolls back, and reports its own Completed flag, not the transaction outcome. If code inside it opens a core scope that does not complete, the transaction rolls back but everything enlisted in the context (the member group by-name cache, RepositoryCacheVersionService, the search deferred actions) is told the scope completed. A failing commit gives the same result. Bridge scopes and plain NPoco scopes are fine, because Scope.RobustExit exits the context after the commit. Fix: exit the context after _innerScope.Dispose() with the real outcome, or reuse the context the inner NPoco scope created instead of pushing a second one. Found by the review of member PR 6 on 14-12-2026; traced in code, not reproduced."
+    },
+    {
+      "where": "EFCoreScopeProvider.CreateBridgeScope",
+      "what": "The bridge scope is bound to the root NPoco scope and reused for the whole context, so EF Core repositories always see the root core scope's RepositoryCacheMode and isolated caches. A nested CreateCoreScope(repositoryCacheMode: None or Scoped) is honoured by NPoco repositories but not by EF Core ones, which keep using, and writing, the global cache; with Scoped (the pattern Deploy uses) those writes survive a rollback. No core code passes a cache mode to a nested scope, so only external callers are affected. Fix: let the bridge report the current ambient NPoco scope's cache mode and caches rather than the root's. Found by the review of member PR 6 on 14-12-2026; traced in code, not reproduced."
     }
   ],
   "log": [
+    {
+      "date": "14-12-2026",
+      "text": "Members (A2): Andy's six review points on PR 6 #25052 handled in the PR, plus his follow-up on the member group name cache (deferral now works under service and nested scopes); PR 7 rebased onto it. Two shared EF Core scoping issues found by the review are recorded under loose ends."
+    },
     {
       "date": "14-12-2026",
       "text": "Members (A2): Andy reviewed PR 6 #25052 (six points to handle); PRs 6 and 7 ready for review."
