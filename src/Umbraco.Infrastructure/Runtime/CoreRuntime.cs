@@ -109,10 +109,7 @@ public class CoreRuntime : IRuntime
 
         if (isRestarting == false)
         {
-            AppDomain.CurrentDomain.UnhandledException += (_, args)
-                => _logger.LogError(
-                    args.ExceptionObject as Exception,
-                    $"Unhandled exception in AppDomain{(args.IsTerminating ? " (terminating)" : null)}.");
+            AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         }
 
         // Acquire the main domain - if this fails then anything that should be registered with MainDom will not operate
@@ -246,9 +243,24 @@ public class CoreRuntime : IRuntime
 
     private async Task StopAsync(CancellationToken cancellationToken, bool isRestarting)
     {
-        await _components.TerminateAsync(isRestarting, cancellationToken);
-        await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
+        try
+        {
+            await _components.TerminateAsync(isRestarting, cancellationToken);
+            await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
+        }
+        finally
+        {
+            if (isRestarting == false)
+            {
+                AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+            }
+        }
     }
+
+    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+        => _logger.LogError(
+            args.ExceptionObject as Exception,
+            $"Unhandled exception in AppDomain{(args.IsTerminating ? " (terminating)" : null)}.");
 
     private void AcquireMainDom()
     {

@@ -1,6 +1,7 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -339,6 +340,36 @@ public class CoreRuntimeTests
         eventAggregator.Verify(
             x => x.PublishAsync(It.IsAny<UmbracoApplicationStartedNotification>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Once stopped, the runtime holds no subscriptions to process-wide events, so a stopped runtime (and the
+    /// services it references) can be collected when the host it belongs to is discarded.
+    /// </summary>
+    [Test]
+    public async Task StopAsync_AllowsRuntimeToBeCollected()
+    {
+        WeakReference runtime = await StartAndStopRuntime();
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(runtime.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> StartAndStopRuntime()
+    {
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupAllNotifications(eventAggregator);
+
+        var sut = CreateSut(CreateMockRuntimeState(RuntimeLevel.Run).Object, eventAggregator.Object);
+
+        await sut.StartAsync(CancellationToken.None);
+        await sut.StopAsync(CancellationToken.None);
+
+        return new WeakReference(sut);
     }
 
     /// <summary>
