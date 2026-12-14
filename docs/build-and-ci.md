@@ -44,6 +44,10 @@ node build/check-markdown-links.mjs --fail-on-unreachable
 <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.5.0" />
 ```
 
+### Lock files
+
+NuGet lock files (`packages.lock.json`) are committed next to each project, except `Umbraco.Web.UI` and the template content. Restore updates them when a package is added, updated or removed; commit the changes. CI restores in locked mode and fails on stale lock files.
+
 ## Build Configuration
 
 - `Directory.Build.props` - Shared properties (target framework, company, copyright)
