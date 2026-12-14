@@ -197,6 +197,24 @@ describe('Document item cache invalidation on writes', () => {
 		expect(documentItemCache.has(OTHER_DOCUMENT_ID)).to.be.true;
 	});
 
+	it('removes the item of a rolled back document whose unique is given without reading the version', async () => {
+		let versionRequested = false;
+		useMockHandlers(
+			http.post(umbracoPath('/document-version/:id/rollback'), () => new HttpResponse(null, { status: 200 })),
+			http.get(umbracoPath('/document-version/:id'), () => {
+				versionRequested = true;
+				return new HttpResponse(null, { status: 500 });
+			}),
+		);
+
+		const { error } = await new UmbRollbackServerDataSource(hostElement).rollback(UmbId.new(), undefined, DOCUMENT_ID);
+
+		expect(error).to.be.undefined;
+		expect(versionRequested).to.be.false;
+		expect(documentItemCache.has(DOCUMENT_ID)).to.be.false;
+		expect(documentItemCache.has(OTHER_DOCUMENT_ID)).to.be.true;
+	});
+
 	it('reports no error for a rollback that succeeds when its version cannot be read', async () => {
 		useMockHandlers(
 			http.post(umbracoPath('/document-version/:id/rollback'), () => new HttpResponse(null, { status: 200 })),

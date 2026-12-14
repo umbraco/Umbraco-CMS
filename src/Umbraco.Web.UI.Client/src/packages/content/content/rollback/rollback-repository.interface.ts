@@ -11,5 +11,11 @@ export interface UmbContentRollbackRepository extends UmbApi {
 
 	setPreventCleanup(versionId: string, preventCleanup: boolean): Promise<{ error?: unknown }>;
 
-	rollback(versionId: string, culture?: string): Promise<{ error?: unknown }>;
+	/**
+	 * Roll an entity back to a version
+	 * @param {string} versionId - The version unique identifier.
+	 * @param {string} [culture] - The culture to roll back.
+	 * @param {string} [entityUnique] - The unique of the entity the version belongs to, for implementations that need it.
+	 */
+	rollback(versionId: string, culture?: string, entityUnique?: string): Promise<{ error?: unknown }>;
 }

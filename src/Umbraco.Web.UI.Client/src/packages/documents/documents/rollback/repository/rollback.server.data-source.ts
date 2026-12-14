@@ -58,23 +58,36 @@ export class UmbRollbackServerDataSource {
 		);
 	}
 
-	async rollback(versionId: string, culture?: string) {
+	/**
+	 * Roll a document back to a version
+	 * @param {string} versionId - The version unique identifier.
+	 * @param {string} [culture] - The culture to roll back.
+	 * @param {string} [documentUnique] - The unique of the document the version belongs to. When omitted, it is read from the version.
+	 * @returns {Promise<UmbDataSourceResponse>} The result of the rollback.
+	 * @memberof UmbRollbackServerDataSource
+	 */
+	async rollback(versionId: string, culture?: string, documentUnique?: string) {
 		// The server event that invalidates the cached item can arrive after the response, so the item is removed
-		// here. The rollback is addressed by version, so the version is read first to find the document it belongs
-		// to. That read only serves the cache, so a failure is not reported.
-		const { data: version } = await tryExecute(
-			this.#host,
-			DocumentVersionService.getDocumentVersionById({ path: { id: versionId } }),
-			{ disableNotifications: true },
-		);
+		// here. The rollback is addressed by version, so without the document unique the version is read first to
+		// find the document it belongs to. That read only serves the cache, so a failure is not reported.
+		const unique = documentUnique ?? (await this.#requestDocumentUniqueOfVersion(versionId));
 
 		const result = await tryExecute(
 			this.#host,
 			DocumentVersionService.postDocumentVersionByIdRollback({ path: { id: versionId }, query: { culture } }),
 		);
-		if (!result.error && version?.document) {
-			documentItemCache.delete(version.document.id);
+		if (!result.error && unique) {
+			documentItemCache.delete(unique);
 		}
 		return result;
+	}
+
+	async #requestDocumentUniqueOfVersion(versionId: string) {
+		const { data } = await tryExecute(
+			this.#host,
+			DocumentVersionService.getDocumentVersionById({ path: { id: versionId } }),
+			{ disableNotifications: true },
+		);
+		return data?.document?.id;
 	}
 }

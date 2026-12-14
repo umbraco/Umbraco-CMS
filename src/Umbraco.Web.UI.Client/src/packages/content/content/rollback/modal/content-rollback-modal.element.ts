@@ -243,7 +243,7 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 		const id = this._selectedVersion.id;
 		const culture = this._selectedCulture ?? undefined;
 
-		const { error } = await this.#rollbackRepository.rollback(id, culture);
+		const { error } = await this.#rollbackRepository.rollback(id, culture, this.#currentDocument?.unique);
 		if (error) return;
 
 		const unique = this.#currentDocument?.unique;
