@@ -91,12 +91,12 @@ public interface IContentService
     Task<Attempt<IContent?, ContentEditingOperationStatus>> CreateAsync(...);
 }
 
-// Implementation lives in Umbraco.Core/Services/ (see root CLAUDE.md §5)
+// Implementation lives in Umbraco.Core/Services/ (see docs/architecture.md)
 // Service operations return Attempt<T, TStatus> for typed results
 ```
 
 **Key conventions**:
-- Interfaces in Umbraco.Core; most service implementations live in Umbraco.Core/Services/ too, moving to Umbraco.Infrastructure only when a concrete dependency requires it (see root CLAUDE.md §5)
+- Interfaces in Umbraco.Core; most service implementations live in Umbraco.Core/Services/ too, moving to Umbraco.Infrastructure only when a concrete dependency requires it (see [Architecture: Core Architectural Decisions](../../docs/architecture.md#core-architectural-decisions))
 - Use `Attempt<TResult, TStatus>` for operations that can fail with specific reasons
 - OperationStatus enums provide detailed failure reasons
 - Services are registered via DI in builder extensions
@@ -140,6 +140,12 @@ is **silently skipped** when the notification is dispatched through a publisher 
 distributed-cache handlers — i.e. `ScopedNotificationPublisher<IDistributedCacheNotificationHandler>`.
 Umbraco Deploy installs exactly such a publisher on its restore/import scopes, and `EventAggregator`
 filters handlers with `.Where(x => x is TNotificationHandler)`.
+
+The filter applies to cancelable notifications (`*SavingNotification`, `*DeletingNotification`) too:
+they are published immediately, before the operation, to the publisher's handler type only. So a
+distributed-cache handler can still read data before the change and cancel the operation in these scopes.
+The obsolete `publishCancelableNotificationOnScopeExit` constructor parameter defers them to scope exit
+instead, where they can't cancel and their handlers read data after the change.
 
 If a handler must run for **every** change — especially durable database writes that back the
 in-memory cache — implement `IDistributedCacheNotificationHandler` (sync) or
@@ -551,4 +557,4 @@ Internal types are accessible in test projects for more thorough testing.
 
 ---
 
-**Remember**: Umbraco.Core defines the contracts. Domain **service** implementations mostly live here too (`Services/`); repository and other Infrastructure-backed implementations live in Umbraco.Infrastructure. See root CLAUDE.md §5.
+**Remember**: Umbraco.Core defines the contracts. Domain **service** implementations mostly live here too (`Services/`); repository and other Infrastructure-backed implementations live in Umbraco.Infrastructure. See [Architecture: Core Architectural Decisions](../../docs/architecture.md#core-architectural-decisions).

@@ -17,7 +17,8 @@ export class UmbPermissionCondition
 		this.observe(
 			umbPermissionRegistry.permissionResult(this, this.config),
 			(result) => {
-				this.permitted = result.permitted === true;
+				if (result.permitted === undefined) return;
+				this.permitted = result.permitted;
 			},
 			null,
 		);

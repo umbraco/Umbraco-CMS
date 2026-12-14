@@ -32,7 +32,10 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	#verbs: Array<string>;
 	#manifestAliases = new Set<string>();
 	#evaluators = new Map<string, UmbPermissionTypeEvaluatorController>();
-	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts>([], (entry) => entry.alias);
+	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts, unknown, undefined>(
+		undefined,
+		(entry) => entry.alias,
+	);
 
 	readonly result: Observable<UmbPermissionResult>;
 	readonly #determinedResult: Observable<UmbPermissionResult | undefined>;
@@ -67,6 +70,10 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	}
 
 	#gotManifests(manifests: Array<ManifestPermissionTypeEvaluator>) {
+		if (!this.#evaluatorVerdicts.getValue()) {
+			this.#evaluatorVerdicts.setValue([]);
+		}
+
 		this.#manifestAliases.forEach((alias) => {
 			if (manifests.some((manifest) => manifest.alias === alias)) return;
 			this.removeUmbControllerByAlias(this.#permissionsObserverAlias(alias));
@@ -85,7 +92,8 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		});
 	}
 
-	#gotPermissions(manifest: ManifestPermissionTypeEvaluator, permissions: Array<UmbPermission>) {
+	#gotPermissions(manifest: ManifestPermissionTypeEvaluator, permissions: Array<UmbPermission> | undefined) {
+		if (!permissions) return;
 		const verbs = this.#verbs.filter((verb) =>
 			permissions.some((permission) => permission.allow?.includes(verb) || permission.deny?.includes(verb)),
 		);
@@ -130,25 +138,35 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	}
 
 	/**
-	 * Decides one verb: a global deny blocks it; otherwise the verdicts of the evaluators whose type's permissions
-	 * mention it decide, and a global allow decides when none of them has a verdict. A denying verdict decides before
-	 * pending evaluators have answered.
+	 * Decides one verb once every source has answered: a global deny blocks it; otherwise the verdicts of the evaluators
+	 * whose type's permissions mention it decide, and a global allow decides when none of them has a verdict. A denying
+	 * verdict decides before other evaluators have answered.
 	 * @param {string} verb - The verb to decide.
-	 * @param {Array<UmbPermission>} globalPermissions - The permissions of the global type.
-	 * @param {Array<UmbPermissionEvaluatorVerdicts>} evaluators - The verdicts of the evaluators.
+	 * @param {Array<UmbPermission> | undefined} globalPermissions - The permissions of the global type, `undefined`
+	 * while a source is pending.
+	 * @param {Array<UmbPermissionEvaluatorVerdicts> | undefined} evaluators - The verdicts of the evaluators, `undefined`
+	 * until the evaluator manifests are known.
 	 * @returns {UmbPermissionVerbResult} The result for the verb.
 	 */
 	#verbResult(
 		verb: string,
-		globalPermissions: Array<UmbPermission>,
-		evaluators: Array<UmbPermissionEvaluatorVerdicts>,
+		globalPermissions: Array<UmbPermission> | undefined,
+		evaluators: Array<UmbPermissionEvaluatorVerdicts> | undefined,
 	): UmbPermissionVerbResult {
+		if (!globalPermissions) {
+			return { permitted: undefined, denyReasons: [] };
+		}
+
 		const globalDenies = globalPermissions.filter((permission) => permission.deny?.includes(verb));
 		if (globalDenies.length > 0) {
 			return {
 				permitted: false,
 				denyReasons: globalDenies.flatMap((permission) => (permission.denyReason ? [permission.denyReason] : [])),
 			};
+		}
+
+		if (!evaluators) {
+			return { permitted: undefined, denyReasons: [] };
 		}
 
 		const listing = evaluators.filter((evaluator) => evaluator.verbs.includes(verb));

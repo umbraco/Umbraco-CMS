@@ -16,7 +16,7 @@ class UmbTestCoreEntryPointHostElement extends UmbLitElement {}
 describe('core entry point', () => {
 	let host: UmbTestCoreEntryPointHostElement;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	beforeEach(async () => {
 		host = new UmbTestCoreEntryPointHostElement();

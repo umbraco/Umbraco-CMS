@@ -13,7 +13,7 @@ import { umbPermissionRegistry, type UmbPermission } from '@umbraco-cms/backoffi
 describe('documents entry point', () => {
 	let host: UmbTestDocumentPermissionHostElement;
 	let subscription: Subscription;
-	let permissions: Array<UmbPermission>;
+	let permissions: Array<UmbPermission> | undefined;
 
 	before(() => {
 		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);

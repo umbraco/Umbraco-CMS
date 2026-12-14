@@ -182,12 +182,24 @@ dotnet format src/Umbraco.Cms.Api.Management
 dotnet build src/Umbraco.Cms.Api.Management /p:TreatWarningsAsErrors=true
 ```
 
-### OpenAPI Documentation
-The project embeds a pre-generated `OpenApi.json` (1.3MB). To regenerate:
+### Updating `OpenApi.json`
+
+The project embeds a pre-generated `OpenApi.json` (1.3MB). When a PR changes Management API controllers or models, the `OpenApi.json` file in the Management API project must be updated, along with the generated backoffice client that is derived from it.
+
+With the Umbraco instance running locally (in a non-Production environment — Swagger isn't mapped in Production):
+
 ```bash
-# Run Umbraco.Web.UI, access /umbraco/swagger
-# Export JSON from Swagger UI
+npm --prefix src/Umbraco.Web.UI.Client run generate:openapi
+npm --prefix src/Umbraco.Web.UI.Client run generate:server-api
 ```
+
+The first fetches the document from `/umbraco/swagger/management/swagger.json` byte-for-byte into `src/Umbraco.Cms.Api.Management/OpenApi.json`; the second regenerates the hey-api client from that committed file. Both results must be committed together.
+
+They are two separate commands on purpose. The client generator only ever reads the committed schema — never a running site — so the schema and the client it produced always land in the same commit.
+
+The `umb-update-openapi` skill wraps this: it starts and stops a backend for you if one isn't already running, and explains the diff. Reach for it when you want the whole round trip handled.
+
+**Important**: The fetch is byte-for-byte on purpose, so the endpoint stays the source of truth. Don't reformat the result — commit only the substantive changes, not IDE-applied formatting (whitespace, reordering, etc.). Extraneous formatting diffs make PRs harder to review and merge-ups more error-prone.
 
 ### Package Management
 ```bash
@@ -538,8 +550,8 @@ TODO: [NL] This must return path segments for a query to work
 3. **Large factory classes** - Split by operation if >500 lines
 4. **Missing ProducesResponseType** - Breaks OpenAPI client generation
 5. **Not handling Attempt failures** - Always check `result.Success`
-6. **Returning the entity from a mutation** - Create/update endpoints return status only; the client does a follow-up `GET` (or `{resource}/batch` for many). See "API Response & Endpoint Conventions" in §1.
-7. **Widening item endpoints** - Never add authorization-sensitive fields to `/item/{resource}` responses; they have looser auth. See "API Response & Endpoint Conventions" in §1.
+6. **Returning the entity from a mutation** - Create/update endpoints return status only; the client does a follow-up `GET` (or `{resource}/batch` for many). See [API Response & Endpoint Conventions](#api-response--endpoint-conventions).
+7. **Widening item endpoints** - Never add authorization-sensitive fields to `/item/{resource}` responses; they have looser auth. See [API Response & Endpoint Conventions](#api-response--endpoint-conventions).
 
 ---
 

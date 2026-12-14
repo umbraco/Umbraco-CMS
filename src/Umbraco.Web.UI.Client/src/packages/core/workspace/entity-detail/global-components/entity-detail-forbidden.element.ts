@@ -1,5 +1,5 @@
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import type { UmbReason } from '@umbraco-cms/backoffice/utils';
+import type { UmbStateReason } from '@umbraco-cms/backoffice/utils';
 import { css, html, customElement, nothing, property } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
@@ -12,7 +12,7 @@ export class UmbEntityDetailForbiddenElement extends UmbLitElement {
 	 * Replaces the default text. Localization keys prefixed with `#` receive the entity type as their argument.
 	 */
 	@property({ type: Object, attribute: false })
-	reason?: UmbReason;
+	reason?: UmbStateReason;
 
 	override render() {
 		if (this.reason) {
