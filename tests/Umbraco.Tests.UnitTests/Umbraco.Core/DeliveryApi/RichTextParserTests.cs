@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using System.Text.Json;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Blocks;
 using Umbraco.Cms.Core.Configuration.Models;
@@ -539,10 +540,10 @@ public class RichTextParserTests : PropertyValueConverterTests
         Assert.IsFalse(result.Markup.Contains("data-block-id"));
         Assert.IsNull(result.Blocks.Single().Id);
 
-        var json = System.Text.Json.JsonSerializer.Serialize(
+        var json = JsonSerializer.Serialize(
             result.Blocks.Single(),
-            new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
-        using var jsonDoc = System.Text.Json.JsonDocument.Parse(json);
+            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        using var jsonDoc = JsonDocument.Parse(json);
         Assert.IsFalse(jsonDoc.RootElement.TryGetProperty("id", out _));
     }
 
