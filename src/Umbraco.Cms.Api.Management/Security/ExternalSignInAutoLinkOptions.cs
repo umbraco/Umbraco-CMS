@@ -46,6 +46,27 @@ public class ExternalSignInAutoLinkOptions
     public Func<BackOfficeIdentityUser, ExternalLoginInfo, bool>? OnExternalLogin { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether auto-linking requires the external login provider to have
+    ///     confirmed the email address. When <c>true</c>, an external login whose email address isn't confirmed
+    ///     is neither linked to an existing account with that email address nor used to create a new one.
+    /// </summary>
+    /// <remarks>
+    ///     By default the email address is treated as confirmed when the external login carries an
+    ///     <c>email_verified</c> claim with the value <c>true</c>. Use <see cref="IsEmailConfirmed" /> for providers
+    ///     that report this differently.
+    /// </remarks>
+    // TODO (V20): Default to true.
+    public bool RequireConfirmedEmail { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a callback that determines whether the external login provider has confirmed the email
+    ///     address, used when <see cref="RequireConfirmedEmail" /> is <c>true</c>. When not set, the
+    ///     <c>email_verified</c> claim is used.
+    /// </summary>
+    [IgnoreDataMember]
+    public Func<ExternalLoginInfo, bool>? IsEmailConfirmed { get; set; }
+
+    /// <summary>
     ///     Gets a value indicating whether flag indicating if logging in with the external provider should auto-link/create a
     ///     local user
     /// </summary>

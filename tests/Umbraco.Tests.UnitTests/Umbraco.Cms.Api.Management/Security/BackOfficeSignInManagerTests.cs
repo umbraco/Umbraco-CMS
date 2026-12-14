@@ -356,6 +356,107 @@ public class BackOfficeSignInManagerTests
             Times.Once);
     }
 
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_To_An_Existing_User_When_Email_Is_Not_Confirmed()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+        SetupLinkableExistingUser();
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+
+        // Assert
+        Assert.AreSame(AutoLinkSignInResult.FailedEmailNotConfirmed, actual);
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Cannot_Create_User_From_External_Login_When_Email_Is_Not_Confirmed()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        Assert.AreSame(AutoLinkSignInResult.FailedEmailNotConfirmed, actual);
+        _userManager.Verify(x => x.CreateAsync(It.IsAny<BackOfficeIdentityUser>()), Times.Never);
+    }
+
+    [TestCase("true")]
+    [TestCase("True")]
+    public async Task Can_Auto_Link_External_Login_When_Email_Verified_Claim_Confirms_The_Email(string emailVerified)
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+        SetupLinkableExistingUser();
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(new Claim("email_verified", emailVerified)), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_When_Email_Verified_Claim_Is_False()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+        SetupLinkableExistingUser();
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(new Claim("email_verified", "false")), false);
+
+        // Assert
+        Assert.AreSame(AutoLinkSignInResult.FailedEmailNotConfirmed, actual);
+    }
+
+    [Test]
+    public async Task Can_Auto_Link_External_Login_When_Callback_Confirms_The_Email()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true)
+        {
+            RequireConfirmedEmail = true,
+            IsEmailConfirmed = loginInfo => loginInfo.Principal.HasClaim("xms_edov", "1"),
+        });
+        SetupLinkableExistingUser();
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(new Claim("xms_edov", "1")), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Can_Auto_Link_External_Login_With_Unconfirmed_Email_When_Confirmation_Is_Not_Required()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut();
+        SetupLinkableExistingUser();
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+    }
+
+    private BackOfficeIdentityUser SetupLinkableExistingUser()
+    {
+        BackOfficeIdentityUser existingUser = CreateUser();
+        _userManager.Setup(x => x.FindByEmailAsync(TestEmail)).ReturnsAsync(existingUser);
+        _userManager.Setup(x => x.GetLoginsAsync(existingUser)).ReturnsAsync([]);
+        _userManager
+            .Setup(x => x.AddLoginAsync(existingUser, It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+        return existingUser;
+    }
+
     private IUser SetupUserCreation()
     {
         var createdKey = Guid.NewGuid();

@@ -21,6 +21,8 @@ namespace Umbraco.Cms.Web.Common.Security;
 /// </summary>
 public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMemberSignInManager
 {
+    private const string EmailVerifiedClaimType = "email_verified";
+
     private readonly IEventAggregator _eventAggregator;
     private readonly IIpResolver _ipResolver;
     private readonly IMemberExternalLoginProviders _memberExternalLoginProviders;
@@ -254,6 +256,14 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
             return AutoLinkSignInResult.FailedNoEmail;
         }
 
+        if (autoLinkOptions.RequireConfirmedEmail && HasConfirmedEmail(loginInfo, autoLinkOptions.IsEmailConfirmed) is false)
+        {
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': the auto-link options require a confirmed email address, and the provider has not confirmed it.",
+                loginInfo.LoginProvider);
+            return AutoLinkSignInResult.FailedEmailNotConfirmed;
+        }
+
         // Now we need to perform the auto-link, so first we need to lookup/create a user with the email address
         MemberIdentityUser? autoLinkUser = await UserManager.FindByEmailAsync(email!);
         if (autoLinkUser != null)
@@ -337,6 +347,11 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
             return ExternalLoginSignInResult.NotAllowed;
         }
     }
+
+    private static bool HasConfirmedEmail(ExternalLoginInfo loginInfo, Func<ExternalLoginInfo, bool>? isEmailConfirmed)
+        => isEmailConfirmed is not null
+            ? isEmailConfirmed(loginInfo)
+            : bool.TryParse(loginInfo.Principal.FindFirstValue(EmailVerifiedClaimType), out var emailVerified) && emailVerified;
 
     private async Task DeleteMemberCreatedForRefusedLoginAsync(MemberIdentityUser createdMember, ExternalLoginInfo loginInfo)
     {
@@ -539,6 +554,8 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         public static AutoLinkSignInResult FailedNoEmail { get; } = new() { Succeeded = false };
 
         public static AutoLinkSignInResult FailedNoName { get; } = new() { Succeeded = false };
+
+        public static AutoLinkSignInResult FailedEmailNotConfirmed { get; } = new() { Succeeded = false };
 
         public IReadOnlyCollection<string> Errors { get; } = Array.Empty<string>();
 

@@ -23,6 +23,8 @@ namespace Umbraco.Cms.Api.Management.Security;
 /// </summary>
 public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUser>, IBackOfficeSignInManager
 {
+    private const string EmailVerifiedClaimType = "email_verified";
+
     private readonly IEventAggregator _eventAggregator;
     private readonly IOptions<BackOfficeAuthenticationTypeSettings> _backOfficeAuthenticationTypeSettings;
     private readonly IBackOfficeExternalLoginProviders _externalLogins;
@@ -271,6 +273,14 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             return AutoLinkSignInResult.FailedNoEmail;
         }
 
+        if (autoLinkOptions.RequireConfirmedEmail && HasConfirmedEmail(loginInfo, autoLinkOptions.IsEmailConfirmed) is false)
+        {
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': the auto-link options require a confirmed email address, and the provider has not confirmed it.",
+                loginInfo.LoginProvider);
+            return AutoLinkSignInResult.FailedEmailNotConfirmed;
+        }
+
         // Now we need to perform the auto-link, so first we need to lookup/create a user with the email address
         BackOfficeIdentityUser? autoLinkUser = await UserManager.FindByEmailAsync(email!);
         if (autoLinkUser != null)
@@ -347,6 +357,11 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             return ExternalLoginSignInResult.NotAllowed;
         }
     }
+
+    private static bool HasConfirmedEmail(ExternalLoginInfo loginInfo, Func<ExternalLoginInfo, bool>? isEmailConfirmed)
+        => isEmailConfirmed is not null
+            ? isEmailConfirmed(loginInfo)
+            : bool.TryParse(loginInfo.Principal.FindFirstValue(EmailVerifiedClaimType), out var emailVerified) && emailVerified;
 
     private async Task DeleteUserCreatedForRefusedLoginAsync(BackOfficeIdentityUser createdUser, ExternalLoginInfo loginInfo)
     {
