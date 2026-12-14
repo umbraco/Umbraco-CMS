@@ -22,7 +22,7 @@ async function bootstrap() {
 	if (import.meta.env.VITE_UMBRACO_USE_MSW === 'on') {
 		appElement.bypassAuth = true;
 
-		mockSet = localStorage.getItem('umb:mockSet') || import.meta.env.VITE_MOCK_SET || 'default';
+		mockSet = localStorage.getItem('umb:mockSet') || import.meta.env.VITE_MOCK_SET || 'multiBrandClothingShop';
 		await startMockServiceWorker({
 			mockSet,
 			useCustomServiceWorker: true,

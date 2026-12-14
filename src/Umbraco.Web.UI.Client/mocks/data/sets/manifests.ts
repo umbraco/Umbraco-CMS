@@ -9,6 +9,7 @@ import { manifest as languagePermissions } from './language-permissions/manifest
 import { manifest as multiBrandClothingShop } from './multi-brand-clothing-shop/manifest.js';
 
 export const manifests: Array<UmbMockSetManifest> = [
+	multiBrandClothingShop,
 	defaultSet,
 	kitchenSink,
 	userPermissions,
@@ -16,5 +17,4 @@ export const manifests: Array<UmbMockSetManifest> = [
 	blocks,
 	blocksReusableContent,
 	languagePermissions,
-	multiBrandClothingShop,
 ];
