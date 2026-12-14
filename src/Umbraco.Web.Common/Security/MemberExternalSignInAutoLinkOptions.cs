@@ -49,8 +49,11 @@ public class MemberExternalSignInAutoLinkOptions
     /// </summary>
     /// <remarks>
     ///     By default the email address is treated as confirmed when the external login carries an
-    ///     <c>email_verified</c> claim with the value <c>true</c>. Use <see cref="IsEmailConfirmed" /> for providers
-    ///     that report this differently.
+    ///     <c>email_verified</c> claim with the value <c>true</c>. OpenID Connect handlers usually pass this claim
+    ///     through from the ID token, but OAuth handlers (for example Google, Microsoft Account, Facebook or GitHub)
+    ///     don't add it by default. For those, map the provider's equivalent field to an <c>email_verified</c> claim
+    ///     with <c>ClaimActions.MapJsonKey</c>, or use <see cref="IsEmailConfirmed" />; otherwise every auto-link is refused.
+    ///     Use <see cref="IsEmailConfirmed" /> too for providers that report a confirmed email address differently.
     /// </remarks>
     // TODO (V20): Default to true.
     public bool RequireConfirmedEmail { get; set; }
