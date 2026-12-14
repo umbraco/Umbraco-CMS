@@ -6,7 +6,8 @@ import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 
 interface UmbPermissionSource {
 	key: string;
-	permissions: Array<UmbPermission>;
+	/** `undefined` while the source doesn't know its permissions yet. */
+	permissions: Array<UmbPermission> | undefined;
 }
 
 /**
@@ -16,11 +17,19 @@ export class UmbPermissionRegistry {
 	#sources = new UmbArrayState<UmbPermissionSource>([], (source) => source.key);
 
 	/**
-	 * Sets the permissions of a source, replacing everything it set before.
+	 * Sets the permissions of a source, replacing everything it set before. Pass `undefined` while the source doesn't
+	 * know its permissions yet: checks then wait for it. A source whose
+	 * permissions load asynchronously should do this as soon as it exists. To take a source out, use `removeSource()`.
 	 * @param {string} key - Identifies the source, named like an alias.
-	 * @param {Array<UmbPermission>} permissions - The permissions of the source.
+	 * @param {Array<UmbPermission> | undefined} permissions - The permissions of the source, or `undefined` while it
+	 * doesn't know them yet.
 	 */
-	setSource(key: string, permissions: Array<UmbPermission>): void {
+	setSource(key: string, permissions: Array<UmbPermission> | undefined): void {
+		if (permissions === undefined) {
+			this.#sources.appendOne({ key, permissions: undefined });
+			return;
+		}
+
 		const validPermissions = permissions.filter((permission) => {
 			if (typeof permission?.type === 'string' && permission.type !== '') return true;
 			console.warn(`Permission from source "${key}" is ignored because it has no type.`, permission);
@@ -30,7 +39,7 @@ export class UmbPermissionRegistry {
 	}
 
 	/**
-	 * Removes the permissions of a source.
+	 * Removes a source and its permissions. Checks no longer wait for it if it was pending.
 	 * @param {string} key - Identifies the source.
 	 */
 	removeSource(key: string): void {
@@ -38,15 +47,16 @@ export class UmbPermissionRegistry {
 	}
 
 	/**
-	 * The permissions of one type from every source. To find out whether a verb is permitted, use
-	 * `permissionResult()`: it also applies the evaluators.
+	 * The permissions of one type from every source. To find out whether a verb is permitted, use `permissionResult()`:
+	 * it also applies the evaluators.
 	 * @param {string} type - The permission type.
-	 * @returns {Observable<Array<UmbPermission>>} The permissions.
+	 * @returns {Observable<Array<UmbPermission> | undefined>} The permissions, `undefined` while a source is pending.
 	 */
-	permissionsOfType(type: string): Observable<Array<UmbPermission>> {
-		return this.#sources.asObservablePart((sources) =>
-			sources.flatMap((source) => source.permissions).filter((permission) => permission.type === type),
-		);
+	permissionsOfType(type: string): Observable<Array<UmbPermission> | undefined> {
+		return this.#sources.asObservablePart((sources) => {
+			if (sources.some((source) => source.permissions === undefined)) return undefined;
+			return sources.flatMap((source) => source.permissions ?? []).filter((permission) => permission.type === type);
+		});
 	}
 
 	/**
@@ -62,8 +72,8 @@ export class UmbPermissionRegistry {
 
 	/**
 	 * The first result for the verbs in the config where `permitted` isn't `undefined`. The check it creates on the host
-	 * is destroyed once it has answered. The promise doesn't settle while an evaluator involved hasn't answered, or after
-	 * the host is destroyed.
+	 * is destroyed once it has answered. The promise doesn't settle while a source is pending, while an evaluator involved
+	 * hasn't answered unless a denied verb decides the result, or after the host is destroyed.
 	 * @param {UmbControllerHost} host - Where the verbs are checked.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
 	 * @returns {Promise<UmbPermissionResult>} The result.

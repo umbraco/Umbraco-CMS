@@ -23,7 +23,10 @@ export interface UmbPermissionConfig {
 }
 
 export interface UmbPermissionResult {
-	/** `undefined` until every evaluator involved has answered. */
+	/**
+	 * `undefined` until every source has set its permissions, and until every evaluator involved has answered unless a
+	 * denied verb decides it.
+	 */
 	permitted: boolean | undefined;
 	/**
 	 * Why the verbs were denied. Also empty when a verb is denied only because nothing allows it, so decide on

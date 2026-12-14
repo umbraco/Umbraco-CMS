@@ -1,10 +1,6 @@
 import { UMB_GLOBAL_PERMISSION_TYPE } from '../constants.js';
 import { umbPermissionRegistry } from '../registry/permission.registry.js';
-import {
-	createTestEvaluatorClass,
-	UmbTestPermissionHostElement,
-	waitFor,
-} from '../registry/permission.test-utils.js';
+import { createTestEvaluatorClass, UmbTestPermissionHostElement, waitFor } from '../registry/permission.test-utils.js';
 import type { UmbPermissionConfig } from '../types.js';
 import { UMB_PERMISSION_CONDITION_ALIAS } from './constants.js';
 import { UmbPermissionCondition } from './permission.condition.js';
@@ -14,6 +10,7 @@ import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registr
 const READ = 'Test.Read';
 const UPDATE = 'Test.Update';
 const SOURCE = 'Test.PermissionCondition';
+const PENDING_SOURCE = 'Test.PermissionCondition.Pending';
 const EVALUATOR_ALIAS = 'Test.PermissionCondition.Evaluator';
 
 describe('UmbPermissionCondition', () => {
@@ -26,6 +23,7 @@ describe('UmbPermissionCondition', () => {
 	afterEach(() => {
 		host.destroy();
 		umbPermissionRegistry.removeSource(SOURCE);
+		umbPermissionRegistry.removeSource(PENDING_SOURCE);
 		umbExtensionsRegistry.unregister(EVALUATOR_ALIAS);
 	});
 
@@ -100,6 +98,27 @@ describe('UmbPermissionCondition', () => {
 		evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: true } });
 
 		expect(condition.permitted).to.be.true;
+	});
+
+	it('keeps its answer while the result is undetermined', () => {
+		umbPermissionRegistry.setSource(SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+		const { condition, changes } = createCondition({ allOf: [READ] });
+		umbPermissionRegistry.setSource(PENDING_SOURCE, undefined);
+
+		expect(condition.permitted).to.be.true;
+		expect(changes).to.deep.equal([true]);
+	});
+
+	it('keeps a denied answer while the result is undetermined, and updates once it is decided', () => {
+		const { condition, changes } = createCondition({ allOf: [READ] });
+		umbPermissionRegistry.setSource(PENDING_SOURCE, undefined);
+
+		expect(condition.permitted).to.be.false;
+
+		umbPermissionRegistry.setSource(PENDING_SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
+
+		expect(condition.permitted).to.be.true;
+		expect(changes).to.deep.equal([true]);
 	});
 
 	it('stops updating when destroyed', () => {
