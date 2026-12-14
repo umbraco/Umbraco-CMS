@@ -49,15 +49,16 @@ public class RestoreDocumentRecycleBinController : DocumentRecycleBinControllerB
     }
 
     /// <summary>
-    /// Restores a document from the recycle bin, either to its original location or to a new parent specified in the request.
+    /// Restores a document from the recycle bin to the parent specified in the request.
     /// </summary>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <param name="id">The unique identifier (GUID) of the document to restore from the recycle bin.</param>
-    /// <param name="moveDocumentRequestModel">A model containing information about the target parent location for the restored document. If null or not specified, the document is restored to its original location.</param>
+    /// <param name="moveDocumentRequestModel">A model containing information about the target parent location for the restored document. If no target is specified, the document is restored to the root.</param>
     /// <returns>
     /// An <see cref="IActionResult"/> indicating the result of the restore operation:
     /// <list type="bullet">
     /// <item><description><c>200 OK</c> if the document was restored successfully.</description></item>
+    /// <item><description><c>403 Forbidden</c> if the user doesn't have permission to restore from the recycle bin or to create content under the target.</description></item>
     /// <item><description><c>404 Not Found</c> if the document does not exist in the recycle bin.</description></item>
     /// <item><description><c>400 Bad Request</c> if the request is invalid.</description></item>
     /// </list>
@@ -75,8 +76,12 @@ public class RestoreDocumentRecycleBinController : DocumentRecycleBinControllerB
             User,
             ContentPermissionResource.RecycleBin(ActionMove.ActionLetter),
             AuthorizationPolicies.ContentPermissionByResource);
+        AuthorizationResult targetAuthorizationResult = await _authorizationService.AuthorizeResourceAsync(
+            User,
+            ContentPermissionResource.WithKeys(ActionNew.ActionLetter, [moveDocumentRequestModel.Target?.Id]),
+            AuthorizationPolicies.ContentPermissionByResource);
 
-        if (!authorizationResult.Succeeded)
+        if (authorizationResult.Succeeded is false || targetAuthorizationResult.Succeeded is false)
         {
             return Forbidden();
         }
