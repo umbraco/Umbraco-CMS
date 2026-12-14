@@ -66,6 +66,12 @@ describe('UmbPropertyEditorUIDatePickerElement', () => {
 			expect((element as any)._inputValue).to.equal('10:44:00');
 		});
 
+		it('should format a value with a year below 1000', async () => {
+			element.value = '0020-05-03 10:44:00';
+			await element.updateComplete;
+			expect((element as any)._inputValue).to.equal('0020-05-03T10:44:00');
+		});
+
 		it('should disregard a non-datetime value', async () => {
 			element.value = 'some value';
 			await element.updateComplete;
