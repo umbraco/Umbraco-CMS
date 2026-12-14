@@ -32,6 +32,13 @@ public class MemberExternalSignInAutoLinkOptions
     /// <summary>
     ///     A callback executed during account auto-linking and before the user is persisted
     /// </summary>
+    /// <remarks>
+    ///     This runs both for a new member created for the external login and for an existing member the external login
+    ///     is linked to by email address. For an existing member, it runs before the checks that refuse a locked-out
+    ///     or unapproved member, so changing <c>IsApproved</c> or the lockout state here overrides what an
+    ///     administrator has set. To apply a change only to a new member, check <c>HasIdentity</c>, which is
+    ///     <c>false</c> until the member has been saved.
+    /// </remarks>
     [IgnoreDataMember]
     public Action<MemberIdentityUser, ExternalLoginInfo>? OnAutoLinking { get; set; }
 
@@ -39,6 +46,11 @@ public class MemberExternalSignInAutoLinkOptions
     ///     A callback executed during every time a user authenticates using an external login.
     ///     returns a boolean indicating if sign in should continue or not.
     /// </summary>
+    /// <remarks>
+    ///     This runs before the checks that refuse a locked-out or unapproved member, both for an external login that is
+    ///     already linked and when auto-linking to an existing member. Changing <c>IsApproved</c> or the lockout state
+    ///     here therefore applies to this sign-in and overrides what an administrator has set.
+    /// </remarks>
     [IgnoreDataMember]
     public Func<MemberIdentityUser, ExternalLoginInfo, bool>? OnExternalLogin { get; set; }
 

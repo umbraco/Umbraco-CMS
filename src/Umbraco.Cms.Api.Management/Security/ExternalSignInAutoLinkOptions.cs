@@ -34,6 +34,13 @@ public class ExternalSignInAutoLinkOptions
     /// <summary>
     ///     A callback executed during account auto-linking and before the user is persisted
     /// </summary>
+    /// <remarks>
+    ///     This runs both for a new user created for the external login and for an existing user the external login
+    ///     is linked to by email address. For an existing user, it runs before the checks that refuse a locked-out
+    ///     or unapproved user, so changing <c>IsApproved</c> or the lockout state here overrides what an
+    ///     administrator has set. To apply a change only to a new user, check <c>HasIdentity</c>, which is
+    ///     <c>false</c> until the user has been saved.
+    /// </remarks>
     [IgnoreDataMember]
     public Action<BackOfficeIdentityUser, ExternalLoginInfo>? OnAutoLinking { get; set; }
 
@@ -41,6 +48,11 @@ public class ExternalSignInAutoLinkOptions
     ///     A callback executed during every time a user authenticates using an external login.
     ///     returns a boolean indicating if sign in should continue or not.
     /// </summary>
+    /// <remarks>
+    ///     This runs before the checks that refuse a locked-out or unapproved user, both for an external login that is
+    ///     already linked and when auto-linking to an existing user. Changing <c>IsApproved</c> or the lockout state
+    ///     here therefore applies to this sign-in and overrides what an administrator has set.
+    /// </remarks>
     [IgnoreDataMember]
     public Func<BackOfficeIdentityUser, ExternalLoginInfo, bool>? OnExternalLogin { get; set; }
 
