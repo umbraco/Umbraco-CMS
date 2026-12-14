@@ -143,13 +143,8 @@ internal abstract class BlockPropertyValueCreatorBase<TBlockModel, TBlockItemMod
         // Convert the content data
         var contentPublishedElements = new Dictionary<Guid, IPublishedElement>();
 
-        // Get all layouts.
-        // NOTE: While the Grid areas are modeled to contain areas within areas, in reality it cannot be configured as
-        //       such, so this "top-level aggregation" of layouts works in effect.
-        IBlockLayoutItem[] allLayouts = converted
-            .Layout
-            .SelectMany(layout => new[] { layout }.Union(layout.GetContainedLayouts()))
-            .ToArray();
+        // Get all layouts recursively, including blocks inside nested areas.
+        IBlockLayoutItem[] allLayouts = FlattenLayoutItems(converted.Layout).ToArray();
         foreach (var layout in allLayouts)
         {
             IPublishedElement? element = null;
@@ -292,6 +287,19 @@ internal abstract class BlockPropertyValueCreatorBase<TBlockModel, TBlockItemMod
 
         var blockItems = converted.Layout.Select(CreateBlockItem).WhereNotNull().ToList();
         return createModelFromItems(blockItems);
+    }
+
+    private static IEnumerable<IBlockLayoutItem> FlattenLayoutItems(IEnumerable<IBlockLayoutItem> layoutItems)
+    {
+        foreach (IBlockLayoutItem layoutItem in layoutItems)
+        {
+            yield return layoutItem;
+
+            foreach (IBlockLayoutItem containedLayoutItem in FlattenLayoutItems(layoutItem.GetContainedLayouts()))
+            {
+                yield return containedLayoutItem;
+            }
+        }
     }
 
     // Cache constructors locally (it's tied to the current IPublishedSnapshot and IPublishedModelFactory)
