@@ -160,12 +160,7 @@ public abstract class UmbracoIntegrationTest : UmbracoIntegrationTestBase
 
         // Add it!
         var hostingEnvironment = TestHelper.GetHostingEnvironment();
-        var typeLoader = services.AddTypeLoader(
-            GetType().Assembly,
-            TestHelper.ConsoleLoggerFactory,
-            AppCaches.NoCache,
-            Configuration,
-            TestHelper.Profiler);
+        var typeLoader = services.AddSharedTypeLoader(GetType().Assembly, Configuration);
         var builder = new UmbracoBuilder(services, Configuration, typeLoader, TestHelper.ConsoleLoggerFactory, TestHelper.Profiler, AppCaches.NoCache);
 
         builder.AddConfiguration()
