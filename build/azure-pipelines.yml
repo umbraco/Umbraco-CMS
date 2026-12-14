@@ -98,11 +98,53 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - task: DotNetCoreCLI@2
-            displayName: Run dotnet restore
-            inputs:
-              command: restore
-              projects: $(solution)
+          # Only Umbraco.Cms.StaticAssets (and the projects that reference it) needs the backoffice client, which takes
+          # several minutes to build. It is built alongside the projects that do not depend on it, so the full build
+          # below finds the client in place and only has the remaining projects left to compile.
+          - pwsh: |
+              $npm = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
+              $backofficeLog = "$(Agent.TempDirectory)/backoffice-build"
+              $backoffice = Start-Process $npm -ArgumentList 'run', 'build:for:cms' -WorkingDirectory src/Umbraco.Web.UI.Client -NoNewWindow -PassThru -RedirectStandardOutput "$backofficeLog.log" -RedirectStandardError "$backofficeLog.error.log"
+              # Caching the handle lets ExitCode be read once the process has exited.
+              $null = $backoffice.Handle
+
+              $independentProjects = @(
+                'src/Umbraco.Cms.Api.Delivery/Umbraco.Cms.Api.Delivery.csproj',
+                'src/Umbraco.Cms.Api.Management/Umbraco.Cms.Api.Management.csproj',
+                'src/Umbraco.Cms.DevelopmentMode.Backoffice/Umbraco.Cms.DevelopmentMode.Backoffice.csproj',
+                'src/Umbraco.Cms.Imaging.ImageSharp/Umbraco.Cms.Imaging.ImageSharp.csproj',
+                'src/Umbraco.Cms.Imaging.ImageSharp2/Umbraco.Cms.Imaging.ImageSharp2.csproj',
+                'src/Umbraco.Cms.Persistence.EFCore.Sqlite/Umbraco.Cms.Persistence.EFCore.Sqlite.csproj',
+                'src/Umbraco.Cms.Persistence.EFCore.SqlServer/Umbraco.Cms.Persistence.EFCore.SqlServer.csproj',
+                'src/Umbraco.Cms.Persistence.Sqlite/Umbraco.Cms.Persistence.Sqlite.csproj',
+                'src/Umbraco.Cms.Persistence.SqlServer/Umbraco.Cms.Persistence.SqlServer.csproj',
+                'src/Umbraco.Cms.Search.Extension.FileToText/Umbraco.Cms.Search.Extension.FileToText.csproj',
+                'src/Umbraco.Cms.Search.Provider.Examine/Umbraco.Cms.Search.Provider.Examine.csproj',
+                'src/Umbraco.PublishedCache.HybridCache.Bounded/Umbraco.PublishedCache.HybridCache.Bounded.csproj',
+                'src/Umbraco.Web.Website/Umbraco.Web.Website.csproj'
+              )
+              @{ solution = @{ path = '$(solution)'; projects = $independentProjects } } | ConvertTo-Json -Depth 3 | Set-Content independent-projects.slnf
+
+              dotnet restore $(solution)
+              $dotnetExitCode = $LASTEXITCODE
+              if ($dotnetExitCode -eq 0) {
+                dotnet build independent-projects.slnf --configuration $(buildConfiguration) --no-restore --property:ContinuousIntegrationBuild=true --property:GeneratePackageOnBuild=true --property:PackageOutputPath=$(Build.ArtifactStagingDirectory)/nupkg
+                $dotnetExitCode = $LASTEXITCODE
+              }
+              Remove-Item independent-projects.slnf
+
+              Write-Host "Waiting for the backoffice client build to finish"
+              $backoffice.WaitForExit()
+              Write-Host "##[group]Backoffice client build output"
+              Get-Content "$backofficeLog.log", "$backofficeLog.error.log"
+              Write-Host "##[endgroup]"
+
+              if ($backoffice.ExitCode -ne 0) {
+                Write-Host "##vso[task.logissue type=error]The backoffice client build failed with exit code $($backoffice.ExitCode)"
+                exit $backoffice.ExitCode
+              }
+              exit $dotnetExitCode
+            displayName: Restore, and build the backoffice client alongside the projects that do not depend on it
           - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore --property:ContinuousIntegrationBuild=true --property:GeneratePackageOnBuild=true --property:PackageOutputPath=$(Build.ArtifactStagingDirectory)/nupkg
             name: build
             displayName: Run dotnet build and generate NuGet packages
