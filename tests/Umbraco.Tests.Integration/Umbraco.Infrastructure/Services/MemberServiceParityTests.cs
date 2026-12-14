@@ -599,6 +599,22 @@ internal sealed class MemberServiceParityTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task A_Save_With_A_Name_Longer_Than_The_Maximum_Returns_InvalidName_Before_The_Saving_Notification()
+    {
+        var name = new string('a', Constants.Validation.MaxNameLength + 1);
+        IMember member = MemberBuilder.CreateSimpleMember(_memberType, name, "long@test.com", "password", "long");
+
+        Attempt<ContentSaveOperationStatus> result = await MemberService.SaveAsync(member, Constants.Security.SuperUserKey, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Result, Is.EqualTo(ContentSaveOperationStatus.InvalidName));
+            Assert.That(RecordingNotificationHandler.OfType<MemberSavingNotification>(), Is.Empty);
+            Assert.That(member.HasIdentity, Is.False);
+        });
+    }
+
+    [Test]
     public async Task A_Cancelled_Role_Creation_Assigns_Nothing_And_Publishes_No_Assigned_Notification()
     {
         IMember member = await CreateAndSaveMemberAsync("member");

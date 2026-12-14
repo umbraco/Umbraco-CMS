@@ -275,7 +275,8 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
     ///     An attempt carrying the operation status: <see cref="ContentSaveOperationStatus.InvalidName" /> when the
-    ///     member has no name, checked before any notification is published, or
+    ///     member has no name or one longer than <see cref="Constants.Validation.MaxNameLength" /> characters, checked
+    ///     before any notification is published, or
     ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" />; nothing is saved on either.
     /// </returns>
     Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, Guid userKey, CancellationToken cancellationToken);
@@ -289,7 +290,8 @@ public interface IMemberService : IAsyncContentServiceBase<IMember>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
     ///     An attempt carrying the operation status: <see cref="ContentSaveOperationStatus.InvalidName" /> when the
-    ///     member has no name, checked before any notification is published, or
+    ///     member has no name or one longer than <see cref="Constants.Validation.MaxNameLength" /> characters, checked
+    ///     before any notification is published, or
     ///     <see cref="ContentSaveOperationStatus.CancelledByNotification" />; nothing is saved on either.
     /// </returns>
     Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, PublishNotificationSaveOptions options, Guid userKey, CancellationToken cancellationToken);

@@ -321,7 +321,7 @@ public class MemberService : RepositoryService, IMemberService
                 return;
             case ContentSaveOperationStatus.InvalidName:
                 throw new InvalidOperationException(
-                    $"Member with the username {member.Username} cannot be saved with an empty name.");
+                    $"Member with the username {member.Username} cannot be saved with an empty name or one longer than {Constants.Validation.MaxNameLength} characters.");
             case ContentSaveOperationStatus.CancelledByNotification:
                 throw new InvalidOperationException(
                     $"Member with the username {member.Username} was not saved, because a notification handler cancelled the save.");
@@ -342,7 +342,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<Attempt<ContentSaveOperationStatus>> SaveAsync(IMember member, PublishNotificationSaveOptions options, Guid userKey, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(member.Name))
+        if (string.IsNullOrWhiteSpace(member.Name) || member.Name.Length > Constants.Validation.MaxNameLength)
         {
             return Attempt.Fail(ContentSaveOperationStatus.InvalidName);
         }
