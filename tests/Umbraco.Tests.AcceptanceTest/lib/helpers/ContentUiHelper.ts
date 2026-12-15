@@ -111,6 +111,7 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly activeRollbackItem: Locator;
   private readonly rollbackLastPaginationBtn: Locator;
   private readonly actionsMenu: Locator;
+  private readonly contentRootActions: Locator;
   private readonly linkToDocumentBtn: Locator;
   private readonly linkToMediaBtn: Locator;
   private readonly linkToManualBtn: Locator;
@@ -346,7 +347,8 @@ export class ContentUiHelper extends UiBaseLocators {
     this.selectLoginPageDocument = page.locator('.select-item').filter({hasText: 'Login Page'}).locator('umb-input-document').locator('#button');
     this.selectErrorPageDocument = page.locator('.select-item').filter({hasText: 'Error Page'}).locator('umb-input-document').locator('#button');
     this.rollbackItem = page.locator('.rollback-item');
-    this.actionsMenu = page.locator('uui-scroll-container');
+    this.actionsMenu = page.locator('#action-modal[open] umb-entity-action-list');
+    this.contentRootActions = page.locator('umb-section-sidebar-menu-with-entity-actions #header > umb-entity-actions-bundle');
     this.linkToDocumentBtn = this.linkPickerModal.getByTestId('action:document').locator('#button');
     this.linkToMediaBtn = this.linkPickerModal.getByTestId('action:media').locator('#button');
     this.linkToManualBtn = this.linkPickerModal.getByTestId('action:external').locator('#button');
@@ -842,6 +844,14 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async isContentNameVisible(contentName: string, isVisible: boolean = true) {
     return await this.isVisible(this.sidebarModal.getByText(contentName), isVisible);
+  }
+
+  async areContentRootActionsVisible(isVisible: boolean = true) {
+    await this.isVisible(this.contentRootActions.locator('uui-action-bar'), isVisible);
+  }
+
+  async isContentRootActionVisible(actionAlias: string, isVisible: boolean = true) {
+    await this.isVisible(this.contentRootActions.getByTestId(`entity-action:${actionAlias}`), isVisible);
   }
 
   async isContentInTreeVisible(name: string, isVisible: boolean = true) {
