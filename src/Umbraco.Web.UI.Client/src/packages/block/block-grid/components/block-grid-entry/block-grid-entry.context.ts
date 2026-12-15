@@ -247,7 +247,8 @@ export class UmbBlockGridEntryContext
 		this.observe(
 			observeMultiple([this.columnSpan, this.#blockTypeColumnSpanOptions, this._entries.layoutColumns]),
 			([columnSpan, columnSpanOptions, layoutColumns]) => {
-				if (!layoutColumns || columnSpan === undefined || columnSpanOptions === undefined) return;
+				if (!layoutColumns) return;
+				if (columnSpan === undefined || columnSpanOptions === undefined) return;
 				const newColumnSpan = this.#calcColumnSpan(
 					columnSpan ?? layoutColumns,
 					this.#getRelevantColumnSpanOptions(columnSpanOptions, layoutColumns),
