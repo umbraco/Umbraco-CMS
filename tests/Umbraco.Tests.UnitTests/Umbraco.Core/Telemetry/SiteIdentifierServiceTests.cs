@@ -167,6 +167,25 @@ public class SiteIdentifierServiceTests
         });
     }
 
+    [Test]
+    public void TryGetOrCreateEnvironmentIdentifier_Fails_When_The_Identifier_Cannot_Be_Read()
+    {
+        var keyValueServiceMock = new Mock<IKeyValueService>();
+        keyValueServiceMock
+            .Setup(x => x.GetValue(Constants.Telemetry.EnvironmentIdentifierKey))
+            .Throws(new InvalidOperationException("The database is unavailable."));
+        var sut = CreateSiteIdentifierService(keyValueServiceMock.Object, ServerRole.SchedulingPublisher);
+
+        var result = sut.TryGetOrCreateEnvironmentIdentifier(out var environmentIdentifier);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.False);
+            Assert.That(environmentIdentifier, Is.EqualTo(Guid.Empty));
+        });
+        keyValueServiceMock.Verify(x => x.SetValue(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
     private static Mock<IKeyValueService> CreateKeyValueService(string? storedValue)
     {
         var keyValueServiceMock = new Mock<IKeyValueService>();

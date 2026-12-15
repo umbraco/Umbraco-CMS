@@ -96,7 +96,19 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
     /// <inheritdoc />
     public bool TryGetOrCreateEnvironmentIdentifier(out Guid environmentIdentifier)
     {
-        if (Guid.TryParse(_keyValueService.GetValue(Constants.Telemetry.EnvironmentIdentifierKey), out Guid existingId)
+        string? storedValue;
+        try
+        {
+            storedValue = _keyValueService.GetValue(Constants.Telemetry.EnvironmentIdentifierKey);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Couldn't read the environment identifier from the database");
+            environmentIdentifier = Guid.Empty;
+            return false;
+        }
+
+        if (Guid.TryParse(storedValue, out Guid existingId)
             && existingId != Guid.Empty)
         {
             environmentIdentifier = existingId;
