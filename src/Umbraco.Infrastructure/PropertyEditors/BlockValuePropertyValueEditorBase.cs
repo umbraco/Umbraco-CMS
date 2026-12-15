@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
@@ -9,6 +8,7 @@ using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
+using Umbraco.Cms.Infrastructure.Extensions;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.PropertyEditors;
@@ -137,9 +137,9 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
             }
         }
 
-        var topLevelLayoutItems = blockValue.Layout.Values.SelectMany(layouts => layouts).ToArray();
-        IEnumerable<IBlockLayoutItem> allExternalLayoutItems = topLevelLayoutItems
-            .Union(topLevelLayoutItems.SelectMany(l => l.GetContainedLayouts()))
+        IEnumerable<IBlockLayoutItem> allExternalLayoutItems = blockValue.Layout.Values
+            .SelectMany(layouts => layouts)
+            .FlattenLayoutItems()
             .Where(l => l.IsExternalContent);
 
         foreach (IBlockLayoutItem layout in allExternalLayoutItems)

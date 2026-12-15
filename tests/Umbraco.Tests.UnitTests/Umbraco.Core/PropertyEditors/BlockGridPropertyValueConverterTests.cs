@@ -184,6 +184,114 @@ public class BlockGridPropertyValueConverterTests : BlockPropertyValueConverterT
         Assert.IsNull(converted[0].Settings);
     }
 
+    [Test]
+    public void Converts_Nested_Areas_At_Multiple_Levels()
+    {
+        var areaKey = Guid.Parse("A1111111-1111-1111-1111-111111111111");
+        var level0Key = Guid.Parse("1304E1DD-AC87-4396-84FE-8A399231CB3D");
+        var level1SiblingKey = Guid.Parse("2304E1DD-AC87-4396-84FE-8A399231CB3D");
+        var level1ContainerKey = Guid.Parse("3304E1DD-AC87-4396-84FE-8A399231CB3D");
+        var level2Key = Guid.Parse("4304E1DD-AC87-4396-84FE-8A399231CB3D");
+
+        var editor = CreateConverter();
+        var config = new BlockGridConfiguration
+        {
+            Blocks =
+            [
+                new BlockGridConfiguration.BlockGridBlockConfiguration
+                {
+                    ContentElementTypeKey = ContentKey1,
+                    Areas =
+                    [
+                        new BlockGridConfiguration.BlockGridAreaConfiguration
+                        {
+                            Key = areaKey,
+                            Alias = "main",
+                            ColumnSpan = 12,
+                            RowSpan = 1,
+                        },
+                    ],
+                },
+            ],
+        };
+        var propertyType = GetPropertyType(config);
+        var publishedElement = GetPublishedElement();
+
+        var json = $$"""
+{
+    "layout": {
+        "{{Constants.PropertyEditors.Aliases.BlockGrid}}": [
+            {
+                "contentKey": "{{level0Key}}",
+                "rowSpan": 1,
+                "columnSpan": 12,
+                "areas": [
+                    {
+                        "key": "{{areaKey}}",
+                        "items": [
+                            {
+                                "contentKey": "{{level1SiblingKey}}",
+                                "rowSpan": 1,
+                                "columnSpan": 12,
+                                "areas": []
+                            },
+                            {
+                                "contentKey": "{{level1ContainerKey}}",
+                                "rowSpan": 1,
+                                "columnSpan": 12,
+                                "areas": [
+                                    {
+                                        "key": "{{areaKey}}",
+                                        "items": [
+                                            {
+                                                "contentKey": "{{level2Key}}",
+                                                "rowSpan": 1,
+                                                "columnSpan": 12,
+                                                "areas": []
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "contentData": [
+        { "contentTypeKey": "{{ContentKey1}}", "key": "{{level0Key}}" },
+        { "contentTypeKey": "{{ContentKey1}}", "key": "{{level1SiblingKey}}" },
+        { "contentTypeKey": "{{ContentKey1}}", "key": "{{level1ContainerKey}}" },
+        { "contentTypeKey": "{{ContentKey1}}", "key": "{{level2Key}}" }
+    ],
+    "expose": [
+        { "contentKey": "{{level0Key}}" },
+        { "contentKey": "{{level1SiblingKey}}" },
+        { "contentKey": "{{level1ContainerKey}}" },
+        { "contentKey": "{{level2Key}}" }
+    ]
+}
+""";
+
+        var converted =
+            editor.ConvertIntermediateToObject(publishedElement, propertyType, PropertyCacheLevel.None, json, false) as
+                BlockGridModel;
+
+        Assert.IsNotNull(converted);
+        Assert.AreEqual(1, converted.Count);
+        Assert.AreEqual(level0Key, converted[0].ContentKey);
+
+        var level1Area = converted[0].Areas.Single();
+        Assert.AreEqual(2, level1Area.Count);
+        Assert.AreEqual(level1SiblingKey, level1Area[0].ContentKey);
+        Assert.AreEqual(level1ContainerKey, level1Area[1].ContentKey);
+
+        var level2Area = level1Area[1].Areas.Single();
+        Assert.AreEqual(1, level2Area.Count);
+        Assert.AreEqual(level2Key, level2Area[0].ContentKey);
+    }
+
     private BlockGridPropertyValueConverter CreateConverter()
     {
         var blockElementServiceMock = new Mock<IBlockElementService>();
