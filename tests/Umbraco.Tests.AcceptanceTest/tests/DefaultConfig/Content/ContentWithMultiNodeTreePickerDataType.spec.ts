@@ -541,8 +541,8 @@ test.describe('can pick multiple items from a collection within the picker', () 
   let firstCollectionItemId: string;
   let secondCollectionItemId: string;
 
-  test.beforeAll(async ({browser}, testInfo) => {
-    sharedContext = await browser.newContext(testInfo.project.use);
+  test.beforeAll(async ({browser, workerStorageState}, testInfo) => {
+    sharedContext = await browser.newContext({...testInfo.project.use, storageState: workerStorageState});
     sharedApi = new ApiHelpers(await sharedContext.newPage());
     await sharedApi.isLoginStateValid();
 
