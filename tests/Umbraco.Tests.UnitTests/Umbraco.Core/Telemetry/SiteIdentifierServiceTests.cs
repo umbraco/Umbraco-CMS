@@ -131,13 +131,7 @@ public class SiteIdentifierServiceTests
         var loggerMock = new Mock<ILogger<SiteIdentifierService>>();
         var sut = CreateSiteIdentifierService(keyValueServiceMock.Object, serverRole, loggerMock.Object);
 
-        var result = sut.TryGetOrCreateEnvironmentIdentifier(out var environmentIdentifier);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result, Is.False);
-            Assert.That(environmentIdentifier, Is.EqualTo(Guid.Empty));
-        });
+        AssertNoEnvironmentIdentifier(sut);
         keyValueServiceMock.Verify(x => x.SetValue(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         loggerMock.Verify(
             x => x.Log(
@@ -158,13 +152,7 @@ public class SiteIdentifierServiceTests
             .Throws(new InvalidOperationException("The database is read-only."));
         var sut = CreateSiteIdentifierService(keyValueServiceMock.Object, ServerRole.SchedulingPublisher);
 
-        var result = sut.TryGetOrCreateEnvironmentIdentifier(out var environmentIdentifier);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result, Is.False);
-            Assert.That(environmentIdentifier, Is.EqualTo(Guid.Empty));
-        });
+        AssertNoEnvironmentIdentifier(sut);
     }
 
     [Test]
@@ -176,6 +164,12 @@ public class SiteIdentifierServiceTests
             .Throws(new InvalidOperationException("The database is unavailable."));
         var sut = CreateSiteIdentifierService(keyValueServiceMock.Object, ServerRole.SchedulingPublisher);
 
+        AssertNoEnvironmentIdentifier(sut);
+        keyValueServiceMock.Verify(x => x.SetValue(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    private static void AssertNoEnvironmentIdentifier(SiteIdentifierService sut)
+    {
         var result = sut.TryGetOrCreateEnvironmentIdentifier(out var environmentIdentifier);
 
         Assert.Multiple(() =>
@@ -183,7 +177,6 @@ public class SiteIdentifierServiceTests
             Assert.That(result, Is.False);
             Assert.That(environmentIdentifier, Is.EqualTo(Guid.Empty));
         });
-        keyValueServiceMock.Verify(x => x.SetValue(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     private static Mock<IKeyValueService> CreateKeyValueService(string? storedValue)
