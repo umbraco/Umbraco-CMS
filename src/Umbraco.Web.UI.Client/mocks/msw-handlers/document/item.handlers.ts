@@ -15,6 +15,20 @@ export const itemHandlers = [
 		return HttpResponse.json(response);
 	}),
 
+	http.get(umbracoPath(`/item${UMB_SLUG}/ancestors`), ({ request }) => {
+		const url = new URL(request.url);
+		const ids = url.searchParams.getAll('id');
+
+		const response = ids.map((id) => ({
+			id,
+			ancestors: umbDocumentMockDb.item.getItems(
+				umbDocumentMockDb.tree.getAncestorIds(id).map((ancestor) => ancestor.id),
+			),
+		}));
+
+		return HttpResponse.json(response);
+	}),
+
 	http.get(umbracoPath(`/item${UMB_SLUG}`), ({ request }) => {
 		const url = new URL(request.url);
 		const ids = url.searchParams.getAll('id');
