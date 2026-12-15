@@ -226,7 +226,7 @@ internal sealed class TemplateRepository : AsyncEntityRepositoryBase<Guid, ITemp
         entity.DeleteDate = DateTime.UtcNow;
     }
 
-    // Deleting a template removes it from content types and documents
+    // Content types and documents are built with their templates
     private void MarkContentTypesWritten()
     {
         MarkCacheWritten<IContentTypeComposition>();

@@ -249,6 +249,8 @@ internal abstract class ContentRepositoryBase<TEntity, TRepository, TContentType
             return;
         }
 
+        MarkCacheWritten();
+
         await AmbientScope.ExecuteWithContextAsync<object>(async db =>
         {
             var nodesByKey = new Dictionary<Guid, NodeDto>();

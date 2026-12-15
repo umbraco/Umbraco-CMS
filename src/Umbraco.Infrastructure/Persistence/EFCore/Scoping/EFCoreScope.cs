@@ -329,9 +329,24 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEFCoreScope<TDbContext>, IR
     IAppPolicyCache IRepositoryCacheScope.GetRepositoryCache<TEntity>(IAppPolicyCache globalCache)
         => FindInnerScope()?.GetRepositoryCache<TEntity>(globalCache) ?? globalCache;
 
+    /// <inheritdoc />
+    void IRepositoryCacheScope.EnlistScopeExit(string key, Action<bool> action)
+    {
+        Scope? outermostScope = FindInnerScope();
+        while (outermostScope?.ParentScope is not null)
+        {
+            outermostScope = outermostScope.ParentScope;
+        }
+
+        // The outermost NPoco scope exits its own context once its transaction is committed or rolled back. A scope
+        // that shares no NPoco scope has the ambient context only.
+        IScopeContext? scopeContext = outermostScope?.Context ?? _efCoreScopeProvider.AmbientScopeContext;
+        scopeContext?.Enlist(key, action);
+    }
+
     // The scope-local repository caches are kept by the NPoco scope this scope shares its transaction with, so the
     // repositories of both ORMs switch to the same caches. Only the root scope holds that scope.
-    // TODO: Keep the scope-local repository caches on this scope once the NPoco scope is retired.
+    // TODO (EF Core): keep the scope-local repository caches on this scope once the NPoco scope is retired.
     private Scope? FindInnerScope()
         => ParentScope is not null ? ParentScope.FindInnerScope() : _innerScope as Scope;
 

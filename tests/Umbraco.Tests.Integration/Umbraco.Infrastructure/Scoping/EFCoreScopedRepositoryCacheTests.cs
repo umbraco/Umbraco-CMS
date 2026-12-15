@@ -6,6 +6,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
@@ -88,15 +89,120 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
     public async Task An_Entity_Deleted_In_A_Scope_That_Rolls_Back_Is_Still_Served_Afterwards(ScopeShape shape)
     {
         IMemberGroup group = await CreateCachedGroupAsync("Editors");
+        var cachedGloballyWhileOpen = false;
 
         await InScopeAsync(shape, complete: false, async () =>
         {
             await MemberGroupRepository.DeleteAsync(group, CancellationToken.None);
             await MemberGroupRepository.GetAsync(group.Key, CancellationToken.None);
+            cachedGloballyWhileOpen = IsInGlobalCache<IMemberGroup>(group.Key);
         });
 
         IMemberGroup? afterRollback = await ReadGroupAsync(group.Key);
-        Assert.That(afterRollback, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cachedGloballyWhileOpen, Is.True, "other scopes keep being served the committed entity");
+            Assert.That(afterRollback, Is.Not.Null);
+        });
+    }
+
+    [TestCase(ScopeShape.CoreScope)]
+    [TestCase(ScopeShape.RootEFCoreScope)]
+    [TestCase(ScopeShape.NestedEFCoreScope)]
+    public async Task An_Entity_Deleted_In_A_Scope_That_Completes_Is_Not_Served_Afterwards(ScopeShape shape)
+    {
+        IMemberGroup group = await CreateCachedGroupAsync("Editors");
+
+        await InScopeAsync(shape, complete: true, () => MemberGroupRepository.DeleteAsync(group, CancellationToken.None));
+
+        var cachedGloballyAfterCommit = IsInGlobalCache<IMemberGroup>(group.Key);
+        IMemberGroup? afterCommit = await ReadGroupAsync(group.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cachedGloballyAfterCommit, Is.False);
+            Assert.That(afterCommit, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task An_Entity_Read_After_Another_Repository_Marked_Its_Type_Is_Cached_In_The_Scope_Cache()
+    {
+        ContentType contentType = await CreateContentTypeAsync(ContentTypeBuilder.CreateBasicContentType());
+        Content content = await CreateDocumentAsync(contentType);
+        AppCaches.IsolatedCaches.ClearCache<IContent>();
+        IDataTypeService dataTypeService = GetRequiredService<IDataTypeService>();
+
+        using IScope scope = ScopeProvider.CreateScope();
+        IDataType dataType = (await dataTypeService.GetAsync(Constants.DataTypes.Guids.TextstringGuid))!;
+        dataType.Name = "Updated name";
+        Assert.That((await dataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey)).Success, Is.True);
+
+        IContent? read = await GetRequiredService<IDocumentRepository>().GetAsync(content.Key, CancellationToken.None);
+
+        IAppPolicyCache globalCache = AppCaches.IsolatedCaches.GetOrCreate<IContent>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(read, Is.Not.Null);
+            Assert.That(Contains(((Scope)scope).GetRepositoryCache<IContent>(globalCache), content.Key), Is.True);
+            Assert.That(IsInGlobalCache<IContent>(content.Key), Is.False);
+        });
+    }
+
+    [TestCase(ScopeShape.CoreScope)]
+    [TestCase(ScopeShape.RootEFCoreScope)]
+    [TestCase(ScopeShape.NestedEFCoreScope)]
+    public async Task A_Language_Deleted_In_A_Scope_That_Rolls_Back_Is_Still_Found_By_Its_Iso_Code(ScopeShape shape)
+    {
+        ILanguage language = new Language("da-DK", "Danish");
+        Assert.That((await GetRequiredService<ILanguageService>().CreateAsync(language, Constants.Security.SuperUserKey)).Success, Is.True);
+        ILanguageRepository repository = GetRequiredService<ILanguageRepository>();
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => repository.GetByIsoCodeAsync("da-DK"));
+
+        await InScopeAsync(shape, complete: false, () => repository.DeleteAsync(language, CancellationToken.None));
+
+        ILanguage? found = null;
+        Guid? key = null;
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () =>
+        {
+            key = await repository.GetKeyByIsoCodeAsync("da-DK", throwOnNotFound: false);
+            found = await repository.GetByIsoCodeAsync("da-DK");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(key, Is.EqualTo(language.Key));
+            Assert.That(found?.Key, Is.EqualTo(language.Key));
+        });
+    }
+
+    [TestCase(ScopeShape.CoreScope)]
+    [TestCase(ScopeShape.RootEFCoreScope)]
+    [TestCase(ScopeShape.NestedEFCoreScope)]
+    public async Task A_Language_Created_In_A_Scope_That_Rolls_Back_Is_Not_Found_By_Its_Iso_Code(ScopeShape shape)
+    {
+        ILanguageRepository repository = GetRequiredService<ILanguageRepository>();
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => repository.GetAllAsync(CancellationToken.None));
+
+        await InScopeAsync(shape, complete: false, () => repository.SaveAsync(new Language("da-DK", "Danish"), CancellationToken.None));
+
+        Guid? key = Guid.Empty;
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () => key = await repository.GetKeyByIsoCodeAsync("da-DK", throwOnNotFound: false));
+        Assert.That(key, Is.Null);
+    }
+
+    [Test]
+    public async Task Sorting_Documents_Switches_Documents_To_The_Scope_Cache()
+    {
+        ContentType contentType = await CreateContentTypeAsync(ContentTypeBuilder.CreateBasicContentType());
+        Content first = await CreateDocumentAsync(contentType);
+        Content second = await CreateDocumentAsync(contentType);
+
+        using IScope scope = ScopeProvider.CreateScope();
+        Assert.That(UsesScopeCache<IContent>(scope), Is.False);
+
+        await GetRequiredService<IDocumentRepository>().UpdateSortOrderAsync([second.Key, first.Key], CancellationToken.None);
+
+        Assert.That(UsesScopeCache<IContent>(scope), Is.True);
     }
 
     [Test]
@@ -259,8 +365,7 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
     public async Task Deleting_A_Document_Switches_Domains_Public_Access_Users_And_User_Groups_To_The_Scope_Cache()
     {
         ContentType contentType = await CreateContentTypeAsync(ContentTypeBuilder.CreateBasicContentType());
-        Content content = ContentBuilder.CreateBasicContent(contentType);
-        Assert.That((await GetRequiredService<IContentService>().SaveAsync(content, Constants.Security.SuperUserKey, null, CancellationToken.None)).Success, Is.True);
+        Content content = await CreateDocumentAsync(contentType);
 
         using IScope scope = ScopeProvider.CreateScope();
         Assert.That(UsesScopeCache<IDomain>(scope), Is.False);
@@ -324,10 +429,24 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
         return ReferenceEquals(((Scope)scope).GetRepositoryCache<T>(globalCache), globalCache) is false;
     }
 
+    private bool IsInGlobalCache<T>(Guid key)
+        where T : class, IEntity
+        => Contains(AppCaches.IsolatedCaches.GetOrCreate<T>(), key);
+
+    private static bool Contains(IAppPolicyCache cache, Guid key)
+        => cache.SearchByKey(string.Empty).OfType<IEntity>().Any(entity => entity.Key == key);
+
     private async Task<ContentType> CreateContentTypeAsync(ContentType contentType)
     {
         Assert.That((await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey)).Success, Is.True);
         return contentType;
+    }
+
+    private async Task<Content> CreateDocumentAsync(IContentType contentType)
+    {
+        Content content = ContentBuilder.CreateBasicContent(contentType);
+        Assert.That((await GetRequiredService<IContentService>().SaveAsync(content, Constants.Security.SuperUserKey, null, CancellationToken.None)).Success, Is.True);
+        return content;
     }
 
     private async Task<IMemberGroup> CreateCachedGroupAsync(string name)
@@ -335,6 +454,7 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
         var group = new MemberGroup { Name = name, CreatorId = -1 };
         await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => MemberGroupRepository.SaveAsync(group, CancellationToken.None));
         await ReadGroupAsync(group.Key);
+        Assert.That(IsInGlobalCache<IMemberGroup>(group.Key), Is.True, "precondition: the committed group is in the global cache");
         return group;
     }
 

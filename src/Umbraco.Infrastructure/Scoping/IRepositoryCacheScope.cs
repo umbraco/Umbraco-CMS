@@ -24,4 +24,15 @@ internal interface IRepositoryCacheScope
     /// <param name="globalCache">The global cache.</param>
     /// <returns>The cache to use.</returns>
     IAppPolicyCache GetRepositoryCache<TEntity>(IAppPolicyCache globalCache);
+
+    /// <summary>
+    ///     Runs an action when the outermost scope exits, after its transaction was committed or rolled back.
+    /// </summary>
+    /// <param name="key">Identifies the action. An action already enlisted under the key in the scope is kept.</param>
+    /// <param name="action">The action, which is given whether the scope completed.</param>
+    /// <remarks>
+    ///     For state a repository keeps beside its cache and changes as it writes: the scope-local caches are
+    ///     discarded on a rollback, and such state has to be restored.
+    /// </remarks>
+    void EnlistScopeExit(string key, Action<bool> action);
 }

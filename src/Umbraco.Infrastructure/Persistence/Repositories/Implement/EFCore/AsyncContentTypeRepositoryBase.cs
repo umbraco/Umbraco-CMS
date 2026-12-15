@@ -109,6 +109,13 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
             /*expires:*/ true);
 
     /// <inheritdoc />
+    public override Task SaveAsync(TEntity entity, CancellationToken cancellationToken)
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        return base.SaveAsync(entity, cancellationToken);
+    }
+
+    /// <inheritdoc />
     protected override Task<TEntity?> PerformGetAsync(Guid key)
         => Task.FromResult(GetAllCached().FirstOrDefault(x => x.Key == key));
 
@@ -157,13 +164,6 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
     {
         EnsureAmbientScopeOnCallerContext();
         return GetAllAsync(CancellationToken.None).GetAwaiter().GetResult();
-    }
-
-    /// <inheritdoc />
-    public override Task SaveAsync(TEntity entity, CancellationToken cancellationToken)
-    {
-        MarkCacheWritten<IContentTypeComposition>();
-        return base.SaveAsync(entity, cancellationToken);
     }
 
     /// <summary>
