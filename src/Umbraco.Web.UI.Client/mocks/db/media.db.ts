@@ -3,6 +3,7 @@ import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js'
 import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityVariantUrlManager } from './utils/entity/entity-variant-url.manager.js';
+import { umbMockManager } from '../mock-manager.js';
 import { umbMediaTypeMockDb } from './media-type.db.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
@@ -12,11 +13,16 @@ import type {
 	CreateMediaRequestModel,
 	GetMediaUrlsResponse,
 	MediaCollectionResponseModel,
+	MediaConfigurationResponseModel,
 	MediaItemResponseModel,
 	MediaResponseModel,
 	MediaTreeItemResponseModel,
 	MediaValueResponseModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
+
+const defaultConfiguration: MediaConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+};
 
 export function getMediaFileUrl(item: UmbMockMediaModel): string | null {
 	const fileValue = item.values.find((v) => v.alias === 'umbracoFile');
@@ -42,6 +48,10 @@ export class UmbMediaMockDB extends UmbEntityMockDbBase<UmbMockMediaModel> {
 
 	constructor(data: Array<UmbMockMediaModel>) {
 		super('media', data);
+	}
+
+	getConfiguration(): MediaConfigurationResponseModel {
+		return umbMockManager.getDataSet().mediaConfiguration ?? defaultConfiguration;
 	}
 
 	getFileUrls(ids: string[]): GetMediaUrlsResponse {
