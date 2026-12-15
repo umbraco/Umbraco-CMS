@@ -1,7 +1,7 @@
 import { UMB_GLOBAL_PERMISSION_TYPE } from '../constants.js';
 import type { ManifestPermissionTypeEvaluator } from '../evaluator/permission-type-evaluator.extension.js';
-import type { UmbPermissionTypeEvaluatorVerdict } from '../evaluator/types.js';
-import type { UmbPermission, UmbPermissionConfig, UmbPermissionDenyReason, UmbPermissionResult } from '../types.js';
+import type { UmbPermissionTypeEvaluatorResult } from '../evaluator/types.js';
+import type { UmbPermission, UmbPermissionConfig, UmbPermissionDenyReason, UmbPermissionDecision } from '../types.js';
 import type { UmbPermissionRegistry } from './permission.registry.js';
 import { UmbPermissionTypeEvaluatorController } from './permission-type-evaluator.controller.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
@@ -10,35 +10,35 @@ import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registr
 import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { createObservablePart, mergeObservables, UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 
-interface UmbPermissionVerbResult {
+interface UmbPermissionVerbDecision {
 	permitted: boolean | undefined;
 	denyReasons: Array<UmbPermissionDenyReason>;
 }
 
-interface UmbPermissionEvaluatorVerdicts {
+interface UmbPermissionEvaluatorResults {
 	alias: string;
-	/** The requested verbs its type's permissions mention. Only its verdicts for these count. */
+	/** The requested verbs its type's permissions mention. Only its results for these count. */
 	verbs: Array<string>;
 	/** `undefined` until the evaluator has answered. */
-	verdicts: Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined;
+	results: Record<string, UmbPermissionTypeEvaluatorResult> | undefined;
 }
 
 /**
  * Checks the verbs of one config where they are asked. Keeps an evaluator for each evaluator manifest whose type's
- * permissions mention a requested verb, and decides the result from the global permissions and the evaluators' verdicts.
+ * permissions mention a requested verb, and decides from the global permissions and the evaluators' results.
  */
 export class UmbPermissionCheckController extends UmbControllerBase {
 	#registry: UmbPermissionRegistry;
 	#verbs: Array<string>;
 	#manifestAliases = new Set<string>();
 	#evaluators = new Map<string, UmbPermissionTypeEvaluatorController>();
-	#evaluatorVerdicts = new UmbArrayState<UmbPermissionEvaluatorVerdicts, unknown, undefined>(
+	#evaluatorResults = new UmbArrayState<UmbPermissionEvaluatorResults, unknown, undefined>(
 		undefined,
 		(entry) => entry.alias,
 	);
 
-	readonly result: Observable<UmbPermissionResult>;
-	readonly #determinedResult: Observable<UmbPermissionResult | undefined>;
+	readonly decision: Observable<UmbPermissionDecision>;
+	readonly #determinedDecision: Observable<UmbPermissionDecision | undefined>;
 
 	constructor(host: UmbControllerHost, registry: UmbPermissionRegistry, config: UmbPermissionConfig) {
 		super(host);
@@ -51,27 +51,27 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 			null,
 		);
 
-		this.result = mergeObservables(
-			[registry.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE), this.#evaluatorVerdicts.asObservable()],
+		this.decision = mergeObservables(
+			[registry.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE), this.#evaluatorResults.asObservable()],
 			([globalPermissions, evaluators]) =>
-				this.#combineResults(config, (verb) => this.#verbResult(verb, globalPermissions, evaluators)),
+				this.#combineVerbDecisions(config, (verb) => this.#verbDecision(verb, globalPermissions, evaluators)),
 		);
-		this.#determinedResult = createObservablePart(this.result, (result) =>
-			result.permitted === undefined ? undefined : result,
+		this.#determinedDecision = createObservablePart(this.decision, (decision) =>
+			decision.permitted === undefined ? undefined : decision,
 		);
 	}
 
 	/**
-	 * The first result where `permitted` isn't `undefined`.
-	 * @returns {Promise<UmbPermissionResult>} The result.
+	 * The first decision where `permitted` isn't `undefined`.
+	 * @returns {Promise<UmbPermissionDecision>} The decision.
 	 */
-	getDeterminedResult(): Promise<UmbPermissionResult> {
-		return this.observe(this.#determinedResult, undefined, null).asPromise();
+	getDecision(): Promise<UmbPermissionDecision> {
+		return this.observe(this.#determinedDecision, undefined, null).asPromise();
 	}
 
 	#gotManifests(manifests: Array<ManifestPermissionTypeEvaluator>) {
-		if (!this.#evaluatorVerdicts.getValue()) {
-			this.#evaluatorVerdicts.setValue([]);
+		if (!this.#evaluatorResults.getValue()) {
+			this.#evaluatorResults.setValue([]);
 		}
 
 		this.#manifestAliases.forEach((alias) => {
@@ -105,54 +105,54 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		const existing = this.#evaluators.get(manifest.alias);
 		if (existing) {
 			existing.setPermissions(permissions);
-			this.#evaluatorVerdicts.updateOne(manifest.alias, { verbs });
+			this.#evaluatorResults.updateOne(manifest.alias, { verbs });
 			return;
 		}
 
 		const evaluator = new UmbPermissionTypeEvaluatorController(this, manifest, this.#verbs);
 		this.#evaluators.set(manifest.alias, evaluator);
 		evaluator.setPermissions(permissions);
-		this.#evaluatorVerdicts.appendOne({ alias: manifest.alias, verbs, verdicts: undefined });
+		this.#evaluatorResults.appendOne({ alias: manifest.alias, verbs, results: undefined });
 		this.observe(
-			evaluator.verdicts,
-			(verdicts) => this.#evaluatorVerdicts.updateOne(manifest.alias, { verdicts }),
-			this.#verdictsObserverAlias(manifest.alias),
+			evaluator.results,
+			(results) => this.#evaluatorResults.updateOne(manifest.alias, { results }),
+			this.#resultsObserverAlias(manifest.alias),
 		);
 	}
 
 	#removeEvaluator(alias: string) {
 		const evaluator = this.#evaluators.get(alias);
 		if (!evaluator) return;
-		this.removeUmbControllerByAlias(this.#verdictsObserverAlias(alias));
+		this.removeUmbControllerByAlias(this.#resultsObserverAlias(alias));
 		evaluator.destroy();
 		this.#evaluators.delete(alias);
-		this.#evaluatorVerdicts.removeOne(alias);
+		this.#evaluatorResults.removeOne(alias);
 	}
 
 	#permissionsObserverAlias(alias: string) {
 		return `umbPermissionsObserver_${alias}`;
 	}
 
-	#verdictsObserverAlias(alias: string) {
-		return `umbVerdictsObserver_${alias}`;
+	#resultsObserverAlias(alias: string) {
+		return `umbResultsObserver_${alias}`;
 	}
 
 	/**
-	 * Decides one verb once every source has answered: a global deny blocks it; otherwise the verdicts of the evaluators
-	 * whose type's permissions mention it decide, and a global allow decides when none of them has a verdict. A denying
-	 * verdict decides before other evaluators have answered.
+	 * Decides one verb once every source has answered: a global deny blocks it; otherwise the results of the evaluators
+	 * whose type's permissions mention it decide, and a global allow decides when none of them has a result. A denying
+	 * result decides before other evaluators have answered.
 	 * @param {string} verb - The verb to decide.
 	 * @param {Array<UmbPermission> | undefined} globalPermissions - The permissions of the global type, `undefined`
 	 * while a source is pending.
-	 * @param {Array<UmbPermissionEvaluatorVerdicts> | undefined} evaluators - The verdicts of the evaluators, `undefined`
+	 * @param {Array<UmbPermissionEvaluatorResults> | undefined} evaluators - The results of the evaluators, `undefined`
 	 * until the evaluator manifests are known.
-	 * @returns {UmbPermissionVerbResult} The result for the verb.
+	 * @returns {UmbPermissionVerbDecision} The decision for the verb.
 	 */
-	#verbResult(
+	#verbDecision(
 		verb: string,
 		globalPermissions: Array<UmbPermission> | undefined,
-		evaluators: Array<UmbPermissionEvaluatorVerdicts> | undefined,
-	): UmbPermissionVerbResult {
+		evaluators: Array<UmbPermissionEvaluatorResults> | undefined,
+	): UmbPermissionVerbDecision {
 		if (!globalPermissions) {
 			return { permitted: undefined, denyReasons: [] };
 		}
@@ -170,21 +170,24 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		}
 
 		const listing = evaluators.filter((evaluator) => evaluator.verbs.includes(verb));
-		const verdicts = listing.flatMap((evaluator) => {
-			const verdict = evaluator.verdicts?.[verb];
-			return verdict ? [verdict] : [];
+		const evaluatorResults = listing.flatMap((evaluator) => {
+			const evaluatorResult = evaluator.results?.[verb];
+			return evaluatorResult ? [evaluatorResult] : [];
 		});
 
-		const denyingVerdicts = verdicts.filter((verdict) => !verdict.permitted);
-		if (denyingVerdicts.length > 0) {
-			return { permitted: false, denyReasons: denyingVerdicts.flatMap((verdict) => verdict.denyReasons ?? []) };
+		const denyingEvaluatorResults = evaluatorResults.filter((evaluatorResult) => !evaluatorResult.permitted);
+		if (denyingEvaluatorResults.length > 0) {
+			return {
+				permitted: false,
+				denyReasons: denyingEvaluatorResults.flatMap((evaluatorResult) => evaluatorResult.denyReasons ?? []),
+			};
 		}
 
-		if (listing.some((evaluator) => evaluator.verdicts === undefined)) {
+		if (listing.some((evaluator) => evaluator.results === undefined)) {
 			return { permitted: undefined, denyReasons: [] };
 		}
 
-		if (verdicts.length > 0) {
+		if (evaluatorResults.length > 0) {
 			return { permitted: true, denyReasons: [] };
 		}
 
@@ -193,33 +196,33 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 	}
 
 	/**
-	 * Combines the results of the configured verbs. A denied verb decides the result before undetermined
+	 * Combines the decisions of the configured verbs. A denied verb decides before undetermined
 	 * ones are known. An empty config is denied.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
-	 * @param {(verb: string) => UmbPermissionVerbResult} getVerbResult - The result of a single verb.
-	 * @returns {UmbPermissionResult} The combined result.
+	 * @param {(verb: string) => UmbPermissionVerbDecision} getVerbDecision - The decision for a single verb.
+	 * @returns {UmbPermissionDecision} The combined decision.
 	 */
-	#combineResults(
+	#combineVerbDecisions(
 		config: UmbPermissionConfig,
-		getVerbResult: (verb: string) => UmbPermissionVerbResult,
-	): UmbPermissionResult {
-		const allOf = (config.allOf ?? []).map(getVerbResult);
-		const oneOf = (config.oneOf ?? []).map(getVerbResult);
+		getVerbDecision: (verb: string) => UmbPermissionVerbDecision,
+	): UmbPermissionDecision {
+		const allOf = (config.allOf ?? []).map(getVerbDecision);
+		const oneOf = (config.oneOf ?? []).map(getVerbDecision);
 
 		if (allOf.length === 0 && oneOf.length === 0) {
 			return { permitted: false, denyReasons: [] };
 		}
 
-		const allOfPermitted = this.#allPermitted(allOf.map((result) => result.permitted));
-		const oneOfPermitted = oneOf.length > 0 ? this.#anyPermitted(oneOf.map((result) => result.permitted)) : true;
+		const allOfPermitted = this.#allPermitted(allOf.map((decision) => decision.permitted));
+		const oneOfPermitted = oneOf.length > 0 ? this.#anyPermitted(oneOf.map((decision) => decision.permitted)) : true;
 		const permitted = this.#allPermitted([allOfPermitted, oneOfPermitted]);
 
 		if (permitted !== false) {
 			return { permitted, denyReasons: [] };
 		}
 
-		const denied = [...allOf, ...oneOf].filter((result) => result.permitted === false);
-		return { permitted, denyReasons: this.#uniqueDenyReasons(denied.flatMap((result) => result.denyReasons)) };
+		const denied = [...allOf, ...oneOf].filter((decision) => decision.permitted === false);
+		return { permitted, denyReasons: this.#uniqueDenyReasons(denied.flatMap((decision) => decision.denyReasons)) };
 	}
 
 	/**
@@ -263,6 +266,6 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		super.destroy();
 		this.#evaluators.clear();
 		this.#manifestAliases.clear();
-		this.#evaluatorVerdicts.destroy();
+		this.#evaluatorResults.destroy();
 	}
 }

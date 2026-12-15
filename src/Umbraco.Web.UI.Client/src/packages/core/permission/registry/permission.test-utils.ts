@@ -1,4 +1,4 @@
-import type { UmbPermissionTypeEvaluatorApi, UmbPermissionTypeEvaluatorVerdict } from '../evaluator/types.js';
+import type { UmbPermissionTypeEvaluatorApi, UmbPermissionTypeEvaluatorResult } from '../evaluator/types.js';
 import type { UmbPermission } from '../types.js';
 import { UmbPermissionRegistry } from './permission.registry.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -11,7 +11,7 @@ import { tap, type Observable } from '@umbraco-cms/backoffice/external/rxjs';
 export class UmbTestPermissionHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
 
 /**
- * Creates a fake evaluator class whose verdicts the test controls.
+ * Creates a fake evaluator class whose results the test controls.
  * @returns {typeof UmbControllerBase} The class, which records the instances it creates.
  */
 export function createTestEvaluatorClass() {
@@ -22,7 +22,7 @@ export function createTestEvaluatorClass() {
 		permissionsWhenAsked?: Array<UmbPermission>;
 		askedVerbs?: Array<string>;
 		destroyed = false;
-		verdictsState = new UmbBasicState<Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined>(undefined);
+		resultsState = new UmbBasicState<Record<string, UmbPermissionTypeEvaluatorResult> | undefined>(undefined);
 
 		constructor(host: UmbControllerHost) {
 			super(host);
@@ -33,10 +33,10 @@ export function createTestEvaluatorClass() {
 			this.receivedPermissions.push(permissions);
 		}
 
-		verdicts(verbs: Array<string>) {
+		results(verbs: Array<string>) {
 			this.askedVerbs = verbs;
 			this.permissionsWhenAsked = this.receivedPermissions.at(-1);
-			return this.verdictsState.asObservable();
+			return this.resultsState.asObservable();
 		}
 
 		override destroy() {

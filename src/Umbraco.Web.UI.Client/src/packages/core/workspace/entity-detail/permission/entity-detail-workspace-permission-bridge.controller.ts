@@ -1,7 +1,7 @@
 import { UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT } from '../entity-detail-workspace.context-token.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { umbPermissionRegistry, type UmbPermissionResult } from '@umbraco-cms/backoffice/permission';
+import { umbPermissionRegistry, type UmbPermissionDecision } from '@umbraco-cms/backoffice/permission';
 
 const PERMISSION_UNIQUE = 'umbEntityDetailWorkspacePermission';
 
@@ -13,26 +13,26 @@ export interface UmbEntityDetailWorkspacePermissionBridgeControllerArgs {
 }
 
 /**
- * Applies the permission registry's results to the entity-detail workspace: a read-only rule while saving is denied
+ * Applies the permission registry's decisions to the entity-detail workspace: a read-only rule while saving is denied
  * (the create verb for a new entity, the update verb for an existing one), and the forbidden state while creating is
- * denied. While a result is undetermined, the last decided one keeps applying. Read the workspace's `readOnlyGuard` and `forbidden` state,
+ * denied. While a decision is undetermined, the last determined one keeps applying. Read the workspace's `readOnlyGuard` and `forbidden` state,
  * not this controller.
  */
 export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbControllerBase {
 	#workspaceContext?: typeof UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT.TYPE;
 	#isNew?: boolean;
-	#createResult?: UmbPermissionResult;
-	#updateResult?: UmbPermissionResult;
+	#createDecision?: UmbPermissionDecision;
+	#updateDecision?: UmbPermissionDecision;
 
 	constructor(host: UmbControllerHost, args: UmbEntityDetailWorkspacePermissionBridgeControllerArgs) {
 		super(host);
 
 		if (args.create) {
 			this.observe(
-				umbPermissionRegistry.permissionResult(this, { allOf: [args.create] }),
-				(result) => {
-					if (result.permitted === undefined) return;
-					this.#createResult = result;
+				umbPermissionRegistry.permissionDecision(this, { allOf: [args.create] }),
+				(decision) => {
+					if (decision.permitted === undefined) return;
+					this.#createDecision = decision;
 					this.#update();
 				},
 				null,
@@ -41,10 +41,10 @@ export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbContr
 
 		if (args.update) {
 			this.observe(
-				umbPermissionRegistry.permissionResult(this, { allOf: [args.update] }),
-				(result) => {
-					if (result.permitted === undefined) return;
-					this.#updateResult = result;
+				umbPermissionRegistry.permissionDecision(this, { allOf: [args.update] }),
+				(decision) => {
+					if (decision.permitted === undefined) return;
+					this.#updateDecision = decision;
 					this.#update();
 				},
 				null,
@@ -70,20 +70,21 @@ export class UmbEntityDetailWorkspacePermissionBridgeController extends UmbContr
 		const context = this.#workspaceContext;
 		if (!context) return;
 
-		const saveResult = this.#isNew === undefined ? undefined : this.#isNew ? this.#createResult : this.#updateResult;
-		if (saveResult?.permitted === false) {
+		const saveDecision =
+			this.#isNew === undefined ? undefined : this.#isNew ? this.#createDecision : this.#updateDecision;
+		if (saveDecision?.permitted === false) {
 			context.readOnlyGuard.addRule({
 				unique: PERMISSION_UNIQUE,
 				permitted: true,
-				message: saveResult.denyReasons[0]?.title,
+				message: saveDecision.denyReasons[0]?.title,
 			});
 		} else {
 			context.readOnlyGuard.removeRule(PERMISSION_UNIQUE);
 		}
 
 		const existingState = context.forbidden.getStates().find((state) => state.unique === PERMISSION_UNIQUE);
-		if (this.#isNew === true && this.#createResult?.permitted === false) {
-			const reason = this.#createResult.denyReasons[0];
+		if (this.#isNew === true && this.#createDecision?.permitted === false) {
+			const reason = this.#createDecision.denyReasons[0];
 			if (existingState) {
 				if (existingState.reason?.title === reason?.title && existingState.reason?.detail === reason?.detail) return;
 				context.forbidden.removeState(PERMISSION_UNIQUE);
