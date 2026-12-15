@@ -5,12 +5,21 @@ import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 
 export const itemHandlers = [
 	http.get(umbracoPath(`/item${UMB_SLUG}/search`), ({ request }) => {
-		const url = new URL(request.url);
-		const query = url.searchParams.get('query') ?? '';
-		const skip = Number(url.searchParams.get('skip')) || 0;
-		const take = Number(url.searchParams.get('take')) || 100;
-
-		const response = umbMediaMockDb.item.search(query, skip, take);
+		const searchParams = new URL(request.url).searchParams;
+		const trashed = searchParams.get('trashed');
+		const result = umbMediaMockDb.search.find({
+			query: searchParams.get('query') ?? '',
+			skip: Number(searchParams.get('skip')) || 0,
+			take: Number(searchParams.get('take')) || 100,
+			parentId: searchParams.get('parentId'),
+			trashed: trashed === null ? null : trashed === 'true',
+			culture: searchParams.get('culture'),
+			allowedContentTypeIds: searchParams.getAll('allowedMediaTypes'),
+		});
+		const response = {
+			total: result.total,
+			items: result.items.map((item) => umbMediaMockDb.item.toItemResponseModel(item)),
+		};
 
 		return HttpResponse.json(response);
 	}),
@@ -24,7 +33,7 @@ export const itemHandlers = [
 		const response = ids.map((id) => ({
 			id,
 			ancestors: umbMediaMockDb.tree
-				.getAncestorsOf({ descendantId: id })
+				.getAncestorIds(id)
 				.flatMap((ancestor) => umbMediaMockDb.item.getItems([ancestor.id])),
 		}));
 

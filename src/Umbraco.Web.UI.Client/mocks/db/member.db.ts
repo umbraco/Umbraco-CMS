@@ -1,7 +1,8 @@
 import { objectArrayFilter, queryFilter } from '../utils.js';
 import type { UmbMockMemberModel } from '../data/mock-data-set.types.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
-import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { umbMemberTypeMockDb } from './member-type.db.js';
 import { UmbMockContentCollectionManager } from './utils/content/content-collection.manager.js';
@@ -37,7 +38,12 @@ const memberQueryFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemb
 };
 
 class UmbMemberMockDB extends UmbEntityMockDbBase<UmbMockMemberModel> {
-	item = new UmbMockEntityVariantItemManager<UmbMockMemberModel>(this, itemResponseMapper);
+	item = new UmbMockEntityItemManager<UmbMockMemberModel>(this, itemResponseMapper);
+	/** Free text also matches the email and username, like the server's member index. */
+	search = new UmbMockContentSearchManager<UmbMockMemberModel>(this, {
+		getContentTypeId: (item) => item.memberType.id,
+		getSearchableText: (item) => [item.email, item.username],
+	});
 	detail = new UmbMockEntityDetailManager<UmbMockMemberModel>(this, createDetailMockMapper, detailResponseMapper);
 	collection = new UmbMockContentCollectionManager(this, collectionItemResponseMapper);
 
