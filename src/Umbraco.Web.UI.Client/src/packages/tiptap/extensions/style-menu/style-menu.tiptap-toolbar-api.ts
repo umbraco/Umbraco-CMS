@@ -1,5 +1,6 @@
 import { UmbTiptapToolbarElementApiBase } from '../tiptap-toolbar-element-api-base.js';
-import { hasClassNames } from '../../utils/class-names.function.js';
+import { hasClassNames, splitClassNames } from '../../utils/class-names.function.js';
+import { getSelectedList } from '../../utils/selected-list.function.js';
 import type { MetaTiptapToolbarStyleMenuItem } from '../../extensions/types.js';
 import type { ChainedCommands, Editor, ProseMirrorNode } from '../../externals.js';
 
@@ -53,6 +54,10 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 	#isTagActive(editor: Editor, tag: string, data: UmbTiptapToolbarStyleMenuItemData): boolean {
 		const ext = this.#commands[tag];
 		if (!ext) return false;
+		if ((tag === 'ol' || tag === 'ul') && (data.class || data.id)) {
+			const list = getSelectedList(editor);
+			return !!list && list.node.type.name === ext.type && this.#hasAttributes(list.node.attrs, data);
+		}
 		const tagMatch = ext.isActive?.(editor) ?? editor.isActive(ext.type) ?? false;
 		return tagMatch && this.#hasAttributes(editor.getAttributes(ext.type), data);
 	}
@@ -114,8 +119,36 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 	override execute(editor?: Editor, item?: MetaTiptapToolbarStyleMenuItem) {
 		if (!editor || !item?.data) return;
 		const { tag, id, class: className } = item.data;
-		const focus = editor.chain().focus();
 		const ext = tag ? this.#commands[tag] : null;
+		if ((tag === 'ol' || tag === 'ul') && (id || className)) {
+			const list = getSelectedList(editor);
+			if (list && list.node.type.name === ext?.type) {
+				const attrs = { ...list.node.attrs };
+				if (className && 'class' in attrs) {
+					const classes = splitClassNames(attrs.class);
+					const toggleClasses = splitClassNames(className);
+					const next = hasClassNames(attrs.class, className)
+						? classes.filter((name) => !toggleClasses.includes(name))
+						: [...new Set([...classes, ...toggleClasses])];
+					attrs.class = next.join(' ') || null;
+				}
+				if (id && 'id' in attrs) {
+					attrs.id = attrs.id === id ? null : id;
+				}
+				editor
+					.chain()
+					.focus()
+					.command(({ tr }) => {
+						tr.setNodeMarkup(list.pos, undefined, attrs);
+						return true;
+					})
+					.run();
+				return;
+			}
+			// Do not toggle a list if the selection crosses list boundaries.
+			if (!list && (editor.isActive('orderedList') || editor.isActive('bulletList'))) return;
+		}
+		const focus = editor.chain().focus();
 		(ext?.command?.(focus) ?? focus).toggleId(id, ext?.type).toggleClassName(className, ext?.type).run();
 	}
 }
