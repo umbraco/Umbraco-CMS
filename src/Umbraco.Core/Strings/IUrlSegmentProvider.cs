@@ -72,19 +72,31 @@ public interface IUrlSegmentProvider
     /// <summary>
     /// Determines whether changes to the given content item may affect URL segments of its
     /// descendant content items. Used by redirect tracking to decide whether descendant
-    /// traversal can be skipped when the content item's own URL segment is unchanged.
+    /// traversal can be skipped when the content item's own URL segment is unchanged, and to
+    /// decide whether the persisted URL segments of the descendants are recomputed after a
+    /// change to the branch below the content item.
     /// </summary>
-    /// <param name="content">The content item being published.</param>
+    /// <param name="content">The content item being published, or at the root of the changed branch.</param>
     /// <returns>
     /// <c>true</c> if this provider may compute descendant segments based on data from this
     /// content item; <c>false</c> if this provider only uses each content item's own data.
     /// </returns>
     /// <remarks>
+    /// <para>
     /// The default is <c>false</c>, meaning this provider derives segments solely from the
     /// content item itself (e.g. its Name or properties). Custom providers that read ancestor
     /// properties to compute descendant segments should override this — either returning
     /// <c>true</c> unconditionally, or using logic (e.g. checking the content type or whether
     /// relevant properties have changed) to limit the impact to affected subtrees.
+    /// </para>
+    /// <para>
+    /// The segments of the content items a change saves are always persisted. A branch change can also
+    /// alter data that descendants' segments depend on without saving those descendants, for example
+    /// sorting the children of the content item changes their sort order. A provider whose segments
+    /// depend on such data should return <c>true</c> for the content item at the root of the branch,
+    /// otherwise the persisted segments of the descendants fall behind until they are next saved or
+    /// the URLs are rebuilt.
+    /// </para>
     /// </remarks>
     bool MayAffectDescendantSegments(IContentBase content) => false;
 }

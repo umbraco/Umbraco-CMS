@@ -7,7 +7,7 @@ import {
 	UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
 	UMB_USER_PERMISSION_ELEMENT_DELETE,
 } from '../../user-permissions/constants.js';
-import { UMB_COLLECTION_ALIAS_CONDITION } from '@umbraco-cms/backoffice/collection';
+import { UMB_COLLECTION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/collection';
 import { UMB_ENTITY_BULK_ACTION_TRASH_WITH_RELATION_KIND } from '@umbraco-cms/backoffice/relations';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
 import type { ManifestEntityBulkActionTrashWithRelationKind } from '@umbraco-cms/backoffice/relations';
@@ -27,7 +27,7 @@ const trash: ManifestEntityBulkActionTrashWithRelationKind = {
 	},
 	conditions: [
 		{
-			alias: UMB_COLLECTION_ALIAS_CONDITION,
+			alias: UMB_COLLECTION_CONDITION_ALIAS,
 			match: UMB_ELEMENT_COLLECTION_ALIAS,
 		},
 		{
