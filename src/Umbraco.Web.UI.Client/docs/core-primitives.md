@@ -98,15 +98,7 @@ async #handleClick() {
 
 ### Provide a Context
 
-Make a context instance available to all descendant elements by extending UmbContextBase. See [Context API](./context-api.md#creating-a-context).
-
-```typescript
-class UmbMyContext extends UmbContextBase {
-	constructor(host: UmbControllerHost) {
-		super(host, UMB_MY_CONTEXT);
-	}
-}
-```
+Extend `UmbContextBase`; it provides the context to all descendant elements on construction. See [Context API](./context-api.md#creating-a-context).
 
 ### Localization
 
