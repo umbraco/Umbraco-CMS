@@ -3,6 +3,7 @@ import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbVariantPropertyGuardManager } from './variant-property-guard.manager.js';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -68,179 +69,193 @@ describe('UmbVariantPropertyGuardManager', () => {
 			expect(manager.getRules()[1].variantId?.compare(invariantVariant)).to.be.false;
 		});
 
-		it('is not permitted for a variant when no states', (done) => {
-			manager
-				.isPermittedForVariantAndProperty(invariantVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+		it('is not permitted for a variant when no states', () =>
+			withDone((done) => {
+				manager
+					.isPermittedForVariantAndProperty(invariantVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is permitted for present variant', (done) => {
-			manager.addRule(ruleEn);
+		it('is permitted for present variant', () =>
+			withDone((done) => {
+				manager.addRule(ruleEn);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.true;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.true;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted for incompatible variant', (done) => {
-			manager.addRule(ruleInv);
+		it('is not permitted for incompatible variant', () =>
+			withDone((done) => {
+				manager.addRule(ruleInv);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted for incompatible variant and incompatible property', (done) => {
-			manager.addRule(statePropAInv);
+		it('is not permitted for incompatible variant and incompatible property', () =>
+			withDone((done) => {
+				manager.addRule(statePropAInv);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
-		it('is not permitted for compatible variant with incompatible property', (done) => {
-			manager.addRule(statePropAInv);
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
+		it('is not permitted for compatible variant with incompatible property', () =>
+			withDone((done) => {
+				manager.addRule(statePropAInv);
 
-			manager
-				.isPermittedForVariantAndProperty(invariantVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(invariantVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted for incompatible variant with compatible property', (done) => {
-			manager.addRule(statePropAInv);
+		it('is not permitted for incompatible variant with compatible property', () =>
+			withDone((done) => {
+				manager.addRule(statePropAInv);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propA, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propA, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is permitted by generic state', (done) => {
-			manager.addRule(rulePlain);
+		it('is permitted by generic state', () =>
+			withDone((done) => {
+				manager.addRule(rulePlain);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.true;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.true;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted when specific variant states false', (done) => {
-			manager.addRule(rulePlain);
-			manager.addRule(ruleNoEn);
+		it('is not permitted when specific variant states false', () =>
+			withDone((done) => {
+				manager.addRule(rulePlain);
+				manager.addRule(ruleNoEn);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted when generic variant states false', (done) => {
-			manager.addRule(ruleNoPlain);
+		it('is not permitted when generic variant states false', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted despite a specific state is permitting', (done) => {
-			manager.addRule(ruleNoPlain);
-			manager.addRule(ruleEn);
+		it('is not permitted despite a specific state is permitting', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
+				manager.addRule(ruleEn);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a negative specific state wins', (done) => {
-			manager.addRule(ruleNoPlain);
-			manager.addRule(ruleEn);
-			manager.addRule(ruleNoEn);
+		it('a negative specific state wins', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
+				manager.addRule(ruleEn);
+				manager.addRule(ruleNoEn);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a negative general state wins', (done) => {
-			manager.addRule(ruleNoPlain);
-			manager.addRule(rulePlain);
+		it('a negative general state wins', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
+				manager.addRule(rulePlain);
 
-			manager
-				.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(englishVariant, propB, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a specific state does not win over a general negative rule', (done) => {
-			manager.addRule(stateNoPropAPlain);
-			manager.addRule(statePropAPlain);
-			manager.addRule(statePropAInv);
+		it('a specific state does not win over a general negative rule', () =>
+			withDone((done) => {
+				manager.addRule(stateNoPropAPlain);
+				manager.addRule(statePropAPlain);
+				manager.addRule(statePropAInv);
 
-			manager
-				.isPermittedForVariantAndProperty(invariantVariant, propA, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(invariantVariant, propA, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a specific negative state wins over general permitting rule', (done) => {
-			manager.addRule(stateNoPropAPlain);
-			manager.addRule(statePropAPlain);
-			manager.addRule(stateNoPropAInv);
+		it('a specific negative state wins over general permitting rule', () =>
+			withDone((done) => {
+				manager.addRule(stateNoPropAPlain);
+				manager.addRule(statePropAPlain);
+				manager.addRule(stateNoPropAInv);
 
-			manager
-				.isPermittedForVariantAndProperty(invariantVariant, propA, invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariantAndProperty(invariantVariant, propA, invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Fallback', () => {

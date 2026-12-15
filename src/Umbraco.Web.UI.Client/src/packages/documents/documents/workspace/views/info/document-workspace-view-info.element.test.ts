@@ -88,7 +88,7 @@ describe('UmbDocumentWorkspaceViewInfoElement', () => {
 	let openedModals: Array<{ token: unknown; data: UmbItemPickerModalData }>;
 	let pickedValue: UmbItemPickerModel | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Section User Permission Condition',
@@ -97,7 +97,7 @@ describe('UmbDocumentWorkspaceViewInfoElement', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS);
 	});
 

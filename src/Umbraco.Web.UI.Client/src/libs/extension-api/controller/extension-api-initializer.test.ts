@@ -9,6 +9,7 @@ import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbSwitchCondition } from '@umbraco-cms/backoffice/extension-registry';
 import type { ManifestSection } from '@umbraco-cms/backoffice/section';
 import type { SwitchConditionConfig } from 'src/packages/core/extension-registry/conditions/switch.condition.js';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('umb-test-controller-host')
 // Element is used in tests
@@ -46,27 +47,28 @@ describe('UmbExtensionApiController', () => {
 			extensionRegistry.register(manifest);
 		});
 
-		it('permits when there is no conditions', (done) => {
-			let called = false;
-			const extensionController = new UmbExtensionApiInitializer<TestManifest>(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				(permitted) => {
-					if (called === false) {
-						called = true;
-						expect(permitted).to.be.true;
-						if (permitted) {
-							expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-							expect(extensionController.api?.i_am_test_api_controller).to.be.true;
-							done();
-							extensionController.destroy();
+		it('permits when there is no conditions', () =>
+			withDone((done) => {
+				let called = false;
+				const extensionController = new UmbExtensionApiInitializer<TestManifest>(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					(permitted) => {
+						if (called === false) {
+							called = true;
+							expect(permitted).to.be.true;
+							if (permitted) {
+								expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+								expect(extensionController.api?.i_am_test_api_controller).to.be.true;
+								done();
+								extensionController.destroy();
+							}
 						}
-					}
-				},
-			);
-			/*
+					},
+				);
+				/*
 			TODO: Consider if builder pattern would be a more nice way to setup this:
 			const extensionController = new UmbExtensionApiController<TestManifest>(
 				hostElement,
@@ -87,7 +89,7 @@ describe('UmbExtensionApiController', () => {
 				}
 			).observe();
 			*/
-		});
+			}));
 	});
 
 	describe('Manifest with multiple conditions that changes over time', () => {
@@ -135,29 +137,30 @@ describe('UmbExtensionApiController', () => {
 			extensionRegistry.register(conditionManifest);
 		});
 
-		it('does change permission as conditions change', (done) => {
-			let count = 0;
-			const extensionController = new UmbExtensionApiInitializer<TestManifest>(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				async () => {
-					count++;
-					// We want the controller callback to first fire when conditions are initialized.
-					expect(extensionController.manifest?.conditions?.length).to.be.equal(2);
-					expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-					if (count === 1) {
-						expect(extensionController?.permitted).to.be.true;
-						expect(extensionController.api?.i_am_test_api_controller).to.be.true;
-					} else if (count === 2) {
-						expect(extensionController?.permitted).to.be.false;
-						expect(extensionController.api).to.be.undefined;
-						done();
-						extensionController.destroy(); // need to destroy the controller.
-					}
-				},
-			);
-		});
+		it('does change permission as conditions change', () =>
+			withDone((done) => {
+				let count = 0;
+				const extensionController = new UmbExtensionApiInitializer<TestManifest>(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					async () => {
+						count++;
+						// We want the controller callback to first fire when conditions are initialized.
+						expect(extensionController.manifest?.conditions?.length).to.be.equal(2);
+						expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+						if (count === 1) {
+							expect(extensionController?.permitted).to.be.true;
+							expect(extensionController.api?.i_am_test_api_controller).to.be.true;
+						} else if (count === 2) {
+							expect(extensionController?.permitted).to.be.false;
+							expect(extensionController.api).to.be.undefined;
+							done();
+							extensionController.destroy(); // need to destroy the controller.
+						}
+					},
+				);
+			}));
 	});
 });

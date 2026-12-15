@@ -8,6 +8,7 @@ import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbSwitchCondition } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { SwitchConditionConfig } from 'src/packages/core/extension-registry/conditions/switch.condition.js';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('umb-test-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -52,55 +53,57 @@ describe('UmbExtensionElementAndApiController', () => {
 			extensionRegistry.register(manifest);
 		});
 
-		it('permits when there is no conditions', (done) => {
-			let called = false;
-			const extensionController = new UmbExtensionElementAndApiInitializer(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				(permitted) => {
-					if (called === false) {
-						called = true;
-						expect(permitted).to.be.true;
-						if (permitted) {
-							expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-							expect(extensionController.component?.nodeName).to.eq('UMB-TEST-EXTENSION-ELEMENT');
-							done();
-							extensionController.destroy();
+		it('permits when there is no conditions', () =>
+			withDone((done) => {
+				let called = false;
+				const extensionController = new UmbExtensionElementAndApiInitializer(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					(permitted) => {
+						if (called === false) {
+							called = true;
+							expect(permitted).to.be.true;
+							if (permitted) {
+								expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+								expect(extensionController.component?.nodeName).to.eq('UMB-TEST-EXTENSION-ELEMENT');
+								done();
+								extensionController.destroy();
+							}
 						}
-					}
-				},
-			);
-		});
+					},
+				);
+			}));
 
-		it('utilized the default element when there is none provided by manifest', (done) => {
-			extensionRegistry.unregister(manifest.alias);
+		it('utilized the default element when there is none provided by manifest', () =>
+			withDone((done) => {
+				extensionRegistry.unregister(manifest.alias);
 
-			const noElementManifest = { ...manifest, elementName: undefined };
-			extensionRegistry.register(noElementManifest);
+				const noElementManifest = { ...manifest, elementName: undefined };
+				extensionRegistry.register(noElementManifest);
 
-			let called = false;
-			const extensionController = new UmbExtensionElementAndApiInitializer(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				(permitted) => {
-					if (called === false) {
-						called = true;
-						expect(permitted).to.be.true;
-						if (permitted) {
-							expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-							expect(extensionController.component?.nodeName).to.eq('UMB-TEST-EXTENSION-ELEMENT');
-							done();
-							extensionController.destroy();
+				let called = false;
+				const extensionController = new UmbExtensionElementAndApiInitializer(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					(permitted) => {
+						if (called === false) {
+							called = true;
+							expect(permitted).to.be.true;
+							if (permitted) {
+								expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+								expect(extensionController.component?.nodeName).to.eq('UMB-TEST-EXTENSION-ELEMENT');
+								done();
+								extensionController.destroy();
+							}
 						}
-					}
-				},
-				'umb-test-extension-element',
-			);
-		});
+					},
+					'umb-test-extension-element',
+				);
+			}));
 	});
 
 	describe('Manifest with multiple conditions that changes over time', () => {
@@ -151,30 +154,31 @@ describe('UmbExtensionElementAndApiController', () => {
 			extensionRegistry.register(conditionManifest);
 		});
 
-		it('does change permission as conditions change', (done) => {
-			let count = 0;
-			const extensionController = new UmbExtensionElementAndApiInitializer(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				async () => {
-					count++;
-					// We want the controller callback to first fire when conditions are initialized.
-					expect(extensionController.manifest?.conditions?.length).to.be.equal(2);
-					expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-					if (count === 1) {
-						expect(extensionController?.permitted).to.be.true;
-						expect(extensionController.component?.nodeName).to.eq('UMB-TEST-EXTENSION-ELEMENT');
-					} else if (count === 2) {
-						expect(extensionController?.permitted).to.be.false;
-						expect(extensionController.component).to.be.undefined;
-						done();
-						extensionController.destroy(); // need to destroy the controller.
-					}
-				},
-			);
-		});
+		it('does change permission as conditions change', () =>
+			withDone((done) => {
+				let count = 0;
+				const extensionController = new UmbExtensionElementAndApiInitializer(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					async () => {
+						count++;
+						// We want the controller callback to first fire when conditions are initialized.
+						expect(extensionController.manifest?.conditions?.length).to.be.equal(2);
+						expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+						if (count === 1) {
+							expect(extensionController?.permitted).to.be.true;
+							expect(extensionController.component?.nodeName).to.eq('UMB-TEST-EXTENSION-ELEMENT');
+						} else if (count === 2) {
+							expect(extensionController?.permitted).to.be.false;
+							expect(extensionController.component).to.be.undefined;
+							done();
+							extensionController.destroy(); // need to destroy the controller.
+						}
+					},
+				);
+			}));
 	});
 
 	describe('Manifest without conditions', () => {
@@ -196,27 +200,28 @@ describe('UmbExtensionElementAndApiController', () => {
 			extensionRegistry.register(manifest);
 		});
 
-		it('permits when there is no conditions', (done) => {
-			let called = false;
-			const extensionController = new UmbExtensionElementAndApiInitializer<TestManifest>(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				(permitted) => {
-					if (called === false) {
-						called = true;
-						expect(permitted).to.be.true;
-						if (permitted) {
-							expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-							expect(extensionController.api?.i_am_test_api_controller).to.be.true;
-							done();
-							extensionController.destroy();
+		it('permits when there is no conditions', () =>
+			withDone((done) => {
+				let called = false;
+				const extensionController = new UmbExtensionElementAndApiInitializer<TestManifest>(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					(permitted) => {
+						if (called === false) {
+							called = true;
+							expect(permitted).to.be.true;
+							if (permitted) {
+								expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+								expect(extensionController.api?.i_am_test_api_controller).to.be.true;
+								done();
+								extensionController.destroy();
+							}
 						}
-					}
-				},
-			);
-			/*
+					},
+				);
+				/*
 			TODO: Consider if builder pattern would be a more nice way to setup this:
 			const extensionController = new UmbExtensionElementAndApiInitializer<TestManifest>(
 				hostElement,
@@ -237,7 +242,7 @@ describe('UmbExtensionElementAndApiController', () => {
 				}
 			).observe();
 			*/
-		});
+			}));
 	});
 
 	describe('Manifest with multiple conditions that changes over time', () => {
@@ -284,29 +289,30 @@ describe('UmbExtensionElementAndApiController', () => {
 			extensionRegistry.register(conditionManifest);
 		});
 
-		it('does change permission as conditions change', (done) => {
-			let count = 0;
-			const extensionController = new UmbExtensionElementAndApiInitializer<TestManifest>(
-				hostElement,
-				extensionRegistry,
-				'Umb.Test.Type-1',
-				[hostElement],
-				async () => {
-					count++;
-					// We want the controller callback to first fire when conditions are initialized.
-					expect(extensionController.manifest?.conditions?.length).to.be.equal(2);
-					expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
-					if (count === 1) {
-						expect(extensionController?.permitted).to.be.true;
-						expect(extensionController.api?.i_am_test_api_controller).to.be.true;
-					} else if (count === 2) {
-						expect(extensionController?.permitted).to.be.false;
-						expect(extensionController.api).to.be.undefined;
-						done();
-						extensionController.destroy(); // need to destroy the controller.
-					}
-				},
-			);
-		});
+		it('does change permission as conditions change', () =>
+			withDone((done) => {
+				let count = 0;
+				const extensionController = new UmbExtensionElementAndApiInitializer<TestManifest>(
+					hostElement,
+					extensionRegistry,
+					'Umb.Test.Type-1',
+					[hostElement],
+					async () => {
+						count++;
+						// We want the controller callback to first fire when conditions are initialized.
+						expect(extensionController.manifest?.conditions?.length).to.be.equal(2);
+						expect(extensionController?.manifest?.alias).to.eq('Umb.Test.Type-1');
+						if (count === 1) {
+							expect(extensionController?.permitted).to.be.true;
+							expect(extensionController.api?.i_am_test_api_controller).to.be.true;
+						} else if (count === 2) {
+							expect(extensionController?.permitted).to.be.false;
+							expect(extensionController.api).to.be.undefined;
+							done();
+							extensionController.destroy(); // need to destroy the controller.
+						}
+					},
+				);
+			}));
 	});
 });

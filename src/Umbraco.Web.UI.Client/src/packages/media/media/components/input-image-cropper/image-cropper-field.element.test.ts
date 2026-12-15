@@ -7,7 +7,7 @@ import './image-cropper.element.js';
 import './image-cropper-focus-setter.element.js';
 import './image-cropper-preview.element.js';
 import { expect, fixture, html, nextFrame, waitUntil } from '@open-wc/testing';
-import { sendKeys } from '@web/test-runner-commands';
+import { userEvent } from 'vitest/browser';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 const value: UmbImageCropperPropertyEditorValue = {
@@ -45,7 +45,7 @@ describe('UmbInputImageCropperFieldElement', () => {
 
 	async function activateWithKey(alias: string, key: 'Enter' | 'Space') {
 		getButton(await getPreview(alias)).focus();
-		await sendKeys({ press: key });
+		await userEvent.keyboard(key === 'Space' ? ' ' : `{${key}}`);
 		await element.updateComplete;
 	}
 
@@ -162,7 +162,7 @@ describe('UmbInputImageCropperFieldElement', () => {
 		await element.updateComplete;
 
 		element.shadowRoot!.querySelector<HTMLElement>('#actions uui-button')!.focus();
-		await sendKeys({ press: 'Enter' });
+		await userEvent.keyboard('{Enter}');
 
 		const focusSetter = element.shadowRoot!.querySelector<UmbImageCropperFocusSetterElement>(
 			'umb-image-cropper-focus-setter',

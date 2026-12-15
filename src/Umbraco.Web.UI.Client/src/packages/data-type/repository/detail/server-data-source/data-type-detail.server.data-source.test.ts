@@ -12,7 +12,7 @@ describe('UmbDataTypeServerDataSource', () => {
 	let dataSource: UmbDataTypeServerDataSource;
 	let dataTypeIds: Array<string>;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 
 		// Every (non-folder) data type id in the active mock set. The kitchen sink set deliberately

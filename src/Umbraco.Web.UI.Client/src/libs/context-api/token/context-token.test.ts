@@ -2,6 +2,7 @@ import { UmbContextConsumer } from '../consume/context-consumer.js';
 import { UmbContextProvider } from '../provide/context-provider.js';
 import { UmbContextToken } from './context-token.js';
 import { expect } from '@open-wc/testing';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 const testContextAlias = 'my-test-context';
 const testApiAlias = 'my-test-api';
@@ -19,7 +20,7 @@ describe('UmbContextToken', () => {
 		const typedProvider = new UmbContextProvider(document.body, contextToken, new UmbTestContextTokenClass());
 		typedProvider.hostConnected();
 
-		after(() => {
+		afterAll(() => {
 			typedProvider.hostDisconnected();
 		});
 
@@ -27,41 +28,47 @@ describe('UmbContextToken', () => {
 			expect(contextToken.toString()).to.eq(testContextAlias + '#' + 'default');
 		});
 
-		it('can be used to consume a context API', (done) => {
-			const element = document.createElement('div');
-			document.body.appendChild(element);
+		it('can be used to consume a context API', () =>
+			withDone((done) => {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
 
-			const localConsumer = new UmbContextConsumer(
-				element,
-				contextToken,
-				(_instance: UmbTestContextTokenClass | undefined) => {
-					expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
-					expect(_instance?.prop).to.eq('value from provider');
-					done();
-					localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
-				},
-			);
+				const localConsumer = new UmbContextConsumer(
+					element,
+					contextToken,
+					(_instance: UmbTestContextTokenClass | undefined) => {
+						// destroy() below calls back once more with undefined as it unprovides.
+						if (_instance === undefined) return;
+						expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
+					},
+				);
 
-			localConsumer.hostConnected();
-		});
+				localConsumer.hostConnected();
+			}));
 
-		it('gives the same result when using the string alias', (done) => {
-			const element = document.createElement('div');
-			document.body.appendChild(element);
+		it('gives the same result when using the string alias', () =>
+			withDone((done) => {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
 
-			const localConsumer = new UmbContextConsumer(
-				element,
-				testContextAlias,
-				(_instance: UmbTestContextTokenClass | undefined) => {
-					expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
-					expect(_instance?.prop).to.eq('value from provider');
-					done();
-					localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
-				},
-			);
+				const localConsumer = new UmbContextConsumer(
+					element,
+					testContextAlias,
+					(_instance: UmbTestContextTokenClass | undefined) => {
+						// destroy() below calls back once more with undefined as it unprovides.
+						if (_instance === undefined) return;
+						expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
+					},
+				);
 
-			localConsumer.hostConnected();
-		});
+				localConsumer.hostConnected();
+			}));
 	});
 
 	describe('Context Token with alternative api alias', () => {
@@ -69,7 +76,7 @@ describe('UmbContextToken', () => {
 		const typedProvider = new UmbContextProvider(document.body, contextToken, new UmbTestContextTokenClass());
 		typedProvider.hostConnected();
 
-		after(() => {
+		afterAll(() => {
 			typedProvider.hostDisconnected();
 		});
 
@@ -77,41 +84,47 @@ describe('UmbContextToken', () => {
 			expect(contextToken.toString()).to.eq(testContextAlias + '#' + testApiAlias);
 		});
 
-		it('can be used to consume a context API', (done) => {
-			const element = document.createElement('div');
-			document.body.appendChild(element);
+		it('can be used to consume a context API', () =>
+			withDone((done) => {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
 
-			const localConsumer = new UmbContextConsumer(
-				element,
-				contextToken,
-				(_instance: UmbTestContextTokenClass | undefined) => {
-					expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
-					expect(_instance?.prop).to.eq('value from provider');
-					done();
-					localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
-				},
-			);
+				const localConsumer = new UmbContextConsumer(
+					element,
+					contextToken,
+					(_instance: UmbTestContextTokenClass | undefined) => {
+						// destroy() below calls back once more with undefined as it unprovides.
+						if (_instance === undefined) return;
+						expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
+					},
+				);
 
-			localConsumer.hostConnected();
-		});
+				localConsumer.hostConnected();
+			}));
 
-		it('gives the same result when using the string alias', (done) => {
-			const element = document.createElement('div');
-			document.body.appendChild(element);
+		it('gives the same result when using the string alias', () =>
+			withDone((done) => {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
 
-			const localConsumer = new UmbContextConsumer(
-				element,
-				testContextAlias,
-				(_instance: UmbTestContextTokenClass | undefined) => {
-					expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
-					expect(_instance?.prop).to.eq('value from provider');
-					done();
-					localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
-				},
-			);
+				const localConsumer = new UmbContextConsumer(
+					element,
+					testContextAlias,
+					(_instance: UmbTestContextTokenClass | undefined) => {
+						// destroy() below calls back once more with undefined as it unprovides.
+						if (_instance === undefined) return;
+						expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
+					},
+				);
 
-			localConsumer.hostConnected();
-		});
+				localConsumer.hostConnected();
+			}));
 	});
 
 	describe('Context Token with discriminator method', () => {
@@ -123,7 +136,7 @@ describe('UmbContextToken', () => {
 		const typedProvider = new UmbContextProvider(document.body, contextToken, new UmbTestContextTokenClass());
 		typedProvider.hostConnected();
 
-		after(() => {
+		afterAll(() => {
 			typedProvider.hostDisconnected();
 		});
 
@@ -131,40 +144,46 @@ describe('UmbContextToken', () => {
 			expect(contextToken.toString()).to.eq(testContextAlias + '#' + 'default');
 		});
 
-		it('can be used to consume a context API', (done) => {
-			const element = document.createElement('div');
-			document.body.appendChild(element);
+		it('can be used to consume a context API', () =>
+			withDone((done) => {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
 
-			const localConsumer = new UmbContextConsumer(
-				element,
-				contextToken,
-				(_instance: UmbTestContextTokenClass | undefined) => {
-					expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
-					expect(_instance?.prop).to.eq('value from provider');
-					done();
-					localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
-				},
-			);
+				const localConsumer = new UmbContextConsumer(
+					element,
+					contextToken,
+					(_instance: UmbTestContextTokenClass | undefined) => {
+						// destroy() below calls back once more with undefined as it unprovides.
+						if (_instance === undefined) return;
+						expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
+					},
+				);
 
-			localConsumer.hostConnected();
-		});
+				localConsumer.hostConnected();
+			}));
 
-		it('gives the same result when using the string alias', (done) => {
-			const element = document.createElement('div');
-			document.body.appendChild(element);
+		it('gives the same result when using the string alias', () =>
+			withDone((done) => {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
 
-			const localConsumer = new UmbContextConsumer(
-				element,
-				testContextAlias,
-				(_instance: UmbTestContextTokenClass | undefined) => {
-					expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
-					expect(_instance?.prop).to.eq('value from provider');
-					done();
-					localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
-				},
-			);
+				const localConsumer = new UmbContextConsumer(
+					element,
+					testContextAlias,
+					(_instance: UmbTestContextTokenClass | undefined) => {
+						// destroy() below calls back once more with undefined as it unprovides.
+						if (_instance === undefined) return;
+						expect(_instance).to.be.instanceOf(UmbTestContextTokenClass);
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.destroy(); // We do not want to react to when the provider is disconnected.
+					},
+				);
 
-			localConsumer.hostConnected();
-		});
+				localConsumer.hostConnected();
+			}));
 	});
 });

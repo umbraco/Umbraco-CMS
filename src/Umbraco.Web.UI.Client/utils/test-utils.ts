@@ -27,6 +27,25 @@ export function ignoreResizeObserverLoopErrors(): () => void {
 }
 
 /**
+ * Runs a test body written against a `done` callback as a promise. As with Mocha's `done`, passing an error fails the
+ * test, and so does calling `done` a second time.
+ * @param {(done: (error?: unknown) => void) => unknown} body - The test body; it calls `done` when it has finished.
+ * @returns {Promise<void>} Settles when `done` is called.
+ */
+export function withDone(body: (done: (error?: unknown) => void) => unknown): Promise<void> {
+	return new Promise<void>((resolve, reject) => {
+		let called = false;
+		const done = (error?: unknown) => {
+			if (called) throw new Error('done() called multiple times');
+			called = true;
+			if (error) reject(error);
+			else resolve();
+		};
+		Promise.resolve(body(done)).catch(reject);
+	});
+}
+
+/**
  * Loads a UUI theme stylesheet on top of the light theme the test runner starts with.
  * @param {'dark' | 'high-contrast'} theme - The UUI theme to load.
  * @returns {Promise<() => void>} Removes the theme again.

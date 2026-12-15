@@ -42,11 +42,11 @@ describe('UmbDocumentLinkPickerContext', () => {
 		meta: { label: 'Documents' },
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(searchProviderManifest as never);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(searchProviderManifest.alias);
 	});
 

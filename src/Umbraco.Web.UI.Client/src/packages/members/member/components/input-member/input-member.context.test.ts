@@ -39,11 +39,11 @@ describe('UmbMemberPickerInputContext', () => {
 	let context: UmbMemberPickerInputContext;
 	let openedWith: Array<UmbMemberPickerModalData>;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 

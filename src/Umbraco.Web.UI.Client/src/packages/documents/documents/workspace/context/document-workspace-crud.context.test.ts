@@ -19,11 +19,11 @@ describe('UmbDocumentWorkspaceContext (CRUD)', () => {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	let context: UmbDocumentWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

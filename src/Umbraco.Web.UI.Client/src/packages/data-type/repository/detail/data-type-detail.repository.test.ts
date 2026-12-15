@@ -22,7 +22,7 @@ describe('UmbDataTypeDetailRepository', () => {
 	let dataTypeIds: Array<string>;
 	let mediaPickerIds: Array<string>;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 
 		const dataTypes = umbMockManager.getDataSet().dataType!.filter((dataType) => !dataType.isFolder);

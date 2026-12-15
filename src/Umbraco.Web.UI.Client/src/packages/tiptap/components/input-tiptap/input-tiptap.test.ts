@@ -49,11 +49,11 @@ describe('UmbInputTiptapElement (stylesheets)', () => {
 
 	let provider: UmbContextProvider;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(tiptapManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(tiptapManifests.map((manifest) => manifest.alias));
 	});
 
@@ -61,37 +61,43 @@ describe('UmbInputTiptapElement (stylesheets)', () => {
 		provider?.hostDisconnected();
 	});
 
-	it('loads the configured stylesheet alongside the base RTE stylesheet, even when no enabled extension contributes styles', async function () {
-		this.timeout(20000);
+	it(
+		'loads the configured stylesheet alongside the base RTE stylesheet, even when no enabled extension contributes styles',
+		{ timeout: 20000 },
+		async function () {
+			const stub = {
+				getHostElement: () => document.body,
+				getServerUrl: () => '',
+				getServerConnection: () => ({ umbracoCssPath: of('/mycss') }),
+			} as unknown as UmbServerContext;
+			provider = new UmbContextProvider(document.body, UMB_SERVER_CONTEXT, stub);
+			provider.hostConnected();
 
-		const stub = {
-			getHostElement: () => document.body,
-			getServerUrl: () => '',
-			getServerConnection: () => ({ umbracoCssPath: of('/mycss') }),
-		} as unknown as UmbServerContext;
-		provider = new UmbContextProvider(document.body, UMB_SERVER_CONTEXT, stub);
-		provider.hostConnected();
+			const config = new UmbPropertyEditorConfigCollection([
+				{ alias: 'extensions', value: ['Umb.Tiptap.Bold', 'Umb.Tiptap.Italic'] },
+				{ alias: 'stylesheets', value: ['/rte-test.css'] },
+			]);
 
-		const config = new UmbPropertyEditorConfigCollection([
-			{ alias: 'extensions', value: ['Umb.Tiptap.Bold', 'Umb.Tiptap.Italic'] },
-			{ alias: 'stylesheets', value: ['/rte-test.css'] },
-		]);
+			const element = await fixture<UmbInputTiptapElement>(html`
+				<umb-input-tiptap .label=${'Rich Text Editor'} .configuration=${config}></umb-input-tiptap>
+			`);
 
-		const element = await fixture<UmbInputTiptapElement>(html`
-			<umb-input-tiptap .label=${'Rich Text Editor'} .configuration=${config}></umb-input-tiptap>
-		`);
+			await waitUntil(
+				() => !!element.shadowRoot?.querySelector('#editor[data-loaded]'),
+				'editor did not finish loading',
+				{
+					timeout: 15000,
+				},
+			);
 
-		await waitUntil(() => !!element.shadowRoot?.querySelector('#editor[data-loaded]'), 'editor did not finish loading', {
-			timeout: 15000,
-		});
+			const hrefs = Array.from(element.shadowRoot!.querySelectorAll('link[rel="stylesheet"]')).map((link) =>
+				link.getAttribute('href'),
+			);
 
-		const hrefs = Array.from(element.shadowRoot!.querySelectorAll('link[rel="stylesheet"]')).map((link) =>
-			link.getAttribute('href'),
-		);
-
-		expect(hrefs).to.include('/umbraco/backoffice/css/rte-content.css');
-		expect(hrefs).to.include(`${window.location.origin}/mycss/rte-test.css`);
-	});
+			expect(hrefs).to.include('/umbraco/backoffice/css/rte-content.css');
+			expect(hrefs).to.include(`${window.location.origin}/mycss/rte-test.css`);
+		},
+	);
 });
 
 describe('UmbInputTiptapElement (value set from outside)', () => {
@@ -102,17 +108,15 @@ describe('UmbInputTiptapElement (value set from outside)', () => {
 	let provider: UmbContextProvider;
 	let element: UmbInputTiptapElement;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(tiptapManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(tiptapManifests.map((manifest) => manifest.alias));
 	});
 
 	beforeEach(async function () {
-		this.timeout(20000);
-
 		const stub = {
 			getHostElement: () => document.body,
 			getServerUrl: () => '',
@@ -121,18 +125,20 @@ describe('UmbInputTiptapElement (value set from outside)', () => {
 		provider = new UmbContextProvider(document.body, UMB_SERVER_CONTEXT, stub);
 		provider.hostConnected();
 
-		const config = new UmbPropertyEditorConfigCollection([
-			{ alias: 'extensions', value: ['Umb.Tiptap.Bold'] },
-		]);
+		const config = new UmbPropertyEditorConfigCollection([{ alias: 'extensions', value: ['Umb.Tiptap.Bold'] }]);
 
 		element = await fixture<UmbInputTiptapElement>(html`
 			<umb-input-tiptap .label=${'Rich Text Editor'} .configuration=${config}></umb-input-tiptap>
 		`);
 
-		await waitUntil(() => !!element.shadowRoot?.querySelector('#editor[data-loaded]'), 'editor did not finish loading', {
-			timeout: 15000,
-		});
-	});
+		await waitUntil(
+			() => !!element.shadowRoot?.querySelector('#editor[data-loaded]'),
+			'editor did not finish loading',
+			{
+				timeout: 15000,
+			},
+		);
+	}, 20000);
 
 	afterEach(() => {
 		provider?.hostDisconnected();

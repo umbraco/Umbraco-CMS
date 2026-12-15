@@ -7,6 +7,7 @@ import { UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS } from './constants.js';
 import { UMB_ROUTE_CONTEXT } from '../../route/route.context.js';
 
 import '@umbraco-cms/backoffice/router';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-routable-condition-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -31,23 +32,24 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should permit the condition when route context is available', (done) => {
-				let callbackCount = 0;
+			it('should permit the condition when route context is available', () =>
+				withDone((done) => {
+					let callbackCount = 0;
 
-				condition = new UmbIsRoutableContextCondition(hostElement, {
-					host: hostElement,
-					config: {
-						alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
-					},
-					onChange: () => {
-						callbackCount++;
-						if (callbackCount === 1) {
-							expect(condition.permitted).to.be.true;
-							done();
-						}
-					},
-				});
-			});
+					condition = new UmbIsRoutableContextCondition(hostElement, {
+						host: hostElement,
+						config: {
+							alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
+						},
+						onChange: () => {
+							callbackCount++;
+							if (callbackCount === 1) {
+								expect(condition.permitted).to.be.true;
+								done();
+							}
+						},
+					});
+				}));
 		});
 
 		describe('with context boundary blocking route context', () => {
@@ -75,27 +77,28 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should not permit the condition when route context is blocked by boundary', (done) => {
-				let callbackCount = 0;
+			it('should not permit the condition when route context is blocked by boundary', () =>
+				withDone((done) => {
+					let callbackCount = 0;
 
-				condition = new UmbIsRoutableContextCondition(hostElement, {
-					host: hostElement,
-					config: {
-						alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
-					},
-					onChange: () => {
-						callbackCount++;
-					},
-				});
+					condition = new UmbIsRoutableContextCondition(hostElement, {
+						host: hostElement,
+						config: {
+							alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
+						},
+						onChange: () => {
+							callbackCount++;
+						},
+					});
 
-				// The onChange callback is not called when the condition remains false,
-				// so we need to wait and check manually
-				setTimeout(() => {
-					expect(callbackCount).to.equal(0);
-					expect(condition.permitted).to.be.false;
-					done();
-				}, 50);
-			});
+					// The onChange callback is not called when the condition remains false,
+					// so we need to wait and check manually
+					setTimeout(() => {
+						expect(callbackCount).to.equal(0);
+						expect(condition.permitted).to.be.false;
+						done();
+					}, 50);
+				}));
 		});
 
 		describe('without route context directly available', () => {
@@ -116,27 +119,28 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should not permit the condition when no route context exists', (done) => {
-				let callbackCount = 0;
+			it('should not permit the condition when no route context exists', () =>
+				withDone((done) => {
+					let callbackCount = 0;
 
-				condition = new UmbIsRoutableContextCondition(hostElement, {
-					host: hostElement,
-					config: {
-						alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
-					},
-					onChange: () => {
-						callbackCount++;
-					},
-				});
+					condition = new UmbIsRoutableContextCondition(hostElement, {
+						host: hostElement,
+						config: {
+							alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
+						},
+						onChange: () => {
+							callbackCount++;
+						},
+					});
 
-				// The onChange callback is not called when the condition remains false,
-				// so we need to wait and check manually
-				setTimeout(() => {
-					expect(callbackCount).to.equal(0);
-					expect(condition.permitted).to.be.false;
-					done();
-				}, 50);
-			});
+					// The onChange callback is not called when the condition remains false,
+					// so we need to wait and check manually
+					setTimeout(() => {
+						expect(callbackCount).to.equal(0);
+						expect(condition.permitted).to.be.false;
+						done();
+					}, 50);
+				}));
 		});
 	});
 
@@ -159,26 +163,27 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should not permit the condition when route context is available', (done) => {
-				let callbackCount = 0;
+			it('should not permit the condition when route context is available', () =>
+				withDone((done) => {
+					let callbackCount = 0;
 
-				condition = new UmbIsRoutableContextCondition(hostElement, {
-					host: hostElement,
-					config: {
-						alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
-						match: false,
-					},
-					onChange: () => {
-						callbackCount++;
-						// First callback: permitted = true (from constructor, since match is false)
-						// Second callback: permitted = false (when context is found)
-						if (callbackCount === 2) {
-							expect(condition.permitted).to.be.false;
-							done();
-						}
-					},
-				});
-			});
+					condition = new UmbIsRoutableContextCondition(hostElement, {
+						host: hostElement,
+						config: {
+							alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
+							match: false,
+						},
+						onChange: () => {
+							callbackCount++;
+							// First callback: permitted = true (from constructor, since match is false)
+							// Second callback: permitted = false (when context is found)
+							if (callbackCount === 2) {
+								expect(condition.permitted).to.be.false;
+								done();
+							}
+						},
+					});
+				}));
 		});
 
 		describe('with context boundary blocking route context', () => {
@@ -206,27 +211,28 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should permit the condition when route context is blocked by boundary', (done) => {
-				let callbackCount = 0;
+			it('should permit the condition when route context is blocked by boundary', () =>
+				withDone((done) => {
+					let callbackCount = 0;
 
-				condition = new UmbIsRoutableContextCondition(hostElement, {
-					host: hostElement,
-					config: {
-						alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
-						match: false,
-					},
-					onChange: () => {
-						callbackCount++;
-					},
-				});
+					condition = new UmbIsRoutableContextCondition(hostElement, {
+						host: hostElement,
+						config: {
+							alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
+							match: false,
+						},
+						onChange: () => {
+							callbackCount++;
+						},
+					});
 
-				// Wait and verify it remains permitted (only initial callback, no second callback to set false)
-				setTimeout(() => {
-					expect(callbackCount).to.equal(1);
-					expect(condition.permitted).to.be.true;
-					done();
-				}, 50);
-			});
+					// Wait and verify it remains permitted (only initial callback, no second callback to set false)
+					setTimeout(() => {
+						expect(callbackCount).to.equal(1);
+						expect(condition.permitted).to.be.true;
+						done();
+					}, 50);
+				}));
 		});
 
 		describe('without route context directly available', () => {
@@ -247,27 +253,28 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should permit the condition when no route context exists', (done) => {
-				let callbackCount = 0;
+			it('should permit the condition when no route context exists', () =>
+				withDone((done) => {
+					let callbackCount = 0;
 
-				condition = new UmbIsRoutableContextCondition(hostElement, {
-					host: hostElement,
-					config: {
-						alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
-						match: false,
-					},
-					onChange: () => {
-						callbackCount++;
-					},
-				});
+					condition = new UmbIsRoutableContextCondition(hostElement, {
+						host: hostElement,
+						config: {
+							alias: UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS,
+							match: false,
+						},
+						onChange: () => {
+							callbackCount++;
+						},
+					});
 
-				// Wait and verify it remains permitted (only initial callback, no second callback to set false)
-				setTimeout(() => {
-					expect(callbackCount).to.equal(1);
-					expect(condition.permitted).to.be.true;
-					done();
-				}, 50);
-			});
+					// Wait and verify it remains permitted (only initial callback, no second callback to set false)
+					setTimeout(() => {
+						expect(callbackCount).to.equal(1);
+						expect(condition.permitted).to.be.true;
+						done();
+					}, 50);
+				}));
 		});
 	});
 });

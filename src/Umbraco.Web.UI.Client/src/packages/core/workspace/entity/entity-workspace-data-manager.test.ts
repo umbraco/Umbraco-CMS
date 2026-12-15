@@ -4,6 +4,7 @@ import { UmbEntityWorkspaceDataManager } from './entity-workspace-data-manager.j
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 interface TestDataModel {
 	name: string;
@@ -100,16 +101,17 @@ describe('UmbEntityWorkspaceDataManager', () => {
 	});
 
 	describe('createObservablePartOfPersisted', () => {
-		it('creates an observable part of the persisted data', (done) => {
-			const data = { name: 'test' };
-			manager.setPersisted(data);
-			const observablePart = manager.createObservablePartOfPersisted((data) => data?.name);
+		it('creates an observable part of the persisted data', () =>
+			withDone((done) => {
+				const data = { name: 'test' };
+				manager.setPersisted(data);
+				const observablePart = manager.createObservablePartOfPersisted((data) => data?.name);
 
-			observablePart.subscribe((value) => {
-				expect(value).to.equal('test');
-				done();
-			});
-		});
+				observablePart.subscribe((value) => {
+					expect(value).to.equal('test');
+					done();
+				});
+			}));
 	});
 
 	describe('getCurrent and setCurrent', () => {
@@ -130,16 +132,17 @@ describe('UmbEntityWorkspaceDataManager', () => {
 	});
 
 	describe('createObservablePartOfCurrent', () => {
-		it('creates an observable part of the current data', (done) => {
-			const data = { name: 'test' };
-			manager.setCurrent(data);
-			const observablePart = manager.createObservablePartOfCurrent((data) => data?.name);
+		it('creates an observable part of the current data', () =>
+			withDone((done) => {
+				const data = { name: 'test' };
+				manager.setCurrent(data);
+				const observablePart = manager.createObservablePartOfCurrent((data) => data?.name);
 
-			observablePart.subscribe((value) => {
-				expect(value).to.equal('test');
-				done();
-			});
-		});
+				observablePart.subscribe((value) => {
+					expect(value).to.equal('test');
+					done();
+				});
+			}));
 	});
 
 	describe('getHasUnpersistedChanges', () => {

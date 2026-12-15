@@ -17,11 +17,11 @@ describe('UmbContentDetailWorkspaceContextBase (property validation clean up)', 
 	let context: UmbDocumentWorkspaceContext;
 	let validation: UmbValidationController;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

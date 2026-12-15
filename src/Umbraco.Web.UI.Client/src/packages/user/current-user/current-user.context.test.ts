@@ -40,7 +40,7 @@ describe('UmbCurrentUserContext', () => {
 	let hostElement: UmbTestCurrentUserContextHostElement;
 	let context: UmbCurrentUserContext;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

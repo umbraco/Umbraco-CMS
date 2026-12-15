@@ -8,6 +8,7 @@ import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('umb-test-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -112,81 +113,84 @@ describe('UmbBaseExtensionsController', () => {
 			testExtensionRegistry.unregisterMany(['Umb.Test.Extension.A', 'Umb.Test.Extension.B']);
 		});
 
-		it('exposes both manifests', (done) => {
-			let count = 0;
+		it('exposes both manifests', () =>
+			withDone((done) => {
+				let count = 0;
 
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				'extension-type',
-				null,
-				(permitted) => {
-					count++;
-					if (count === 1) {
-						expect(permitted.length).to.eq(2);
-						extensionsInitController.destroy();
-					} else if (count === 2) {
-						// because we destroy above there is a last callback with no permitted controllers. [NL]
-						done();
-					}
-				},
-			);
-		});
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					'extension-type',
+					null,
+					(permitted) => {
+						count++;
+						if (count === 1) {
+							expect(permitted.length).to.eq(2);
+							extensionsInitController.destroy();
+						} else if (count === 2) {
+							// because we destroy above there is a last callback with no permitted controllers. [NL]
+							done();
+						}
+					},
+				);
+			}));
 
-		it('exposes only one manifests in single mode', (done) => {
-			let count = 0;
+		it('exposes only one manifests in single mode', () =>
+			withDone((done) => {
+				let count = 0;
 
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				'extension-type',
-				null,
-				(permitted) => {
-					count++;
-					if (count === 1) {
-						expect(permitted.length).to.eq(1);
-						extensionsInitController.destroy();
-					} else if (count === 2) {
-						// because we destroy above there is a last callback with no permitted controllers. [NL]
-						done();
-					}
-				},
-				{ single: true },
-			);
-		});
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					'extension-type',
+					null,
+					(permitted) => {
+						count++;
+						if (count === 1) {
+							expect(permitted.length).to.eq(1);
+							extensionsInitController.destroy();
+						} else if (count === 2) {
+							// because we destroy above there is a last callback with no permitted controllers. [NL]
+							done();
+						}
+					},
+					{ single: true },
+				);
+			}));
 
-		it('consumed multiple types', (done) => {
-			const manifestExtra = {
-				type: 'extension-type-extra',
-				name: 'test-extension-extra',
-				alias: 'Umb.Test.Extension.Extra',
-				weight: 0,
-			};
-			testExtensionRegistry.register(manifestExtra);
+		it('consumed multiple types', () =>
+			withDone((done) => {
+				const manifestExtra = {
+					type: 'extension-type-extra',
+					name: 'test-extension-extra',
+					alias: 'Umb.Test.Extension.Extra',
+					weight: 0,
+				};
+				testExtensionRegistry.register(manifestExtra);
 
-			let count = 0;
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				['extension-type', 'extension-type-extra'],
-				null,
-				(permitted) => {
-					count++;
-					if (count === 1) {
-						expect(permitted.length).to.eq(3);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
-						expect(permitted[1].alias).to.eq('Umb.Test.Extension.B');
-						expect(permitted[2].alias).to.eq('Umb.Test.Extension.Extra');
+				let count = 0;
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					['extension-type', 'extension-type-extra'],
+					null,
+					(permitted) => {
+						count++;
+						if (count === 1) {
+							expect(permitted.length).to.eq(3);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
+							expect(permitted[1].alias).to.eq('Umb.Test.Extension.B');
+							expect(permitted[2].alias).to.eq('Umb.Test.Extension.Extra');
 
-						extensionsInitController.destroy();
-					} else if (count === 2) {
-						// Cause we destroyed there will be a last call to reset permitted controllers: [NL]
-						expect(permitted.length).to.eq(0);
-						done();
-					}
-				},
-			);
-		});
+							extensionsInitController.destroy();
+						} else if (count === 2) {
+							// Cause we destroyed there will be a last call to reset permitted controllers: [NL]
+							expect(permitted.length).to.eq(0);
+							done();
+						}
+					},
+				);
+			}));
 	});
 
 	describe('Manifests without conditions overwrites another', () => {
@@ -214,58 +218,60 @@ describe('UmbBaseExtensionsController', () => {
 			testExtensionRegistry.unregisterMany(['Umb.Test.Extension.A', 'Umb.Test.Extension.B']);
 		});
 
-		it('exposes just one manifests', (done) => {
-			let count = 0;
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				'extension-type',
-				null,
-				(permitted) => {
-					count++;
-					if (count === 1) {
-						// Still just equal one, as the second one overwrites the first one. [NL]
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.B');
+		it('exposes just one manifests', () =>
+			withDone((done) => {
+				let count = 0;
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					'extension-type',
+					null,
+					(permitted) => {
+						count++;
+						if (count === 1) {
+							// Still just equal one, as the second one overwrites the first one. [NL]
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.B');
 
-						// lets remove the overwriting extension to see the original coming back. [NL]
-						testExtensionRegistry.unregister('Umb.Test.Extension.B');
-					} else if (count === 2) {
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
-						done();
-						extensionsInitController.destroy();
-					}
-				},
-			);
-		});
+							// lets remove the overwriting extension to see the original coming back. [NL]
+							testExtensionRegistry.unregister('Umb.Test.Extension.B');
+						} else if (count === 2) {
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
+							done();
+							extensionsInitController.destroy();
+						}
+					},
+				);
+			}));
 
-		it('change the exposed manifests even in single mode', (done) => {
-			let count = 0;
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				'extension-type',
-				null,
-				(permitted) => {
-					count++;
-					if (count === 1) {
-						// Still just equal one, as the second one overwrites the first one. [NL]
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.B');
+		it('change the exposed manifests even in single mode', () =>
+			withDone((done) => {
+				let count = 0;
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					'extension-type',
+					null,
+					(permitted) => {
+						count++;
+						if (count === 1) {
+							// Still just equal one, as the second one overwrites the first one. [NL]
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.B');
 
-						// lets remove the overwriting extension to see the original coming back. [NL]
-						testExtensionRegistry.unregister('Umb.Test.Extension.B');
-					} else if (count === 2) {
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
-						done();
-						extensionsInitController.destroy();
-					}
-				},
-				{ single: true },
-			);
-		});
+							// lets remove the overwriting extension to see the original coming back. [NL]
+							testExtensionRegistry.unregister('Umb.Test.Extension.B');
+						} else if (count === 2) {
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
+							done();
+							extensionsInitController.destroy();
+						}
+					},
+					{ single: true },
+				);
+			}));
 	});
 
 	describe('Manifest with valid conditions overwrites another', () => {
@@ -307,44 +313,45 @@ describe('UmbBaseExtensionsController', () => {
 			]);
 		});
 
-		it('exposes only the overwriting manifest', (done) => {
-			let count = 0;
-			let lastPermitted: PermittedControllerType<UmbTestExtensionController>[] = [];
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				'extension-type',
-				null,
-				(permitted) => {
-					count++;
-					if (count === 1) {
-						// Still just equal one, as the second one overwrites the first one. [NL]
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.B');
+		it('exposes only the overwriting manifest', () =>
+			withDone((done) => {
+				let count = 0;
+				let lastPermitted: PermittedControllerType<UmbTestExtensionController>[] = [];
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					'extension-type',
+					null,
+					(permitted) => {
+						count++;
+						if (count === 1) {
+							// Still just equal one, as the second one overwrites the first one. [NL]
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.B');
 
-						// lets remove the overwriting extension to see the original coming back. [NL]
-						testExtensionRegistry.unregister('Umb.Test.Extension.B');
-					} else if (count === 2) {
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
-						// CHecks that the controller that got overwritten is destroyed. [NL]
-						expect(lastPermitted[0].testInsidesIsDestroyed).to.be.true;
-						// Then continue the test and destroy the initializer. [NL]
-						extensionsInitController.destroy();
-						// And then checks that the controller is destroyed. [NL]
-						expect(permitted[0].testInsidesIsDestroyed).to.be.true;
-					} else if (count === 3) {
-						// Expect that destroy will only result in one last callback with no permitted controllers. [NL]
-						expect(permitted.length).to.eq(0);
-						Promise.resolve().then(() => done()); // This wrap is to enable the test to detect if more callbacks are fired. [NL]
-					} else if (count === 4) {
-						// This should not happen, we do only want one last callback when destroyed. [NL]
-						expect(false).to.eq(true);
-					}
-					lastPermitted = permitted;
-				},
-			);
-		});
+							// lets remove the overwriting extension to see the original coming back. [NL]
+							testExtensionRegistry.unregister('Umb.Test.Extension.B');
+						} else if (count === 2) {
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
+							// CHecks that the controller that got overwritten is destroyed. [NL]
+							expect(lastPermitted[0].testInsidesIsDestroyed).to.be.true;
+							// Then continue the test and destroy the initializer. [NL]
+							extensionsInitController.destroy();
+							// And then checks that the controller is destroyed. [NL]
+							expect(permitted[0].testInsidesIsDestroyed).to.be.true;
+						} else if (count === 3) {
+							// Expect that destroy will only result in one last callback with no permitted controllers. [NL]
+							expect(permitted.length).to.eq(0);
+							Promise.resolve().then(() => done()); // This wrap is to enable the test to detect if more callbacks are fired. [NL]
+						} else if (count === 4) {
+							// This should not happen, we do only want one last callback when destroyed. [NL]
+							expect(false).to.eq(true);
+						}
+						lastPermitted = permitted;
+					},
+				);
+			}));
 	});
 
 	describe('Manifest with invalid conditions does not overwrite another', () => {
@@ -388,26 +395,27 @@ describe('UmbBaseExtensionsController', () => {
 			]);
 		});
 
-		it('exposes only the original manifest', (done) => {
-			let count = 0;
-			const extensionsInitController = new UmbTestExtensionsController(
-				hostElement,
-				testExtensionRegistry,
-				'extension-type',
-				null,
-				(permitted) => {
-					count++;
+		it('exposes only the original manifest', () =>
+			withDone((done) => {
+				let count = 0;
+				const extensionsInitController = new UmbTestExtensionsController(
+					hostElement,
+					testExtensionRegistry,
+					'extension-type',
+					null,
+					(permitted) => {
+						count++;
 
-					if (count === 1) {
-						// First callback gives just one. We need to make a feature to gather changes to only reply after a computation cycle if we like to avoid this. [NL]
-						expect(permitted.length).to.eq(1);
-						expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
-						done();
-						extensionsInitController.destroy();
-					}
-				},
-			);
-		});
+						if (count === 1) {
+							// First callback gives just one. We need to make a feature to gather changes to only reply after a computation cycle if we like to avoid this. [NL]
+							expect(permitted.length).to.eq(1);
+							expect(permitted[0].alias).to.eq('Umb.Test.Extension.A');
+							done();
+							extensionsInitController.destroy();
+						}
+					},
+				);
+			}));
 	});
 
 	// TODO: Test for late coming kinds.

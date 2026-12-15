@@ -6,6 +6,7 @@ import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoff
 import { UmbSectionUserPermissionCondition } from './section-user-permission.condition.js';
 import { UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS } from '../constants.js';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -26,7 +27,7 @@ describe('UmbSectionUserPermissionCondition', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let condition: UmbSectionUserPermissionCondition;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('userPermissions');
 	});
 
@@ -40,24 +41,25 @@ describe('UmbSectionUserPermissionCondition', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('should return true if the user have access to the section', (done) => {
-		let callbackCount = 0;
-		condition = new UmbSectionUserPermissionCondition(hostElement, {
-			host: hostElement,
-			config: {
-				alias: UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS,
-				match: 'Umb.Section.Content',
-			},
-			onChange: () => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(condition.permitted).to.be.true;
-					condition.hostDisconnected();
-					done();
-				}
-			},
-		});
-	});
+	it('should return true if the user have access to the section', () =>
+		withDone((done) => {
+			let callbackCount = 0;
+			condition = new UmbSectionUserPermissionCondition(hostElement, {
+				host: hostElement,
+				config: {
+					alias: UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS,
+					match: 'Umb.Section.Content',
+				},
+				onChange: () => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(condition.permitted).to.be.true;
+						condition.hostDisconnected();
+						done();
+					}
+				},
+			});
+		}));
 
 	it('should return false if the user does not have access to the section', async () => {
 		let callbackCount = 0;

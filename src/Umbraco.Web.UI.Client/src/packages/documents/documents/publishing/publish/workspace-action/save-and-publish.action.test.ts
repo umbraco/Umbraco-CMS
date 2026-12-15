@@ -48,7 +48,7 @@ describe('UmbDocumentSaveAndPublishWorkspaceAction', () => {
 		return UmbTestDocumentUserPermissionCondition.instances[0];
 	}
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Document User Permission Condition',
@@ -57,7 +57,7 @@ describe('UmbDocumentSaveAndPublishWorkspaceAction', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS);
 	});
 

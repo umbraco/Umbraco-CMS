@@ -34,7 +34,7 @@ describe('UmbContentPickerValueSummaryResolver', () => {
 	let host: UmbTestContentPickerValueSummaryHostElement;
 	let resolver: UmbContentPickerValueSummaryResolver;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

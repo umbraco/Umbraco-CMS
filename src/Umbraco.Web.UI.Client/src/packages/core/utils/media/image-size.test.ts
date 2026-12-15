@@ -4,11 +4,11 @@ import { expect } from '@open-wc/testing';
 describe('imageSize', () => {
 	let OriginalImage: typeof Image;
 
-	before(() => {
+	beforeAll(() => {
 		OriginalImage = window.Image;
 	});
 
-	after(() => {
+	afterAll(() => {
 		window.Image = OriginalImage;
 	});
 

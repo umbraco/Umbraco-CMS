@@ -32,7 +32,7 @@ describe('UmbMediaPickerValueSummaryResolver', () => {
 	let host: UmbTestMediaValueSummaryHostElement;
 	let resolver: UmbMediaPickerValueSummaryResolver;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

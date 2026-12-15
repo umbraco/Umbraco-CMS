@@ -66,6 +66,12 @@ npm test
 # Run tests in watch mode
 npm run test:watch
 
+# Run all unit tests with Vitest (being trialled alongside Web Test Runner)
+npm run test:vitest
+
+# Run tests with Vitest in watch mode
+npm run test:vitest:watch
+
 # Run tests in development mode
 npm run test:dev
 

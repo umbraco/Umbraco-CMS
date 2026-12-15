@@ -34,7 +34,7 @@ describe('UmbTrashEntityAction', () => {
 	let host: UmbTestRecycleBinControllerHostElement;
 	let actionEventContext: UmbActionEventContext;
 
-	before(() => {
+	beforeAll(() => {
 		const itemRepositoryManifest: ManifestApi = {
 			type: 'repository',
 			alias: ITEM_REPOSITORY_ALIAS,
@@ -52,7 +52,7 @@ describe('UmbTrashEntityAction', () => {
 		umbExtensionsRegistry.register(recycleBinRepositoryManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(ITEM_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(RECYCLE_BIN_REPOSITORY_ALIAS);
 	});

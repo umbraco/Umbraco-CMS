@@ -1,7 +1,7 @@
 import { useMockHandlers, resetMockHandlers } from '../../../../../mocks/index.js';
 import { UmbUserGroupDetailStore } from '../../user-group/repository/detail/user-group-detail.store.js';
 import type { UmbUserCollectionHeaderElement } from './user-collection-header.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { aTimeout, expect, fixture, html, waitUntil } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';
@@ -23,13 +23,12 @@ const renderHeader = async () => {
 			><umb-user-collection-header></umb-user-collection-header
 		></umb-test-user-collection-header-host>`,
 	);
-	const element = host.querySelector('umb-user-collection-header') as UmbUserCollectionHeaderElement;
-	// Let the user group request settle.
-	await aTimeout(100);
-	await element.updateComplete;
-	// A boolean keeps a failing assertion from serialising the whole button element into its message.
-	return element.shadowRoot?.querySelector('[popovertarget="popover-user-group-filter"]') !== null;
+	return host.querySelector('umb-user-collection-header') as UmbUserCollectionHeaderElement;
 };
+
+// A boolean keeps a failing assertion from serialising the whole button element into its message.
+const offersGroupFilter = (element: UmbUserCollectionHeaderElement) =>
+	element.shadowRoot?.querySelector('[popovertarget="popover-user-group-filter"]') !== null;
 
 describe('UmbUserCollectionHeaderElement', () => {
 	afterEach(() => resetMockHandlers());
@@ -37,7 +36,11 @@ describe('UmbUserCollectionHeaderElement', () => {
 	it('offers the group filter when the user groups load', async () => {
 		useMockHandlers(http.get(umbracoPath('/filter/user-group'), () => HttpResponse.json({ items: [], total: 0 })));
 
-		expect(await renderHeader()).to.be.true;
+		const element = await renderHeader();
+		// Let the user group request settle.
+		await aTimeout(100);
+		await element.updateComplete;
+		expect(offersGroupFilter(element)).to.be.true;
 	});
 
 	it('hides the group filter when the user groups cannot be loaded', async () => {
@@ -48,6 +51,8 @@ describe('UmbUserCollectionHeaderElement', () => {
 			),
 		);
 
-		expect(await renderHeader()).to.be.false;
+		// The filter shows until the failed request comes back, so wait for that rather than a fixed time.
+		const element = await renderHeader();
+		await waitUntil(() => !offersGroupFilter(element), 'the group filter is still offered');
 	});
 });

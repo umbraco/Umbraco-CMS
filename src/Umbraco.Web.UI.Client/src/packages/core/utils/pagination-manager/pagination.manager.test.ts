@@ -2,6 +2,7 @@ import { UmbPaginationManager } from './pagination.manager.js';
 import { expect, oneEvent } from '@open-wc/testing';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbPaginationManager', () => {
 	let manager: UmbPaginationManager;
@@ -68,16 +69,17 @@ describe('UmbPaginationManager', () => {
 			expect(manager.getPageSize()).to.equal(5);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setPageSize(2);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setPageSize(2);
 
-			manager.pageSize
-				.subscribe((value) => {
-					expect(value).to.equal(2);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.pageSize
+					.subscribe((value) => {
+						expect(value).to.equal(2);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Total Items', () => {
@@ -86,14 +88,15 @@ describe('UmbPaginationManager', () => {
 			expect(manager.getTotalItems()).to.equal(200);
 		});
 
-		it('updates the observable', (done) => {
-			manager.totalItems
-				.subscribe((value) => {
-					expect(value).to.equal(100);
-					done();
-				})
-				.unsubscribe();
-		});
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.totalItems
+					.subscribe((value) => {
+						expect(value).to.equal(100);
+						done();
+					})
+					.unsubscribe();
+			}));
 
 		it('recalculates the total pages', () => {
 			expect(manager.getTotalPages()).to.equal(10);
@@ -124,16 +127,17 @@ describe('UmbPaginationManager', () => {
 			expect(manager.getCurrentPageNumber()).to.equal(2);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setCurrentPageNumber(2);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setCurrentPageNumber(2);
 
-			manager.currentPage
-				.subscribe((value) => {
-					expect(value).to.equal(2);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.currentPage
+					.subscribe((value) => {
+						expect(value).to.equal(2);
+						done();
+					})
+					.unsubscribe();
+			}));
 
 		it('updates the skip value', () => {
 			manager.setCurrentPageNumber(5);
@@ -157,15 +161,16 @@ describe('UmbPaginationManager', () => {
 			expect(manager.getSkip()).to.equal(40);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setCurrentPageNumber(5);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setCurrentPageNumber(5);
 
-			manager.skip
-				.subscribe((value) => {
-					expect(value).to.equal(40);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.skip
+					.subscribe((value) => {
+						expect(value).to.equal(40);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 });

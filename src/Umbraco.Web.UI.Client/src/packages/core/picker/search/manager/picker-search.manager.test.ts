@@ -36,7 +36,7 @@ const searchAndWait = async (manager: UmbPickerSearchManager) => {
 describe('UmbPickerSearchManager failing to search', () => {
 	let manager: UmbPickerSearchManager;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'searchProvider',
 			alias: PROVIDER_ALIAS,
@@ -45,7 +45,7 @@ describe('UmbPickerSearchManager failing to search', () => {
 		} as never);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(PROVIDER_ALIAS);
 	});
 

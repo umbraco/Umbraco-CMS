@@ -30,7 +30,7 @@ async function renderLocalize(alias: string): Promise<UmbUfmLocalizeElement> {
 }
 
 describe('ufm-localize', () => {
-	before(async () => {
+	beforeAll(async () => {
 		umbExtensionsRegistry.registerMany([english]);
 		umbLocalizationRegistry.loadLanguage(english.meta.culture);
 	});

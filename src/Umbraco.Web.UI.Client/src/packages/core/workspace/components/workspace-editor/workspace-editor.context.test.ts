@@ -84,11 +84,11 @@ describe('UmbWorkspaceEditorContext', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let context: UmbWorkspaceEditorContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(manifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(manifests.map((m) => m.alias));
 	});
 

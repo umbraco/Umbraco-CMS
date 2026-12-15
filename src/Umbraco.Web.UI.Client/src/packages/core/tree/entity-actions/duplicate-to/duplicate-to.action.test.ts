@@ -83,7 +83,7 @@ describe('UmbDuplicateToEntityAction', () => {
 	let events: Array<{ type: string; entity: UmbEntityModel }>;
 	let pickerData: UmbTreePickerModalData<UmbTreeItemModel> | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		const treeRepositoryManifest: ManifestApi = {
 			type: 'repository',
 			alias: TREE_REPOSITORY_ALIAS,
@@ -101,7 +101,7 @@ describe('UmbDuplicateToEntityAction', () => {
 		umbExtensionsRegistry.register(duplicateRepositoryManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(DUPLICATE_REPOSITORY_ALIAS);
 	});

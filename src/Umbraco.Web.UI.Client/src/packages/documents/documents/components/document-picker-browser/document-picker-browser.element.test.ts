@@ -102,7 +102,7 @@ describe('UmbDocumentPickerBrowserElement', () => {
 	let host: UmbTestHostElement;
 	let restoreErrorHandler: () => void;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 
 		const dataType = umbMockManager.getDataSet().dataType!.find((candidate) => !candidate.isFolder)!;

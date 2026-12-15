@@ -16,7 +16,7 @@ describe('UmbMenuElement', () => {
 
 	const manifest: ManifestMenu = { type: 'menu', alias: MENU_ALIAS, name: 'Test Menu' };
 
-	before(() => {
+	beforeAll(() => {
 		for (const alias of MENU_ITEM_ALIASES) {
 			umbExtensionsRegistry.register({
 				type: 'menuItem',
@@ -28,7 +28,7 @@ describe('UmbMenuElement', () => {
 		}
 	});
 
-	after(() => {
+	afterAll(() => {
 		for (const alias of MENU_ITEM_ALIASES) {
 			umbExtensionsRegistry.unregister(alias);
 		}

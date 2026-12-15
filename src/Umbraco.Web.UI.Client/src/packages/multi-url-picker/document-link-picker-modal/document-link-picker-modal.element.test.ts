@@ -77,12 +77,12 @@ describe('UmbDocumentLinkPickerModalElement', () => {
 	let host: UmbTestScopeHostElement;
 	let restoreErrorHandler: () => void;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(searchProviderManifest as never);
 		umbExtensionsRegistry.registerMany(treeManifests as Array<never>);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(searchProviderManifest.alias);
 		umbExtensionsRegistry.unregisterMany(treeManifests.map((manifest) => manifest.alias));
 	});

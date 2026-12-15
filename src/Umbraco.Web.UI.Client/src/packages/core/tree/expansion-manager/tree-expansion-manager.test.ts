@@ -3,6 +3,7 @@ import { expect } from '@open-wc/testing';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -52,15 +53,16 @@ describe('UmbTreeExpansionManager', () => {
 	});
 
 	describe('isExpanded', () => {
-		it('checks if an item is expanded', (done) => {
-			manager.setExpansion([item]);
-			const isExpanded = manager.isExpanded(item);
-			expect(isExpanded).to.be.an.instanceOf(Observable);
-			manager.isExpanded(item).subscribe((value) => {
-				expect(value).to.be.true;
-				done();
-			});
-		});
+		it('checks if an item is expanded', () =>
+			withDone((done) => {
+				manager.setExpansion([item]);
+				const isExpanded = manager.isExpanded(item);
+				expect(isExpanded).to.be.an.instanceOf(Observable);
+				manager.isExpanded(item).subscribe((value) => {
+					expect(value).to.be.true;
+					done();
+				});
+			}));
 	});
 
 	describe('setExpansion', () => {
@@ -103,5 +105,4 @@ describe('UmbTreeExpansionManager', () => {
 			expect(manager.getExpansion()).to.deep.equal([]);
 		});
 	});
-
 });

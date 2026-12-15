@@ -6,6 +6,7 @@ import { UmbEntityDataPickerDataSourceApiContext } from '../input/entity-data-pi
 import { UmbEntityDataPickerSupportsTextFilterCondition } from './entity-data-picker-supports-text-filter.condition.js';
 import { UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS } from './constants.js';
 import type { UmbPickerCollectionDataSourceTextFilterFeature } from '@umbraco-cms/backoffice/picker-data-source';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-controller-host-supports-text-filter')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -49,25 +50,26 @@ describe('UmbEntityDataPickerSupportsTextFilterCondition', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('should be permitted when data source supports text filter', (done) => {
-		const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
-		const mock = createCollectionDataSourceMock(true);
-		context.setDataSourceApi(mock as any);
+	it('should be permitted when data source supports text filter', () =>
+		withDone((done) => {
+			const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
+			const mock = createCollectionDataSourceMock(true);
+			context.setDataSourceApi(mock as any);
 
-		let callbackCount = 0;
-		condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
-			host: childElement,
-			config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
-			onChange: () => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(condition.permitted).to.be.true;
-					condition.hostDisconnected();
-					done();
-				}
-			},
-		});
-	});
+			let callbackCount = 0;
+			condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
+				host: childElement,
+				config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
+				onChange: () => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(condition.permitted).to.be.true;
+						condition.hostDisconnected();
+						done();
+					}
+				},
+			});
+		}));
 
 	it('should not be permitted when data source has text filter disabled', async () => {
 		const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
@@ -151,93 +153,96 @@ describe('UmbEntityDataPickerSupportsTextFilterCondition', () => {
 		condition.hostDisconnected();
 	});
 
-	it('should react when supportsTextFilter changes from enabled to disabled', (done) => {
-		const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
-		const mock = createCollectionDataSourceMock(true);
-		context.setDataSourceApi(mock as any);
+	it('should react when supportsTextFilter changes from enabled to disabled', () =>
+		withDone((done) => {
+			const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
+			const mock = createCollectionDataSourceMock(true);
+			context.setDataSourceApi(mock as any);
 
-		let callbackCount = 0;
-		condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
-			host: childElement,
-			config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
-			onChange: () => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(condition.permitted).to.be.true;
-					// Defer state change to avoid synchronous re-entry into onChange
-					setTimeout(() => {
-						mock._supportsTextFilter.setValue({ enabled: false });
-					}, 0);
-				}
-				if (callbackCount === 2) {
-					expect(condition.permitted).to.be.false;
-					condition.hostDisconnected();
-					done();
-				}
-			},
-		});
-	});
-
-	it('should clean up observers of previous data source if switching to non-collection', (done) => {
-		const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
-		const collectionMock = createCollectionDataSourceMock(true);
-		context.setDataSourceApi(collectionMock as any);
-
-		let callbackCount = 0;
-		condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
-			host: childElement,
-			config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
-			onChange: () => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(condition.permitted).to.be.true;
-					setTimeout(() => {
-						context.setDataSourceApi(createNonCollectionDataSourceMock() as any);
-					}, 0);
-				}
-				if (callbackCount === 2) {
-					expect(condition.permitted).to.be.false;
-					setTimeout(() => {
-						// Emit on the OLD data source — must not affect permitted.
-						// Two setValue calls needed because UmbDeepState deduplicates same-value emissions.
-						collectionMock._supportsTextFilter.setValue({ enabled: false });
-						collectionMock._supportsTextFilter.setValue({ enabled: true });
+			let callbackCount = 0;
+			condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
+				host: childElement,
+				config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
+				onChange: () => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(condition.permitted).to.be.true;
+						// Defer state change to avoid synchronous re-entry into onChange
 						setTimeout(() => {
-							expect(condition.permitted).to.be.false;
-							condition.hostDisconnected();
-							done();
+							mock._supportsTextFilter.setValue({ enabled: false });
 						}, 0);
-					}, 0);
-				}
-			},
-		});
-	});
+					}
+					if (callbackCount === 2) {
+						expect(condition.permitted).to.be.false;
+						condition.hostDisconnected();
+						done();
+					}
+				},
+			});
+		}));
 
-	it('should react when data source api changes', (done) => {
-		const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
-		const mock = createCollectionDataSourceMock(true);
-		context.setDataSourceApi(mock as any);
+	it('should clean up observers of previous data source if switching to non-collection', () =>
+		withDone((done) => {
+			const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
+			const collectionMock = createCollectionDataSourceMock(true);
+			context.setDataSourceApi(collectionMock as any);
 
-		let callbackCount = 0;
-		condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
-			host: childElement,
-			config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
-			onChange: () => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(condition.permitted).to.be.true;
-					// Defer state change to avoid synchronous re-entry into onChange
-					setTimeout(() => {
-						const nonCollectionMock = createNonCollectionDataSourceMock();
-						context.setDataSourceApi(nonCollectionMock as any);
-					}, 0);
-				}
-				if (callbackCount === 2) {
-					expect(condition.permitted).to.be.false;
-					condition.hostDisconnected();
-					done();
-				}
-			},
-		});
-	});
+			let callbackCount = 0;
+			condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
+				host: childElement,
+				config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
+				onChange: () => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(condition.permitted).to.be.true;
+						setTimeout(() => {
+							context.setDataSourceApi(createNonCollectionDataSourceMock() as any);
+						}, 0);
+					}
+					if (callbackCount === 2) {
+						expect(condition.permitted).to.be.false;
+						setTimeout(() => {
+							// Emit on the OLD data source — must not affect permitted.
+							// Two setValue calls needed because UmbDeepState deduplicates same-value emissions.
+							collectionMock._supportsTextFilter.setValue({ enabled: false });
+							collectionMock._supportsTextFilter.setValue({ enabled: true });
+							setTimeout(() => {
+								expect(condition.permitted).to.be.false;
+								condition.hostDisconnected();
+								done();
+							}, 0);
+						}, 0);
+					}
+				},
+			});
+		}));
+
+	it('should react when data source api changes', () =>
+		withDone((done) => {
+			const context = new UmbEntityDataPickerDataSourceApiContext(hostElement);
+			const mock = createCollectionDataSourceMock(true);
+			context.setDataSourceApi(mock as any);
+
+			let callbackCount = 0;
+			condition = new UmbEntityDataPickerSupportsTextFilterCondition(childElement, {
+				host: childElement,
+				config: { alias: UMB_ENTITY_DATA_PICKER_SUPPORTS_TEXT_FILTER_CONDITION_ALIAS },
+				onChange: () => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(condition.permitted).to.be.true;
+						// Defer state change to avoid synchronous re-entry into onChange
+						setTimeout(() => {
+							const nonCollectionMock = createNonCollectionDataSourceMock();
+							context.setDataSourceApi(nonCollectionMock as any);
+						}, 0);
+					}
+					if (callbackCount === 2) {
+						expect(condition.permitted).to.be.false;
+						condition.hostDisconnected();
+						done();
+					}
+				},
+			});
+		}));
 });

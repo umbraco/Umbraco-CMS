@@ -65,6 +65,9 @@ export default {
 				<base href="/" />
 				<script>
 					window.__UMBRACO_TEST_RUN_A11Y_TEST = ${(devMode !== true).toString()};
+					// TODO: remove with Web Test Runner; the tests use Vitest's hook names.
+					window.beforeAll = (...args) => window.before(...args);
+					window.afterAll = (...args) => window.after(...args);
 				</script>
 				<script src="/node_modules/msw/lib/iife/index.js"></script>
 				<link rel="stylesheet" href="node_modules/@umbraco-ui/uui/dist/styles/uui-font.css">

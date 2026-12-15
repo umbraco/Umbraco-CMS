@@ -14,7 +14,7 @@ describe('UmbDocumentUrlServerDataSource', () => {
 	let hostElement: UmbTestDocumentUrlDataSourceHostElement;
 	let dataSource: UmbDocumentUrlServerDataSource;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('documents');
 	});
 

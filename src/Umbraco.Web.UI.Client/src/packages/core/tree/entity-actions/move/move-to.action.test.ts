@@ -88,7 +88,7 @@ describe('UmbMoveToEntityAction', () => {
 	let events: Array<{ type: string; entity: UmbEntityModel }>;
 	let pickerData: UmbTreePickerModalData<UmbTreeItemModel> | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		const treeRepositoryManifest: ManifestApi = {
 			type: 'repository',
 			alias: TREE_REPOSITORY_ALIAS,
@@ -106,7 +106,7 @@ describe('UmbMoveToEntityAction', () => {
 		umbExtensionsRegistry.register(moveRepositoryManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(MOVE_REPOSITORY_ALIAS);
 	});

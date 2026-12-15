@@ -2,6 +2,7 @@ import { UmbContextConsumer } from '../consume/context-consumer.js';
 import { UmbContextRequestEventImplementation } from '../consume/context-request.event.js';
 import { UmbContextProvider } from './context-provider.js';
 import { expect } from '@open-wc/testing';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 class UmbTestContextProviderClass {
 	prop = 'value from provider';
@@ -36,38 +37,40 @@ describe('UmbContextProvider', () => {
 		});
 	});
 
-	it('handles context request events', (done) => {
-		const event = new UmbContextRequestEventImplementation(
-			'my-test-context',
-			'default',
-			(_instance: UmbTestContextProviderClass) => {
-				expect(_instance.prop).to.eq('value from provider');
-				done();
-				return true;
-			},
-		);
-
-		document.body.dispatchEvent(event);
-	});
-
-	it('works with UmbContextConsumer', (done) => {
-		const element = document.createElement('div');
-		document.body.appendChild(element);
-
-		let callbackCount = 0;
-
-		const localConsumer = new UmbContextConsumer(
-			element,
-			'my-test-context',
-			(_instance: UmbTestContextProviderClass | undefined) => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(_instance?.prop).to.eq('value from provider');
+	it('handles context request events', () =>
+		withDone((done) => {
+			const event = new UmbContextRequestEventImplementation(
+				'my-test-context',
+				'default',
+				(_instance: UmbTestContextProviderClass) => {
+					expect(_instance.prop).to.eq('value from provider');
 					done();
-					localConsumer.hostDisconnected();
-				}
-			},
-		);
-		localConsumer.hostConnected();
-	});
+					return true;
+				},
+			);
+
+			document.body.dispatchEvent(event);
+		}));
+
+	it('works with UmbContextConsumer', () =>
+		withDone((done) => {
+			const element = document.createElement('div');
+			document.body.appendChild(element);
+
+			let callbackCount = 0;
+
+			const localConsumer = new UmbContextConsumer(
+				element,
+				'my-test-context',
+				(_instance: UmbTestContextProviderClass | undefined) => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(_instance?.prop).to.eq('value from provider');
+						done();
+						localConsumer.hostDisconnected();
+					}
+				},
+			);
+			localConsumer.hostConnected();
+		}));
 });

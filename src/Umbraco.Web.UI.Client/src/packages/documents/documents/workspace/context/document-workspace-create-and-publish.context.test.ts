@@ -43,11 +43,11 @@ describe('UmbDocumentWorkspaceContext (create-and-publish redirect dirty state)'
 	let context: UmbDocumentWorkspaceContext;
 	let publishingDataSource: UmbDocumentPublishingServerDataSource;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

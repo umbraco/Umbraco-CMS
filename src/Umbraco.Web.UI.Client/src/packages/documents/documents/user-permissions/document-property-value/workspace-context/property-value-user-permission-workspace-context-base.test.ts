@@ -50,7 +50,7 @@ describe('UmbPropertyValueUserPermissionWorkspaceContextBase', () => {
 	let viewGuard: UmbVariantPropertyGuardManager;
 	let writeGuard: UmbVariantPropertyGuardManager;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Property Value User Permission Condition',
@@ -59,7 +59,7 @@ describe('UmbPropertyValueUserPermissionWorkspaceContextBase', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_DOCUMENT_PROPERTY_VALUE_USER_PERMISSION_CONDITION_ALIAS);
 	});
 

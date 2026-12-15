@@ -38,11 +38,11 @@ describe('UmbMenuTreeStructureWorkspaceContextBase', () => {
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 
@@ -404,11 +404,11 @@ describe('UmbMenuTreeStructureWorkspaceContextBase (creating a new item)', () =>
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 
@@ -467,11 +467,11 @@ describe('UmbMenuTreeStructureWorkspaceContextBase (creating a new item directly
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 
@@ -536,11 +536,11 @@ describe('UmbMenuTreeStructureWorkspaceContextBase (isNew resolves after the str
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 

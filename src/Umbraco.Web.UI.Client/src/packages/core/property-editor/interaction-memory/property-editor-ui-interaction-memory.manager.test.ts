@@ -5,6 +5,7 @@ import { expect } from '@open-wc/testing';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbInteractionMemoryContext } from '@umbraco-cms/backoffice/interaction-memory';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -66,44 +67,46 @@ describe('UmbPropertyEditorUiInteractionMemoryManager', () => {
 		});
 
 		describe('saveMemoriesForPropertyEditor', () => {
-			it('creates a property editor memory based on the provided data', (done) => {
-				manager.memoriesForPropertyEditor.subscribe((memories) => {
-					if (memories.length > 0) {
-						expect(memories).to.have.lengthOf(2);
-						expect(memories).to.deep.equal(childMemories);
-						done();
-					}
-				});
+			it('creates a property editor memory based on the provided data', () =>
+				withDone((done) => {
+					manager.memoriesForPropertyEditor.subscribe((memories) => {
+						if (memories.length > 0) {
+							expect(memories).to.have.lengthOf(2);
+							expect(memories).to.deep.equal(childMemories);
+							done();
+						}
+					});
 
-				manager.saveMemoriesForPropertyEditor(childMemories);
-			});
+					manager.saveMemoriesForPropertyEditor(childMemories);
+				}));
 
-			it('updates the property editor memory based on the provided data', (done) => {
-				const updatedChildMemories = [
-					{ unique: '1', value: 'Updated Value 1' },
-					{ unique: '2', value: 'Updated Value 2' },
-					{ unique: '3', value: 'New Value 3' },
-				];
+			it('updates the property editor memory based on the provided data', () =>
+				withDone((done) => {
+					const updatedChildMemories = [
+						{ unique: '1', value: 'Updated Value 1' },
+						{ unique: '2', value: 'Updated Value 2' },
+						{ unique: '3', value: 'New Value 3' },
+					];
 
-				// We start at -1 because the first call is the initial empty array
-				let callCount = -1;
-				manager.memoriesForPropertyEditor.subscribe((memories) => {
-					callCount++;
-					if (callCount === 1) {
-						// First call, after initial save
-						expect(memories).to.have.lengthOf(2);
-						expect(memories).to.deep.equal(childMemories);
-					} else if (callCount === 2) {
-						// Second call, after update
-						expect(memories).to.have.lengthOf(3);
-						expect(memories).to.deep.equal(updatedChildMemories);
-						done();
-					}
-				});
+					// We start at -1 because the first call is the initial empty array
+					let callCount = -1;
+					manager.memoriesForPropertyEditor.subscribe((memories) => {
+						callCount++;
+						if (callCount === 1) {
+							// First call, after initial save
+							expect(memories).to.have.lengthOf(2);
+							expect(memories).to.deep.equal(childMemories);
+						} else if (callCount === 2) {
+							// Second call, after update
+							expect(memories).to.have.lengthOf(3);
+							expect(memories).to.deep.equal(updatedChildMemories);
+							done();
+						}
+					});
 
-				manager.saveMemoriesForPropertyEditor(childMemories);
-				manager.saveMemoriesForPropertyEditor(updatedChildMemories);
-			});
+					manager.saveMemoriesForPropertyEditor(childMemories);
+					manager.saveMemoriesForPropertyEditor(updatedChildMemories);
+				}));
 		});
 
 		describe('observes the interactionMemoryContext', () => {
@@ -165,26 +168,27 @@ describe('UmbPropertyEditorUiInteractionMemoryManager', () => {
 		});
 
 		describe('deleteMemoriesForPropertyEditor', () => {
-			it('deletes all memories for this property editor', (done) => {
-				// We start at -1 because the first call is the initial empty array
-				let callCount = -1;
-				manager.memoriesForPropertyEditor.subscribe((memories) => {
-					callCount++;
-					if (callCount === 1) {
-						// First call, after initial save
-						expect(memories).to.have.lengthOf(2);
-						expect(memories).to.deep.equal(childMemories);
-					} else if (callCount === 2) {
-						// Second call, after delete
-						expect(memories).to.have.lengthOf(0);
-						expect(memories).to.deep.equal([]);
-						done();
-					}
-				});
+			it('deletes all memories for this property editor', () =>
+				withDone((done) => {
+					// We start at -1 because the first call is the initial empty array
+					let callCount = -1;
+					manager.memoriesForPropertyEditor.subscribe((memories) => {
+						callCount++;
+						if (callCount === 1) {
+							// First call, after initial save
+							expect(memories).to.have.lengthOf(2);
+							expect(memories).to.deep.equal(childMemories);
+						} else if (callCount === 2) {
+							// Second call, after delete
+							expect(memories).to.have.lengthOf(0);
+							expect(memories).to.deep.equal([]);
+							done();
+						}
+					});
 
-				manager.saveMemoriesForPropertyEditor(childMemories);
-				manager.deleteMemoriesForPropertyEditor();
-			});
+					manager.saveMemoriesForPropertyEditor(childMemories);
+					manager.deleteMemoriesForPropertyEditor();
+				}));
 		});
 	});
 });

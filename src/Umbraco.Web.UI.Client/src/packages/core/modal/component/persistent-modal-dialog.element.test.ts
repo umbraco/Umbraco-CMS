@@ -1,6 +1,6 @@
 import { UmbPersistentModalDialogElement } from './persistent-modal-dialog.element.js';
 import { expect, fixture, html } from '@open-wc/testing';
-import { sendKeys } from '@web/test-runner-commands';
+import { userEvent } from 'vitest/browser';
 import { UUIModalDialogElement } from '@umbraco-cms/backoffice/external/uui';
 
 describe('UmbPersistentModalDialogElement', () => {
@@ -36,8 +36,8 @@ describe('UmbPersistentModalDialogElement', () => {
 	});
 
 	it('stays open on repeated Escape', async () => {
-		await sendKeys({ press: 'Escape' });
-		await sendKeys({ press: 'Escape' });
+		await userEvent.keyboard('{Escape}');
+		await userEvent.keyboard('{Escape}');
 
 		expect(element.isOpen).to.equal(true);
 		expect(dialog.open).to.equal(true);

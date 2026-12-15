@@ -21,7 +21,7 @@ describe('UmbMemberGroupsValueSummaryResolver', () => {
 	let host: UmbTestMemberGroupsValueSummaryHostElement;
 	let resolver: UmbMemberGroupsValueSummaryResolver;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

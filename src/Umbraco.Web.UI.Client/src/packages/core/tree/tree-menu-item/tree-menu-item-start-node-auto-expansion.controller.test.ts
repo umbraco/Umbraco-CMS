@@ -73,7 +73,7 @@ describe('UmbTreeMenuItemStartNodeAutoExpansionController', () => {
 	let menuItemContext: UmbTestMenuItemContext;
 	let controller: UmbTreeMenuItemStartNodeAutoExpansionController;
 
-	before(() => {
+	beforeAll(() => {
 		for (const alias of [TREE_REPOSITORY_ALIAS, OTHER_TREE_REPOSITORY_ALIAS]) {
 			umbExtensionsRegistry.register({
 				type: 'repository',
@@ -84,7 +84,7 @@ describe('UmbTreeMenuItemStartNodeAutoExpansionController', () => {
 		}
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(OTHER_TREE_REPOSITORY_ALIAS);
 	});

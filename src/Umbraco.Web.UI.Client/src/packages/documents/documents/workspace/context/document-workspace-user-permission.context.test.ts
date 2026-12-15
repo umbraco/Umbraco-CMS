@@ -37,7 +37,7 @@ describe('UmbDocumentWorkspaceContext (user permission enforcement)', () => {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	let context: UmbDocumentWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(MANIFESTS);
 		umbExtensionsRegistry.register({
 			type: 'condition',
@@ -47,7 +47,7 @@ describe('UmbDocumentWorkspaceContext (user permission enforcement)', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS);
 		umbExtensionsRegistry.unregisterMany(MANIFESTS.map((m) => m.alias));
 	});

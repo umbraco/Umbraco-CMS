@@ -50,7 +50,7 @@ describe('UmbDocumentItemRefElement', () => {
 		return element;
 	}
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Section User Permission Condition',
@@ -59,7 +59,7 @@ describe('UmbDocumentItemRefElement', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS);
 	});
 

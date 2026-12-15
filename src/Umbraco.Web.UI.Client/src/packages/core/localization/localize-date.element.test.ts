@@ -71,13 +71,13 @@ describe('umb-localize-date with an explicitly requested region', () => {
 		meta: { culture: 'en-us' },
 	};
 
-	before(async () => {
+	beforeAll(async () => {
 		umbExtensionsRegistry.register(englishUs);
 		umbLocalizationRegistry.loadLanguage('en-US');
 		await aTimeout(0);
 	});
 
-	after(async () => {
+	afterAll(async () => {
 		umbExtensionsRegistry.unregister(englishUs.alias);
 		umbLocalizationRegistry.loadLanguage('en');
 		await aTimeout(0);

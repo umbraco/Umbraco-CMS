@@ -60,7 +60,7 @@ describe('UmbTreeItemPickerLocationManager', () => {
 	let memory: UmbInteractionMemoryManager;
 	let manager: UmbTreeItemPickerLocationManager;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany([
 			{ type: 'repository', alias: REPOSITORY_ALIAS, name: 'Test Tree Repository', api: UmbTestTreeRepository },
 			{ type: 'tree', alias: TREE_ALIAS, name: 'Test Tree', meta: { repositoryAlias: REPOSITORY_ALIAS } },
@@ -73,7 +73,7 @@ describe('UmbTreeItemPickerLocationManager', () => {
 		] as Array<never>);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_ALIAS);
 		umbExtensionsRegistry.unregister(UNRESOLVABLE_TREE_ALIAS);
 		umbExtensionsRegistry.unregister(REPOSITORY_ALIAS);

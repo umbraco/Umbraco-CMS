@@ -6,6 +6,7 @@ import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbBooleanState, mergeObservables } from '@umbraco-cms/backoffice/observable-api';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-block-show-content-edit-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -75,26 +76,28 @@ describe('UmbBlockWorkspaceShowContentEditCondition', () => {
 		expect(condition.permitted).to.be.false;
 	});
 
-	it('should be permitted when the content element type has properties', (done) => {
-		contentTypeHasProperties.setValue(true);
-		createCondition(() => {
-			expect(condition.permitted).to.be.true;
-			done();
-		});
-	});
-
-	it('should update permitted when the content element type structure changes', (done) => {
-		let callbackCount = 0;
-		createCondition(() => {
-			callbackCount++;
-			if (callbackCount === 1) {
+	it('should be permitted when the content element type has properties', () =>
+		withDone((done) => {
+			contentTypeHasProperties.setValue(true);
+			createCondition(() => {
 				expect(condition.permitted).to.be.true;
-				contentTypeHasProperties.setValue(false);
-			} else if (callbackCount === 2) {
-				expect(condition.permitted).to.be.false;
 				done();
-			}
-		});
-		contentTypeHasProperties.setValue(true);
-	});
+			});
+		}));
+
+	it('should update permitted when the content element type structure changes', () =>
+		withDone((done) => {
+			let callbackCount = 0;
+			createCondition(() => {
+				callbackCount++;
+				if (callbackCount === 1) {
+					expect(condition.permitted).to.be.true;
+					contentTypeHasProperties.setValue(false);
+				} else if (callbackCount === 2) {
+					expect(condition.permitted).to.be.false;
+					done();
+				}
+			});
+			contentTypeHasProperties.setValue(true);
+		}));
 });

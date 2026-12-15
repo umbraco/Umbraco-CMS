@@ -41,7 +41,7 @@ const tsConfigBase = {
 		strict: true,
 		noFallthroughCasesInSwitch: true,
 		noImplicitReturns: true,
-		types: ['mocha', 'chai'],
+		types: ['vitest/globals', 'chai'],
 	},
 	include: [
 		'src/**/*.ts',

@@ -21,7 +21,7 @@ describe('UmbMemberPickerValueSummaryResolver', () => {
 	let host: UmbTestMemberValueSummaryHostElement;
 	let resolver: UmbMemberPickerValueSummaryResolver;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

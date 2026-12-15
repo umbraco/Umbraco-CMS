@@ -23,7 +23,7 @@ describe('UmbDocumentPickerValueSummaryResolver', () => {
 	let host: UmbTestValueSummaryHostElement;
 	let resolver: UmbDocumentPickerValueSummaryResolver;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

@@ -25,14 +25,14 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 describe('isCurrentUser', async () => {
 	let hostElement: UmbTestControllerHostElement;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('userPermissions');
 		hostElement = new UmbTestControllerHostElement();
 		document.body.appendChild(hostElement);
 		await hostElement.init();
 	});
 
-	after(() => {
+	afterAll(() => {
 		document.body.innerHTML = '';
 	});
 

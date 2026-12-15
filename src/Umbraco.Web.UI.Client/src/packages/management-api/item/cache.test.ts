@@ -9,8 +9,6 @@ describe('UmbManagementApiItemDataCache', () => {
 	});
 
 	describe('Public API', () => {
-		describe('properties', () => {});
-
 		describe('methods', () => {
 			it('has a has method', () => {
 				expect(cache).to.have.property('has').that.is.a('function');

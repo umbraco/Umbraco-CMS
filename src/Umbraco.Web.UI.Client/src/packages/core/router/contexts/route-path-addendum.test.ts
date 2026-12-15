@@ -4,6 +4,7 @@ import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbRoutePathAddendumResetContext } from './route-path-addendum-reset.context';
 import { UmbRoutePathAddendumContext } from './route-path-addendum.context';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('umb-test-host')
 class UmbTestHostElement extends UmbElementMixin(HTMLElement) {}
@@ -47,91 +48,92 @@ describe('UmbRoutepathAddendum', () => {
 	});
 
 	describe('build up addendum', () => {
-		it('returns early set addendum', (done) => {
-			addendumContext.setAddendum('hello/here');
-			addendumContext.observe(addendumContext.addendum, (addendum) => {
-				if (addendum) {
-					expect(addendum).to.equal('hello/here');
-					done();
-				}
-			});
-		});
-
-		it('returns late set addendum', (done) => {
-			addendumContext.observe(addendumContext.addendum, (addendum) => {
-				if (addendum) {
-					expect(addendum).to.equal('hello/here');
-					done();
-				}
-			});
-			addendumContext.setAddendum('hello/here');
-		});
-
-		it('returns an updated addendum', (done) => {
-			let count = 0;
-			addendumContext.observe(addendumContext.addendum, (addendum) => {
-				count++;
-				if (count === 1) {
+		it('returns early set addendum', () =>
+			withDone((done) => {
+				addendumContext.setAddendum('hello/here');
+				addendumContext.observe(addendumContext.addendum, (addendum) => {
 					if (addendum) {
 						expect(addendum).to.equal('hello/here');
 						done();
 					}
-				} else if (count === 2) {
+				});
+			}));
+
+		it('returns late set addendum', () =>
+			withDone((done) => {
+				addendumContext.observe(addendumContext.addendum, (addendum) => {
 					if (addendum) {
-						expect(addendum).to.equal('hello/updated');
+						expect(addendum).to.equal('hello/here');
 						done();
 					}
-				}
-			});
-			addendumContext.setAddendum('hello/here');
-			addendumContext.setAddendum('hello/updated');
-		});
+				});
+				addendumContext.setAddendum('hello/here');
+			}));
 
-		it('returns early set child addendum', (done) => {
+		// Whether 'hello/here' is emitted at all depends on when the parent context resolves, so only the order is asserted.
+		it('returns an updated addendum', () =>
+			withDone((done) => {
+				const received: Array<string> = [];
+				addendumContext.observe(addendumContext.addendum, (addendum) => {
+					if (!addendum) return;
+					received.push(addendum);
+					if (addendum === 'hello/updated') {
+						expect([['hello/here', 'hello/updated'], ['hello/updated']]).to.deep.include(received);
+						done();
+					}
+				});
+				addendumContext.setAddendum('hello/here');
+				addendumContext.setAddendum('hello/updated');
+			}));
+
+		it('returns early set child addendum', () =>
+			withDone((done) => {
+				addendumContext.setAddendum('hello/here');
+				const innerChild = new UmbTestChildElement();
+				child.appendChild(innerChild);
+				const childAddendumContext = new UmbRoutePathAddendumContext(innerChild);
+				childAddendumContext.setAddendum('child-specification');
+
+				childAddendumContext.observe(childAddendumContext.addendum, (addendum) => {
+					if (addendum) {
+						expect(addendum).to.equal('hello/here/child-specification');
+						done();
+					}
+				});
+			}));
+
+		it('returns late set child addendum', () =>
+			withDone((done) => {
+				const innerChild = new UmbTestChildElement();
+				child.appendChild(innerChild);
+				const childAddendumContext = new UmbRoutePathAddendumContext(innerChild);
+
+				childAddendumContext.observe(childAddendumContext.addendum, (addendum) => {
+					if (addendum) {
+						expect(addendum).to.equal('hello/here/child-specification');
+						done();
+					}
+				});
+
+				childAddendumContext.setAddendum('child-specification');
+
+				addendumContext.setAddendum('hello/here');
+			}));
+	});
+
+	it('work with empty string addendum', () =>
+		withDone((done) => {
 			addendumContext.setAddendum('hello/here');
 			const innerChild = new UmbTestChildElement();
 			child.appendChild(innerChild);
 			const childAddendumContext = new UmbRoutePathAddendumContext(innerChild);
-			childAddendumContext.setAddendum('child-specification');
+			childAddendumContext.setAddendum('');
 
 			childAddendumContext.observe(childAddendumContext.addendum, (addendum) => {
 				if (addendum) {
-					expect(addendum).to.equal('hello/here/child-specification');
+					expect(addendum).to.equal('hello/here');
 					done();
 				}
 			});
-		});
-
-		it('returns late set child addendum', (done) => {
-			const innerChild = new UmbTestChildElement();
-			child.appendChild(innerChild);
-			const childAddendumContext = new UmbRoutePathAddendumContext(innerChild);
-
-			childAddendumContext.observe(childAddendumContext.addendum, (addendum) => {
-				if (addendum) {
-					expect(addendum).to.equal('hello/here/child-specification');
-					done();
-				}
-			});
-
-			childAddendumContext.setAddendum('child-specification');
-
-			addendumContext.setAddendum('hello/here');
-		});
-	});
-
-	it('work with empty string addendum', (done) => {
-		addendumContext.setAddendum('hello/here');
-		const innerChild = new UmbTestChildElement();
-		child.appendChild(innerChild);
-		const childAddendumContext = new UmbRoutePathAddendumContext(innerChild);
-		childAddendumContext.setAddendum('');
-
-		childAddendumContext.observe(childAddendumContext.addendum, (addendum) => {
-			if (addendum) {
-				expect(addendum).to.equal('hello/here');
-				done();
-			}
-		});
-	});
+		}));
 });
