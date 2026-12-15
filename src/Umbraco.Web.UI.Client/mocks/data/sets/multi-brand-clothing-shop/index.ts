@@ -38,7 +38,6 @@ import { buildReferencedByMap } from '../../utils/build-referenced-by-map.js';
 import { manifests } from './block-views/manifests.js';
 
 export {
-	manifests,
 	auditLogs,
 	dataType,
 	dictionary,
@@ -47,6 +46,7 @@ export {
 	documentType,
 	element,
 	language,
+	manifests,
 	media,
 	mediaType,
 	member,
