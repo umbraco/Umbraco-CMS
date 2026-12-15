@@ -4,10 +4,12 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.DistributedLocking;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Scoping;
+using Umbraco.Cms.Infrastructure.Scoping;
 using IScope = Umbraco.Cms.Infrastructure.Scoping.IScope;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
@@ -16,7 +18,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 /// Represents an EF Core scope that provides database context access and transaction management.
 /// </summary>
 /// <typeparam name="TDbContext">The type of DbContext.</typeparam>
-internal class EFCoreScope<TDbContext> : CoreScope, IEFCoreScope<TDbContext>
+internal class EFCoreScope<TDbContext> : CoreScope, IEFCoreScope<TDbContext>, IRepositoryCacheScope
     where TDbContext : DbContext
 {
     private readonly IEFCoreScopeAccessor<TDbContext> _efCoreScopeAccessor;
@@ -318,6 +320,20 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEFCoreScope<TDbContext>
 
         return _dbContext ??= _dbContextFactory.CreateDbContext();
     }
+
+    /// <inheritdoc />
+    void IRepositoryCacheScope.MarkRepositoryCacheWritten<TEntity>()
+        => FindInnerScope()?.MarkRepositoryCacheWritten<TEntity>();
+
+    /// <inheritdoc />
+    IAppPolicyCache IRepositoryCacheScope.GetRepositoryCache<TEntity>(IAppPolicyCache globalCache)
+        => FindInnerScope()?.GetRepositoryCache<TEntity>(globalCache) ?? globalCache;
+
+    // The scope-local repository caches are kept by the NPoco scope this scope shares its transaction with, so the
+    // repositories of both ORMs switch to the same caches. Only the root scope holds that scope.
+    // TODO: Keep the scope-local repository caches on this scope once the NPoco scope is retired.
+    private Scope? FindInnerScope()
+        => ParentScope is not null ? ParentScope.FindInnerScope() : _innerScope as Scope;
 
     private void HandleScopeContext()
     {

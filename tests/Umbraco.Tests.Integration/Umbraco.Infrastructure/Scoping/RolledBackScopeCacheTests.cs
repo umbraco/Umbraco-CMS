@@ -36,9 +36,9 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
         builder.AddNotificationHandler<ContentTypeChangedNotification, ContentTypeChangedDistributedCacheNotificationHandler>();
     }
 
-    [TestCase(RepositoryCacheMode.Default, true, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(RepositoryCacheMode.Default, true)]
     [TestCase(RepositoryCacheMode.Default, false)]
-    [TestCase(RepositoryCacheMode.Scoped, true, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(RepositoryCacheMode.Scoped, true)]
     [TestCase(RepositoryCacheMode.Scoped, false)]
     public async Task Cannot_Get_Content_Type_Created_In_Rolled_Back_Scope(RepositoryCacheMode repositoryCacheMode, bool readInScope)
     {
@@ -59,7 +59,7 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
         Assert.IsFalse((await IdKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.DocumentType)).Success);
     }
 
-    [TestCase(RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(RepositoryCacheMode.Default)]
     [TestCase(RepositoryCacheMode.Scoped)]
     public async Task Cannot_Get_Content_Type_Created_In_Rolled_Back_Scope_When_Cache_Is_Filled_Before_The_Scope(RepositoryCacheMode repositoryCacheMode)
     {
@@ -77,8 +77,8 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
         Assert.IsNull(await ContentTypeService.GetAsync(key));
     }
 
-    [TestCase(RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(RepositoryCacheMode.Scoped, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(RepositoryCacheMode.Default)]
+    [TestCase(RepositoryCacheMode.Scoped)]
     public async Task Can_Save_Content_Type_Read_Before_Another_Scope_Rolls_Back(RepositoryCacheMode repositoryCacheMode)
     {
         Guid key = Guid.NewGuid();

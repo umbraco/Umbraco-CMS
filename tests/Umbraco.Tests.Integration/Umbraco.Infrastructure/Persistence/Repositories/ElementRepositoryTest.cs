@@ -18,6 +18,7 @@ using Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Attributes;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -71,6 +72,14 @@ internal sealed class ElementRepositoryTest : UmbracoIntegrationTest
         new DeepCloneAppCache(new ObjectCacheAppCache()),
         new DictionaryAppCache(),
         new IsolatedCaches(_ => new DeepCloneAppCache(new ObjectCacheAppCache())));
+
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((IRepositoryCacheScope)ScopeAccessor.AmbientScope!).GetRepositoryCache<T>(globalCache).Clear();
+    }
 
     private ElementRepository CreateRepository() => CreateRepository(AppCaches.Disabled);
 
@@ -289,7 +298,7 @@ internal sealed class ElementRepositoryTest : UmbracoIntegrationTest
 
         Element element = ElementBuilder.CreateSimpleElement(_elementType);
         await repository.SaveAsync(element, CancellationToken.None);
-        appCaches.IsolatedCaches.ClearCache<IElement>();
+        ClearIsolatedCache<IElement>(appCaches);
 
         CommandCounter.Enabled = true;
         CommandCounter.Reset();
@@ -320,7 +329,7 @@ internal sealed class ElementRepositoryTest : UmbracoIntegrationTest
         Element element2 = ElementBuilder.CreateSimpleElement(_elementType, "Element Two");
         await repository.SaveAsync(element1, CancellationToken.None);
         await repository.SaveAsync(element2, CancellationToken.None);
-        appCaches.IsolatedCaches.ClearCache<IElement>();
+        ClearIsolatedCache<IElement>(appCaches);
 
         // warm the cache with one entry only, so a cache-first GetAll would miss the other
         await repository.GetAsync(element1.Key, CancellationToken.None);

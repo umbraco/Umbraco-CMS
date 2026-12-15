@@ -63,8 +63,16 @@ internal sealed class MediaTypeRepository : AsyncContentTypeRepositoryBase<IMedi
     }
 
     /// <inheritdoc />
+    protected override Task PersistDeletedItemAsync(IMediaType entity)
+    {
+        MarkCacheWritten<IMedia>();
+        return base.PersistDeletedItemAsync(entity);
+    }
+
+    /// <inheritdoc />
     protected override async Task PersistUpdatedItemAsync(IMediaType entity)
     {
+        MarkCacheWritten<IMedia>();
         ValidateAlias(entity);
 
         // Updates Modified date

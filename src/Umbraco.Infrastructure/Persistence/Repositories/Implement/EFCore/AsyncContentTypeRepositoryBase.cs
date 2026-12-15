@@ -159,6 +159,13 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
         return GetAllAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
+    /// <inheritdoc />
+    public override Task SaveAsync(TEntity entity, CancellationToken cancellationToken)
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        return base.SaveAsync(entity, cancellationToken);
+    }
+
     /// <summary>
     /// Touches the ambient EF Core scope on the synchronous caller's execution context before entering an
     /// async member. AsyncLocal changes made inside an async method are invisible to its synchronous caller,
@@ -306,6 +313,8 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
     /// </summary>
     protected override async Task PersistDeletedItemAsync(TEntity entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
+
         TEntity[] children = GetAllCached().Where(x => x.ParentId == entity.Id).ToArray();
         foreach (TEntity child in children)
         {

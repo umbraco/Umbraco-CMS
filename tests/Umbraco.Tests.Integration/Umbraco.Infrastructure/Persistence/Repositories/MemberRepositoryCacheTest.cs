@@ -224,6 +224,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
     public async Task GetAsync_Serves_The_Cached_Member_Until_It_Is_Saved_Or_Deleted()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
         await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
         IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
@@ -244,7 +245,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(cached?.Name, Is.EqualTo("Johnny Hefty"), "a member is cached by its key when it is saved");
+            Assert.That(cached?.Name, Is.EqualTo("Johnny Hefty"), "a member is cached by its key when it is read");
             Assert.That(afterTheSave?.Name, Is.EqualTo("Renamed"));
             Assert.That(afterTheDelete, Is.Null);
             Assert.That(exists, Is.False);
@@ -255,6 +256,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
     public async Task GetAsync_After_A_Refresh_Of_The_Member_Cache_Returns_What_Is_Stored()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
         await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
         IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
@@ -272,6 +274,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
     public async Task GetAsync_After_A_Removal_From_The_Member_Cache_Returns_What_Is_Stored()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
         await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
         IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
@@ -289,6 +292,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
     public async Task GetAsync_After_A_Refresh_Of_The_Member_Cache_By_Id_Returns_What_Is_Stored()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
         await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
         IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
@@ -306,6 +310,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
     public async Task GetAsync_After_A_Removal_From_The_Member_Cache_By_Id_Returns_What_Is_Stored()
     {
         Member member = await SaveNewMemberAsync("Johnny Hefty", "hefty");
+        await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
         await RenameBehindTheCacheAsync(member.Id, "Renamed behind the cache");
         IMember? cached = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
@@ -375,8 +380,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
         IMember? confirmed = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
         member.Email = "changed@example.com";
-        await SaveAsync(member);
-        IMember? fetched = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+        IMember? fetched = await SaveAndGetInOneScopeAsync(member);
 
         Assert.Multiple(() =>
         {
@@ -393,8 +397,7 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
         IMember? confirmed = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
 
         member.Username = "renamed";
-        await SaveAsync(member);
-        IMember? fetched = await WithRepositoryAsync(repository => repository.GetAsync(member.Key, CancellationToken.None));
+        IMember? fetched = await SaveAndGetInOneScopeAsync(member);
 
         Assert.Multiple(() =>
         {
@@ -427,6 +430,14 @@ internal sealed class MemberRepositoryCacheTest : UmbracoIntegrationTest
         {
             await repository.SaveAsync(member, CancellationToken.None);
             return true;
+        });
+
+    // The saving scope keeps the saved member in its own cache, so that is where a read is served what the save cached.
+    private Task<IMember?> SaveAndGetInOneScopeAsync(IMember member) =>
+        WithRepositoryAsync(async repository =>
+        {
+            await repository.SaveAsync(member, CancellationToken.None);
+            return await repository.GetAsync(member.Key, CancellationToken.None);
         });
 
     private Task UpdateLoginPropertiesAsync(IMember member) =>

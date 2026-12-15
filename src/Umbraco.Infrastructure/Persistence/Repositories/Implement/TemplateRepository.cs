@@ -161,6 +161,7 @@ internal sealed class TemplateRepository : AsyncEntityRepositoryBase<Guid, ITemp
     protected override async Task PersistUpdatedItemAsync(ITemplate entity) =>
         await AmbientScope.ExecuteWithContextAsync<TemplateDto>(async db =>
         {
+            MarkContentTypesWritten();
             await EnsureValidAliasAsync(db, entity);
 
             entity.UpdatingEntity();
@@ -195,6 +196,7 @@ internal sealed class TemplateRepository : AsyncEntityRepositoryBase<Guid, ITemp
     /// <inheritdoc />
     protected override async Task PersistDeletedItemAsync(ITemplate entity)
     {
+        MarkContentTypesWritten();
         IEnumerable<ITemplate> descendants = await GetDescendantsAsync(entity.Key, CancellationToken.None);
         var nodeIds = descendants.Select(descendant => descendant.Id).Append(entity.Id).ToList();
 
@@ -222,6 +224,14 @@ internal sealed class TemplateRepository : AsyncEntityRepositoryBase<Guid, ITemp
         });
 
         entity.DeleteDate = DateTime.UtcNow;
+    }
+
+    // Deleting a template removes it from content types and documents
+    private void MarkContentTypesWritten()
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        MarkCacheWritten<IContentType>();
+        MarkCacheWritten<IContent>();
     }
 
     private List<Template> BuildEntities(List<TemplateDto> dtos)

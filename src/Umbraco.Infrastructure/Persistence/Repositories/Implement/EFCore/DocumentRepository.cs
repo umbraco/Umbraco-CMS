@@ -109,6 +109,14 @@ internal class DocumentRepository
     protected override DocumentRepository This => this;
 
     /// <inheritdoc />
+    protected override Task PersistDeletedItemAsync(IContent entity)
+    {
+        // The delete also removes the document's domains
+        MarkCacheWritten<IDomain>();
+        return base.PersistDeletedItemAsync(entity);
+    }
+
+    /// <inheritdoc />
     protected override Task PersistEntitySpecificDeleteClausesAsync(UmbracoDbContext db, int nodeId)
     {
         IQueryable<Guid> uniqueIdQuery = db.Nodes.Where(node => node.NodeId == nodeId).Select(node => node.UniqueId);

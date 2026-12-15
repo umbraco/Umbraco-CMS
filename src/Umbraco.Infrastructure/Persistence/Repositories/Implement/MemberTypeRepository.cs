@@ -92,8 +92,16 @@ internal sealed class MemberTypeRepository : AsyncContentTypeRepositoryBase<IMem
     }
 
     /// <inheritdoc />
+    protected override Task PersistDeletedItemAsync(IMemberType entity)
+    {
+        MarkCacheWritten<IMember>();
+        return base.PersistDeletedItemAsync(entity);
+    }
+
+    /// <inheritdoc />
     protected override async Task PersistUpdatedItemAsync(IMemberType entity)
     {
+        MarkCacheWritten<IMember>();
         ValidateAlias(entity);
 
         // Updates Modified date

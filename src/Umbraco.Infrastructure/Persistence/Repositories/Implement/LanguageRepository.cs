@@ -337,6 +337,8 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
     protected override async Task PersistUpdatedItemAsync(ILanguage entity) =>
         await AmbientScope.ExecuteWithContextAsync<LanguageDto>(async db =>
         {
+            MarkVariantsWritten();
+
             // validate iso code and culture name
             if (entity.IsoCode.IsNullOrWhiteSpace() || entity.CultureName.IsNullOrWhiteSpace())
             {
@@ -414,6 +416,8 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
     protected override async Task PersistDeletedItemAsync(ILanguage entity) =>
         await AmbientScope.ExecuteWithContextAsync<LanguageDto>(async db =>
         {
+            MarkVariantsWritten();
+
             var defaultKey = await db.Language
                 .Where(x => x.IsDefault)
                 .Select(x => x.LanguageKey)
@@ -446,6 +450,16 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
                 _codeIdMap.RemoveAll(kvp => kvp.Value == entity.Id);
             }
         });
+
+    // Dictionary translations, domains and content variants are built with their languages
+    private void MarkVariantsWritten()
+    {
+        MarkCacheWritten<IDictionaryItem>();
+        MarkCacheWritten<IDomain>();
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
+        MarkCacheWritten<PublicAccessEntry>();
+    }
 
     /// <summary>
     /// Ensures the in-memory maps are populated.
