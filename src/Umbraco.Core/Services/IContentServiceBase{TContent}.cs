@@ -11,7 +11,7 @@ namespace Umbraco.Cms.Core.Services;
 ///     <see cref="IMemberService" /> implement it.
 /// </remarks>
 /// <typeparam name="TContent">The type of content item managed by this service.</typeparam>
-public interface IAsyncContentServiceBase<TContent> : IAsyncContentServiceBase
+public interface IContentServiceBase<TContent> : IContentServiceBase
     where TContent : class, IContentBase
 {
     /// <summary>

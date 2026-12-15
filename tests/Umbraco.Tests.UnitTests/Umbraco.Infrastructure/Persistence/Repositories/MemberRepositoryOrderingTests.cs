@@ -12,7 +12,7 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Persistence.Reposit
 ///     order of their node ids, so a missing tiebreak does not show there.
 /// </summary>
 [TestFixture]
-internal sealed class AsyncMemberRepositoryOrderingTests
+internal sealed class MemberRepositoryOrderingTests
 {
     private const int ZuluTypeId = 10;
     private const int AlphaTypeId = 20;
@@ -39,7 +39,7 @@ internal sealed class AsyncMemberRepositoryOrderingTests
             CreateRow(nodeId: 400, sortOrder: 1),
         ];
 
-        List<int> nodeIds = NodeIds(AsyncMemberRepository.OrderBySortOrder(rows.AsQueryable()));
+        List<int> nodeIds = NodeIds(MemberRepository.OrderBySortOrder(rows.AsQueryable()));
 
         Assert.That(nodeIds, Is.EqualTo(new[] { 400, 200, 300, 100 }));
     }
@@ -56,7 +56,7 @@ internal sealed class AsyncMemberRepositoryOrderingTests
             CreateRow(nodeId: 50, sortOrder: 1, versionDate: _oldDate),
         ];
 
-        List<int> nodeIds = NodeIds(AsyncMemberRepository.OrderGroupMembers(rows.AsQueryable()));
+        List<int> nodeIds = NodeIds(MemberRepository.OrderGroupMembers(rows.AsQueryable()));
 
         Assert.That(nodeIds, Is.EqualTo(new[] { 400, 200, 300, 100, 50 }));
     }
@@ -72,7 +72,7 @@ internal sealed class AsyncMemberRepositoryOrderingTests
             CreateRow(nodeId: 400, sortOrder: 4, name: "Alpha"),
         ];
 
-        List<int> nodeIds = NodeIds(AsyncMemberRepository.OrderByText(rows.AsQueryable(), joined => joined.Node.Text));
+        List<int> nodeIds = NodeIds(MemberRepository.OrderByText(rows.AsQueryable(), joined => joined.Node.Text));
 
         Assert.That(nodeIds, Is.EqualTo(new[] { 400, 200, 300, 100 }));
     }
@@ -160,11 +160,11 @@ internal sealed class AsyncMemberRepositoryOrderingTests
         ];
 
         List<int> NodeIdsOrderedBy(Direction direction) =>
-            NodeIds(AsyncMemberRepository.ApplyOrdering(
+            NodeIds(MemberRepository.ApplyOrdering(
                 rows.AsQueryable(),
                 new List<UserDto>().AsQueryable(),
                 Ordering.By(orderBy, direction),
-                AsyncMemberRepository.OrderByMemberField));
+                MemberRepository.OrderByMemberField));
 
         Assert.Multiple(() =>
         {
@@ -177,10 +177,10 @@ internal sealed class AsyncMemberRepositoryOrderingTests
     [TestCase("sortorder")]
     [TestCase("nosuchfield")]
     public void OrderByMemberField_Declines_A_Field_That_Is_Not_A_Member_Field(string field) =>
-        Assert.That(AsyncMemberRepository.OrderByMemberField(new List<MemberJoinRow>().AsQueryable(), field, descending: false), Is.Null);
+        Assert.That(MemberRepository.OrderByMemberField(new List<MemberJoinRow>().AsQueryable(), field, descending: false), Is.Null);
 
     private static List<int> OrderFilterPage(List<MemberJoinRow> rows, Ordering? ordering) =>
-        NodeIds(AsyncMemberRepository.OrderFilterPage(rows.AsQueryable(), _memberTypeNodes.AsQueryable(), ordering));
+        NodeIds(MemberRepository.OrderFilterPage(rows.AsQueryable(), _memberTypeNodes.AsQueryable(), ordering));
 
     private static List<int> NodeIds(IQueryable<MemberJoinRow> rows) => [.. rows.Select(row => row.Node.NodeId)];
 
