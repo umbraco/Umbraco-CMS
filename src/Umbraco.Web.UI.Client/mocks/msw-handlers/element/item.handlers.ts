@@ -25,7 +25,7 @@ export const itemHandlers = [
 				.getAncestorIds(id)
 				.map((ancestor) => umbElementMockDb.read(ancestor.id))
 				.filter((ancestor) => ancestor !== undefined)
-				.map((ancestor) => ({ id: ancestor.id, name: ancestor.name })),
+				.map((ancestor) => ({ id: ancestor.id, name: ancestor.name, flags: ancestor.flags })),
 		}));
 
 		return HttpResponse.json(response);

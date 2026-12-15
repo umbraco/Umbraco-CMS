@@ -23,9 +23,9 @@ export const itemHandlers = [
 
 		const response = ids.map((id) => ({
 			id,
-			ancestors: umbMediaMockDb.item.getItems(
-				umbMediaMockDb.tree.getAncestorsOf({ descendantId: id }).map((ancestor) => ancestor.id),
-			),
+			ancestors: umbMediaMockDb.tree
+				.getAncestorsOf({ descendantId: id })
+				.flatMap((ancestor) => umbMediaMockDb.item.getItems([ancestor.id])),
 		}));
 
 		return HttpResponse.json(response);
