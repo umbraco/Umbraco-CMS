@@ -98,10 +98,11 @@ stages:
           # .NET test depends on counts as a backend change, as does a build where the comparison is not possible.
           - pwsh: |
               $backendChanged = $true
-              if ("$(Build.Reason)" -eq "PullRequest") {
-                $changedFiles = git diff --name-only HEAD^1 HEAD
+              git rev-parse --quiet --verify "HEAD^2" | Out-Null
+              if ("$(Build.Reason)" -eq "PullRequest" -and $LASTEXITCODE -eq 0) {
+                $changedFiles = git diff --name-only --no-renames "HEAD^1" HEAD
                 if ($LASTEXITCODE -eq 0 -and $changedFiles) {
-                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|.*\.md$)'
+                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|(?!tests/).*\.md$)'
                   $backendFiles = @($changedFiles | Where-Object { $_ -notmatch $notBackend })
                   $backendChanged = $backendFiles.Count -gt 0
                   Write-Host ("{0} changed files, {1} of them backend" -f @($changedFiles).Count, $backendFiles.Count)
@@ -110,6 +111,7 @@ stages:
               }
               Write-Host "Backend changed: $backendChanged"
               Write-Host "##vso[task.setvariable variable=backendChanged;isOutput=true]$backendChanged"
+              exit 0
             name: changes
             displayName: Detect changed areas
           - template: templates/backoffice-install.yml
