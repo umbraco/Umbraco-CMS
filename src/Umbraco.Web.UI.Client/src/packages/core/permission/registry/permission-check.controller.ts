@@ -30,6 +30,12 @@ interface UmbPermissionEvaluatorResults {
 export class UmbPermissionCheckController extends UmbControllerBase {
 	/** Keyed by the list `permissionsOfType()` emits, which every check of the type receives. */
 	static #mentionedVerbsByPermissions = new WeakMap<Array<UmbPermission>, Set<string>>();
+	/** Shared by every check, so a registry change is filtered once instead of once per check. */
+	static #evaluatorManifests = createObservablePart(
+		umbExtensionsRegistry.byType('permissionTypeEvaluator'),
+		(manifests) => manifests,
+		(previous, current) => previous === current,
+	);
 
 	#registry: UmbPermissionRegistry;
 	#verbs: Array<string>;
@@ -48,11 +54,7 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		this.#registry = registry;
 		this.#verbs = [...new Set([...(config.allOf ?? []), ...(config.oneOf ?? [])])];
 
-		this.observe(
-			umbExtensionsRegistry.byType('permissionTypeEvaluator'),
-			(manifests) => this.#gotManifests(manifests),
-			null,
-		);
+		this.observe(UmbPermissionCheckController.#evaluatorManifests, (manifests) => this.#gotManifests(manifests), null);
 
 		this.decision = mergeObservables(
 			[registry.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE), this.#evaluatorResults.asObservable()],
