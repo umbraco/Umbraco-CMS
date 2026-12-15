@@ -100,7 +100,7 @@ class UmbUserMockDB extends UmbEntityMockDbBase<UmbMockUserModel> {
 			allowChangePassword: true,
 			allowTwoFactor: true,
 			keepUserLoggedIn: true,
-			passwordConfiguration: passwordConfiguration,
+			passwordConfiguration: this.getConfiguration().passwordConfiguration,
 		};
 	}
 
