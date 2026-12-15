@@ -16,9 +16,11 @@ For the broader observable lifecycle (`this.observe(...)`, controller cleanup, `
 | `UmbStringState` / `UmbNumberState` / `UmbBooleanState` | Primitives | `===` |
 | `UmbObjectState` / `UmbArrayState` / `UmbDeepState` | Plain JSON data, deep-frozen | `JSON.stringify` deep compare |
 | `UmbClassState` | Class instance with `.equal()` | `===` first, falling back to `oldValue.equal(newValue)` |
-| `UmbBasicState` | Anything | `===` |
+| `UmbBasicState` | Values none of the above can hold | `===` |
 
-`UmbObjectState`/`UmbArrayState`/`UmbDeepState` deep-freeze their value — mutate by replacing, never in place. Use `UmbClassState` for class instances; `JSON.stringify` strips prototypes.
+Pick the first row that fits the value. `UmbBasicState` is a last resort, not a catch-all. It fits values that are not JSON and have no `.equal()`, such as functions, `Map`s or DOM nodes, and values where a new reference must count as a change. Holding plain objects or arrays in it re-emits on every new reference with identical content. Values rebuilt on every update, such as `.map()` output or a fresh object literal, then keep notifying observers and recomputing everything derived from them.
+
+`UmbObjectState`/`UmbArrayState`/`UmbDeepState` deep-freeze their value — mutate by replacing, never in place. Use `UmbClassState` for class instances; `JSON.stringify` strips prototypes. `UmbArrayState` needs a function returning each entry's unique; for entries that are their own identity, such as strings, pass `(x) => x`.
 
 Comparison determines whether a new value differs from the current one — subscribers are only notified when it does, so observer callbacks don't need their own re-emit guards.
 
