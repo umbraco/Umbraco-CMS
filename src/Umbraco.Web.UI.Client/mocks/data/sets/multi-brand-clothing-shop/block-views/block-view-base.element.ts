@@ -9,7 +9,7 @@ import type { UmbBlockTypeBaseModel } from '@umbraco-cms/backoffice/block-type';
 import type { UmbBlockEditorCustomViewElement } from '@umbraco-cms/backoffice/block-custom-view';
 import type { UmbDocumentDetailModel } from '@umbraco-cms/backoffice/document';
 
-export abstract class ExampleBlockViewBase
+export abstract class UmbMockMultiBrandBlockViewBase
 	extends UmbElementMixin(LitElement)
 	implements UmbBlockEditorCustomViewElement
 {

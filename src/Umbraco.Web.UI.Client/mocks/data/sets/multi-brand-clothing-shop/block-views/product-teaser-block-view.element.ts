@@ -1,11 +1,11 @@
-import { ExampleBlockViewBase } from './block-view-base.element.js';
-import { exampleBlockViewStyles } from './block-view.styles.js';
+import { UmbMockMultiBrandBlockViewBase } from './block-view-base.element.js';
+import { umbMockMultiBrandBlockViewStyles } from './block-view.styles.js';
 import { getDocumentName, getDocumentValue } from './block-view.utils.js';
 import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbDocumentDetailModel } from '@umbraco-cms/backoffice/document';
 
-@customElement('example-product-teaser-block-view')
-export class ExampleProductTeaserBlockView extends ExampleBlockViewBase {
+@customElement('umb-mock-multi-brand-product-teaser-block-view')
+export class UmbMockMultiBrandProductTeaserBlockView extends UmbMockMultiBrandBlockViewBase {
 	@state()
 	private _product?: UmbDocumentDetailModel;
 
@@ -40,7 +40,7 @@ export class ExampleProductTeaserBlockView extends ExampleBlockViewBase {
 	}
 
 	static override styles = [
-		exampleBlockViewStyles,
+		umbMockMultiBrandBlockViewStyles,
 		css`
 			img {
 				aspect-ratio: 1;
@@ -87,10 +87,10 @@ export class ExampleProductTeaserBlockView extends ExampleBlockViewBase {
 	];
 }
 
-export default ExampleProductTeaserBlockView;
+export default UmbMockMultiBrandProductTeaserBlockView;
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'example-product-teaser-block-view': ExampleProductTeaserBlockView;
+		'umb-mock-multi-brand-product-teaser-block-view': UmbMockMultiBrandProductTeaserBlockView;
 	}
 }

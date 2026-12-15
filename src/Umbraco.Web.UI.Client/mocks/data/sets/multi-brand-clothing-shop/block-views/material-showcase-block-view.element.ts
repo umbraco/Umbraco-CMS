@@ -1,30 +1,30 @@
-import { ExampleBlockViewBase } from './block-view-base.element.js';
-import { exampleBlockViewStyles } from './block-view.styles.js';
+import { UmbMockMultiBrandBlockViewBase } from './block-view-base.element.js';
+import { umbMockMultiBrandBlockViewStyles } from './block-view.styles.js';
 import { css, customElement, html, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 
-interface ExampleNestedBlockItem {
+interface UmbMockMultiBrandNestedBlockItem {
 	key: string;
 	values: Array<{ alias: string; culture?: string | null; value: unknown }>;
 }
 
-interface ExampleNestedBlockValue {
-	contentData?: Array<ExampleNestedBlockItem>;
+interface UmbMockMultiBrandNestedBlockValue {
+	contentData?: Array<UmbMockMultiBrandNestedBlockItem>;
 	layout?: { 'Umbraco.BlockList'?: Array<{ contentKey: string }> };
 }
 
-interface ExampleMaterialSwatch {
+interface UmbMockMultiBrandMaterialSwatch {
 	key: string;
 	name?: string;
 	imageUrl?: string;
 }
 
-@customElement('example-material-showcase-block-view')
-export class ExampleMaterialShowcaseBlockView extends ExampleBlockViewBase {
+@customElement('umb-mock-multi-brand-material-showcase-block-view')
+export class UmbMockMultiBrandMaterialShowcaseBlockView extends UmbMockMultiBrandBlockViewBase {
 	@state()
-	private _swatches: Array<ExampleMaterialSwatch> = [];
+	private _swatches: Array<UmbMockMultiBrandMaterialSwatch> = [];
 
 	protected override async _load(isCurrent: () => boolean) {
-		const nested = this.content?.materials as ExampleNestedBlockValue | undefined;
+		const nested = this.content?.materials as UmbMockMultiBrandNestedBlockValue | undefined;
 		const items = nested?.contentData ?? [];
 		const layout = nested?.layout?.['Umbraco.BlockList'];
 
@@ -69,7 +69,7 @@ export class ExampleMaterialShowcaseBlockView extends ExampleBlockViewBase {
 	}
 
 	static override styles = [
-		exampleBlockViewStyles,
+		umbMockMultiBrandBlockViewStyles,
 		css`
 			.swatches {
 				display: grid;
@@ -97,10 +97,10 @@ export class ExampleMaterialShowcaseBlockView extends ExampleBlockViewBase {
 	];
 }
 
-export default ExampleMaterialShowcaseBlockView;
+export default UmbMockMultiBrandMaterialShowcaseBlockView;
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'example-material-showcase-block-view': ExampleMaterialShowcaseBlockView;
+		'umb-mock-multi-brand-material-showcase-block-view': UmbMockMultiBrandMaterialShowcaseBlockView;
 	}
 }

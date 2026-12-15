@@ -1,6 +1,6 @@
 import { css } from '@umbraco-cms/backoffice/external/lit';
 
-export const exampleBlockViewStyles = css`
+export const umbMockMultiBrandBlockViewStyles = css`
 	:host {
 		display: block;
 		height: 100%;

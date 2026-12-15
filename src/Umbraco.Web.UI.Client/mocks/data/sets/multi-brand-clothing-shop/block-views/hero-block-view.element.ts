@@ -1,10 +1,10 @@
-import { ExampleBlockViewBase } from './block-view-base.element.js';
-import { exampleBlockViewStyles } from './block-view.styles.js';
-import type { ExampleDocumentPickerItem } from './block-view.utils.js';
+import { UmbMockMultiBrandBlockViewBase } from './block-view-base.element.js';
+import { umbMockMultiBrandBlockViewStyles } from './block-view.styles.js';
+import type { UmbMockMultiBrandDocumentPickerItem } from './block-view.utils.js';
 import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 
-@customElement('example-hero-block-view')
-export class ExampleHeroBlockView extends ExampleBlockViewBase {
+@customElement('umb-mock-multi-brand-hero-block-view')
+export class UmbMockMultiBrandHeroBlockView extends UmbMockMultiBrandBlockViewBase {
 	@state()
 	private _imageUrl?: string;
 
@@ -15,7 +15,7 @@ export class ExampleHeroBlockView extends ExampleBlockViewBase {
 	}
 
 	override render() {
-		const link = (this.content?.link as Array<ExampleDocumentPickerItem> | undefined)?.[0];
+		const link = (this.content?.link as Array<UmbMockMultiBrandDocumentPickerItem> | undefined)?.[0];
 
 		return html`
 			<div class="hero" style=${this._imageUrl ? `background-image: url('${this._imageUrl}')` : ''}>
@@ -32,7 +32,7 @@ export class ExampleHeroBlockView extends ExampleBlockViewBase {
 	}
 
 	static override styles = [
-		exampleBlockViewStyles,
+		umbMockMultiBrandBlockViewStyles,
 		css`
 			:host {
 				border: none;
@@ -79,10 +79,10 @@ export class ExampleHeroBlockView extends ExampleBlockViewBase {
 	];
 }
 
-export default ExampleHeroBlockView;
+export default UmbMockMultiBrandHeroBlockView;
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'example-hero-block-view': ExampleHeroBlockView;
+		'umb-mock-multi-brand-hero-block-view': UmbMockMultiBrandHeroBlockView;
 	}
 }
