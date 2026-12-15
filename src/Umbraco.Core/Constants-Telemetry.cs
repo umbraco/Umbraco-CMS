@@ -186,6 +186,5 @@ public static partial class Constants
         ///     The telemetry key for the total count of compositions used.
         /// </summary>
         public static string TotalCompositions = "TotalCompositions";
-
     }
 }
