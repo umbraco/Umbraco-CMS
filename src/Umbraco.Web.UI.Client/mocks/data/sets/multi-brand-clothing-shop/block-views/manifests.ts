@@ -58,10 +58,4 @@ export const manifests: Array<UmbExtensionManifest> = [
 		forContentTypeAlias: 'materialShowcaseBlock',
 		forBlockEditor,
 	},
-	{
-		type: 'entryPoint',
-		alias: 'Umb.MultiBrand.EntryPoint',
-		name: 'Multi Brand Entry Point',
-		js: () => import('./entry-point.js'),
-	},
 ];

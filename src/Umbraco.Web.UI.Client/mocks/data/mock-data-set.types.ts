@@ -336,6 +336,9 @@ export interface UmbMockDataSet {
 	// Template-specific helpers
 	templateQueryResult?: TemplateQueryResultResponseModel;
 	templateQuerySettings?: TemplateQuerySettingsResponseModel;
+
+	/** Extensions that are registered while this set is active. */
+	manifests?: Array<UmbExtensionManifest>;
 }
 
 /**
