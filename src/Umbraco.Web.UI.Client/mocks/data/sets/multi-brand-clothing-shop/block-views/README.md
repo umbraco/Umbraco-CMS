@@ -1,4 +1,4 @@
-# Multi Brand Block Views Example
+# Multi Brand Block Views
 
 Custom Block Grid views for the blocks of the "Multi Brand Clothing Shop" mock data set.
 
@@ -19,9 +19,4 @@ The two teaser views also apply when the teasers are inserted into a Rich Text E
 - Every view is registered as a `blockEditorCustomView` extension for one Element Type alias, limited to the `block-grid` editor.
 - The block's own values arrive as `content`, already resolved for the culture being edited.
 - The teasers only hold a reference to a document, so they request the referenced document and its media, using the current culture from the variant context.
-
-## Run it
-
-1. `npm run example:mock` and pick `multi-brand-block-views`.
-2. The example switches the mock data set to "Multi Brand Clothing Shop" for you.
-3. Open "Little Ones Clothing Shop" or "The Outdoor Shop" in the Content section.
+- The set exports them as `manifests`, and they are registered while the set is active.

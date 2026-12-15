@@ -1,11 +1,11 @@
-import { exampleBlockViewStyles } from './block-view.styles.js';
+import { umbMockMultiBrandBlockViewStyles } from './block-view.styles.js';
 import { css, customElement, html, LitElement, property } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbBlockGridLayoutModel } from '@umbraco-cms/backoffice/block-grid';
 import type { UmbBlockEditorCustomViewElement } from '@umbraco-cms/backoffice/block-custom-view';
 
-@customElement('example-layout-block-view')
-export class ExampleLayoutBlockView
+@customElement('umb-mock-multi-brand-layout-block-view')
+export class UmbMockMultiBrandLayoutBlockView
 	extends UmbElementMixin(LitElement)
 	implements UmbBlockEditorCustomViewElement<UmbBlockGridLayoutModel>
 {
@@ -21,7 +21,7 @@ export class ExampleLayoutBlockView
 	}
 
 	static override styles = [
-		exampleBlockViewStyles,
+		umbMockMultiBrandBlockViewStyles,
 		css`
 			:host {
 				overflow: visible;
@@ -46,10 +46,10 @@ export class ExampleLayoutBlockView
 	];
 }
 
-export default ExampleLayoutBlockView;
+export default UmbMockMultiBrandLayoutBlockView;
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'example-layout-block-view': ExampleLayoutBlockView;
+		'umb-mock-multi-brand-layout-block-view': UmbMockMultiBrandLayoutBlockView;
 	}
 }

@@ -1,18 +1,18 @@
-import { ExampleBlockViewBase } from './block-view-base.element.js';
-import { exampleBlockViewStyles } from './block-view.styles.js';
-import type { ExampleRichTextValue } from './block-view.utils.js';
+import { UmbMockMultiBrandBlockViewBase } from './block-view-base.element.js';
+import { umbMockMultiBrandBlockViewStyles } from './block-view.styles.js';
+import type { UmbMockMultiBrandRichTextValue } from './block-view.utils.js';
 import { css, customElement, html, unsafeHTML } from '@umbraco-cms/backoffice/external/lit';
 import { sanitizeHTML } from '@umbraco-cms/backoffice/utils';
 
-@customElement('example-text-block-view')
-export class ExampleTextBlockView extends ExampleBlockViewBase {
+@customElement('umb-mock-multi-brand-text-block-view')
+export class UmbMockMultiBrandTextBlockView extends UmbMockMultiBrandBlockViewBase {
 	override render() {
-		const markup = (this.content?.text as ExampleRichTextValue | undefined)?.markup ?? '';
+		const markup = (this.content?.text as UmbMockMultiBrandRichTextValue | undefined)?.markup ?? '';
 		return html`<div class="copy">${unsafeHTML(sanitizeHTML(markup))}</div>`;
 	}
 
 	static override styles = [
-		exampleBlockViewStyles,
+		umbMockMultiBrandBlockViewStyles,
 		css`
 			:host {
 				border: none;
@@ -44,10 +44,10 @@ export class ExampleTextBlockView extends ExampleBlockViewBase {
 	];
 }
 
-export default ExampleTextBlockView;
+export default UmbMockMultiBrandTextBlockView;
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'example-text-block-view': ExampleTextBlockView;
+		'umb-mock-multi-brand-text-block-view': UmbMockMultiBrandTextBlockView;
 	}
 }

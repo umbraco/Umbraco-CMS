@@ -1,15 +1,15 @@
 import type { UmbDocumentDetailModel } from '@umbraco-cms/backoffice/document';
 
-export interface ExampleMediaPickerItem {
+export interface UmbMockMultiBrandMediaPickerItem {
 	mediaKey: string;
 }
 
-export interface ExampleDocumentPickerItem {
+export interface UmbMockMultiBrandDocumentPickerItem {
 	unique: string;
 	name?: string;
 }
 
-export interface ExampleRichTextValue {
+export interface UmbMockMultiBrandRichTextValue {
 	markup: string;
 }
 
@@ -19,7 +19,7 @@ export interface ExampleRichTextValue {
  * @returns {string | undefined} The media key, if any.
  */
 export function getMediaKey(value: unknown): string | undefined {
-	return (value as Array<ExampleMediaPickerItem> | undefined)?.[0]?.mediaKey;
+	return (value as Array<UmbMockMultiBrandMediaPickerItem> | undefined)?.[0]?.mediaKey;
 }
 
 /**
@@ -28,7 +28,7 @@ export function getMediaKey(value: unknown): string | undefined {
  * @returns {string | undefined} The document unique, if any.
  */
 export function getDocumentUnique(value: unknown): string | undefined {
-	return (value as Array<ExampleDocumentPickerItem> | undefined)?.[0]?.unique;
+	return (value as Array<UmbMockMultiBrandDocumentPickerItem> | undefined)?.[0]?.unique;
 }
 
 /**

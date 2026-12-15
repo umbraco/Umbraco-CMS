@@ -1,9 +1,9 @@
-import { ExampleBlockViewBase } from './block-view-base.element.js';
-import { exampleBlockViewStyles } from './block-view.styles.js';
+import { UmbMockMultiBrandBlockViewBase } from './block-view-base.element.js';
+import { umbMockMultiBrandBlockViewStyles } from './block-view.styles.js';
 import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 
-@customElement('example-image-block-view')
-export class ExampleImageBlockView extends ExampleBlockViewBase {
+@customElement('umb-mock-multi-brand-image-block-view')
+export class UmbMockMultiBrandImageBlockView extends UmbMockMultiBrandBlockViewBase {
 	@state()
 	private _imageUrl?: string;
 
@@ -25,7 +25,7 @@ export class ExampleImageBlockView extends ExampleBlockViewBase {
 	}
 
 	static override styles = [
-		exampleBlockViewStyles,
+		umbMockMultiBrandBlockViewStyles,
 		css`
 			img {
 				aspect-ratio: 4 / 3;
@@ -39,10 +39,10 @@ export class ExampleImageBlockView extends ExampleBlockViewBase {
 	];
 }
 
-export default ExampleImageBlockView;
+export default UmbMockMultiBrandImageBlockView;
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'example-image-block-view': ExampleImageBlockView;
+		'umb-mock-multi-brand-image-block-view': UmbMockMultiBrandImageBlockView;
 	}
 }
