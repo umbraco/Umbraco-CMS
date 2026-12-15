@@ -3,6 +3,7 @@ import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js'
 import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityVariantUrlManager } from './utils/entity/entity-variant-url.manager.js';
+import { umbMockManager } from '../mock-manager.js';
 import { umbDocumentTypeMockDb } from './document-type.db.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
@@ -22,6 +23,11 @@ import type {
 } from '@umbraco-cms/backoffice/external/backend-api';
 
 type UmbDocumentVariantState = DocumentVariantResponseModel['state'];
+
+const defaultConfiguration: DocumentConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+	disableUnpublishWhenReferenced: true,
+};
 
 export class UmbDocumentMockDB extends UmbEntityMockDbBase<UmbMockDocumentModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockDocumentModel>(this, treeItemMapper);
@@ -47,10 +53,7 @@ export class UmbDocumentMockDB extends UmbEntityMockDbBase<UmbMockDocumentModel>
 	}
 
 	getConfiguration(): DocumentConfigurationResponseModel {
-		return {
-			disableDeleteWhenReferenced: true,
-			disableUnpublishWhenReferenced: true,
-		};
+		return umbMockManager.getDataSet().documentConfiguration ?? defaultConfiguration;
 	}
 }
 
