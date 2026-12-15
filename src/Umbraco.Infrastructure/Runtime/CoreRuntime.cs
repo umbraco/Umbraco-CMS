@@ -252,10 +252,22 @@ public class CoreRuntime : IRuntime
         {
             if (isRestarting == false)
             {
-                AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+                // The runtime can be stopped before the rest of the application is, so unhandled exceptions
+                // are logged until the application has stopped when its lifetime is known.
+                if (_hostApplicationLifetime is null)
+                {
+                    StopLoggingUnhandledExceptions();
+                }
+                else
+                {
+                    _hostApplicationLifetime.ApplicationStopped.Register(StopLoggingUnhandledExceptions);
+                }
             }
         }
     }
+
+    private void StopLoggingUnhandledExceptions()
+        => AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
 
     private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
         => _logger.LogError(

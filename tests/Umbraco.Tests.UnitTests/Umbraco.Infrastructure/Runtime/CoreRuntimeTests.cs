@@ -343,11 +343,11 @@ public class CoreRuntimeTests
     }
 
     /// <summary>
-    /// Once stopped, the runtime holds no subscriptions to process-wide events, so a stopped runtime (and the
-    /// services it references) can be collected when the host it belongs to is discarded.
+    /// Once the runtime and its application have stopped, the runtime holds no subscriptions to process-wide
+    /// events, so it (and the services it references) can be collected when the host it belongs to is discarded.
     /// </summary>
     [Test]
-    public async Task StopAsync_AllowsRuntimeToBeCollected()
+    public async Task StoppedRuntime_CanBeCollected_OnceApplicationHasStopped()
     {
         WeakReference runtime = await StartAndStopRuntime();
 
@@ -364,10 +364,15 @@ public class CoreRuntimeTests
         var eventAggregator = new Mock<IEventAggregator>();
         SetupAllNotifications(eventAggregator);
 
-        var sut = CreateSut(CreateMockRuntimeState(RuntimeLevel.Run).Object, eventAggregator.Object);
+        using var applicationStopped = new CancellationTokenSource();
+        var sut = CreateSut(
+            CreateMockRuntimeState(RuntimeLevel.Run).Object,
+            eventAggregator.Object,
+            applicationStopped: applicationStopped.Token);
 
         await sut.StartAsync(CancellationToken.None);
         await sut.StopAsync(CancellationToken.None);
+        await applicationStopped.CancelAsync();
 
         return new WeakReference(sut);
     }
@@ -448,7 +453,8 @@ public class CoreRuntimeTests
     private static CoreRuntime CreateSut(
         IRuntimeState runtimeState,
         IEventAggregator eventAggregator,
-        IServiceProvider? serviceProvider = null)
+        IServiceProvider? serviceProvider = null,
+        CancellationToken applicationStopped = default)
     {
         var loggerFactory = NullLoggerFactory.Instance;
 
@@ -461,7 +467,7 @@ public class CoreRuntimeTests
 
         var lifetime = new Mock<IHostApplicationLifetime>();
         lifetime.SetupGet(x => x.ApplicationStarted).Returns(CancellationToken.None);
-        lifetime.SetupGet(x => x.ApplicationStopped).Returns(CancellationToken.None);
+        lifetime.SetupGet(x => x.ApplicationStopped).Returns(applicationStopped);
         lifetime.SetupGet(x => x.ApplicationStopping).Returns(CancellationToken.None);
 
         return new CoreRuntime(
