@@ -102,6 +102,8 @@ public class DateTimeEditorsPropertyValueHandlerTests : PropertyValueHandlerTest
     [Test]
     public void MalformedValue_IsNotIndexed()
     {
+        // NOTE: only saved (draft index), not published - a stored value that isn't JSON fails property
+        //       validation on publish, so the document would never reach the published index.
         Content content = new ContentBuilder()
             .WithContentType(GetContentType())
             .WithName("Date Time Editors")
@@ -112,9 +114,8 @@ public class DateTimeEditorsPropertyValueHandlerTests : PropertyValueHandlerTest
             .Build();
 
         ContentService.Save(content);
-        ContentService.Publish(content, ["*"]);
 
-        TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.PublishedContent).Single();
+        TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.DraftContent).Single();
         Assert.That(document.Fields.Any(f => f.FieldName == "dateOnlyValue"), Is.False);
     }
 
