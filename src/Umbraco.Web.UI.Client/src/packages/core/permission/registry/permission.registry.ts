@@ -59,7 +59,9 @@ export class UmbPermissionRegistry {
 		if (!permissions) {
 			permissions = this.#sources.asObservablePart((sources) => {
 				if (sources.some((source) => source.permissions === undefined)) return undefined;
-				return sources.flatMap((source) => source.permissions ?? []).filter((permission) => permission.type === type);
+				return Object.freeze(
+					sources.flatMap((source) => source.permissions ?? []).filter((permission) => permission.type === type),
+				) as Array<UmbPermission>;
 			});
 			this.#permissionsByType.set(type, permissions);
 		}
