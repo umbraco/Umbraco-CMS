@@ -20,9 +20,11 @@ For the broader observable lifecycle (`this.observe(...)`, controller cleanup, `
 | `UmbClassState` | Class instance with `.equal()` | `===` first, falling back to `oldValue.equal(newValue)` | No |
 | `UmbBasicState` | Only what cannot be JSON-compared: functions, class instances without `.equal()`, objects with methods | `===` | No |
 
-Use the state type that fits the value.
+Pick the first row that fits the value.
 
 A deep-frozen value is mutated by replacing it, never in place.
+
+`UmbArrayState` needs a function returning each entry's unique; for entries that are their own identity, such as strings, pass `(x) => x`.
 
 Comparison determines whether a new value differs from the current one — subscribers are only notified when it does, so observer callbacks don't need their own re-emit guards.
 
