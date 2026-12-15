@@ -69,7 +69,7 @@ public class RestoreDocumentRecycleBinController : DocumentRecycleBinControllerB
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [EndpointSummary("Restores a document from the recycle bin.")]
-    [EndpointDescription("Restores a document from the recycle bin to its original location or a specified parent.")]
+    [EndpointDescription("Restores a document from the recycle bin to the specified parent, or to the root if no parent is specified.")]
     public async Task<IActionResult> Restore(CancellationToken cancellationToken, Guid id, MoveMediaRequestModel moveDocumentRequestModel)
     {
         AuthorizationResult authorizationResult = await _authorizationService.AuthorizeResourceAsync(
