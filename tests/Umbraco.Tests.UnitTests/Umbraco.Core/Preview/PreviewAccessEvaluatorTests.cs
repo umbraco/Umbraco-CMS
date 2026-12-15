@@ -172,6 +172,14 @@ public class PreviewAccessEvaluatorTests
     }
 
     [Test]
+    public void Allows_Element_For_A_User_With_Only_Library_Section_Access()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Library]), out _);
+
+        Assert.IsTrue(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+    }
+
+    [Test]
     public void Refuses_Element_Without_Library_Section_Access()
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Content]), out _);
