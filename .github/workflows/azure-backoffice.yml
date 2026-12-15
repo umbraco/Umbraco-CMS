@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - v*/dev
     paths:
       - src/Umbraco.Web.UI.Client/package.json
       - src/Umbraco.Web.UI.Client/package-lock.json

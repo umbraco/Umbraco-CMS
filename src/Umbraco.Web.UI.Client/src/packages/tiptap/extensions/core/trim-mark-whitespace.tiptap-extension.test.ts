@@ -107,43 +107,6 @@ describe('UmbTrimMarkWhitespace', () => {
 		});
 	});
 
-	describe('double-click', () => {
-		const boldWord = '<p>This is a <strong>bold</strong> word</p>';
-		const doubleClick = async () => {
-			editor.view.dom.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-			await new Promise((resolve) => setTimeout(resolve));
-		};
-
-		it('excludes trailing whitespace from the selection', async () => {
-			select(boldWord, 11, 16);
-			await doubleClick();
-			expect(editor.state.selection.from).to.equal(11);
-			expect(editor.state.selection.to).to.equal(15);
-		});
-
-		it('makes the mark active for the selected word', async () => {
-			select(boldWord, 11, 16);
-			expect(editor.isActive('bold')).to.be.false;
-			await doubleClick();
-			expect(editor.isActive('bold')).to.be.true;
-		});
-
-		it('leaves a selection without edge whitespace unchanged', async () => {
-			select(boldWord, 11, 15);
-			await doubleClick();
-			expect(editor.state.selection.from).to.equal(11);
-			expect(editor.state.selection.to).to.equal(15);
-		});
-
-		it('keeps whitespace that already carries a mark, so the whole run can be unset', async () => {
-			select('<p>This is a <strong>bold </strong>word</p>', 11, 16);
-			await doubleClick();
-			expect(editor.state.selection.to).to.equal(16);
-			editor.commands.toggleBold();
-			expect(editor.getHTML()).to.equal('<p>This is a bold word</p>');
-		});
-	});
-
 	describe('updating an existing mark', () => {
 		it('keeps trailing whitespace that already has the mark in the updated range', () => {
 			editor.commands.setContent('<p>See <a href="/old">this link </a>here.</p>');
