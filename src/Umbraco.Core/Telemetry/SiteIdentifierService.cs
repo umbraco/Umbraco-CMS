@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Sync;
 
 namespace Umbraco.Cms.Core.Telemetry;
 
@@ -10,6 +12,8 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
 {
     private readonly IConfigManipulator _configManipulator;
     private readonly ILogger<SiteIdentifierService> _logger;
+    private readonly IKeyValueService _keyValueService;
+    private readonly IServerRoleAccessor _serverRoleAccessor;
     private GlobalSettings _globalSettings;
 
     /// <summary>
@@ -18,15 +22,21 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
     /// <param name="optionsMonitor">The options monitor for global settings.</param>
     /// <param name="configManipulator">The configuration manipulator.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="keyValueService">The key/value service that stores the environment identifier.</param>
+    /// <param name="serverRoleAccessor">The accessor for the role of the current server.</param>
     public SiteIdentifierService(
         IOptionsMonitor<GlobalSettings> optionsMonitor,
         IConfigManipulator configManipulator,
-        ILogger<SiteIdentifierService> logger)
+        ILogger<SiteIdentifierService> logger,
+        IKeyValueService keyValueService,
+        IServerRoleAccessor serverRoleAccessor)
     {
         _globalSettings = optionsMonitor.CurrentValue;
         optionsMonitor.OnChange(globalSettings => _globalSettings = globalSettings);
         _configManipulator = configManipulator;
         _logger = logger;
+        _keyValueService = keyValueService;
+        _serverRoleAccessor = serverRoleAccessor;
     }
 
     /// <inheritdoc />
@@ -80,6 +90,45 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
             return false;
         }
 
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetOrCreateEnvironmentIdentifier(out Guid environmentIdentifier)
+    {
+        if (Guid.TryParse(_keyValueService.GetValue(Constants.Telemetry.EnvironmentIdentifierKey), out Guid existingId)
+            && existingId != Guid.Empty)
+        {
+            environmentIdentifier = existingId;
+            return true;
+        }
+
+        ServerRole serverRole = _serverRoleAccessor.CurrentServerRole;
+        if (serverRole is not (ServerRole.Single or ServerRole.SchedulingPublisher))
+        {
+            _logger.LogWarning(
+                "No environment identifier found. Only a {SingleRole} or {SchedulingPublisherRole} server creates one, and this server's role is {ServerRole}.",
+                ServerRole.Single,
+                ServerRole.SchedulingPublisher,
+                serverRole);
+            environmentIdentifier = Guid.Empty;
+            return false;
+        }
+
+        Guid createdId = Guid.NewGuid();
+
+        try
+        {
+            _keyValueService.SetValue(Constants.Telemetry.EnvironmentIdentifierKey, createdId.ToString());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Couldn't store a new environment identifier in the database");
+            environmentIdentifier = Guid.Empty;
+            return false;
+        }
+
+        environmentIdentifier = createdId;
         return true;
     }
 }
