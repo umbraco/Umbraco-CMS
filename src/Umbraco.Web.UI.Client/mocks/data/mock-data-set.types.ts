@@ -11,6 +11,7 @@ import type {
 	DomainsResponseModel,
 	NamedEntityTreeItemResponseModel,
 	// Document
+	DocumentConfigurationResponseModel,
 	DocumentItemResponseModel,
 	DocumentResponseModel,
 	DocumentTreeItemResponseModel,
@@ -25,6 +26,7 @@ import type {
 	DocumentTypeResponseModel,
 	DocumentTypeTreeItemResponseModel,
 	// Element
+	ElementConfigurationResponseModel,
 	ElementResponseModel,
 	ElementTreeItemResponseModel,
 	ElementItemResponseModel,
@@ -33,6 +35,7 @@ import type {
 	LanguageItemResponseModel,
 	LanguageResponseModel,
 	// Media
+	MediaConfigurationResponseModel,
 	MediaItemResponseModel,
 	MediaResponseModel,
 	MediaTreeItemResponseModel,
@@ -75,6 +78,7 @@ import type {
 	TemplateQueryResultResponseModel,
 	TemplateQuerySettingsResponseModel,
 	// User
+	UserConfigurationResponseModel,
 	UserItemResponseModel,
 	UserResponseModel,
 	UserTwoFactorProviderModel,
@@ -283,12 +287,15 @@ export interface UmbMockDataSet {
 	dataTypeConfiguration?: DatatypeConfigurationResponseModel;
 	dictionary?: Array<UmbMockDictionaryModel>;
 	document?: Array<UmbMockDocumentModel>;
+	documentConfiguration?: DocumentConfigurationResponseModel;
 	documentBlueprint?: Array<UmbMockDocumentBlueprintModel>;
 	documentType?: Array<UmbMockDocumentTypeModel>;
 	documentTypeConfiguration?: DocumentTypeConfigurationResponseModel;
 	element?: Array<UmbMockElementModel>;
+	elementConfiguration?: ElementConfigurationResponseModel;
 	language?: Array<UmbMockLanguageModel>;
 	media?: Array<UmbMockMediaModel>;
+	mediaConfiguration?: MediaConfigurationResponseModel;
 	mediaType?: Array<UmbMockMediaTypeModel>;
 	member?: Array<UmbMockMemberModel>;
 	memberGroup?: Array<UmbMockMemberGroupModel>;
@@ -303,6 +310,7 @@ export interface UmbMockDataSet {
 	stylesheet?: Array<UmbMockStylesheetModel>;
 	template?: Array<UmbMockTemplateModel>;
 	user?: Array<UmbMockUserModel>;
+	userConfiguration?: UserConfigurationResponseModel;
 	userGroup?: Array<UmbMockUserGroupModel>;
 	objectType?: Array<ObjectTypeResponseModel>;
 	webhook?: Array<UmbMockWebhookModel>;

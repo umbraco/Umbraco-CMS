@@ -37,6 +37,22 @@ const userStateFilter = (filterOptions: UserFilterOptions, item: UmbMockUserMode
 const userQueryFilter = (filterOptions: UserFilterOptions, item: UmbMockUserModel) =>
 	queryFilter(filterOptions.filter, item.name);
 
+const passwordConfiguration = {
+	minimumPasswordLength: 8,
+	requireDigit: true,
+	requireLowercase: true,
+	requireUppercase: true,
+	requireNonLetterOrDigit: true,
+};
+
+const defaultConfiguration: UserConfigurationResponseModel = {
+	allowChangePassword: true,
+	allowTwoFactor: true,
+	canInviteUsers: true,
+	passwordConfiguration,
+	usernameIsEmail: true,
+};
+
 // Temp mocked database
 class UmbUserMockDB extends UmbEntityMockDbBase<UmbMockUserModel> {
 	item = new UmbMockEntityItemManager<UmbMockUserModel>(this, itemMapper);
@@ -75,22 +91,8 @@ class UmbUserMockDB extends UmbEntityMockDbBase<UmbMockUserModel> {
 		return [];
 	}
 
-	#passwordConfiguration = {
-		minimumPasswordLength: 8,
-		requireDigit: true,
-		requireLowercase: true,
-		requireUppercase: true,
-		requireNonLetterOrDigit: true,
-	};
-
 	getConfiguration(): UserConfigurationResponseModel {
-		return {
-			allowChangePassword: true,
-			allowTwoFactor: true,
-			canInviteUsers: true,
-			passwordConfiguration: this.#passwordConfiguration,
-			usernameIsEmail: true,
-		};
+		return umbMockManager.getDataSet().userConfiguration ?? defaultConfiguration;
 	}
 
 	getCurrentConfiguration(): CurrentUserConfigurationResponseModel {
@@ -98,7 +100,7 @@ class UmbUserMockDB extends UmbEntityMockDbBase<UmbMockUserModel> {
 			allowChangePassword: true,
 			allowTwoFactor: true,
 			keepUserLoggedIn: true,
-			passwordConfiguration: this.#passwordConfiguration,
+			passwordConfiguration: passwordConfiguration,
 		};
 	}
 

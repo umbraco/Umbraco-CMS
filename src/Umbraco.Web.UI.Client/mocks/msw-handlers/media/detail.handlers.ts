@@ -35,6 +35,10 @@ export const detailHandlers = [
 		});
 	}),
 
+	http.get(umbracoPath(`${UMB_SLUG}/configuration`), () => {
+		return HttpResponse.json(umbMediaMockDb.getConfiguration());
+	}),
+
 	http.get(umbracoPath(`${UMB_SLUG}/are-referenced`), ({ request }) => {
 		return HttpResponse.json(getAreReferencedPage(request));
 	}),
