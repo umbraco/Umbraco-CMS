@@ -24,7 +24,7 @@ const coreExtensions: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTiptapTableExtensionApi })),
 		meta: {
 			icon: 'icon-table',
-			label: 'Table',
+			label: '#tiptap_table',
 			group: '#tiptap_extGroup_interactive',
 		},
 	},
@@ -41,15 +41,15 @@ const toolbarExtensions: Array<UmbExtensionManifest> = [
 		forExtensions: ['Umb.Tiptap.Table'],
 		items: [
 			{
-				label: 'Cell',
+				label: '#tiptap_table_cell',
 				menu: UMB_MENU_TIPTAP_TABLE_CELL_ALIAS,
 			},
 			{
-				label: 'Row',
+				label: '#tiptap_table_row',
 				menu: UMB_MENU_TIPTAP_TABLE_ROW_ALIAS,
 			},
 			{
-				label: 'Column',
+				label: '#tiptap_table_column',
 				menu: UMB_MENU_TIPTAP_TABLE_COLUMN_ALIAS,
 				separatorAfter: true,
 			},
@@ -58,7 +58,7 @@ const toolbarExtensions: Array<UmbExtensionManifest> = [
 		meta: {
 			alias: 'table',
 			icon: 'icon-table',
-			label: 'Table',
+			label: '#tiptap_table',
 			look: 'icon',
 		},
 	},
@@ -78,7 +78,7 @@ const tableMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTablePropertiesAction })),
 		weight: 110,
 		meta: {
-			label: 'Table properties',
+			label: '#tiptap_table_properties',
 			menus: [UMB_MENU_TIPTAP_TABLE_ALIAS],
 		},
 	},
@@ -90,7 +90,7 @@ const tableMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableDeleteAction })),
 		weight: 100,
 		meta: {
-			label: 'Delete table',
+			label: '#tiptap_table_delete',
 			icon: 'icon-trash',
 			menus: [UMB_MENU_TIPTAP_TABLE_ALIAS],
 		},
@@ -111,7 +111,7 @@ const tableColumnMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableColumnAddBeforeAction })),
 		weight: 120,
 		meta: {
-			label: 'Add column before',
+			label: '#tiptap_table_columnAddBefore',
 			icon: 'icon-navigation-first',
 			menus: [UMB_MENU_TIPTAP_TABLE_COLUMN_ALIAS],
 		},
@@ -124,7 +124,7 @@ const tableColumnMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableColumnAddAfterAction })),
 		weight: 110,
 		meta: {
-			label: 'Add column after',
+			label: '#tiptap_table_columnAddAfter',
 			icon: 'icon-tab-key',
 			menus: [UMB_MENU_TIPTAP_TABLE_COLUMN_ALIAS],
 		},
@@ -137,7 +137,7 @@ const tableColumnMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableColumnDeleteAction })),
 		weight: 100,
 		meta: {
-			label: 'Delete column',
+			label: '#tiptap_table_columnDelete',
 			icon: 'icon-trash',
 			menus: [UMB_MENU_TIPTAP_TABLE_COLUMN_ALIAS],
 		},
@@ -150,7 +150,7 @@ const tableColumnMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableColumnToggleHeaderAction })),
 		weight: 90,
 		meta: {
-			label: 'Toggle header column',
+			label: '#tiptap_table_columnToggleHeader',
 			menus: [UMB_MENU_TIPTAP_TABLE_COLUMN_ALIAS],
 		},
 	},
@@ -170,7 +170,7 @@ const tableRowMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableRowAddBeforeAction })),
 		weight: 120,
 		meta: {
-			label: 'Add row before',
+			label: '#tiptap_table_rowAddBefore',
 			icon: 'icon-page-up',
 			menus: [UMB_MENU_TIPTAP_TABLE_ROW_ALIAS],
 		},
@@ -183,7 +183,7 @@ const tableRowMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableRowAddAfterAction })),
 		weight: 110,
 		meta: {
-			label: 'Add row after',
+			label: '#tiptap_table_rowAddAfter',
 			icon: 'icon-page-down',
 			menus: [UMB_MENU_TIPTAP_TABLE_ROW_ALIAS],
 		},
@@ -196,7 +196,7 @@ const tableRowMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableRowDeleteAction })),
 		weight: 100,
 		meta: {
-			label: 'Delete row',
+			label: '#tiptap_table_rowDelete',
 			icon: 'icon-trash',
 			menus: [UMB_MENU_TIPTAP_TABLE_ROW_ALIAS],
 		},
@@ -209,7 +209,7 @@ const tableRowMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableRowToggleHeaderAction })),
 		weight: 90,
 		meta: {
-			label: 'Toggle header row',
+			label: '#tiptap_table_rowToggleHeader',
 			menus: [UMB_MENU_TIPTAP_TABLE_ROW_ALIAS],
 		},
 	},
@@ -229,7 +229,7 @@ const tableCellMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableCellMergeAction })),
 		weight: 120,
 		meta: {
-			label: 'Merge cells',
+			label: '#tiptap_table_cellMerge',
 			menus: [UMB_MENU_TIPTAP_TABLE_CELL_ALIAS],
 		},
 	},
@@ -241,7 +241,7 @@ const tableCellMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableCellSplitAction })),
 		weight: 110,
 		meta: {
-			label: 'Split cell',
+			label: '#tiptap_table_cellSplit',
 			menus: [UMB_MENU_TIPTAP_TABLE_CELL_ALIAS],
 		},
 	},
@@ -253,7 +253,7 @@ const tableCellMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableCellMergeSplitAction })),
 		weight: 100,
 		meta: {
-			label: 'Merge or split',
+			label: '#tiptap_table_cellMergeSplit',
 			menus: [UMB_MENU_TIPTAP_TABLE_CELL_ALIAS],
 		},
 	},
@@ -265,7 +265,7 @@ const tableCellMenu: Array<UmbExtensionManifest> = [
 		api: () => import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTableCellToggleHeaderAction })),
 		weight: 90,
 		meta: {
-			label: 'Toggle header cell',
+			label: '#tiptap_table_cellToggleHeader',
 			menus: [UMB_MENU_TIPTAP_TABLE_CELL_ALIAS],
 		},
 	},
