@@ -25,6 +25,19 @@ export class UmbMockFileSystemTreeManager<T extends Omit<FileSystemTreeItemPrese
 		return this.#pagedTreeResult({ items, skip, take });
 	}
 
+	getAncestorsOf({ descendantPath }: { descendantPath: string }): Array<FileSystemTreeItemPresentationModel> {
+		const items: Array<T> = [];
+		let currentPath: string | undefined = descendantPath;
+		while (currentPath) {
+			const path: string = currentPath;
+			const item = this.#db.getAll().find((candidate) => candidate.path === path);
+			if (!item) break;
+			items.push(item);
+			currentPath = item.parent?.path;
+		}
+		return items.reverse().map((item) => this.#toTreeItem(item));
+	}
+
 	getSiblingsOf({ path, before = 0, after = 100 }: { path: string; before?: number; after?: number }) {
 		const target = this.#db.getAll().find((item) => item.path === path);
 		if (!target) return { items: [], totalBefore: 0, totalAfter: 0 };
