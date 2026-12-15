@@ -1,6 +1,6 @@
 ---
 name: project_ef_core_member_repository_campaign
-description: "The member NPoco-to-EF Core campaign (PR 1 #24906, PR 2 #24912 and PR 3 #24935 merged by 08-12-2026; PR 4 #24977 ready for review; PR 5 #25033 ready for review, stacked on it since 10-12-2026; PR 5b #25041 stacked on PR 5; PR 6 #25052 a draft stacked on PR 5b since 10-12-2026) — where the plan, status file and board live, the eight-PR shape, what each finished PR taught, and the two questions (Q6, Q7) to ask the user when PR 6 starts"
+description: "The member NPoco-to-EF Core campaign, DONE 15-12-2026 (eight PRs, last #25059 = 90c133c40a3) — where the plan, status file and board live, what each PR taught, and the end-state names; read the last dated paragraph first"
 metadata:
   node_type: memory
   type: project
@@ -69,6 +69,8 @@ Planned on 01-12-2026 at the user's request ("plan out the member migration like
 **14-12-2026, later:** all six points handled in PR 6 itself (user's call, no follow-up PR), plus Andy's follow-up on the name cache: the deferral must read `IAmbientScopeContextStack.AmbientContext`, because `AmbientScope.ScopeContext` is null under bridge and nested scopes. PR 6 head `0a75291d482`, PR 7 rebased to `13409db421c`, both pushed. `CreateAndSaveAsync` now returns an attempt for documents, media and members. Replies to Andy's threads not posted yet. Two shared EF Core scoping issues went to the grand plan as loose ends.
 
 **14-12-2026, merged:** PR 6 squash-merged as `7efa3f2c1f1`. PR 7 #25059 rebased onto the integration branch (`7873482b9da`) and is the last open PR. When it merges, the close-out remains: grand plan A2 to done, LEARNINGS.md, the memory snapshot (PR 7's open task).
+
+**15-12-2026, DONE:** PR 7 #25059 squash-merged as `90c133c40a3`; all eight PRs merged. Close-out done the same day: status.json marks the campaign complete, the grand plan moves the four member repositories to done and drops A2 (no campaign marked next), LEARNINGS.md updated. Names on the integration branch are final: `IMemberRepository`/`MemberRepository`, `IMemberGroupRepository`/`MemberGroupRepository`, `ContentRepositoryBase`, `VersionedContentRepositoryBase`, `IContentRepository<T>`, `IContentServiceBase`. Open follow-ups: CAMPAIGN.md §9 and the grand plan's loose ends.
 
 **Why:** members are the last content kind on NPoco; the campaign is what retires the NPoco content base and frees the content tier's names.
 

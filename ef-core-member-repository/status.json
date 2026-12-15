@@ -2,7 +2,7 @@
   "campaign": "Member Repository Campaign",
   "targetBranch": "v18/feature/ef-core-repositories",
   "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
-  "updated": "14-12-2026",
+  "updated": "15-12-2026",
   "artifact": {
     "url": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo",
     "title": "Member Repository Campaign"
@@ -372,7 +372,7 @@
       "id": 7,
       "slug": "drop-scaffolding-names",
       "title": "Drop the scaffolding names and the content tier's Async prefix",
-      "status": "in-review",
+      "status": "merged",
       "branch": "v20/feature/ef-core-member-repository-7-drop-scaffolding-names",
       "dependsOn": [
         6
@@ -401,16 +401,20 @@
         },
         {
           "text": "After the merge: grand plan A2 to done, campaign marked done",
-          "done": false
+          "done": true
         }
       ],
       "acceptance": "Solution builds; grep for the old names returns nothing; member, document, element and media fixtures green.",
-      "notes": "Opened as draft #25059 on 11-12-2026 and marked ready for review the same day, one commit b6d951c57d8 on PR 6's head 00f823de3ff. Fifteen git mv renames and the references, 101 lines each differing only by the name. Beyond the plan: AsyncMemberRepositoryUsernameCachePolicy and AsyncVersionedContentRepositoryBase also lose the prefix (their sync twins are gone; the acceptance grep requires the first). Solution builds, no CS1574 on a renamed type; renamed member fixtures, the external member and member filter fixtures and MediaRepositoryTest green on SQLite (254 passed, 5 SQL Server only skipped), unit fixtures 26 passed. Campaign bookkeeping (grand plan, LEARNINGS, campaign done) waits for the merges. Rebase once PR 6 is merged. Rebased on 11-12-2026 onto PR 6's rebased head 85a52dea451: one commit a0880efcca7, same rename (range-diff shows only context), builds, old-name grep clean, force-pushed with a lease. Rebased again on 11-12-2026 onto PR 6's head ddd24c9977f (GitHub reported a conflict: PR 6 had edited a file this PR renames): one commit a3c02c971f4, no conflicts locally, old-name grep clean, builds, force-pushed with a lease; mergeable again. Rebased on 14-12-2026 twice onto PR 6's new heads: first onto 1bee2e68034 (two references the review round added under old names renamed inside the commit), then onto 0a75291d482 (conflict on the group repository's constructor, resolved keeping the new parameter under the new name): one commit 13409db421c, old-name grep clean, builds, renamed group fixtures green, force-pushed with a lease. After PR 6's squash merge (14-12-2026): GitHub retargeted it to the integration branch; the squash was proved equal to PR 6's head, then `git rebase --onto origin/v18/feature/ef-core-repositories 0a75291d482`: one commit 7873482b9da, tree identical to 13409db421c (already built and tested), old-name grep clean, force-pushed with a lease; the stacking sentence removed from the description; mergeable.",
+      "notes": "Opened as draft #25059 on 11-12-2026 and marked ready for review the same day, one commit b6d951c57d8 on PR 6's head 00f823de3ff. Fifteen git mv renames and the references, 101 lines each differing only by the name. Beyond the plan: AsyncMemberRepositoryUsernameCachePolicy and AsyncVersionedContentRepositoryBase also lose the prefix (their sync twins are gone; the acceptance grep requires the first). Solution builds, no CS1574 on a renamed type; renamed member fixtures, the external member and member filter fixtures and MediaRepositoryTest green on SQLite (254 passed, 5 SQL Server only skipped), unit fixtures 26 passed. Campaign bookkeeping (grand plan, LEARNINGS, campaign done) waits for the merges. Rebase once PR 6 is merged. Rebased on 11-12-2026 onto PR 6's rebased head 85a52dea451: one commit a0880efcca7, same rename (range-diff shows only context), builds, old-name grep clean, force-pushed with a lease. Rebased again on 11-12-2026 onto PR 6's head ddd24c9977f (GitHub reported a conflict: PR 6 had edited a file this PR renames): one commit a3c02c971f4, no conflicts locally, old-name grep clean, builds, force-pushed with a lease; mergeable again. Rebased on 14-12-2026 twice onto PR 6's new heads: first onto 1bee2e68034 (two references the review round added under old names renamed inside the commit), then onto 0a75291d482 (conflict on the group repository's constructor, resolved keeping the new parameter under the new name): one commit 13409db421c, old-name grep clean, builds, renamed group fixtures green, force-pushed with a lease. After PR 6's squash merge (14-12-2026): GitHub retargeted it to the integration branch; the squash was proved equal to PR 6's head, then `git rebase --onto origin/v18/feature/ef-core-repositories 0a75291d482`: one commit 7873482b9da, tree identical to 13409db421c (already built and tested), old-name grep clean, force-pushed with a lease; the stacking sentence removed from the description; mergeable. Squash-merged on 15-12-2026 as 90c133c40a3, tree identical to the PR head 7873482b9da. A rerun was needed first: the Linux SQLite search job hung to the 60-minute limit on build 314295 (normally about 35 minutes; the same code passed on macOS in that build and on PR 6's final head).",
       "pr": "#25059",
       "prUrl": "https://github.com/umbraco/Umbraco-CMS/pull/25059"
     }
   ],
   "log": [
+    {
+      "date": "15-12-2026",
+      "text": "Campaign complete. PR 7 (#25059, the renames) squash-merged as 90c133c40a3; all eight PRs merged (1, 2, 3, 4, 5, 5b, 6, 7). The integration branch has no NPoco member repository and no NPoco content repository base; MemberService and MemberGroupService are async and Guid-keyed on the EF Core MemberRepository and MemberGroupRepository, and the content tier's wide base and contracts carry their final names. Close-out: grand plan moves the four member repositories to done, LEARNINGS.md and the memory snapshot updated. Open follow-ups are in CAMPAIGN.md section 9 and the grand plan's loose ends."
+    },
     {
       "date": "14-12-2026",
       "text": "LEARNINGS.md gets the member campaign's lessons and new pointers; memory snapshot refreshed. Left for after PR 7 merges: grand plan A2 to done, campaign marked done."

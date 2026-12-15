@@ -1,6 +1,6 @@
 ---
 name: project_member_service_async_tier
-description: IMemberService and IMediaService implement IAsyncContentServiceBase<T> by delegating to their sync members — merge reconciliations so the editing services can share the async base, not real migrations
+description: "HISTORY ONLY: IMemberService and IMediaService once implemented the async content service tier by delegating to sync members; both are real async EF Core services since the media (01-12-2026) and member (15-12-2026) campaigns"
 metadata:
   type: project
 ---
@@ -27,3 +27,5 @@ Update 2026-09-28: merging ef-core-repositories (EF Core media type repository, 
 `MediaEditingService` onto `AsyncContentEditingServiceWithSortingBase`, so `IMediaService` got the same
 delegating tier (`GetByIdAsync`, `SaveAsync`, `CheckDataIntegrityAsync`) and the editing service resolves
 `Guid? parentKey` to ids through the sync media service. No content service is outside the tier any more.
+
+**Superseded 15-12-2026:** both tiers are now real. The media campaign (done 01-12-2026) and the member campaign (done 15-12-2026) made `IMediaService` and `IMemberService` async and Guid-keyed over EF Core repositories, and the content tier's interface is now `IContentServiceBase<T>` (the `Async` prefix is gone). Nothing here delegates to sync members any more; keep this note only as history.

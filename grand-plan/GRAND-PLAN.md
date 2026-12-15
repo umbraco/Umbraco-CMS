@@ -22,12 +22,12 @@ closes.
 
 Inventory of `v18/feature/ef-core-repositories` at `450b951b298` (20-11-2026, right after main was merged in).
 A repository counts as EF Core when it reads and writes through `UmbracoDbContext`; as NPoco when it builds
-`Sql<ISqlContext>` or calls `Database.*`. Three repositories do both and are listed under loose ends. Line
+`Sql<ISqlContext>` or calls `Database.*`. Three repositories seemed to do both; the scan of 15-12-2026 showed their `Database.*` calls are EF Core's `db.Database.ExecuteSqlRawAsync` and `SqlQueryRaw`, not NPoco. Line
 counts are the file sizes that day and only indicate relative effort.
 
 To refresh the inventory, run the same two greps over
 `src/Umbraco.Infrastructure/Persistence/Repositories/Implement/` and the three files outside it
-(`DatabaseCacheRepository`, `IndexDocumentRepository`, `UserIdKeyResolver`), then update the JSON.
+(`DatabaseCacheRepository`, `IndexDocumentRepository`, `UserIdKeyResolver`, `ContentRelationsUpdate`), then update the JSON. Exclude `db.Database.` (EF Core raw SQL) from the NPoco grep, and also grep `src` outside the repositories folder for `scope.Database`, `AmbientScope.Database`, `Sql<ISqlContext>` and `using NPoco`: the folder-only inventory missed `ContentRelationsUpdate`.
 
 ## The proposed order
 
@@ -88,3 +88,4 @@ main (sync hunks land silently in the renamed async files).
 | 20-11-2026 | The grand plan is a second area beside the campaign folders, with its own JSON and page, instead of a section inside a campaign plan. | A campaign plan closes with its campaign; the map outlives all of them. |
 | 20-11-2026 | Media and members (A) is proposed as the next campaign. | Everything it needs exists; it is the only step that removes a whole NPoco base and the `Async*` scaffolding. |
 | 01-12-2026 | Members (A2 in the JSON) are planned as their own campaign folder, `ef-core-member-repository/`. The campaign renames only the content tier's `Async` names; the entity and repository bases keep their prefix until H. | Media closed A's first half on 01-12-2026. NPoco `EntityRepositoryBase` still has subclasses outside the content tier, so the earlier note that members would free every `Async` base name was wrong. |
+| 15-12-2026 | Members (A2) are done and the content tier is closed. The next campaign is not chosen yet; B to G stay proposed. | The scan after the member campaign found no NPoco content repository, content base or sync content contract left; what remains near content is already split across B, C, D, F and G. |

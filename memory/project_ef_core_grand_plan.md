@@ -1,6 +1,6 @@
 ---
 name: project_ef_core_grand_plan
-description: "The map of every repository still on NPoco and the proposed order of the remaining EF Core campaigns — where it lives on the campaign branch, its artifact, and how to update it"
+description: "The map of every repository still on NPoco and the proposed order of the remaining EF Core campaigns (content tier done 15-12-2026; B to G proposed, next not chosen) — where it lives on the campaign branch, its artifact, and how to update it"
 metadata:
   node_type: memory
   type: project
@@ -38,3 +38,5 @@ F infrastructure · G `DatabaseCacheRepository`/`IndexDocumentRepository`/`UserI
 **01-12-2026:** media (A) is done and removed from the campaign list; `MediaRepository` is in `done.repositories`. Members (A2) are `planned`: plan and board in [[project_ef_core_member_repository_campaign]]. A2's `alsoCloses` was corrected (members free only the content tier's `Async` names; the entity and repository bases wait for H) and it has four known gaps with their planned answers. Two loose ends were added: the `V_18_0_0`/`V_19_0_0` namespaces of the EF Core plan block on a branch whose `version.json` now says 20, and `Async` names in other tiers that are already free. Publish detail that changed since this file was written: from the campaign worktree as working directory the `files` source is `grand-plan/grand-plan.json` (worktree-relative) and no `root` is passed. Upstream merges now come from `v20/dev`, not `main`.
 
 **07-12-2026:** the map's A2 entry and log also carry PR 3 (#24935, the EF Core member group repository, open as a draft since 04-12-2026). Before publishing the map or a board from a machine that may be behind, read the live data file from the artifact and compare it with the committed one: on 07-12-2026 the member board was ahead of the campaign branch. Later that day two loose ends were added from the review of member PR 3, neither verified to fail: `RedirectUrlRepository` (Guid-keyed on the default cache policy) and `TemplateRepository.PersistNewItemAsync` (inserted node left tracked).
+
+**15-12-2026:** members (A2) done and removed from the campaign list; the four member repositories are in `done.repositories`, the bases list says `ContentRepositoryBase` and `VersionedContentRepositoryBase`. A whole-`src` scan that day confirmed the content tier is fully on EF Core and that the map matches the code, with two corrections: `ContentRelationsUpdate` (an NPoco id-by-key read in a relations notification handler) added to G and to the easy wins, and the AuditEntry/Language/Webhook "NPoco leftovers" loose end removed (they were EF Core `db.Database.ExecuteSqlRawAsync`, a false positive of the `Database.*` grep). No campaign is marked next; B to G are `proposed`, the user picks.

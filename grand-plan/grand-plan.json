@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "14-12-2026",
+  "updated": "15-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -11,7 +11,7 @@
   "done": {
     "note": "Concrete repositories that read and write through UmbracoDbContext on the integration branch.",
     "lines": 12176,
-    "linesNote": "Lines of the EF Core repositories and bases on the inventory day, counted the same way as the NPoco side; the two usage repositories (77 lines, 26-11-2026) added on top, the rest not recounted; the media repository (about 170 lines over the wide base) and the hoisted read and write paths added on top, not recounted.",
+    "linesNote": "Lines of the EF Core repositories and bases on the inventory day, counted the same way as the NPoco side; the two usage repositories (77 lines, 26-11-2026) added on top, the rest not recounted; the media repository (about 170 lines over the wide base) and the hoisted read and write paths added on top, not recounted.; the member repositories (MemberRepository, MemberGroupRepository, MemberFilterRepository, ExternalMemberRepository) not recounted.",
     "repositories": [
       "AuditEntryRepository",
       "AuditRepository",
@@ -40,11 +40,16 @@
       "TemplateRepository",
       "WebhookRepository",
       "AsyncPermissionRepository",
-      "MediaRepository"
+      "MediaRepository",
+      "MemberRepository",
+      "MemberGroupRepository",
+      "MemberFilterRepository",
+      "ExternalMemberRepository"
     ],
     "bases": [
       "PublishableContentRepositoryBase",
-      "AsyncContentRepositoryBase",
+      "ContentRepositoryBase",
+      "VersionedContentRepositoryBase",
       "AsyncContentTypeRepositoryBase",
       "AsyncEntityRepositoryBase",
       "AsyncRepositoryBase"
@@ -64,62 +69,15 @@
         "name": "Media repository and service",
         "finished": "01-12-2026",
         "note": "Eight PRs merged (PR 5, the wide service base, withdrawn); last one #24837 as b071a81783a. MediaService is a self-contained async service on the EF Core MediaRepository. Plan under ef-core-media-repository/."
+      },
+      {
+        "name": "Member repositories and service",
+        "finished": "15-12-2026",
+        "note": "Eight PRs merged (1, 2, 3, 4, 5, 5b, 6, 7); last one #25059 as 90c133c40a3. MemberService and MemberGroupService are async and Guid-keyed on the EF Core MemberRepository and MemberGroupRepository; the NPoco ContentRepositoryBase, IContentRepository<int, T> and sync IContentServiceBase<T> are gone, and the content tier's wide base and contracts carry the freed names. Plan under ef-core-member-repository/."
       }
     ]
   },
   "campaigns": [
-    {
-      "id": "A2",
-      "title": "Members on the content tier",
-      "status": "in-progress",
-      "why": "Reuses the wide content base the media campaign hoisted; it is the step that retires the NPoco ContentRepositoryBase, IContentRepository<int, T> and the sync IContentServiceBase<T>, and lets the content tier's Async names drop their prefix. Planned 01-12-2026 as eight PRs (1, 2, 3, 4, 5, 5b, 6, 7); the plan is ef-core-member-repository/CAMPAIGN.md. Started 02-12-2026. By 11-12-2026 PRs 1 to 5b are merged (PR 4 #24977 as 29d438c40f6, PR 5 #25033 as a4d47a592e1, PR 5b #25041 as f2e2fb6e8f5); PR 6 (#25052, the member service cutover) was squash-merged on 14-12-2026 as 7efa3f2c1f1 after review rounds from Claude, Copilot and Andy. PR 7 (#25059, the renames) is the last open PR, ready for review on the integration branch.",
-      "dependsOn": [],
-      "repositories": [
-        {
-          "name": "MemberRepository",
-          "lines": 1155,
-          "base": "ContentRepositoryBase<int, IMember, MemberRepository>",
-          "note": "Member search by name/email/login is permission-dependent (#24518, #24534)."
-        },
-        {
-          "name": "MemberFilterRepository",
-          "lines": 370,
-          "base": "IMemberFilterRepository",
-          "note": "Paging tiebreak and LIKE escaping landed upstream in #24647 and #24549."
-        },
-        {
-          "name": "MemberGroupRepository",
-          "lines": 388,
-          "base": "EntityRepositoryBase<int, IMemberGroup>",
-          "note": ""
-        },
-        {
-          "name": "ExternalMemberRepository",
-          "lines": 245,
-          "base": "IExternalMemberRepository",
-          "note": ""
-        },
-        {
-          "name": "ContentRepositoryBase",
-          "lines": 1430,
-          "base": "NPoco base, retired by this campaign",
-          "note": "The sibling-name prefix fetch (#23447) is on the EF Core wide base since media PR 3b (#24776); nothing left to port before deleting."
-        }
-      ],
-      "alsoCloses": [
-        "Rename AsyncContentRepositoryBase, IAsyncContentRepository and IAsyncContentServiceBase onto the freed names. The entity and repository bases keep their prefix: NPoco EntityRepositoryBase still has 11 other subclasses (campaign H).",
-        "IMemberService async and Guid-keyed, detached from IMembershipMemberService and IMembershipRoleService<T>, which are deleted; IMembershipMemberService<T> stays for IUserService.",
-        "IMemberGroupService async only (no sync GetByName, no int-keyed lookup)."
-      ],
-      "knownGaps": [
-        "Per-version table. AsyncContentRepositoryBase takes a TVersionDto type parameter and inserts, updates and deletes through db.Set<TVersionDto>(); members keep their columns in cmsMember, one row per node, and have no such table. Member PR 2 (#24912, merged 08-12-2026) drops the type parameter from the wide base, leaves three virtual no-op seams there and adds AsyncVersionedContentRepositoryBase, which overrides them once; media and the publishable base derive from the tier, members from the wide base (Q3 of the member plan, revised 03-12-2026 from hooks-only to the tier).",
-        "Recycle bin, tree and versions on the wide contract. IAsyncContentRepository carries RecycleBinKey, the recycle bin reads, GetChildrenAsync, GetDescendantsAsync, GetRootContentAsync and the six version members for every kind, matching NPoco. Members have no recycle bin (the NPoco MemberRepository throws from RecycleBinId), no tree and one version; MemberService calls none of those members today. Decided 01-12-2026 (Q4 of the member plan): the wide contract stays whole and RecycleBinKey throws as NPoco does. Correction of the earlier note: the NPoco member PerformDeleteVersion is not a no-op, it deletes the property data and the content version row behind the base's current-version guard; nothing reaches it.",
-        "Ordering fields. AsyncContentRepositoryBase.ApplyOrdering is a static switch over a fixed field list and rejects anything else; the NPoco MemberRepository adds email, loginName, userName, failedPasswordAttempts, approved, lockedOut and three dates. Member PR 2 (#24912, merged 08-12-2026) replaces the published selector with one per-kind ordering hook, OrderByKindField, with an OrderByField helper; member PR 4 supplies the member fields.",
-        "By-level, ancestors and recycle-bin-smells stay protected cores on the wide base; members expose none of them."
-      ],
-      "planFile": ".claude/campaign/ef-core-member-repository/CAMPAIGN.md",
-      "board": "https://claude.ai/artifact/JhRFdZ76bnRJGP3R5Wr3eo"
-    },
     {
       "id": "B",
       "title": "Entity tier",
@@ -370,6 +328,12 @@
           "lines": 140,
           "base": "IUserIdKeyResolver",
           "note": "Could become a lookup on the EF Core user repository once E is done."
+        },
+        {
+          "name": "ContentRelationsUpdate (Infrastructure, Persistence/Relations)",
+          "lines": 303,
+          "base": "notification handler",
+          "note": "Found by the scan of 15-12-2026, missing from the first inventory: one NPoco read (node ids by key, FetchByGroups over NodeDto) while it updates automatic relations on content save. The relation repositories it calls are already EF Core; IIdKeyMap or an EF Core read would replace the lookup."
         }
       ],
       "alsoCloses": []
@@ -380,7 +344,6 @@
       "status": "last",
       "why": "The shared bases can only go when their last subclass has gone. This is the closing campaign.",
       "dependsOn": [
-        "A2",
         "B",
         "C",
         "D",
@@ -466,10 +429,10 @@
         "note": "ContentVersion, cleanup policy, culture variation, PropertyData, User all exist."
       },
       {
-        "name": "AuditEntryRepository, LanguageRepository, WebhookRepository leftovers",
-        "lines": null,
-        "campaign": "",
-        "note": "One, two and one NPoco calls left inside EF Core repositories."
+        "name": "ContentRelationsUpdate",
+        "lines": 303,
+        "campaign": "G",
+        "note": "One node id-by-key lookup; NodeDto exists on EF Core."
       }
     ],
     "oneNewDto": [
@@ -525,10 +488,6 @@
   },
   "looseEnds": [
     {
-      "where": "AuditEntryRepository, LanguageRepository, WebhookRepository",
-      "what": "EF Core repositories that still contain NPoco calls (one, two and one). Finish them whenever a PR touches the file."
-    },
-    {
       "where": "PublishableContentRepositoryBase.ApplyOrdering",
       "what": "Culture-aware \"published\" ordering: NPoco orders variant content by the culture variation row, EF Core by the table flag only. TODO in code. Upstream #24530 has no EF Core counterpart."
     },
@@ -553,7 +512,7 @@
       "what": "Guid-keyed, but still on the default cache policy, which files a written entity under its int id and reads by Guid. Member PR 3 hit exactly that for member groups and moved to AsyncGuidReadRepositoryCachePolicy. Not verified to fail here (most of its public members are custom queries); check with a cache-enabled fixture."
     },
     {
-      "where": "AsyncContentRepositoryBase and TemplateRepository: rows left tracked after an insert",
+      "where": "ContentRepositoryBase and TemplateRepository: rows left tracked after an insert",
       "what": "The wide content base and TemplateRepository leave the rows they insert tracked for the rest of the scope. NodeDto.UniqueId is an alternate key in the EF model, so saving, deleting and saving again with the same key in one scope collides in the change tracker: reproduced on 07-12-2026 for members (which now detach their own rows, as member groups do) and for media through a temporary probe; not reproduced for templates. The rows that stay tracked also make many saves in one scope scan a growing tracker. Detach in the base."
     },
     {
@@ -570,6 +529,14 @@
     }
   ],
   "log": [
+    {
+      "date": "15-12-2026",
+      "text": "Scan after the member campaign: the content tier is fully on EF Core. Documents, blueprints, elements, media and members, their types, the content and content type bases, relations and languages read and write through UmbracoDbContext; no NPoco content repository, content base or sync content contract is left. Content-adjacent NPoco that remains is already on this map: versions and containers (C), the entity tier including navigation, URLs and publish status (B), data types (D), tags (F) and the published content cache (G). One NPoco user was missing and is added to G: ContentRelationsUpdate. The loose end about NPoco calls left in AuditEntryRepository, LanguageRepository and WebhookRepository is removed: those calls are raw SQL through EF Core (db.Database.ExecuteSqlRawAsync), which the inventory grep for Database.* counted as NPoco."
+    },
+    {
+      "date": "15-12-2026",
+      "text": "Members (A2) done: PR 7 #25059 (renames) merged as 90c133c40a3, the last of eight. MemberRepository, MemberGroupRepository, MemberFilterRepository and ExternalMemberRepository move to the done list; the NPoco content repository base is gone and AsyncContentRepositoryBase, AsyncVersionedContentRepositoryBase, IAsyncContentRepository and IAsyncContentServiceBase carry their final names. No campaign is marked next yet."
+    },
     {
       "date": "14-12-2026",
       "text": "Members (A2): PR 6 #25052 merged as 7efa3f2c1f1; the NPoco member repositories and the NPoco content repository base are gone. PR 7 #25059 (renames) rebased onto the integration branch, the last open PR."
