@@ -91,7 +91,7 @@ describe('UmbGlobalPermissionManifestSource', () => {
 		new UmbGlobalPermissionManifestSource(host);
 		await waitFor(() => results.at(-1)?.length === 1);
 
-		expect((await umbPermissionRegistry.getPermissionResult(host, { allOf: [READ] })).permitted).to.be.true;
+		expect((await umbPermissionRegistry.getPermissionDecision(host, { allOf: [READ] })).permitted).to.be.true;
 	});
 
 	it('adds a manifest that is registered later', async () => {

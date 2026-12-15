@@ -50,7 +50,7 @@ describe('UmbCurrentUserDefaultPermissionSourceController', () => {
 		await createSource();
 		const results: Array<boolean | undefined> = [];
 		const resultSubscription = umbPermissionRegistry
-			.permissionResult(host, { allOf: [READ] })
+			.permissionDecision(host, { allOf: [READ] })
 			.subscribe((result) => results.push(result.permitted));
 
 		host.setDefaultPermissions([UPDATE]);
@@ -70,9 +70,9 @@ describe('UmbCurrentUserDefaultPermissionSourceController', () => {
 		host.setDefaultPermissions([READ, UPDATE]);
 		await createSource();
 
-		expect((await umbPermissionRegistry.getPermissionResult(host, { allOf: [READ, UPDATE] })).permitted).to.be.true;
-		expect((await umbPermissionRegistry.getPermissionResult(host, { oneOf: [DELETE, READ] })).permitted).to.be.true;
-		expect((await umbPermissionRegistry.getPermissionResult(host, { allOf: [DELETE] })).permitted).to.be.false;
+		expect((await umbPermissionRegistry.getPermissionDecision(host, { allOf: [READ, UPDATE] })).permitted).to.be.true;
+		expect((await umbPermissionRegistry.getPermissionDecision(host, { oneOf: [DELETE, READ] })).permitted).to.be.true;
+		expect((await umbPermissionRegistry.getPermissionDecision(host, { allOf: [DELETE] })).permitted).to.be.false;
 	});
 
 	it('replaces its permissions when the current user changes', async () => {
