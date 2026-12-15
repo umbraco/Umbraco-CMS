@@ -74,11 +74,13 @@ export class UmbDocumentPermissionTypeEvaluator
 				([entityType, unique]) => this.#entity.setValue(entityType ? { entityType, unique } : undefined),
 				'_observeEntity',
 			);
-		});
-		this.getContext(UMB_ENTITY_CONTEXT).catch(() => {
-			if (this.#destroyed) return;
-			this.#entity.setValue(null);
-		});
+		})
+			// Rejects when no provider answers, which consumeContext's callback never reports; then deny every verb.
+			.asPromise()
+			.catch(() => {
+				if (this.#destroyed) return;
+				this.#entity.setValue(null);
+			});
 
 		this.consumeContext(UMB_ANCESTORS_ENTITY_CONTEXT, (context) => {
 			this.observe(
