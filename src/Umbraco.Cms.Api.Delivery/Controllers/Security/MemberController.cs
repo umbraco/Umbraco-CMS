@@ -213,13 +213,6 @@ public class MemberController : DeliveryApiControllerBase
             return await SignInMember(member, request);
         }
 
-        if (result.RequiresTwoFactor)
-        {
-            // The two-factor step can't be completed here, so don't leave its sign-in state behind.
-            await HttpContext.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme);
-            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        }
-
         var errorProperties = new AuthenticationProperties(new Dictionary<string, string?>
         {
             [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.AccessDenied,
