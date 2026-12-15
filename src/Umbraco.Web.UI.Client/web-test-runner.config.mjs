@@ -23,7 +23,15 @@ const silencedLogs = [
 /** @type {import('@web/dev-server').DevServerConfig} */
 export default {
 	rootDir: '.',
-	files: ['./src/**/*.test.ts', '!**/node_modules/**'],
+	files: [
+		'./src/**/*.test.ts',
+		'!**/node_modules/**',
+		// TODO: remove with Web Test Runner; these import vitest/browser or Vite-only ?worker modules.
+		'!./src/packages/core/modal/component/persistent-modal-dialog.element.test.ts',
+		'!./src/packages/log-viewer/components/donut-chart/donut-chart.element.test.ts',
+		'!./src/packages/media/media/components/input-image-cropper/image-cropper-field.element.test.ts',
+		'!./src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.test.ts',
+	],
 	nodeResolve: { exportConditions: mode === 'dev' ? ['development'] : [], preferBuiltins: false, browser: false },
 	browsers: [playwrightLauncher({ product: 'chromium' })],
 	/* TODO: fix coverage report
@@ -65,9 +73,47 @@ export default {
 				<base href="/" />
 				<script>
 					window.__UMBRACO_TEST_RUN_A11Y_TEST = ${(devMode !== true).toString()};
-					// TODO: remove with Web Test Runner; the tests use Vitest's hook names.
+					// TODO: remove with Web Test Runner; the tests use Vitest's hook names and timeout arguments.
 					window.beforeAll = (...args) => window.before(...args);
 					window.afterAll = (...args) => window.after(...args);
+					// Mocha takes it/describe(title, fn) and hook(fn); Vitest also takes it/describe(title, { timeout }, fn) and hook(fn, timeout).
+					const testWithTimeout = (register) => (title, ...args) => {
+						const options = typeof args[0] === 'object' ? args.shift() : undefined;
+						const test = register(title, ...args);
+						if (options?.timeout) test.timeout(options.timeout);
+						return test;
+					};
+					// A suite hands its timeout to each test as it is added, so it is set before the callback registers them.
+					const suiteWithTimeout = (register) => (title, ...args) => {
+						const options = typeof args[0] === 'object' ? args.shift() : undefined;
+						const [fn] = args;
+						return options?.timeout
+							? register(title, function () {
+									this.timeout(options.timeout);
+									return fn.call(this);
+								})
+							: register(title, fn);
+					};
+					const hookWithTimeout = (register) => (fn, timeout) =>
+						typeof fn === 'function' && typeof timeout === 'number'
+							? register(function () {
+									this.timeout(timeout);
+									return fn.call(this);
+								})
+							: register(fn, timeout);
+					for (const [name, wrap] of [
+						['it', testWithTimeout],
+						['describe', suiteWithTimeout],
+						['beforeEach', hookWithTimeout],
+						['afterEach', hookWithTimeout],
+					]) {
+						let value;
+						Object.defineProperty(window, name, {
+							configurable: true,
+							get: () => value,
+							set: (registered) => (value = Object.assign(wrap(registered), registered)),
+						});
+					}
 				</script>
 				<script src="/node_modules/msw/lib/iife/index.js"></script>
 				<link rel="stylesheet" href="node_modules/@umbraco-ui/uui/dist/styles/uui-font.css">
