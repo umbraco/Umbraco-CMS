@@ -1146,6 +1146,13 @@ export class UiBaseLocators extends BasePage {
           ConstantHelper.timeout.navigation,
         );
       }
+    } else {
+      // Without the check of all sections, nothing else waits for the back office to boot.
+      await this.isVisible(
+        this.backOfficeHeader.getByRole("tab", { name: sectionName }),
+        true,
+        ConstantHelper.timeout.navigation,
+      );
     }
     const alreadySelected = await this.activeSectionLink
       .getByText(sectionName)
@@ -1172,9 +1179,11 @@ export class UiBaseLocators extends BasePage {
     sectionName: string,
     isVisible: boolean = true,
   ) {
+    // A section that should be visible is only there once the back office has booted.
     await this.isVisible(
       this.page.getByRole("tab", { name: sectionName }),
       isVisible,
+      isVisible ? ConstantHelper.timeout.navigation : undefined,
     );
   }
 
@@ -1536,7 +1545,13 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  async waitForCodeEditorToLoad() {
+    // The code editor loads lazily, and a query inserted before it has loaded is dropped.
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async clickQueryBuilderButton() {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
     await this.page.waitForTimeout(ConstantHelper.wait.short);
   }
@@ -1545,6 +1560,7 @@ export class UiBaseLocators extends BasePage {
     propertyAlias: string,
     isAscending: boolean,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1561,6 +1577,7 @@ export class UiBaseLocators extends BasePage {
     operator: string,
     constrainValue: string,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1764,6 +1781,11 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickMediaCaptionAltTextModalSubmitButton() {
+    // The modal loads the media after it opens, and submitting before the preview shows returns no image.
+    await this.waitForVisible(
+      this.page.locator("umb-media-caption-alt-text-modal #mainobject img"),
+      ConstantHelper.timeout.long,
+    );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
   }
 
