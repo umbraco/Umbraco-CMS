@@ -141,7 +141,7 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			expect(permissionRule()).to.be.undefined;
 
 			await waitFor(() => evaluator.instances.length > 0);
-			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: false, denyReasons: [LOCKED] } });
+			evaluator.instances[0].resultsState.setValue({ [UPDATE]: { permitted: false, denyReasons: [LOCKED] } });
 
 			expect(permissionRule()?.message).to.equal(LOCKED.title);
 		});
@@ -151,7 +151,7 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			const evaluator = registerPendingEvaluator([UPDATE]);
 			await createController();
 			await waitFor(() => evaluator.instances.length > 0);
-			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: false, denyReasons: [ARCHIVED] } });
+			evaluator.instances[0].resultsState.setValue({ [UPDATE]: { permitted: false, denyReasons: [ARCHIVED] } });
 
 			expect(permissionRule()?.message).to.equal(ARCHIVED.title);
 
@@ -160,7 +160,7 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			expect(permissionRule()?.message).to.equal(ARCHIVED.title);
 
 			umbPermissionRegistry.setSource(PENDING_SOURCE, []);
-			evaluator.instances[0].verdictsState.setValue({ [UPDATE]: { permitted: true } });
+			evaluator.instances[0].resultsState.setValue({ [UPDATE]: { permitted: true } });
 
 			expect(permissionRule()).to.be.undefined;
 		});
@@ -236,7 +236,7 @@ describe('UmbEntityDetailWorkspacePermissionBridgeController', () => {
 			expect(permissionRule()).to.be.undefined;
 
 			await waitFor(() => evaluator.instances.length > 0);
-			evaluator.instances[0].verdictsState.setValue({ [CREATE]: { permitted: false, denyReasons: [LOCKED] } });
+			evaluator.instances[0].resultsState.setValue({ [CREATE]: { permitted: false, denyReasons: [LOCKED] } });
 
 			expect(forbiddenState()?.reason).to.deep.equal(LOCKED);
 		});

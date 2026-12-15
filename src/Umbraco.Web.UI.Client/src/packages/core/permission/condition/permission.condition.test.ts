@@ -76,7 +76,7 @@ describe('UmbPermissionCondition', () => {
 		expect(condition.permitted).to.be.false;
 	});
 
-	it('is not permitted until the result is determined', async () => {
+	it('is not permitted until the decision is determined', async () => {
 		const evaluator = createTestEvaluatorClass();
 		umbExtensionsRegistry.register({
 			type: 'permissionTypeEvaluator',
@@ -95,12 +95,12 @@ describe('UmbPermissionCondition', () => {
 		expect(condition.permitted).to.be.false;
 		expect(changes).to.deep.equal([]);
 
-		evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: true } });
+		evaluator.instances[0].resultsState.setValue({ [READ]: { permitted: true } });
 
 		expect(condition.permitted).to.be.true;
 	});
 
-	it('keeps its answer while the result is undetermined', () => {
+	it('keeps its answer while the decision is undetermined', () => {
 		umbPermissionRegistry.setSource(SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
 		const { condition, changes } = createCondition({ allOf: [READ] });
 		umbPermissionRegistry.setSource(PENDING_SOURCE, undefined);
@@ -109,7 +109,7 @@ describe('UmbPermissionCondition', () => {
 		expect(changes).to.deep.equal([true]);
 	});
 
-	it('keeps a denied answer while the result is undetermined, and updates once it is decided', () => {
+	it('keeps a denied answer while the decision is undetermined, and updates once it is decided', () => {
 		const { condition, changes } = createCondition({ allOf: [READ] });
 		umbPermissionRegistry.setSource(PENDING_SOURCE, undefined);
 

@@ -1,4 +1,4 @@
-import type { UmbPermission, UmbPermissionConfig, UmbPermissionResult } from '../types.js';
+import type { UmbPermission, UmbPermissionConfig, UmbPermissionDecision } from '../types.js';
 import { UmbPermissionCheckController } from './permission-check.controller.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
@@ -47,7 +47,7 @@ export class UmbPermissionRegistry {
 	}
 
 	/**
-	 * The permissions of one type from every source. To find out whether a verb is permitted, use `permissionResult()`:
+	 * The permissions of one type from every source. To find out whether a verb is permitted, use `permissionDecision()`:
 	 * it also applies the evaluators.
 	 * @param {string} type - The permission type.
 	 * @returns {Observable<Array<UmbPermission> | undefined>} The permissions, `undefined` while a source is pending.
@@ -60,29 +60,30 @@ export class UmbPermissionRegistry {
 	}
 
 	/**
-	 * The result for the verbs in the config. Creates a check on the host that lives until the host is destroyed; each
+	 * The decision for the verbs in the config. Creates a check on the host that lives until the host is destroyed; each
 	 * call creates its own.
 	 * @param {UmbControllerHost} host - Where the verbs are checked.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
-	 * @returns {Observable<UmbPermissionResult>} The result. Updates whenever the permissions or the verdicts change.
+	 * @returns {Observable<UmbPermissionDecision>} The decision. Updates whenever the permissions or the evaluator results
+	 * change.
 	 */
-	permissionResult(host: UmbControllerHost, config: UmbPermissionConfig): Observable<UmbPermissionResult> {
-		return new UmbPermissionCheckController(host, this, config).result;
+	permissionDecision(host: UmbControllerHost, config: UmbPermissionConfig): Observable<UmbPermissionDecision> {
+		return new UmbPermissionCheckController(host, this, config).decision;
 	}
 
 	/**
-	 * The first result for the verbs in the config where `permitted` isn't `undefined`. The check it creates on the host
+	 * The first decision for the verbs in the config where `permitted` isn't `undefined`. The check it creates on the host
 	 * is destroyed once it has answered. The promise doesn't settle while a source is pending, while an evaluator involved
-	 * hasn't answered unless a denied verb decides the result, or after the host is destroyed.
+	 * hasn't answered unless a denied verb decides, or after the host is destroyed.
 	 * @param {UmbControllerHost} host - Where the verbs are checked.
 	 * @param {UmbPermissionConfig} config - The verbs to check.
-	 * @returns {Promise<UmbPermissionResult>} The result.
+	 * @returns {Promise<UmbPermissionDecision>} The decision.
 	 */
-	async getPermissionResult(host: UmbControllerHost, config: UmbPermissionConfig): Promise<UmbPermissionResult> {
+	async getPermissionDecision(host: UmbControllerHost, config: UmbPermissionConfig): Promise<UmbPermissionDecision> {
 		const check = new UmbPermissionCheckController(host, this, config);
-		const result = await check.getDeterminedResult();
+		const decision = await check.getDecision();
 		check.destroy();
-		return result;
+		return decision;
 	}
 }
 
