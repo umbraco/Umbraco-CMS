@@ -98,6 +98,8 @@ This is not optional. Skipping these leads to convention violations that are cau
 | Add user-facing, translatable text                            | [`general-add-localization`](./.claude/skills/general-add-localization/SKILL.md)                 |
 | Declare a value type                                          | [`general-add-value-type`](./.claude/skills/general-add-value-type/SKILL.md)                     |
 | Render a value compactly in collection views                  | [`general-add-value-summary`](./.claude/skills/general-add-value-summary/SKILL.md)               |
+| Let other code run work at a point in a lifecycle             | [`general-add-parallel-hook`](./.claude/skills/general-add-parallel-hook/SKILL.md)               |
+| Let other code transform a value in a pipeline                | [`general-add-sequential-hook`](./.claude/skills/general-add-sequential-hook/SKILL.md)           |
 | Deprecate or replace a public API                             | [`general-deprecate-api`](./.claude/skills/general-deprecate-api/SKILL.md)                       |
 
 ---
