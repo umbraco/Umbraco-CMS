@@ -2,7 +2,7 @@
 
 [← Repository root](../CLAUDE.md)
 
-Commands, build configuration, package management, the SBOM pipeline and the Claude GitHub workflows.
+Commands, build configuration, package management, the build and release pipelines, the SBOM pipeline and the Claude GitHub workflows.
 
 ## Essential Commands
 
@@ -49,6 +49,23 @@ node build/check-markdown-links.mjs --fail-on-unreachable
 - `Directory.Build.props` - Shared properties (target framework, company, copyright)
 - `.editorconfig` - Code style rules
 - `.globalconfig` - Roslyn analyzer rules
+
+## Build and Release Pipelines
+
+Building and publishing are separate Azure Pipelines. How to run, approve and retry a release is on the [Build and Release Pipeline](https://dev.azure.com/umbraco/D-Team%20Tracker/_wiki/wikis/D-Team-Tracker.wiki/3205/Build-and-Release-Pipeline) wiki page (Umbraco internal).
+
+- **Build** ([build/azure-pipelines.yml](../build/azure-pipelines.yml)) builds, tests, and generates the API docs and BOMs, but publishes nothing. Its last stage, `Prepare_Release`, runs once Build and every test stage have succeeded, and only for a public release (a ref matching `publicReleaseRefSpec` in `version.json`) or an `isNightly` run. It tags the run `release` and publishes the `release-metadata` artifact (`kind`, `version`, `versionMajor`, `isPrerelease`).
+- **Release** ([build/azure-pipelines-release.yml](../build/azure-pipelines-release.yml)) starts when a build run tagged `release` completes on a branch its `resources.pipelines` trigger includes. `Resolve_Release` validates the metadata. Then `Publish_Nightly` (kind `nightly`), `Publish_Prerelease` and `Publish_Public` (kind `public`) push through [build/templates/publish-to-feed.yml](../build/templates/publish-to-feed.yml), and `Upload_Dependency_Track` uploads the BOMs of a public release.
+
+When editing them:
+
+- **The metadata is a contract.** Fields written by `Prepare_Release` and read by `Resolve_Release` change together. `Resolve_Release` validates each value before it reaches a `##vso` logging command; validate any new field the same way.
+- **Artifacts are fetched by name** from the `build` pipeline resource, at `$(Pipeline.Workspace)/build/<artifact>/`: `nupkg`, `npm`, `npm-testhelpers`, `csharp-docs`, `ui-docs`, `ui-api-docs` and `bom-*`. Renaming one in the build means renaming it in the release.
+- **Deployment jobs download every artifact of every pipeline resource by default.** Start their steps with `- download: none`, then download only what the job needs.
+- **Approvals are not in the YAML.** Each feed stage's jobs target an Azure DevOps environment (`Nightly Feed`, `Pre-release Feed`, `Public Feed`), and the approval checks and their timeouts are configured on those environments.
+- **Trigger filters come from the release pipeline's default branch** ("Default branch for manual and scheduled builds"), while a triggered run uses the YAML at the build's commit. A filter change only takes effect once it reaches that branch.
+- **Nightly parameters must exist in the build.** [build/nightly-build-trigger.yml](../build/nightly-build-trigger.yml) queues the build with `templateParameters`; a parameter removed from the build fails the nightly queue.
+- **Configured only in Azure DevOps:** the environments and their checks, the release pipeline's default branch and `DT_API_URI` / `DT_API_KEY` variables, and the service connections.
 
 ## SBOM Generation & License Policy (Azure Pipelines)
 
