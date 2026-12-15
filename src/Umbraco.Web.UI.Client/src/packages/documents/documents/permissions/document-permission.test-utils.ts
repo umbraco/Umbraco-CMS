@@ -33,6 +33,8 @@ export class UmbTestDocumentPermissionHostElement extends UmbControllerHostEleme
 		super();
 		new UmbContextProviderController(this, UMB_CURRENT_USER_CONTEXT, {
 			currentUser: this.#currentUser.asObservable(),
+			hasDocumentRootAccess: this.#currentUser.asObservablePart((user) => user?.hasDocumentRootAccess),
+			documentStartNodeUniques: this.#currentUser.asObservablePart((user) => user?.documentStartNodeUniques),
 			getHostElement: () => this,
 		} as unknown as typeof UMB_CURRENT_USER_CONTEXT.TYPE);
 	}

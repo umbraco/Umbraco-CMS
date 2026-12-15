@@ -93,17 +93,16 @@ export class UmbDocumentPermissionTypeEvaluator
 
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
 			this.observe(
-				context?.currentUser,
-				(user) =>
+				context ? observeMultiple([context.hasDocumentRootAccess, context.documentStartNodeUniques]) : undefined,
+				(values) => {
+					const [hasRootAccess, startNodes] = values ?? [];
 					this.#startNodes.setValue(
-						user
-							? {
-									hasRootAccess: user.hasDocumentRootAccess,
-									uniques: user.documentStartNodeUniques.map((startNode) => startNode.unique),
-								}
-							: undefined,
-					),
-				'_observeCurrentUser',
+						hasRootAccess === undefined || startNodes === undefined
+							? undefined
+							: { hasRootAccess, uniques: startNodes.map((startNode) => startNode.unique) },
+					);
+				},
+				'_observeStartNodes',
 			);
 		});
 	}
