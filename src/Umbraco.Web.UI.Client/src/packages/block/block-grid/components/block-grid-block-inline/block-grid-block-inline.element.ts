@@ -309,7 +309,7 @@ export class UmbBlockGridBlockInlineElement extends UmbBlockRefNameSlotMixin(Umb
 				border: 0;
 				padding: 0;
 				background-color: transparent;
-				text-align: left;
+				text-align: start;
 				color: var(--uui-color-text);
 			}
 
@@ -327,7 +327,7 @@ export class UmbBlockGridBlockInlineElement extends UmbBlockRefNameSlotMixin(Umb
 				cursor: pointer;
 
 				display: flex;
-				text-align: left;
+				text-align: start;
 				align-items: center;
 				justify-content: flex-start;
 				width: 100%;
@@ -340,8 +340,8 @@ export class UmbBlockGridBlockInlineElement extends UmbBlockRefNameSlotMixin(Umb
 
 			#icon {
 				font-size: 1.2em;
-				margin-left: var(--uui-size-2);
-				margin-right: var(--uui-size-1);
+				margin-inline-start: var(--uui-size-2);
+				margin-inline-end: var(--uui-size-1);
 			}
 
 			#info {
@@ -350,7 +350,7 @@ export class UmbBlockGridBlockInlineElement extends UmbBlockRefNameSlotMixin(Umb
 				align-items: start;
 				justify-content: center;
 				height: 100%;
-				padding-left: var(--uui-size-2, 6px);
+				padding-inline-start: var(--uui-size-2, 6px);
 			}
 
 			:host(:not([disabled])) #open-part:hover #icon {

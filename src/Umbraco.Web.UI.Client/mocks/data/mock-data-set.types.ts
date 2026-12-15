@@ -140,7 +140,7 @@ export type UmbMockDocumentTypeModel = DocumentTypeResponseModel &
 	DocumentTypeItemResponseModel;
 
 export type UmbMockElementModel = Omit<ElementResponseModel, 'documentType'> &
-	Omit<ElementTreeItemResponseModel, 'documentType' | 'variants'> &
+	Omit<ElementTreeItemResponseModel, 'documentType' | 'variants' | 'parentIsFolder'> &
 	Omit<ElementItemResponseModel, 'documentType' | 'variants'> & {
 		ancestors: Array<{ id: string }>;
 		createDate: string;

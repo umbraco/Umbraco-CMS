@@ -55,4 +55,24 @@ public class RichTextParsingRegexesTests
 
         Assert.IsFalse(match.Success);
     }
+
+    [TestCase($"<umb-rte-block data-key=\"{LayoutKey}\" data-content-key=\"{ContentKey}\"></umb-rte-block>")]
+    [TestCase($"<umb-rte-block data-content-key=\"{ContentKey}\" data-key=\"{LayoutKey}\"></umb-rte-block>")]
+    [TestCase($"<umb-rte-block-inline class=\"x\" data-key=\"{LayoutKey}\" data-content-key=\"{ContentKey}\"></umb-rte-block-inline>")]
+    public void Can_Match_Block_Layout_Key(string markup)
+    {
+        var match = RichTextParsingRegexes.BlockLayoutKeyRegex().Match(markup);
+
+        Assert.IsTrue(match.Success);
+        Assert.AreEqual(LayoutKey, match.Groups["key"].Value);
+    }
+
+    [TestCase($"<umb-rte-block data-content-key=\"{ContentKey}\"></umb-rte-block>")]
+    [TestCase($"<umb-rte-block-inline data-content-key=\"{ContentKey}\"></umb-rte-block-inline>")]
+    public void Cannot_Match_Block_Layout_Key_When_Absent(string markup)
+    {
+        var match = RichTextParsingRegexes.BlockLayoutKeyRegex().Match(markup);
+
+        Assert.IsFalse(match.Success);
+    }
 }

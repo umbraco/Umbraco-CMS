@@ -44,7 +44,9 @@ async function bootstrap() {
 	const examplePaths = getExamplePaths(mockSet);
 	Promise.allSettled(
 		examplePaths.map(async (path) => {
-			const js = await import(/* @vite-ignore */ './' + path + '/index.ts');
+			// A bare variable keeps esbuild (Vite's dependency scanner) from expanding this into a `**/index.ts` glob.
+			const url = './' + path + '/index.ts';
+			const js = await import(/* @vite-ignore */ url);
 			if (js) {
 				Object.keys(js).forEach((key) => {
 					const value = js[key];

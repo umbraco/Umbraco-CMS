@@ -8,9 +8,10 @@ describe('UmbCodeBlockElement', () => {
 				<umb-code-block><span>{ "id": 1 },</span></umb-code-block>
 			</div>`,
 		);
-		await container.querySelector<UmbCodeBlockElement>('umb-code-block')!.updateComplete;
+		const element = container.querySelector<UmbCodeBlockElement>('umb-code-block')!;
+		await element.updateComplete;
 
-		expect(getComputedStyle(container.querySelector('span')!).direction).to.equal('ltr');
+		expect(getComputedStyle(element.shadowRoot!.querySelector('#code')!).direction).to.equal('ltr');
 	});
 
 	it('lays out the language label in the direction of its own text', async () => {

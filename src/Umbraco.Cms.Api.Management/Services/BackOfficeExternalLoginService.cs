@@ -59,7 +59,7 @@ public class BackOfficeExternalLoginService : IBackOfficeExternalLoginService
     /// </returns>
     public async Task<Attempt<IEnumerable<UserExternalLoginProviderModel>, ExternalLoginOperationStatus>> ExternalLoginStatusForUserAsync(Guid userKey)
     {
-        IEnumerable<BackOfficeExternaLoginProviderScheme> providers =
+        IEnumerable<BackOfficeExternalLoginProviderScheme> providers =
             await _backOfficeExternalLoginProviders.GetBackOfficeProvidersAsync();
 
         Attempt<ICollection<IIdentityUserLogin>, UserOperationStatus> linkedLoginsAttempt =
@@ -119,7 +119,7 @@ public class BackOfficeExternalLoginService : IBackOfficeExternalLoginService
             return Attempt.Fail(ExternalLoginOperationStatus.AuthenticationSchemeNotFound);
         }
 
-        BackOfficeExternaLoginProviderScheme? opt = await _backOfficeExternalLoginProviders.GetAsync(authType.Name);
+        BackOfficeExternalLoginProviderScheme? opt = await _backOfficeExternalLoginProviders.GetAsync(authType.Name);
         if (opt is null)
         {
             return Attempt.Fail(ExternalLoginOperationStatus.AuthenticationOptionsNotFound);
@@ -212,7 +212,7 @@ public class BackOfficeExternalLoginService : IBackOfficeExternalLoginService
             return Attempt.FailWithStatus<Guid?, ExternalLoginOperationStatus>(ExternalLoginOperationStatus.IdentityNotFound, null);
         }
 
-        IEnumerable<BackOfficeExternaLoginProviderScheme> configuredLoginProviders = await _backOfficeExternalLoginProviders.GetBackOfficeProvidersAsync();
+        IEnumerable<BackOfficeExternalLoginProviderScheme> configuredLoginProviders = await _backOfficeExternalLoginProviders.GetBackOfficeProvidersAsync();
         if (configuredLoginProviders.Any(provider => provider.ExternalLoginProvider.AuthenticationType.Equals(loginProvider))
             is false)
         {

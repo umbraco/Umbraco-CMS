@@ -94,7 +94,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <remarks>Currently implements the paging in memory on the item key property because the underlying repository does not support paging yet.</remarks>
     public async Task<PagedModel<IDictionaryItem>> GetPagedAsync(Guid? parentId, int skip, int take)
     {
-        using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         if (take == 0)
         {
@@ -246,7 +246,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <inheritdoc />
     public async Task<Attempt<IDictionaryItem?, DictionaryItemOperationStatus>> DeleteAsync(Guid key, Guid userKey)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             IDictionaryItem? dictionaryItem = await _dictionaryRepository.GetAsync(key, CancellationToken.None);
             if (dictionaryItem == null)
@@ -292,7 +292,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
             return Attempt.FailWithStatus(DictionaryItemOperationStatus.InvalidParent, dictionaryItem);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             IDictionaryItem? parent = parentId.HasValue ? await _dictionaryRepository.GetAsync(parentId.Value, CancellationToken.None) : null;
 
@@ -351,7 +351,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
         string auditMessage,
         Guid userKey)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             DictionaryItemOperationStatus status = await operationValidation();
             if (status != DictionaryItemOperationStatus.Success)

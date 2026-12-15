@@ -353,28 +353,28 @@ stages:
             # We split the tests into 3 parts for each OS to reduce the time it takes to run them on the pipeline
             LinuxPart1Of3:
               vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
+              # Filter tests that are not part of any of the namespaces the other parts run (Umbraco.Search runs in its own job; ManagementApi runs only in the nightly E2E pipeline)
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             LinuxPart2Of3:
               vmImage: "ubuntu-latest"
               # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
               testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
             LinuxPart3Of3:
               vmImage: "ubuntu-latest"
-              # Run all tests that are not part of the Umbraco.Infrastructure, ManagementApi, or Umbraco.Search namespaces (Umbraco.Search runs in its own Search Integration Tests job)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
             macOSPart1Of3:
               vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
+              # Filter tests that are not part of any of the namespaces the other parts run (Umbraco.Search runs in its own job; ManagementApi runs only in the nightly E2E pipeline)
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             macOSPart2Of3:
               vmImage: "macOS-latest"
               # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
               testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
             macOSPart3Of3:
               vmImage: "macOS-latest"
-              # Run all tests that are not part of the Umbraco.Infrastructure, ManagementApi, or Umbraco.Search namespaces (Umbraco.Search runs in its own Search Integration Tests job)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
         pool:
           vmImage: $(vmImage)
         variables:
@@ -413,8 +413,10 @@ stages:
               ${{ else }}:
                 arguments: '--filter "$(testFilter) & ${{parameters.nonWindowsIntegrationNonReleaseTestFilter}}" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
       # Search Integration Tests (SQLite)
+      # Only runs in the nightly build to keep PR builds short
       - job:
         timeoutInMinutes: 60
+        condition: eq(${{parameters.isNightly}}, True)
         displayName: Search Integration Tests (SQLite)
         strategy:
           matrix:
@@ -461,8 +463,8 @@ stages:
               vmImage: "windows-latest"
               Tests__Database__DatabaseType: LocalDb
               Tests__Database__SQLServerMasterConnectionString: N/A
-              # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
+              # Filter tests that are not part of any of the namespaces the other parts run (Umbraco.Search runs in its own job; ManagementApi runs only in the nightly E2E pipeline)
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             WindowsPart2Of3:
               vmImage: "windows-latest"
               Tests__Database__DatabaseType: LocalDb
@@ -473,15 +475,15 @@ stages:
               vmImage: "windows-latest"
               Tests__Database__DatabaseType: LocalDb
               Tests__Database__SQLServerMasterConnectionString: N/A
-              # Run all tests that are not part of the Umbraco.Infrastructure, ManagementApi, or Umbraco.Search namespaces (Umbraco.Search runs in its own Search Integration Tests job)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
             LinuxPart1Of3:
               vmImage: "ubuntu-latest"
               SA_PASSWORD: UmbracoIntegration123!
               Tests__Database__DatabaseType: SqlServer
               Tests__Database__SQLServerMasterConnectionString: "Server=(local);User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
+              # Filter tests that are not part of any of the namespaces the other parts run (Umbraco.Search runs in its own job; ManagementApi runs only in the nightly E2E pipeline)
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
             LinuxPart2Of3:
               vmImage: "ubuntu-latest"
               SA_PASSWORD: UmbracoIntegration123!
@@ -494,8 +496,8 @@ stages:
               SA_PASSWORD: UmbracoIntegration123!
               Tests__Database__DatabaseType: SqlServer
               Tests__Database__SQLServerMasterConnectionString: "Server=(local);User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              # Run all tests that are not part of the Umbraco.Infrastructure, ManagementApi, or Umbraco.Search namespaces (Umbraco.Search runs in its own Search Integration Tests job)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
         pool:
           vmImage: $(vmImage)
         steps:

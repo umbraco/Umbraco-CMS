@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
@@ -68,7 +69,23 @@ internal abstract class BlockEditorPropertyValueHandler : IPropertyValueHandler
     /// <inheritdoc />
     public virtual IEnumerable<IndexField> GetIndexFields(IProperty property, string? culture, string? segment, bool published, IContentBase contentContext)
     {
-        BlockValue? blockValue = ParseBlockValue(property, culture, segment, published);
+        BlockValue? blockValue;
+        try
+        {
+            blockValue = ParseBlockValue(property, culture, segment, published);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to deserialize block value for property {PropertyAlias} of content {ContentKey} (Culture: {Culture}, Segment: {Segment}) - skipped indexing of property value.",
+                property.Alias,
+                contentContext.Key,
+                culture,
+                segment);
+            return [];
+        }
+
         if (blockValue is null)
         {
             return [];

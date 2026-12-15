@@ -13,6 +13,8 @@ import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { aTimeout, expect } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
+import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 
 type RequestCall = { parentUnique: string | null; paging?: any };
 
@@ -27,12 +29,17 @@ class UmbTestTreeRepository {
 	/** Mirrors UmbTreeRepositoryBase, where the method always exists but reports a data source without support. */
 	public supportsItems = true;
 
+	/** When set, every children request fails with this error. */
+	public error?: Error;
+
 	async requestTreeItems(args: { uniques: Array<string> }) {
 		this.itemsCalls.push(args.uniques);
 
 		if (!this.supportsItems) {
 			return { data: undefined, error: new UmbTreeItemsNotSupportedError() };
 		}
+
+		if (this.error) return { error: this.error };
 
 		const data = args.uniques
 			.map((unique) => this.itemsByUnique.find((item) => item.unique === unique))
@@ -42,11 +49,13 @@ class UmbTestTreeRepository {
 
 	async requestTreeItemsOf(args: any) {
 		this.itemsOfCalls.push({ parentUnique: args.parent.unique, paging: args.paging });
+		if (this.error) return { error: this.error };
 		return { data: { items: this.items, total: this.items.length, totalBefore: 0, totalAfter: 0 } };
 	}
 
 	async requestTreeRootItems() {
 		this.rootCalls++;
+		if (this.error) return { error: this.error };
 		return { data: { items: this.items, total: this.items.length, totalBefore: 0, totalAfter: 0 } };
 	}
 }
@@ -422,6 +431,56 @@ describe('UmbTreeItemChildrenManager', () => {
 				takeBefore: 0,
 				takeAfter: 0,
 			});
+		});
+	});
+
+	describe('load errors', () => {
+		const forbidden = () => new UmbApiError('Forbidden', 403, null, { title: 'Forbidden', status: 403, type: 'Error' });
+
+		let currentError: Error | undefined;
+
+		beforeEach(() => {
+			manager.error.subscribe((error) => (currentError = error));
+			manager.setTreeItem(treeRoot);
+		});
+
+		it('exposes the error when the children fail to load', async () => {
+			const error = forbidden();
+			repository.error = error;
+
+			await manager.loadChildren();
+
+			expect(currentError).to.equal(error);
+		});
+
+		it('clears the error once the children load', async () => {
+			repository.error = forbidden();
+			await manager.loadChildren();
+
+			repository.error = undefined;
+			await manager.reloadChildren();
+
+			expect(currentError).to.be.undefined;
+		});
+
+		it('does not treat a cancelled request as an error', async () => {
+			repository.error = new UmbCancelError('Request aborted');
+
+			await manager.loadChildren();
+
+			expect(currentError).to.be.undefined;
+		});
+
+		it('exposes the error when the start nodes fail to load', async () => {
+			// This path also notifies the user, which needs a notification context.
+			new UmbNotificationContext(host);
+			const error = forbidden();
+			repository.error = error;
+			manager.setStartNodes([startNode, { unique: 'other-start-node-id', entityType: 'test-entity-type' }]);
+
+			await manager.loadChildren();
+
+			expect(currentError).to.equal(error);
 		});
 	});
 });

@@ -19,7 +19,7 @@ namespace Umbraco.Cms.Tests.Integration.ManagementApi.Search;
 public class SearchQueryAccessTests : ManagementApiTest<SearchApiController>
 {
     protected override Expression<Func<SearchApiController, object>> MethodSelector { get; set; }
-        = x => x.Search(null!, 0, 100);
+        = x => x.Search(CancellationToken.None, null!, 0, 100);
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {

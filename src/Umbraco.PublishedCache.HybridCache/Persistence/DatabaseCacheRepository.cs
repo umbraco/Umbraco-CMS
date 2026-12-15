@@ -426,7 +426,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             .OfType<ContentCacheNode>();
     }
 
-    private IEnumerable<ContentSourceDto> GetContentSourceByDocumentTypeKey(IEnumerable<Guid> documentTypeKeys, Guid objectType)
+    private IEnumerable<ContentSourceDto> GetContentSourceByDocumentTypeKey(IEnumerable<Guid> documentTypeKeys, Guid objectType, bool publishedOnly = false)
     {
         Guid[] keys = documentTypeKeys.ToArray();
         if (keys.Length == 0)
@@ -442,19 +442,58 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
                     ? SqlElementSourcesSelect()
                     : throw new ArgumentOutOfRangeException(nameof(objectType), objectType, null);
 
+        AppendContentTypeFilter(sql, objectType, keys, publishedOnly);
+        sql.Append(SqlOrderByLevelIdSortOrder(SqlContext));
+
+        Sql<ISqlContext> sqlCount = SqlContext.Sql()
+            .SelectCount()
+            .From<NodeDto>()
+            .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId);
+
+        if (publishedOnly)
+        {
+            if (objectType == Constants.ObjectTypes.Element)
+            {
+                sqlCount.InnerJoin<ElementDto>().On<NodeDto, ElementDto>((left, right) => left.NodeId == right.NodeId);
+            }
+            else
+            {
+                sqlCount.InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId);
+            }
+        }
+
+        AppendContentTypeFilter(sqlCount, objectType, keys, publishedOnly);
+
+        return GetContentNodeDtos(sql, sqlCount);
+    }
+
+    private void AppendContentTypeFilter(Sql<ISqlContext> sql, Guid objectType, Guid[] contentTypeKeys, bool publishedOnly)
+    {
         sql.InnerJoin<NodeDto>("n")
             .On<NodeDto, ContentDto>((n, c) => n.NodeId == c.ContentTypeId, "n", "umbracoContent")
             .Append(SqlObjectTypeNotTrashed(SqlContext, objectType))
-            .WhereIn<NodeDto>(x => x.UniqueId, keys, "n")
-            .Append(SqlOrderByLevelIdSortOrder(SqlContext));
+            .WhereIn<NodeDto>(x => x.UniqueId, contentTypeKeys, "n");
 
-        return GetContentNodeDtos(sql);
+        if (publishedOnly)
+        {
+            if (objectType == Constants.ObjectTypes.Element)
+            {
+                sql.Where<ElementDto>(x => x.Published);
+            }
+            else
+            {
+                sql.Where<DocumentDto>(x => x.Published);
+            }
+        }
     }
 
     /// <inheritdoc/>
     public IEnumerable<ContentCacheNode> GetContentByContentTypeKey(IEnumerable<Guid> keys, ContentCacheDataSerializerEntityType entityType)
     {
-        IEnumerable<ContentSourceDto> dtos = GetContentSourceByDocumentTypeKey(keys, GetObjectType(entityType));
+        IEnumerable<ContentSourceDto> dtos = GetContentSourceByDocumentTypeKey(
+            keys,
+            GetObjectType(entityType),
+            publishedOnly: entityType != ContentCacheDataSerializerEntityType.Media);
 
         IContentCacheDataSerializer serializer =
             _contentCacheDataSerializerFactory.Create(entityType);
@@ -468,7 +507,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
             }
             else
             {
-                ContentCacheNode? node = CreateContentNodeKit(row, serializer, row.Published is false, entityType);
+                ContentCacheNode? node = CreateContentNodeKit(row, serializer, preview: false, entityType);
                 if (node is not null)
                 {
                     yield return node;
@@ -2022,43 +2061,6 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         return sql;
     }
 
-    /// <summary>
-    /// Returns a slightly more optimized query to use for the document counting when paging over the document sources.
-    /// </summary>
-    private Sql<ISqlContext> SqlContentSourcesCount(Func<ISqlContext, Sql<ISqlContext>>? joins = null)
-    {
-        SqlTemplate sqlTemplate = SqlContext.Templates.Get(
-            Constants.SqlTemplates.NuCacheDatabaseDataSource.ContentSourcesCount, tsql =>
-                tsql.Select<NodeDto>(x => Alias(x.NodeId, "Id"))
-                    .From<NodeDto>()
-                    .InnerJoin<ContentDto>().On<NodeDto, ContentDto>((left, right) => left.NodeId == right.NodeId)
-                    .InnerJoin<DocumentDto>().On<NodeDto, DocumentDto>((left, right) => left.NodeId == right.NodeId));
-        Sql<ISqlContext>? sql = sqlTemplate.Sql();
-
-        if (joins != null)
-        {
-            sql = sql.Append(joins(sql.SqlContext));
-        }
-
-        // TODO: We can't use a template with this one because of the 'right.Current' and 'right.Published' ends up being a parameter so not sure how we can do that
-        sql = sql
-            .InnerJoin<ContentVersionDto>()
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId && right.Current)
-            .InnerJoin<DocumentVersionDto>()
-            .On<ContentVersionDto, DocumentVersionDto>((left, right) => left.Id == right.Id)
-            .LeftJoin<ContentVersionDto>(
-                j =>
-                    j.InnerJoin<DocumentVersionDto>("pdver")
-                        .On<ContentVersionDto, DocumentVersionDto>(
-                            (left, right) => left.Id == right.Id && right.Published,
-                            "pcver",
-                            "pdver"),
-                "pcver")
-            .On<NodeDto, ContentVersionDto>((left, right) => left.NodeId == right.NodeId, aliasRight: "pcver");
-
-        return sql;
-    }
-
     private Sql<ISqlContext> SqlMediaSourcesSelect()
     {
         SqlTemplate sqlTemplate = ScopelessSqlContext.Templates.Get(
@@ -2289,7 +2291,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         };
     }
 
-    private IEnumerable<ContentSourceDto> GetContentNodeDtos(Sql<ISqlContext> sql)
+    private IEnumerable<ContentSourceDto> GetContentNodeDtos(Sql<ISqlContext> sql, Sql<ISqlContext> sqlCount)
     {
         // We need to page here. We don't want to iterate over every single row in one connection cuz this can cause an SQL Timeout.
         // We also want to read with a db reader and not load everything into memory, QueryPaged lets us do that.
@@ -2297,13 +2299,7 @@ internal sealed class DatabaseCacheRepository : RepositoryBase, IDatabaseCacheRe
         IEnumerable<ContentSourceDto> dtos;
         if (_nucacheSettings.Value.UsePagedSqlQuery)
         {
-            // Use a more efficient COUNT query
-            Sql<ISqlContext>? sqlCountQuery = SqlContentSourcesCount()
-                .Append(SqlObjectTypeNotTrashed(SqlContext, Constants.ObjectTypes.Document));
-
-            Sql<ISqlContext>? sqlCount =
-                SqlContext.Sql("SELECT COUNT(*) FROM (").Append(sqlCountQuery).Append(") npoco_tbl");
-
+            // The count decides how many pages are read, so it must cover every row the select returns.
             dtos = Database.QueryPaged<ContentSourceDto>(_nucacheSettings.Value.SqlPageSize, sql, sqlCount);
         }
         else

@@ -357,7 +357,7 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 
 	#renderVersions() {
 		if (!this._versions.length) {
-			return html`<uui-box headline=${this.localize.term('rollback_versions')}>No versions available</uui-box>`;
+			return html`<uui-box headline=${this.localize.term('rollback_versions')}><umb-localize key="rollback_noVersionsAvailableMessage">No versions available</umb-localize></uui-box>`;
 		}
 
 		return html` <uui-box id="versions-box" headline=${this.localize.term('rollback_versions')}>
@@ -465,7 +465,7 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 		if (!this._selectedVersion)
 			return html`
 				<uui-box id="box-right" style="display: flex; align-items: center; justify-content: center;"
-					>No selected version</uui-box
+					><umb-localize key="rollback_noSelectedVersionMessage">No selected version</umb-localize></uui-box
 				>
 			`;
 
@@ -525,7 +525,7 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 
 	override render() {
 		return html`
-			<umb-body-layout headline="Rollback">
+			<umb-body-layout headline=${this.localize.term('actions_rollback')}>
 				<div id="main">
 					<uui-scroll-container id="box-left">
 						${this._availableVariants.length
@@ -576,31 +576,31 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 				margin-top: var(--uui-size-space-5);
 			}
 			uui-table-head-cell:first-child {
-				border-top-left-radius: var(--uui-border-radius);
+				border-start-start-radius: var(--uui-border-radius);
 			}
 			uui-table-head-cell:last-child {
-				border-top-right-radius: var(--uui-border-radius);
+				border-start-end-radius: var(--uui-border-radius);
 			}
 			uui-table-head-cell {
 				background-color: var(--uui-color-surface-alt);
 			}
 			uui-table-head-cell:last-child,
 			uui-table-cell:last-child {
-				border-right: 1px solid var(--uui-color-border);
+				border-inline-end: 1px solid var(--uui-color-border);
 			}
 			uui-table-head-cell,
 			uui-table-cell {
 				border-top: 1px solid var(--uui-color-border);
-				border-left: 1px solid var(--uui-color-border);
+				border-inline-start: 1px solid var(--uui-color-border);
 			}
 			uui-table-row:last-child uui-table-cell {
 				border-bottom: 1px solid var(--uui-color-border);
 			}
 			uui-table-row:last-child uui-table-cell:last-child {
-				border-bottom-right-radius: var(--uui-border-radius);
+				border-end-end-radius: var(--uui-border-radius);
 			}
 			uui-table-row:last-child uui-table-cell:first-child {
-				border-bottom-left-radius: var(--uui-border-radius);
+				border-end-start-radius: var(--uui-border-radius);
 			}
 
 			.diff-added,

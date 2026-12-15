@@ -87,7 +87,7 @@ public class ContentTypeService : AsyncContentTypeServiceBase<IContentTypeReposi
     /// <inheritdoc />
     public async Task<PagedModel<IContentType>> GetAllAllowedForBlueprintsAsync(Guid? parentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         IEnumerable<IContentType> contentTypes = (await Repository.GetManyAsync(Array.Empty<Guid>(), CancellationToken.None))

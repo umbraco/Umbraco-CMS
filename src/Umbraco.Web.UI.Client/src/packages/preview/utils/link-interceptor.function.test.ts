@@ -113,7 +113,7 @@ describe('attachLinkInterceptor', () => {
 			expect(openSpy.calls).to.have.lengthOf(samples.length);
 		});
 
-		it('intercepts a click on a child element inside the anchor (closest() lookup)', () => {
+		it('intercepts a click on a child element inside the anchor', () => {
 			const anchor = appendAnchor({ href: '/files/brochure.pdf', html: '<span>Download</span>' });
 			const span = anchor.querySelector('span')!;
 
@@ -303,6 +303,96 @@ describe('attachLinkInterceptor', () => {
 			clickAnchor(secondAnchor);
 
 			expect(openSpy.calls, 'new document should still be intercepted').to.have.lengthOf(2);
+		});
+	});
+
+	describe('links inside Shadow DOM', () => {
+		// Web components (e.g. Lit) render their links inside a shadow root. A click on such a link
+		// reaches the document listener retargeted to the shadow host, so the anchor has to be found
+		// from the event's composed path instead of from `event.target` (#24369).
+		function appendShadowHost(): ShadowRoot {
+			const host = iframe.contentDocument!.createElement('div');
+			iframe.contentDocument!.body.appendChild(host);
+			return host.attachShadow({ mode: 'open' });
+		}
+
+		function appendShadowAnchor(
+			root: ShadowRoot,
+			attrs: Partial<Record<'href' | 'target', string>> & { html?: string },
+		): HTMLAnchorElement {
+			const anchor = iframe.contentDocument!.createElement('a');
+			if (attrs.href !== undefined) anchor.setAttribute('href', attrs.href);
+			if (attrs.target !== undefined) anchor.setAttribute('target', attrs.target);
+			if (attrs.html) anchor.innerHTML = attrs.html;
+			root.appendChild(anchor);
+			return anchor;
+		}
+
+		// Real user clicks are composed, so they cross shadow boundaries and reach the document.
+		function userClick(element: Element): MouseEvent {
+			const event = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
+			element.dispatchEvent(event);
+			return event;
+		}
+
+		it('intercepts a PDF link with target="_blank" inside an open shadow root', () => {
+			const anchor = appendShadowAnchor(appendShadowHost(), { href: '/media/example.pdf', target: '_blank' });
+
+			const event = userClick(anchor);
+
+			expect(event.defaultPrevented, 'preventDefault should be called').to.be.true;
+			expect(openSpy.calls).to.have.lengthOf(1);
+			expect(openSpy.calls[0].url).to.equal(anchor.href);
+			expect(openSpy.calls[0].target).to.equal('_blank');
+		});
+
+		it('intercepts a click on a child element of an anchor inside a shadow root', () => {
+			const anchor = appendShadowAnchor(appendShadowHost(), {
+				href: '/media/example.pdf',
+				html: '<span>Download PDF</span>',
+			});
+
+			const event = userClick(anchor.querySelector('span')!);
+
+			expect(event.defaultPrevented).to.be.true;
+			expect(openSpy.calls).to.have.lengthOf(1);
+			expect(openSpy.calls[0].url).to.equal(anchor.href);
+		});
+
+		it('intercepts a link in a shadow root nested inside another shadow root', () => {
+			const outerRoot = appendShadowHost();
+			const innerHost = iframe.contentDocument!.createElement('div');
+			outerRoot.appendChild(innerHost);
+			const innerRoot = innerHost.attachShadow({ mode: 'open' });
+			const anchor = appendShadowAnchor(innerRoot, { href: '/about', target: '_blank' });
+
+			const event = userClick(anchor);
+
+			expect(event.defaultPrevented).to.be.true;
+			expect(openSpy.calls).to.have.lengthOf(1);
+			expect(openSpy.calls[0].url).to.equal(anchor.href);
+		});
+
+		it('intercepts the outer link when a component inside it renders an anchor without an href', () => {
+			const outer = appendAnchor({ href: '/media/example.pdf' });
+			const component = iframe.contentDocument!.createElement('div');
+			outer.appendChild(component);
+			const innerAnchor = appendShadowAnchor(component.attachShadow({ mode: 'open' }), { html: '<slot></slot>Open' });
+
+			const event = userClick(innerAnchor);
+
+			expect(event.defaultPrevented).to.be.true;
+			expect(openSpy.calls).to.have.lengthOf(1);
+			expect(openSpy.calls[0].url).to.equal(outer.href);
+		});
+
+		it('does not intercept a plain same-origin HTML link inside a shadow root', () => {
+			const anchor = appendShadowAnchor(appendShadowHost(), { href: '/about' });
+
+			const event = userClick(anchor);
+
+			expect(event.defaultPrevented).to.be.false;
+			expect(openSpy.calls).to.have.lengthOf(0);
 		});
 	});
 

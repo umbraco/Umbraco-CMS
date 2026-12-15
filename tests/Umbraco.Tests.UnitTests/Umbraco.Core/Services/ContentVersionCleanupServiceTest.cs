@@ -30,8 +30,10 @@ internal class ContentVersionCleanupServiceTest
         documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator.Setup(x => x.PublishCancelable(It.IsAny<ContentDeletingVersionsNotification>()))
             .Returns(true);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         policy.Setup(x => x.Apply(aDateTime, someHistoricVersions))
             .Returns(someHistoricVersions);
@@ -41,10 +43,12 @@ internal class ContentVersionCleanupServiceTest
 
         Assert.Multiple(() =>
         {
+#pragma warning disable CS0618 // Type or member is obsolete
             eventAggregator.Verify(
                 x => x.PublishCancelable(
                     It.IsAny<ContentDeletingVersionsNotification>()),
                 Times.Exactly(someHistoricVersions.Count));
+#pragma warning restore CS0618 // Type or member is obsolete
             Assert.AreEqual(0, report.Count);
         });
     }
@@ -62,9 +66,11 @@ internal class ContentVersionCleanupServiceTest
         documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator
             .Setup(x => x.PublishCancelable(It.IsAny<ICancelableNotification>()))
             .Returns(false);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         policy.Setup(x => x.Apply(aDateTime, someHistoricVersions))
             .Returns(someHistoricVersions);
@@ -88,9 +94,11 @@ internal class ContentVersionCleanupServiceTest
         documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator
             .Setup(x => x.PublishCancelable(It.IsAny<ICancelableNotification>()))
             .Returns(false);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         // # Act
         var report = sut.PerformContentVersionCleanup(aDateTime);
@@ -115,9 +123,11 @@ internal class ContentVersionCleanupServiceTest
         documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator
             .Setup(x => x.PublishCancelable(It.IsAny<ICancelableNotification>()))
             .Returns(false);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         policy.Setup(x => x.Apply(It.IsAny<DateTime>(), It.IsAny<IEnumerable<ContentVersionMeta>>()))
             .Returns<DateTime, IEnumerable<ContentVersionMeta>>((_, items) => items.Take(1));
@@ -147,9 +157,11 @@ internal class ContentVersionCleanupServiceTest
         documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator
             .Setup(x => x.PublishCancelable(It.IsAny<ICancelableNotification>()))
             .Returns(false);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         var filteredSet = someHistoricVersions.Take(1);
 

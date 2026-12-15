@@ -52,6 +52,10 @@ export interface UmbTreeContext<
 	readonly foldersOnly: Observable<boolean>;
 	readonly additionalRequestArgs: Observable<Partial<RequestArgsType> | object>;
 	readonly isLoading?: Observable<boolean>;
+	/**
+	 * The error of the latest request for the children, or `undefined` when it succeeded.
+	 */
+	readonly error?: Observable<Error | undefined>;
 	readonly isLoadingPrevChildren: Observable<boolean>;
 	readonly isLoadingNextChildren: Observable<boolean>;
 

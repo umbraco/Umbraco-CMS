@@ -115,7 +115,7 @@ public class SearchTests : SearcherTestBase
     public async Task CanGetIndexMetadata()
     {
         IIndexer indexer = GetRequiredService<IIndexer>();
-        var metadata = await indexer.GetMetadataAsync("Umb_PublishedContent");
+        var metadata = await indexer.GetMetadataAsync("Umb_PublishedContent", CancellationToken.None);
 
         Assert.Multiple(() =>
         {

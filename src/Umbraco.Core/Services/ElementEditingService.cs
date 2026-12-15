@@ -303,7 +303,7 @@ internal sealed class ElementEditingService
 
     public async Task<Attempt<ContentEditingOperationStatus>> MoveToRecycleBinAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         IElement? element = await GetAsync(key);
@@ -350,7 +350,7 @@ internal sealed class ElementEditingService
         Guid userKey,
         bool mustBeInRecycleBin = false)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         IElement? element = await GetAsync(key);
@@ -529,7 +529,7 @@ internal sealed class ElementEditingService
             newParentId = parentIdAttempt.Result;
         }
 
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         EventMessages eventMessages = _eventMessagesFactory.Get();

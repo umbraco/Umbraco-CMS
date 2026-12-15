@@ -46,6 +46,16 @@ public class RichTextBlockItem : IBlockReference<IPublishedElement, IPublishedEl
     public Guid? SettingsKey { get; set; }
 
     /// <summary>
+    ///     Gets or sets the key of the layout item this block was created from.
+    /// </summary>
+    /// <remarks>
+    ///     Identifies this placement of the block within the rich text. Unlike <see cref="ContentKey"/>, it is unique
+    ///     per placement, as reusable content can be placed more than once. It is <see cref="Guid.Empty"/> for values
+    ///     stored without a layout key.
+    /// </remarks>
+    public Guid LayoutKey { get; set; }
+
+    /// <summary>
     ///     Gets the content.
     /// </summary>
     /// <value>

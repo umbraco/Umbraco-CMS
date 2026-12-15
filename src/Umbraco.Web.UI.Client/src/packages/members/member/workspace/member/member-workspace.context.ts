@@ -4,7 +4,11 @@ import { UmbMemberPropertyDatasetContext } from '../../property-dataset-context/
 import { UMB_MEMBER_ENTITY_TYPE, UMB_MEMBER_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UmbMemberKind } from '../../utils/index.js';
 import { UMB_MEMBER_DETAIL_REPOSITORY_ALIAS } from '../../repository/detail/manifests.js';
-import { UMB_CREATE_MEMBER_WORKSPACE_PATH_PATTERN, UMB_EDIT_MEMBER_WORKSPACE_PATH_PATTERN } from '../../paths.js';
+import {
+	UMB_CREATE_MEMBER_WORKSPACE_PATH_PATTERN,
+	UMB_EDIT_MEMBER_WORKSPACE_PATH_PATTERN,
+	UMB_MEMBER_ROOT_WORKSPACE_PATH,
+} from '../../paths.js';
 import {
 	UMB_MEMBER_WORKSPACE_ALIAS,
 	UMB_MEMBER_WORKSPACE_VIEW_MEMBER_ALIAS,
@@ -191,6 +195,10 @@ export class UmbMemberWorkspaceContext
 				},
 			},
 		});
+	}
+
+	protected override _getNavigationParentItemPath(): string {
+		return UMB_MEMBER_ROOT_WORKSPACE_PATH;
 	}
 
 	protected override async _processIncomingData(data: ContentModel): Promise<ContentModel> {

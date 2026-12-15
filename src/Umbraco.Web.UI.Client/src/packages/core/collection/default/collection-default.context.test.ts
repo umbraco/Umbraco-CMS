@@ -6,6 +6,7 @@ import type { UmbCollectionFilterModel } from '../collection-filter-model.interf
 import type { UmbCollectionRepository } from '../repository/collection-repository.interface.js';
 import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import type { UmbPagedModel, UmbRepositoryResponse } from '@umbraco-cms/backoffice/repository';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 const FILTER_MEMORY_UNIQUE = 'UmbCollectionFilter';
 const ORDER_MEMORY_UNIQUE = 'UmbCollectionOrder';
@@ -49,6 +50,10 @@ class UmbTestDeferredCollectionRepository {
 
 	answer(index: number, items: Array<UmbTestCollectionItem>) {
 		this.#getResponse(index).resolve({ data: { items, total: items.length } });
+	}
+
+	fail(index: number, error: Error) {
+		this.#getResponse(index).resolve({ error });
 	}
 }
 
@@ -331,5 +336,62 @@ describe('UmbDefaultCollectionContext requesting the collection', () => {
 		await new Promise((resolve) => setTimeout(resolve, 150));
 
 		expect(requests).to.equal(0);
+	});
+});
+
+describe('UmbDefaultCollectionContext failing to load the collection', () => {
+	let hostElement: UmbTestControllerHostElement;
+	let context: UmbTestCollectionContext;
+	let repository: UmbTestDeferredCollectionRepository;
+
+	beforeEach(() => {
+		hostElement = new UmbTestControllerHostElement();
+		context = new UmbTestCollectionContext(hostElement, DEFAULT_VIEW_ALIAS);
+		repository = new UmbTestDeferredCollectionRepository();
+		context.setConfig({ pageSize: PAGE_SIZE });
+		context.useRepository(repository);
+	});
+
+	it('exposes the error of a request that fails', async () => {
+		const forbidden = new UmbApiError('Forbidden', 403, null, { title: 'Forbidden', status: 403, type: 'Error' });
+
+		const request = context.request();
+		repository.fail(0, forbidden);
+		await request;
+
+		expect(readOnce(context.error)).to.equal(forbidden);
+		expect(readOnce(context.loading)).to.be.false;
+	});
+
+	it('clears the error once a request succeeds', async () => {
+		const failing = context.request();
+		repository.fail(0, new Error('Server error'));
+		await failing;
+
+		const succeeding = context.request();
+		repository.answer(1, [{ unique: 'item' }]);
+		await succeeding;
+
+		expect(readOnce(context.error)).to.be.undefined;
+	});
+
+	it('does not expose a cancelled request as an error', async () => {
+		const request = context.request();
+		repository.fail(0, new UmbCancelError('Cancelled'));
+		await request;
+
+		expect(readOnce(context.error)).to.be.undefined;
+	});
+
+	it('ignores the error of a superseded request', async () => {
+		const earlier = context.request();
+		const latest = context.request();
+
+		repository.answer(1, [{ unique: 'latest' }]);
+		await latest;
+		repository.fail(0, new Error('Server error'));
+		await earlier;
+
+		expect(readOnce(context.error)).to.be.undefined;
 	});
 });

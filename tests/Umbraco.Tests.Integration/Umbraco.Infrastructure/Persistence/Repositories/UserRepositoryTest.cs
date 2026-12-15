@@ -220,19 +220,23 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
     {
         const string NewStamp = "stamp-from-other-server";
         ICoreScopeProvider provider = ScopeProvider;
+        var caches = new AppCaches(
+            new ObjectCacheAppCache(),
+            NoAppCache.Instance,
+            new IsolatedCaches(_ => new ObjectCacheAppCache()));
+        var versionService = new Mock<IRepositoryCacheVersionService>();
+        var syncService = new Mock<ICacheSyncService>();
+        var repository = CreateRepository(provider, caches, versionService.Object, syncService.Object);
+        var user = UserBuilderInstance.WithoutIdentity().Build();
+
+        // A scope that writes users reads its own cache, which syncing doesn't clear.
         using (provider.CreateCoreScope(autoComplete: true))
         {
-            var caches = new AppCaches(
-                new ObjectCacheAppCache(),
-                NoAppCache.Instance,
-                new IsolatedCaches(_ => new ObjectCacheAppCache()));
-            var versionService = new Mock<IRepositoryCacheVersionService>();
-            var syncService = new Mock<ICacheSyncService>();
-            var repository = CreateRepository(provider, caches, versionService.Object, syncService.Object);
-
-            var user = UserBuilderInstance.WithoutIdentity().Build();
             repository.Save(user);
+        }
 
+        using (provider.CreateCoreScope(autoComplete: true))
+        {
             versionService.Setup(x => x.IsCacheSynced<IUser>()).Returns(true);
             Assert.AreEqual(user.SecurityStamp, repository.Get(user.Id)!.SecurityStamp);
 

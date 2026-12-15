@@ -435,7 +435,7 @@ export class UmbBlockCatalogueModalElement extends UmbModalBaseElement<
 				margin-bottom: var(--uui-size-layout-1);
 
 				> uui-icon {
-					padding-left: var(--uui-size-space-3);
+					padding-inline-start: var(--uui-size-space-3);
 				}
 			}
 

@@ -125,7 +125,7 @@ public partial class BackOfficeExternalLoginServiceTests
         {
             serviceSetup.BackOfficeLoginProviders
                 .Setup(lp => lp.GetAsync(It.IsAny<string>()))
-                .ReturnsAsync((BackOfficeExternaLoginProviderScheme?)null);
+                .ReturnsAsync((BackOfficeExternalLoginProviderScheme?)null);
             return;
         }
 

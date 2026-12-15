@@ -113,7 +113,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // Publish cancelable saving notification.
         var savingNotification = new ExternalMemberSavingNotification(member, evtMsgs);
@@ -168,7 +168,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // Publish cancelable saving notification.
         var savingNotification = new ExternalMemberSavingNotification(member, evtMsgs);
@@ -201,7 +201,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
@@ -238,7 +238,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         ExternalMemberIdentity? member = await _repository.GetByKeyAsync(key, cancellationToken);
         if (member is null)
@@ -279,7 +279,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> AssignRolesAsync(Guid memberKey, string[] roleNames, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         ExternalMemberIdentity? member = await _repository.GetByKeyAsync(memberKey, cancellationToken);
         if (member is null)
@@ -300,7 +300,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<Attempt<ExternalMemberIdentity?, ExternalMemberOperationStatus>> RemoveRolesAsync(Guid memberKey, string[] roleNames, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         ExternalMemberIdentity? member = await _repository.GetByKeyAsync(memberKey, cancellationToken);
         if (member is null)
@@ -321,7 +321,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<Attempt<IMember?, ExternalMemberOperationStatus>> ConvertToContentMemberAsync(Guid memberKey, string memberTypeAlias, Action<IMember, string?>? mapProfileData, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // Load the external member.
         ExternalMemberIdentity? externalMember = await _repository.GetByKeyAsync(memberKey, cancellationToken);

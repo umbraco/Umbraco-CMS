@@ -10,13 +10,13 @@ public interface IBackOfficeExternalLoginProviders
     /// </summary>
     /// <param name="authenticationType">The authentication scheme name.</param>
     /// <returns>The external login provider scheme, or null if not found.</returns>
-    Task<BackOfficeExternaLoginProviderScheme?> GetAsync(string authenticationType);
+    Task<BackOfficeExternalLoginProviderScheme?> GetAsync(string authenticationType);
 
     /// <summary>
     ///     Get all registered <see cref="BackOfficeExternalLoginProvider" />
     /// </summary>
     /// <returns>All registered back office external login provider schemes.</returns>
-    Task<IEnumerable<BackOfficeExternaLoginProviderScheme>> GetBackOfficeProvidersAsync();
+    Task<IEnumerable<BackOfficeExternalLoginProviderScheme>> GetBackOfficeProvidersAsync();
 
     /// <summary>
     ///     Returns true if there is any external provider that has the Deny Local Login option configured

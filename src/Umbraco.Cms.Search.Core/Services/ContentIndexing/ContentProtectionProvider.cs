@@ -28,7 +28,7 @@ internal sealed class ContentProtectionProvider : IContentProtectionProvider
     }
 
     /// <inheritdoc />
-    public async Task<ContentProtection?> GetContentProtectionAsync(IContentBase content)
+    public async Task<ContentProtection?> GetContentProtectionAsync(IContentBase content, CancellationToken cancellationToken)
     {
         if (content is not IContent)
         {

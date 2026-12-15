@@ -562,7 +562,7 @@ export class UmbBlockListEntryElement extends UmbLitElement implements UmbProper
 			#actions {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 				opacity: var(--umb-block-list-entry-actions-opacity, 0);
 				transition: opacity 120ms;
 				z-index: 1;

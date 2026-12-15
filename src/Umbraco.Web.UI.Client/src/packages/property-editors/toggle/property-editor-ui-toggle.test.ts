@@ -1,12 +1,17 @@
 import { UmbPropertyEditorUIToggleElement } from './property-editor-ui-toggle.element.js';
 import { expect, fixture, html } from '@open-wc/testing';
+import { UmbPropertyEditorConfigCollection } from '@umbraco-cms/backoffice/property-editor';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbPropertyEditorUIToggleElement', () => {
 	let element: UmbPropertyEditorUIToggleElement;
 
 	beforeEach(async () => {
-		element = await fixture(html` <umb-property-editor-ui-toggle></umb-property-editor-ui-toggle> `);
+		element = await fixture(
+			html`<umb-property-editor-ui-toggle
+				name="Featured"
+				.config=${new UmbPropertyEditorConfigCollection([])}></umb-property-editor-ui-toggle>`,
+		);
 	});
 
 	it('is defined with its own instance', () => {

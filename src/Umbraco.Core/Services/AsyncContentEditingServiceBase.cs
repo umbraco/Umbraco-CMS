@@ -402,7 +402,7 @@ internal abstract class AsyncContentEditingServiceBase<TContent, TContentType, T
         bool disabledWhenReferenced,
         ContentEditingOperationStatus referenceFailStatus)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         TContent? content = await ContentService.GetByIdAsync(key, CancellationToken.None);
         if (content == null)
         {
@@ -463,7 +463,7 @@ internal abstract class AsyncContentEditingServiceBase<TContent, TContentType, T
     /// <returns>An attempt containing the content and operation status.</returns>
     protected async Task<Attempt<TContent?, ContentEditingOperationStatus>> HandleMoveAsync(Guid key, Guid? parentKey, Guid userKey, bool mustBeInRecycleBin = false, bool includeDescendants = true)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         TContent? content = await ContentService.GetByIdAsync(key, CancellationToken.None);
         if (content is null)
         {
@@ -526,7 +526,7 @@ internal abstract class AsyncContentEditingServiceBase<TContent, TContentType, T
     /// <returns>An attempt containing the copied content and operation status.</returns>
     protected async Task<Attempt<TContent?, ContentEditingOperationStatus>> HandleCopyAsync(Guid key, Guid? parentKey, bool relateToOriginal, bool includeDescendants, Guid userKey)
     {
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         TContent? content = await ContentService.GetByIdAsync(key, CancellationToken.None);
         if (content is null)
         {

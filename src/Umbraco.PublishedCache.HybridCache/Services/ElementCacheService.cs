@@ -276,7 +276,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
         foreach (Guid key in keys)
         {
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key, preview), CancellationToken.None);
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key, preview), GetEntryOptions(key, preview), CancellationToken.None);
             if (exists is false)
             {
                 pending.Add(key);
@@ -357,7 +357,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
             return cached;
         }
 
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, preview), CancellationToken.None);
 
         // The entry is another entity type's, so the key identifies no element.
         if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Element) is true)
@@ -445,7 +445,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
     public IEnumerable<IPublishedElement> GetByContentType(IPublishedContentType contentType)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Element);
+        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Element).ToList();
         scope.Complete();
 
         return nodes
@@ -485,7 +485,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
                 var cacheKey = GetCacheKey(key, false);
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, cancellationToken).ConfigureAwait(false);
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key, false), cancellationToken).ConfigureAwait(false);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);
@@ -499,7 +499,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
                 continue;
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             List<ContentCacheNode> cacheNodes = (await _databaseCacheRepository.GetElementSourcesAsync(uncachedKeys)).ToList();
 
@@ -533,7 +533,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
     public async Task RefreshMemoryCacheAsync(Guid key)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ElementTree);
 
         (ContentCacheNode? draftNode, ContentCacheNode? publishedNode) = await _databaseCacheRepository.GetElementSourceForPublishStatesAsync(key);
@@ -658,7 +658,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
     /// <inheritdoc />
     public async Task RefreshElementAsync(IElement element)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         if (element.Trashed)
         {
@@ -690,7 +690,7 @@ internal sealed class ElementCacheService : IElementCacheService, IMemoryCacheSi
 
     public async Task DeleteItemAsync(IContentBase content)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _databaseCacheRepository.DeleteContentItemAsync(content.Id);
         scope.Complete();
     }

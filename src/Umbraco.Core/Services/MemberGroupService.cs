@@ -102,7 +102,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? existingMemberGroup = await _memberGroupRepository.GetAsync(memberGroup.Key, cancellationToken);
         if (existingMemberGroup is not null)
         {
@@ -136,7 +136,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? memberGroup = await _memberGroupRepository.GetAsync(key, cancellationToken);
 
         if (memberGroup is null)
@@ -170,7 +170,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         if (await NameIsUsedByAnotherGroupAsync(memberGroup, cancellationToken))
         {

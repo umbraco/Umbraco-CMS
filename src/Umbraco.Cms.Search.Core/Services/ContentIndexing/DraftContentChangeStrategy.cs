@@ -90,7 +90,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                     continue;
                 }
 
-                await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals);
+                await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals, cancellationToken);
                 pendingRemovals.Clear();
 
                 var updated = await UpdateIndexAsync(indexInfosAsArray, change, content, cancellationToken);
@@ -101,7 +101,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
             }
         }
 
-        await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals);
+        await RemoveFromIndexAsync(indexInfosAsArray, pendingRemovals, cancellationToken);
 
         // element containers are not indexed themselves; a change to one re-indexes the elements beneath it
         Guid[] elementContainerKeys = draftChanges
@@ -118,7 +118,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
     /// <inheritdoc />
     public async Task RebuildAsync(ContentIndexInfo indexInfo, CancellationToken cancellationToken)
     {
-        await indexInfo.Indexer.ResetAsync(indexInfo.IndexAlias);
+        await indexInfo.Indexer.ResetAsync(indexInfo.IndexAlias, cancellationToken);
 
         await RebuildAsync(
             indexInfo,
@@ -264,13 +264,13 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 continue;
             }
 
-            await indexInfo.Indexer.AddOrUpdateAsync(indexInfo.IndexAlias, content.Key, objectType, variations, notification.Fields, null);
+            await indexInfo.Indexer.AddOrUpdateAsync(indexInfo.IndexAlias, content.Key, objectType, variations, notification.Fields, null, cancellationToken);
         }
 
         return true;
     }
 
-    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, IReadOnlyCollection<ContentChange> contentChanges)
+    private async Task RemoveFromIndexAsync(ContentIndexInfo[] indexInfos, IReadOnlyCollection<ContentChange> contentChanges, CancellationToken cancellationToken)
     {
         if (contentChanges.Count is 0)
         {
@@ -283,7 +283,7 @@ internal sealed class DraftContentChangeStrategy : ContentChangeStrategyBase, ID
                 .Where(change => indexInfo.ContainedObjectTypes.Contains(change.ObjectType))
                 .Select(change => change.Id)
                 .ToArray();
-            await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, keys);
+            await indexInfo.Indexer.DeleteAsync(indexInfo.IndexAlias, keys, cancellationToken);
         }
     }
 

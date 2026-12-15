@@ -479,8 +479,11 @@ describe('UmbDonutChartElement', () => {
 
 			const [linkA, linkB] = [...svgOf(element).querySelectorAll('a')];
 			expect(linkA.getAttribute('aria-label')).to.equal('Open A');
-			expect(linkA.querySelector('desc')?.textContent).to.equal('A: 1 items (25%)');
+			const descriptionId = linkA.getAttribute('aria-describedby')!;
+			expect(svgOf(element).querySelector(`[id="${descriptionId}"]`)?.textContent).to.equal('A: 1 items (25%)');
+			expect(linkA.textContent?.trim()).to.equal('');
 			expect(linkB.getAttribute('aria-label')).to.equal('B: 3 items (75%)');
+			expect(linkB.hasAttribute('aria-describedby')).to.be.false;
 		});
 
 		if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
@@ -488,6 +491,7 @@ describe('UmbDonutChartElement', () => {
 				const element = await fixture<UmbDonutChartElement>(html`
 					<umb-donut-chart description="Fruit">
 						<umb-donut-slice name="Apples" amount="3" href="#apples"></umb-donut-slice>
+						<umb-donut-slice name="Plums" amount="2" href="#plums" label="Open plums"></umb-donut-slice>
 						<umb-donut-slice name="Pears" amount="1"></umb-donut-slice>
 					</umb-donut-chart>
 				`);

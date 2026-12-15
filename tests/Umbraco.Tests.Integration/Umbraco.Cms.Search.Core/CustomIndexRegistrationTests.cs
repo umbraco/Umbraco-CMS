@@ -72,7 +72,8 @@ public class CustomIndexRegistrationTests : TestBase
                 new IndexField("FieldOne", new() { Texts = ["This is field one"] }, null, null),
                 new IndexField("FieldTwo", new() { Integers = [222] }, null, null),
             ],
-            protection: null);
+            protection: null,
+            CancellationToken.None);
 
         ISearcher searcher = GetRequiredService<ISearcher>();
         SearchResult searchResult = await searcher.SearchAsync(IndexAlias, take: 10);

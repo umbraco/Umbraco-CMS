@@ -56,7 +56,13 @@ internal sealed class RichTextBlockPropertyValueCreator : BlockPropertyValueCrea
 
         RichTextBlockModel CreateModel(IList<RichTextBlockItem> items) => new RichTextBlockModel(items);
 
-        RichTextBlockModel blockModel = await CreateBlockModelAsync(owner, referenceCacheLevel, blockValue, preview, owningPropertyCulture, blockConfigurations, CreateEmptyModel, CreateModel);
+        static RichTextBlockItem EnrichBlockItem(RichTextBlockItem item, RichTextBlockLayoutItem layoutItem, RichTextConfiguration.RichTextBlockConfiguration configuration, CreateBlockItemModelFromLayout blockItemModelCreator)
+        {
+            item.LayoutKey = layoutItem.Key;
+            return item;
+        }
+
+        RichTextBlockModel blockModel = await CreateBlockModelAsync(owner, referenceCacheLevel, blockValue, preview, owningPropertyCulture, blockConfigurations, CreateEmptyModel, CreateModel, EnrichBlockItem);
 
         return blockModel;
     }

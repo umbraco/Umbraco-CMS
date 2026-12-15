@@ -129,5 +129,16 @@ public interface IDocumentCacheService : IContentCacheService
     /// </summary>
     /// <param name="contentType">The published content type to filter by.</param>
     /// <returns>A collection of published content items of the specified type.</returns>
+    /// <remarks>
+    ///     <para>
+    ///         Items are read from the database on every call rather than from the cache, and are returned whether or
+    ///         not their ancestors are published.
+    ///     </para>
+    ///     <para>
+    ///         To get published content of a type from the cache, for example in front-end code, find the keys with
+    ///         <see cref="Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService" /> and get the items from
+    ///         <see cref="IPublishedContentCache" />.
+    ///     </para>
+    /// </remarks>
     IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType);
 }

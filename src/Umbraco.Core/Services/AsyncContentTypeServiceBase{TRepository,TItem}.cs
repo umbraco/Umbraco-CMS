@@ -795,7 +795,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// </summary>
     private async Task<Attempt<ContentTypeOperationStatus>> InternalSaveAsync(TItem item, Guid performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         Attempt<ContentTypeOperationStatus> validationAttempt = ValidateCommon(item);
@@ -868,7 +868,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<ContentTypeOperationStatus> DeleteAsync(Guid key, Guid performingUserKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int performingUserId = await _userIdKeyResolver.GetAsync(performingUserKey);
 
@@ -1096,7 +1096,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         TItem copy;
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.WriteLock(WriteLockIds);
 
@@ -1215,7 +1215,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
         }
 
         var moveInfo = new List<MoveEventInfo<TItem>>();
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var moveEventInfo = new MoveEventInfo<TItem>(toMove, toMove.Path, containerKey);
             MovingNotification<TItem> movingNotification = GetMovingNotification(moveEventInfo, eventMessages);
@@ -1276,7 +1276,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<PagedModel<TItem>> GetAllAllowedAsRootAsync(int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         // that one is special because it works across content, media and member types
         scope.ReadLock(Constants.Locks.ContentTypes, Constants.Locks.MediaTypes, Constants.Locks.MemberTypes);
@@ -1304,7 +1304,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<PagedModel<TItem>> GetAllAllowedInLibraryAsync(Guid? parentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         IEnumerable<TItem> contentTypes = await Repository.GetAllowedInLibraryAsync(CancellationToken.None);
@@ -1330,7 +1330,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<Attempt<PagedModel<TItem>?, ContentTypeOperationStatus>> GetAllowedChildrenAsync(Guid key, Guid? parentContentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         TItem? parent = await GetAsync(key);
 
         if (parent?.AllowedContentTypes is null)
@@ -1374,7 +1374,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc/>
     public async Task<Attempt<IEnumerable<Guid>, ContentTypeOperationStatus>> GetAllowedParentKeysAsync(Guid key)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         TItem? content = await GetAsync(key);
         if (content is null)

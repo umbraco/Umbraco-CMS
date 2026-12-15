@@ -17,10 +17,13 @@ public class IdKeyMapTests
         => new IdKeyMap(Mock.Of<ICoreScopeProvider>(), Mock.Of<IIdKeyMapRepository>());
 
     private static IdKeyMap GetIdKeyMap(out Mock<IIdKeyMapRepository> repository)
+        => GetIdKeyMap(out repository, out _);
+
+    private static IdKeyMap GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider)
     {
         repository = new Mock<IIdKeyMapRepository>();
 
-        var scopeProvider = new Mock<ICoreScopeProvider>();
+        scopeProvider = new Mock<ICoreScopeProvider>();
         scopeProvider
             .Setup(x => x.CreateCoreScope(
                 It.IsAny<IsolationLevel>(),
@@ -168,6 +171,88 @@ public class IdKeyMapTests
         Attempt<Guid> keyAttempt = await idKeyMap.GetKeyForIdAsync(Constants.System.RecycleBinContent, UmbracoObjectTypes.Document);
         Assert.IsTrue(keyAttempt.Success);
         Assert.AreEqual(Constants.System.RecycleBinContentKey, keyAttempt.Result);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Can_Resolve_Pair_Read_Inside_A_Scope_Only_After_The_Scope_Completes(bool complete)
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
+        IScopeContext? scopeContext = new ScopeContext();
+        scopeProvider.Setup(x => x.Context).Returns(() => scopeContext);
+        repository.Setup(x => x.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).ReturnsAsync(1234);
+
+        Assert.AreEqual(1234, (await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Result);
+
+        // the pair can be uncommitted, so it isn't added while the scope is open
+        repository.Setup(x => x.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).ReturnsAsync((int?)null);
+        IScopeContext openScopeContext = scopeContext;
+        scopeContext = null;
+        Assert.IsFalse((await idKeyMap.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).Success);
+
+        openScopeContext.ScopeExit(complete);
+
+        Assert.AreEqual(complete, (await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Success);
+        Assert.AreEqual(complete, (await idKeyMap.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).Success);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Can_Resolve_Pair_Populated_Inside_A_Scope_Only_After_The_Scope_Completes(bool complete)
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out _, out Mock<ICoreScopeProvider> scopeProvider);
+        IScopeContext? scopeContext = new ScopeContext();
+        scopeProvider.Setup(x => x.Context).Returns(() => scopeContext);
+
+        idKeyMap.PopulateCache(1234, key, UmbracoObjectTypes.Document);
+        idKeyMap.PopulateCache([(4321, Guid.NewGuid())], UmbracoObjectTypes.Document);
+        Assert.AreEqual(1234, (await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Result);
+
+        IScopeContext openScopeContext = scopeContext;
+        scopeContext = null;
+        Assert.IsFalse((await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Success);
+        Assert.IsFalse((await idKeyMap.GetKeyForIdAsync(4321, UmbracoObjectTypes.Document)).Success);
+
+        openScopeContext.ScopeExit(complete);
+
+        Assert.AreEqual(complete, (await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Success);
+        Assert.AreEqual(complete, (await idKeyMap.GetKeyForIdAsync(4321, UmbracoObjectTypes.Document)).Success);
+    }
+
+    [Test]
+    public async Task Can_Resolve_Pair_Read_Inside_A_Scope_From_That_Scope()
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
+        scopeProvider.Setup(x => x.Context).Returns(new ScopeContext());
+        repository.Setup(x => x.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).ReturnsAsync(1234);
+
+        Assert.AreEqual(1234, (await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Result);
+        Assert.AreEqual(1234, (await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Result);
+        Assert.AreEqual(key, (await idKeyMap.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).Result);
+
+        repository.Verify(x => x.GetIdForKeyAsync(key, UmbracoObjectTypes.Document), Times.Once);
+        repository.Verify(x => x.GetKeyForIdAsync(It.IsAny<int>(), It.IsAny<UmbracoObjectTypes>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Cannot_Resolve_Pair_Read_Inside_A_Scope_After_Clearing_It()
+    {
+        var key = Guid.NewGuid();
+        IdKeyMap idKeyMap = GetIdKeyMap(out Mock<IIdKeyMapRepository> repository, out Mock<ICoreScopeProvider> scopeProvider);
+        var scopeContext = new ScopeContext();
+        scopeProvider.Setup(x => x.Context).Returns(scopeContext);
+        repository.Setup(x => x.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).ReturnsAsync(key);
+
+        Assert.AreEqual(key, (await idKeyMap.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).Result);
+        idKeyMap.ClearCache(key);
+        scopeContext.ScopeExit(true);
+
+        repository.Setup(x => x.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).ReturnsAsync((Guid?)null);
+        Assert.IsFalse((await idKeyMap.GetKeyForIdAsync(1234, UmbracoObjectTypes.Document)).Success);
+        Assert.IsFalse((await idKeyMap.GetIdForKeyAsync(key, UmbracoObjectTypes.Document)).Success);
     }
 
     [Test]

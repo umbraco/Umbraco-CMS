@@ -137,7 +137,7 @@ internal sealed class ContentPublishingService : ContentPublishingServiceBase<IC
         // have access to this (e.g. webhooks).
         using UmbracoContextReference umbracoContextReference = _umbracoContextFactory.EnsureUmbracoContext();
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         IContent? content = await _contentService.GetByIdAsync(key, CancellationToken.None);
         if (content is null)
         {

@@ -1237,6 +1237,10 @@ export type EntityImportAnalysisResponseModel = {
     key?: null | string;
 };
 
+export type EnvironmentPermissionsResponseModel = {
+    denied: Array<string>;
+};
+
 export enum EventMessageTypeModel {
     DEFAULT = 'Default',
     INFO = 'Info',
@@ -2764,6 +2768,7 @@ export type ServerInformationResponseModel = {
     baseUtcOffset: string;
     runtimeMode: RuntimeModeModel;
     isDebugMode: boolean;
+    environmentPermissions: EnvironmentPermissionsResponseModel;
 };
 
 export type ServerStatusResponseModel = {
