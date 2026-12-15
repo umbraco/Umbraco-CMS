@@ -76,9 +76,14 @@ steps:
             $env:CONNECTIONSTRINGS__UMBRACODBDSN = $connectionString -replace 'Database=Umbraco;', "Database=Umbraco$i;"
 
             $application = Get-ChildItem "UmbracoProject$i/bin/${{ parameters.buildConfiguration }}" -Recurse -Filter UmbracoProject.dll | Select-Object -First 1
-            $process = Start-Process dotnet $application.FullName -WorkingDirectory "UmbracoProject$i" -PassThru -NoNewWindow -RedirectStandardOutput "$(Build.ArtifactStagingDirectory)/playwright-$i.log" -RedirectStandardError "$(Build.ArtifactStagingDirectory)/playwright-$i-error.log"
+            $log = "$(Build.ArtifactStagingDirectory)/playwright-$i.log"
+            if ($IsWindows) {
+              $processIds += (Start-Process dotnet $application.FullName -WorkingDirectory "UmbracoProject$i" -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$(Build.ArtifactStagingDirectory)/playwright-$i-error.log").Id
+            } else {
+              # Output redirected by Start-Process stops being written when this step ends, so the shell redirects it instead.
+              $processIds += bash -c "cd UmbracoProject$i; nohup dotnet '$($application.FullName)' > '$log' 2>&1 & echo `$!"
+            }
             $urls += $url
-            $processIds += $process.Id
           }
 
           Write-Host "##vso[task.setvariable variable=AcceptanceTestInstanceUrls]$($urls -join ',')"

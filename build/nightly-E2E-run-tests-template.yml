@@ -73,7 +73,7 @@ steps:
       AZUREADB2CTESTUSEREMAIL: ${{ parameters.AZUREB2CTESTUSEREMAIL }}
       AZUREADB2CTESTUSERPASSWORD: ${{ parameters.AZUREB2CTESTUSERPASSWORD }}
       ${{ if gt(parameters.instanceCount, 1) }}:
-        URLS: $(AcceptanceTestInstanceUrls)
+        UMBRACO_INSTANCE_URLS: $(AcceptanceTestInstanceUrls)
 
   # Stop application
   - bash: kill -15 $(AcceptanceTestProcessId)

@@ -4,13 +4,13 @@ import {ApiHelpers, UiHelpers} from ".";
 import {ConsoleErrorHelper} from "./ConsoleErrorHelper";
 import {getWorkerFilePath, umbracoConfig} from "../umbraco.config";
 
-const test = base.extend<{ umbracoApi: ApiHelpers } & { umbracoUi: UiHelpers }, { workerStorageState: PlaywrightTestOptions['storageState'] }>({
+const test = base.extend<{ umbracoApi: ApiHelpers } & { umbracoUi: UiHelpers }, { umbracoWorkerStorageState: PlaywrightTestOptions['storageState'] }>({
   // With an instance per worker, the configured session belongs to another instance, so each worker
   // signs in to its own instance once and starts every test from that session instead.
-  workerStorageState: [async ({browser}, use, workerInfo) => {
+  umbracoWorkerStorageState: [async ({browser}, use, workerInfo) => {
     const storageState = workerInfo.project.use.storageState;
     if (umbracoConfig.environment.instanceCount === 1 || typeof storageState !== 'string') {
-      await use(storageState);
+      await use(undefined);
       return;
     }
 
@@ -22,8 +22,8 @@ const test = base.extend<{ umbracoApi: ApiHelpers } & { umbracoUi: UiHelpers }, 
     await use(filePath);
   }, {scope: 'worker'}],
 
-  storageState: async ({workerStorageState}, use) => {
-    await use(workerStorageState);
+  storageState: async ({storageState, umbracoWorkerStorageState}, use) => {
+    await use(umbracoWorkerStorageState ?? storageState);
   },
 
   umbracoApi: async ({page}, use, testInfo) => {

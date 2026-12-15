@@ -17,6 +17,7 @@ The test helpers need to know how to connect and authenticate with your Umbraco 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `URL` | No | `https://localhost:44339` | Base URL of the Umbraco instance |
+| `UMBRACO_INSTANCE_URLS` | No | — | Comma-separated base URLs of several Umbraco instances, each with its own database, to run one Playwright worker per instance. Set `workers` in your `playwright.config` to the number of instances. Each worker signs in to its own instance, and the storage state and console error files are written once per worker (`user.0.json`, `user.1.json`, …). |
 | `UMBRACO_USER_LOGIN` | Yes | — | Backoffice superadmin email |
 | `UMBRACO_USER_PASSWORD` | Yes | — | Backoffice superadmin password |
 | `STORAGE_STATE_PATH` | Recommended | — | Path to Playwright auth storage state JSON (should match `storageState` in your `playwright.config`). Back-office auth is cookie-only, so this is where the authentication cookie is persisted and reused between tests. Without it, every test signs in again, which is slower and less reliable. |

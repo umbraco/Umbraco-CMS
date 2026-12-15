@@ -1,11 +1,15 @@
-// URLS lists one Umbraco instance per Playwright worker (comma-separated), so workers never share data.
-const instanceUrls = (process.env.URLS ?? "").split(",").map(url => url.trim()).filter(Boolean);
+// UMBRACO_INSTANCE_URLS lists one Umbraco instance per Playwright worker (comma-separated), so workers never share data.
+const instanceUrls = (process.env.UMBRACO_INSTANCE_URLS ?? "").split(",").map(url => url.trim()).filter(Boolean);
 const parallelIndex = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
+
+if (instanceUrls.length > 0 && parallelIndex >= instanceUrls.length) {
+  throw new Error(`UMBRACO_INSTANCE_URLS lists ${instanceUrls.length} Umbraco instances, which is fewer than the number of Playwright workers.`);
+}
 
 const umbracoConfig = {
   environment: {
     baseUrl: instanceUrls.length > 0
-      ? instanceUrls[parallelIndex % instanceUrls.length]
+      ? instanceUrls[parallelIndex]
       : process.env.URL || "https://localhost:44339",
     instanceCount: Math.max(instanceUrls.length, 1)
   },

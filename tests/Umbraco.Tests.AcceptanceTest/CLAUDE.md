@@ -96,7 +96,7 @@ This is why `UserGroupUiHelper`/`UserUiHelper` filter with `getByText(name, {exa
 ## 4. Test data & isolation
 
 - **Idempotent cleanup**: create with the API, tear down with `ensureNameNotExists()` in both `beforeEach` and `afterEach`.
-- **Tests run serially on each Umbraco instance** (one worker per instance, see `URLS` in the README) because specs share fixed entity names (`TestContent`, …) and would collide in parallel. If you add data, keep names unique to your file/test so cleanup can't affect another test.
+- **Tests run serially on each Umbraco instance** (one worker per instance, see `UMBRACO_INSTANCE_URLS` in the README) because specs share fixed entity names (`TestContent`, …) and would collide in parallel. If you add data, keep names unique to your file/test so cleanup can't affect another test.
 - Cleanup caveats to be aware of when debugging leftover state: some `ensureNameNotExists` / `recurseChildren` helpers delete only the **first** match, and list fetches use a single large `take` (no pagination) — duplicates or very large trees can leave residue.
 
 ---
