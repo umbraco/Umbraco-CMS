@@ -186,6 +186,7 @@ export class UiBaseLocators extends BasePage {
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
+  public readonly mediaCaptionAltTextModalPreviewImg: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
   public readonly imageCropperField: Locator;
@@ -528,6 +529,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
+    this.mediaCaptionAltTextModalPreviewImg = page.locator(
+      "umb-media-caption-alt-text-modal #mainobject img",
+    );
     this.clickToUploadBtn = page
       .locator("#splitViews")
       .getByRole("button", { name: "Click to upload" });
@@ -1778,7 +1782,7 @@ export class UiBaseLocators extends BasePage {
   async clickMediaCaptionAltTextModalSubmitButton() {
     // The modal loads the media after it opens, and submitting before the preview shows returns no image (#25098).
     await this.waitForVisible(
-      this.page.locator("umb-media-caption-alt-text-modal #mainobject img"),
+      this.mediaCaptionAltTextModalPreviewImg,
       ConstantHelper.timeout.long,
     );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
