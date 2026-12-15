@@ -7,6 +7,14 @@ public static partial class Constants
     /// </summary>
     public static class Telemetry
     {
+        /// <summary>
+        ///     The key in the key/value store that holds the environment identifier.
+        /// </summary>
+        /// <remarks>
+        ///     Unlike the other members of this class, this is not a key of the detailed telemetry data.
+        /// </remarks>
+        public const string EnvironmentIdentifierKey = "UmbracoEnvironmentId";
+
         // TODO (V18): Convert these static fields to const to comply with SA1401 (fields should be private)
 
         /// <summary>
@@ -179,12 +187,5 @@ public static partial class Constants
         /// </summary>
         public static string TotalCompositions = "TotalCompositions";
 
-        /// <summary>
-        ///     The key in the key/value store that holds the environment identifier.
-        /// </summary>
-        /// <remarks>
-        ///     Unlike the other members of this class, this is not a key of the detailed telemetry data.
-        /// </remarks>
-        public const string EnvironmentIdentifierKey = "UmbracoEnvironmentId";
     }
 }

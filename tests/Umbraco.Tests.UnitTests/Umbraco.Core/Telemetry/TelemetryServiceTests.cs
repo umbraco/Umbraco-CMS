@@ -188,7 +188,7 @@ public class TelemetryServiceTests
         return Mock.Of<IUmbracoVersion>(x => x.SemanticVersion == version);
     }
 
-    private ISiteIdentifierService CreateSiteIdentifierService(bool shouldSucceed = true, Guid? environmentIdentifier = null)
+    private static ISiteIdentifierService CreateSiteIdentifierService(bool shouldSucceed = true, Guid? environmentIdentifier = null)
     {
         var mock = new Mock<ISiteIdentifierService>();
         var siteIdentifier = shouldSucceed ? Guid.NewGuid() : Guid.Empty;
