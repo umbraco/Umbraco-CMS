@@ -1545,11 +1545,6 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
-  async waitForCodeEditorToLoad() {
-    // The code editor loads lazily, and a query inserted before it has loaded is dropped.
-    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
-  }
-
   async clickQueryBuilderButton() {
     await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
@@ -1781,7 +1776,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickMediaCaptionAltTextModalSubmitButton() {
-    // The modal loads the media after it opens, and submitting before the preview shows returns no image.
+    // The modal loads the media after it opens, and submitting before the preview shows returns no image (#25098).
     await this.waitForVisible(
       this.page.locator("umb-media-caption-alt-text-modal #mainobject img"),
       ConstantHelper.timeout.long,
@@ -2094,6 +2089,14 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Editor Methods
+  /**
+   * Waits for the lazily loaded code editor to finish loading.
+   * Call it before acting on the editor: text inserted before it has loaded (for example from the query builder) is dropped (#25097).
+   */
+  async waitForCodeEditorToLoad() {
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async enterMonacoEditorValue(value: string) {
     await this.click(this.monacoEditor);
     await this.pressKey(this.monacoEditor, "Control+A");
