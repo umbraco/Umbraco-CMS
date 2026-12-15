@@ -6,5 +6,6 @@ export const manifest: UmbMockSetManifest = {
 	icon: 'icon-shopping-basket-alt-2',
 	visible: true,
 	examples: ['multi-brand-block-views'],
+	userSwitcher: true,
 	loader: () => import('./index.js') as Promise<UmbMockDataSet>,
 };

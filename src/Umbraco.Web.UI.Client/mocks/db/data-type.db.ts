@@ -77,10 +77,12 @@ class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 	}
 }
 
-const treeItemMapper = (model: UmbMockDataTypeModel, db: UmbDataTypeMockDB): DataTypeTreeItemResponseModel => {
+const treeItemMapper = (
+	model: UmbMockDataTypeModel,
+	db: UmbDataTypeMockDB,
+): Omit<DataTypeTreeItemResponseModel, 'hasChildren'> => {
 	return {
 		name: model.name,
-		hasChildren: model.hasChildren,
 		id: model.id,
 		parent: model.parent,
 		parentIsFolder: model.parent ? (db.read(model.parent.id)?.isFolder ?? false) : false,
@@ -98,7 +100,6 @@ const createFolderMockMapper = (request: CreateFolderRequestModel): UmbMockDataT
 		id: request.id ? request.id : UmbId.new(),
 		parent: request.parent,
 		isFolder: true,
-		hasChildren: false,
 		editorAlias: '',
 		editorUiAlias: '',
 		isDeletable: true,
@@ -119,7 +120,6 @@ const createDetailMockMapper = (request: CreateDataTypeRequestModel): UmbMockDat
 		values: request.values,
 		canIgnoreStartNodes: false,
 		isFolder: false,
-		hasChildren: false,
 		isDeletable: true,
 		flags: [],
 		noAccess: false,
