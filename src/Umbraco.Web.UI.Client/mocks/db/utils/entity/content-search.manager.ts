@@ -59,4 +59,14 @@ export class UmbMockContentSearchManager<T extends UmbMockContentModel> extends 
 			(item) => [...variantNames(item, culture), ...(this.#args.getSearchableText?.(item) ?? [])],
 		);
 	}
+
+	/**
+	 * Every term of the query must appear in some searchable text, like the server's free-text search of an index.
+	 * @param {Array<string>} texts The content's searchable text, lower case.
+	 * @param {string} query The query, trimmed and lower case.
+	 * @returns {boolean} Whether every term matches.
+	 */
+	protected override _matchesQuery(texts: Array<string>, query: string): boolean {
+		return query.split(/\s+/).every((term) => texts.some((text) => text.includes(term)));
+	}
 }

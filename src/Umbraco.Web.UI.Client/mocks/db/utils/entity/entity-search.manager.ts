@@ -49,10 +49,22 @@ export class UmbMockEntitySearchManager<T extends { id: string }> {
 			if (filter && !filter(item)) return false;
 			if (!queryLower) return true;
 			if (queryIsId) return item.id.toLowerCase() === queryLower;
-			return getSearchableText(item).some((text) => text?.toLowerCase().includes(queryLower));
+			const texts = getSearchableText(item).map((text) => text?.toLowerCase() ?? '');
+			return this._matchesQuery(texts, queryLower);
 		});
 
 		if (sort) matches.sort(sort);
 		return pagedResult(matches, skip, take);
+	}
+
+	/**
+	 * Whether a query matches an entity's searchable text. The whole query must appear in one text, like the
+	 * server's name search for entities that are not indexed.
+	 * @param {Array<string>} texts The entity's searchable text, lower case.
+	 * @param {string} query The query, trimmed and lower case.
+	 * @returns {boolean} Whether the query matches.
+	 */
+	protected _matchesQuery(texts: Array<string>, query: string): boolean {
+		return texts.some((text) => text.includes(query));
 	}
 }

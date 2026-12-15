@@ -52,6 +52,13 @@ describe('UmbMockContentSearchManager.find', () => {
 		expect(result.total).to.equal(3);
 	});
 
+	it('requires every term of the query to match, in any order', () => {
+		const search = createSearch();
+		expect(ids(search.find({ query: 'home article' }))).to.deep.equal([items[1].id]);
+		expect(ids(search.find({ query: 'article home' }))).to.deep.equal([items[1].id]);
+		expect(search.find({ query: 'home missing' }).total).to.equal(0);
+	});
+
 	it('matches only the item with that id when the query is an id', () => {
 		const result = createSearch().find({ query: PARENT_ID.toUpperCase() });
 		expect(ids(result)).to.deep.equal([PARENT_ID]);
