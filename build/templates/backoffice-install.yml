@@ -16,20 +16,26 @@ steps:
       versionSource: 'fromFile'
       versionFilePath: src/Umbraco.Web.UI.Client/.nvmrc
 
-  # The cache key is taken from package-lock.json before the version step below writes the build's version into it,
-  # so builds with the same dependencies share a cache entry.
-  - task: Cache@2
-    displayName: Cache node_modules
-    inputs:
-      key: '"npm_client" | "$(Agent.OS)"| $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client/package-lock.json'
-      restoreKeys: |
-        "npm_client" | "$(Agent.OS)"
-        "npm_client"
-      path: $(npm_config_cache)
+  # The version step below writes the build's version into package-lock.json, and the cache key is resolved again
+  # when the cache is saved, so the key uses a hash taken before that for builds with the same dependencies to share
+  # a cache entry.
+  - pwsh: |
+      $hash = (Get-FileHash src/Umbraco.Web.UI.Client/package-lock.json).Hash
+      Write-Host "##vso[task.setvariable variable=npmClientLockHash]$hash"
+    displayName: Hash package-lock.json
 
   - template: set-npm-version.yml
     parameters:
       workingDirectory: src/Umbraco.Web.UI.Client
+
+  - task: Cache@2
+    displayName: Cache node_modules
+    inputs:
+      key: '"npm_client" | "$(Agent.OS)" | "$(npmClientLockHash)"'
+      restoreKeys: |
+        "npm_client" | "$(Agent.OS)"
+        "npm_client"
+      path: $(npm_config_cache)
 
   - script: npm ci --no-fund --no-audit --prefer-offline
     displayName: Run npm ci (Bellissima)

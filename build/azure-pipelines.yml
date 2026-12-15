@@ -102,7 +102,7 @@ stages:
               if ("$(Build.Reason)" -eq "PullRequest" -and $LASTEXITCODE -eq 0) {
                 $changedFiles = git diff --name-only --no-renames "HEAD^1" HEAD
                 if ($LASTEXITCODE -eq 0 -and $changedFiles) {
-                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|(?!tests/).*\.md$)'
+                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|(?!tests/|.*/EmbeddedResources/).*\.md$)'
                   $backendFiles = @($changedFiles | Where-Object { $_ -notmatch $notBackend })
                   $backendChanged = $backendFiles.Count -gt 0
                   Write-Host ("{0} changed files, {1} of them backend" -f @($changedFiles).Count, $backendFiles.Count)
@@ -409,7 +409,8 @@ stages:
     # Skipped for pull requests that change no backend code
     condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     variables:
-      isReleaseTestRun: $[ or(eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq('${{ parameters.forceReleaseTestFilter }}', 'True')) ]
+      # Pull requests leave out the long running and non-critical tests; every other build runs all of them.
+      isReleaseTestRun: $[ or(ne(variables['Build.Reason'], 'PullRequest'), eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq('${{ parameters.forceReleaseTestFilter }}', 'True')) ]
     jobs:
       # Integration Tests (SQLite)
       - job:
