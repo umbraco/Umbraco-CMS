@@ -59,7 +59,7 @@ readonly name = this.#data.asObservablePart((data) => data?.name);
 readonly itemCount = this.#items.asObservablePart((items) => items.length);
 ```
 
-The default memoization matches the state's own comparison. Pass a custom memoization function as the second arg when the default is too coarse or too fine.
+Each state type has its own default memoization. Pass a custom memoization function as the second arg when the default is too coarse or too fine.
 
 Derive values with `asObservablePart`, `createObservablePart` or `mergeObservables`, not with `.pipe(...)`. These let go of their State when nobody observes them, while a piped observable is unmarked and keeps everything derived from it subscribed to the source (see `umbMarkAsStatefulObservable`).
 
