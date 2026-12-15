@@ -49,7 +49,7 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 			items.push(item);
 			currentId = item.parent?.id;
 		}
-		return items.reverse().map((item) => this.#toTreeItem(item));
+		return items.reverse().map((item) => this.toTreeItemResponseModel(item));
 	}
 
 	/**
@@ -74,7 +74,12 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 		return ancestors;
 	}
 
-	#toTreeItem(item: T) {
+	/**
+	 * Maps a stored entity to its tree item response, with `hasChildren` derived from the tree.
+	 * @param {T} item The stored entity.
+	 * @returns {any} The tree item response.
+	 */
+	toTreeItemResponseModel(item: T) {
 		return {
 			...this.#treeItemMapper(item),
 			hasChildren: this.hasChildren(item.id),
@@ -101,7 +106,7 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 
 	#pagedTreeResult({ items, skip, take }: { items: Array<T>; skip: number; take: number }) {
 		const paged = pagedResult(items, skip, take);
-		return { items: paged.items.map((item) => this.#toTreeItem(item)), total: paged.total };
+		return { items: paged.items.map((item) => this.toTreeItemResponseModel(item)), total: paged.total };
 	}
 
 	/** Returns `null` (not a hollow empty result) when `targetId` isn't resolvable in this tree, so callers can respond with a proper "not found" instead of masking the failure. */
@@ -133,7 +138,7 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 		const totalBefore = startIndex;
 		const totalAfter = allSiblings.length - endIndex;
 
-		return { items: slicedItems.map((item) => this.#toTreeItem(item)), totalBefore, totalAfter };
+		return { items: slicedItems.map((item) => this.toTreeItemResponseModel(item)), totalBefore, totalAfter };
 	}
 
 	/** A `null`/`undefined` `destinationId` moves the items to the tree root. */

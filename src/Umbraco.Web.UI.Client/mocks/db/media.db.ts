@@ -1,6 +1,7 @@
 import type { UmbMockMediaModel } from '../data/mock-data-set.types.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityVariantUrlManager } from './utils/entity/entity-variant-url.manager.js';
 import { umbMockManager } from '../mock-manager.js';
@@ -40,7 +41,8 @@ export function getMediaFileUrl(item: UmbMockMediaModel): string | null {
 
 export class UmbMediaMockDB extends UmbEntityMockDbBase<UmbMockMediaModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockMediaModel>(this, treeItemMapper);
-	item = new UmbMockEntityVariantItemManager<UmbMockMediaModel>(this, itemMapper);
+	item = new UmbMockEntityItemManager<UmbMockMediaModel>(this, itemMapper);
+	search = new UmbMockContentSearchManager<UmbMockMediaModel>(this, { getContentTypeId: (item) => item.mediaType.id });
 	detail = new UmbMockEntityDetailManager<UmbMockMediaModel>(this, createMockMediaMapper, detailResponseMapper);
 	recycleBin = new UmbEntityRecycleBin<UmbMockMediaModel>(this, treeItemMapper);
 	collection = new UmbMockMediaCollectionManager(this, collectionMapper);
