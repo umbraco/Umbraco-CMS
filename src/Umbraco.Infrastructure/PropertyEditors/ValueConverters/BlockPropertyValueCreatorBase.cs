@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Infrastructure.Extensions;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
@@ -144,7 +145,7 @@ internal abstract class BlockPropertyValueCreatorBase<TBlockModel, TBlockItemMod
         var contentPublishedElements = new Dictionary<Guid, IPublishedElement>();
 
         // Get all layouts recursively, including blocks inside nested areas.
-        IBlockLayoutItem[] allLayouts = FlattenLayoutItems(converted.Layout).ToArray();
+        IBlockLayoutItem[] allLayouts = converted.Layout.FlattenLayoutItems().ToArray();
         foreach (var layout in allLayouts)
         {
             IPublishedElement? element = null;
@@ -287,19 +288,6 @@ internal abstract class BlockPropertyValueCreatorBase<TBlockModel, TBlockItemMod
 
         var blockItems = converted.Layout.Select(CreateBlockItem).WhereNotNull().ToList();
         return createModelFromItems(blockItems);
-    }
-
-    private static IEnumerable<IBlockLayoutItem> FlattenLayoutItems(IEnumerable<IBlockLayoutItem> layoutItems)
-    {
-        foreach (IBlockLayoutItem layoutItem in layoutItems)
-        {
-            yield return layoutItem;
-
-            foreach (IBlockLayoutItem containedLayoutItem in FlattenLayoutItems(layoutItem.GetContainedLayouts()))
-            {
-                yield return containedLayoutItem;
-            }
-        }
     }
 
     // Cache constructors locally (it's tied to the current IPublishedSnapshot and IPublishedModelFactory)
