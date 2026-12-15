@@ -22,9 +22,14 @@ export class UmbDictionaryMockDB extends UmbEntityMockDbBase<UmbMockDictionaryMo
 		super('dictionary', data);
 	}
 
-	getOverview(): PagedDictionaryOverviewResponseModel {
-		const all = this.getAll();
-		const items: Array<DictionaryOverviewResponseModel> = all.map((item) => {
+	getOverview({
+		filter,
+		skip = 0,
+		take = 100,
+	}: { filter?: string; skip?: number; take?: number } = {}): PagedDictionaryOverviewResponseModel {
+		const filterLower = filter?.toLowerCase();
+		const all = this.getAll().filter((item) => !filterLower || item.name.toLowerCase().includes(filterLower));
+		const items: Array<DictionaryOverviewResponseModel> = all.slice(skip, skip + take).map((item) => {
 			return {
 				name: item.name,
 				id: item.id,

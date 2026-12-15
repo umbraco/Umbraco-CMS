@@ -24,8 +24,16 @@ export const detailHandlers = [
 		});
 	}),
 
-	http.get(umbracoPath(`${UMB_SLUG}`), () => {
-		const response: PagedDictionaryOverviewResponseModel = umbDictionaryMockDb.getOverview();
+	http.get(umbracoPath(`${UMB_SLUG}`), ({ request }) => {
+		const url = new URL(request.url);
+		const skip = url.searchParams.get('skip');
+		const take = url.searchParams.get('take');
+
+		const response: PagedDictionaryOverviewResponseModel = umbDictionaryMockDb.getOverview({
+			filter: url.searchParams.get('filter') || undefined,
+			skip: skip ? Number(skip) : undefined,
+			take: take ? Number(take) : undefined,
+		});
 		return HttpResponse.json(response);
 	}),
 
