@@ -78,7 +78,7 @@ describe('Document permissions', () => {
 	}
 
 	async function permitted(config: UmbPermissionConfig) {
-		return (await umbPermissionRegistry.getPermissionResult(host, config)).permitted;
+		return (await umbPermissionRegistry.getPermissionDecision(host, config)).permitted;
 	}
 
 	it("permits the current user's default verbs on a document", async () => {
@@ -108,7 +108,7 @@ describe('Document permissions', () => {
 		setPackagePermissions([{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [DOCUMENT_TYPE_CREATE] }]);
 		const results: Array<boolean | undefined> = [];
 		const subscription = umbPermissionRegistry
-			.permissionResult(host, { allOf: [DOCUMENT_TYPE_CREATE] })
+			.permissionDecision(host, { allOf: [DOCUMENT_TYPE_CREATE] })
 			.subscribe((result) => results.push(result.permitted));
 		await aTimeout(20);
 		subscription.unsubscribe();
@@ -135,7 +135,7 @@ describe('Document permissions', () => {
 			},
 		]);
 
-		expect(await umbPermissionRegistry.getPermissionResult(host, { allOf: [UPDATE] })).to.deep.equal({
+		expect(await umbPermissionRegistry.getPermissionDecision(host, { allOf: [UPDATE] })).to.deep.equal({
 			permitted: false,
 			denyReasons: [LOCKED],
 		});
@@ -168,14 +168,15 @@ describe('Document permissions', () => {
 		document.body.appendChild(withoutEntity);
 		withoutEntity.setUser(WRITER);
 
-		expect((await umbPermissionRegistry.getPermissionResult(withoutEntity, { allOf: [DELETE] })).permitted).to.be.true;
+		expect((await umbPermissionRegistry.getPermissionDecision(withoutEntity, { allOf: [DELETE] })).permitted).to.be
+			.true;
 	});
 
 	it('is undetermined until the document is known', async () => {
 		setUser(WRITER);
 		const results: Array<boolean | undefined> = [];
 		const subscription = umbPermissionRegistry
-			.permissionResult(host, { allOf: [READ] })
+			.permissionDecision(host, { allOf: [READ] })
 			.subscribe((result) => results.push(result.permitted));
 		await aTimeout(0);
 
@@ -239,7 +240,8 @@ describe('Document permissions', () => {
 			document.body.appendChild(withoutEntity);
 			withoutEntity.setUser(WRITER);
 
-			expect((await umbPermissionRegistry.getPermissionResult(withoutEntity, { allOf: [READ] })).permitted).to.be.false;
+			expect((await umbPermissionRegistry.getPermissionDecision(withoutEntity, { allOf: [READ] })).permitted).to.be
+				.false;
 		});
 
 		it('permits a default verb not declared for documents in any document', async () => {

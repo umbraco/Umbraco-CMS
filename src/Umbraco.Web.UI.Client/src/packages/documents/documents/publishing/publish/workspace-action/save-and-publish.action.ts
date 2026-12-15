@@ -15,7 +15,7 @@ export class UmbDocumentSaveAndPublishWorkspaceAction extends UmbWorkspaceAction
 
 		this.disable();
 		this.observe(
-			umbPermissionRegistry.permissionResult(this, {
+			umbPermissionRegistry.permissionDecision(this, {
 				allOf: [UMB_DOCUMENT_PERMISSION_UPDATE, UMB_DOCUMENT_PERMISSION_PUBLISH],
 			}),
 			({ permitted }) => (permitted === true ? this.enable() : this.disable()),
