@@ -14,10 +14,11 @@ parameters:
     displayName: Run SQLite Acceptance Tests
     type: boolean
     default: false
+  # More than one instance overloads a Windows hosted agent running LocalDB, so it is opt-in per run
   - name: acceptanceTestInstanceCount
     displayName: Umbraco instances (and Playwright workers) per acceptance test agent
     type: number
-    default: 2
+    default: 1
   - name: myGetDeploy
     displayName: Deploy to MyGet
     type: boolean
@@ -696,22 +697,30 @@ stages:
           additionalEnvironmentVariables: false
         strategy:
           matrix:
-            LinuxPart1Of2:
+            LinuxPart1Of3:
               vmImage: "ubuntu-latest"
               testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTestSqlite -- --shard=1/2"
-            LinuxPart2Of2:
+              testCommand: "npm run smokeTestSqlite -- --shard=1/3"
+            LinuxPart2Of3:
               vmImage: "ubuntu-latest"
               testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTestSqlite -- --shard=2/2"
-            WindowsPart1Of2:
+              testCommand: "npm run smokeTestSqlite -- --shard=2/3"
+            LinuxPart3Of3:
+              vmImage: "ubuntu-latest"
+              testFolder: "DefaultConfig"
+              testCommand: "npm run smokeTestSqlite -- --shard=3/3"
+            WindowsPart1Of3:
               vmImage: "windows-latest"
               testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTestSqlite -- --shard=1/2"
-            WindowsPart2Of2:
+              testCommand: "npm run smokeTestSqlite -- --shard=1/3"
+            WindowsPart2Of3:
               vmImage: "windows-latest"
               testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTestSqlite -- --shard=2/2"
+              testCommand: "npm run smokeTestSqlite -- --shard=2/3"
+            WindowsPart3Of3:
+              vmImage: "windows-latest"
+              testFolder: "DefaultConfig"
+              testCommand: "npm run smokeTestSqlite -- --shard=3/3"
         pool:
           vmImage: $(vmImage)
         steps:
@@ -764,24 +773,33 @@ stages:
         strategy:
           matrix:
             ${{ if eq(parameters.sqlServerLinuxAcceptanceTests, True) }}:
-              LinuxPart1Of2:
-                testCommand: "npm run smokeTest -- --shard=1/2"
+              LinuxPart1Of3:
+                testCommand: "npm run smokeTest -- --shard=1/3"
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              LinuxPart2Of2:
-                testCommand: "npm run smokeTest -- --shard=2/2"
+              LinuxPart2Of3:
+                testCommand: "npm run smokeTest -- --shard=2/3"
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-            WindowsPart1Of2:
+              LinuxPart3Of3:
+                testCommand: "npm run smokeTest -- --shard=3/3"
+                vmImage: "ubuntu-latest"
+                testFolder: "DefaultConfig"
+                CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
+            WindowsPart1Of3:
               vmImage: "windows-latest"
               testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=1/2"
-            WindowsPart2Of2:
+              testCommand: "npm run smokeTest -- --shard=1/3"
+            WindowsPart2Of3:
               vmImage: "windows-latest"
               testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=2/2"
+              testCommand: "npm run smokeTest -- --shard=2/3"
+            WindowsPart3Of3:
+              vmImage: "windows-latest"
+              testFolder: "DefaultConfig"
+              testCommand: "npm run smokeTest -- --shard=3/3"
         pool:
           vmImage: $(vmImage)
         steps:
