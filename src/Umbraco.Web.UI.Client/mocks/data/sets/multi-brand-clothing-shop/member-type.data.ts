@@ -41,7 +41,6 @@ export const data: Array<UmbMockMemberTypeModel> = [
 		isElement: false,
 		compositions: [],
 		parent: null,
-		hasChildren: false,
 		hasListView: false,
 		noAccess: false,
 		isFolder: false,

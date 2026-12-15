@@ -7,16 +7,11 @@ type UmbDocumentVariantState = DocumentVariantResponseModel['state'];
 
 const rawData = [
 	{
-		ancestors: [],
 		template: null,
 		id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		createDate: '2023-02-20 15:09:43',
 		parent: null,
-		documentType: {
-			id: '7184285e-9709-4e13-8c72-1fe52f024b28',
-			icon: 'icon-home color-black',
-		},
-		hasChildren: true,
+		documentType: { id: '7184285e-9709-4e13-8c72-1fe52f024b28' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -45,22 +40,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '17cd53f2-93b3-4e34-ade2-916e7a6639ed',
 		createDate: '2023-04-19 09:00:36',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '1addd0ad-0e34-4386-801b-79cf7beb8cf1',
-			icon: 'icon-grid color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '1addd0ad-0e34-4386-801b-79cf7beb8cf1' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -379,22 +365,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '39842212-489e-46ec-a63b-6eeff36c7156',
 		createDate: '2023-04-17 14:03:51',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '61c6b912-8fe8-4e10-a07b-4f777b99489b',
-			icon: 'icon-bulleted-list color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '61c6b912-8fe8-4e10-a07b-4f777b99489b' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -587,22 +564,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'd98b0eaf-8a5d-4644-a2cc-861f94e56df1',
 		createDate: '2026-04-16 11:10:14.571705',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '9309d592-ebc7-4f72-a1bd-ebdabca4c643',
-			icon: 'icon-shape-square color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '9309d592-ebc7-4f72-a1bd-ebdabca4c643' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -665,22 +633,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '9dfcda46-88bf-4d69-bb2d-e94667051727',
 		createDate: '2023-02-27 08:32:56',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'b85bb884-ed5e-4f0b-8b10-8067090e8ada',
-			icon: 'icon-bulleted-list color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'b85bb884-ed5e-4f0b-8b10-8067090e8ada' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -709,22 +668,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '23b1bf0a-c56e-4b0c-a2a9-a83d0d9708ef',
 		createDate: '2023-02-20 16:20:02',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '015bc281-7410-40e2-81b5-b8f7c963bd61',
-			icon: 'icon-colorpicker color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '015bc281-7410-40e2-81b5-b8f7c963bd61' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -760,22 +710,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '58e300ad-868c-4a84-9915-2aef20ea681c',
 		createDate: '2023-02-20 16:20:08',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '13c10f78-bf14-411d-9444-751e4bd1b178',
-			icon: 'icon-autofill color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '13c10f78-bf14-411d-9444-751e4bd1b178' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -839,22 +780,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '762a451b-2a81-4e7e-bd3a-e5288d0155e6',
 		createDate: '2023-02-20 16:20:09',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'e48ff934-a019-4ac4-91c7-91fc9e608773',
-			icon: 'icon-autofill color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'e48ff934-a019-4ac4-91c7-91fc9e608773' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -918,22 +850,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '0865b2ab-ad7c-48d4-a8c6-608986a0e942',
 		createDate: '2023-02-20 16:20:15',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '41f34bb7-fd63-442f-8dcb-142df4246310',
-			icon: 'icon-time color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '41f34bb7-fd63-442f-8dcb-142df4246310' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -976,22 +899,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '4babad2f-967a-49e1-9f92-407e95ff9df9',
 		createDate: '2023-02-20 16:20:20',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '9cff8f66-0e13-4617-ab9b-9f845ecc5e24',
-			icon: 'icon-autofill color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '9cff8f66-0e13-4617-ab9b-9f845ecc5e24' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1027,22 +941,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'db2a48d5-5883-465f-b1d7-e012af2f16d0',
 		createDate: '2023-02-20 16:20:24',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '0180d16d-6a87-4631-9802-4e1b1f180bd4',
-			icon: 'icon-indent color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '0180d16d-6a87-4631-9802-4e1b1f180bd4' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1071,22 +976,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'ca0ddcd2-c0f1-4369-9cd3-0831b747b83f',
 		createDate: '2023-02-20 16:20:25',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '9f0c98d0-fc32-4477-91fb-b552ce88334c',
-			icon: 'icon-indent color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '9f0c98d0-fc32-4477-91fb-b552ce88334c' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1122,22 +1018,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '119f5ef0-31cf-4d59-9c98-2f3cbe2fa8df',
 		createDate: '2023-02-20 16:20:30',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'fb88c3ab-40ee-4822-a63e-0edd97ad13f8',
-			icon: 'icon-message color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'fb88c3ab-40ee-4822-a63e-0edd97ad13f8' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1166,22 +1053,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '2329915b-fb6b-4c2f-9179-8c16ba125cea',
 		createDate: '2023-02-20 16:20:39',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '8856d507-76e0-47c7-8564-56467e717053',
-			icon: 'icon-colorpicker color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '8856d507-76e0-47c7-8564-56467e717053' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1231,22 +1109,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'aa92afd0-8a54-4864-887c-7b36daee7e6c',
 		createDate: '2023-05-22 13:09:31',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '11b48beb-3fd0-4b72-800e-364f6e833dc7',
-			icon: 'icon-download-alt color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '11b48beb-3fd0-4b72-800e-364f6e833dc7' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1282,22 +1151,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '3702fd21-cad5-4eac-aa28-de44bf5a6246',
 		createDate: '2023-03-03 12:47:12',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '2a773487-9de7-403c-9207-54f4ace7f215',
-			icon: 'icon-crop color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '2a773487-9de7-403c-9207-54f4ace7f215' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1361,22 +1221,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '7bf4865b-de55-4f85-bd2c-9cb8e6e482c3',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '25dd3762-cfdd-43cd-b0a5-8f094f8a7fd2',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '25dd3762-cfdd-43cd-b0a5-8f094f8a7fd2' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1405,22 +1256,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'bd3820ab-c146-4db0-a291-a407a9949f05',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '4806b702-faa4-400d-b379-28069e3b0f0a',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '4806b702-faa4-400d-b379-28069e3b0f0a' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1450,22 +1292,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '39328c4d-3ab2-4700-b5dd-fb70ee114ece',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '0be776a9-84ff-4c49-bdee-61d1419073d3',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '0be776a9-84ff-4c49-bdee-61d1419073d3' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1494,22 +1327,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '160ba583-5d5a-4144-9a4a-183f72c6a8d0',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'e9d47255-4801-49f4-9e76-880ef2d44323',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'e9d47255-4801-49f4-9e76-880ef2d44323' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1538,22 +1362,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '8cadf636-4e00-4242-93bb-0d728cfc8738',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'b5ce5b0d-a418-4671-afb2-4a08e9483933',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'b5ce5b0d-a418-4671-afb2-4a08e9483933' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1582,22 +1397,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'a42c158e-9722-43a2-82c8-9367b54d4b00',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'caf33323-624c-4f82-b0b0-a456611e9dc7',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'caf33323-624c-4f82-b0b0-a456611e9dc7' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1626,22 +1432,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '6c8276f8-4ab8-4795-9822-a1ba2f45d6e3',
 		createDate: '2023-02-27 08:39:27',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '43898876-0b3a-4bbe-bc9e-c1d00f024715',
-			icon: 'icon-readonly color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '43898876-0b3a-4bbe-bc9e-c1d00f024715' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1670,22 +1467,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '9394af8f-d306-4778-9f03-2431eb8f5b6b',
 		createDate: '2023-02-20 16:20:45',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '99431793-6f52-48c7-af53-6bf04668aca2',
-			icon: 'icon-code color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '99431793-6f52-48c7-af53-6bf04668aca2' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1743,22 +1531,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '15b092f0-66b5-40e5-aa1b-25b71b2bd81a',
 		createDate: '2023-02-20 16:20:55',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '7b61b708-aa42-4978-a86c-f20fd4749a58',
-			icon: 'icon-umb-media color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '7b61b708-aa42-4978-a86c-f20fd4749a58' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -1975,22 +1754,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'b5611160-60a1-4718-989d-24f7f5809353',
 		createDate: '2023-02-20 16:20:56',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'd7b68f8a-7509-4c33-845e-ec9cce78e5e3',
-			icon: 'icon-umb-media color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'd7b68f8a-7509-4c33-845e-ec9cce78e5e3' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2123,22 +1893,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '4e02a6bf-5ab6-4b55-8f06-c6d24e892f8c',
 		createDate: '2023-02-20 16:21:02',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'f7c73e80-e8f4-4ef6-a710-168d89991c7d',
-			icon: 'icon-users-alt color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'f7c73e80-e8f4-4ef6-a710-168d89991c7d' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2168,22 +1929,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'a7823036-0486-44f5-af33-deb6780e07e6',
 		createDate: '2023-02-20 16:21:11',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '48a02560-7ce9-4be4-96e7-e4041cc19622',
-			icon: 'icon-user color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '48a02560-7ce9-4be4-96e7-e4041cc19622' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2226,22 +1978,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '2c0d0cbd-0b38-4783-9dda-2e48a7dc6f11',
 		createDate: '2023-02-20 16:21:12',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '58e3d0c8-9204-41d9-931d-baa9020d8d00',
-			icon: 'icon-user color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '58e3d0c8-9204-41d9-931d-baa9020d8d00' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2284,22 +2027,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '80954b94-1d32-4edd-9c01-105561a7415d',
 		createDate: '2023-02-20 16:22:41',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '727b819b-af42-443f-a752-c4c5cfd69313',
-			icon: 'icon-link color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '727b819b-af42-443f-a752-c4c5cfd69313' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2452,22 +2186,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '1a8e0933-7405-4986-95ae-cad353b9c71e',
 		createDate: '2023-02-20 16:22:42',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'f964cfed-7295-4584-b98f-2fb038970e67',
-			icon: 'icon-link color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'f964cfed-7295-4584-b98f-2fb038970e67' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2542,22 +2267,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'a3a37004-139f-4254-ba56-3ed381b3007c',
 		createDate: '2023-02-20 16:22:48',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '7025ee6c-8d6c-4abd-8e32-2cab5fde6f90',
-			icon: 'icon-page-add color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '7025ee6c-8d6c-4abd-8e32-2cab5fde6f90' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2679,22 +2395,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'c680be85-0bb7-4429-9d4a-73ffb83e427b',
 		createDate: '2023-02-20 16:23:03',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'f984a2dc-01c0-4974-a860-b41dfeacf2b5',
-			icon: 'icon-autofill color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'f984a2dc-01c0-4974-a860-b41dfeacf2b5' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2744,22 +2451,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'a51f23dc-4684-465c-8f7d-7c6bb07ff000',
 		createDate: '2023-02-20 16:23:09',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '7b52f09a-3034-43d6-a83e-5f9fadfcc87d',
-			icon: 'icon-target color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '7b52f09a-3034-43d6-a83e-5f9fadfcc87d' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2788,22 +2486,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '464ca81d-30e0-4169-899a-0556303b878c',
 		createDate: '2023-02-20 16:23:17',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'fd62fafc-9cfd-470a-a260-93af5d1ed641',
-			icon: 'icon-browser-window color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'fd62fafc-9cfd-470a-a260-93af5d1ed641' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2886,22 +2575,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '8d291b82-6356-4e0d-b8dc-927c51bffe93',
 		createDate: '2023-02-20 16:23:23',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '23c4c503-bcdf-46a5-9ff9-fb78d9dba4ae',
-			icon: 'icon-navigation-horizontal color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '23c4c503-bcdf-46a5-9ff9-fb78d9dba4ae' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -2958,22 +2638,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'cacc9629-df9e-4430-9e09-5a06c724a471',
 		createDate: '2023-02-20 16:23:24',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'fd62e565-4894-4da8-a6ac-80572431b2d2',
-			icon: 'icon-navigation-horizontal color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'fd62e565-4894-4da8-a6ac-80572431b2d2' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3030,22 +2701,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '2812b39b-b014-4ba1-9410-bb5b3f17ca04',
 		createDate: '2023-02-27 08:34:05',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '6dcde803-d22e-4fcf-85a3-3a03be080d3a',
-			icon: 'icon-tags color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '6dcde803-d22e-4fcf-85a3-3a03be080d3a' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3081,22 +2743,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '9d856f1f-c37c-4e93-aa71-447aeb8fc47b',
 		createDate: '2023-02-20 16:23:29',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'af83a333-d5f9-4467-9013-9eaa8112a571',
-			icon: 'icon-application-window-alt color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'af83a333-d5f9-4467-9013-9eaa8112a571' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3146,22 +2799,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: 'df020cda-560b-42e4-9bba-3eed49ae0be6',
 		createDate: '2023-02-26 15:39:37',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '6717ef28-57a2-4cb4-80fe-ddc7a76da5f4',
-			icon: 'icon-autofill color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '6717ef28-57a2-4cb4-80fe-ddc7a76da5f4' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3197,22 +2841,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '17149c1e-44a8-4882-a088-6a1d84e0e86a',
 		createDate: '2023-02-20 16:22:56',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'cc827fc0-e385-494b-88f6-d4abb47b7081',
-			icon: 'icon-ordered-list color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'cc827fc0-e385-494b-88f6-d4abb47b7081' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3262,22 +2897,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '57257cd6-8100-4fbf-a734-f4147ce30701',
 		createDate: '2023-02-20 16:23:36',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: '373eaceb-e41e-4dd2-ae3f-b73fd11cf182',
-			icon: 'icon-checkbox color-green',
-		},
-		hasChildren: false,
+		documentType: { id: '373eaceb-e41e-4dd2-ae3f-b73fd11cf182' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3327,22 +2953,13 @@ const rawData = [
 		flags: [],
 	},
 	{
-		ancestors: [
-			{
-				id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
-			},
-		],
 		template: null,
 		id: '06e4bd2f-98f7-48cc-85e9-2a4b8cd668e8',
 		createDate: '2023-02-27 08:34:21',
 		parent: {
 			id: 'db79156b-3d5b-43d6-ab32-902dc423bec3',
 		},
-		documentType: {
-			id: 'dc965257-84c2-4f27-b452-55e8b0f91a96',
-			icon: 'icon-user color-green',
-		},
-		hasChildren: false,
+		documentType: { id: 'dc965257-84c2-4f27-b452-55e8b0f91a96' },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
@@ -3397,16 +3014,11 @@ export const data: Array<UmbMockDocumentModel> = [
 		})),
 	})),
 	{
-		ancestors: [{ id: HOME_DOCUMENT_ID }],
 		template: null,
 		id: ALL_DATA_TYPES_DOCUMENT_ID,
 		createDate: '2023-02-20 16:30:00',
 		parent: { id: HOME_DOCUMENT_ID },
-		documentType: {
-			id: ALL_DATA_TYPES_DOCUMENT_TYPE_ID,
-			icon: 'icon-documents color-green',
-		},
-		hasChildren: false,
+		documentType: { id: ALL_DATA_TYPES_DOCUMENT_TYPE_ID },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,

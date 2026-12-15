@@ -6,7 +6,6 @@ export const data: Array<UmbMockScriptModel> = [
 		path: '/site.js',
 		parent: null,
 		isFolder: false,
-		hasChildren: false,
 		content: `document.querySelectorAll('[data-size-guide]').forEach((button) => {
 	button.addEventListener('click', () => {
 		document.querySelector('#size-guide')?.toggleAttribute('hidden');

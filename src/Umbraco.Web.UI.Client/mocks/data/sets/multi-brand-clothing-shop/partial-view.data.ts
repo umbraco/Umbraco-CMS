@@ -5,7 +5,6 @@ const partialView = (name: string, content: string): UmbMockPartialViewModel => 
 	path: `/${name}.cshtml`,
 	parent: null,
 	isFolder: false,
-	hasChildren: false,
 	content,
 });
 

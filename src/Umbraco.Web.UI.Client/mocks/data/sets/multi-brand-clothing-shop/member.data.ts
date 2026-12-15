@@ -30,7 +30,7 @@ export const data: Array<UmbMockMemberModel> = rows.map(([name, phone, newslette
 		lastLockoutDate: null,
 		lastLoginDate: null,
 		lastPasswordChangeDate: null,
-		memberType: { id: CUSTOMER_MEMBER_TYPE_ID, icon: 'icon-user' },
+		memberType: { id: CUSTOMER_MEMBER_TYPE_ID },
 		values: [
 			{ editorAlias: 'Umbraco.TextBox', alias: 'phone', value: phone },
 			{ editorAlias: 'Umbraco.TrueFalse', alias: 'newsletter', value: newsletter },

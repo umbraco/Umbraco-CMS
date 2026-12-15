@@ -75,7 +75,6 @@ const rawData: Array<
 		],
 		compositions: [],
 		parent: null,
-		hasChildren: false,
 		hasListView: false,
 		noAccess: false,
 		isFolder: false,

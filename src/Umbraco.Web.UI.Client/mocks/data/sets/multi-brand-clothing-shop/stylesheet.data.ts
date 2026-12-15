@@ -6,7 +6,6 @@ export const data: Array<UmbMockStylesheetModel> = [
 		path: '/site.css',
 		parent: null,
 		isFolder: false,
-		hasChildren: false,
 		content: `body {
 	font-family: system-ui, sans-serif;
 	color: #1b1b1b;

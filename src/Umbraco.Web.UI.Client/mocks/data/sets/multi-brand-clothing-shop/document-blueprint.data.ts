@@ -8,13 +8,11 @@ const CREATE_DATE = '2026-01-15 10:00:00';
 const blueprint = (
 	id: string,
 	documentTypeId: string,
-	icon: string,
 	name: string,
 	values: Array<UmbMbcsValue>,
 ): UmbMockDocumentBlueprintModel => ({
 	id,
-	documentType: { id: documentTypeId, icon },
-	hasChildren: false,
+	documentType: { id: documentTypeId },
 	isFolder: false,
 	parent: null,
 	name,
@@ -35,11 +33,11 @@ const blueprint = (
 });
 
 export const data: Array<UmbMockDocumentBlueprintModel> = [
-	blueprint('mbcs-blueprint-product-id', DOCUMENT_TYPE_IDS.product, 'icon-tag', 'New product', [
+	blueprint('mbcs-blueprint-product-id', DOCUMENT_TYPE_IDS.product, 'New product', [
 		...textareaValue('description', 'Describe the fit, the material and how to care for it.'),
 		...decimalValue('price', 199),
 	]),
-	blueprint('mbcs-blueprint-article-id', DOCUMENT_TYPE_IDS.article, 'icon-notepad', 'New article', [
+	blueprint('mbcs-blueprint-article-id', DOCUMENT_TYPE_IDS.article, 'New article', [
 		...textareaValue('teaser', 'A short introduction to the article.'),
 		...textValue('author', 'The shop team'),
 	]),

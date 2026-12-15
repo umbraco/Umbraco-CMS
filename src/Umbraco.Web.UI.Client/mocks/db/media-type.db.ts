@@ -97,7 +97,6 @@ const createMockMediaTypeFolderMapper = (request: CreateFolderRequestModel): Umb
 		allowedMediaTypes: [],
 		compositions: [],
 		isFolder: true,
-		hasChildren: false,
 		collection: null,
 		isDeletable: false,
 		aliasCanBeChanged: false,
@@ -124,7 +123,6 @@ const createMockMediaTypeMapper = (request: CreateMediaTypeRequestModel): UmbMoc
 		compositions: request.compositions,
 		parent: request.parent ? { id: request.parent.id } : null,
 		isFolder: false,
-		hasChildren: false,
 		collection: null,
 		isDeletable: false,
 		aliasCanBeChanged: false,
@@ -158,10 +156,9 @@ const mediaTypeDetailMapper = (item: UmbMockMediaTypeModel): MediaTypeResponseMo
 const mediaTypeTreeItemMapper = (
 	item: UmbMockMediaTypeModel,
 	db: UmbMediaTypeMockDB,
-): MediaTypeTreeItemResponseModel => {
+): Omit<MediaTypeTreeItemResponseModel, 'hasChildren'> => {
 	return {
 		name: item.name,
-		hasChildren: item.hasChildren,
 		id: item.id,
 		parent: item.parent,
 		parentIsFolder: item.parent ? (db.read(item.parent.id)?.isFolder ?? false) : false,

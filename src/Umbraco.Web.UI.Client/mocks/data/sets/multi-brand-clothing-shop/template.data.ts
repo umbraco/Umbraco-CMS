@@ -68,7 +68,6 @@ export const data: Array<UmbMockTemplateModel> = [
 		parent: null,
 		name: 'Layout',
 		alias: 'layout',
-		hasChildren: true,
 		flags: [],
 		content: razor(
 			'<header>\n\t@await Html.PartialAsync("Navigation")\n</header>\n<main>\n\t@RenderBody()\n</main>\n@await Html.PartialAsync("Footer")',
@@ -82,7 +81,6 @@ export const data: Array<UmbMockTemplateModel> = [
 			layoutTemplate: { id: LAYOUT_TEMPLATE_ID },
 			name,
 			alias,
-			hasChildren: false,
 			flags: [],
 			content: razor(body, 'Layout.cshtml'),
 		}),
