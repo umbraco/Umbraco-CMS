@@ -262,8 +262,6 @@ umbExtensionsRegistry.registerMany(manifests);
 
 Kinds are **reusable base manifests** for an extension type. A kind provides pre-built `element`, `api`, and/or `meta` that extensions inherit — extensions only specify what differs.
 
-Kinds are documented in detail in [Architecture — Kinds](./architecture.md#kinds).
-
 **How kind matching uses aliases**: A kind manifest has its own `alias` (e.g., `'Umb.Kind.EntityAction.Delete'`), plus `matchType` and `matchKind` that tell the registry which extensions to merge it with. The extension references the kind by its `kind` property (e.g., `kind: 'delete'`), not by the kind's alias.
 
 ```typescript
@@ -285,7 +283,11 @@ Kinds are documented in detail in [Architecture — Kinds](./architecture.md#kin
 }
 ```
 
-For how the registry merges the kind with the extension, see [Architecture — Kinds](./architecture.md#kinds).
+**Merging**: extension properties override the kind's; `meta` is shallow-merged.
+
+A kind is a shared contract: changing its element, api or meta shape affects every extension that uses it.
+
+To create a kind, use the `general-create-kind` skill.
 
 ---
 
