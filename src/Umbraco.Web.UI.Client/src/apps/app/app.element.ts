@@ -130,19 +130,13 @@ export class UmbAppElement extends UmbLitElement {
 					return;
 				}
 
-				// Check that we are not already authorized
-				if (this.#authContext.getIsAuthorized()) {
-					redirectToStoredPath(this.backofficePath, true);
-					return;
-				}
-
 				// Complete the authorization request (exchanges code, saves session, broadcasts to other tabs)
 				try {
 					const result = await this.#authContext.completeAuthorizationRequest();
 
 					if (result === null) {
-						// No authorization was pending — redirect the user
-						redirectToStoredPath(this.backofficePath, true);
+						// Going back to a stale peer session here would start another login popup.
+						(component as UmbAppOauthElement).failure = true;
 						return;
 					}
 
@@ -324,13 +318,10 @@ export class UmbAppElement extends UmbLitElement {
 			throw new Error('[Fatal] AuthContext requested before it was initialized');
 		}
 
-		// The oauth_complete popup must not call setInitialState(): a successful silent
-		// refresh would set isAuthorized=true and cause the oauth_complete handler to
-		// redirect the popup to the backoffice instead of completing the code exchange.
-		// Other windows opened via window.open() (e.g. the preview window) DO need
-		// setInitialState() so they can restore the session from a peer tab.
+		// A provider can sever window.opener. Let the callback exchange its code before
+		// restoring any session, including one advertised by a stale backoffice tab.
 		const pathname = pathWithoutBasePath({ start: true, end: false });
-		if (window.opener && pathname === '/oauth_complete') return;
+		if (pathname === '/oauth_complete') return;
 
 		// Auth context configures umbHttpClient in its constructor, so we only need to set initial state
 		await this.#authContext.setInitialState();

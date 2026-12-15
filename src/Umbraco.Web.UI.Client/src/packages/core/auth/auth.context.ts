@@ -1,4 +1,4 @@
-import { UmbAuthClient } from './umb-auth-client.js';
+import { generateRandom, UmbAuthClient } from './umb-auth-client.js';
 import type { UmbAuthClientEndpoints, UmbTokenEndpointResponse } from './umb-auth-client.js';
 import { UMB_AUTH_CONTEXT } from './auth.context.token.js';
 import { UmbAuthSessionTimeoutController } from './controllers/auth-session-timeout.controller.js';
@@ -28,6 +28,10 @@ import type { UMB_SERVER_CONTEXT } from '@umbraco-cms/backoffice/server';
  * We multiply by this to get the full session lifetime.
  */
 const TOKEN_EXPIRY_MULTIPLIER = 4;
+
+// Bound the lifetime of a detached sign-in, since a cancelled popup looks identical.
+const POPUP_TIMEOUT_MS = 10 * 60 * 1000;
+const POPUP_CHANNEL_KEY = 'umb:pkce:popup';
 
 /** Delays (in ms) before each attempt to look up the user behind a new sign-in. */
 const SIGNED_IN_USER_LOOKUP_DELAYS_MS = [0, 500, 1500];
@@ -259,6 +263,7 @@ export class UmbAuthContext extends UmbContextBase {
 		usernameHint?: string,
 		manifest?: ManifestAuthProvider,
 	): Promise<void> {
+		this.#popupCleanup?.();
 		const redirectUrl = await this.#client.buildAuthorizationUrl(identityProvider, usernameHint);
 
 		if (redirect) {
@@ -279,20 +284,36 @@ export class UmbAuthContext extends UmbContextBase {
 			manifest?.meta?.behavior?.popupFeatures ??
 			'width=600,height=600,menubar=no,location=no,resizable=yes,scrollbars=yes,status=no,toolbar=no';
 
-		// Clean up any pending popup flow before starting a new one
-		this.#popupCleanup?.();
-
+		// A newly opened window inherits a snapshot of sessionStorage. Give only that
+		// popup the channel name, never the verifier or a channel derived from the URL.
+		const channelName = POPUP_CHANNEL_KEY + ':' + generateRandom(32);
 		if (!this.#authWindowProxy || this.#authWindowProxy.closed) {
-			this.#authWindowProxy = window.open(redirectUrl, popupTarget, popupFeatures);
+			sessionStorage.setItem(POPUP_CHANNEL_KEY, channelName);
+			try {
+				this.#authWindowProxy = window.open(redirectUrl, popupTarget, popupFeatures);
+			} finally {
+				sessionStorage.removeItem(POPUP_CHANNEL_KEY);
+			}
 		} else {
-			// Popup still open — navigate to the new URL (always different due to PKCE state)
+			// An existing popup can still ask its opener directly.
 			this.#authWindowProxy = window.open(redirectUrl, popupTarget);
 			this.#authWindowProxy?.focus();
 		}
 
-		// Store PKCE state for the popup's postMessage request
+		if (!this.#authWindowProxy) {
+			this.#client.clearPkceState();
+			return;
+		}
+
 		const codeVerifier = this.#client.codeVerifier;
 		const state = this.#client.state;
+		const popupChannel = new BroadcastChannel(channelName);
+		popupChannel.onmessage = (evt) => {
+			if (evt.data?.type === 'pkceRequest' && evt.data.state === state) {
+				popupChannel.postMessage({ type: 'pkceResponse', codeVerifier, state });
+				popupChannel.close();
+			}
+		};
 
 		// Listen for PKCE requests from the popup
 		const pkceHandler = (evt: MessageEvent) => {
@@ -304,14 +325,15 @@ export class UmbAuthContext extends UmbContextBase {
 		};
 		window.addEventListener('message', pkceHandler);
 
-		// Wait for the popup to complete via BroadcastChannel.
-		// The Promise resolves once cleanup runs — whether triggered by an `authorized`
-		// broadcast, the popup being closed/cancelled, a new auth flow superseding this
-		// one, or the auth context being destroyed. resolve() is parked inside cleanup
-		// so every termination path is observable to the awaiter.
+		// A closed proxy can mean cancellation or opener isolation. Resolve the UI
+		// wait in either case, but keep the state-bound responder for a late callback.
 		return new Promise<void>((resolve) => {
+			let expiry: ReturnType<typeof setTimeout> | undefined;
 			const cleanup = () => {
 				clearInterval(closedPoll);
+				clearTimeout(expiry);
+				popupChannel.close();
+				this.#client.clearPkceState();
 				this.#channel.removeEventListener('message', handler);
 				window.removeEventListener('message', pkceHandler);
 				this.#popupCleanup = undefined;
@@ -321,8 +343,7 @@ export class UmbAuthContext extends UmbContextBase {
 
 			const handler = (evt: MessageEvent) => {
 				if (evt.data?.type === 'authorized') {
-					this.#client.clearPkceState();
-					this.#authWindowProxy?.close();
+					if (!this.#authWindowProxy?.closed) this.#authWindowProxy?.close();
 					cleanup();
 				}
 			};
@@ -331,8 +352,9 @@ export class UmbAuthContext extends UmbContextBase {
 			// Poll for popup closed (user cancelled or closed the window)
 			const closedPoll = setInterval(() => {
 				if (this.#authWindowProxy?.closed) {
-					this.#client.clearPkceState();
-					cleanup();
+					clearInterval(closedPoll);
+					expiry = setTimeout(cleanup, POPUP_TIMEOUT_MS);
+					resolve();
 				}
 			}, 500);
 		});
@@ -374,6 +396,13 @@ export class UmbAuthContext extends UmbContextBase {
 			}
 		}
 
+		const popupChannel = sessionStorage.getItem(POPUP_CHANNEL_KEY);
+		sessionStorage.removeItem(POPUP_CHANNEL_KEY);
+		const detachedPopup = !codeVerifier && !window.opener && !!popupChannel && !!state;
+		if (detachedPopup) {
+			codeVerifier = await this.#requestPopupVerifier(popupChannel, state);
+		}
+
 		if (!codeVerifier && window.opener) {
 			// Popup flow: request code_verifier from parent via postMessage.
 			codeVerifier = await this.#requestCodeVerifierFromOpener(state);
@@ -404,6 +433,8 @@ export class UmbAuthContext extends UmbContextBase {
 		// Fire the deprecated signal for external consumers
 		this.#authorizationSignal.next();
 
+		// Only a popup that proved possession of its one-time channel can close itself.
+		if (detachedPopup) window.close();
 		return response;
 	}
 
@@ -674,6 +705,7 @@ export class UmbAuthContext extends UmbContextBase {
 	 * @memberof UmbAuthContext
 	 */
 	async signOut(): Promise<void> {
+		this.#popupCleanup?.();
 		// The session ends here: requests made while signing out must not refresh the token
 		this.#sessionDead = true;
 
@@ -948,6 +980,7 @@ export class UmbAuthContext extends UmbContextBase {
 				this.#isAuthorized.setValue(false);
 				break;
 			case 'signedOut':
+				this.#popupCleanup?.();
 				this.#session.setValue(undefined);
 				this.#isAuthorized.setValue(false);
 				// Redirect to logout page — cookies already cleared by the tab that initiated sign-out
@@ -1098,6 +1131,24 @@ export class UmbAuthContext extends UmbContextBase {
 
 			this.#channel.addEventListener('message', handler);
 			this.#channel.postMessage({ type: 'sessionRequest' });
+		});
+	}
+
+	#requestPopupVerifier(channelName: string, state: string): Promise<string | undefined> {
+		return new Promise((resolve) => {
+			const channel = new BroadcastChannel(channelName);
+			const finish = (verifier?: string) => {
+				clearTimeout(timeout);
+				channel.close();
+				resolve(verifier);
+			};
+			const timeout = setTimeout(finish, 1500);
+			channel.onmessage = (evt) => {
+				if (evt.data?.type === 'pkceResponse' && evt.data.state === state) {
+					finish(evt.data.codeVerifier);
+				}
+			};
+			channel.postMessage({ type: 'pkceRequest', state });
 		});
 	}
 
