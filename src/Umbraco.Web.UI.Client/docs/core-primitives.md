@@ -207,19 +207,3 @@ this.observe(context.items, (items) => { ... }, '_observeItems');
 
 
 
----
-
-## Quick Reference
-
-| Primitive | Import Path | Purpose |
-|-----------|-------------|---------|
-| `UmbLitElement` | `@umbraco-cms/backoffice/lit-element` | Base class for all elements |
-| `UmbControllerBase` | `@umbraco-cms/backoffice/class-api` | Base class for non-element controllers |
-| `UmbContextBase` | `@umbraco-cms/backoffice/class-api` | Base class for contexts (auto-provides) |
-| `UmbContextToken` | `@umbraco-cms/backoffice/context-api` | Type-safe context identifier |
-| `UmbStringState` | `@umbraco-cms/backoffice/observable-api` | String state container |
-| `UmbNumberState` | `@umbraco-cms/backoffice/observable-api` | Number state container |
-| `UmbBooleanState` | `@umbraco-cms/backoffice/observable-api` | Boolean state container |
-| `UmbArrayState` | `@umbraco-cms/backoffice/observable-api` | Array state container (requires unique key) |
-| `UmbObjectState` | `@umbraco-cms/backoffice/observable-api` | Object state container |
-| `observeMultiple` | `@umbraco-cms/backoffice/observable-api` | Combine multiple observables |
