@@ -157,10 +157,8 @@ internal sealed class ApiRichTextMarkupParser : ApiRichTextParserBase, IApiRichT
             block.Attributes.Remove(BlockContentKeyAttribute);
             block.SetAttributeValue("data-content-id", key.ToString("D"));
 
-            if (Guid.TryParse(dataLayoutKey, out Guid layoutKey) && layoutKey != Guid.Empty)
-            {
-                block.SetAttributeValue("data-block-id", layoutKey.ToString("D"));
-            }
+            Guid blockId = Guid.TryParse(dataLayoutKey, out Guid layoutKey) && layoutKey != Guid.Empty ? layoutKey : key;
+            block.SetAttributeValue("data-block-id", blockId.ToString("D"));
 
             // remove the inner comment placed by the RTE
             block.RemoveAllChildren();

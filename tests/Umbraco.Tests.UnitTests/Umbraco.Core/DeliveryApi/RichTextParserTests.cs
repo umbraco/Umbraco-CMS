@@ -361,9 +361,11 @@ public class RichTextParserTests : PropertyValueConverterTests
         var block = paragraph.Elements.Single() as RichTextGenericElement;
         Assert.IsNotNull(block);
         Assert.AreEqual(tagName, block.Tag);
-        Assert.AreEqual(1, block.Attributes.Count);
+        Assert.AreEqual(2, block.Attributes.Count);
         Assert.IsTrue(block.Attributes.ContainsKey("content-id"));
         Assert.AreEqual(id, block.Attributes["content-id"]);
+        Assert.IsTrue(block.Attributes.ContainsKey("block-id"));
+        Assert.AreEqual(id, block.Attributes["block-id"]);
         Assert.IsEmpty(block.Elements);
     }
 
@@ -506,7 +508,7 @@ public class RichTextParserTests : PropertyValueConverterTests
     }
 
     [Test]
-    public void RichTextWithoutLayoutKey_OmitsBlockIdAttributeAndProperty()
+    public void RichTextWithoutLayoutKey_UsesContentIdAsBlockId()
     {
         var contentId = Guid.NewGuid();
         var model = new RichTextBlockModel(
@@ -523,8 +525,8 @@ public class RichTextParserTests : PropertyValueConverterTests
         Assert.IsNotNull(paragraph);
         var blockElement = paragraph.Elements.Single() as RichTextGenericElement;
         Assert.IsNotNull(blockElement);
-        Assert.IsFalse(blockElement.Attributes.ContainsKey("block-id"));
-        Assert.IsNull(element.Blocks.Single().Id);
+        Assert.AreEqual(contentId, blockElement.Attributes["block-id"]);
+        Assert.AreEqual(contentId, element.Blocks.Single().Id);
 
         var elementBuilder = new ApiElementBuilder(CreateOutputExpansionStrategyAccessor());
         RteBlockRenderingValueConverter converter = CreateRteBlockRenderingValueConverter(CreateRichTextMarkupParser(), elementBuilder);
@@ -537,11 +539,19 @@ public class RichTextParserTests : PropertyValueConverterTests
             false) as RichTextModel;
 
         Assert.IsNotNull(result);
-        Assert.IsFalse(result.Markup.Contains("data-block-id"));
-        Assert.IsNull(result.Blocks.Single().Id);
+        Assert.IsTrue(result.Markup.Contains($"data-block-id=\"{contentId:D}\""));
+        Assert.AreEqual(contentId, result.Blocks.Single().Id);
+    }
+
+    [Test]
+    public void ApiBlockItemWithoutId_OmitsIdProperty()
+    {
+        var contentId = Guid.NewGuid();
+        var elementBuilder = new ApiElementBuilder(CreateOutputExpansionStrategyAccessor());
+        var blockItem = new ApiBlockItem(elementBuilder.Build(CreateElement(contentId, 123)), null);
 
         var json = JsonSerializer.Serialize(
-            result.Blocks.Single(),
+            blockItem,
             new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
         using var jsonDoc = JsonDocument.Parse(json);
         Assert.IsFalse(jsonDoc.RootElement.TryGetProperty("id", out _));
@@ -642,17 +652,19 @@ public class RichTextParserTests : PropertyValueConverterTests
         var inlineBlock = paragraph.Elements.Single() as RichTextGenericElement;
         Assert.IsNotNull(inlineBlock);
         Assert.AreEqual("umb-rte-block-inline", inlineBlock.Tag);
-        Assert.AreEqual(1, inlineBlock.Attributes.Count);
+        Assert.AreEqual(2, inlineBlock.Attributes.Count);
         Assert.IsTrue(inlineBlock.Attributes.ContainsKey("content-id"));
         Assert.AreEqual(id1, inlineBlock.Attributes["content-id"]);
+        Assert.AreEqual(id1, inlineBlock.Attributes["block-id"]);
         Assert.IsEmpty(inlineBlock.Elements);
 
         var blockLevelBlock = element.Elements.Last() as RichTextGenericElement;
         Assert.IsNotNull(blockLevelBlock);
         Assert.AreEqual("umb-rte-block", blockLevelBlock.Tag);
-        Assert.AreEqual(1, blockLevelBlock.Attributes.Count);
+        Assert.AreEqual(2, blockLevelBlock.Attributes.Count);
         Assert.IsTrue(blockLevelBlock.Attributes.ContainsKey("content-id"));
         Assert.AreEqual(id2, blockLevelBlock.Attributes["content-id"]);
+        Assert.AreEqual(id2, blockLevelBlock.Attributes["block-id"]);
         Assert.IsEmpty(blockLevelBlock.Elements);
     }
 
@@ -894,7 +906,7 @@ public class RichTextParserTests : PropertyValueConverterTests
 
         var tagName = $"umb-rte-block{(inlineBlock ? "-inline" : string.Empty)}";
         var result = parser.Parse($"<p><{tagName} data-content-key=\"{id:N}\"><!--Umbraco-Block--></{tagName}></p>");
-        Assert.AreEqual($"<p><{tagName} data-content-id=\"{id:D}\"></{tagName}></p>", result);
+        Assert.AreEqual($"<p><{tagName} data-content-id=\"{id:D}\" data-block-id=\"{id:D}\"></{tagName}></p>", result);
     }
 
     [Test]
@@ -905,7 +917,7 @@ public class RichTextParserTests : PropertyValueConverterTests
         var id2 = Guid.NewGuid();
 
         var result = parser.Parse($"<p><umb-rte-block-inline data-content-key=\"{id1:D}\"><!--Umbraco-Block--></umb-rte-block-inline></p><umb-rte-block data-content-key=\"{id2:D}\"><!--Umbraco-Block--></umb-rte-block>");
-        Assert.AreEqual($"<p><umb-rte-block-inline data-content-id=\"{id1:D}\"></umb-rte-block-inline></p><umb-rte-block data-content-id=\"{id2:D}\"></umb-rte-block>", result);
+        Assert.AreEqual($"<p><umb-rte-block-inline data-content-id=\"{id1:D}\" data-block-id=\"{id1:D}\"></umb-rte-block-inline></p><umb-rte-block data-content-id=\"{id2:D}\" data-block-id=\"{id2:D}\"></umb-rte-block>", result);
     }
 
     private ApiRichTextElementParser CreateRichTextElementParser()

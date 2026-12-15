@@ -259,14 +259,14 @@ public class ApiRichTextMarkupParserTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public void CleanUpBlocks_WithoutLayoutKeyAttribute_OmitsBlockId(bool inlineBlock)
+    public void CleanUpBlocks_WithoutLayoutKeyAttribute_UsesContentIdAsBlockId(bool inlineBlock)
     {
         var parser = BuildDefaultSut(new Dictionary<Guid, MockData>());
         var contentKey = Guid.Parse("36cc710a-d8a6-45d0-a07f-7bbd8742cf02");
 
         var tagName = $"umb-rte-block{(inlineBlock ? "-inline" : string.Empty)}";
         var markup = $"<{tagName} data-content-key=\"{contentKey:N}\"><!--Umbraco-Block--></{tagName}>";
-        var expectedOutput = $"<{tagName} data-content-id=\"{contentKey:D}\"></{tagName}>";
+        var expectedOutput = $"<{tagName} data-content-id=\"{contentKey:D}\" data-block-id=\"{contentKey:D}\"></{tagName}>";
 
         var parsedHtml = parser.Parse(markup);
 

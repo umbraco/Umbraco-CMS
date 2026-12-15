@@ -230,11 +230,7 @@ internal sealed class ApiRichTextElementParser : ApiRichTextParserBase, IApiRich
 
         attributes["content-id"] = key;
         attributes.Remove(BlockContentKeyAttribute);
-
-        if (layoutKey.HasValue)
-        {
-            attributes["block-id"] = layoutKey.Value;
-        }
+        attributes["block-id"] = layoutKey ?? key;
     }
 
     private static void SanitizeAttributes(Dictionary<string, object> attributes)
