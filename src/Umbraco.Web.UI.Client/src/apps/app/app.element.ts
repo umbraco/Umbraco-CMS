@@ -134,8 +134,9 @@ export class UmbAppElement extends UmbLitElement {
 				try {
 					const result = await this.#authContext.completeAuthorizationRequest();
 
-					if (result === null) {
-						// Going back to a stale peer session here would start another login popup.
+					// Back can revisit a consumed code. Validate the session before redirecting:
+					// restoring a stale peer session here would start another login popup.
+					if (result === null && !(await this.#authContext.validateToken())) {
 						(component as UmbAppOauthElement).failure = true;
 						return;
 					}

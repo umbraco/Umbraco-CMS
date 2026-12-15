@@ -24,7 +24,15 @@ function advertiseStaleSession() {
   };
 }
 
-test('a stale peer cannot redirect an unmatched callback into another login popup', async ({umbracoUi}) => {
+test('Back after redirect login can revisit the consumed callback without losing the session', {tag: '@smoke'}, async ({umbracoUi}) => {
+  await umbracoUi.login.loginWithCredentials(adminEmail, adminPassword);
+  await umbracoUi.login.isBackOfficeMainVisible(true);
+
+  await umbracoUi.page.goBack();
+  await umbracoUi.login.isBackOfficeMainVisible(true);
+});
+
+test('a stale peer cannot redirect an unmatched callback into another login popup', {tag: '@smoke'}, async ({umbracoUi}) => {
   await umbracoUi.page.evaluate(advertiseStaleSession);
   const context = umbracoUi.page.context();
   const tab = await context.newPage();
@@ -37,7 +45,7 @@ test('a stale peer cannot redirect an unmatched callback into another login popu
 });
 
 for (const detached of [false, true]) {
-  test(`can resume a timed-out session with a ${detached ? 'detached' : 'connected'} popup`, async ({umbracoUi}) => {
+  test(`can resume a timed-out session with a ${detached ? 'detached' : 'connected'} popup`, {tag: '@smoke'}, async ({umbracoUi}) => {
     await umbracoUi.page.evaluate(advertiseStaleSession);
     const context = umbracoUi.page.context();
     const tab = await context.newPage();
