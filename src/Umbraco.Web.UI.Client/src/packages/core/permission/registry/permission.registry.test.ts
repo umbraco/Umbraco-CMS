@@ -371,10 +371,10 @@ describe('UmbPermissionRegistry', () => {
 
 				it("ignores results for verbs its type's permissions don't mention", async () => {
 					const evaluator = registerEvaluator([READ]);
-					const decision = getDecision({ allOf: [READ, DELETE] });
+					const decision = getDecision({ oneOf: [READ, DELETE] });
 					await waitFor(() => evaluator.instances.length === 1);
 					evaluator.instances[0].resultsState.setValue({
-						[READ]: { permitted: true },
+						[READ]: { permitted: false },
 						[DELETE]: { permitted: true },
 					});
 
