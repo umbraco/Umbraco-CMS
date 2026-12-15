@@ -100,4 +100,23 @@ export const mutations = [
 		tests: ['src/packages/core/modal/component/persistent-modal-dialog.element.test.ts'],
 		mustFail: ['stays open on repeated Escape'],
 	},
+	{
+		id: 'telemetry-dashboard-image-without-alt',
+		why: 'A restored test whose audit uses to.be.accessible without shadowDom',
+		file: 'src/packages/telemetry/dashboard-telemetry.element.ts',
+		find: '<umb-localize key="analytics_analyticsDescription"></umb-localize>',
+		replace: '<umb-localize key="analytics_analyticsDescription"></umb-localize><img src="data:," />',
+		tests: ['src/packages/telemetry/dashboard-telemetry.test.ts'],
+		mustFail: ['passes the a11y audit'],
+	},
+	{
+		id: 'markdown-editor-image-without-alt',
+		why: 'A restored test that Web Test Runner cannot load',
+		file: 'src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.element.ts',
+		find: '\t\treturn html`\n\t\t\t<umb-input-markdown',
+		replace: '\t\treturn html`<img src="data:," />\n\t\t\t<umb-input-markdown',
+		tests: ['src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.test.ts'],
+		vitestOnly: true,
+		mustFail: ['passes the a11y audit'],
+	},
 ];

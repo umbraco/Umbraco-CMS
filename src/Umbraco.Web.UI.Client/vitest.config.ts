@@ -14,20 +14,6 @@ const pathAliases = Object.entries(paths).map(([find, [replacement]]) => ({
 	replacement: fromRoot(replacement),
 }));
 
-// TODO: delete or restore these; every test in them is commented out, and Vitest fails a file without tests.
-const commentedOutTestFiles = [
-	'src/packages/core/icon-registry/icon-picker-modal/icon-picker-modal.test.ts',
-	'src/packages/core/section/components/input-section/input-section.test.ts',
-	'src/packages/core/section/section-picker-modal/section-picker.test.ts',
-	'src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.test.ts',
-	'src/packages/publish-cache/dashboard-published-status.test.ts',
-	'src/packages/settings/welcome/settings-welcome-dashboard.test.ts',
-	'src/packages/telemetry/dashboard-telemetry.test.ts',
-	'src/packages/user/user-group/components/input-user-group/user-group-input.test.ts',
-	'src/packages/user/user-group/modals/user-group-picker/user-group-picker-modal.test.ts',
-	'src/packages/user/user/workspace/user/user-workspace.test.ts',
-];
-
 // Real keyboard and pointer input goes to whichever test frame has focus, so these run alone, after the rest.
 const interactionTestFiles = [
 	'src/packages/core/modal/component/persistent-modal-dialog.element.test.ts',
@@ -94,7 +80,7 @@ export default defineConfig({
 				test: {
 					name: 'unit',
 					include: ['src/**/*.test.ts'],
-					exclude: [...configDefaults.exclude, ...commentedOutTestFiles, ...interactionTestFiles],
+					exclude: [...configDefaults.exclude, ...interactionTestFiles],
 				},
 			},
 			{

@@ -94,6 +94,8 @@ export function compare(left, right) {
 			diffs.push({ file, kind: `only reported by ${a ? left.runner : right.runner}` });
 			continue;
 		}
+		// Tests restored since the reference run have nothing to compare against; the parity gate still needs them green.
+		if (a.tests.size === 0 && a.errors.length === 0) continue;
 		if (a.errors.length > 0 !== b.errors.length > 0) {
 			diffs.push({
 				file,

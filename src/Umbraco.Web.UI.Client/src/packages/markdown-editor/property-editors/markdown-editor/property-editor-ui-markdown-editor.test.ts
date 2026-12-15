@@ -1,12 +1,12 @@
-/*import { expect, fixture, html } from '@open-wc/testing';
 import { UmbPropertyEditorUIMarkdownEditorElement } from './property-editor-ui-markdown-editor.element.js';
+import { expect, fixture, html } from '@open-wc/testing';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbPropertyEditorUIMarkdownEditorElement', () => {
 	let element: UmbPropertyEditorUIMarkdownEditorElement;
 
 	beforeEach(async () => {
-		element = await fixture(html` <umb-property-editor-ui-markdown-editor></umb-property-editor-ui-markdown-editor> `);
+		element = await fixture(html`<umb-property-editor-ui-markdown-editor></umb-property-editor-ui-markdown-editor>`);
 	});
 
 	it('is defined with its own instance', () => {
@@ -19,4 +19,3 @@ describe('UmbPropertyEditorUIMarkdownEditorElement', () => {
 		});
 	}
 });
-*/

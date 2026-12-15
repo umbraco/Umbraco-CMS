@@ -1,18 +1,38 @@
-//TODO: Test has been commented out while we figure out how to setup import maps for the test environment
-// import { UmbPickerLayoutUserGroupElement } from './picker-layout-user-group.element.js';
-// import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
+import { UmbUserGroupDetailStore } from '../../repository/detail/user-group-detail.store.js';
+import { UmbUserGroupPickerModalElement } from './user-group-picker-modal.element.js';
+import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { customElement } from '@umbraco-cms/backoffice/external/lit';
+import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
+import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
-// describe('UmbPickerLayoutUserGroupElement', () => {
-// 	let element: UmbPickerLayoutUserGroupElement;
-// 	beforeEach(async () => {
-// 		element = await fixture(html`<umb-picker-layout-user-group></umb-picker-layout-user-group>`);
-// 	});
+@customElement('umb-test-user-group-picker-modal-store-host')
+class UmbTestUserGroupPickerModalStoreHostElement extends UmbElementMixin(HTMLElement) {
+	constructor() {
+		super();
+		new UmbUserGroupDetailStore(this);
+	}
+}
 
-// 	it('is defined with its own instance', () => {
-// 		expect(element).to.be.instanceOf(UmbPickerLayoutUserGroupElement);
-// 	});
+describe('UmbUserGroupPickerModalElement', () => {
+	let element: UmbUserGroupPickerModalElement;
 
-// 	it('passes the a11y audit', async () => {
-// 		await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
-// 	});
-// });
+	beforeEach(async () => {
+		const host = await fixture<UmbTestUserGroupPickerModalStoreHostElement>(
+			html`<umb-test-user-group-picker-modal-store-host
+				><umb-user-group-picker-modal></umb-user-group-picker-modal
+			></umb-test-user-group-picker-modal-store-host>`,
+		);
+		element = host.querySelector('umb-user-group-picker-modal')!;
+		await waitUntil(() => element.shadowRoot?.querySelector('umb-user-group-ref'), 'No user groups were rendered');
+	});
+
+	it('is defined with its own instance', () => {
+		expect(element).to.be.instanceOf(UmbUserGroupPickerModalElement);
+	});
+
+	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
+		it('passes the a11y audit', async () => {
+			await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
+		});
+	}
+});
