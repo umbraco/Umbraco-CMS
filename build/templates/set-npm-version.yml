@@ -11,6 +11,8 @@ steps:
       echo "##[command]Running npm pkg set version"
       echo "##[debug]Version: $PACKAGE_VERSION"
       cd ${{ parameters.workingDirectory }}
-      # Only package.json carries the version, so the lockfile, which keys the npm caches, stays as committed.
+      # We don't use 'npm version' here because it also writes the version into package-lock.json,
+      # which the npm cache keys are built from, so the keys would change with every build.
+      # 'npm pkg set' only updates package.json.
       npm pkg set version=$PACKAGE_VERSION
     displayName: Set NPM Version
