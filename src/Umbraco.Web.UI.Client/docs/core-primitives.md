@@ -126,25 +126,7 @@ To add dictionary keys or localize outside elements, use the `general-add-locali
 
 ## Observable State
 
-Reactive state containers built on RxJS `BehaviorSubject`. **All `Umb*State` classes only emit when the new value differs from the current value** — observers are not invoked on `setValue(x)` when the state already holds `x`. This means you do not need to write "is this a redundant re-emit?" guards inside observer callbacks.
-
-| Class | Holds | Comparison |
-|-------|-------|-----------|
-| `UmbStringState` / `UmbNumberState` / `UmbBooleanState` | Primitives | `===` |
-| `UmbObjectState` / `UmbArrayState` / `UmbDeepState` | Plain JSON data, deep-frozen | `JSON.stringify` deep compare |
-| `UmbClassState` | Class instance with `.equal()` | `oldValue.equal(newValue)` (when both non-null) |
-| `UmbBasicState` | Anything | `===` (reference) |
-
-```typescript
-import { UmbStringState, UmbArrayState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
-
-// Private state, public read-only observable
-#name = new UmbStringState<string>('');
-readonly name = this.#name.asObservable();
-this.#name.setValue('new name');
-```
-
-For per-type comparison details, change-detection caveats (`UmbBasicState` holding objects, `UmbClassState` with `undefined`), `asObservablePart` memoization, mute/unmute, and the rationale for not writing emission guards in observers, see **[State System](./state-system.md)**.
+`Umb*State` classes hold mutable data and only emit when the value changes. For which state type to use and how to derive values from one, see **[State System](./state-system.md)**.
 
 ---
 
