@@ -15,10 +15,10 @@ export class UmbPermissionCondition
 		super(host, args);
 
 		this.observe(
-			umbPermissionRegistry.permissionResult(this, this.config),
-			(result) => {
-				if (result.permitted === undefined) return;
-				this.permitted = result.permitted;
+			umbPermissionRegistry.permissionDecision(this, this.config),
+			(decision) => {
+				if (decision.permitted === undefined) return;
+				this.permitted = decision.permitted;
 			},
 			null,
 		);

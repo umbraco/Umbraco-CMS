@@ -22,7 +22,7 @@ export interface UmbPermissionConfig {
 	oneOf?: Array<string>;
 }
 
-export interface UmbPermissionResult {
+export interface UmbPermissionDecision {
 	/**
 	 * `undefined` until every source has set its permissions, and until every evaluator involved has answered unless a
 	 * denied verb decides it.

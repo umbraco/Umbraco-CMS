@@ -1,5 +1,5 @@
 import type { ManifestPermissionTypeEvaluator } from '../evaluator/permission-type-evaluator.extension.js';
-import type { UmbPermissionTypeEvaluatorVerdict } from '../evaluator/types.js';
+import type { UmbPermissionTypeEvaluatorResult } from '../evaluator/types.js';
 import type { UmbPermission } from '../types.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -7,15 +7,15 @@ import { createExtensionApi } from '@umbraco-cms/backoffice/extension-api';
 import { UmbArrayState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 
 /**
- * Creates one permission type evaluator, passes it the permissions it is given, and holds its verdicts.
+ * Creates one permission type evaluator, passes it the permissions it is given, and holds its results.
  * An evaluator that can't be created denies the verbs.
  */
 export class UmbPermissionTypeEvaluatorController extends UmbControllerBase {
 	#permissions = new UmbArrayState<UmbPermission, unknown, undefined>(undefined, (x) => x);
 
-	#verdicts = new UmbObjectState<Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined>(undefined);
+	#results = new UmbObjectState<Record<string, UmbPermissionTypeEvaluatorResult> | undefined>(undefined);
 	/** `undefined` until the evaluator has answered. */
-	readonly verdicts = this.#verdicts.asObservable();
+	readonly results = this.#results.asObservable();
 
 	#destroyed = false;
 
@@ -44,7 +44,7 @@ export class UmbPermissionTypeEvaluatorController extends UmbControllerBase {
 		}
 
 		if (!api) {
-			this.#verdicts.setValue(Object.fromEntries(verbs.map((verb) => [verb, { permitted: false }])));
+			this.#results.setValue(Object.fromEntries(verbs.map((verb) => [verb, { permitted: false }])));
 			return;
 		}
 
@@ -55,13 +55,13 @@ export class UmbPermissionTypeEvaluatorController extends UmbControllerBase {
 			},
 			null,
 		);
-		this.observe(api.verdicts(verbs), (verdicts) => this.#verdicts.setValue(verdicts), null);
+		this.observe(api.results(verbs), (results) => this.#results.setValue(results), null);
 	}
 
 	override destroy(): void {
 		this.#destroyed = true;
 		super.destroy();
 		this.#permissions.destroy();
-		this.#verdicts.destroy();
+		this.#results.destroy();
 	}
 }

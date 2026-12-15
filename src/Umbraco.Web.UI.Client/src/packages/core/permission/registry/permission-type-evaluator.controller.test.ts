@@ -39,7 +39,7 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 		expect(controller.hasUmbController(evaluator.instances[0])).to.be.true;
 	});
 
-	it('asks the evaluator for the verdicts of the given verbs', async () => {
+	it('asks the evaluator for the results of the given verbs', async () => {
 		new UmbPermissionTypeEvaluatorController(host, manifest, [READ]);
 		await waitFor(() => evaluator.instances[0]?.askedVerbs !== undefined);
 
@@ -72,25 +72,25 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 		expect(evaluator.instances[0].receivedPermissions.at(-1)).to.deep.equal([permission]);
 	});
 
-	it('holds the verdicts, undefined until the evaluator has answered', async () => {
+	it('holds the results, undefined until the evaluator has answered', async () => {
 		const controller = new UmbPermissionTypeEvaluatorController(host, manifest, [READ]);
-		const results: Array<unknown> = [];
-		controller.verdicts.subscribe((verdicts) => results.push(verdicts));
+		const emitted: Array<unknown> = [];
+		controller.results.subscribe((results) => emitted.push(results));
 		await waitFor(() => evaluator.instances.length === 1);
-		evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: true } });
+		evaluator.instances[0].resultsState.setValue({ [READ]: { permitted: true } });
 
-		expect(results).to.deep.equal([undefined, { [READ]: { permitted: true } }]);
+		expect(emitted).to.deep.equal([undefined, { [READ]: { permitted: true } }]);
 	});
 
-	it('holds the verdicts deeply frozen', async () => {
+	it('holds the results deeply frozen', async () => {
 		const controller = new UmbPermissionTypeEvaluatorController(host, manifest, [READ]);
-		let verdicts: Record<string, unknown> | undefined;
-		controller.verdicts.subscribe((value) => (verdicts = value));
+		let results: Record<string, unknown> | undefined;
+		controller.results.subscribe((value) => (results = value));
 		await waitFor(() => evaluator.instances.length === 1);
-		evaluator.instances[0].verdictsState.setValue({ [READ]: { permitted: false, denyReasons: [{ title: 'No' }] } });
+		evaluator.instances[0].resultsState.setValue({ [READ]: { permitted: false, denyReasons: [{ title: 'No' }] } });
 
-		expect(Object.isFrozen(verdicts)).to.be.true;
-		expect(Object.isFrozen(verdicts?.[READ])).to.be.true;
+		expect(Object.isFrozen(results)).to.be.true;
+		expect(Object.isFrozen(results?.[READ])).to.be.true;
 	});
 
 	it('destroys the evaluator with the controller', async () => {
@@ -137,11 +137,11 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 
 		await withoutConsoleError(async () => {
 			const controller = new UmbPermissionTypeEvaluatorController(host, brokenManifest, [READ, UPDATE]);
-			let verdicts: unknown;
-			controller.verdicts.subscribe((value) => (verdicts = value));
-			await waitFor(() => verdicts !== undefined);
+			let results: unknown;
+			controller.results.subscribe((value) => (results = value));
+			await waitFor(() => results !== undefined);
 
-			expect(verdicts).to.deep.equal({ [READ]: { permitted: false }, [UPDATE]: { permitted: false } });
+			expect(results).to.deep.equal({ [READ]: { permitted: false }, [UPDATE]: { permitted: false } });
 		});
 	});
 });
