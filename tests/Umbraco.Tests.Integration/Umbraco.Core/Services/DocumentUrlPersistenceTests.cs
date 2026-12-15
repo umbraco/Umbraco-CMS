@@ -524,8 +524,8 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
             DocumentUrlRepository.DeleteByDocumentKey([variantPage.Key]);
             DocumentUrlRepository.Save(
             [
-                new PublishedDocumentUrlSegment { DocumentKey = variantPage.Key, NullableLanguageId = null, IsDraft = false, IsPrimary = true, UrlSegment = "invariant-name" },
-                new PublishedDocumentUrlSegment { DocumentKey = variantPage.Key, NullableLanguageId = null, IsDraft = true, IsPrimary = true, UrlSegment = "invariant-name" },
+                new PublishedDocumentUrlSegment { DocumentKey = variantPage.Key, LanguageId = null, IsDraft = false, IsPrimary = true, UrlSegment = "invariant-name" },
+                new PublishedDocumentUrlSegment { DocumentKey = variantPage.Key, LanguageId = null, IsDraft = true, IsPrimary = true, UrlSegment = "invariant-name" },
             ]);
             scope.Complete();
         }
@@ -708,7 +708,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             return DocumentUrlRepository.GetAll()
-                .Select(x => (x.DocumentKey, x.NullableLanguageId, x.IsDraft, x.UrlSegment))
+                .Select(x => (x.DocumentKey, x.LanguageId, x.IsDraft, x.UrlSegment))
                 .ToList();
         }
     }
@@ -720,7 +720,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
     {
         using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         var kept = DocumentUrlRepository.GetAll()
-            .Where(x => x.DocumentKey == documentKey && keep((x.NullableLanguageId, x.IsDraft, x.UrlSegment)))
+            .Where(x => x.DocumentKey == documentKey && keep((x.LanguageId, x.IsDraft, x.UrlSegment)))
             .ToList();
         DocumentUrlRepository.DeleteByDocumentKey([documentKey]);
         if (kept.Count > 0)
