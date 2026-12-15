@@ -21,7 +21,7 @@ using LogLevel = Umbraco.Cms.Core.Logging.LogLevel;
 namespace Umbraco.Cms.Infrastructure.Runtime;
 
 /// <inheritdoc />
-public class CoreRuntime : IRuntime
+public class CoreRuntime : IRuntime, IDisposable
 {
     private readonly IApplicationShutdownRegistry _applicationShutdownRegistry;
     private readonly ComponentCollection _components;
@@ -243,31 +243,18 @@ public class CoreRuntime : IRuntime
 
     private async Task StopAsync(CancellationToken cancellationToken, bool isRestarting)
     {
-        try
-        {
-            await _components.TerminateAsync(isRestarting, cancellationToken);
-            await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
-        }
-        finally
-        {
-            if (isRestarting == false)
-            {
-                // The runtime can be stopped before the rest of the application is, so unhandled exceptions
-                // are logged until the application has stopped when its lifetime is known.
-                if (_hostApplicationLifetime is null)
-                {
-                    StopLoggingUnhandledExceptions();
-                }
-                else
-                {
-                    _hostApplicationLifetime.ApplicationStopped.Register(StopLoggingUnhandledExceptions);
-                }
-            }
-        }
+        await _components.TerminateAsync(isRestarting, cancellationToken);
+        await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
     }
 
-    private void StopLoggingUnhandledExceptions()
-        => AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+    /// <summary>
+    ///     Stops logging unhandled exceptions, which the runtime does from when it starts until it is disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+        GC.SuppressFinalize(this);
+    }
 
     private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
         => _logger.LogError(

@@ -343,13 +343,13 @@ public class CoreRuntimeTests
     }
 
     /// <summary>
-    /// Once the runtime and its application have stopped, the runtime holds no subscriptions to process-wide
-    /// events, so it (and the services it references) can be collected when the host it belongs to is discarded.
+    /// A disposed runtime holds no subscriptions to process-wide events, so it (and the services it references)
+    /// can be collected when the host it belongs to is discarded.
     /// </summary>
     [Test]
-    public async Task StoppedRuntime_CanBeCollected_OnceApplicationHasStopped()
+    public async Task Dispose_AllowsRuntimeToBeCollected()
     {
-        WeakReference runtime = await StartAndStopRuntime();
+        WeakReference runtime = await StartAndStopRuntime(dispose: true);
 
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -358,21 +358,39 @@ public class CoreRuntimeTests
         Assert.IsFalse(runtime.IsAlive);
     }
 
+    /// <summary>
+    /// Stopping the runtime is the start of the application shutting down, so the runtime stays subscribed to
+    /// unhandled exceptions (which keeps it alive) until it is disposed.
+    /// </summary>
+    [Test]
+    public async Task StopAsync_KeepsRuntimeSubscribedToUnhandledExceptions()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: false);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsTrue(runtime.IsAlive);
+
+        ((CoreRuntime)runtime.Target!).Dispose();
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<WeakReference> StartAndStopRuntime()
+    private static async Task<WeakReference> StartAndStopRuntime(bool dispose)
     {
         var eventAggregator = new Mock<IEventAggregator>();
         SetupAllNotifications(eventAggregator);
 
-        using var applicationStopped = new CancellationTokenSource();
-        var sut = CreateSut(
-            CreateMockRuntimeState(RuntimeLevel.Run).Object,
-            eventAggregator.Object,
-            applicationStopped: applicationStopped.Token);
+        var sut = CreateSut(CreateMockRuntimeState(RuntimeLevel.Run).Object, eventAggregator.Object);
 
         await sut.StartAsync(CancellationToken.None);
         await sut.StopAsync(CancellationToken.None);
-        await applicationStopped.CancelAsync();
+
+        if (dispose)
+        {
+            sut.Dispose();
+        }
 
         return new WeakReference(sut);
     }
@@ -453,8 +471,7 @@ public class CoreRuntimeTests
     private static CoreRuntime CreateSut(
         IRuntimeState runtimeState,
         IEventAggregator eventAggregator,
-        IServiceProvider? serviceProvider = null,
-        CancellationToken applicationStopped = default)
+        IServiceProvider? serviceProvider = null)
     {
         var loggerFactory = NullLoggerFactory.Instance;
 
@@ -467,7 +484,7 @@ public class CoreRuntimeTests
 
         var lifetime = new Mock<IHostApplicationLifetime>();
         lifetime.SetupGet(x => x.ApplicationStarted).Returns(CancellationToken.None);
-        lifetime.SetupGet(x => x.ApplicationStopped).Returns(applicationStopped);
+        lifetime.SetupGet(x => x.ApplicationStopped).Returns(CancellationToken.None);
         lifetime.SetupGet(x => x.ApplicationStopping).Returns(CancellationToken.None);
 
         return new CoreRuntime(
