@@ -1,14 +1,4 @@
 steps:
-  # The Microsoft-hosted Linux agents can run low on disk space, which causes the cache
-  # save step below to fail while writing its archive. The pre-installed Android SDK is
-  # unused by any Umbraco job, so removing it reclaims the space.
-  - bash: |
-      df -h /
-      sudo rm -rf /usr/local/lib/android
-      df -h /
-    displayName: Free up disk space
-    condition: eq(variables['Agent.OS'], 'Linux')
-
   - task: UseNode@1
     displayName: Use Node.js
     retryCountOnTaskFailure: 3
@@ -16,13 +6,13 @@ steps:
       versionSource: 'fromFile'
       versionFilePath: src/Umbraco.Web.UI.Client/.nvmrc
 
+  # Restored only on an exact lockfile match: falling back to an older cache and saving it
+  # again after npm ci would keep every package version ever installed in the archive.
+  # Bump the version segment to discard all existing caches.
   - task: Cache@2
     displayName: Cache node_modules
     inputs:
-      key: '"npm_client" | "$(Agent.OS)"| $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client/package-lock.json'
-      restoreKeys: |
-        "npm_client" | "$(Agent.OS)"
-        "npm_client"
+      key: '"npm_client" | "v2" | "$(Agent.OS)" | $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client/package-lock.json'
       path: $(npm_config_cache)
 
   - script: npm ci --no-fund --no-audit --prefer-offline
