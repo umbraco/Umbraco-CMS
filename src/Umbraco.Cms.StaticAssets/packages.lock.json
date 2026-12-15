@@ -10,9 +10,9 @@
       },
       "StyleCop.Analyzers": {
         "type": "Direct",
-        "requested": "[1.3.151-beta, )",
-        "resolved": "1.3.151-beta",
-        "contentHash": "AGruKOaxfcJ/QFaJ5Um3SqHgenUFxNu2Gbksuq2piz6uwFwS/xWgwXQXrHJeLmOLG/W9BZ90v7by+SnwoUlEpg=="
+        "requested": "[1.3.180, )",
+        "resolved": "1.3.180",
+        "contentHash": "/TDyrO3tUJOsnyTazvaX+qwwBt4aixQLNLtxmkyWQZE94IOZ9PnClHrwKUVn/NSXdXUUWrKMHTtlxUkZ1F8JWg=="
       },
       "Umbraco.Code": {
         "type": "Direct",
@@ -686,7 +686,7 @@
       "Umbraco.Cms.Core": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.FileProviders.Embedded": "[10.0.15, )"
+          "Microsoft.Extensions.FileProviders.Embedded": "[10.0.16, )"
         }
       },
       "Umbraco.Cms.Examine.Lucene": {
@@ -713,7 +713,7 @@
           "Serilog.Expressions": "[5.1.1, )",
           "Serilog.Extensions.Hosting": "[9.0.0, )",
           "Serilog.Formatting.Compact": "[3.1.0, )",
-          "Serilog.Formatting.Compact.Reader": "[4.0.0, )",
+          "Serilog.Formatting.Compact.Reader": "[4.1.0, )",
           "Serilog.Settings.Configuration": "[9.0.0, )",
           "Serilog.Sinks.Async": "[2.2.0, )",
           "Serilog.Sinks.File": "[7.0.0, )",
@@ -726,7 +726,7 @@
       "Umbraco.Cms.PublishedCache.HybridCache": {
         "type": "Project",
         "dependencies": {
-          "K4os.Compression.LZ4": "[1.3.8, )",
+          "K4os.Compression.LZ4": "[1.3.10, )",
           "MessagePack": "[3.1.12, )",
           "Microsoft.Extensions.Caching.Hybrid": "[10.11.1, )",
           "Umbraco.Cms.Core": "[1.0.0, )",
@@ -812,9 +812,9 @@
       },
       "K4os.Compression.LZ4": {
         "type": "CentralTransitive",
-        "requested": "[1.3.8, )",
-        "resolved": "1.3.8",
-        "contentHash": "LhwlPa7c1zs1OV2XadMtAWdImjLIsqFJPoRcIWAadSRn0Ri1DepK65UbWLPmt4riLqx2d40xjXRk0ogpqNtK7g=="
+        "requested": "[1.3.10, )",
+        "resolved": "1.3.10",
+        "contentHash": "l3g0kcCqfBexHwKj376uqYexxXZr/w0RpnhVR/Xu0w/B3tvbFG4hF5vyXJqkd6N8y8S7mrSe+0YOm07GbLlmmg=="
       },
       "MailKit": {
         "type": "CentralTransitive",
@@ -872,9 +872,9 @@
       },
       "Microsoft.Extensions.FileProviders.Embedded": {
         "type": "CentralTransitive",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "1uOmE46L6BeIEQv7x4lynMzeSO3cRe8DeDSvFMcWZRCIHblNRpiAWFGiDP0d8HRy06DKdCBC0GtYEkSS+/fg0w=="
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "Kx5ke3JdFktlIqtKzIHeuAIlKTP+QJYsDwuuaLWh8/9pam7w/yTtO+KvMnGEVorzl6vd/ObhZ6oxmSXAc/cpDw=="
       },
       "Microsoft.OpenApi": {
         "type": "CentralTransitive",
@@ -1005,12 +1005,12 @@
       },
       "Serilog.Formatting.Compact.Reader": {
         "type": "CentralTransitive",
-        "requested": "[4.0.0, )",
-        "resolved": "4.0.0",
-        "contentHash": "E1gvPAx0AsQhlyzGwgcVnGe5QrdkSugwKh+6V/FUSdTMVKKPSiO6Ff5iosjBMNBvq244Zys7BhTfFmgCE0KUyQ==",
+        "requested": "[4.1.0, )",
+        "resolved": "4.1.0",
+        "contentHash": "376aYD23jImoifVj2Dz0nU7faErw4A+4N/oQQQUDdBz3k7WGvQjtwqcsAPL/CELY/WPtrlNwEBj9NzaO+Z4JFQ==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.3",
-          "Serilog": "4.0.0"
+          "Serilog": "4.4.2"
         }
       },
       "Serilog.Settings.Configuration": {
@@ -1073,9 +1073,9 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "CentralTransitive",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw=="
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       }
     }
   }
