@@ -11,14 +11,18 @@ For the broader observable lifecycle (`this.observe(...)`, controller cleanup, `
 
 ## State Types
 
-| Class | Holds | Comparison |
-|-------|-------|-----------|
-| `UmbStringState` / `UmbNumberState` / `UmbBooleanState` | Primitives | `===` |
-| `UmbObjectState` / `UmbArrayState` / `UmbDeepState` | Plain JSON data, deep-frozen | `JSON.stringify` deep compare |
-| `UmbClassState` | Class instance with `.equal()` | `===` first, falling back to `oldValue.equal(newValue)` |
-| `UmbBasicState` | Anything | `===` |
+| Class | Holds | Comparison | Deep-frozen |
+|-------|-------|-----------|-------------|
+| `UmbStringState` / `UmbNumberState` / `UmbBooleanState` | Primitives | `===` | No |
+| `UmbObjectState` | Plain object | `JSON.stringify` deep compare | Yes |
+| `UmbArrayState` | Array of plain data | `JSON.stringify` deep compare | Yes |
+| `UmbDeepState` | Any plain JSON data | `JSON.stringify` deep compare | Yes |
+| `UmbClassState` | Class instance with `.equal()` | `===` first, falling back to `oldValue.equal(newValue)` | No |
+| `UmbBasicState` | Only what cannot be JSON-compared: functions, class instances without `.equal()`, objects with methods | `===` | No |
 
-`UmbObjectState`/`UmbArrayState`/`UmbDeepState` deep-freeze their value — mutate by replacing, never in place. Use `UmbClassState` for class instances; `JSON.stringify` strips prototypes.
+Use the state type that fits the value.
+
+A deep-frozen value is mutated by replacing it, never in place.
 
 Comparison determines whether a new value differs from the current one — subscribers are only notified when it does, so observer callbacks don't need their own re-emit guards.
 
@@ -53,7 +57,7 @@ readonly name = this.#data.asObservablePart((data) => data?.name);
 readonly itemCount = this.#items.asObservablePart((items) => items.length);
 ```
 
-Default memoization handles both objects (deep-equal via JSON) and primitives (`===`). Pass a custom memoization function as the second arg when the default is too coarse or too fine.
+The default memoization matches the state's own comparison. Pass a custom memoization function as the second arg when the default is too coarse or too fine.
 
 Derive values with `asObservablePart`, `createObservablePart` or `mergeObservables`, not with `.pipe(...)`. These let go of their State when nobody observes them, while a piped observable is unmarked and keeps everything derived from it subscribed to the source (see `umbMarkAsStatefulObservable`).
 
