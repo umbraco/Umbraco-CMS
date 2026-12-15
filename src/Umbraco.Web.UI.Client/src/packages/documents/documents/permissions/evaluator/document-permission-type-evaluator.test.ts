@@ -11,7 +11,7 @@ import { UMB_DOCUMENT_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UMB_DOCUMENT_RECYCLE_BIN_ROOT_ENTITY_TYPE } from '../../recycle-bin/root/entity.js';
 import { UmbDocumentPermissionTypeEvaluator } from './document-permission-type-evaluator.js';
 import { aTimeout, expect } from '@open-wc/testing';
-import type { UmbPermission, UmbPermissionTypeEvaluatorVerdict } from '@umbraco-cms/backoffice/permission';
+import type { UmbPermission, UmbPermissionTypeEvaluatorResult } from '@umbraco-cms/backoffice/permission';
 
 const READ = UMB_DOCUMENT_PERMISSION_READ;
 const CREATE = UMB_DOCUMENT_PERMISSION_CREATE;
@@ -21,7 +21,7 @@ const ALL = [READ, CREATE, UPDATE, DELETE];
 const LOCKED = { title: 'Locked' };
 const ARCHIVED = { title: 'Archived' };
 
-type Verdicts = Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined;
+type Results = Record<string, UmbPermissionTypeEvaluatorResult> | undefined;
 
 function defaults(...allow: Array<string>): UmbPermission<UmbDocumentPermissionMeta> {
 	return { type: UMB_DOCUMENT_PERMISSION_TYPE, allow };
@@ -38,7 +38,7 @@ function denyEverywhere(verb: string, denyReason?: { title: string }): UmbPermis
 describe('UmbDocumentPermissionTypeEvaluator', () => {
 	let host: UmbTestDocumentPermissionHostElement;
 	let evaluator: UmbDocumentPermissionTypeEvaluator;
-	let latest: Verdicts;
+	let latest: Results;
 	let emissions: number;
 
 	beforeEach(() => {
@@ -56,9 +56,9 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 		evaluator = new UmbDocumentPermissionTypeEvaluator(host);
 		evaluator.setPermissions(permissions);
 		emissions = 0;
-		evaluator.verdicts(verbs).subscribe((verdicts) => {
+		evaluator.results(verbs).subscribe((results) => {
 			emissions++;
-			latest = verdicts;
+			latest = results;
 		});
 		await aTimeout(0);
 		return latest;
@@ -154,11 +154,11 @@ describe('UmbDocumentPermissionTypeEvaluator', () => {
 
 		it('denies a verb denied on the document', async () => {
 			host.setDocument('document');
-			const verdicts = await evaluate(
+			const results = await evaluate(
 				[READ],
 				[defaults(READ), onDocument('document', { deny: [READ], denyReason: LOCKED })],
 			);
-			expect(verdicts).to.deep.equal({ [READ]: { permitted: false, denyReasons: [LOCKED] } });
+			expect(results).to.deep.equal({ [READ]: { permitted: false, denyReasons: [LOCKED] } });
 		});
 
 		it('denies a verb denied on an ancestor', async () => {

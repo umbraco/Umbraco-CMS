@@ -5,12 +5,17 @@ import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
 import { UMB_ANCESTORS_ENTITY_CONTEXT, UMB_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';
-import { mergeObservables, observeMultiple, UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
+import {
+	mergeObservables,
+	observeMultiple,
+	UmbArrayState,
+	UmbObjectState,
+} from '@umbraco-cms/backoffice/observable-api';
 import type {
 	UmbPermission,
 	UmbPermissionDenyReason,
 	UmbPermissionTypeEvaluatorApi,
-	UmbPermissionTypeEvaluatorVerdict,
+	UmbPermissionTypeEvaluatorResult,
 } from '@umbraco-cms/backoffice/permission';
 
 type UmbDocumentPermission = UmbPermission<UmbDocumentPermissionMeta>;
@@ -48,11 +53,11 @@ export class UmbDocumentPermissionTypeEvaluator
 	extends UmbControllerBase
 	implements UmbPermissionTypeEvaluatorApi<UmbDocumentPermissionMeta>
 {
-	#permissions = new UmbBasicState<Array<UmbDocumentPermission>>([]);
+	#permissions = new UmbArrayState<UmbDocumentPermission>([], (x) => x);
 	/** `undefined` while unknown, `null` without an entity context. */
-	#entity = new UmbBasicState<UmbDocumentPermissionEntity | null | undefined>(undefined);
-	#ancestorUniques = new UmbBasicState<Array<string>>([]);
-	#startNodes = new UmbBasicState<UmbDocumentPermissionStartNodes | undefined>(undefined);
+	#entity = new UmbObjectState<UmbDocumentPermissionEntity | null | undefined>(undefined);
+	#ancestorUniques = new UmbArrayState<string>([], (x) => x);
+	#startNodes = new UmbObjectState<UmbDocumentPermissionStartNodes | undefined>(undefined);
 	#destroyed = false;
 
 	constructor(host: UmbControllerHost) {
@@ -107,7 +112,7 @@ export class UmbDocumentPermissionTypeEvaluator
 		this.#permissions.setValue(permissions);
 	}
 
-	verdicts(verbs: Array<string>) {
+	results(verbs: Array<string>) {
 		return mergeObservables(
 			[
 				this.#permissions.asObservable(),
@@ -116,26 +121,26 @@ export class UmbDocumentPermissionTypeEvaluator
 				this.#startNodes.asObservable(),
 			],
 			([permissions, entity, ancestorUniques, startNodes]) =>
-				this.#getVerdicts(verbs, permissions, entity, ancestorUniques, startNodes),
+				this.#getResults(verbs, permissions, entity, ancestorUniques, startNodes),
 		);
 	}
 
 	/**
 	 * Grants or denies each verb for the entity in context.
-	 * @param {Array<string>} verbs - The verbs to give verdicts for.
+	 * @param {Array<string>} verbs - The verbs to give results for.
 	 * @param {Array<UmbDocumentPermission>} permissions - The permissions of the document permission type.
 	 * @param {UmbDocumentPermissionEntity | null | undefined} entity - `null` without an entity context, `undefined` while unknown.
 	 * @param {Array<string>} ancestorUniques - The uniques of the entity's ancestors.
 	 * @param {UmbDocumentPermissionStartNodes | undefined} startNodes - `undefined` while unknown.
-	 * @returns {Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined} The verdicts, `undefined` while unknown.
+	 * @returns {Record<string, UmbPermissionTypeEvaluatorResult> | undefined} The results, `undefined` while unknown.
 	 */
-	#getVerdicts(
+	#getResults(
 		verbs: Array<string>,
 		permissions: Array<UmbDocumentPermission>,
 		entity: UmbDocumentPermissionEntity | null | undefined,
 		ancestorUniques: Array<string>,
 		startNodes: UmbDocumentPermissionStartNodes | undefined,
-	): Record<string, UmbPermissionTypeEvaluatorVerdict> | undefined {
+	): Record<string, UmbPermissionTypeEvaluatorResult> | undefined {
 		if (entity === undefined) return undefined;
 		if (entity === null || !DOCUMENT_ENTITY_TYPES.includes(entity.entityType)) {
 			return Object.fromEntries(verbs.map((verb) => [verb, { permitted: false }]));
@@ -149,7 +154,7 @@ export class UmbDocumentPermissionTypeEvaluator
 		const isWithinStartNodes = startNodes.hasRootAccess || path.some((unique) => startNodes.uniques.includes(unique));
 		const allowed = this.#getAllowedVerbs(permissions, path);
 
-		const verdicts: Record<string, UmbPermissionTypeEvaluatorVerdict> = {};
+		const results: Record<string, UmbPermissionTypeEvaluatorResult> = {};
 		for (const verb of verbs) {
 			const denying = permissions.filter(
 				(permission) =>
@@ -160,12 +165,12 @@ export class UmbDocumentPermissionTypeEvaluator
 				const denyReasons = denying
 					.map((permission) => permission.denyReason)
 					.filter((reason): reason is UmbPermissionDenyReason => reason !== undefined);
-				verdicts[verb] = { permitted: false, denyReasons };
+				results[verb] = { permitted: false, denyReasons };
 			} else {
-				verdicts[verb] = { permitted: isWithinStartNodes && allowed.has(verb) };
+				results[verb] = { permitted: isWithinStartNodes && allowed.has(verb) };
 			}
 		}
-		return verdicts;
+		return results;
 	}
 
 	/**
