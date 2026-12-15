@@ -1,39 +1,21 @@
 import type { ManifestUfmFilter } from '../extensions/ufm-filter.extension.js';
 import { umbResolveUfmFilterAlias } from './ufm-filter-alias.function.js';
-import { DOMPurify } from '@umbraco-cms/backoffice/external/dompurify';
+import { umbUfmSanitize } from './ufm-sanitize.js';
 import { Marked } from '@umbraco-cms/backoffice/external/marked';
 import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbContextToken } from '@umbraco-cms/backoffice/context-api';
 import { UmbExtensionsApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
-import type { Config as DOMPurifyConfig } from '@umbraco-cms/backoffice/external/dompurify';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbExtensionApiInitializer } from '@umbraco-cms/backoffice/extension-api';
-
-const UmbDomPurify = DOMPurify(window);
-const UmbDomPurifyConfig: DOMPurifyConfig = {
-	USE_PROFILES: { html: true },
-	CUSTOM_ELEMENT_HANDLING: {
-		tagNameCheck: /^(?:ufm|umb|uui)-.*$/,
-		attributeNameCheck: /^(?!on)/,
-		allowCustomizedBuiltInElements: false,
-	},
-};
-
-UmbDomPurify.addHook('afterSanitizeAttributes', function (node) {
-	// set all elements owning target to target=_blank
-	if ('target' in node && node instanceof HTMLElement) {
-		node.setAttribute('target', '_blank');
-	}
-});
 
 export const UmbMarked = new Marked({
 	async: true,
 	gfm: true,
 	breaks: true,
 	hooks: {
-		postprocess: (markup) => UmbDomPurify.sanitize(markup, UmbDomPurifyConfig),
+		postprocess: (markup) => umbUfmSanitize(markup),
 	},
 });
 

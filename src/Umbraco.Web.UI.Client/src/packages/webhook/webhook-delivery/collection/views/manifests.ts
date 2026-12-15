@@ -1,6 +1,6 @@
 import { UMB_WEBHOOK_DELIVERY_STATUS_CODE_VALUE_TYPE } from '../../status-code/value-type/constants.js';
 import { UMB_WEBHOOK_DELIVERY_COLLECTION_ALIAS } from '../constants.js';
-import { UMB_COLLECTION_ALIAS_CONDITION } from '@umbraco-cms/backoffice/collection';
+import { UMB_COLLECTION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/collection';
 import { UMB_DATE_TIME_VALUE_TYPE } from '@umbraco-cms/backoffice/value-type';
 
 export const manifests: Array<UmbExtensionManifest> = [
@@ -11,7 +11,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		name: 'Webhook Deliveries Table Collection View',
 		conditions: [
 			{
-				alias: UMB_COLLECTION_ALIAS_CONDITION,
+				alias: UMB_COLLECTION_CONDITION_ALIAS,
 				match: UMB_WEBHOOK_DELIVERY_COLLECTION_ALIAS,
 			},
 		],

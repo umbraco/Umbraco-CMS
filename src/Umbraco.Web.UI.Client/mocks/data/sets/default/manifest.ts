@@ -2,7 +2,7 @@ import type { UmbMockDataSet, UmbMockSetManifest } from '../../mock-data-set.typ
 
 export const manifest: UmbMockSetManifest = {
 	alias: 'default',
-	label: 'Default',
+	label: 'Default (Legacy)',
 	icon: 'icon-home',
 	visible: true,
 	userSwitcher: true,

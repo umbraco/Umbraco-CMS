@@ -1,7 +1,9 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
@@ -20,6 +22,7 @@ public class MultipleDocumentPickerValueConverter : PropertyValueConverterBase, 
     private readonly IJsonSerializer _jsonSerializer;
     private readonly IPublishedContentCache _publishedContentCache;
     private readonly IApiContentBuilder _apiContentBuilder;
+    private readonly IVariationContextAccessor _variationContextAccessor;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MultipleDocumentPickerValueConverter" /> class.
@@ -27,14 +30,36 @@ public class MultipleDocumentPickerValueConverter : PropertyValueConverterBase, 
     /// <param name="jsonSerializer">The JSON serializer.</param>
     /// <param name="publishedContentCache">The published content cache.</param>
     /// <param name="apiContentBuilder">The API content builder.</param>
+    /// <param name="variationContextAccessor">The variation context accessor.</param>
     public MultipleDocumentPickerValueConverter(
         IJsonSerializer jsonSerializer,
         IPublishedContentCache publishedContentCache,
-        IApiContentBuilder apiContentBuilder)
+        IApiContentBuilder apiContentBuilder,
+        IVariationContextAccessor variationContextAccessor)
     {
         _jsonSerializer = jsonSerializer;
         _publishedContentCache = publishedContentCache;
         _apiContentBuilder = apiContentBuilder;
+        _variationContextAccessor = variationContextAccessor;
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MultipleDocumentPickerValueConverter" /> class.
+    /// </summary>
+    /// <param name="jsonSerializer">The JSON serializer.</param>
+    /// <param name="publishedContentCache">The published content cache.</param>
+    /// <param name="apiContentBuilder">The API content builder.</param>
+    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 21.")]
+    public MultipleDocumentPickerValueConverter(
+        IJsonSerializer jsonSerializer,
+        IPublishedContentCache publishedContentCache,
+        IApiContentBuilder apiContentBuilder)
+        : this(
+            jsonSerializer,
+            publishedContentCache,
+            apiContentBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IVariationContextAccessor>())
+    {
     }
 
     /// <inheritdoc />
@@ -75,7 +100,13 @@ public class MultipleDocumentPickerValueConverter : PropertyValueConverterBase, 
 
     /// <inheritdoc />
     public object? ConvertIntermediateToDeliveryApiObject(IPublishedElement owner, IPublishedPropertyType propertyType, PropertyCacheLevel referenceCacheLevel, object? inter, bool preview, bool expanding)
-        => GetDocuments(inter, preview).Select(_apiContentBuilder.Build).WhereNotNull().ToArray();
+        => GetDocuments(inter, preview)
+            // The culture is only checked in preview. Outside preview, documents that aren't published in the
+            // requested culture have no route, so the API content builder already omits them.
+            .Where(document => preview is false || IsAvailableInRequestedCulture(document))
+            .Select(_apiContentBuilder.Build)
+            .WhereNotNull()
+            .ToArray();
 
     private IPublishedContent[] GetDocuments(object? inter, bool preview)
     {
@@ -103,4 +134,8 @@ public class MultipleDocumentPickerValueConverter : PropertyValueConverterBase, 
             .WhereNotNull()
             .ToArray();
     }
+
+    private bool IsAvailableInRequestedCulture(IPublishedContent document)
+        => _variationContextAccessor.VariationContext?.Culture is not { } culture
+           || document.IsInvariantOrHasCulture(culture);
 }

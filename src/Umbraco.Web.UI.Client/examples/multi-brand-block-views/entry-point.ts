@@ -1,15 +1,13 @@
-import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
-
 /**
- * Switches the mock server to the "Multi Brand Clothing Shop" data set and hides the mock set and example switchers.
+ * Switches the mock server to the "Multi Brand Clothing Shop" data set.
  */
 export async function onInit() {
 	if (import.meta.env.VITE_UMBRACO_USE_MSW !== 'on') return;
 
-	const { useMockSet } = await import('@umbraco-cms/internal/mock-manager');
+	const { umbMockManager, useMockSet } = await import('@umbraco-cms/internal/mock-manager');
+	if (umbMockManager.currentSetName === 'multiBrandClothingShop') return;
+
 	await useMockSet('multiBrandClothingShop');
-	umbExtensionsRegistry.exclude('Mock.HeaderApp.MockSetSwitcher');
-	umbExtensionsRegistry.exclude('Mock.HeaderApp.ExampleSwitcher');
 }
 
 /**
