@@ -6,6 +6,6 @@
 		"build": "vite build"
 	},
 	"dependencies": {
-		"@umbraco-ui/uui": "^2.3.0"
+		"@umbraco-ui/uui": "^2.3.1"
 	}
 }
