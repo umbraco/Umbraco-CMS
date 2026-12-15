@@ -178,5 +178,13 @@ public static partial class Constants
         ///     The telemetry key for the total count of compositions used.
         /// </summary>
         public static string TotalCompositions = "TotalCompositions";
+
+        /// <summary>
+        ///     The key in the key/value store that holds the environment identifier.
+        /// </summary>
+        /// <remarks>
+        ///     Unlike the other members of this class, this is not a key of the detailed telemetry data.
+        /// </remarks>
+        public const string EnvironmentIdentifierKey = "UmbracoEnvironmentId";
     }
 }
