@@ -8,10 +8,10 @@ const bulletStyles = ['disc', 'circle', 'square'];
 
 export default class UmbTiptapToolbarListStyleExtensionApi extends UmbTiptapToolbarElementApiBase {
 	#getList(editor?: Editor) {
-		if (!editor) return;
+		if (!editor) return undefined;
 		const list = getSelectedList(editor);
 		const type = this.manifest?.meta.alias === 'orderedListStyles' ? 'orderedList' : 'bulletList';
-		if (list && list.node.type.name === type && 'style' in list.node.attrs) return list;
+		return list && list.node.type.name === type && 'style' in list.node.attrs ? list : undefined;
 	}
 
 	#getStyle(value: unknown) {
