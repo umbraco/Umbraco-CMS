@@ -112,7 +112,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task SetPermissionsAsync(EntityPermissionSet permissionSet, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
         await _documentRepository.ReplaceContentPermissionsAsync(permissionSet, cancellationToken);
         scope.Complete();
@@ -121,7 +121,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task SetPermissionAsync(IContent entity, string permission, IEnumerable<Guid> groupKeys, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
         await _documentRepository.AssignEntityPermissionAsync(entity, permission, groupKeys, cancellationToken);
         scope.Complete();
@@ -130,7 +130,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<EntityPermissionCollection> GetPermissionsAsync(Guid contentKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         EntityPermissionCollection result = await _documentRepository.GetPermissionsForEntityAsync(contentKey, cancellationToken);
         scope.Complete();
@@ -144,7 +144,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<IContent> CreateAsync(string name, Guid? parentKey, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IContentType contentType = await GetContentTypeAsync(scope, contentTypeAlias, cancellationToken);
         IContent content = await CreateAsync(name, parentKey, contentType, userKey, cancellationToken);
@@ -158,7 +158,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ArgumentNullException.ThrowIfNull(contentType);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
 
@@ -185,7 +185,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ArgumentNullException.ThrowIfNull(parent);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         IContentType contentType = await GetContentTypeAsync(scope, contentTypeAlias, cancellationToken);
@@ -200,7 +200,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     public async Task<Attempt<IContent?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, Guid? parentKey, string contentTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
         // TODO: what about culture?
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // locking the content tree secures content types too
         scope.WriteLock(Constants.Locks.ContentTree);
@@ -239,7 +239,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         // TODO: what about culture?
         ArgumentNullException.ThrowIfNull(parent);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // locking the content tree secures content types too
         scope.WriteLock(Constants.Locks.ContentTree);
@@ -267,7 +267,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<PagedModel<IContent>> GetByLevelAsync(int level, int skip, int take, Ordering? ordering, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetByLevelAsync(level, skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -277,7 +277,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<PagedModel<IContent>> GetAncestorsAsync(Guid key, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetAncestorsAsync(key, skip, take, cancellationToken);
         scope.Complete();
@@ -293,7 +293,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetChildrenAsync(parentKey, skip, take, propertyAliases, ordering, cancellationToken);
         scope.Complete();
@@ -305,7 +305,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetChildrenWithoutTemplatesAsync(parentKey, skip, take, propertyAliases, ordering, cancellationToken);
         scope.Complete();
@@ -317,7 +317,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ordering ??= Ordering.By("Path");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetDescendantsAsync(ancestorKey, skip, take, ordering, cancellationToken, includeTrashed);
         scope.Complete();
@@ -329,7 +329,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ordering ??= Ordering.By("Path");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetDescendantsWithoutTemplatesAsync(ancestorKey, skip, take, ordering, cancellationToken, includeTrashed);
         scope.Complete();
@@ -354,7 +354,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<IEnumerable<IContent>> GetRootContentAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         IEnumerable<IContent> result = await _documentRepository.GetRootContentAsync(cancellationToken);
         scope.Complete();
@@ -366,7 +366,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ordering ??= Ordering.By("Path");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         PagedModel<IContent> result = await _documentRepository.GetPagedRecycleBinAsync(skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -376,7 +376,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<bool> RecycleBinSmellsAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         bool result = await _documentRepository.RecycleBinSmellsAsync(cancellationToken);
         scope.Complete();
@@ -435,7 +435,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         int userId = await _userIdKeyResolver.GetAsync(userKey);
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             EventMessages evtMsgs = EventMessagesFactory.Get();
 
@@ -515,7 +515,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         cultures = EnsureCultures(content, cultures);
 
         string? defaultCulture;
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             defaultCulture = await _languageRepository.GetDefaultIsoCodeAsync();
             scope.Complete();
@@ -605,7 +605,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         var results = new List<PublishResult>();
         var publishedDocuments = new List<IContent>();
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             IUser user = GetRequiredUser(userId);
 
@@ -798,7 +798,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         EventMessages eventMessages = EventMessagesFactory.Get();
         var moves = new List<(IContent, string)>();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         var originalPath = content.Path;
@@ -862,7 +862,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         var moves = new List<(IContent, string)>();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         IContent? parent = parentKey.HasValue ? await GetByIdAsync(parentKey.Value, cancellationToken) : null;
@@ -1076,7 +1076,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         var deleted = new List<IContent>();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         int intUserId = await _userIdKeyResolver.GetAsync(userKey);
@@ -1140,7 +1140,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         // The recycle bin is not a content item and cannot be copied into - deleting a copy is what the bin
@@ -1311,7 +1311,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
 
@@ -1368,7 +1368,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         // Reload within the lock so sorting operates on fully-loaded entities. Callers may pass
@@ -1451,7 +1451,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             return Attempt.Fail(ContentSortChildrenOperationStatus.NoOperation);
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         await _documentRepository.UpdateSortOrderAsync(orderedChildKeys, cancellationToken);
@@ -1508,7 +1508,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <returns>An Enumerable list of <see cref="IContent" /> objects</returns>
     internal async Task<IReadOnlyCollection<IContent>> GetPublishedDescendantsAsync(IContent content, CancellationToken cancellationToken)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.ReadLock(Constants.Locks.ContentTree);
             IReadOnlyCollection<IContent> result = await GetPublishedDescendantsLockedAsync(content, cancellationToken);
@@ -1529,7 +1529,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
         Guid[] contentTypeKeysArray = [.. contentTypeKeys];
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         var contents = new List<IContent>();
@@ -1606,7 +1606,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<IContent?> GetBlueprintByIdAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
         IContent? blueprint = await _documentBlueprintRepository.GetAsync(key, cancellationToken);
         blueprint?.Blueprint = true;
@@ -1622,7 +1622,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
         content.Blueprint = true;
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
@@ -1658,7 +1658,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
 
         content.Blueprint = true;
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
@@ -1685,7 +1685,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         await _documentBlueprintRepository.DeleteAsync(content, cancellationToken);
@@ -1715,7 +1715,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         ArgumentNullException.ThrowIfNull(blueprint);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
 
@@ -1760,7 +1760,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     /// <inheritdoc />
     public async Task<IEnumerable<IContent>> GetBlueprintsForContentTypesAsync(CancellationToken cancellationToken, params Guid[] contentTypeKeys)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.ContentTree);
 
         IEnumerable<IContent> blueprints;
@@ -1793,7 +1793,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ContentTree);
 
         Guid[] contentTypeKeysArray = [.. contentTypeKeys];

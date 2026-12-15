@@ -53,7 +53,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
     /// <returns></returns>
     public async Task<IEnumerable<PublicAccessEntry>> GetAllAsync()
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<PublicAccessEntry> entries = await _publicAccessRepository.GetAllAsync(CancellationToken.None);
         scope.Complete();
 
@@ -83,7 +83,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
         // Start with the deepest id.
         IEnumerable<int> ids = contentPath.GetIdsFromPathReversed().Where(x => x != -1);
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         // This will retrieve from cache!
         var entries = (await _publicAccessRepository.GetAllAsync(CancellationToken.None)).ToList();
         foreach (var id in ids)
@@ -134,7 +134,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
         EventMessages evtMsgs = EventMessagesFactory.Get();
         PublicAccessEntry? entry;
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         entry = (await _publicAccessRepository.GetAllAsync(CancellationToken.None)).FirstOrDefault(x => x.ProtectedNodeId == content.Id);
 
         if (entry == null)
@@ -183,7 +183,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         PublicAccessEntry? entry = (await _publicAccessRepository.GetAllAsync(CancellationToken.None))
             .FirstOrDefault(x => x.ProtectedNodeId == content.Id);
@@ -225,7 +225,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         var savingNotifiation = new PublicAccessEntrySavingNotification(entry, evtMsgs);
         if (await scope.Notifications.PublishCancelableAsync(savingNotifiation))
@@ -273,7 +273,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         var savingNotification = new PublicAccessEntrySavingNotification(entry, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -368,7 +368,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
     {
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         var deletingNotification = new PublicAccessEntryDeletingNotification(entry, evtMsgs);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
@@ -426,7 +426,7 @@ internal sealed class PublicAccessService : AsyncRepositoryService, IPublicAcces
     /// <inheritdoc />
     public async Task<Attempt<PublicAccessOperationStatus>> DeleteAsync(Guid key)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         Attempt<PublicAccessEntry?, PublicAccessOperationStatus> attempt = await GetEntryByContentKeyAsync(key);
 

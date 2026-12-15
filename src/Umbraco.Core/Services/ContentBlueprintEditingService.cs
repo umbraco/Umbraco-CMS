@@ -78,7 +78,7 @@ internal sealed class ContentBlueprintEditingService
 
         IContent scaffold = blueprint.DeepCloneWithResetIdentities();
 
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.Notifications.Publish(new ContentScaffoldedNotification(blueprint, scaffold, Constants.System.Root, new EventMessages()));
         scope.Complete();
 

@@ -46,7 +46,7 @@ internal sealed class LastSyncedManager : ILastSyncedManager
             return _lastSyncedExternalId;
         }
 
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         _lastSyncedExternalId = await _lastSyncedRepository.GetExternalIdAsync();
         scope.Complete();
 
@@ -73,7 +73,7 @@ internal sealed class LastSyncedManager : ILastSyncedManager
             return Attempt.Fail(LastSyncedOperationStatus.InvalidId);
         }
 
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         await _lastSyncedRepository.SaveExternalIdAsync(id);
         _lastSyncedExternalId = id;
         scope.Complete();
@@ -83,7 +83,7 @@ internal sealed class LastSyncedManager : ILastSyncedManager
 
     public async Task<Attempt<LastSyncedOperationStatus>> DeleteOlderThanAsync(DateTime date)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         await _lastSyncedRepository.DeleteEntriesOlderThanAsync(date);
         scope.Complete();
 

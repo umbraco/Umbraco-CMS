@@ -61,7 +61,7 @@ internal sealed class ConsentService : AsyncRepositoryService, IConsentService
             Comment = comment,
         };
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         await _consentRepository.ClearCurrentAsync(source, context, action);
         await _consentRepository.SaveAsync(consent, CancellationToken.None);
@@ -81,7 +81,7 @@ internal sealed class ConsentService : AsyncRepositoryService, IConsentService
         bool actionStartsWith = false,
         bool includeHistory = false)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         IEnumerable<IConsent> result = await _consentRepository.LookupAsync(source, context, action, sourceStartsWith, contextStartsWith, actionStartsWith, includeHistory);
 

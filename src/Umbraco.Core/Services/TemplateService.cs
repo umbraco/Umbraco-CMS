@@ -75,7 +75,7 @@ public class TemplateService : AsyncRepositoryService, ITemplateService
     /// <inheritdoc />
     public async Task<ITemplate?> GetAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         ITemplate? template = await _templateRepository.GetAsync(key, cancellationToken);
         scope.Complete();
         return WithContentLoader(template);
@@ -84,7 +84,7 @@ public class TemplateService : AsyncRepositoryService, ITemplateService
     /// <inheritdoc />
     public async Task<ITemplate?> GetAsync(string alias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         ITemplate? template = await _templateRepository.GetByAliasAsync(alias, cancellationToken);
         scope.Complete();
         return WithContentLoader(template);
@@ -93,7 +93,7 @@ public class TemplateService : AsyncRepositoryService, ITemplateService
     /// <inheritdoc />
     public async Task<IEnumerable<ITemplate>> GetAllAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<ITemplate> templates = await _templateRepository.GetAllAsync(cancellationToken);
         scope.Complete();
         return WithContentLoader(templates.OrderBy(t => t.Name));
@@ -108,7 +108,7 @@ public class TemplateService : AsyncRepositoryService, ITemplateService
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<ITemplate> templates = await _templateRepository.GetManyAsync(keysAsArray, cancellationToken);
         scope.Complete();
         return WithContentLoader(templates);
@@ -161,7 +161,7 @@ public class TemplateService : AsyncRepositoryService, ITemplateService
     /// <inheritdoc />
     public async Task<Attempt<ITemplate?, TemplateOperationStatus>> DeleteAsync(Guid key, Guid userKey, CancellationToken cancellationToken)
     {
-        using (ICoreScope scope = ScopeProvider.CreateScope())
+        await using (ICoreScope scope = ScopeProvider.CreateScope())
         {
             ITemplate? template = await _templateRepository.GetAsync(key, cancellationToken);
             if (template == null)
@@ -273,7 +273,7 @@ public class TemplateService : AsyncRepositoryService, ITemplateService
             return Attempt.FailWithStatus(TemplateOperationStatus.InvalidAlias, template);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateScope())
+        await using (ICoreScope scope = ScopeProvider.CreateScope())
         {
             TemplateOperationStatus scopeValidatorStatus = await scopeValidatorAsync();
             if (scopeValidatorStatus != TemplateOperationStatus.Success)

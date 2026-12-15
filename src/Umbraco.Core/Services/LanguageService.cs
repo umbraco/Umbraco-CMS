@@ -47,7 +47,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     /// <inheritdoc />
     public async Task<ILanguage?> GetAsync(string isoCode)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         ILanguage? result = await _languageRepository.GetByIsoCodeAsync(isoCode);
         scope.Complete();
         return result;
@@ -56,7 +56,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     /// <inheritdoc />
     public async Task<ILanguage?> GetDefaultLanguageAsync()
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         ILanguage? result = await _languageRepository.GetDefaultLanguageAsync();
         scope.Complete();
         return result;
@@ -65,7 +65,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     /// <inheritdoc />
     public async Task<string> GetDefaultIsoCodeAsync()
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         string result = await _languageRepository.GetDefaultIsoCodeAsync();
         scope.Complete();
         return result;
@@ -74,7 +74,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     /// <inheritdoc />
     public async Task<IEnumerable<ILanguage>> GetAllAsync()
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         IEnumerable<ILanguage> result = await _languageRepository.GetAllAsync(CancellationToken.None);
         scope.Complete();
         return result;
@@ -83,7 +83,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     /// <inheritdoc />
     public async Task<string[]> GetIsoCodesByKeysAsync(ICollection<Guid> keys)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         string[] result = await _languageRepository.GetIsoCodesByKeysAsync(keys, throwOnNotFound: true);
         scope.Complete();
         return result;
@@ -93,7 +93,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     [Obsolete("Use GetIsoCodesByKeysAsync instead. Scheduled for removal in Umbraco 20.")]
     public async Task<string[]> GetIsoCodesByIdsAsync(ICollection<int> ids)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         string[] result = await _languageRepository.GetIsoCodesByIdsAsync(ids, throwOnNotFound: true);
         scope.Complete();
         return result;
@@ -179,7 +179,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
     public async Task<Attempt<ILanguage?, LanguageOperationStatus>> DeleteAsync(string isoCode, Guid userKey)
     {
         ILanguage? language;
-        using (ICoreScope scope = _scopeProvider.CreateScope())
+        await using (ICoreScope scope = _scopeProvider.CreateScope())
         {
             // write-lock languages to guard against race conds when dealing with default language
             scope.WriteLock(Constants.Locks.Languages);
@@ -234,7 +234,7 @@ internal sealed class LanguageService : AsyncRepositoryService, ILanguageService
             return Attempt.FailWithStatus(LanguageOperationStatus.InvalidFallbackIsoCode, language);
         }
 
-        using (ICoreScope scope = _scopeProvider.CreateScope())
+        await using (ICoreScope scope = _scopeProvider.CreateScope())
         {
             // write-lock languages to guard against race conds when dealing with default language
             scope.WriteLock(Constants.Locks.Languages);

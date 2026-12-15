@@ -35,7 +35,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<Attempt<IRedirectUrl?, RedirectUrlOperationStatus>> RegisterWithStatusAsync(string oldUrl, Guid contentKey, string? culture = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRedirectUrl? redir = await _redirectUrlRepository.GetAsync(oldUrl, contentKey, culture);
         if (redir != null)
         {
@@ -77,7 +77,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<RedirectUrlOperationStatus> DeleteWithStatusAsync(IRedirectUrl redirectUrl)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         var deletingNotification = new RedirectUrlDeletingNotification(redirectUrl, eventMessages);
@@ -106,7 +106,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<RedirectUrlOperationStatus> DeleteWithStatusAsync(Guid id)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         IRedirectUrl? redirectUrl = await _redirectUrlRepository.GetAsync(id, CancellationToken.None);
 
@@ -143,7 +143,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<RedirectUrlOperationStatus> DeleteContentRedirectUrlsWithStatusAsync(Guid contentKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         IRedirectUrl[] redirectUrls = (await _redirectUrlRepository.GetContentUrlsAsync(contentKey)).ToArray();
 
@@ -176,7 +176,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task DeleteAllAsync()
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         await _redirectUrlRepository.DeleteAllAsync();
         scope.Complete();
     }
@@ -184,7 +184,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<IRedirectUrl?> GetMostRecentRedirectUrlAsync(string url)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRedirectUrl? redirectUrl = await _redirectUrlRepository.GetMostRecentUrlAsync(url);
         scope.Complete();
         return redirectUrl;
@@ -193,7 +193,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<IEnumerable<IRedirectUrl>> GetContentRedirectUrlsAsync(Guid contentKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IRedirectUrl> redirectUrls = await _redirectUrlRepository.GetContentUrlsAsync(contentKey);
         scope.Complete();
         return redirectUrls;
@@ -202,7 +202,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<PagedModel<IRedirectUrl>> GetContentRedirectUrlsAsync(Guid contentKey, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         PagedModel<IRedirectUrl> redirectUrls = await _redirectUrlRepository.GetContentUrlsAsync(contentKey, skip, take);
         scope.Complete();
         return redirectUrls;
@@ -211,7 +211,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<PagedModel<IRedirectUrl>> GetAllRedirectUrlsAsync(int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         PagedModel<IRedirectUrl> redirectUrls = await _redirectUrlRepository.GetAllUrlsAsync(skip, take);
         scope.Complete();
         return redirectUrls;
@@ -220,7 +220,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<PagedModel<IRedirectUrl>> GetAllRedirectUrlsAsync(int rootContentId, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         PagedModel<IRedirectUrl> redirectUrls = await _redirectUrlRepository.GetAllUrlsAsync(rootContentId, skip, take);
         scope.Complete();
         return redirectUrls;
@@ -229,7 +229,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
     /// <inheritdoc/>
     public async Task<PagedModel<IRedirectUrl>> SearchRedirectUrlsAsync(string searchTerm, int skip, int take)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         PagedModel<IRedirectUrl> redirectUrls = await _redirectUrlRepository.SearchUrlsAsync(searchTerm, skip, take);
         scope.Complete();
         return redirectUrls;
@@ -243,7 +243,7 @@ internal sealed class RedirectUrlService : AsyncRepositoryService, IRedirectUrlS
             return await GetMostRecentRedirectUrlAsync(url);
         }
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRedirectUrl? redirectUrl = await _redirectUrlRepository.GetMostRecentUrlAsync(url, culture);
         scope.Complete();
         return redirectUrl;

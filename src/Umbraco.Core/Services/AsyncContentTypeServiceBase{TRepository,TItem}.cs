@@ -156,7 +156,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     {
         try
         {
-            using (ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true))
+            await using (ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true))
             {
                 scope.ReadLock(ReadLockIds);
                 await ValidateLockedAsync(compo!);
@@ -550,7 +550,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<TItem?> GetAsync(int id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetAsync(id, CancellationToken.None);
     }
@@ -558,7 +558,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<TItem?> GetAsync(string alias)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetAsync(alias, CancellationToken.None);
     }
@@ -566,7 +566,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<TItem?> GetAsync(Guid id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetAsync(id, CancellationToken.None);
     }
@@ -574,7 +574,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<IEnumerable<TItem>> GetAllAsync()
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetManyAsync(Array.Empty<Guid>(), CancellationToken.None);
     }
@@ -587,7 +587,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
             return Enumerable.Empty<TItem>();
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetManyAsync(ids, CancellationToken.None);
     }
@@ -600,7 +600,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
             return Enumerable.Empty<TItem>();
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetManyAsync(ids.ToArray(), CancellationToken.None);
     }
@@ -608,7 +608,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<IEnumerable<TItem>> GetChildrenAsync(int id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.GetByParentIdAsync(id, CancellationToken.None);
     }
@@ -616,7 +616,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<IEnumerable<TItem>> GetChildrenAsync(Guid id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         TItem? found = await Repository.GetAsync(id, CancellationToken.None);
@@ -631,7 +631,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<bool> HasChildrenAsync(int id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.HasChildrenAsync(id, CancellationToken.None);
     }
@@ -639,7 +639,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<bool> HasChildrenAsync(Guid id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         TItem? found = await Repository.GetAsync(id, CancellationToken.None);
@@ -654,21 +654,21 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<bool> HasContainerInPathAsync(string contentPath)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         return await Repository.HasContainerInPathAsync(contentPath, CancellationToken.None);
     }
 
     /// <inheritdoc />
     public async Task<bool> HasContainerInPathAsync(params int[] ids)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         return await Repository.HasContainerInPathAsync(ids, CancellationToken.None);
     }
 
     /// <inheritdoc />
     public async Task<IEnumerable<TItem>> GetDescendantsAsync(int id, bool andSelf)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
 
         var descendants = new List<TItem>();
@@ -767,7 +767,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<int> CountAsync()
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.CountAsync(CancellationToken.None);
     }
@@ -775,7 +775,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
     /// <inheritdoc />
     public async Task<bool> HasContentNodesAsync(int id)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         scope.ReadLock(ReadLockIds);
         return await Repository.HasContentNodesAsync(id, CancellationToken.None);
     }
@@ -909,7 +909,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
             throw new InvalidOperationException("The item was not allowed to be deleted");
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         DeletingNotification<TItem> deletingNotification = GetDeletingNotification(item, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
@@ -936,7 +936,7 @@ public abstract class AsyncContentTypeServiceBase<TRepository, TItem> : ContentT
             throw new InvalidOperationException("One or more items were not allowed to be deleted");
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         DeletingNotification<TItem> deletingNotification = GetDeletingNotification(itemsA, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))

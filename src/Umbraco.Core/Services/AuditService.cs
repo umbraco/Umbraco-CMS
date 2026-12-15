@@ -158,7 +158,7 @@ public sealed class AuditService : AsyncRepositoryService, IAuditService
         string? comment = null,
         string? parameters = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         await _auditRepository.SaveAsync(new AuditItem(objectId, type, userId, entityType, comment, parameters), CancellationToken.None);
         scope.Complete();
 
@@ -172,7 +172,7 @@ public sealed class AuditService : AsyncRepositoryService, IAuditService
         DateTime? sinceDate = null,
         AuditType[]? auditTypeFilter = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         var paged = await _auditRepository.GetPagedAsync(skip, take, orderDirection, sinceDate, auditTypeFilter);
         scope.Complete();
 
@@ -187,7 +187,7 @@ public sealed class AuditService : AsyncRepositoryService, IAuditService
         DateTime? sinceDate = null,
         AuditType[]? auditTypeFilter = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         var paged = await _auditRepository.GetPagedForEntityAsync(entityId, skip, take, orderDirection, sinceDate, auditTypeFilter);
         scope.Complete();
 
@@ -207,7 +207,7 @@ public sealed class AuditService : AsyncRepositoryService, IAuditService
             return new PagedModel<IAuditItem> { Items = [], Total = 0 };
         }
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         var paged = await _auditRepository.GetPagedForUserAsync(userId, skip, take, orderDirection, sinceDate, auditTypeFilter);
         scope.Complete();
 
@@ -216,7 +216,7 @@ public sealed class AuditService : AsyncRepositoryService, IAuditService
 
     private async Task CleanLogsInnerAsync(int maximumAgeOfLogsInMinutes)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         await _auditRepository.CleanLogsAsync(maximumAgeOfLogsInMinutes);
         scope.Complete();
     }

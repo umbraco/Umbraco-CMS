@@ -52,7 +52,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<ExternalMemberIdentity?> GetByKeyAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         ExternalMemberIdentity? member = await _repository.GetByKeyAsync(key, cancellationToken);
         scope.Complete();
         return member;
@@ -67,7 +67,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IEnumerable<ExternalMemberIdentity> members = await _repository.GetByKeysAsync(keysAsArray, cancellationToken);
         scope.Complete();
         return members;
@@ -76,7 +76,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<ExternalMemberIdentity?> GetByEmailAsync(string email, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         ExternalMemberIdentity? member = await _repository.GetByEmailAsync(email, cancellationToken);
         scope.Complete();
         return member;
@@ -85,7 +85,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<ExternalMemberIdentity?> GetByUsernameAsync(string username, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         ExternalMemberIdentity? member = await _repository.GetByUsernameAsync(username, cancellationToken);
         scope.Complete();
         return member;
@@ -94,7 +94,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<PagedModel<ExternalMemberIdentity>> GetAllAsync(int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         PagedModel<ExternalMemberIdentity> page = await _repository.GetPagedAsync(skip, take, cancellationToken);
         scope.Complete();
         return page;
@@ -270,7 +270,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<IEnumerable<string>> GetRolesAsync(Guid memberKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IEnumerable<string> roles = await _repository.GetRolesAsync(memberKey, cancellationToken);
         scope.Complete();
         return roles;
@@ -387,7 +387,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
     private async Task<ExternalMemberOperationStatus?> ValidateUniqueAsync(ExternalMemberIdentity member, Guid? excludeKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         ExternalMemberOperationStatus? result = await ValidateUsernameUniqueAsync(member.UserName, excludeKey, cancellationToken);
         if (result is null && _securitySettings.CurrentValue.MemberRequireUniqueEmail)

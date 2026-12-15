@@ -325,7 +325,7 @@ namespace Umbraco.Cms.Core.Services.Implement
         /// <inheritdoc />
         public async Task<PagedModel<RelationItemModel>> GetPagedRelationsAsync(Guid key, int skip, int take)
         {
-            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+            await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
             IDataType? dataType = _dataTypeRepository.Get(key);
             if (dataType == null)

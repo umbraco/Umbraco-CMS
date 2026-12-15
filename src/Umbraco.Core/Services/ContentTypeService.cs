@@ -203,7 +203,7 @@ public class ContentTypeService : AsyncContentTypeServiceBase<IContentTypeReposi
     /// <inheritdoc />
     protected override async Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var typeIdsA = typeIds.ToArray();
 

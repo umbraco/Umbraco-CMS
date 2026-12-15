@@ -164,7 +164,7 @@ public sealed class RelateOnTrashNotificationHandler :
         CancellationToken cancellationToken)
         where T : ITreeEntity
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         // This runs after the move to the recycle bin has committed, so it is a transaction of its own. The write lock
         // must be taken before anything is read, otherwise a database that serializes writers (such as SQLite) can

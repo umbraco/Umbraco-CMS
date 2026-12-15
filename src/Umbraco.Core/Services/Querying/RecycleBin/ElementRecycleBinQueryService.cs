@@ -47,7 +47,7 @@ public class ElementRecycleBinQueryService : IElementRecycleBinQueryService
         UmbracoObjectTypes entityObjectType,
         string parentRelationTypeAlias)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true);
 
         IEntitySlim? entity = _entityService.Get(trashedEntityId, entityObjectType);
         if (entity is null)

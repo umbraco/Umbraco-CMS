@@ -82,7 +82,7 @@ public class MediaTypeService : AsyncContentTypeServiceBase<IMediaTypeRepository
     /// <inheritdoc />
     protected override async Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var typeKeys = new List<Guid>();
         foreach (int typeId in typeIds)

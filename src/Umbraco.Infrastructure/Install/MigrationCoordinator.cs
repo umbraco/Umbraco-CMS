@@ -156,7 +156,7 @@ internal sealed class MigrationCoordinator : IMigrationCoordinator
     {
         TimeSpan timeout = _unattendedSettings.Value.MigrationClaimTimeout;
 
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.KeyValues);
 
         string? current = await _keyValueService.GetValueAsync(Constants.Conventions.Migrations.UpgradeLockKey);

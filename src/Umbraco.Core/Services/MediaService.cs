@@ -71,7 +71,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<int> CountAsync(string? mediaTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         int result = mediaTypeAlias is null
             ? await _mediaRepository.CountAsync(cancellationToken)
@@ -83,7 +83,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<int> CountChildrenAsync(Guid? parentKey, string? mediaTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         int result = mediaTypeAlias is null
             ? await _mediaRepository.CountChildrenAsync(parentKey, cancellationToken)
@@ -95,7 +95,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<int> CountDescendantsAsync(Guid? parentKey, string? mediaTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         int result = mediaTypeAlias is null
             ? await _mediaRepository.CountDescendantsAsync(parentKey, cancellationToken)
@@ -115,7 +115,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<IMedia?> GetByIdAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IMedia? result = await _mediaRepository.GetAsync(key, cancellationToken);
         scope.Complete();
@@ -131,7 +131,7 @@ public class MediaService : RepositoryService, IMediaService
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IEnumerable<IMedia> items = await _mediaRepository.GetManyAsync(keysA, cancellationToken);
         var index = items.ToDictionary(x => x.Key, x => x);
@@ -149,7 +149,7 @@ public class MediaService : RepositoryService, IMediaService
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IEnumerable<IMedia> items = await _mediaRepository.GetManyAsync(keysA, propertyAliases, cancellationToken);
         var index = items.ToDictionary(x => x.Key, x => x);
@@ -163,7 +163,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetPagedOfContentTypesAsync([mediaTypeKey], skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -175,7 +175,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetPagedOfContentTypesAsync(mediaTypeKeys, skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -185,7 +185,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<IEnumerable<IMedia>> GetRootMediaAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IEnumerable<IMedia> result = await _mediaRepository.GetRootContentAsync(cancellationToken);
         scope.Complete();
@@ -197,7 +197,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ordering ??= Ordering.By("Path");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetPagedRecycleBinAsync(skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -207,7 +207,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<PagedModel<IMedia>> GetByLevelAsync(int level, int skip, int take, Ordering? ordering, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetByLevelAsync(level, skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -217,7 +217,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<PagedModel<IMedia>> GetAncestorsAsync(Guid key, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetAncestorsAsync(key, skip, take, cancellationToken);
         scope.Complete();
@@ -233,7 +233,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetChildrenAsync(parentKey, skip, take, propertyAliases, ordering, cancellationToken);
         scope.Complete();
@@ -245,7 +245,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ordering ??= Ordering.By("Path");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         PagedModel<IMedia> result = await _mediaRepository.GetDescendantsAsync(ancestorKey, skip, take, ordering, cancellationToken, includeTrashed);
         scope.Complete();
@@ -293,7 +293,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<bool> RecycleBinSmellsAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         bool result = await _mediaRepository.RecycleBinSmellsAsync(cancellationToken);
         scope.Complete();
@@ -303,7 +303,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<IMedia?> GetMediaByPathAsync(string mediaPath, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IMedia? result = await _mediaRepository.GetMediaByPathAsync(mediaPath, cancellationToken);
         scope.Complete();
@@ -313,7 +313,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<IMedia?> GetVersionAsync(int versionId, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IMedia? result = await _mediaRepository.GetVersionAsync(versionId, cancellationToken);
         scope.Complete();
@@ -323,7 +323,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<IEnumerable<IMedia>> GetVersionsAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MediaTree);
         IEnumerable<IMedia> result = await _mediaRepository.GetAllVersionsAsync(key, cancellationToken);
         scope.Complete();
@@ -337,7 +337,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<IMedia> CreateAsync(string name, Guid? parentKey, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IMediaType mediaType = await GetMediaTypeAsync(scope, mediaTypeAlias, cancellationToken);
         IMedia media = await CreateAsync(name, parentKey, mediaType, userKey, cancellationToken);
@@ -351,7 +351,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ArgumentNullException.ThrowIfNull(mediaType);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
 
@@ -376,7 +376,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ArgumentNullException.ThrowIfNull(parent);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         IMediaType mediaType = await GetMediaTypeAsync(scope, mediaTypeAlias, cancellationToken);
@@ -390,7 +390,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<Attempt<IMedia?, ContentSaveOperationStatus>> CreateAndSaveAsync(string name, Guid? parentKey, string mediaTypeAlias, Guid userKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // locking the media tree secures media types too
         scope.WriteLock(Constants.Locks.MediaTree);
@@ -426,7 +426,7 @@ public class MediaService : RepositoryService, IMediaService
     {
         ArgumentNullException.ThrowIfNull(parent);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // locking the media tree secures media types too
         scope.WriteLock(Constants.Locks.MediaTree);
@@ -479,7 +479,7 @@ public class MediaService : RepositoryService, IMediaService
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         var savingNotification = new MediaSavingNotification(media, eventMessages);
@@ -522,7 +522,7 @@ public class MediaService : RepositoryService, IMediaService
         EventMessages eventMessages = EventMessagesFactory.Get();
         IMedia[] mediasA = [.. medias];
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         var savingNotification = new MediaSavingNotification(mediasA, eventMessages);
@@ -566,7 +566,7 @@ public class MediaService : RepositoryService, IMediaService
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         if (await scope.Notifications.PublishCancelableAsync(new MediaDeletingNotification(media, eventMessages)))
@@ -618,7 +618,7 @@ public class MediaService : RepositoryService, IMediaService
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         var deletingVersionsNotification = new MediaDeletingVersionsNotification(key, evtMsgs, dateToRetain: versionDate);
@@ -644,7 +644,7 @@ public class MediaService : RepositoryService, IMediaService
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         var deletingVersionsNotification = new MediaDeletingVersionsNotification(key, evtMsgs, specificVersion: versionId);
@@ -686,7 +686,7 @@ public class MediaService : RepositoryService, IMediaService
         EventMessages eventMessages = EventMessagesFactory.Get();
         var moves = new List<(IMedia, string)>();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         var originalPath = media.Path;
@@ -745,7 +745,7 @@ public class MediaService : RepositoryService, IMediaService
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         var moves = new List<(IMedia, string)>();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         IMedia? parent = parentKey.HasValue ? await GetByIdAsync(parentKey.Value, cancellationToken) : null;
@@ -926,7 +926,7 @@ public class MediaService : RepositoryService, IMediaService
         var deleted = new List<IMedia>();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         int userId = await _userIdKeyResolver.GetAsync(userKey);
@@ -976,7 +976,7 @@ public class MediaService : RepositoryService, IMediaService
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         // Reload within the lock so sorting operates on fully-loaded entities. Callers may pass
@@ -1038,7 +1038,7 @@ public class MediaService : RepositoryService, IMediaService
             return Attempt.Fail(ContentSortChildrenOperationStatus.NoOperation);
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         await _mediaRepository.UpdateSortOrderAsync(orderedChildKeys, cancellationToken);
@@ -1086,7 +1086,7 @@ public class MediaService : RepositoryService, IMediaService
         Guid[] mediaTypeKeysArray = [.. mediaTypeKeys];
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MediaTree);
 
         foreach (Guid mediaTypeKey in mediaTypeKeysArray)
@@ -1219,7 +1219,7 @@ public class MediaService : RepositoryService, IMediaService
     /// <inheritdoc />
     public async Task<ContentDataIntegrityReport> CheckDataIntegrityAsync(ContentDataIntegrityReportOptions options, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         scope.WriteLock(Constants.Locks.MediaTree);
 

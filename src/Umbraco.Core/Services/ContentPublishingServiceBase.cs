@@ -382,7 +382,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
             return Attempt.Fail(ContentPublishingOperationStatus.CannotPublishVariantWhenNotVariant);
         }
 
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         PublishResult result = await _contentService.UnpublishAsync(content, "*", userKey, CancellationToken.None);
         scope.Complete();
 
@@ -428,7 +428,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
 
     private async Task<Attempt<ContentPublishingOperationStatus>> UnpublishInvariantAsync(TContent content, Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         if (content.ContentType.VariesByCulture())
         {

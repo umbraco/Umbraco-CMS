@@ -33,7 +33,7 @@ public class ContentQueryService : IContentQueryService
     /// <returns>The content with schedules.</returns>
     public async Task<Attempt<ContentScheduleQueryResult?, ContentQueryOperationStatus>> GetWithSchedulesAsync(Guid id)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true);
 
         IContent? content = await _contentService.GetByIdAsync(id, CancellationToken.None);
 

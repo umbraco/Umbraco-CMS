@@ -28,7 +28,7 @@ internal sealed class KeyValueService : IKeyValueService
     /// <inheritdoc />
     public async Task<string?> GetValueAsync(string key)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
 
         IKeyValue? value = await _repository.GetAsync(key, CancellationToken.None);
 
@@ -39,7 +39,7 @@ internal sealed class KeyValueService : IKeyValueService
     /// <inheritdoc />
     public async Task<Attempt<IReadOnlyDictionary<string, string?>?, KeyValueOperationStatus>> FindByKeyPrefixAsync(string keyPrefix)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
 
         IReadOnlyDictionary<string, string?>? dict = await _repository.FindByKeyPrefixAsync(keyPrefix);
 
@@ -50,7 +50,7 @@ internal sealed class KeyValueService : IKeyValueService
     /// <inheritdoc />
     public async Task<Attempt<KeyValueOperationStatus>> SetValueAsync(string key, string value)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         scope.WriteLock(Constants.Locks.KeyValues);
 
         IKeyValue? keyValue = await _repository.GetAsync(key, CancellationToken.None);
@@ -86,7 +86,7 @@ internal sealed class KeyValueService : IKeyValueService
     /// <inheritdoc />
     public async Task<Attempt<bool, KeyValueOperationStatus>> TrySetValueAsync(string key, string originalValue, string newValue)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         scope.WriteLock(Constants.Locks.KeyValues);
 
         IKeyValue? keyValue = await _repository.GetAsync(key, CancellationToken.None);

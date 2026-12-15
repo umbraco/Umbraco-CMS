@@ -51,7 +51,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IRelation?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelation? result = await _relationRepository.GetAsync(id, cancellationToken);
         scope.Complete();
         return result;
@@ -60,7 +60,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IRelationType?> GetRelationTypeByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType? result = await _relationTypeRepository.GetAsync(id, cancellationToken);
         scope.Complete();
         return result;
@@ -69,7 +69,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IRelationType?> GetRelationTypeByKeyAsync(Guid key, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType? result = await _relationTypeRepository.GetAsync(key, cancellationToken);
         scope.Complete();
         return result;
@@ -78,7 +78,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IRelationType?> GetRelationTypeByAliasAsync(string alias, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType? result = await _relationTypeRepository.GetByAliasAsync(alias, cancellationToken);
         scope.Complete();
         return result;
@@ -87,7 +87,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetAllRelationsAsync(int[] ids, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IRelation> result = await _relationRepository.GetManyAsync(ids, cancellationToken);
         scope.Complete();
         return result;
@@ -96,7 +96,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetAllRelationsByRelationTypeAsync(int relationTypeId, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IRelation> result = await _relationRepository.GetByRelationTypeIdAsync(relationTypeId, cancellationToken);
         scope.Complete();
         return result;
@@ -105,7 +105,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelationType>> GetAllRelationTypesAsync(int[] ids, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IRelationType> result = await _relationTypeRepository.GetManyAsync(ids, cancellationToken);
         scope.Complete();
         return result;
@@ -114,7 +114,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetByParentIdAsync(int id, string? relationTypeAlias = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         try
         {
             if (relationTypeAlias.IsNullOrWhiteSpace())
@@ -139,7 +139,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetByChildIdAsync(int id, string? relationTypeAlias = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         try
         {
             if (relationTypeAlias.IsNullOrWhiteSpace())
@@ -164,7 +164,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetByParentOrChildIdAsync(int id, string? relationTypeAlias = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         try
         {
             if (relationTypeAlias.IsNullOrWhiteSpace())
@@ -189,7 +189,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IRelation?> GetByParentAndChildIdAsync(int parentId, int childId, IRelationType relationType, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelation? result = await _relationRepository.GetByParentAndChildIdAsync(parentId, childId, relationType.Id, cancellationToken);
         scope.Complete();
         return result;
@@ -198,7 +198,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetByRelationTypeNameAsync(string relationTypeName, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         // The relation type table is small (typically <50 rows) and fully cached by the repository's
         // FullDataSet cache policy, so filtering in memory is cheap and avoids a per-name SQL query.
         IEnumerable<IRelationType> relationTypes = await _relationTypeRepository.GetAllAsync(cancellationToken);
@@ -217,7 +217,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetByRelationTypeAliasAsync(string relationTypeAlias, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType? relationType = await _relationTypeRepository.GetByAliasAsync(relationTypeAlias, cancellationToken);
         if (relationType is null)
         {
@@ -233,7 +233,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<IEnumerable<IRelation>> GetByRelationTypeIdAsync(int relationTypeId, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IRelation> result = await _relationRepository.GetByRelationTypeIdAsync(relationTypeId, cancellationToken);
         scope.Complete();
         return result;
@@ -242,7 +242,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<PagedModel<IRelation>> GetPagedByRelationTypeIdAsync(int relationTypeId, int skip, int take, Ordering? ordering = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         PagedModel<IRelation> result = await _relationRepository.GetPagedByRelationTypeIdAsync(relationTypeId, skip, take, ordering, cancellationToken);
         scope.Complete();
         return result;
@@ -251,7 +251,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<PagedModel<IRelation>> GetPagedByChildKeyAsync(Guid childKey, int skip, int take, string? relationTypeAlias)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         PagedModel<IRelation> result = await _relationRepository.GetPagedByChildKeyAsync(childKey, skip, take, relationTypeAlias, CancellationToken.None);
         scope.Complete();
         return result;
@@ -260,7 +260,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<Attempt<PagedModel<IRelation>, RelationOperationStatus>> GetPagedByRelationTypeKeyAsync(Guid key, int skip, int take, Ordering? ordering = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType? relationType = await _relationTypeRepository.GetAsync(key);
         if (relationType is null)
         {
@@ -276,7 +276,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<PagedModel<IUmbracoEntity>> GetPagedParentEntitiesByChildIdAsync(int id, int skip, int take, UmbracoObjectTypes[]? entityTypes = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         Guid[] typeGuids = (entityTypes ?? []).Select(x => x.GetGuid()).ToArray();
         PagedModel<IUmbracoEntity> result = await _relationRepository.GetPagedParentEntitiesByChildIdAsync(id, skip, take, typeGuids, cancellationToken);
         scope.Complete();
@@ -286,7 +286,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<PagedModel<IUmbracoEntity>> GetPagedChildEntitiesByParentIdAsync(int id, int skip, int take, UmbracoObjectTypes[]? entityTypes = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         Guid[] typeGuids = (entityTypes ?? []).Select(x => x.GetGuid()).ToArray();
         PagedModel<IUmbracoEntity> result = await _relationRepository.GetPagedChildEntitiesByParentIdAsync(id, skip, take, typeGuids, cancellationToken);
         scope.Complete();
@@ -296,7 +296,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<PagedModel<IRelationType>> GetPagedRelationTypesAsync(int skip, int take, params int[] ids)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType[] items = (await _relationTypeRepository.GetManyAsync(ids, CancellationToken.None)).ToArray();
         scope.Complete();
 
@@ -325,7 +325,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         ICollection<string> aliases = relationTypeAliases as ICollection<string> ?? relationTypeAliases.ToArray();
         int[]? relationTypeIds = await ResolveRelationTypeIdFilterAsync(aliases, cancellationToken);
@@ -363,7 +363,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<int> CountRelationTypesAsync(CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         int count = (await _relationTypeRepository.GetAllAsync(cancellationToken)).Count();
         scope.Complete();
         return count;
@@ -381,7 +381,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
         // NOTE: We don't check if this exists first, it will throw a data integrity exception if it already exists.
         var relation = new Relation(parentId, childId, relationType);
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new RelationSavingNotification(relation, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -412,7 +412,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<bool> HasRelationsAsync(IRelationType relationType, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         bool result = (await _relationRepository.GetByRelationTypeIdAsync(relationType.Id, cancellationToken)).Any();
         scope.Complete();
         return result;
@@ -421,7 +421,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<bool> IsRelatedAsync(int id, RelationDirectionFilter directionFilter, int[]? includeRelationTypeIds = null, int[]? excludeRelationTypeIds = null, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         bool result = await _relationRepository.IsRelatedAsync(id, directionFilter, includeRelationTypeIds, excludeRelationTypeIds, cancellationToken);
         scope.Complete();
         return result;
@@ -430,7 +430,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<bool> AreRelatedAsync(int parentId, int childId, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         bool result = await _relationRepository.AreRelatedAsync(parentId, childId, cancellationToken: cancellationToken);
         scope.Complete();
         return result;
@@ -439,7 +439,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<bool> AreRelatedAsync(int parentId, int childId, IRelationType relationType, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         bool result = await _relationRepository.AreRelatedAsync(parentId, childId, relationType.Id, cancellationToken);
         scope.Complete();
         return result;
@@ -460,7 +460,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task SaveAsync(IRelation relation, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new RelationSavingNotification(relation, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -478,7 +478,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task SaveAsync(IEnumerable<IRelation> relations, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelation[] relationsA = relations.ToArray();
 
         EventMessages messages = EventMessagesFactory.Get();
@@ -498,7 +498,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task SaveAsync(IRelationType relationType, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new RelationTypeSavingNotification(relationType, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -542,7 +542,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task DeleteRelationAsync(IRelation relation, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var deletingNotification = new RelationDeletingNotification(relation, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
@@ -560,7 +560,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task DeleteRelationTypeAsync(IRelationType relationType, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var deletingNotification = new RelationTypeDeletingNotification(relationType, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
@@ -578,7 +578,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<Attempt<IRelationType?, RelationTypeOperationStatus>> DeleteAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IRelationType? relationType = await _relationTypeRepository.GetAsync(key);
         if (relationType is null)
         {
@@ -604,7 +604,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
     /// <inheritdoc />
     public async Task DeleteRelationsOfTypeAsync(IRelationType relationType, CancellationToken cancellationToken = default)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         List<IRelation> relations = (await _relationRepository.GetByRelationTypeIdAsync(relationType.Id, cancellationToken)).ToList();
         await _relationRepository.DeleteRelationsOfTypeAsync(relationType.Id, cancellationToken);
         scope.Complete();
@@ -753,7 +753,7 @@ public class RelationService : AsyncRepositoryService, IRelationService
             return Attempt.FailWithStatus(objectTypeValidationError.Value, relationType);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateScope())
+        await using (ICoreScope scope = ScopeProvider.CreateScope())
         {
             RelationTypeOperationStatus status = await operationValidation();
             if (status != RelationTypeOperationStatus.Success)

@@ -117,7 +117,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <inheritdoc />
     public async Task<IEnumerable<IDictionaryItem>> GetChildrenAsync(Guid parentId)
     {
-        using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         return await _dictionaryRepository.GetChildrenAsync(parentId);
     }
@@ -129,7 +129,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <returns>The number of child dictionary items.</returns>
     public async Task<int> CountChildrenAsync(Guid parentId)
     {
-        using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         return await _dictionaryRepository.CountChildrenAsync(parentId);
     }
@@ -147,7 +147,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <inheritdoc/>
     public async Task<IEnumerable<IDictionaryItem>> GetAtRootAsync()
     {
-        using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         return await _dictionaryRepository.GetAtRootAsync();
     }
@@ -158,7 +158,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
     /// <returns>The number of root dictionary items.</returns>
     public async Task<int> CountRootAsync()
     {
-        using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope coreScope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         return await _dictionaryRepository.CountAtRootAsync();
     }

@@ -106,7 +106,7 @@ internal sealed class DatabaseCacheRebuilder : IDatabaseCacheRebuilder
 
     private async Task PerformRebuild()
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         // The rebuild replaces every row, so saves must not write rows while it runs.
         scope.ReadLock(Constants.Locks.ContentTree, Constants.Locks.MediaTree, Constants.Locks.ElementTree);

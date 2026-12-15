@@ -33,7 +33,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     /// <inheritdoc/>
     public async Task<IMemberGroup?> GetByNameAsync(string name, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? result = await _memberGroupRepository.GetByNameAsync(name, cancellationToken);
         scope.Complete();
         return result;
@@ -48,7 +48,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetByNamesAsync(namesA, cancellationToken);
         scope.Complete();
 
@@ -62,7 +62,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     /// <inheritdoc/>
     public async Task<IMemberGroup?> GetAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? result = await _memberGroupRepository.GetAsync(key, cancellationToken);
         scope.Complete();
         return result;
@@ -77,7 +77,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IEnumerable<IMemberGroup> result = await _memberGroupRepository.GetManyAsync(keysA, cancellationToken);
         scope.Complete();
         return result;
@@ -86,7 +86,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
     /// <inheritdoc/>
     public async Task<IEnumerable<IMemberGroup>> GetAllAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IEnumerable<IMemberGroup> result = await _memberGroupRepository.GetAllAsync(cancellationToken);
         scope.Complete();
         return result;

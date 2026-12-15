@@ -97,7 +97,7 @@ public class ElementService : PublishableContentServiceBase<IElement>, IElementS
         Guid[] contentTypeKeysArray = [.. contentTypeKeys];
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         foreach (Guid contentTypeKey in contentTypeKeysArray)

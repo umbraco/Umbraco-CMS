@@ -38,7 +38,7 @@ internal sealed class MemberFilterService : IMemberFilterService
         int take,
         CancellationToken cancellationToken)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         PagedModel<MemberFilterItem> page = await _repository.GetPagedByFilterAsync(filter, skip, take, Ordering.By(orderBy, orderDirection), cancellationToken);
         scope.Complete();
         return page;

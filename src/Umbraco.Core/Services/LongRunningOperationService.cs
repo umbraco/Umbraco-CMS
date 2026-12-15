@@ -71,7 +71,7 @@ internal class LongRunningOperationService : ILongRunningOperationService
     /// <inheritdoc/>
     public async Task<LongRunningOperationStatus?> GetStatusAsync(Guid operationId)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         LongRunningOperationStatus? status = await _repository.GetStatusAsync(operationId);
         scope.Complete();
 
@@ -85,7 +85,7 @@ internal class LongRunningOperationService : ILongRunningOperationService
         int take,
         LongRunningOperationStatus[]? statuses = null)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         PagedModel<LongRunningOperation> operation = await _repository.GetByTypeAsync(
                 type,
                 statuses ?? [LongRunningOperationStatus.Enqueued, LongRunningOperationStatus.Running],
@@ -99,7 +99,7 @@ internal class LongRunningOperationService : ILongRunningOperationService
     /// <inheritdoc />
     public async Task<Attempt<TResult?, LongRunningOperationResultStatus>> GetResultAsync<TResult>(Guid operationId)
     {
-        using ICoreScope scope = _scopeProvider.CreateScope();
+        await using ICoreScope scope = _scopeProvider.CreateScope();
         LongRunningOperation<TResult>? operation = await _repository.GetAsync<TResult>(operationId);
 
         scope.Complete();
@@ -132,7 +132,7 @@ internal class LongRunningOperationService : ILongRunningOperationService
         }
 
         Guid operationId;
-        using (ICoreScope scope = _scopeProvider.CreateScope())
+        await using (ICoreScope scope = _scopeProvider.CreateScope())
         {
             if (allowConcurrentExecution is false)
             {
@@ -246,7 +246,7 @@ internal class LongRunningOperationService : ILongRunningOperationService
 
         _logger.LogDebug("Finished long-running operation {Type} with id {OperationId} and status {Status}.", type, operationId, LongRunningOperationStatus.Success);
 
-        using (ICoreScope scope = _scopeProvider.CreateScope())
+        await using (ICoreScope scope = _scopeProvider.CreateScope())
         {
             await _repository.UpdateStatusAsync(operationId, LongRunningOperationStatus.Success, _timeProvider.GetUtcNow() + _options.Value.ExpirationTime);
             if (operationTask.Result != null)

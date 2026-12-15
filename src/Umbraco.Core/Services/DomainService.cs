@@ -40,7 +40,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
     /// <inheritdoc />
     public async Task<bool> ExistsAsync(string domainName)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         var exists = await _domainRepository.ExistsAsync(domainName);
         scope.Complete();
 
@@ -50,7 +50,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
     /// <inheritdoc />
     public async Task<IDomain?> GetByNameAsync(string name)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IDomain? domain = await _domainRepository.GetByNameAsync(name);
         scope.Complete();
 
@@ -60,7 +60,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
     /// <inheritdoc />
     public async Task<IDomain?> GetByIdAsync(int id)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         // Gets all from cache and sets the cache again.
         IEnumerable<IDomain> all = await _domainRepository.GetAllAsync(true);
@@ -72,7 +72,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
     /// <inheritdoc />
     public async Task<IDomain?> GetByKeyAsync(Guid key)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IDomain? domain = await _domainRepository.GetAsync(key, CancellationToken.None);
 
         scope.Complete();
@@ -82,7 +82,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
     /// <inheritdoc />
     public async Task<IEnumerable<IDomain>> GetAssignedDomainsAsync(Guid contentKey, bool includeWildcards)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IDomain> domains = await _domainRepository.GetAssignedDomainsAsync(contentKey, includeWildcards);
 
         scope.Complete();
@@ -92,7 +92,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
     /// <inheritdoc />
     public async Task<IEnumerable<IDomain>> GetAllAsync(bool includeWildcards)
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IDomain> domains = await _domainRepository.GetAllAsync(includeWildcards);
         scope.Complete();
 
@@ -108,7 +108,7 @@ public class DomainService : AsyncRepositoryService, IDomainService
             return Attempt.FailWithStatus(DomainOperationStatus.ContentNotFound, new DomainUpdateResult());
         }
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
 
         IEnumerable<ILanguage> allLanguages = await _languageService.GetAllAsync();
         var languageIdByIsoCode = allLanguages.ToDictionary(l => l.IsoCode, l => l.Id);

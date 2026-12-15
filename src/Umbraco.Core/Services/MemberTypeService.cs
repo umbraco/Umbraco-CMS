@@ -123,7 +123,7 @@ public class MemberTypeService : AsyncContentTypeServiceBase<IMemberTypeReposito
     /// <param name="typeIds">The IDs of the member types whose members should be deleted.</param>
     protected override async Task<bool> DeleteItemsOfTypesAsync(IEnumerable<int> typeIds)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var typeKeys = new List<Guid>();
         foreach (int typeId in typeIds)

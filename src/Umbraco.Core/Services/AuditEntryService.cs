@@ -183,7 +183,7 @@ public class AuditEntryService : AsyncRepositoryService, IAuditEntryService
             EventDetails = eventDetails,
         };
 
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         await _auditEntryRepository.SaveAsync(entry, CancellationToken.None);
         scope.Complete();
 
@@ -217,7 +217,7 @@ public class AuditEntryService : AsyncRepositoryService, IAuditEntryService
     /// <remarks>Currently used in testing only. This is not part of the interface; queryable methods should be added to the interface instead.</remarks>
     internal async Task<IEnumerable<IAuditEntry>> GetAllAsync()
     {
-        using ICoreScope scope = ScopeProvider.CreateScope();
+        await using ICoreScope scope = ScopeProvider.CreateScope();
         IEnumerable<IAuditEntry> entries = await _auditEntryRepository.GetAllAsync(CancellationToken.None);
         scope.Complete();
 

@@ -62,7 +62,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<int> CountAsync(MemberCountType countType, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         int result = await _memberRepository.CountAsync(countType, cancellationToken);
         scope.Complete();
@@ -72,7 +72,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<int> CountAsync(string? memberTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         int result = memberTypeAlias is null
             ? await _memberRepository.CountAsync(cancellationToken)
@@ -88,7 +88,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IMember?> GetByIdAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IMember? result = await _memberRepository.GetAsync(key, cancellationToken);
         scope.Complete();
@@ -104,7 +104,7 @@ public class MemberService : RepositoryService, IMemberService
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMember> items = await _memberRepository.GetManyAsync(keysA, cancellationToken);
         var index = items.ToDictionary(x => x.Key, x => x);
@@ -116,7 +116,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IMember?> GetByUsernameAsync(string username, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IMember? result = await _memberRepository.GetByUsernameAsync(username, cancellationToken);
         scope.Complete();
@@ -132,7 +132,7 @@ public class MemberService : RepositoryService, IMemberService
             return [];
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
 
         IEnumerable<Guid> keys = await _memberRepository.GetKeysByUsernamesAsync(usernamesA, cancellationToken);
@@ -156,7 +156,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IEnumerable<IMember>> GetMembersByEmailAsync(string email, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMember> result = await _memberRepository.GetByEmailAsync(email, cancellationToken);
         scope.Complete();
@@ -166,7 +166,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         bool result = await _memberRepository.ExistsByUsernameAsync(username, cancellationToken);
         scope.Complete();
@@ -178,7 +178,7 @@ public class MemberService : RepositoryService, IMemberService
     {
         ordering ??= Ordering.By("LoginName");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
 
         // Every member is a child of the root.
@@ -192,7 +192,7 @@ public class MemberService : RepositoryService, IMemberService
     {
         ordering ??= Ordering.By("LoginName");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         PagedModel<IMember> result = await _memberRepository.GetPagedOfContentTypesAsync([memberTypeKey], skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -204,7 +204,7 @@ public class MemberService : RepositoryService, IMemberService
     {
         ordering ??= Ordering.By("username");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTypes);
         scope.ReadLock(Constants.Locks.MemberTree);
         PagedModel<IMember> result = await _memberRepository.GetPagedByFilterAsync(filter, skip, take, ordering, cancellationToken);
@@ -215,7 +215,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<PagedModel<IMember>> FindByDisplayNameAsync(string value, StringPropertyMatchType matchType, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         PagedModel<IMember> result = await _memberRepository.FindByDisplayNameAsync(value, matchType, skip, take, cancellationToken);
         scope.Complete();
@@ -225,7 +225,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<PagedModel<IMember>> FindByEmailAsync(string value, StringPropertyMatchType matchType, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         PagedModel<IMember> result = await _memberRepository.FindByEmailAsync(value, matchType, skip, take, cancellationToken);
         scope.Complete();
@@ -235,7 +235,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<PagedModel<IMember>> FindByUsernameAsync(string value, StringPropertyMatchType matchType, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         PagedModel<IMember> result = await _memberRepository.FindByUsernameAsync(value, matchType, skip, take, cancellationToken);
         scope.Complete();
@@ -245,7 +245,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IEnumerable<IMember>> GetMembersInRoleAsync(string roleName, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMember> result = await _memberRepository.GetByMemberGroupAsync(roleName, cancellationToken);
         scope.Complete();
@@ -255,7 +255,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IEnumerable<IMember>> FindMembersInRoleAsync(string roleName, string usernameToMatch, StringPropertyMatchType matchType, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMember> result = await _memberRepository.FindMembersInRoleAsync(roleName, usernameToMatch, matchType, cancellationToken);
         scope.Complete();
@@ -269,7 +269,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IMember> CreateAsync(string username, string email, string name, string memberTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IMemberType memberType = await GetMemberTypeAsync(scope, memberTypeAlias, cancellationToken);
         IMember member = Create(username, email, name, memberType);
@@ -289,7 +289,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<Attempt<IMember?, ContentSaveOperationStatus>> CreateAndSaveAsync(string username, string email, string name, string memberTypeAlias, bool isApproved, Guid userKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         IMemberType memberType = await GetMemberTypeAsync(scope, memberTypeAlias, cancellationToken);
@@ -308,7 +308,7 @@ public class MemberService : RepositoryService, IMemberService
     {
         ArgumentNullException.ThrowIfNull(memberType);
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
         scope.ReadLock(Constants.Locks.MemberTypes);
 
@@ -363,7 +363,7 @@ public class MemberService : RepositoryService, IMemberService
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         MemberSavingNotification? savingNotification = null;
@@ -415,7 +415,7 @@ public class MemberService : RepositoryService, IMemberService
         EventMessages eventMessages = EventMessagesFactory.Get();
         IMember[] membersA = [.. members];
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         var savingNotification = new MemberSavingNotification(membersA, eventMessages);
@@ -458,7 +458,7 @@ public class MemberService : RepositoryService, IMemberService
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
@@ -496,7 +496,7 @@ public class MemberService : RepositoryService, IMemberService
     {
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         var deletingNotification = new MemberDeletingNotification(member, eventMessages);
@@ -533,7 +533,7 @@ public class MemberService : RepositoryService, IMemberService
             return Attempt.Fail(MemberRoleOperationStatus.InvalidRoleName);
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         bool cancelled = await CreateMissingRolesAsync(scope, [roleName], cancellationToken) is false;
@@ -548,7 +548,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IEnumerable<IMemberGroup>> GetAllRolesAsync(CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMemberGroup> result = await _memberGroupRepository.GetAllAsync(cancellationToken);
         scope.Complete();
@@ -558,7 +558,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IEnumerable<string>> GetAllRolesAsync(Guid memberKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetMemberGroupsForMemberAsync(memberKey, cancellationToken);
         scope.Complete();
@@ -568,7 +568,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<IEnumerable<string>> GetAllRolesByUsernameAsync(string username, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
         IEnumerable<IMemberGroup> groups = await _memberGroupRepository.GetMemberGroupsForMemberAsync(username, cancellationToken);
         scope.Complete();
@@ -578,7 +578,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <inheritdoc />
     public async Task<Attempt<MemberRoleOperationStatus>> DeleteRoleAsync(string roleName, bool failIfInUse, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         IMemberGroup[] groups = [.. await _memberGroupRepository.GetByNamesAsync([roleName], cancellationToken)];
@@ -650,7 +650,7 @@ public class MemberService : RepositoryService, IMemberService
             return Attempt.Fail(MemberRoleOperationStatus.InvalidRoleName);
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // The lock also keeps two concurrent calls from both finding the same link, or the same role, missing.
         scope.WriteLock(Constants.Locks.MemberTree);
@@ -688,7 +688,7 @@ public class MemberService : RepositoryService, IMemberService
 
     private async Task<Attempt<MemberRoleOperationStatus>> DissociateRolesCoreAsync(Func<CancellationToken, Task<Guid[]>> resolveMemberKeys, IReadOnlyCollection<string> roleNames, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.MemberTree);
 
         Guid[] memberKeys = await resolveMemberKeys(cancellationToken);
@@ -804,7 +804,7 @@ public class MemberService : RepositoryService, IMemberService
         Guid[] memberTypeKeysA = [.. memberTypeKeys];
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // locking the member tree secures member types too
         scope.WriteLock(Constants.Locks.MemberTree);
@@ -885,7 +885,7 @@ public class MemberService : RepositoryService, IMemberService
     /// <returns>The exported member, or <c>null</c> if no member has that key.</returns>
     public async Task<MemberExportModel?> ExportMemberAsync(Guid key, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(Constants.Locks.MemberTree);
 
         IMember? member = await _memberRepository.GetAsync(key, cancellationToken);

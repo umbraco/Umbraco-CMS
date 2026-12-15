@@ -288,7 +288,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             return Attempt.Fail(ContentRollbackOperationStatus.ContentNotFound);
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var rollingBackNotification = CreateRollingBackNotification(content, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(rollingBackNotification))
@@ -327,7 +327,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc/>
     public async Task<int> CountPublishedAsync(string? contentTypeAlias, CancellationToken cancellationToken)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.ReadLock(ReadLockIds);
             int result = await _contentRepository.CountPublishedAsync(contentTypeAlias, cancellationToken);
@@ -344,7 +344,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <returns>The count of content items.</returns>
     public async Task<int> CountAsync(string? contentTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         int result = contentTypeAlias is null
             ? await _contentRepository.CountAsync(cancellationToken)
@@ -362,7 +362,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <returns>The count of child content items.</returns>
     public async Task<int> CountChildrenAsync(Guid? parentKey, string? contentTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         int result = contentTypeAlias is null
             ? await _contentRepository.CountChildrenAsync(parentKey, cancellationToken)
@@ -380,7 +380,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <returns>The count of descendant content items.</returns>
     public async Task<int> CountDescendantsAsync(Guid? parentKey, string? contentTypeAlias, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         int result = contentTypeAlias is null
             ? await _contentRepository.CountDescendantsAsync(parentKey, cancellationToken)
@@ -396,7 +396,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc/>
     public async Task<TContent?> GetByIdAsync(Guid key, CancellationToken cancellationToken)
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.ReadLock(ReadLockIds);
             TContent? result = await _contentRepository.GetAsync(key, cancellationToken);
@@ -414,7 +414,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             return [];
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.ReadLock(ReadLockIds);
             IEnumerable<TContent> items = await _contentRepository.GetManyAsync(idsA, cancellationToken);
@@ -434,7 +434,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             return [];
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.ReadLock(ReadLockIds);
             IEnumerable<TContent> items = await _contentRepository.GetManyAsync(idsA, propertyAliases, loadTemplates, cancellationToken);
@@ -448,7 +448,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<ContentScheduleCollection> GetContentScheduleByContentIdAsync(Guid contentId, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         ContentScheduleCollection result = await _contentRepository.GetContentScheduleAsync(contentId, cancellationToken);
         scope.Complete();
@@ -463,7 +463,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             return ImmutableDictionary<Guid, IEnumerable<ContentSchedule>>.Empty;
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         IDictionary<Guid, IEnumerable<ContentSchedule>> result = await _contentRepository.GetContentSchedulesByKeysAsync(keys, cancellationToken);
         scope.Complete();
@@ -475,7 +475,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         PagedModel<TContent> result = await _contentRepository.GetPagedOfContentTypesAsync([contentTypeKey], skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -485,7 +485,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<Attempt<ContentScheduleOperationStatus>> PersistContentScheduleAsync(IPublishableContentBase content, ContentScheduleCollection contentSchedule, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
         await _contentRepository.PersistContentScheduleAsync(content, contentSchedule, cancellationToken);
         scope.Complete();
@@ -497,7 +497,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     {
         ordering ??= Ordering.By("sortOrder");
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         PagedModel<TContent> result = await _contentRepository.GetPagedOfContentTypesAsync(contentTypeKeys, skip, take, ordering, cancellationToken);
         scope.Complete();
@@ -507,7 +507,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<TContent?> GetVersionAsync(int versionId, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         TContent? result = await _contentRepository.GetVersionAsync(versionId, cancellationToken);
         scope.Complete();
@@ -517,7 +517,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<IEnumerable<TContent>> GetVersionsAsync(Guid contentKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         IEnumerable<TContent> result = await _contentRepository.GetAllVersionsAsync(contentKey, cancellationToken);
         scope.Complete();
@@ -527,7 +527,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<IEnumerable<TContent>> GetVersionsSlimAsync(Guid contentKey, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         IEnumerable<TContent> result = await _contentRepository.GetAllVersionsSlimAsync(contentKey, skip, take, cancellationToken);
         scope.Complete();
@@ -537,7 +537,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<IEnumerable<int>> GetVersionIdsAsync(Guid contentKey, int skip, int take, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         IEnumerable<int> result = await _contentRepository.GetVersionIdsAsync(contentKey, skip, take, cancellationToken);
         scope.Complete();
@@ -556,7 +556,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// </remarks>
     public async Task<IEnumerable<TContent>> GetContentForExpirationAsync(DateTime date, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         IEnumerable<TContent> result = await _contentRepository.GetContentForExpirationAsync(date, cancellationToken);
         scope.Complete();
@@ -575,7 +575,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// </remarks>
     public async Task<IEnumerable<TContent>> GetContentForReleaseAsync(DateTime date, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         IEnumerable<TContent> result = await _contentRepository.GetContentForReleaseAsync(date, cancellationToken);
         scope.Complete();
@@ -594,7 +594,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     /// <inheritdoc />
     public async Task<bool> IsPathPublishedAsync(TContent? content, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.ReadLock(ReadLockIds);
         bool result = await _contentRepository.IsPathPublishedAsync(content, cancellationToken);
         scope.Complete();
@@ -649,7 +649,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         SavingNotification<TContent> savingNotification = CreateSavingNotification(content, eventMessages);
@@ -710,7 +710,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         EventMessages eventMessages = EventMessagesFactory.Get();
         TContent[] contentsA = [.. contents];
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         SavingNotification<TContent> savingNotification = CreateSavingNotification(contentsA, eventMessages);
@@ -842,7 +842,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             }
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         IReadOnlyCollection<ILanguage> allLangs = (await _languageRepository.GetAllAsync(cancellationToken)).ToList();
@@ -906,7 +906,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         IUser user = await _userService.Value.GetRequiredUserAsync(userKey);
         var includeInvariantForVariant = user.HasAccessToInvariantForVariant();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         var allLangs = (await _languageRepository.GetAllAsync(cancellationToken)).ToList();
@@ -964,7 +964,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         IUser user = await _userService.Value.GetRequiredUserAsync(userKey);
         var includeInvariantForVariant = user.HasAccessToInvariantForVariant();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         var allLangs = (await _languageRepository.GetAllAsync(cancellationToken)).ToList();
@@ -1066,7 +1066,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             return new PublishResult(PublishResultType.SuccessUnpublishAlready, evtMsgs, content);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             scope.WriteLock(WriteLockIds);
 
@@ -1134,7 +1134,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
     private async Task PerformScheduledPublishingExpirationAsync(DateTime date, List<PublishResult> results, EventMessages evtMsgs, Lazy<Task<List<ILanguage>>> allLangs, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // do a fast read without any locks since this executes often to see if we even need to proceed
         if (await _contentRepository.HasContentForExpirationAsync(date, cancellationToken))
@@ -1209,7 +1209,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
     private async Task PerformScheduledPublishingReleaseAsync(DateTime date, List<PublishResult> results, EventMessages evtMsgs, Lazy<Task<List<ILanguage>>> allLangs, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // do a fast read without any locks since this executes often to see if we even need to proceed
         if (await _contentRepository.HasContentForReleaseAsync(date, cancellationToken))
@@ -1750,7 +1750,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         if (await scope.Notifications.PublishCancelableAsync(CreateDeletingNotification(content, eventMessages)))
@@ -1798,7 +1798,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
 
         DeletingVersionsNotification<TContent> deletingVersionsNotification =
@@ -1835,7 +1835,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         int userId = await _userIdKeyResolver.GetAsync(userKey);
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockIds);
         DeletingVersionsNotification<TContent> deletingVersionsNotification =
             CreateDeletingVersionsNotification(key, evtMsgs, versionId, dateToRetain: default);
@@ -1890,7 +1890,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
     protected async Task<ContentDataIntegrityReport> CheckDataIntegrityAsync(ContentDataIntegrityReportOptions options, Func<ICoreScope, Task> notifyIssuesFixed, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         scope.WriteLock(WriteLockIds);
 
