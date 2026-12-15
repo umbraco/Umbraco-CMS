@@ -6,44 +6,44 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 
 ### Architecture & Design
 
-- **[Architecture](./docs/architecture.md)** - Technology stack, design philosophy, developer roles, package system, import map pipeline, design patterns, separation of concerns between web components
-- **[Manifests & Aliases](./docs/manifests.md)** - Manifest shape, alias conventions, alias constants, how aliases connect extensions, registration, registry operations, kind merging
-- **[Entities](./docs/entities.md)** - Entity types, entity context, how entityType connects workspaces/trees/actions/routing
-- **[Workspaces](./docs/workspaces.md)** - Workspace types, base classes, extension points, workspace context extensions, save flow, routing
-- **[Core Primitives](./docs/core-primitives.md)** - UmbLitElement (observe, consume/provide context, localization), observable state overview, controller lifecycle
-- **[Context API](./docs/context-api.md)** - Context tokens, shared aliases, resolution rules, token lookup
-- **[State System](./docs/state-system.md)** - `Umb*State` change-detection contract, per-type comparison semantics, `asObservablePart`, mute/unmute, observer-guard anti-patterns
-- **[Data Flow](./docs/data-flow.md)** - Data flow chain, data sources, tryExecute, generated API clients, stores
-- **[Repositories](./docs/repositories.md)** - Repository categories (detail, item, tree, collection, action-specific), file structure, naming, extension registration, data source delegation
-- **[Package Development](./docs/package-development.md)** - Package & module structure, folder structure conventions, localization, organizational rules
-- **[Value Type](./docs/value-type.md)** - Compile-time type map (`UmbValueTypeMap`); declaring typed value type constants via declaration merging
-- **[Value Summary](./docs/value-summary.md)** - `valueSummary` extension type; rendering compact values in collection views, batch resolver pattern, coordinator
+- **[Architecture](./docs/architecture.md)** - Design philosophy, import boundaries, package system
+- **[Manifests & Aliases](./docs/manifests.md)** - Manifests, aliases, registration, kinds
+- **[Entities](./docs/entities.md)** - Entity types and how they connect extensions
+- **[Workspaces](./docs/workspaces.md)** - Workspace kinds, base classes, save flow
+- **[Core Primitives](./docs/core-primitives.md)** - `UmbLitElement`, observing, contexts, controllers
+- **[Context API](./docs/context-api.md)** - Context tokens and resolution
+- **[State System](./docs/state-system.md)** - `Umb*State` classes
+- **[Data Flow](./docs/data-flow.md)** - From element to server, `tryExecute`
+- **[Repositories](./docs/repositories.md)** - Repository categories and structure
+- **[Package Development](./docs/package-development.md)** - Package and module structure
+- **[Value Type](./docs/value-type.md)** - Typed value type constants
+- **[Value Summary](./docs/value-summary.md)** - Compact values in collection views
 
 ### Development
 
-- **[Commands](./docs/commands.md)** - Build, test, and development commands
-- **[npm Publishing](./docs/npm-publishing.md)** - How the package is packed for npm: peerDependencies, version ranges, plugin developer guide
+- **[Commands](./docs/commands.md)** - Build, test and development commands
+- **[npm Publishing](./docs/npm-publishing.md)** - How the package is packed for npm
 
 ### Code Quality
 
-- **[Style Guide](./docs/style-guide.md)** - Naming and formatting conventions
-- **[Design Choices](./docs/design-choices.md)** - Visual restraint: icons, colours, buttons, and UX copy
-- **[Clean Code](./docs/clean-code.md)** - Size targets, dependency injection, comments, feature parity with core, type-safety choices
-- **[Deprecation](./docs/deprecation.md)** - Breaking changes policy, deprecation patterns (JSDoc + UmbDeprecation)
-- **[Testing](./docs/testing.md)** - Test layers, priority by code area, where mocks live, test conventions
+- **[Style Guide](./docs/style-guide.md)** - Naming and formatting
+- **[Design Choices](./docs/design-choices.md)** - Icons, colours, buttons, UX copy
+- **[Clean Code](./docs/clean-code.md)** - Size targets, comments, type-safety
+- **[Deprecation](./docs/deprecation.md)** - Deprecating public APIs
+- **[Testing](./docs/testing.md)** - Test layers and conventions
 
 ### Troubleshooting
 
-- **[Error Handling](./docs/error-handling.md)** - API errors and `tryExecute`, error types, showing errors, debugging
-- **[Edge Cases](./docs/edge-cases.md)** - Common pitfalls and gotchas, including auth and cross-tab coordination
+- **[Error Handling](./docs/error-handling.md)** - API errors and showing them
+- **[Edge Cases](./docs/edge-cases.md)** - Pitfalls, auth, cross-tab coordination
 
 ### Security
 
-- **[Security](./docs/security.md)** - XSS prevention, authentication, input validation
+- **[Security](./docs/security.md)** - XSS, authentication, input validation
 
 ### Package Guides
 
-- **[Tiptap](./src/packages/tiptap/CLAUDE.md)** - The Tiptap rich-text editor package (`@umbraco-cms/backoffice/tiptap`)
+- **[Tiptap](./src/packages/tiptap/CLAUDE.md)** - The Tiptap rich-text editor package
 
 ---
 
