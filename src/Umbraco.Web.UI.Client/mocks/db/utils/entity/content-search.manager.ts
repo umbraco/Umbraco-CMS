@@ -41,23 +41,28 @@ export class UmbMockContentSearchManager<T extends UmbMockContentModel> extends 
 
 	override find(options: UmbMockContentSearchOptions<T>) {
 		const { culture = null, parentId, trashed, allowedContentTypeIds, filter, ...rest } = options;
+		const predicates = this.#createPredicates({ filter, parentId, trashed, allowedContentTypeIds });
 
-		return this._find(
-			{
-				...rest,
-				filter: (item) => {
-					if (filter && !filter(item)) return false;
-					if (parentId && item.parent?.id !== parentId) return false;
-					if (trashed !== undefined && trashed !== null && (item.isTrashed ?? false) !== trashed) return false;
-					if (allowedContentTypeIds?.length) {
-						const contentTypeId = this.#args.getContentTypeId(item);
-						if (!contentTypeId || !allowedContentTypeIds.includes(contentTypeId)) return false;
-					}
-					return true;
-				},
-			},
-			(item) => [...variantNames(item, culture), ...(this.#args.getSearchableText?.(item) ?? [])],
-		);
+		return this._find({ ...rest, filter: (item) => predicates.every((predicate) => predicate(item)) }, (item) => [
+			...variantNames(item, culture),
+			...(this.#args.getSearchableText?.(item) ?? []),
+		]);
+	}
+
+	#createPredicates(
+		options: Pick<UmbMockContentSearchOptions<T>, 'filter' | 'parentId' | 'trashed' | 'allowedContentTypeIds'>,
+	): Array<(item: T) => boolean> {
+		const { filter, parentId, trashed, allowedContentTypeIds } = options;
+		const predicates: Array<(item: T) => boolean> = [];
+
+		if (filter) predicates.push(filter);
+		if (parentId) predicates.push((item) => item.parent?.id === parentId);
+		if (typeof trashed === 'boolean') predicates.push((item) => (item.isTrashed ?? false) === trashed);
+		if (allowedContentTypeIds?.length) {
+			predicates.push((item) => allowedContentTypeIds.includes(this.#args.getContentTypeId(item) ?? ''));
+		}
+
+		return predicates;
 	}
 
 	/**
