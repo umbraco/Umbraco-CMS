@@ -158,6 +158,32 @@ describe('UmbPermissionRegistry', () => {
 
 			expect(results).to.deep.equal([[], [{ type: TEST_TYPE, allow: [READ] }], []]);
 		});
+
+		it('returns permissions that cannot be changed, since every check of the type shares them', () => {
+			registry.setSource('Test.Source', [{ type: TEST_TYPE, allow: [READ] }]);
+
+			const [permissions] = observePermissionsOfType(TEST_TYPE);
+
+			expect(Object.isFrozen(permissions)).to.be.true;
+			expect(Object.isFrozen(permissions?.[0])).to.be.true;
+			expect(Object.isFrozen(permissions?.[0].allow)).to.be.true;
+		});
+	});
+
+	describe('evaluators', () => {
+		it('receive permissions they cannot change, so one evaluator cannot alter what another receives', async () => {
+			const api = registerEvaluator([READ]);
+			observeDecisions({ allOf: [READ] });
+			observeDecisions({ allOf: [READ] });
+
+			await waitFor(() => api.instances.length === 2 && api.instances.every((instance) => instance.askedVerbs));
+
+			const [first, second] = api.instances.map((instance) => instance.receivedPermissions.at(-1));
+			expect(Object.isFrozen(first)).to.be.true;
+			expect(Object.isFrozen(second)).to.be.true;
+			expect(() => first?.push({ type: TEST_TYPE, allow: [UPDATE] })).to.throw();
+			expect(second).to.deep.equal([{ type: TEST_TYPE, allow: [READ] }]);
+		});
 	});
 
 	const methods: Array<{
@@ -345,10 +371,10 @@ describe('UmbPermissionRegistry', () => {
 
 				it("ignores results for verbs its type's permissions don't mention", async () => {
 					const evaluator = registerEvaluator([READ]);
-					const decision = getDecision({ allOf: [READ, DELETE] });
+					const decision = getDecision({ oneOf: [READ, DELETE] });
 					await waitFor(() => evaluator.instances.length === 1);
 					evaluator.instances[0].resultsState.setValue({
-						[READ]: { permitted: true },
+						[READ]: { permitted: false },
 						[DELETE]: { permitted: true },
 					});
 
