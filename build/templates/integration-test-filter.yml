@@ -10,19 +10,24 @@ parameters:
 
 steps:
   - pwsh: |
-      $testFilter = '$(testFilter)'
-      if ('${{ parameters.isReleaseTestRun }}' -eq 'True') {
+      $testFilter = $env:TEST_FILTER_JOB
+      if ($env:TEST_FILTER_IS_RELEASE_RUN -eq 'True') {
         $categoryFilter = ''
       } elseif ($env:AGENT_OS -eq 'Windows_NT') {
-        $categoryFilter = '${{ parameters.windowsNonReleaseTestFilter }}'
+        $categoryFilter = $env:TEST_FILTER_WINDOWS_NON_RELEASE
       } else {
-        $categoryFilter = '${{ parameters.nonWindowsNonReleaseTestFilter }}'
+        $categoryFilter = $env:TEST_FILTER_NON_WINDOWS_NON_RELEASE
       }
 
-      if ($categoryFilter.Trim()) {
+      if ("$categoryFilter".Trim()) {
         $testFilter = "($testFilter) & ($categoryFilter)"
       }
 
       Write-Host "Test filter: $testFilter"
       Write-Host "##vso[task.setvariable variable=fullTestFilter]$testFilter"
     displayName: Determine test filter
+    env:
+      TEST_FILTER_JOB: $(testFilter)
+      TEST_FILTER_IS_RELEASE_RUN: ${{ parameters.isReleaseTestRun }}
+      TEST_FILTER_WINDOWS_NON_RELEASE: ${{ parameters.windowsNonReleaseTestFilter }}
+      TEST_FILTER_NON_WINDOWS_NON_RELEASE: ${{ parameters.nonWindowsNonReleaseTestFilter }}
