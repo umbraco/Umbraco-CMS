@@ -24,6 +24,22 @@ export const itemHandlers = [
 		return HttpResponse.json(response);
 	}),
 
+	http.get(umbracoPath(`/item${UMB_SLUG}/ancestors`), ({ request }) => {
+		const url = new URL(request.url);
+		const ids = url.searchParams.getAll('id');
+
+		const response = ids.map((id) => ({
+			id,
+			ancestors: umbElementMockDb.tree
+				.getAncestorIds(id)
+				.map((ancestor) => umbElementMockDb.read(ancestor.id))
+				.filter((ancestor) => ancestor !== undefined)
+				.map((ancestor) => ({ id: ancestor.id, name: ancestor.name, flags: ancestor.flags })),
+		}));
+
+		return HttpResponse.json(response);
+	}),
+
 	http.get(umbracoPath(`/item${UMB_SLUG}`), ({ request }) => {
 		const url = new URL(request.url);
 		const ids = url.searchParams.getAll('id');
