@@ -1,5 +1,6 @@
 import { UmbTiptapToolbarElementApiBase } from '../tiptap-toolbar-element-api-base.js';
 import { hasClassNames, splitClassNames } from '../../utils/class-names.function.js';
+import { getSelectedList } from '../../utils/selected-list.function.js';
 import type { MetaTiptapToolbarStyleMenuItem } from '../../extensions/types.js';
 import type { ChainedCommands, Editor, ProseMirrorNode } from '../../externals.js';
 
@@ -54,29 +55,11 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 		const ext = this.#commands[tag];
 		if (!ext) return false;
 		if ((tag === 'ol' || tag === 'ul') && (data.class || data.id)) {
-			const list = this.#getSelectedList(editor);
+			const list = getSelectedList(editor);
 			return !!list && list.node.type.name === ext.type && this.#hasAttributes(list.node.attrs, data);
 		}
 		const tagMatch = ext.isActive?.(editor) ?? editor.isActive(ext.type) ?? false;
 		return tagMatch && this.#hasAttributes(editor.getAttributes(ext.type), data);
-	}
-
-	// Resolve the innermost list at both ends of the selection. Updating its node directly
-	// avoids lifting list items or applying the attributes to an ancestor list.
-	#getSelectedList(editor: Editor): { node: ProseMirrorNode; pos: number } | undefined {
-		const { $from, $to } = editor.state.selection;
-		const findList = ($pos: typeof $from) => {
-			for (let depth = $pos.depth; depth > 0; depth--) {
-				const node = $pos.node(depth);
-				if (node.type.name === 'orderedList' || node.type.name === 'bulletList') {
-					return { node, pos: $pos.before(depth) };
-				}
-			}
-			return undefined;
-		};
-		const from = findList($from);
-		const to = findList($to);
-		return from && from.pos === to?.pos ? from : undefined;
 	}
 
 	#hasAttributesAroundSelection(editor: Editor, data: UmbTiptapToolbarStyleMenuItemData): boolean {
@@ -138,7 +121,7 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 		const { tag, id, class: className } = item.data;
 		const ext = tag ? this.#commands[tag] : null;
 		if ((tag === 'ol' || tag === 'ul') && (id || className)) {
-			const list = this.#getSelectedList(editor);
+			const list = getSelectedList(editor);
 			if (list && list.node.type.name === ext?.type) {
 				const attrs = { ...list.node.attrs };
 				if (className && 'class' in attrs) {
