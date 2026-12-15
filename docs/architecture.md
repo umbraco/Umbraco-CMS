@@ -172,7 +172,7 @@ APIs use `Asp.Versioning.Mvc`:
 
 ## Backoffice npm Package
 
-The backoffice is published to npm as `@umbraco-cms/backoffice`. Runtime dependencies are provided via importmap; npm peerDependencies provide types only. For full details on dependency hoisting, version range logic, and plugin development, see [Backoffice: npm Package Publishing](../src/Umbraco.Web.UI.Client/CLAUDE.md#npm-package-publishing).
+The backoffice is published to npm as `@umbraco-cms/backoffice`. Runtime dependencies are provided via importmap; npm peerDependencies provide types only. For full details on dependency hoisting, version range logic, and plugin development, see [Backoffice: npm Package Publishing](../src/Umbraco.Web.UI.Client/docs/npm-publishing.md).
 
 ## Known Limitations
 
