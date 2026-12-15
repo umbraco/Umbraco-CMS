@@ -38,7 +38,7 @@ const PAGE_TEMPLATES: Array<{ documentTypeId: string; name: string; alias: strin
 		documentTypeId: DOCUMENT_TYPE_IDS.article,
 		name: 'Article',
 		alias: 'article',
-		body: '<article>\n\t<h1>@Model.Name</h1>\n\t@Model.Value("body")\n</article>',
+		body: '<article>\n\t<h1>@Model.Name</h1>\n\t@Model.Value("text")\n</article>',
 	},
 	{
 		documentTypeId: DOCUMENT_TYPE_IDS.stores,
