@@ -107,6 +107,9 @@ public partial class UmbracoPlan : MigrationPlan
         // To 17.6.0
         To<V_17_6_0.AddContentTypeIdIndexForContent>("{3A1A8047-74AE-491A-B2C4-0BAE4A1289EC}");
 
+        // To 17.10.0
+        To<V_17_10_0.RepairDocumentUrlSegmentsAndAliases>("{5B8E2C47-91D3-4A6F-B2E8-7C1D0F3A9E54}");
+
         // To 18.0.0
         To<V_18_0_0.AddElementContainerPermissions>("{D00BB11A-DDF8-47C4-B58E-150C123BB3BB}");
         To<V_18_0_0.MigrateSingleBlockListDataTypes>("{74332C49-B279-4945-8943-F8F00B1F5949}");
@@ -116,6 +119,9 @@ public partial class UmbracoPlan : MigrationPlan
         // Re-run of the 17.6 index migration: it sits earlier in the chain than the final 18.0 state,
         // so sites already on 18.0.x skipped it. Idempotent, so other upgrade paths are unaffected.
         To<V_18_1_0.AddContentTypeIdIndexForContent>("{AE533AF6-4611-4E25-AA4D-89AEFA468E79}");
+
+        // To 18.5.0
+        To<V_18_5_0.RepairDocumentUrlSegmentsAndAliases>("{2156143B-68FA-4A60-96DF-044BEE4C9A3A}");
     }
 
     /// <summary>
