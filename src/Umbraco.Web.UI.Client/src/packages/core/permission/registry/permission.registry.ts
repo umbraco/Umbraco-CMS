@@ -15,6 +15,8 @@ interface UmbPermissionSource {
  */
 export class UmbPermissionRegistry {
 	#sources = new UmbArrayState<UmbPermissionSource>([], (source) => source.key);
+	/** Shared by every check, so a change is filtered and compared once per type instead of once per check. */
+	#permissionsByType = new Map<string, Observable<Array<UmbPermission> | undefined>>();
 
 	/**
 	 * Sets the permissions of a source, replacing everything it set before. Pass `undefined` while the source doesn't
@@ -53,10 +55,17 @@ export class UmbPermissionRegistry {
 	 * @returns {Observable<Array<UmbPermission> | undefined>} The permissions, `undefined` while a source is pending.
 	 */
 	permissionsOfType(type: string): Observable<Array<UmbPermission> | undefined> {
-		return this.#sources.asObservablePart((sources) => {
-			if (sources.some((source) => source.permissions === undefined)) return undefined;
-			return sources.flatMap((source) => source.permissions ?? []).filter((permission) => permission.type === type);
-		});
+		let permissions = this.#permissionsByType.get(type);
+		if (!permissions) {
+			permissions = this.#sources.asObservablePart((sources) => {
+				if (sources.some((source) => source.permissions === undefined)) return undefined;
+				return Object.freeze(
+					sources.flatMap((source) => source.permissions ?? []).filter((permission) => permission.type === type),
+				) as Array<UmbPermission>;
+			});
+			this.#permissionsByType.set(type, permissions);
+		}
+		return permissions;
 	}
 
 	/**

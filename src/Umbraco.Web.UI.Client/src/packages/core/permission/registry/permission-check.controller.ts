@@ -28,6 +28,15 @@ interface UmbPermissionEvaluatorResults {
  * permissions mention a requested verb, and decides from the global permissions and the evaluators' results.
  */
 export class UmbPermissionCheckController extends UmbControllerBase {
+	/** Keyed by the list `permissionsOfType()` emits, which every check of the type receives. */
+	static #mentionedVerbsByPermissions = new WeakMap<Array<UmbPermission>, Set<string>>();
+	/** Shared by every check, so a registry change is filtered once instead of once per check. */
+	static #evaluatorManifests = createObservablePart(
+		umbExtensionsRegistry.byType('permissionTypeEvaluator'),
+		(manifests) => manifests,
+		(previous, current) => previous === current,
+	);
+
 	#registry: UmbPermissionRegistry;
 	#verbs: Array<string>;
 	#manifestAliases = new Set<string>();
@@ -45,11 +54,7 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 		this.#registry = registry;
 		this.#verbs = [...new Set([...(config.allOf ?? []), ...(config.oneOf ?? [])])];
 
-		this.observe(
-			umbExtensionsRegistry.byType('permissionTypeEvaluator'),
-			(manifests) => this.#gotManifests(manifests),
-			null,
-		);
+		this.observe(UmbPermissionCheckController.#evaluatorManifests, (manifests) => this.#gotManifests(manifests), null);
 
 		this.decision = mergeObservables(
 			[registry.permissionsOfType(UMB_GLOBAL_PERMISSION_TYPE), this.#evaluatorResults.asObservable()],
@@ -94,9 +99,8 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 
 	#gotPermissions(manifest: ManifestPermissionTypeEvaluator, permissions: Array<UmbPermission> | undefined) {
 		if (!permissions) return;
-		const verbs = this.#verbs.filter((verb) =>
-			permissions.some((permission) => permission.allow?.includes(verb) || permission.deny?.includes(verb)),
-		);
+		const mentionedVerbs = this.#getMentionedVerbs(permissions);
+		const verbs = this.#verbs.filter((verb) => mentionedVerbs.has(verb));
 		if (verbs.length === 0) {
 			this.#removeEvaluator(manifest.alias);
 			return;
@@ -118,6 +122,20 @@ export class UmbPermissionCheckController extends UmbControllerBase {
 			(results) => this.#evaluatorResults.updateOne(manifest.alias, { results }),
 			this.#resultsObserverAlias(manifest.alias),
 		);
+	}
+
+	/**
+	 * The verbs mentioned in the `allow` or `deny` of the permissions, worked out once per list.
+	 * @param {Array<UmbPermission>} permissions - The permissions of one type.
+	 * @returns {Set<string>} The mentioned verbs.
+	 */
+	#getMentionedVerbs(permissions: Array<UmbPermission>): Set<string> {
+		let verbs = UmbPermissionCheckController.#mentionedVerbsByPermissions.get(permissions);
+		if (!verbs) {
+			verbs = new Set(permissions.flatMap((permission) => [...(permission.allow ?? []), ...(permission.deny ?? [])]));
+			UmbPermissionCheckController.#mentionedVerbsByPermissions.set(permissions, verbs);
+		}
+		return verbs;
 	}
 
 	#removeEvaluator(alias: string) {
