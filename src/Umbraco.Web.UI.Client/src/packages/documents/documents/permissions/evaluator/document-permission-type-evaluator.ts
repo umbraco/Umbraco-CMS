@@ -5,7 +5,12 @@ import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
 import { UMB_ANCESTORS_ENTITY_CONTEXT, UMB_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';
-import { mergeObservables, observeMultiple, UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
+import {
+	mergeObservables,
+	observeMultiple,
+	UmbArrayState,
+	UmbObjectState,
+} from '@umbraco-cms/backoffice/observable-api';
 import type {
 	UmbPermission,
 	UmbPermissionDenyReason,
@@ -48,11 +53,11 @@ export class UmbDocumentPermissionTypeEvaluator
 	extends UmbControllerBase
 	implements UmbPermissionTypeEvaluatorApi<UmbDocumentPermissionMeta>
 {
-	#permissions = new UmbBasicState<Array<UmbDocumentPermission>>([]);
+	#permissions = new UmbArrayState<UmbDocumentPermission>([], (x) => x);
 	/** `undefined` while unknown, `null` without an entity context. */
-	#entity = new UmbBasicState<UmbDocumentPermissionEntity | null | undefined>(undefined);
-	#ancestorUniques = new UmbBasicState<Array<string>>([]);
-	#startNodes = new UmbBasicState<UmbDocumentPermissionStartNodes | undefined>(undefined);
+	#entity = new UmbObjectState<UmbDocumentPermissionEntity | null | undefined>(undefined);
+	#ancestorUniques = new UmbArrayState<string>([], (x) => x);
+	#startNodes = new UmbObjectState<UmbDocumentPermissionStartNodes | undefined>(undefined);
 	#destroyed = false;
 
 	constructor(host: UmbControllerHost) {
