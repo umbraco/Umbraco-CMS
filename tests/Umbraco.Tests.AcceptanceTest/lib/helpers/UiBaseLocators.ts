@@ -1227,7 +1227,7 @@ export class UiBaseLocators extends BasePage {
     // The list re-renders once the debounced filter applies, which can swallow a click. Clicking a selected icon
     // can clear it, so only click while it isn't selected.
     await expect(async () => {
-      if (!(await iconButton.getAttribute("class"))?.includes("selected")) {
+      if (!(await iconButton.getAttribute("class", { timeout: ConstantHelper.timeout.short }))?.includes("selected")) {
         await this.click(iconButton, { timeout: ConstantHelper.timeout.medium });
       }
       await expect(iconButton).toHaveClass(/selected/, { timeout: ConstantHelper.timeout.short });
