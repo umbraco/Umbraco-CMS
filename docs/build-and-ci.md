@@ -46,7 +46,7 @@ node build/check-markdown-links.mjs --fail-on-unreachable
 
 ### Lock files
 
-NuGet lock files (`packages.lock.json`) are committed next to each project, except `Umbraco.Web.UI` and the template content. Restore updates them when a package is added, updated or removed; commit the changes. CI restores in locked mode and fails on stale lock files.
+NuGet lock files (`packages.lock.json`) are committed next to each project, except `Umbraco.Web.UI` and the template content. Restore updates them when a package is added, updated or removed; commit the changes. CI restores in locked mode and fails on stale lock files. To resolve a lock file merge conflict, take either side, then run `dotnet restore umbraco.sln --force-evaluate` and commit the result.
 
 ## Build Configuration
 
