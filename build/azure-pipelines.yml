@@ -382,7 +382,8 @@ stages:
             #              vmImage: 'windows-latest'
             # The tests are split into parts per OS to reduce the time it takes to run them on the pipeline.
             # Umbraco.Search runs in its own job and ManagementApi runs only in the nightly E2E pipeline.
-            # Linux and macOS split the same tests differently, so a namespace change must be reflected in both.
+            # Linux, macOS and the SQL Server jobs below split the same tests differently, so a namespace change must be
+            # reflected in all three.
             LinuxPart1Of2:
               vmImage: "ubuntu-latest"
               testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service) | (FullyQualifiedName~Umbraco.Infrastructure.PropertyEditors) | (FullyQualifiedName~Umbraco.PublishedCache)"
