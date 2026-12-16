@@ -1,5 +1,6 @@
 import type { UmbMockDocumentModel } from '../../mock-data-set.types.js';
 import { CULTURES, mbcsElementUdi, mbcsId } from './ids.js';
+import { LANGUAGE_BY_CULTURE, type UmbMbcsLanguage, type UmbMbcsText } from './localized-text.js';
 
 export type UmbMbcsValue = UmbMockDocumentModel['values'][number];
 
@@ -11,12 +12,24 @@ const invariant = (editorAlias: string, alias: string, value: unknown): Array<Um
 	{ editorAlias, alias, culture: null, segment: null, value },
 ];
 
-const varying = (editorAlias: string, alias: string, value: unknown): Array<UmbMbcsValue> =>
-	CULTURES.map((culture) => ({ editorAlias, alias, culture, segment: null, value }));
+const varying = (
+	editorAlias: string,
+	alias: string,
+	valueFor: (language: UmbMbcsLanguage) => unknown,
+): Array<UmbMbcsValue> =>
+	CULTURES.map((culture) => ({
+		editorAlias,
+		alias,
+		culture,
+		segment: null,
+		value: valueFor(LANGUAGE_BY_CULTURE[culture]),
+	}));
 
-export const textValue = (alias: string, value: string) => varying('Umbraco.TextBox', alias, value);
+export const textValue = (alias: string, value: UmbMbcsText) =>
+	varying('Umbraco.TextBox', alias, (language) => value[language]);
 
-export const textareaValue = (alias: string, value: string) => varying('Umbraco.TextArea', alias, value);
+export const textareaValue = (alias: string, value: UmbMbcsText) =>
+	varying('Umbraco.TextArea', alias, (language) => value[language]);
 
 export const escapeMarkup = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -26,17 +39,19 @@ export const rteInlineBlockTag = (key: string) =>
 /**
  * @param alias The property alias.
  * @param markup The markup, or a function that receives the keys of the given blocks so it can place them.
- * @param blocks Blocks to embed in the rich text.
+ * @param blocks Blocks to embed in the rich text. They are shared by every culture, so each culture's markup places
+ * the same keys.
  */
 export const richTextValue = (
 	alias: string,
-	markup: string | ((blockKeys: Array<string>) => string),
+	markup: UmbMbcsText | ((blockKeys: Array<string>, language: UmbMbcsLanguage) => string),
 	blocks: Array<UmbMbcsBlock> = [],
 ) => {
 	const instances = blocks.map(withKeys);
+	const blockKeys = instances.map((block) => block.key);
 
-	return varying('Umbraco.RichText', alias, {
-		markup: typeof markup === 'function' ? markup(instances.map((block) => block.key)) : markup,
+	return varying('Umbraco.RichText', alias, (language) => ({
+		markup: typeof markup === 'function' ? markup(blockKeys, language) : markup[language],
 		blocks: {
 			layout: instances.length
 				? {
@@ -52,7 +67,7 @@ export const richTextValue = (
 			settingsData: [],
 			expose: instances.flatMap((block) => toExposeEntries(block)),
 		},
-	});
+	}));
 };
 
 export const invariantTextValue = (alias: string, value: string) => invariant('Umbraco.TextBox', alias, value);
@@ -109,9 +124,7 @@ export const documentLinkValue = (alias: string, documentId: string, name: strin
 type UmbMbcsBlockPropertyValue = {
 	alias: string;
 	editorAlias: string;
-	value: unknown;
-	varies?: boolean;
-};
+} & ({ value: unknown } | { valueFor: (language: UmbMbcsLanguage) => unknown });
 
 export interface UmbMbcsBlock {
 	elementTypeId: string;
@@ -160,13 +173,13 @@ const toContentData = (block: UmbMbcsBlockInstance) => ({
 	key: block.key,
 	values: (block.values ?? []).flatMap(
 		(property): Array<UmbMbcsValue> =>
-			property.varies
+			'valueFor' in property
 				? CULTURES.map((culture) => ({
 						editorAlias: property.editorAlias,
 						alias: property.alias,
 						culture,
 						segment: null,
-						value: property.value,
+						value: property.valueFor(LANGUAGE_BY_CULTURE[culture]),
 					}))
 				: [
 						{
@@ -227,25 +240,25 @@ export const blockBlockList = (alias: string, blocks: Array<UmbMbcsBlock>): UmbM
 	value: toBlockListValue(blocks),
 });
 
-export const blockText = (alias: string, value: string): UmbMbcsBlockPropertyValue => ({
+export const blockText = (alias: string, value: UmbMbcsText): UmbMbcsBlockPropertyValue => ({
 	alias,
 	editorAlias: 'Umbraco.TextBox',
-	value,
-	varies: true,
+	valueFor: (language) => value[language],
 });
 
-export const blockTextarea = (alias: string, value: string): UmbMbcsBlockPropertyValue => ({
+export const blockTextarea = (alias: string, value: UmbMbcsText): UmbMbcsBlockPropertyValue => ({
 	alias,
 	editorAlias: 'Umbraco.TextArea',
-	value,
-	varies: true,
+	valueFor: (language) => value[language],
 });
 
-export const blockRichText = (alias: string, markup: string): UmbMbcsBlockPropertyValue => ({
+export const blockRichText = (alias: string, markup: UmbMbcsText): UmbMbcsBlockPropertyValue => ({
 	alias,
 	editorAlias: 'Umbraco.RichText',
-	value: { markup, blocks: { layout: {}, contentData: [], settingsData: [], expose: [] } },
-	varies: true,
+	valueFor: (language) => ({
+		markup: markup[language],
+		blocks: { layout: {}, contentData: [], settingsData: [], expose: [] },
+	}),
 });
 
 export const blockMediaPicker = (alias: string, mediaId: string): UmbMbcsBlockPropertyValue => ({

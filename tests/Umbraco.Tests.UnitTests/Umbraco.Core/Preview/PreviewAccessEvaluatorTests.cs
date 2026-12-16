@@ -88,6 +88,19 @@ public class PreviewAccessEvaluatorTests
     }
 
     [Test]
+    public void Does_Not_Load_Permissions_Without_Content_Or_Library_Section_Access()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(sections: [Constants.Applications.Settings]),
+            out Mock<IUserService> userService);
+
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+        evaluator.CanPreviewElement(Element(InsideStartNodePath));
+
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Never);
+    }
+
+    [Test]
     public void Evaluates_Each_Path_Once_Per_Request()
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out Mock<IUserService> userService);
@@ -95,7 +108,59 @@ public class PreviewAccessEvaluatorTests
         evaluator.CanPreviewDocument(Content(InsideStartNodePath));
         evaluator.CanPreviewDocument(Content(InsideStartNodePath));
 
-        userService.Verify(x => x.GetPermissionsForPath(It.IsAny<IUser>(), InsideStartNodePath), Times.Once);
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Once);
+    }
+
+    [Test]
+    public void Loads_Permissions_Once_Per_Request_For_Different_Paths()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out Mock<IUserService> userService);
+
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+        evaluator.CanPreviewDocument(Content("-1,1000,1002"));
+        evaluator.CanPreviewElement(Element("-1,1000,1003"));
+
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Once);
+        userService.Verify(x => x.GetPermissionsForPath(It.IsAny<IUser>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [TestCase(ActionBrowse.ActionLetter, ActionUpdate.ActionLetter, false)]
+    [TestCase(ActionUpdate.ActionLetter, ActionBrowse.ActionLetter, true)]
+    public void Prefers_Permission_Set_On_An_Ancestor_Over_The_Group_Default(
+        string defaultPermission,
+        string ancestorPermission,
+        bool expected)
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(defaultPermissions: [defaultPermission]),
+            out _,
+            permissions: [ancestorPermission]);
+
+        Assert.AreEqual(expected, evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Falls_Back_To_The_Group_Default_For_A_Path_Without_Set_Permissions()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(defaultPermissions: [ActionBrowse.ActionLetter]),
+            out _,
+            permissions: [ActionUpdate.ActionLetter],
+            permissionNodeId: 2000);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Combines_The_Permissions_Of_All_The_Users_Groups()
+    {
+        // Group 1 loses browse on the ancestor; group 2 keeps it by default.
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(groups: [Group(1, ActionBrowse.ActionLetter), Group(2, ActionBrowse.ActionLetter)]),
+            out _,
+            permissions: [ActionUpdate.ActionLetter]);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
     }
 
     [Test]
@@ -147,6 +212,14 @@ public class PreviewAccessEvaluatorTests
     }
 
     [Test]
+    public void Allows_Element_For_A_User_With_Only_Library_Section_Access()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Library]), out _);
+
+        Assert.IsTrue(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+    }
+
+    [Test]
     public void Refuses_Element_Without_Library_Section_Access()
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Content]), out _);
@@ -164,9 +237,20 @@ public class PreviewAccessEvaluatorTests
     private static IPublishedContent Content(string path)
         => Mock.Of<IPublishedContent>(x => x.Path == path && x.Key == Guid.NewGuid());
 
-    private IUser CreateUser(string[]? sections = null, bool isApproved = true, bool isLockedOut = false)
+    private static IReadOnlyUserGroup Group(int id, params string[] defaultPermissions)
+        => Mock.Of<IReadOnlyUserGroup>(x => x.Id == id
+            && x.StartContentId == StartNodeId
+            && x.StartElementId == StartNodeId
+            && x.Permissions == new HashSet<string>(defaultPermissions));
+
+    private IUser CreateUser(
+        string[]? sections = null,
+        string[]? defaultPermissions = null,
+        IReadOnlyUserGroup[]? groups = null,
+        bool isApproved = true,
+        bool isLockedOut = false)
     {
-        IReadOnlyUserGroup[] groups = [Mock.Of<IReadOnlyUserGroup>(x => x.StartContentId == StartNodeId && x.StartElementId == StartNodeId)];
+        groups ??= [Group(1, defaultPermissions ?? [])];
 
         var user = new Mock<IUser>();
         user.SetupGet(x => x.Key).Returns(_userKey);
@@ -184,6 +268,7 @@ public class PreviewAccessEvaluatorTests
         IUser? user,
         out Mock<IUserService> userService,
         string[]? permissions = null,
+        int permissionNodeId = StartNodeId,
         bool isInPreviewSession = true)
     {
         var previewSessionService = Mock.Of<IPreviewSessionService>(x => x.IsActive() == isInPreviewSession);
@@ -192,10 +277,9 @@ public class PreviewAccessEvaluatorTests
 
         userService = new Mock<IUserService>();
         userService
-            .Setup(x => x.GetPermissionsForPath(It.IsAny<IUser>(), It.IsAny<string>()))
-            .Returns(new EntityPermissionSet(
-                StartNodeId,
-                [new EntityPermission(1, StartNodeId, new HashSet<string>(permissions ?? [ActionBrowse.ActionLetter, ActionElementBrowse.ActionLetter]))]));
+            .Setup(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()))
+            .Returns(new EntityPermissionCollection(
+                [new EntityPermission(1, permissionNodeId, new HashSet<string>(permissions ?? [ActionBrowse.ActionLetter, ActionElementBrowse.ActionLetter]))]));
 
         var entityService = new Mock<IEntityService>();
         entityService

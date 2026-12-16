@@ -1,5 +1,5 @@
 # Commands
-[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../CLAUDE.md)
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
 ---
 
@@ -10,7 +10,7 @@
 # Install dependencies (must use npm, not yarn/pnpm due to workspaces)
 npm install
 
-# Note: Requires Node >=22.17.1 and npm >=10.9.2
+# Note: Requires Node >=24.13 and npm >=11
 ```
 
 ### Build Commands
@@ -110,6 +110,30 @@ npm run compile
 npm run check
 ```
 
+### Pre-PR Quality Checks
+
+Run these in order before opening a PR:
+
+```bash
+# 1. Run all tests
+npm test
+
+# 2. Run lint
+npm run lint:errors
+
+# 3. Type check
+npm run compile
+
+# 4. Build
+npm run build
+
+# 5. Check circular dependencies
+npm run check:circular
+
+# 6. Validate package exports
+npm run package:validate
+```
+
 ### Code Generation Commands
 
 ```bash
@@ -180,41 +204,11 @@ npm run package:validate
 npm run prepack
 ```
 
-### Environment Setup
+### Environment Variables
 
-**Prerequisites**:
-- Node.js >=22.17.1
-- npm >=10.9.2
-- Modern browser (Chrome, Firefox, Safari)
-
-**Initial Setup**:
-
-1. Clone repository
-   ```bash
-   git clone https://github.com/umbraco/Umbraco-CMS.git
-   cd Umbraco-CMS/src/Umbraco.Web.UI.Client
-   ```
-
-2. Install dependencies
-   ```bash
-   npm install
-   ```
-
-3. Configure environment (optional)
-   ```bash
-   cp .env .env.local
-   # Edit .env.local with your settings
-   ```
-
-4. Start development
-   ```bash
-   npm run dev
-   ```
-
-**Environment Variables** (see `.env` file):
+Copy `.env` to `.env.local` and edit it there:
 
 - `VITE_UMBRACO_USE_MSW` - Enable/disable Mock Service Worker (`on`/`off`)
 - `VITE_UMBRACO_API_URL` - Backend API URL (e.g., `https://localhost:44339`)
 - `VITE_UMBRACO_INSTALL_STATUS` - Install status (`running`, `must-install`, `must-upgrade`)
 - `VITE_UMBRACO_EXTENSION_MOCKS` - Enable extension mocks (`on`/`off`)
-

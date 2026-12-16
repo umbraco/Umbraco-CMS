@@ -1,4 +1,5 @@
 import type { UmbMbcsSiteCode } from './catalog.js';
+import { localize, type UmbMbcsText } from './localized-text.js';
 
 export const PRODUCT_DOCUMENT_CATEGORIES = [
 	'Manual',
@@ -19,8 +20,8 @@ export type UmbMbcsProductDocumentCategory = (typeof PRODUCT_DOCUMENT_CATEGORIES
 
 export interface UmbMbcsProductDocument {
 	category: UmbMbcsProductDocumentCategory;
-	title: string;
-	summary: string;
+	title: UmbMbcsText;
+	summary: UmbMbcsText;
 	languages: Array<string>;
 	version: string;
 	pageCount: number;
@@ -35,22 +36,22 @@ const ACCESSORY_CATEGORY_INDEX = 9;
 const OUTERWEAR_CATEGORY_INDEX = 5;
 const OUTDOOR_CATEGORY_INDEX = 6;
 
-const BROCHURES: Record<UmbMbcsSiteCode, Array<string>> = {
+const BROCHURES: Record<UmbMbcsSiteCode, Array<UmbMbcsText>> = {
 	LO: [
-		'Little Explorers – Rainy Day Adventures',
-		'The Cosy Autumn Edit',
-		'First Year Favourites',
-		'Playground Season Lookbook',
-		'Summer by the Sea',
-		'Little Ones Gift Inspiration',
+		{ en: 'Little Explorers – Rainy Day Adventures', da: 'Små opdagelsesrejsende – eventyr i regnvejr' },
+		{ en: 'The Cosy Autumn Edit', da: 'Hyggeligt til efteråret' },
+		{ en: 'First Year Favourites', da: 'Favoritter til det første år' },
+		{ en: 'Playground Season Lookbook', da: 'Lookbook: legepladssæson' },
+		{ en: 'Summer by the Sea', da: 'Sommer ved havet' },
+		{ en: 'Little Ones Gift Inspiration', da: 'Gaveinspiration til de små' },
 	],
 	GU: [
-		'Autumn/Winter 2026 Lookbook',
-		'Weekend Outdoors',
-		'The Workwear Edit',
-		'Slow Sunday Loungewear',
-		'The Nordic Wardrobe',
-		'Built for Weather',
+		{ en: 'Autumn/Winter 2026 Lookbook', da: 'Lookbook efterår/vinter 2026' },
+		{ en: 'Weekend Outdoors', da: 'Weekend i det fri' },
+		{ en: 'The Workwear Edit', da: 'Garderoben til arbejdsdagen' },
+		{ en: 'Slow Sunday Loungewear', da: 'Loungewear til en langsom søndag' },
+		{ en: 'The Nordic Wardrobe', da: 'Den nordiske garderobe' },
+		{ en: 'Built for Weather', da: 'Klar til alt slags vejr' },
 	],
 };
 
@@ -58,8 +59,8 @@ const OPTIONAL_LANGUAGES = ['German', 'Swedish', 'Norwegian'];
 
 interface UmbMbcsDocumentSpec {
 	category: UmbMbcsProductDocumentCategory;
-	title: string;
-	summary: string;
+	title: UmbMbcsText;
+	summary: UmbMbcsText;
 	pages: [min: number, max: number];
 	/** Defaults to true. */
 	isPublic?: boolean;
@@ -74,15 +75,20 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 		return hasAny(tags, 'leather', 'suede')
 			? {
 					category: 'Care Guide',
-					title: 'Leather Care Guide',
-					summary:
-						'How to clean, condition and waterproof leather, so the shoes keep their shape through many seasons.',
+					title: { en: 'Leather Care Guide', da: 'Plejeguide til læder' },
+					summary: {
+						en: 'How to clean, condition and waterproof leather, so the shoes keep their shape through many seasons.',
+						da: 'Sådan rengør, plejer og imprægnerer du læder, så skoene holder formen i mange sæsoner.',
+					},
 					pages: [2, 4],
 				}
 			: {
 					category: 'Care Guide',
-					title: 'Shoe Care Guide',
-					summary: 'Cleaning, drying and storing advice, including what to do after a wet walk.',
+					title: { en: 'Shoe Care Guide', da: 'Plejeguide til sko' },
+					summary: {
+						en: 'Cleaning, drying and storing advice, including what to do after a wet walk.',
+						da: 'Råd om rengøring, tørring og opbevaring – også om, hvad du gør efter en våd gåtur.',
+					},
 					pages: [2, 3],
 				};
 	}
@@ -90,8 +96,11 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'leather', 'suede')) {
 		return {
 			category: 'Care Guide',
-			title: 'Leather Care Guide',
-			summary: 'Cleaning and conditioning advice that keeps the leather supple and prevents cracking.',
+			title: { en: 'Leather Care Guide', da: 'Plejeguide til læder' },
+			summary: {
+				en: 'Cleaning and conditioning advice that keeps the leather supple and prevents cracking.',
+				da: 'Råd om rengøring og pleje, der holder læderet smidigt og forhindrer revner.',
+			},
 			pages: [2, 4],
 		};
 	}
@@ -99,8 +108,11 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'down')) {
 		return {
 			category: 'Care Guide',
-			title: 'Down Care Guide',
-			summary: 'Washing, tumble drying with dryer balls and storing down so it keeps its loft.',
+			title: { en: 'Down Care Guide', da: 'Plejeguide til dun' },
+			summary: {
+				en: 'Washing, tumble drying with dryer balls and storing down so it keeps its loft.',
+				da: 'Vask, tørretumbling med tørrebolde og opbevaring af dun, så det bevarer fylden.',
+			},
 			pages: [2, 4],
 		};
 	}
@@ -108,8 +120,11 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'merino', 'wool', 'cashmere', 'alpaca')) {
 		return {
 			category: 'Washing Guide',
-			title: 'Wool Washing Guide',
-			summary: 'Hand wash or wool cycle at 30 °C, dry flat, and keep it away from direct heat.',
+			title: { en: 'Wool Washing Guide', da: 'Vaskeguide til uld' },
+			summary: {
+				en: 'Hand wash or wool cycle at 30 °C, dry flat, and keep it away from direct heat.',
+				da: 'Håndvask eller uldprogram ved 30 °C, tør liggende og hold den væk fra direkte varme.',
+			},
 			pages: [2, 4],
 		};
 	}
@@ -117,8 +132,11 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'silk')) {
 		return {
 			category: 'Washing Guide',
-			title: 'Silk Care Guide',
-			summary: 'Gentle hand wash, no wringing, and how to press silk without leaving marks.',
+			title: { en: 'Silk Care Guide', da: 'Plejeguide til silke' },
+			summary: {
+				en: 'Gentle hand wash, no wringing, and how to press silk without leaving marks.',
+				da: 'Skånsom håndvask uden at vride – og sådan stryger du silke uden at efterlade mærker.',
+			},
 			pages: [2, 3],
 		};
 	}
@@ -126,8 +144,11 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'denim', 'jeans')) {
 		return {
 			category: 'Washing Guide',
-			title: 'Denim Care Guide',
-			summary: 'Wash inside out and rarely, to keep the colour and the fit.',
+			title: { en: 'Denim Care Guide', da: 'Plejeguide til denim' },
+			summary: {
+				en: 'Wash inside out and rarely, to keep the colour and the fit.',
+				da: 'Vask med vrangen ud og sjældent, så farven og pasformen holder.',
+			},
 			pages: [2, 3],
 		};
 	}
@@ -135,8 +156,11 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'linen')) {
 		return {
 			category: 'Washing Guide',
-			title: 'Linen Care Guide',
-			summary: 'Linen gets softer with every wash. Wash cool, line dry and iron while damp.',
+			title: { en: 'Linen Care Guide', da: 'Plejeguide til hør' },
+			summary: {
+				en: 'Linen gets softer with every wash. Wash cool, line dry and iron while damp.',
+				da: 'Hør bliver blødere for hver vask. Vask ved lav temperatur, tør på snor og stryg, mens den er fugtig.',
+			},
 			pages: [2, 3],
 		};
 	}
@@ -144,17 +168,22 @@ const careDocument = (tags: Set<string>, categoryIndex: number): UmbMbcsDocument
 	if (hasAny(tags, 'rainwear', 'rain', 'outdoor', 'softshell', 'waxed cotton')) {
 		return {
 			category: 'Washing Guide',
-			title: 'Technical Fabric Washing Guide',
-			summary: 'Wash without fabric softener and tumble dry on low to reactivate the water-repellent finish.',
+			title: { en: 'Technical Fabric Washing Guide', da: 'Vaskeguide til tekniske materialer' },
+			summary: {
+				en: 'Wash without fabric softener and tumble dry on low to reactivate the water-repellent finish.',
+				da: 'Vask uden skyllemiddel og tørretumbl ved lav varme for at genaktivere den vandafvisende overfladebehandling.',
+			},
 			pages: [2, 4],
 		};
 	}
 
 	return {
 		category: 'Washing Guide',
-		title: 'Washing Guide',
-		summary:
-			'Wash at 40 °C with similar colours, and tumble dry on low. Includes a symbol-by-symbol care label explainer.',
+		title: { en: 'Washing Guide', da: 'Vaskeguide' },
+		summary: {
+			en: 'Wash at 40 °C with similar colours, and tumble dry on low. Includes a symbol-by-symbol care label explainer.',
+			da: 'Vask ved 40 °C med lignende farver og tørretumbl ved lav varme. Med en forklaring af alle symbolerne på vaskemærket.',
+		},
 		pages: [2, 4],
 	};
 };
@@ -163,8 +192,11 @@ const warrantyDocument = (site: UmbMbcsSiteCode, categoryIndex: number): UmbMbcs
 	if (site === 'LO') {
 		return {
 			category: 'Warranty',
-			title: '2-Year Quality Promise',
-			summary: 'If a seam gives way or the fabric fails within two years of normal use, we repair or replace it.',
+			title: { en: '2-Year Quality Promise', da: '2 års kvalitetsløfte' },
+			summary: {
+				en: 'If a seam gives way or the fabric fails within two years of normal use, we repair or replace it.',
+				da: 'Hvis en søm går op, eller stoffet giver efter inden for to års normal brug, reparerer eller erstatter vi det.',
+			},
 			pages: [2, 4],
 		};
 	}
@@ -172,14 +204,20 @@ const warrantyDocument = (site: UmbMbcsSiteCode, categoryIndex: number): UmbMbcs
 	return categoryIndex === OUTERWEAR_CATEGORY_INDEX || categoryIndex === OUTDOOR_CATEGORY_INDEX
 		? {
 				category: 'Warranty',
-				title: 'Lifetime Guarantee Certificate',
-				summary: 'Covers manufacturing faults for the life of the product, with free repairs at any of our stores.',
+				title: { en: 'Lifetime Guarantee Certificate', da: 'Livstidsgaranti' },
+				summary: {
+					en: 'Covers manufacturing faults for the life of the product, with free repairs at any of our stores.',
+					da: 'Dækker fabrikationsfejl i hele produktets levetid med gratis reparation i alle vores butikker.',
+				},
 				pages: [2, 4],
 			}
 		: {
 				category: 'Warranty',
-				title: 'Warranty Card',
-				summary: 'Two years of cover against manufacturing faults. Keep it together with your receipt.',
+				title: { en: 'Warranty Card', da: 'Garantibevis' },
+				summary: {
+					en: 'Two years of cover against manufacturing faults. Keep it together with your receipt.',
+					da: 'To års garanti mod fabrikationsfejl. Gem det sammen med din kvittering.',
+				},
 				pages: [1, 2],
 			};
 };
@@ -190,8 +228,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'organic cotton')) {
 		documents.push({
 			category: 'Certificate',
-			title: 'GOTS Organic Certificate',
-			summary: 'Proof that the cotton is grown and processed to the Global Organic Textile Standard.',
+			title: { en: 'GOTS Organic Certificate', da: 'GOTS-certifikat for økologi' },
+			summary: {
+				en: 'Proof that the cotton is grown and processed to the Global Organic Textile Standard.',
+				da: 'Dokumentation for, at bomulden er dyrket og forarbejdet efter Global Organic Textile Standard.',
+			},
 			pages: [1, 2],
 			englishOnly: true,
 		});
@@ -200,8 +241,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'down')) {
 		documents.push({
 			category: 'Certificate',
-			title: 'Responsible Down Standard Certificate',
-			summary: 'Certifies that the down comes from birds that have not been live-plucked or force-fed.',
+			title: { en: 'Responsible Down Standard Certificate', da: 'Responsible Down Standard-certifikat' },
+			summary: {
+				en: 'Certifies that the down comes from birds that have not been live-plucked or force-fed.',
+				da: 'Bekræfter, at dunene kommer fra fugle, der hverken er blevet plukket levende eller tvangsfodret.',
+			},
 			pages: [1, 2],
 			englishOnly: true,
 		});
@@ -210,8 +254,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'merino', 'wool')) {
 		documents.push({
 			category: 'Certificate',
-			title: 'Mulesing-Free Wool Declaration',
-			summary: 'Declaration from the supplier that the wool comes from farms that do not practise mulesing.',
+			title: { en: 'Mulesing-Free Wool Declaration', da: 'Erklæring om mulesingfri uld' },
+			summary: {
+				en: 'Declaration from the supplier that the wool comes from farms that do not practise mulesing.',
+				da: 'Erklæring fra leverandøren om, at ulden kommer fra gårde, der ikke praktiserer mulesing.',
+			},
 			pages: [1, 2],
 			englishOnly: true,
 		});
@@ -220,8 +267,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'uv protection')) {
 		documents.push({
 			category: 'Test Report',
-			title: 'UPF 50+ Test Certificate',
-			summary: 'Independent laboratory test confirming the sun protection factor of the fabric, also after 40 washes.',
+			title: { en: 'UPF 50+ Test Certificate', da: 'Testcertifikat for UPF 50+' },
+			summary: {
+				en: 'Independent laboratory test confirming the sun protection factor of the fabric, also after 40 washes.',
+				da: 'Uafhængig laboratorietest, der bekræfter stoffets solbeskyttelsesfaktor – også efter 40 vaske.',
+			},
 			pages: [2, 4],
 			englishOnly: true,
 		});
@@ -231,14 +281,20 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 		documents.push(
 			{
 				category: 'Technical Data Sheet',
-				title: 'Waterproof Rating Data Sheet (10,000 mm)',
-				summary: 'Water column, breathability and seam-taping specifications for the waterproof fabric.',
+				title: { en: 'Waterproof Rating Data Sheet (10,000 mm)', da: 'Datablad for vandtæthed (10.000 mm)' },
+				summary: {
+					en: 'Water column, breathability and seam-taping specifications for the waterproof fabric.',
+					da: 'Vandsøjle, åndbarhed og specifikationer for tapede sømme i det vandtætte materiale.',
+				},
 				pages: [2, 4],
 			},
 			{
 				category: 'Care Guide',
-				title: 'Re-proofing Guide',
-				summary: 'When and how to restore the water-repellent finish with a wash-in or spray-on treatment.',
+				title: { en: 'Re-proofing Guide', da: 'Guide til imprægnering' },
+				summary: {
+					en: 'When and how to restore the water-repellent finish with a wash-in or spray-on treatment.',
+					da: 'Hvornår og hvordan du genopretter den vandafvisende overfladebehandling med imprægnering til vask eller spray.',
+				},
 				pages: [2, 3],
 			},
 		);
@@ -247,8 +303,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'waxed cotton')) {
 		documents.push({
 			category: 'Manual',
-			title: 'Re-waxing Manual',
-			summary: 'Step-by-step instructions for re-waxing the jacket at home, including how much wax to use.',
+			title: { en: 'Re-waxing Manual', da: 'Vejledning i genvoksning' },
+			summary: {
+				en: 'Step-by-step instructions for re-waxing the jacket at home, including how much wax to use.',
+				da: 'Trin-for-trin-vejledning i at genvokse jakken derhjemme – og hvor meget voks du skal bruge.',
+			},
 			pages: [4, 8],
 		});
 	}
@@ -256,8 +315,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'cashmere')) {
 		documents.push({
 			category: 'Care Guide',
-			title: 'Pilling & De-pilling Guide',
-			summary: 'Why cashmere pills, and how to remove it without damaging the fibres.',
+			title: { en: 'Pilling & De-pilling Guide', da: 'Guide til fnuller og fjernelse af fnuller' },
+			summary: {
+				en: 'Why cashmere pills, and how to remove it without damaging the fibres.',
+				da: 'Hvorfor kashmir fnulrer, og hvordan du fjerner fnullerne uden at beskadige fibrene.',
+			},
 			pages: [2, 3],
 		});
 	}
@@ -265,8 +327,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'sleeping bags')) {
 		documents.push({
 			category: 'Safety Information',
-			title: 'Safe Sleep Guide & TOG Chart',
-			summary: 'Which TOG rating fits which room temperature, and how to dress a child underneath.',
+			title: { en: 'Safe Sleep Guide & TOG Chart', da: 'Guide til sikker søvn og TOG-oversigt' },
+			summary: {
+				en: 'Which TOG rating fits which room temperature, and how to dress a child underneath.',
+				da: 'Hvilken TOG-værdi passer til hvilken rumtemperatur, og hvad barnet skal have på indenunder.',
+			},
 			pages: [4, 6],
 		});
 	}
@@ -274,8 +339,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'pyjamas', 'sleepwear', 'nightgowns', 'bathrobes')) {
 		documents.push({
 			category: 'Safety Information',
-			title: 'Flammability Declaration',
-			summary: 'Declaration of conformity with the flammability requirements for nightwear.',
+			title: { en: 'Flammability Declaration', da: 'Erklæring om brændbarhed' },
+			summary: {
+				en: 'Declaration of conformity with the flammability requirements for nightwear.',
+				da: 'Overensstemmelseserklæring for kravene til brændbarhed i nattøj.',
+			},
 			pages: [1, 2],
 			englishOnly: true,
 		});
@@ -284,8 +352,14 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'baby', 'newborn')) {
 		documents.push({
 			category: 'Safety Information',
-			title: 'Safety Information – Cords & Small Parts (EN 14682)',
-			summary: 'Describes how cords, buttons and fasteners are secured, in line with EN 14682.',
+			title: {
+				en: 'Safety Information – Cords & Small Parts (EN 14682)',
+				da: 'Sikkerhedsinformation – snore og smådele (EN 14682)',
+			},
+			summary: {
+				en: 'Describes how cords, buttons and fasteners are secured, in line with EN 14682.',
+				da: 'Beskriver, hvordan snore, knapper og lukninger er sikret i overensstemmelse med EN 14682.',
+			},
 			pages: [2, 4],
 		});
 	}
@@ -293,8 +367,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'snowsuits', 'overalls')) {
 		documents.push({
 			category: 'Manual',
-			title: 'Snowsuit Fitting Guide',
-			summary: 'How to size, layer and adjust the suit so it stays warm and allows free movement.',
+			title: { en: 'Snowsuit Fitting Guide', da: 'Pasformsguide til flyverdragter' },
+			summary: {
+				en: 'How to size, layer and adjust the suit so it stays warm and allows free movement.',
+				da: 'Sådan vælger du størrelse, klæder på i lag og justerer dragten, så den holder varmen og giver frihed til at bevæge sig.',
+			},
 			pages: [4, 8],
 		});
 	}
@@ -302,8 +379,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'hiking')) {
 		documents.push({
 			category: 'Repair Guide',
-			title: 'Resoling Service Guide',
-			summary: 'When the sole is worn, we can resole the boots. This explains how to send them in.',
+			title: { en: 'Resoling Service Guide', da: 'Guide til nye såler' },
+			summary: {
+				en: 'When the sole is worn, we can resole the boots. This explains how to send them in.',
+				da: 'Når sålen er slidt, kan vi sætte nye såler på støvlerne. Her kan du læse, hvordan du sender dem ind.',
+			},
 			pages: [2, 4],
 		});
 	}
@@ -311,8 +391,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'running')) {
 		documents.push({
 			category: 'Manual',
-			title: 'Running Shoe Mileage Guide',
-			summary: 'How many kilometres to expect from the cushioning, and the signs that it is time for a new pair.',
+			title: { en: 'Running Shoe Mileage Guide', da: 'Guide til løbeskoens levetid' },
+			summary: {
+				en: 'How many kilometres to expect from the cushioning, and the signs that it is time for a new pair.',
+				da: 'Hvor mange kilometer du kan forvente af dæmpningen, og tegnene på, at det er tid til et nyt par.',
+			},
 			pages: [4, 8],
 		});
 	}
@@ -320,8 +403,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'backpacks')) {
 		documents.push({
 			category: 'Manual',
-			title: 'Backpack Fit & Packing Manual',
-			summary: 'Adjusting the straps for your back length, packing the weight right, and closing the roll-top.',
+			title: { en: 'Backpack Fit & Packing Manual', da: 'Vejledning i tilpasning og pakning af rygsæk' },
+			summary: {
+				en: 'Adjusting the straps for your back length, packing the weight right, and closing the roll-top.',
+				da: 'Sådan justerer du remmene efter din ryglængde, fordeler vægten rigtigt og lukker rulletoppen.',
+			},
 			pages: [8, 16],
 		});
 	}
@@ -329,8 +415,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'travel')) {
 		documents.push({
 			category: 'Manual',
-			title: 'Travel Packing Manual',
-			summary: 'Packing tips for a weekend away, with a checklist to print.',
+			title: { en: 'Travel Packing Manual', da: 'Pakkevejledning til rejsen' },
+			summary: {
+				en: 'Packing tips for a weekend away, with a checklist to print.',
+				da: 'Pakketips til en weekend væk – med en tjekliste, du kan printe.',
+			},
 			pages: [6, 12],
 		});
 	}
@@ -338,8 +427,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'gift set')) {
 		documents.push({
 			category: 'Inspirational Brochure',
-			title: 'Gift Note Card',
-			summary: 'A printable greeting card to go with the gift set.',
+			title: { en: 'Gift Note Card', da: 'Hilsenkort' },
+			summary: {
+				en: 'A printable greeting card to go with the gift set.',
+				da: 'Et kort med hilsen til print, som kan følge med gavesættet.',
+			},
 			pages: [1, 2],
 		});
 	}
@@ -347,8 +439,11 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 	if (hasAny(tags, 'christmas')) {
 		documents.push({
 			category: 'Lookbook',
-			title: 'Family Pyjama Lookbook',
-			summary: 'Matching Christmas pyjamas for the whole family, with ideas for the morning photo.',
+			title: { en: 'Family Pyjama Lookbook', da: 'Lookbook: pyjamas til hele familien' },
+			summary: {
+				en: 'Matching Christmas pyjamas for the whole family, with ideas for the morning photo.',
+				da: 'Matchende julepyjamas til hele familien – med idéer til morgenbilledet.',
+			},
 			pages: [16, 24],
 		});
 	}
@@ -358,20 +453,34 @@ const tagDocuments = (tags: Set<string>): Array<UmbMbcsDocumentSpec> => {
 
 const sizeGuide = (site: UmbMbcsSiteCode, tags: Set<string>): UmbMbcsDocumentSpec => {
 	if (site === 'LO') {
-		const group = hasAny(tags, 'baby', 'newborn') ? 'Baby' : hasAny(tags, 'toddler') ? 'Toddler' : 'Kids';
+		const group: UmbMbcsText = hasAny(tags, 'baby', 'newborn')
+			? { en: 'Baby', da: 'baby' }
+			: hasAny(tags, 'toddler')
+				? { en: 'Toddler', da: 'småbørn' }
+				: { en: 'Kids', da: 'børn' };
 		return {
 			category: 'Size & Fit Guide',
-			title: `${group} Size Chart`,
-			summary: 'Height, chest and waist measurements per size, plus tips on sizing up for growth.',
+			title: { en: `${group.en} Size Chart`, da: `Størrelsesskema – ${group.da}` },
+			summary: {
+				en: 'Height, chest and waist measurements per size, plus tips on sizing up for growth.',
+				da: 'Højde-, bryst- og taljemål for hver størrelse – plus tips til at vælge en størrelse større, så der er plads til at vokse.',
+			},
 			pages: [2, 4],
 		};
 	}
 
-	const group = hasAny(tags, 'women') ? "Women's" : hasAny(tags, 'men') ? "Men's" : 'Unisex';
+	const group: UmbMbcsText = hasAny(tags, 'women')
+		? { en: "Women's", da: 'dame' }
+		: hasAny(tags, 'men')
+			? { en: "Men's", da: 'herre' }
+			: { en: 'Unisex', da: 'unisex' };
 	return {
 		category: 'Size & Fit Guide',
-		title: `${group} Size Chart`,
-		summary: 'Measurements per size and how this cut fits compared with our other styles.',
+		title: { en: `${group.en} Size Chart`, da: `Størrelsesskema – ${group.da}` },
+		summary: {
+			en: 'Measurements per size and how this cut fits compared with our other styles.',
+			da: 'Mål for hver størrelse, og hvordan denne model passer i forhold til vores andre styles.',
+		},
 		pages: [2, 4],
 	};
 };
@@ -387,8 +496,11 @@ const categoryDocuments = (
 	if (categoryIndex === SHOES_CATEGORY_INDEX) {
 		documents.push({
 			category: 'Size & Fit Guide',
-			title: 'Printable Foot Measuring Template',
-			summary: 'Print at 100 %, stand on the sheet and find the right size in minutes.',
+			title: { en: 'Printable Foot Measuring Template', da: 'Skabelon til fodmåling (til print)' },
+			summary: {
+				en: 'Print at 100 %, stand on the sheet and find the right size in minutes.',
+				da: 'Print i 100 %, stil dig på arket og find den rigtige størrelse på få minutter.',
+			},
 			pages: [1, 2],
 		});
 	} else if (categoryIndex !== ACCESSORY_CATEGORY_INDEX && number % 3 === 1) {
@@ -398,8 +510,11 @@ const categoryDocuments = (
 	if (categoryIndex === OUTERWEAR_CATEGORY_INDEX || categoryIndex === OUTDOOR_CATEGORY_INDEX) {
 		documents.push({
 			category: 'Technical Data Sheet',
-			title: 'Technical Data Sheet',
-			summary: 'Fabric weights, insulation values, temperature range and seam construction at a glance.',
+			title: { en: 'Technical Data Sheet', da: 'Teknisk datablad' },
+			summary: {
+				en: 'Fabric weights, insulation values, temperature range and seam construction at a glance.',
+				da: 'Stofvægt, isoleringsværdier, temperaturinterval og sømkonstruktion på ét blik.',
+			},
 			pages: [2, 6],
 		});
 
@@ -407,21 +522,30 @@ const categoryDocuments = (
 			site === 'LO'
 				? {
 						category: 'Manual',
-						title: 'Layering Guide for Little Explorers',
-						summary: 'What to put on under the outer layer at different temperatures, from 10 °C down to −10 °C.',
+						title: { en: 'Layering Guide for Little Explorers', da: 'Lag-på-lag-guide til små opdagelsesrejsende' },
+						summary: {
+							en: 'What to put on under the outer layer at different temperatures, from 10 °C down to −10 °C.',
+							da: 'Hvad barnet skal have på under yderlaget ved forskellige temperaturer, fra 10 °C ned til −10 °C.',
+						},
 						pages: [4, 8],
 					}
 				: number % 2 === 0
 					? {
 							category: 'Repair Guide',
-							title: 'Field Repair Manual',
-							summary: 'Fix a torn seam, a broken zip or a punctured membrane on the trail.',
+							title: { en: 'Field Repair Manual', da: 'Reparationsvejledning til turen' },
+							summary: {
+								en: 'Fix a torn seam, a broken zip or a punctured membrane on the trail.',
+								da: 'Reparer en revnet søm, en ødelagt lynlås eller en punkteret membran, mens du er på tur.',
+							},
 							pages: [8, 16],
 						}
 					: {
 							category: 'Manual',
-							title: 'Layering System Guide',
-							summary: 'Base layer, mid layer, shell: combine them for the weather you are heading into.',
+							title: { en: 'Layering System Guide', da: 'Guide til lag-på-lag-princippet' },
+							summary: {
+								en: 'Base layer, mid layer, shell: combine them for the weather you are heading into.',
+								da: 'Inderlag, mellemlag og skallag: kombiner dem efter det vejr, du skal ud i.',
+							},
 							pages: [6, 12],
 						},
 		);
@@ -433,7 +557,7 @@ const categoryDocuments = (
 /** Deterministic spread over the document metadata, so collection columns show a realistic mix. */
 const finalize = (
 	spec: UmbMbcsDocumentSpec,
-	productName: string,
+	productName: UmbMbcsText,
 	number: number,
 	index: number,
 	prefixWithProduct: boolean,
@@ -453,7 +577,9 @@ const finalize = (
 
 	return {
 		category: spec.category,
-		title: prefixWithProduct ? `${productName} – ${spec.title}` : spec.title,
+		title: prefixWithProduct
+			? localize((language) => `${productName[language]} – ${spec.title[language]}`)
+			: spec.title,
 		summary: spec.summary,
 		languages,
 		version: `v${1 + (seed % 3)}.${(number * (index + 1)) % 4}`,
@@ -472,7 +598,7 @@ export const getProductDocuments = (
 	site: UmbMbcsSiteCode,
 	categoryIndex: number,
 	tagList: Array<string>,
-	productName: string,
+	productName: UmbMbcsText,
 	number: number,
 ): Array<UmbMbcsProductDocument> => {
 	const tags = new Set(tagList.map((tag) => tag.toLowerCase()));
@@ -489,7 +615,10 @@ export const getProductDocuments = (
 		specs.push({
 			category: number % 2 === 0 ? 'Lookbook' : 'Inspirational Brochure',
 			title: brochure,
-			summary: `${brochure}: styling ideas and outfit inspiration built around this product.`,
+			summary: {
+				en: `${brochure.en}: styling ideas and outfit inspiration built around this product.`,
+				da: `${brochure.da}: stylingidéer og outfitinspiration med udgangspunkt i dette produkt.`,
+			},
 			pages: [16, 48],
 		});
 	}
@@ -497,8 +626,11 @@ export const getProductDocuments = (
 	if (number % 4 === 2) {
 		specs.push({
 			category: 'Test Report',
-			title: 'Supplier Lab Test Report',
-			summary: 'Internal: colour fastness, shrinkage and seam strength results from the supplier laboratory.',
+			title: { en: 'Supplier Lab Test Report', da: 'Laboratorierapport fra leverandøren' },
+			summary: {
+				en: 'Internal: colour fastness, shrinkage and seam strength results from the supplier laboratory.',
+				da: 'Internt: resultater for farveægthed, krympning og sømstyrke fra leverandørens laboratorium.',
+			},
 			pages: [8, 20],
 			isPublic: false,
 			englishOnly: true,
@@ -508,8 +640,11 @@ export const getProductDocuments = (
 	if (number % 5 === 0) {
 		specs.push({
 			category: 'Technical Data Sheet',
-			title: 'Care Label Specification',
-			summary: 'Internal: the exact wording and symbols for the care label, as approved by the supplier.',
+			title: { en: 'Care Label Specification', da: 'Specifikation af vaskemærke' },
+			summary: {
+				en: 'Internal: the exact wording and symbols for the care label, as approved by the supplier.',
+				da: 'Internt: den præcise ordlyd og de symboler på vaskemærket, som leverandøren har godkendt.',
+			},
 			pages: [1, 2],
 			isPublic: false,
 			englishOnly: true,
@@ -519,6 +654,8 @@ export const getProductDocuments = (
 	const seen = new Set<string>();
 
 	return specs
-		.filter((spec) => !seen.has(spec.title) && !!seen.add(spec.title))
-		.map((spec, index) => finalize(spec, productName, number, index, !BROCHURES[site].includes(spec.title)));
+		.filter((spec) => !seen.has(spec.title.en) && !!seen.add(spec.title.en))
+		.map((spec, index) =>
+			finalize(spec, productName, number, index, !BROCHURES[site].some((brochure) => brochure.en === spec.title.en)),
+		);
 };

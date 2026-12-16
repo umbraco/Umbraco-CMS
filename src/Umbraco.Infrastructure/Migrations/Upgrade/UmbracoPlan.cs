@@ -107,6 +107,9 @@ public partial class UmbracoPlan : MigrationPlan
         // To 17.6.0
         To<V_17_6_0.AddContentTypeIdIndexForContent>("{3A1A8047-74AE-491A-B2C4-0BAE4A1289EC}");
 
+        // To 17.10.0
+        To<V_17_10_0.RepairDocumentUrlSegmentsAndAliases>("{5B8E2C47-91D3-4A6F-B2E8-7C1D0F3A9E54}");
+
         // To 18.0.0
         To<V_18_0_0.AddElementContainerPermissions>("{D00BB11A-DDF8-47C4-B58E-150C123BB3BB}");
         To<V_18_0_0.MigrateSingleBlockListDataTypes>("{74332C49-B279-4945-8943-F8F00B1F5949}");
@@ -116,6 +119,9 @@ public partial class UmbracoPlan : MigrationPlan
         // Re-run of the 17.6 index migration: it sits earlier in the chain than the final 18.0 state,
         // so sites already on 18.0.x skipped it. Idempotent, so other upgrade paths are unaffected.
         To<V_18_1_0.AddContentTypeIdIndexForContent>("{AE533AF6-4611-4E25-AA4D-89AEFA468E79}");
+
+        // To 18.5.0
+        To<V_18_5_0.RepairDocumentUrlSegmentsAndAliases>("{2156143B-68FA-4A60-96DF-044BEE4C9A3A}");
 
         // To 19.0.0
         To<V_19_0_0.AddExternalBlockElementRelationType>("{2D8F1B6E-4C3A-4E7D-9A1B-5F0C7E2D8A93}");
@@ -137,6 +143,9 @@ public partial class UmbracoPlan : MigrationPlan
         To<V_19_0_0.MigrateSliderMinMaxToRange>("{06D9FC17-8EA2-4FED-A163-5C7EB0CFD619}");
         To<V_19_0_0.MigrateBlockGridAreaMinMaxToRange>("{17EA0D28-9FB3-40FE-B274-6D8FC1D0E72A}");
         To<V_19_0_0.AddIndexDocumentKeyPublishedIndex>("{5B9D3E71-C4A2-4F86-B0E5-7A1C2D8F4963}");
+
+        // To 19.1.0
+        To<V_19_1_0.RepairDocumentUrlSegmentsAndAliases>("{13E3D2F2-3925-4E1C-94FF-16C1096AB159}");
 
         // To EFCore
         To<V_18_0_0.AddWebhookDto>("{F3CC0076-0692-41E5-9B2B-C58D46E556D4}");

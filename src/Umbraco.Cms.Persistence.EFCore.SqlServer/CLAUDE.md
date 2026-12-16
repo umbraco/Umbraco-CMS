@@ -1,16 +1,8 @@
 # Umbraco.Cms.Persistence.EFCore.SqlServer
 
-SQL Server-specific EF Core provider for Umbraco CMS. Implements SQL Server database configuration, distributed locking, migrations, and service registration for the EF Core persistence layer.
+[← Repository root](../../CLAUDE.md)
 
-**Project Type**: Class Library (NuGet package)
-**Target Framework**: net11.0
-**Dependencies**: Umbraco.Infrastructure
-
----
-
-## 1. Architecture
-
-### Project Purpose
+SQL Server-specific EF Core provider for Umbraco CMS. Implements SQL Server database configuration, distributed locking, migrations, and service registration for the EF Core persistence layer. It is a class library (NuGet package) that depends on Umbraco.Infrastructure.
 
 This provider project implements SQL Server-specific functionality for the EF Core persistence layer:
 
@@ -21,7 +13,17 @@ This provider project implements SQL Server-specific functionality for the EF Co
 5. **Migration Provider Setup** - Configures DbContext to use SQL Server for migrations
 6. **Migrations** - SQL Server-specific migration files (OpenIddict tables, webhooks, etc.)
 
-### Folder Structure
+## Related Guides
+
+| Project | Guide |
+|---------|-------|
+| Parent: EF Core abstractions, base DbContext, scoping, provider registration contracts | [Umbraco.Infrastructure](../Umbraco.Infrastructure/CLAUDE.md) |
+| Sibling: SQLite equivalent | [Umbraco.Cms.Persistence.EFCore.Sqlite](../Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md) |
+| NPoco SQL Server provider (syntax, bulk insert, locking, LocalDB) | [Umbraco.Cms.Persistence.SqlServer](../Umbraco.Cms.Persistence.SqlServer/CLAUDE.md) |
+
+For adding an EF Core DTO and generating its migrations, see the [EF Core DTO Migration Guide](../Umbraco.Infrastructure/docs/ef-core-dto-migration.md).
+
+## Folder Structure
 
 ```
 Umbraco.Cms.Persistence.EFCore.SqlServer/
@@ -53,23 +55,7 @@ This project extends `Umbraco.Infrastructure`:
 - Uses `UmbracoDbContext` from Infrastructure
 - Provider name: `Microsoft.Data.SqlClient` (from `Constants.ProviderNames.SQLServer`)
 
----
-
-## 2. Commands
-
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
-
-```bash
-# Build this project
-dotnet build src/Umbraco.Cms.Persistence.EFCore.SqlServer
-
-# Run related tests
-dotnet test --filter "FullyQualifiedName~EFCore"
-```
-
----
-
-## 3. Key Components
+## Key Components
 
 ### EFCoreSqlServerComposer
 
@@ -99,9 +85,7 @@ Configures `DbContextOptionsBuilder` with `UseSqlServer` and migrations assembly
 
 Extension methods on `IUmbracoBuilder` for adding SQL Server EF Core support to the application.
 
----
-
-## 4. Migrations
+## Migrations
 
 ### Migration History
 
@@ -115,7 +99,7 @@ Extension methods on `IUmbracoBuilder` for adding SQL Server EF Core support to 
 
 ### OpenIddict Tables Created
 
-Prefixed with `umbraco`: Applications, Authorizations, Scopes, Tokens (see SQLite sibling for details).
+Prefixed with `umbraco`: Applications, Authorizations, Scopes, Tokens (see the [SQLite sibling](../Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md#openiddict-tables-created) for details).
 
 ### SQL Server-Specific Differences from SQLite
 
@@ -131,7 +115,7 @@ Prefixed with `umbraco`: Applications, Authorizations, Scopes, Tokens (see SQLit
    dotnet ef migrations add %Name% -s src/Umbraco.Web.UI -p src/Umbraco.Cms.Persistence.EFCore.SqlServer -c UmbracoDbContext
    ```
 3. Empty the `Up()` and `Down()` methods (these are no-ops — NPoco creates the tables)
-4. **Critical**: Also add equivalent migration to `Umbraco.Cms.Persistence.EFCore.Sqlite`
+4. **Critical**: Also add equivalent migration to [Umbraco.Cms.Persistence.EFCore.Sqlite](../Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md#adding-new-migrations)
 5. Update `SqlServerMigrationProvider.GetMigrationType()` switch if adding named migrations
 
 ### Model Customizers (`DtoCustomization/`)
@@ -148,11 +132,7 @@ SQL Server-specific EF Core model customizations (e.g., indexes with included co
 
 **Unique index filters**: handled automatically — no per-DTO action needed. EF Core's SQL Server provider adds an `IS NOT NULL` filter by convention to every unique index over nullable columns, but NPoco's `SqlServerSyntaxProvider` creates unique indexes unfiltered. `SqlServerUniqueIndexFilterModelCustomizer` (project root, registered last in `AddCustomizers()`) clears every filter the provider convention produced on Umbraco's own entity types; a filter a Configuration sets explicitly with `.HasFilter(...)` is kept, and OpenIddict's indexes keep the filter their own migration created. `UmbracoDbContextProviderCustomizerTests` fails if a filtered Umbraco index shows up again.
 
-**Full migration guide**: See `/src/Umbraco.Infrastructure/CLAUDE.md` → "Section 12: EF Core DTO Migration Guide".
-
----
-
-## 5. Project-Specific Notes
+**Full migration guide**: See the [EF Core DTO Migration Guide](../Umbraco.Infrastructure/docs/ef-core-dto-migration.md).
 
 ### Named Migration Mapping
 
@@ -165,27 +145,3 @@ SQL Server handles concurrent migrations natively - no transaction check needed 
 ### Auto-Generated Files
 
 `UmbracoDbContextModelSnapshot.cs` is regenerated by EF Core - do not edit manually.
-
----
-
-## Quick Reference
-
-### Essential Files
-
-| File | Purpose |
-|------|---------|
-| `SqlServerDatabaseConfigurator.cs` | DbContext configuration (IDatabaseConfigurator) |
-| `SqlServerDbContextServiceRegistrar.cs` | Provider service registration (IDbContextServiceRegistrar) |
-| `SqlServerEFCoreDistributedLockingMechanism.cs` | Distributed locking |
-| `SqlServerMigrationProvider.cs` | Migration execution |
-| `SqlServerMigrationProviderSetup.cs` | Migration DbContext configuration |
-| `EFCoreSqlServerComposer.cs` | DI registration |
-| `UmbracoBuilderExtensions.cs` | Builder extensions |
-| `Migrations/*.cs` | Migration files |
-
-### Provider Name
-`Constants.ProviderNames.SQLServer` = `"Microsoft.Data.SqlClient"`
-
-### Related Projects
-- **Parent**: `Umbraco.Infrastructure` - EF Core abstractions, DbContext, provider registration contracts
-- **Sibling**: `Umbraco.Cms.Persistence.EFCore.Sqlite` - SQLite equivalent

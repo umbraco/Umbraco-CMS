@@ -1,4 +1,5 @@
 import type { UmbMbcsSiteCode } from './catalog.js';
+import type { UmbMbcsLanguage } from './localized-text.js';
 
 export interface UmbMbcsPageCopy {
 	headline: string;
@@ -16,7 +17,7 @@ const VOICES: Record<UmbMbcsSiteCode, UmbMbcsSiteVoice> = {
 	GU: { shop: 'The Outdoor Shop', customer: 'customers' },
 };
 
-const copyFor = (site: UmbMbcsSiteCode): Record<string, UmbMbcsPageCopy> => {
+const englishCopyFor = (site: UmbMbcsSiteCode): Record<string, UmbMbcsPageCopy> => {
 	const { shop, customer } = VOICES[site];
 
 	return {
@@ -115,5 +116,119 @@ const copyFor = (site: UmbMbcsSiteCode): Record<string, UmbMbcsPageCopy> => {
 	};
 };
 
-export const getPageCopy = (site: UmbMbcsSiteCode, pageName: string): UmbMbcsPageCopy | undefined =>
-	copyFor(site)[pageName];
+const DANISH_VOICES: Record<UmbMbcsSiteCode, UmbMbcsSiteVoice> = {
+	LO: { shop: 'Little Ones', customer: 'forældre' },
+	GU: { shop: 'The Outdoor Shop', customer: 'kunder' },
+};
+
+/** Danish copy keyed by the English page name, with the same shape as the English copy. */
+const danishCopyFor = (site: UmbMbcsSiteCode): Record<string, UmbMbcsPageCopy> => {
+	const { shop, customer } = DANISH_VOICES[site];
+
+	return {
+		'New Customer': {
+			headline: `Velkommen til ${shop}: Her starter du`,
+			paragraphs: [
+				`Er du ny hos ${shop}? Her lærer du os hurtigst at kende. Vi laver tøj, der er behageligt, praktisk og lavet til at blive brugt igen og igen, og vi gør det så nemt som muligt for dig at vælge det rigtige.`,
+				`Start med størrelsesguiden, så den første ordre passer, og kig så på nyhederne. På hver produktside kan du se materialer, farver og tilgængelige størrelser, så du ved præcis, hvad du får.`,
+				`Har du brug for en hånd, hjælper vores kundeservice gerne ${customer} med at finde det rigtige, uanset om det er den første basisdel eller en helt ny garderobe.`,
+			],
+			aside: `Der kommer nyheder hver uge. Kig forbi ofte, eller tilmeld dig, så du hører om dem først.`,
+		},
+		Sale: {
+			headline: 'Sæsonens favoritter til lavere priser',
+			paragraphs: [
+				`I vores udsalg finder sidste sæsons favoritter et nyt hjem. Tøjet har samme kvalitet som alt andet i butikken, det skal bare gøre plads til det, der kommer.`,
+				`Der er begrænset lager, og de populære størrelser forsvinder ofte først. Har du fået øje på noget, så tjek størrelserne på produktsiden, før det er væk.`,
+				`Udsalgsvarer har de samme vaskeanvisninger og returmuligheder som alt andet, så du kan handle lige så trygt som altid.`,
+			],
+			aside: `Leder du efter noget bestemt? Brug filtrene på produktsiderne til at vælge størrelse og farve.`,
+		},
+		Guides: {
+			headline: 'Gode råd til enhver anledning',
+			paragraphs: [
+				site === 'LO'
+					? `Børn i vækst har brug for tøj, der kan følge med. Vores guides svarer på de spørgsmål, der fylder i hverdagen: hvilken størrelse du skal købe, hvad du kan give i gave, og hvordan du klæder barnet på efter årstiden.`
+					: `Det er nemmere at vælge godt tøj, når du ved, hvad du skal kigge efter. Vores guides hjælper dig med at finde den rigtige størrelse og pasform, så du beholder det, du bestiller.`,
+				`Hver guide er skrevet af dem, der designer og tester vores tøj, og de bliver opdateret, når kollektionerne ændrer sig.`,
+				`Start med størrelsesguiden, hvis du er i tvivl om pasformen, og vend tilbage til de andre, når du mangler inspiration.`,
+			],
+			aside: `Kan du ikke finde svaret? Kundeservice er kun en besked væk.`,
+		},
+		'Customer Service': {
+			headline: 'Selvbetjening og svar',
+			paragraphs: [
+				`De fleste spørgsmål om en ordre kan besvares på et minut. Her kan du læse, hvordan levering fungerer, hvordan du returnerer eller bytter en vare, og hvilke betalingsmuligheder der er.`,
+				`Start med det emne, der passer til dit spørgsmål. Ofte stillede spørgsmål dækker alt fra at følge en pakke til at passe på dit tøj, og svarene bliver løbende opdateret.`,
+				`Finder du ikke det, du leder efter, kan du på kontaktsiden se, hvordan du fanger os på telefon, e-mail eller i en af vores butikker.`,
+			],
+			aside: `Åbningstider og kontaktoplysninger finder du på kontaktsiden.`,
+		},
+		'About Us': {
+			headline: 'Designet til at holde, lavet med omhu',
+			paragraphs: [
+				`${shop} begyndte med en enkel idé: Tøj skal være så godt lavet, at det kan bruges i årevis, ikke bare i et par uger. Vi designer i Danmark og arbejder sammen med nøje udvalgte partnere, der deler det syn.`,
+				`Vi går op i materialer, pasform og finish, og vi fortæller åbent om, hvor og hvordan vores tøj bliver lavet. På siden om bæredygtighed kan du læse om vores mål, og hvor langt vi er nået.`,
+				`Bag brandet står et hold af designere, indkøbere og butiksansatte, der går op i det samme som dig: Det skal være nemt, behageligt og lidt sjovt at klæde sig på.`,
+			],
+			aside: `Kunne du tænke dig at arbejde hos os? Se de ledige stillinger under Job.`,
+		},
+		'My Account': {
+			headline: 'Dine ordrer, din ønskeliste og dine oplysninger',
+			paragraphs: [
+				`Din konto samler det hele ét sted. Følg dine ordrer fra bekræftelse til levering, og se tilbage på det, du har købt før.`,
+				`Gem varer på din ønskeliste til senere, og hold dine leveringsadresser opdateret, så du er igennem kassen på få sekunder.`,
+				`Du bestemmer selv, hvad vi ved om dig. Dine oplysninger bruges kun til at behandle dine ordrer og gøre din oplevelse bedre.`,
+			],
+			aside: `Skal du ændre noget i en ordre? Kontakt kundeservice så hurtigt som muligt.`,
+		},
+		Basket: {
+			headline: 'Tjek din ordre, før du går til kassen',
+			paragraphs: [
+				`I kurven kan du se alt det, du har valgt, med størrelser, farver og antal. Brug et øjeblik på at tjekke, at det hele ser rigtigt ud, før du går videre.`,
+				`Du kan til enhver tid ændre antal eller fjerne varer. Leveringsmuligheder og betalingsmetoder vises ved kassen, før du bekræfter ordren.`,
+				`Når du har afgivet din ordre, får du en bekræftelse på e-mail med alt, hvad du skal bruge for at følge den.`,
+			],
+			aside: `Varerne i din kurv er ikke reserveret, før ordren er afgivet.`,
+		},
+		Legal: {
+			headline: 'Handelsbetingelser, privatliv og cookies',
+			paragraphs: [
+				`Her har vi samlet de dokumenter, der beskriver, hvordan ${shop} arbejder sammen med dig. De er skrevet til at blive læst, så vi holder sproget så enkelt, som emnet tillader.`,
+				`Handelsbetingelserne beskriver, hvad du kan forvente, når du handler hos os. Privatlivspolitikken forklarer, hvilke personoplysninger vi indsamler, hvorfor vi gør det, og hvilke rettigheder du har efter databeskyttelsesforordningen (GDPR).`,
+				`Cookiepolitikken beskriver, hvilke cookies vi bruger på hjemmesiden, og hvordan du til enhver tid kan ændre dine valg.`,
+			],
+			aside: `Spørgsmål om dine data? Kontakt os, så hjælper vi dig.`,
+		},
+		Lookbook: {
+			headline: 'Outfits til den kommende sæson',
+			paragraphs: [
+				`Lookbooken viser, hvordan vores styles spiller sammen, fra den første kolde morgen til en weekend væk. Tænk på den som inspiration og ikke som en regelbog.`,
+				`Hvert udvalg er bygget op om nogle få basisdele i en enkel farvepalet, så de kan kombineres og bruges på mange måder.`,
+				`Hvert look linker tilbage til produkterne, så du kan se materialer og størrelser på alt, der fanger dit blik.`,
+			],
+			aside: `Der kommer nye looks til hver sæson.`,
+		},
+		'Repair Service': {
+			headline: 'Reparér i stedet for at købe nyt',
+			paragraphs: [
+				`En god jakke eller en yndlingssweater skal ikke ende i skuffen på grund af en ødelagt lynlås eller en slidt albue. Med vores reparationsservice får godt tøj et længere liv.`,
+				`Book en reparation online, send tøjet til os, eller aflever det i en af vores butikker, så klarer vores skræddere resten. Vaskeanvisningerne forklarer, hvordan du passer på dit tøj mellem reparationerne.`,
+				`Vores livstidsgaranti beskriver, hvad den dækker, og hvordan du bruger den.`,
+			],
+			aside: `Er du i tvivl om, hvorvidt noget kan repareres? Spørg os, før du giver op.`,
+		},
+	};
+};
+
+const COPY_BUILDERS: Record<UmbMbcsLanguage, (site: UmbMbcsSiteCode) => Record<string, UmbMbcsPageCopy>> = {
+	en: englishCopyFor,
+	da: danishCopyFor,
+};
+
+/** Looks up a page's copy by its English page name. */
+export const getPageCopy = (
+	site: UmbMbcsSiteCode,
+	pageName: string,
+	language: UmbMbcsLanguage,
+): UmbMbcsPageCopy | undefined => COPY_BUILDERS[language](site)[pageName];
