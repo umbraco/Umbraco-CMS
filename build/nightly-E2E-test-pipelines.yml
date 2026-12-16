@@ -457,35 +457,35 @@ stages:
         strategy:
           matrix:
             LinuxPart1Of3:
-              testCommand: "npm run test -- --shard=1/3"
+              testCommand: 'npm run build && node shard.js 1/3 DefaultConfig'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             LinuxPart2Of3:
-              testCommand: "npm run test -- --shard=2/3"
+              testCommand: 'npm run build && node shard.js 2/3 DefaultConfig'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             LinuxPart3Of3:
-              testCommand: "npm run test -- --shard=3/3"
+              testCommand: 'npm run build && node shard.js 3/3 DefaultConfig'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             # Windows agents run the suite about 1.5x slower than Linux, so it is split into one more shard.
             WindowsPart1Of4:
-              testCommand: "npm run testWindows -- --shard=1/4"
+              testCommand: 'npm run build && node shard.js 1/4 DefaultConfig --grep-invert "RelationType"'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart2Of4:
-              testCommand: "npm run testWindows -- --shard=2/4"
+              testCommand: 'npm run build && node shard.js 2/4 DefaultConfig --grep-invert "RelationType"'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart3Of4:
-              testCommand: "npm run testWindows -- --shard=3/4"
+              testCommand: 'npm run build && node shard.js 3/4 DefaultConfig --grep-invert "RelationType"'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart4Of4:
-              testCommand: "npm run testWindows -- --shard=4/4"
+              testCommand: 'npm run build && node shard.js 4/4 DefaultConfig --grep-invert "RelationType"'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
         pool:
