@@ -53,6 +53,7 @@ describe('UmbUserCollectionHeaderElement', () => {
 
 		// The filter shows until the failed request comes back, so wait for that rather than a fixed time.
 		const element = await renderHeader();
+		await element.updateComplete;
 		await waitUntil(() => !offersGroupFilter(element), 'the group filter is still offered');
 	});
 });

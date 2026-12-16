@@ -239,7 +239,9 @@
 	"devDependencies": {
 		"@babel/core": "^8.1.4",
 		"@eslint/js": "^10.0.1",
+		"@open-wc/semantic-dom-diff": "^0.20.1",
 		"@open-wc/testing": "^4.0.0",
+		"@open-wc/testing-helpers": "^3.0.1",
 		"@playwright/test": "^1.65.1",
 		"@storybook/addon-a11y": "10.6.9",
 		"@storybook/addon-docs": "10.6.9",
@@ -254,6 +256,7 @@
 		"@web/test-runner": "^0.20.2",
 		"@web/test-runner-playwright": "^0.11.1",
 		"babel-loader": "^10.1.1",
+		"chai-a11y-axe": "^1.5.0",
 		"cross-env": "10.1.0",
 		"cssnano": "^7.1.9",
 		"eslint": "10.16.0",

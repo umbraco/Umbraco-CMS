@@ -106,6 +106,8 @@ export default {
 						['describe', suiteWithTimeout],
 						['beforeEach', hookWithTimeout],
 						['afterEach', hookWithTimeout],
+						['before', hookWithTimeout],
+						['after', hookWithTimeout],
 					]) {
 						let value;
 						Object.defineProperty(window, name, {
