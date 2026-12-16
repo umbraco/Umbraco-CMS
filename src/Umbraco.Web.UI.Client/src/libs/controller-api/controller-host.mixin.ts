@@ -105,22 +105,24 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 			}
 		}
 
+		#notifyingControllers?: UmbController[];
 		#notifyPendingControllers(): void {
 			const pending = this._pendingControllers;
 			if (!pending) return;
+			// From here on, added controllers start a new list with a microtask of their own.
 			this._pendingControllers = undefined;
-			const attached = this._attached;
+			this.#notifyingControllers = pending;
 			for (const ctrl of pending) {
-				// A state change of the host notifies every controller itself, including the remaining pending ones.
-				if (this._attached !== attached) return;
+				if (this.#notifyingControllers !== pending) return;
 				if (this._controllers?.includes(ctrl)) {
-					if (attached) {
+					if (this._attached) {
 						ctrl.hostConnected();
 					} else {
 						ctrl.hostDisconnected();
 					}
 				}
 			}
+			this.#notifyingControllers = undefined;
 		}
 
 		/**
@@ -156,7 +158,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 
 		hostConnected(): void {
 			this._attached = true;
-			this._pendingControllers = undefined;
+			this._pendingControllers = this.#notifyingControllers = undefined;
 			const controllers = this._controllers;
 			if (!controllers) return;
 			// The length is read once, so controllers added while notifying are left to the pending notification.
@@ -168,7 +170,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 
 		hostDisconnected(): void {
 			this._attached = false;
-			this._pendingControllers = undefined;
+			this._pendingControllers = this.#notifyingControllers = undefined;
 			const controllers = this._controllers;
 			if (!controllers) return;
 			// The length is read once, so controllers added while notifying are left to the pending notification.
@@ -197,7 +199,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 				prev = ctrl;
 			}
 			this._controllers.length = 0;
-			this._pendingControllers = undefined;
+			this._pendingControllers = this.#notifyingControllers = undefined;
 			this._attached = false;
 		}
 	}

@@ -415,6 +415,32 @@ describe('UmbController', () => {
 			document.body.removeChild(hostElement);
 		});
 
+		it('a controller added while other controllers are being notified is notified one microtask later.', async () => {
+			document.body.appendChild(hostElement);
+
+			let lateCtrl: UmbTestControllerImplementation | undefined;
+			const ctrl = {
+				controllerAlias: Symbol(),
+				hostConnected: () => {
+					lateCtrl = new UmbTestControllerImplementation(hostElement);
+				},
+				hostDisconnected: () => {},
+				destroy: () => hostElement.removeUmbController(ctrl),
+			};
+			hostElement.addUmbController(ctrl);
+
+			await Promise.resolve();
+
+			expect(lateCtrl).to.not.be.undefined;
+			expect(lateCtrl?.testIsConnected).to.be.false;
+
+			await Promise.resolve();
+
+			expect(lateCtrl?.testIsConnected).to.be.true;
+
+			document.body.removeChild(hostElement);
+		});
+
 		it('hostConnected is triggered once if controller host disconnects and reconnects before the controller is notified.', async () => {
 			document.body.appendChild(hostElement);
 
@@ -432,6 +458,39 @@ describe('UmbController', () => {
 
 			await Promise.resolve();
 
+			expect(connectedCalls).to.equal(1);
+
+			document.body.removeChild(hostElement);
+		});
+
+		it('hostConnected is triggered once for a pending controller if the host disconnects and reconnects while pending controllers are being notified.', async () => {
+			document.body.appendChild(hostElement);
+
+			let hasMovedHost = false;
+			const movingCtrl = {
+				controllerAlias: Symbol(),
+				hostConnected: () => {
+					if (hasMovedHost) return;
+					hasMovedHost = true;
+					document.body.removeChild(hostElement);
+					document.body.appendChild(hostElement);
+				},
+				hostDisconnected: () => {},
+				destroy: () => hostElement.removeUmbController(movingCtrl),
+			};
+			let connectedCalls = 0;
+			const ctrl = {
+				controllerAlias: Symbol(),
+				hostConnected: () => connectedCalls++,
+				hostDisconnected: () => {},
+				destroy: () => hostElement.removeUmbController(ctrl),
+			};
+			hostElement.addUmbController(movingCtrl);
+			hostElement.addUmbController(ctrl);
+
+			await Promise.resolve();
+
+			expect(hasMovedHost).to.be.true;
 			expect(connectedCalls).to.equal(1);
 
 			document.body.removeChild(hostElement);
