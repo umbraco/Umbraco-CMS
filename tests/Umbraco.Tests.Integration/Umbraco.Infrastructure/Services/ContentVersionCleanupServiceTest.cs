@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -346,6 +347,123 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
 
         var afterThird = GetReport();
         Assert.AreEqual(2, afterThird.ContentVersions); // Only current draft + current published remain.
+    }
+
+    public static void ConfigureSmallCapWithShortGlobalRetention(IUmbracoBuilder builder)
+    {
+        builder.Services.Configure<ContentSettings>(settings =>
+        {
+            settings.ContentVersionCleanupPolicy.MaxVersionsToDeletePerRun = 5;
+            settings.ContentVersionCleanupPolicy.KeepAllVersionsNewerThanDays = 1;
+            settings.ContentVersionCleanupPolicy.KeepLatestVersionPerDayForDays = 0;
+        });
+    }
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
+    public async Task PerformContentVersionCleanup_VersionsOfContentTypesPreventingCleanup_DoNotBlockCleanupOfOtherVersions()
+    {
+        var template = TemplateBuilder.CreateTextPageTemplate();
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var protectedType = ContentTypeBuilder.CreateSimpleContentType("protectedType", "protectedType", defaultTemplateId: template.Id);
+        protectedType.HistoryCleanup.PreventCleanup = true;
+        protectedType.HistoryCleanup.KeepAllVersionsNewerThanDays = 0;
+        protectedType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        await ContentTypeService.CreateAsync(protectedType, Constants.Security.SuperUserKey);
+
+        var cleanableType = ContentTypeBuilder.CreateSimpleContentType("cleanableType", "cleanableType", defaultTemplateId: template.Id);
+        cleanableType.HistoryCleanup.PreventCleanup = false;
+        cleanableType.HistoryCleanup.KeepAllVersionsNewerThanDays = 0;
+        cleanableType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        await ContentTypeService.CreateAsync(cleanableType, Constants.Security.SuperUserKey);
+
+        // The kept versions are older than the deletable ones and fill the per-run cap on their own.
+        var protectedContent = CreateContentWithHistoricVersions(protectedType, 6);
+        var cleanableContent = CreateContentWithHistoricVersions(cleanableType, 3);
+        BackdateVersions(protectedContent.Id, DateTime.UtcNow.AddDays(-10));
+        BackdateVersions(cleanableContent.Id, DateTime.UtcNow.AddDays(-5));
+
+        var deleted = ContentVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(3, deleted.Count);
+            Assert.AreEqual(2, CountVersions(cleanableType.Id), "Only the current draft and published versions should remain.");
+            Assert.AreEqual(8, CountVersions(protectedType.Id), "No versions of a content type preventing cleanup should be deleted.");
+        });
+    }
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
+    public async Task PerformContentVersionCleanup_VersionsKeptByLongerContentTypeRetention_DoNotBlockCleanupOfOtherVersions()
+    {
+        var template = TemplateBuilder.CreateTextPageTemplate();
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var longRetentionType = ContentTypeBuilder.CreateSimpleContentType("longRetentionType", "longRetentionType", defaultTemplateId: template.Id);
+        longRetentionType.HistoryCleanup.PreventCleanup = false;
+        longRetentionType.HistoryCleanup.KeepAllVersionsNewerThanDays = 30;
+        longRetentionType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        await ContentTypeService.CreateAsync(longRetentionType, Constants.Security.SuperUserKey);
+
+        // No overrides, so the global retention (1 day) applies.
+        var globalRetentionType = ContentTypeBuilder.CreateSimpleContentType("globalRetentionType", "globalRetentionType", defaultTemplateId: template.Id);
+        await ContentTypeService.CreateAsync(globalRetentionType, Constants.Security.SuperUserKey);
+
+        // The kept versions are older than the deletable ones and fill the per-run cap on their own.
+        var longRetentionContent = CreateContentWithHistoricVersions(longRetentionType, 6);
+        var globalRetentionContent = CreateContentWithHistoricVersions(globalRetentionType, 3);
+        BackdateVersions(longRetentionContent.Id, DateTime.UtcNow.AddDays(-10));
+        BackdateVersions(globalRetentionContent.Id, DateTime.UtcNow.AddDays(-5));
+
+        var deleted = ContentVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(3, deleted.Count);
+            Assert.AreEqual(2, CountVersions(globalRetentionType.Id), "Only the current draft and published versions should remain.");
+            Assert.AreEqual(8, CountVersions(longRetentionType.Id), "Versions within the content type's own retention should be kept.");
+        });
+    }
+
+    /// <summary>
+    ///     Creates a published content item with the given number of historic versions, in addition to its current draft and published versions.
+    /// </summary>
+    private IContent CreateContentWithHistoricVersions(IContentType contentType, int historicVersions)
+    {
+        var content = ContentBuilder.CreateSimpleContent(contentType);
+        ContentService.Save(content);
+        ContentService.Publish(content, []);
+
+        for (var i = 0; i < historicVersions; i++)
+        {
+            ContentService.Publish(content, []);
+        }
+
+        return content;
+    }
+
+    private void BackdateVersions(int contentId, DateTime versionDate)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var db = ScopeAccessor.AmbientScope!.Database;
+        var syntax = db.SqlContext.SqlSyntax;
+        db.Execute(
+            $"UPDATE {syntax.GetQuotedTableName("umbracoContentVersion")} SET {syntax.GetQuotedColumnName("versionDate")} = @0 WHERE {syntax.GetQuotedColumnName("nodeId")} = @1",
+            versionDate,
+            contentId);
+    }
+
+    private int CountVersions(int contentTypeId)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var db = ScopeAccessor.AmbientScope!.Database;
+        var syntax = db.SqlContext.SqlSyntax;
+        var nodeId = syntax.GetQuotedColumnName("nodeId");
+        return db.Single<int>(
+            $"SELECT count(1) FROM {syntax.GetQuotedTableName("umbracoContentVersion")} cv INNER JOIN {syntax.GetQuotedTableName("umbracoContent")} c ON cv.{nodeId} = c.{nodeId} WHERE c.{syntax.GetQuotedColumnName("contentTypeId")} = @0",
+            contentTypeId);
     }
 
     private Report GetReport()

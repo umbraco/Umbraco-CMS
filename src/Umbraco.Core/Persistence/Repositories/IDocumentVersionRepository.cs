@@ -25,6 +25,40 @@ public interface IDocumentVersionRepository : IRepository
 #pragma warning restore CS0618 // Type or member is obsolete
 
     /// <summary>
+    ///     Gets document versions eligible for cleanup according to each content type's cleanup policy,
+    ///     limited to a maximum number of results, ordered oldest first.
+    /// </summary>
+    /// <remarks>
+    ///     Versions of content types whose policy prevents cleanup are excluded, and each content type's own
+    ///     keep-all period is applied. Implementations should apply both in the query, before <paramref name="maxCount" />,
+    ///     so that versions kept by policy cannot fill the result and hold back the cleanup of other versions.
+    /// </remarks>
+    /// <param name="asAtDate">The date the keep-all periods are measured back from.</param>
+    /// <param name="defaultKeepAllVersionsNewerThanDays">The keep-all period, in days, for content types whose policy does not set one.</param>
+    /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
+    public IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
+    {
+        var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
+
+        DateTime GetCutoff(ContentVersionCleanupPolicySettings? policy)
+            => asAtDate.AddDays(-(policy?.KeepAllVersionsNewerThanDays ?? defaultKeepAllVersionsNewerThanDays));
+
+        DateTime latestCutoff = policies.Values
+            .Where(x => x.PreventCleanup is false)
+            .Select(GetCutoff)
+            .Append(GetCutoff(null))
+            .Max();
+
+        return GetDocumentVersionsEligibleForCleanup(latestCutoff, maxCount)
+            .Where(version =>
+            {
+                policies.TryGetValue(version.ContentTypeId, out ContentVersionCleanupPolicySettings? policy);
+                return policy?.PreventCleanup is not true && version.VersionDate < GetCutoff(policy);
+            })
+            .ToArray();
+    }
+
+    /// <summary>
     ///     Gets cleanup policy override settings per content type.
     /// </summary>
     public IReadOnlyCollection<ContentVersionCleanupPolicySettings> GetCleanupPolicies();
