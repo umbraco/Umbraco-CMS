@@ -1,6 +1,43 @@
 import type { UmbMockUserGroupModel } from '../../mock-data-set.types.js';
 
 export const ADMIN_USER_GROUP_ID = 'mbcs-user-group-administrators-id';
+export const LITTLE_ONES_EDITORS_USER_GROUP_ID = 'mbcs-user-group-little-ones-editors-id';
+export const OUTDOOR_SHOP_EDITORS_USER_GROUP_ID = 'mbcs-user-group-outdoor-shop-editors-id';
+
+const editorGroup = (id: string, name: string, alias: string, description: string): UmbMockUserGroupModel => ({
+	id,
+	name,
+	alias,
+	description,
+	icon: 'icon-edit',
+	fallbackPermissions: [
+		'Umb.Document.Read',
+		'Umb.Document.Create',
+		'Umb.Document.Update',
+		'Umb.Document.Delete',
+		'Umb.Document.Notifications',
+		'Umb.Document.Publish',
+		'Umb.Document.Unpublish',
+		'Umb.Document.Duplicate',
+		'Umb.Document.Move',
+		'Umb.Document.Sort',
+		'Umb.Document.Rollback',
+		'Umb.Document.PropertyValue.Read',
+		'Umb.Document.PropertyValue.Write',
+	],
+	permissions: [],
+	sections: ['Umb.Section.Content', 'Umb.Section.Media'],
+	languages: [],
+	hasAccessToAllLanguages: true,
+	hasAccessToInvariantForVariant: true,
+	documentRootAccess: false,
+	documentBlueprintRootAccess: false,
+	mediaRootAccess: false,
+	elementRootAccess: false,
+	aliasCanBeChanged: true,
+	isDeletable: true,
+	flags: [],
+});
 
 export const data: Array<UmbMockUserGroupModel> = [
 	{
@@ -64,4 +101,16 @@ export const data: Array<UmbMockUserGroupModel> = [
 		isDeletable: false,
 		flags: [],
 	},
+	editorGroup(
+		LITTLE_ONES_EDITORS_USER_GROUP_ID,
+		'Little Ones Editors',
+		'littleOnesEditors',
+		'Editors of the Little Ones Clothing Shop content and media.',
+	),
+	editorGroup(
+		OUTDOOR_SHOP_EDITORS_USER_GROUP_ID,
+		'Outdoor Shop Editors',
+		'outdoorShopEditors',
+		'Editors of The Outdoor Shop content and media.',
+	),
 ];

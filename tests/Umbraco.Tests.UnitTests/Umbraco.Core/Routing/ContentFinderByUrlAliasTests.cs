@@ -148,6 +148,36 @@ public class ContentFinderByUrlAliasTests
     }
 
     [Test]
+    public async Task TryFindContent_Does_Not_Block_While_Alias_Lookup_Is_Pending()
+    {
+        var ctx = new TestContext();
+        var aliasLookup = new TaskCompletionSource<IEnumerable<Guid>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        ctx.DocumentUrlAliasService
+            .Setup(x => x.GetDocumentKeysByAliasAsync(It.IsAny<string>(), It.IsAny<string?>()))
+            .Returns(aliasLookup.Task);
+
+        var requestBuilder = ctx.CreateRequestBuilder("http://localhost/some-alias");
+        var contentFinder = ctx.CreateContentFinder();
+        Task<Task<bool>> invocation = Task.Factory.StartNew(
+            () => contentFinder.TryFindContent(requestBuilder),
+            TaskCreationOptions.LongRunning);
+
+        try
+        {
+            Task<bool> resultTask = await invocation.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(resultTask.IsCompleted, Is.False);
+
+            aliasLookup.SetResult([]);
+            Assert.That(await resultTask, Is.False);
+        }
+        finally
+        {
+            aliasLookup.TrySetResult([]);
+        }
+    }
+
+    [Test]
     public async Task Returns_False_For_Root_Path()
     {
         // Arrange

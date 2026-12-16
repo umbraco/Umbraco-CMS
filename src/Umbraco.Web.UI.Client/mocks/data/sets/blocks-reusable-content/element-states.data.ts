@@ -1,9 +1,9 @@
 import type { UmbMockElementModel } from '../../mock-data-set.types.js';
 import { UmbElementVariantState } from '@umbraco-cms/backoffice/element';
 
-const ELEMENT_ONE_TYPE = { id: 'b818bb55-31e1-4537-9c42-17471a176089', icon: 'icon-attachment color-deep-purple' };
-const VARIANT_ELEMENT_TYPE = { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65', icon: 'icon-science color-deep-purple' };
-const ORPHAN_ELEMENT_TYPE = { id: 'deleted-element-type-id', icon: 'icon-science color-deep-purple' };
+const ELEMENT_ONE_TYPE = { id: 'b818bb55-31e1-4537-9c42-17471a176089' };
+const VARIANT_ELEMENT_TYPE = { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' };
+const ORPHAN_ELEMENT_TYPE = { id: 'deleted-element-type-id' };
 
 const CREATE_DATE = '2024-01-15T10:00:00.000Z';
 const PUBLISH_DATE = '2024-02-01T10:00:00.000Z';
@@ -11,12 +11,10 @@ const PUBLISH_DATE = '2024-02-01T10:00:00.000Z';
 const STATES_FOLDER_ID = 'library-folder-states-id';
 
 const statesFolder: UmbMockElementModel = {
-	ancestors: [],
 	id: STATES_FOLDER_ID,
 	createDate: CREATE_DATE,
 	parent: null,
 	documentType: null,
-	hasChildren: true,
 	isTrashed: false,
 	isFolder: true,
 	name: 'States',
@@ -39,18 +37,16 @@ const createStateElement = ({
 }: {
 	id: string;
 	name: string;
-	documentType?: { id: string; icon: string };
+	documentType?: { id: string };
 	variants: Array<UmbStateVariant>;
 	values: Array<{ culture: string | null; value: string }>;
 	isTrashed?: boolean;
 	noAccess?: boolean;
 }): UmbMockElementModel => ({
-	ancestors: isTrashed ? [] : [{ id: STATES_FOLDER_ID }],
 	id,
 	createDate: CREATE_DATE,
 	parent: isTrashed ? null : { id: STATES_FOLDER_ID },
 	documentType,
-	hasChildren: false,
 	isTrashed,
 	isFolder: false,
 	name,

@@ -1,5 +1,6 @@
 const { http, HttpResponse } = window.MockServiceWorker;
 import { umbMockManager } from '../../mock-manager.js';
+import { resolveTrackedReferences } from '../../db/tracked-reference.resolver.js';
 import { umbElementMockDb } from '../../db/element.db.js';
 import { UMB_SLUG } from './slug.js';
 import { createProblemDetails } from '../../utils.js';
@@ -15,7 +16,7 @@ import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 import { getAreReferencedPage, getReferencedByPage } from '../referenced-by.utils.js';
 
 function getReferenceData() {
-	return umbMockManager.getDataSet().trackedReferenceItems ?? [];
+	return resolveTrackedReferences(umbMockManager.getDataSet().trackedReferenceItems ?? []);
 }
 
 export const detailHandlers = [

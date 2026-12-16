@@ -16,7 +16,6 @@ const dataType = (
 	name,
 	editorAlias,
 	editorUiAlias,
-	hasChildren: false,
 	isFolder: false,
 	isDeletable: true,
 	canIgnoreStartNodes: false,

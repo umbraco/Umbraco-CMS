@@ -1,4 +1,5 @@
 import type { UmbMbcsSiteCode } from './catalog.js';
+import type { UmbMbcsLanguage } from './localized-text.js';
 
 export interface UmbMbcsSustainabilityCopy {
 	heroSubheadline: string;
@@ -75,5 +76,77 @@ const outdoorShop: UmbMbcsSustainabilityCopy = {
 	},
 };
 
-export const getSustainabilityCopy = (site: UmbMbcsSiteCode): UmbMbcsSustainabilityCopy =>
-	site === 'LO' ? littleOnes : outdoorShop;
+const littleOnesDa: UmbMbcsSustainabilityCopy = {
+	heroSubheadline: 'Sådan prøver vi at sætte et lettere aftryk – ét lille stykke tøj ad gangen.',
+	intro: {
+		headline: 'Ansvar, skridt for skridt',
+		paragraphs: [
+			'Børn vokser hurtigt, og tøj, der er lavet til at gå i arv, er det mest bæredygtige, vi kan tilbyde. Den tanke præger, hvordan vi vælger materialer, hvem vi arbejder sammen med, og hvordan vi hjælper vores tøj videre til et nyt liv.',
+			'Vi påstår ikke at have alle svarene. Det, vi kan, er at sætte klare mål, være åbne om, hvor vi står, og blive ved med at blive bedre. Her kan du læse om de valg, der betyder mest.',
+		],
+	},
+	showcase: {
+		headline: 'Materialer, vi bruger',
+		intro: 'Fibrene og finishen bag vores hverdagstøj – og hvorfor vi har valgt dem.',
+		materials: [
+			'Organic cotton',
+			'Merino wool',
+			'Bamboo viscose',
+			'Recycled polyester',
+			'Linen',
+			'Waterproof membrane',
+		],
+	},
+	goals: {
+		headline: 'Mål, vi arbejder hen imod',
+		caption: 'Ordrer bliver pakket uden plastik',
+		paragraphs: [
+			'Vores emballage er plastikfri, og vi arbejder hele tiden på at bruge mindre af den. Vores returordning giver tøj, børnene er vokset ud af, et nyt liv – enten hos en anden familie eller som nyt materiale.',
+			'Vi har valgt ikke at deltage i Black Friday, fordi vi hellere vil lave færre og bedre ting end at opfordre til mere forbrug. Og vores adfærdskodeks for leverandører er offentligt, så du kan se, hvad vi forventer af dem, der syr vores tøj.',
+		],
+	},
+	closing: {
+		headline: 'Hold os op på det',
+		paragraphs: [
+			'Bæredygtighed er en lang vej, og vi regner med at få spørgsmål undervejs. Vil du vide mere om et materiale, en leverandør eller en beslutning, så skriv til os. Vi vil hellere forklare end gætte.',
+		],
+	},
+};
+
+const outdoorShopDa: UmbMbcsSustainabilityCopy = {
+	heroSubheadline: 'Tøj, der holder – repareret, når det trænger, og genanvendt, når det er slidt op.',
+	intro: {
+		headline: 'Holdbarhed først',
+		paragraphs: [
+			'Det mest bæredygtige stykke tøj er det, du bliver ved med at gå i. Derfor starter vi med holdbarheden: solide materialer, omhyggelig forarbejdning og en reparationsservice, der er en del af forretningen – ikke en eftertanke.',
+			'Vi prøver at være ærlige om, hvad vi ved, og hvad vi stadig er ved at lære. Her kan du læse om de valg, der betyder mest – fra materialer til reparation.',
+		],
+	},
+	showcase: {
+		headline: 'Materialer, vi bruger',
+		intro: 'Fibrene og finishen bag vores tøj – og hvad hver enkelt er god til.',
+		materials: ['Organic cotton', 'Merino wool', 'Linen', 'Recycled polyester', 'Silk', 'Waterproof membrane'],
+	},
+	goals: {
+		headline: 'Mål, vi arbejder hen imod',
+		caption: 'I reparationsværkstedet',
+		paragraphs: [
+			'Vores reparationsværksted og livstidsgaranti findes, så tøjet kan blive ved. Vores returordning samler det ind, der ikke længere kan bruges, så materialerne kan genanvendes.',
+			'Vi offentliggør vores adfærdskodeks for leverandører, vi har valgt ikke at deltage i Black Friday, og vi rapporterer om vores fremskridt – også dér, hvor vi stadig har arbejde foran os.',
+		],
+	},
+	closing: {
+		headline: 'Hold os op på det',
+		paragraphs: [
+			'Har du spørgsmål om et materiale, en certificering eller en leverandør, så spørg os. Vi vil hellere give dig et ærligt svar end et poleret et.',
+		],
+	},
+};
+
+const copyBySite: Record<UmbMbcsSiteCode, Record<UmbMbcsLanguage, UmbMbcsSustainabilityCopy>> = {
+	LO: { en: littleOnes, da: littleOnesDa },
+	GU: { en: outdoorShop, da: outdoorShopDa },
+};
+
+export const getSustainabilityCopy = (site: UmbMbcsSiteCode, language: UmbMbcsLanguage): UmbMbcsSustainabilityCopy =>
+	copyBySite[site][language];
