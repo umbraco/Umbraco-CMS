@@ -362,8 +362,6 @@ export interface UmbMockSetManifest {
 	visible?: boolean;
 	/** Whether the current user can be switched between the users of the set from the header. Defaults to false. */
 	userSwitcher?: boolean;
-	/** Names of folders under `examples/` that are loaded whenever this set is active. */
-	examples?: Array<string>;
 	loader: () => Promise<UmbMockDataSet>;
 }
 
