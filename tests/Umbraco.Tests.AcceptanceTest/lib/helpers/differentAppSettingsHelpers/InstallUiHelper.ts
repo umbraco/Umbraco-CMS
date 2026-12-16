@@ -1,5 +1,6 @@
-import {Page, Locator} from "@playwright/test";
+import {Page, Locator, expect} from "@playwright/test";
 import {UiBaseLocators} from "../UiBaseLocators";
+import {ConstantHelper} from "../ConstantHelper";
 
 export class InstallUiHelper extends UiBaseLocators {
   private readonly nameTxt: Locator;
@@ -45,5 +46,21 @@ export class InstallUiHelper extends UiBaseLocators {
 
   async clickInstallButton() {
     await this.click(this.installBtn);
+  }
+
+  /**
+   * Clicks Install and waits for the install request to finish.
+   * Creating and migrating the database can take longer than a page navigation,
+   * so the login page that follows cannot be waited for with a navigation timeout alone.
+   */
+  async clickInstallButtonAndWaitForInstallToComplete() {
+    const [installResponse] = await Promise.all([
+      this.page.waitForResponse(
+        (resp) => resp.url().includes(ConstantHelper.apiEndpoints.installSetup) && resp.request().method() === 'POST',
+        {timeout: ConstantHelper.timeout.installation},
+      ),
+      this.clickInstallButton(),
+    ]);
+    expect(installResponse.status()).toBe(200);
   }
 }

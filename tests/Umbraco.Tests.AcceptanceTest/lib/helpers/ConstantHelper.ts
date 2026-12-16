@@ -7,7 +7,8 @@
     action: 15000,
     veryLong: 20000,
     navigation: 30000,
-    pageLoad: 60000
+    pageLoad: 60000,
+    installation: 120000
   }
 
   public static readonly wait = {
@@ -413,6 +414,7 @@
     backOfficeLogin: '/umbraco/management/api/v1/security/back-office/login',
     backOfficeSignOut: '/umbraco/management/api/v1/security/back-office/signout',
     backOfficeKeepAlive: '/umbraco/management/api/v1/security/back-office/keep-alive',
+    installSetup: '/umbraco/management/api/v1/install/setup',
     documentSearch: '/umbraco/management/api/v1/item/document/search',
     mediaSearch: '/umbraco/management/api/v1/item/media/search',
     memberSearch: '/umbraco/management/api/v1/item/member/search',

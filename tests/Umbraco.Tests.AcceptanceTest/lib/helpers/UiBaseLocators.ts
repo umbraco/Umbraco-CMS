@@ -168,6 +168,8 @@ export class UiBaseLocators extends BasePage {
 
   // Icon
   public readonly iconBtn: Locator;
+  public readonly iconPickerModal: Locator;
+  public readonly iconPickerSearchTxt: Locator;
 
   // Create Link
   public readonly createLink: Locator;
@@ -501,6 +503,8 @@ export class UiBaseLocators extends BasePage {
 
     // Icon
     this.iconBtn = page.getByLabel("icon");
+    this.iconPickerModal = page.locator("umb-icon-picker-modal");
+    this.iconPickerSearchTxt = this.iconPickerModal.locator("#search #input");
 
     // Create Link
     this.createLink = page.getByRole("link", { name: "Create", exact: true });
@@ -1293,11 +1297,18 @@ export class UiBaseLocators extends BasePage {
 
   async updateIcon(iconName: string) {
     await this.waitForContentTypeDesignViewToBeRendered();
-    await this.click(this.iconBtn, { force: true });
-    await this.searchForTypeToFilterValue(iconName);
-    const iconOption = this.page.getByLabel(iconName, {exact: true});
-    await iconOption.scrollIntoViewIfNeeded();
-    await this.click(iconOption, {force: true});
+    // The icon button never passes Playwright's actionability checks, so it is clicked with force.
+    // Click only while no picker is open, so a slow picker is not opened twice.
+    await expect(async () => {
+      if ((await this.iconPickerModal.count()) === 0) {
+        await this.click(this.iconBtn, {force: true});
+      }
+      await expect(this.iconPickerSearchTxt).toBeVisible({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
+    await this.enterText(this.iconPickerSearchTxt, iconName);
+    const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    await this.click(iconOption);
+    await expect(iconOption).toHaveClass(/selected/);
     await this.clickSubmitButton();
   }
 
