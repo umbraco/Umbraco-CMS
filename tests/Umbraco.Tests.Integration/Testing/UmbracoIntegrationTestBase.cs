@@ -189,8 +189,9 @@ public abstract class UmbracoIntegrationTestBase
 
             Directory.CreateDirectory(settings.FilesPath);
 
-            // The test database outlives the host of the test that creates it, so it cannot use that host's logger factory.
-            _dbInstance = TestDatabaseFactory.Create(settings, dbFactory, NullLoggerFactory.Instance);
+            // The test database outlives the host of the test that creates it, so it cannot log through that host's logger
+            // factory, which is disposed with the host.
+            _dbInstance = TestDatabaseFactory.Create(settings, dbFactory.WithLoggerFactory(NullLoggerFactory.Instance), NullLoggerFactory.Instance);
 
             return _dbInstance;
         }
