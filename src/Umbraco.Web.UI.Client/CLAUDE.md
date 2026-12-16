@@ -66,7 +66,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Scaffold a new package or module              | [docs/package-development.md](./docs/package-development.md)                                                                  |
 | Change how a package is bundled or chunked    | [docs/package-development.md](./docs/package-development.md#coalescing-a-packages-lazy-modules) — a wrong `eagerModules` list makes boot heavier, and the build still succeeds |
 | Consume or provide a context, or create a context token | [docs/context-api.md](./docs/context-api.md) — tokens can share an alias; consume the most specific one once |
-| Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md) — states already deduplicate; do not add "is this a re-emit?" guards           |
+| Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md#state-types) — pick the most specific state; it deduplicates, so add no re-emit guards |
 | Add clipboard copy/paste to a property editor | [docs/clipboard.md](./docs/clipboard.md) — then use the `general-add-clipboard-support` skill                                 |
 | Add, rename, or remove a key in `src/assets/lang/en.ts` | [docs/package-development.md](./docs/package-development.md#type-safe-localization-keys) |
 | Open a PR                                     | [docs/commands.md](./docs/commands.md#pre-pr-quality-checks) — run the pre-PR checks in order                                |
