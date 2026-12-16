@@ -87,7 +87,7 @@ export class UmbPreviewElement extends UmbLitElement {
 				position: absolute;
 				inset: 0;
 
-				padding-bottom: 40px;
+				padding-bottom: calc(var(--uui-size-layout-2) + 2 * var(--uui-size-space-3));
 			}
 
 			#loading {
@@ -148,7 +148,8 @@ export class UmbPreviewElement extends UmbLitElement {
 				z-index: 1;
 
 				background-color: var(--uui-color-header-surface);
-				height: 40px;
+				height: var(--uui-size-layout-2);
+				padding: var(--uui-size-space-3) var(--uui-size-space-4) var(--uui-size-space-3) var(--uui-size-space-6);
 
 				animation: menu-bar-animation 1.2s;
 				animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
@@ -157,12 +158,12 @@ export class UmbPreviewElement extends UmbLitElement {
 			#menu > h4 {
 				color: var(--uui-color-header-contrast-emphasis);
 				margin: 0;
-				padding: 0 15px;
 			}
 
 			#apps {
 				display: inline-flex;
-				align-items: stretch;
+				gap: var(--uui-size-space-4);
+				align-items: center;
 				height: 100%;
 			}
 
@@ -185,10 +186,10 @@ export class UmbPreviewElement extends UmbLitElement {
 
 			@keyframes menu-bar-animation {
 				0% {
-					bottom: -50px;
+					bottom: -70px;
 				}
 				40% {
-					bottom: -50px;
+					bottom: -70px;
 				}
 				80% {
 					bottom: 0px;
