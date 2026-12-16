@@ -1162,6 +1162,13 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "content": {
             "$ref": "#/components/schemas/IApiElementModel"
           },
