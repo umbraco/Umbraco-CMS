@@ -146,27 +146,36 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		 * @param {string | symbol} controllerAlias The alias of the controller(s) to remove.
 		 */
 		removeUmbControllerByAlias(controllerAlias: UmbController['controllerAlias']): void {
-			if (controllerAlias && this._controllers) {
-				this._controllers.forEach((x) => {
-					if (x.controllerAlias === controllerAlias) {
-						this.removeUmbController(x);
-					}
-				});
+			if (!controllerAlias) return;
+			// An alias is unique within a host, so there is at most one match.
+			const ctrl = this.getUmbControllerByAlias(controllerAlias);
+			if (ctrl) {
+				this.removeUmbController(ctrl);
 			}
 		}
 
 		hostConnected(): void {
 			this._attached = true;
 			this._pendingControllers = undefined;
-			// Note: this might not be optimal, as if hostDisconnected remove one of the controllers, then the next controller will be skipped.
-			this._controllers?.forEach((ctrl: UmbController) => ctrl.hostConnected());
+			const controllers = this._controllers;
+			if (!controllers) return;
+			// The length is read once, so controllers added while notifying are left to the pending notification.
+			// Note: if a controller is removed while notifying, then the next controller will be skipped.
+			for (let i = 0, len = controllers.length; i < len; i++) {
+				controllers[i]?.hostConnected();
+			}
 		}
 
 		hostDisconnected(): void {
 			this._attached = false;
 			this._pendingControllers = undefined;
-			// Note: this might not be optimal, as if hostDisconnected remove one of the controllers, then the next controller will be skipped.
-			this._controllers?.forEach((ctrl: UmbController) => ctrl.hostDisconnected());
+			const controllers = this._controllers;
+			if (!controllers) return;
+			// The length is read once, so controllers added while notifying are left to the pending notification.
+			// Note: if a controller is removed while notifying, then the next controller will be skipped.
+			for (let i = 0, len = controllers.length; i < len; i++) {
+				controllers[i]?.hostDisconnected();
+			}
 		}
 
 		destroy(): void {
