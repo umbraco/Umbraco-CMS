@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
@@ -70,23 +71,7 @@ public abstract class AsyncEntityRepositoryBase<TKey, TEntity> : AsyncRepository
     ///     Gets the isolated cache.
     /// </summary>
     /// <remarks>Depends on the ambient scope cache mode.</remarks>
-    protected IAppPolicyCache IsolatedCache
-    {
-        get
-        {
-            switch (AmbientScope.RepositoryCacheMode)
-            {
-                case RepositoryCacheMode.Default:
-                    return AppCaches.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.Scoped:
-                    return AmbientScope.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.None:
-                    return NoAppCache.Instance;
-                default:
-                    throw new Exception("oops: cache mode.");
-            }
-        }
-    }
+    protected IAppPolicyCache IsolatedCache => RepositoryCacheSelector.Select<TEntity>(AmbientScope, GlobalIsolatedCache);
 
     /// <summary>
     ///     Gets the default <see cref="RepositoryCachePolicyOptions" />
@@ -131,8 +116,10 @@ public abstract class AsyncEntityRepositoryBase<TKey, TEntity> : AsyncRepository
     /// </summary>
     /// <param name="entity">The entity to save.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task SaveAsync(TEntity entity, CancellationToken cancellationToken)
+    public virtual async Task SaveAsync(TEntity entity, CancellationToken cancellationToken)
     {
+        MarkCacheWritten();
+
         if (entity.HasIdentity == false)
         {
             await CachePolicy.CreateAsync(entity, PersistNewItemAsync);
@@ -148,8 +135,11 @@ public abstract class AsyncEntityRepositoryBase<TKey, TEntity> : AsyncRepository
     /// </summary>
     /// <param name="entity">The entity to delete.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task DeleteAsync(TEntity entity, CancellationToken cancellationToken) =>
+    public virtual async Task DeleteAsync(TEntity entity, CancellationToken cancellationToken)
+    {
+        MarkCacheWritten();
         await CachePolicy.DeleteAsync(entity, PersistDeletedItemAsync);
+    }
 
     /// <summary>
     ///     Gets an entity by its key, utilizing the repository cache policy.
@@ -294,5 +284,28 @@ public abstract class AsyncEntityRepositoryBase<TKey, TEntity> : AsyncRepository
         });
 
         entity.DeleteDate = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    ///     Keeps the uncommitted <typeparamref name="TEntity" /> out of the global caches for the rest of the scope.
+    /// </summary>
+    /// <remarks>
+    ///     <see cref="SaveAsync" /> and <see cref="DeleteAsync" /> call this. Call it before writing outside them.
+    /// </remarks>
+    protected void MarkCacheWritten() => MarkCacheWritten<TEntity>();
+
+    /// <summary>
+    ///     Keeps the uncommitted <typeparamref name="TOther" /> out of the global caches for the rest of the scope.
+    /// </summary>
+    /// <typeparam name="TOther">The cached entity type the write changes.</typeparam>
+    /// <remarks>
+    ///     Call it before a write that changes the rows another cached entity type is built from.
+    /// </remarks>
+    protected void MarkCacheWritten<TOther>()
+    {
+        if (AmbientScope is IRepositoryCacheScope scope)
+        {
+            scope.MarkRepositoryCacheWritten<TOther>();
+        }
     }
 }

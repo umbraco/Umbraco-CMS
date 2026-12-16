@@ -109,6 +109,13 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
             /*expires:*/ true);
 
     /// <inheritdoc />
+    public override Task SaveAsync(TEntity entity, CancellationToken cancellationToken)
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        return base.SaveAsync(entity, cancellationToken);
+    }
+
+    /// <inheritdoc />
     protected override Task<TEntity?> PerformGetAsync(Guid key)
         => Task.FromResult(GetAllCached().FirstOrDefault(x => x.Key == key));
 
@@ -306,6 +313,8 @@ internal abstract class AsyncContentTypeRepositoryBase<TEntity> : AsyncEntityRep
     /// </summary>
     protected override async Task PersistDeletedItemAsync(TEntity entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
+
         TEntity[] children = GetAllCached().Where(x => x.ParentId == entity.Id).ToArray();
         foreach (TEntity child in children)
         {

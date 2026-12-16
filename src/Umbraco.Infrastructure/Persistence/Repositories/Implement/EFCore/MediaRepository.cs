@@ -6,6 +6,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -156,6 +157,15 @@ internal sealed partial class MediaRepository
     // The suffix directly before the final extension only, so an underscore or a dot elsewhere in the path is kept.
     [GeneratedRegex(@"_[0-9]+x[0-9]+(?=\.[^./]*$)")]
     private static partial Regex ResizeSuffixRegex();
+
+    /// <inheritdoc />
+    protected override Task PersistDeletedItemAsync(IMedia entity)
+    {
+        // The delete also removes the media's start nodes and permissions
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+        return base.PersistDeletedItemAsync(entity);
+    }
 
     /// <inheritdoc />
     protected override Task PersistEntitySpecificDeleteClausesAsync(UmbracoDbContext db, int nodeId) =>

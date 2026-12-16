@@ -40,27 +40,9 @@ public abstract class AsyncRepositoryCachePolicyBase<TEntity, TKey> : IAsyncRepo
     }
 
     /// <summary>
-    ///     Gets the application policy cache, selecting global, scoped, or no-op based on the ambient scope's cache mode.
+    ///     Gets the cache to read and write, depending on the ambient scope's <see cref="RepositoryCacheMode" />.
     /// </summary>
-    protected IAppPolicyCache Cache
-    {
-        get
-        {
-            ICoreScope? ambientScope = _scopeAccessor.AmbientScope;
-            switch (ambientScope?.RepositoryCacheMode)
-            {
-                case RepositoryCacheMode.Default:
-                    return _globalCache;
-                case RepositoryCacheMode.Scoped:
-                    return ambientScope.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.None:
-                    return NoAppCache.Instance;
-                default:
-                    throw new NotSupportedException(
-                        $"Repository cache mode {ambientScope?.RepositoryCacheMode} is not supported.");
-            }
-        }
-    }
+    protected IAppPolicyCache Cache => RepositoryCacheSelector.Select<TEntity>(_scopeAccessor.AmbientScope, _globalCache);
 
     /// <inheritdoc />
     public abstract Task<TEntity?> GetAsync(TKey? key, Func<TKey?, Task<TEntity?>> performGet, Func<Task<IEnumerable<TEntity>?>> performGetAll);

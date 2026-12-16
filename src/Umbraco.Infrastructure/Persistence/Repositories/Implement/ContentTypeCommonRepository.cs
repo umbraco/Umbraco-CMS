@@ -54,19 +54,34 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         // Not GetCacheItemAsync: it shares one in-flight factory call between concurrent callers, and this factory
         // reads through the caller's ambient scope. A caller whose transaction holds locks the shared read waits on
         // would then await that read itself, so every miss must query on its own scope.
-        if (_appCaches.RuntimeCache.Get(CacheKey) is IEnumerable<IContentTypeComposition> cached)
+        IAppPolicyCache cache = GetCache();
+        if (cache.Get(CacheKey) is IEnumerable<IContentTypeComposition> cached)
         {
             return cached;
         }
 
         IEnumerable<IContentTypeComposition> contentTypes = await FetchAllTypesFromDatabaseAsync();
-        _appCaches.RuntimeCache.Insert(CacheKey, () => contentTypes, RepositoryCacheConstants.DefaultCacheDuration, isSliding: true);
+        cache.Insert(CacheKey, () => contentTypes, RepositoryCacheConstants.DefaultCacheDuration, isSliding: true);
 
         return contentTypes;
     }
 
     /// <inheritdoc />
-    public void ClearCache() => _appCaches.RuntimeCache.Clear(CacheKey);
+    public void ClearCache()
+    {
+        // Cache refreshers call this after the scope has exited, so always clear the global cache
+        _appCaches.RuntimeCache.Clear(CacheKey);
+
+        IAppPolicyCache cache = GetCache();
+        if (cache != _appCaches.RuntimeCache)
+        {
+            cache.Clear(CacheKey);
+        }
+    }
+
+    private IAppPolicyCache GetCache() => _scopeAccessor.AmbientScope is { } scope
+        ? RepositoryCacheSelector.Select<IContentTypeComposition>(scope, _appCaches.RuntimeCache)
+        : _appCaches.RuntimeCache;
 
     /// <summary>
     /// Touches the ambient EF Core scope on the caller's execution context before entering the async flow.

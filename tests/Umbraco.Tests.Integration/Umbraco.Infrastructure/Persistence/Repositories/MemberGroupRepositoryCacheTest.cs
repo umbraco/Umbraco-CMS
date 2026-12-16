@@ -185,16 +185,39 @@ internal sealed class MemberGroupRepositoryCacheTest : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task GetByNameAsync_Does_Not_Cache_A_Group_Read_By_Name_In_A_Core_Scope_That_Rolled_Back()
+    public async Task GetByNameAsync_Keeps_A_Group_Saved_In_An_Open_Core_Scope_Out_Of_The_Global_Cache()
     {
-        await CreateGroupAsync("Editors");
+        using ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope();
+        await Repository.SaveAsync(new MemberGroup { Name = "Editors", CreatorId = -1 }, CancellationToken.None);
+        IMemberGroup? inScope = await Repository.GetByNameAsync("Editors", CancellationToken.None);
 
-        using (GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
+        Assert.Multiple(() =>
         {
-            await Repository.GetByNameAsync("Editors", CancellationToken.None);
+            Assert.That(inScope, Is.Not.Null);
+            Assert.That(GetGlobalNameCacheEntry("Editors"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task GetByNameAsync_Clears_The_Cached_Name_Of_A_Renamed_Group_When_The_Scope_Completes()
+    {
+        IMemberGroup group = await CreateGroupAsync("Editors");
+        await WithRepositoryAsync(repository => repository.GetByNameAsync("Editors", CancellationToken.None));
+
+        IMemberGroup? cachedWhileOpen;
+        using (IEFCoreScope<UmbracoDbContext> scope = NewScopeProvider.CreateScope())
+        {
+            group.Name = "Writers";
+            await Repository.SaveAsync(group, CancellationToken.None);
+            cachedWhileOpen = GetGlobalNameCacheEntry("Editors");
+            scope.Complete();
         }
 
-        Assert.That(GetGlobalNameCacheEntry("Editors"), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cachedWhileOpen, Is.Not.Null, "other scopes keep reading the committed name until the rename commits");
+            Assert.That(GetGlobalNameCacheEntry("Editors"), Is.Null);
+        });
     }
 
     [Test]

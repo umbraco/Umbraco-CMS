@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
@@ -160,8 +161,19 @@ internal sealed class ContentTypeRepository : AsyncContentTypeRepositoryBase<ICo
     }
 
     /// <inheritdoc />
+    protected override Task PersistDeletedItemAsync(IContentType entity)
+    {
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
+        MarkCacheWritten<IUserGroup>();
+        return base.PersistDeletedItemAsync(entity);
+    }
+
+    /// <inheritdoc />
     protected override async Task PersistUpdatedItemAsync(IContentType entity)
     {
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
         ValidateAlias(entity);
 
         // Updates Modified date

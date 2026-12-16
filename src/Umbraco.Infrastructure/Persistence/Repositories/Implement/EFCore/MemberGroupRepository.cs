@@ -4,12 +4,10 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.Factories.EFCore;
-using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
@@ -32,10 +30,6 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
 
     private static readonly string _nameCacheKeyPrefix = typeof(IMemberGroup).FullName + ".";
 
-    private static readonly string _nameCacheChangesKey = typeof(MemberGroupRepository).FullName + ".NameCacheChanges";
-
-    private readonly IAmbientScopeContextStack _ambientScopeContextStack;
-
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberGroupRepository" /> class.
     /// </summary>
@@ -44,21 +38,20 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
     /// <param name="logger">The logger.</param>
     /// <param name="repositoryCacheVersionService">The repository cache version service.</param>
     /// <param name="cacheSyncService">The cache synchronization service.</param>
-    /// <param name="ambientScopeContextStack">The ambient scope context stack.</param>
     public MemberGroupRepository(
         IEFCoreScopeAccessor<UmbracoDbContext> scopeAccessor,
         AppCaches cache,
         ILogger<MemberGroupRepository> logger,
         IRepositoryCacheVersionService repositoryCacheVersionService,
-        ICacheSyncService cacheSyncService,
-        IAmbientScopeContextStack ambientScopeContextStack)
+        ICacheSyncService cacheSyncService)
         : base(
             scopeAccessor,
             cache,
             logger,
             repositoryCacheVersionService,
             cacheSyncService)
-        => _ambientScopeContextStack = ambientScopeContextStack;
+    {
+    }
 
     /// <inheritdoc />
     protected override AsyncRepositoryCachePolicyOptions DefaultOptions =>
@@ -76,26 +69,20 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
 
     /// <inheritdoc />
     /// <remarks>
-    ///     The result is cached by name. A group read inside a scope is cached only when the scope completes, and
-    ///     not at all when the scope saved or deleted a group, so the cache holds only committed groups. Every save
-    ///     and delete through this repository clears the name entries, again when its scope completes; on other
-    ///     servers they are cleared by the cache refresher for member groups, which runs when the caller's member
-    ///     group notifications are published.
+    ///     The result is cached by name. A scope that saved or deleted a group reads and caches names in its own
+    ///     cache from then on, so the global cache holds only committed groups. Every save and delete through this
+    ///     repository clears the name entries, in the global cache when its scope completes; on other servers they
+    ///     are cleared by the cache refresher for member groups, which runs when the caller's member group
+    ///     notifications are published.
     /// </remarks>
     public async Task<IMemberGroup?> GetByNameAsync(string name, CancellationToken cancellationToken)
     {
         var cacheKey = GetNameCacheKey(name);
-        IScopeContext? scopeContext = _ambientScopeContextStack.AmbientContext;
-        NameCacheChanges? changes = scopeContext?.GetEnlisted<NameCacheChanges>(_nameCacheChangesKey);
-
-        // Once this scope has written a group, the cache may hold what other scopes read before the write commits.
-        if (changes?.GroupsWritten is not true)
+        IAppPolicyCache cache = IsolatedCache;
+        IMemberGroup? cached = cache.GetCacheItem<IMemberGroup>(cacheKey);
+        if (cached is not null)
         {
-            IMemberGroup? cached = IsolatedCache.GetCacheItem<IMemberGroup>(cacheKey);
-            if (cached is not null)
-            {
-                return cached;
-            }
+            return cached;
         }
 
         IMemberGroup? group = await AmbientScope.ExecuteWithContextAsync(async db =>
@@ -107,18 +94,9 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
             return node is null ? null : MemberGroupFactory.BuildEntity(node);
         });
 
-        if (group is null)
+        if (group is not null)
         {
-            return null;
-        }
-
-        if (scopeContext is null)
-        {
-            InsertIntoNameCache(IsolatedCache, cacheKey, group);
-        }
-        else
-        {
-            EnlistNameCacheChanges(scopeContext).GroupsRead[cacheKey] = (IsolatedCache, group);
+            cache.Insert(cacheKey, () => group, RepositoryCacheConstants.DefaultCacheDuration, isSliding: true);
         }
 
         return group;
@@ -246,7 +224,7 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
 
             entity.Id = node.NodeId;
             entity.ResetDirtyProperties();
-            ClearNameCacheForWrite();
+            ClearNameCache();
 
             return true;
         });
@@ -270,7 +248,7 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
             }
 
             entity.ResetDirtyProperties();
-            ClearNameCacheForWrite();
+            ClearNameCache();
 
             return true;
         });
@@ -298,7 +276,7 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
             return true;
         });
 
-        ClearNameCacheForWrite();
+        ClearNameCache();
         entity.DeleteDate = DateTime.UtcNow;
     }
 
@@ -332,51 +310,8 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
             .Select(node => (int?)node.NodeId)
             .FirstOrDefaultAsync();
 
-    private static void ClearNameCache(IAppPolicyCache cache) => cache.ClearByKey(_nameCacheKeyPrefix);
-
-    // The scope is gone when its context exits, so each cache is resolved while the scope that used it is still
-    // ambient. Nested scopes can use different caches, so every cache touched is recorded.
-    private void ClearNameCacheForWrite()
-    {
-        IAppPolicyCache cache = IsolatedCache;
-        ClearNameCache(cache);
-
-        IScopeContext? scopeContext = _ambientScopeContextStack.AmbientContext;
-        if (scopeContext is not null)
-        {
-            EnlistNameCacheChanges(scopeContext).CachesWritten.Add(cache);
-        }
-    }
-
-    private static NameCacheChanges EnlistNameCacheChanges(IScopeContext scopeContext) =>
-        scopeContext.Enlist(
-            _nameCacheChangesKey,
-            () => new NameCacheChanges(),
-            (completed, changes) =>
-            {
-                if (completed is false || changes is null)
-                {
-                    return;
-                }
-
-                if (changes.GroupsWritten)
-                {
-                    foreach (IAppPolicyCache cache in changes.CachesWritten.Concat(changes.GroupsRead.Values.Select(read => read.Cache)).Distinct())
-                    {
-                        ClearNameCache(cache);
-                    }
-
-                    return;
-                }
-
-                foreach (KeyValuePair<string, (IAppPolicyCache Cache, IMemberGroup Group)> read in changes.GroupsRead)
-                {
-                    InsertIntoNameCache(read.Value.Cache, read.Key, read.Value.Group);
-                }
-            })!;
-
-    private static void InsertIntoNameCache(IAppPolicyCache cache, string cacheKey, IMemberGroup group) =>
-        cache.Insert(cacheKey, () => group, RepositoryCacheConstants.DefaultCacheDuration, isSliding: true);
+    // The writing scope's cache: the names are cleared from the global cache when that scope completes.
+    private void ClearNameCache() => IsolatedCache.ClearByKey(_nameCacheKeyPrefix);
 
     private static string GetNameCacheKey(string name) => _nameCacheKeyPrefix + name;
 
@@ -504,16 +439,5 @@ internal sealed class MemberGroupRepository : AsyncEntityRepositoryBase<Guid, IM
         }
 
         return groupIdsByName;
-    }
-
-    // The name entries a scope has read, each with the cache it belongs in, cached when the scope completes; and
-    // the caches of the scopes that saved or deleted a group.
-    private sealed class NameCacheChanges
-    {
-        public Dictionary<string, (IAppPolicyCache Cache, IMemberGroup Group)> GroupsRead { get; } = new(StringComparer.Ordinal);
-
-        public HashSet<IAppPolicyCache> CachesWritten { get; } = new(ReferenceEqualityComparer.Instance);
-
-        public bool GroupsWritten => CachesWritten.Count > 0;
     }
 }

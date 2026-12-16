@@ -11,6 +11,7 @@ using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.Factories;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
@@ -20,8 +21,13 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// </summary>
 internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILanguage>, ILanguageRepository
 {
+    private static readonly string _mapsScopeExitKey = typeof(LanguageRepository).FullName + ".Maps";
+
     // Lock on _codeKeyMap for all map operations — the repository is a singleton.
     // Maps are rebuilt on PerformGetAllAsync and allow fast ISO code / Key lookups without deep-cloning.
+    // Every scope shares the maps, and they follow the latest write or rebuild from any scope, committed or not: a
+    // lookup can find a language another scope has not committed, and miss one its own scope wrote once another scope
+    // rebuilt the maps. Only one scope writes languages at a time, as the service takes the languages write lock.
     private readonly Dictionary<string, Guid> _codeKeyMap = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Guid, string> _keyCodeMap = new();
 
@@ -293,6 +299,8 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
     protected override async Task PersistNewItemAsync(ILanguage entity) =>
         await AmbientScope.ExecuteWithContextAsync<LanguageDto>(async db =>
         {
+            RestoreMapsOnRollback();
+
             // validate iso code and culture name
             if (entity.IsoCode.IsNullOrWhiteSpace() || entity.CultureName.IsNullOrWhiteSpace())
             {
@@ -337,6 +345,9 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
     protected override async Task PersistUpdatedItemAsync(ILanguage entity) =>
         await AmbientScope.ExecuteWithContextAsync<LanguageDto>(async db =>
         {
+            MarkVariantsWritten();
+            RestoreMapsOnRollback();
+
             // validate iso code and culture name
             if (entity.IsoCode.IsNullOrWhiteSpace() || entity.CultureName.IsNullOrWhiteSpace())
             {
@@ -414,6 +425,9 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
     protected override async Task PersistDeletedItemAsync(ILanguage entity) =>
         await AmbientScope.ExecuteWithContextAsync<LanguageDto>(async db =>
         {
+            MarkVariantsWritten();
+            RestoreMapsOnRollback();
+
             var defaultKey = await db.Language
                 .Where(x => x.IsDefault)
                 .Select(x => x.LanguageKey)
@@ -446,6 +460,49 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
                 _codeIdMap.RemoveAll(kvp => kvp.Value == entity.Id);
             }
         });
+
+    // Dictionary translations, domains and content variants are built with their languages
+    private void MarkVariantsWritten()
+    {
+        MarkCacheWritten<IDictionaryItem>();
+        MarkCacheWritten<IDomain>();
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
+        MarkCacheWritten<PublicAccessEntry>();
+    }
+
+    // The maps follow a language write before it is committed, and the scope's cache is discarded on a rollback.
+    // The maps are then rebuilt from the committed languages, which is all the global cache ever holds.
+    private void RestoreMapsOnRollback()
+    {
+        if (AmbientScope is IRepositoryCacheScope scope)
+        {
+            scope.EnlistScopeExit(_mapsScopeExitKey, completed =>
+            {
+                if (completed is false)
+                {
+                    RestoreMapsFromGlobalCache();
+                }
+            });
+        }
+    }
+
+    private void RestoreMapsFromGlobalCache()
+    {
+        DeepCloneableList<ILanguage>? committed = GlobalIsolatedCache
+            .GetCacheItem<DeepCloneableList<ILanguage>>(RepositoryCacheKeys.GetKey<ILanguage>());
+
+        lock (_codeKeyMap)
+        {
+            _codeKeyMap.Clear();
+            _keyCodeMap.Clear();
+            _codeIdMap.Clear();
+            if (committed is not null)
+            {
+                AddToMaps(committed);
+            }
+        }
+    }
 
     /// <summary>
     /// Ensures the in-memory maps are populated.
@@ -495,18 +552,24 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
                 return true;
             }
 
-            foreach (ILanguage language in cached)
-            {
-                if (language.IsoCode is not null)
-                {
-                    _codeKeyMap[language.IsoCode] = language.Key;
-                    _keyCodeMap[language.Key] = language.IsoCode;
-                    _codeIdMap[language.IsoCode] = language.Id;
-                }
-            }
+            AddToMaps(cached);
         }
 
         return _codeKeyMap.Count > 0;
+    }
+
+    // Called with the lock on _codeKeyMap held.
+    private void AddToMaps(IEnumerable<ILanguage> languages)
+    {
+        foreach (ILanguage language in languages)
+        {
+            if (language.IsoCode is not null)
+            {
+                _codeKeyMap[language.IsoCode] = language.Key;
+                _keyCodeMap[language.Key] = language.IsoCode;
+                _codeIdMap[language.IsoCode] = language.Id;
+            }
+        }
     }
 
     private async Task EnsureCacheIsPopulatedAsync()

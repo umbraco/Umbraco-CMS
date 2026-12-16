@@ -142,8 +142,8 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
     [TestCase(true, RepositoryCacheMode.Scoped)]
     [TestCase(false, RepositoryCacheMode.Scoped)]
-    [TestCase(true, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(false, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(true, RepositoryCacheMode.Default)]
+    [TestCase(false, RepositoryCacheMode.Default)]
     public async Task FullDataSetRepositoryCachePolicy(bool complete, RepositoryCacheMode cacheMode)
     {
         var scopeProvider = (ScopeProvider)ScopeProvider;
@@ -237,8 +237,8 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
     [TestCase(true, RepositoryCacheMode.Scoped)]
     [TestCase(false, RepositoryCacheMode.Scoped)]
-    [TestCase(true, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(false, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(true, RepositoryCacheMode.Default)]
+    [TestCase(false, RepositoryCacheMode.Default)]
     public async Task SingleItemsOnlyRepositoryCachePolicy(bool complete, RepositoryCacheMode cacheMode)
     {
         var scopeProvider = (ScopeProvider)ScopeProvider;
@@ -326,11 +326,11 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         Assert.AreEqual(complete ? "item-changed" : "item-key", globalCached.ItemKey);
     }
 
-    [TestCase(true, RepositoryCacheMode.Scoped, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(false, RepositoryCacheMode.Scoped, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(true, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(false, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(true, RepositoryCacheMode.Default, true, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(true, RepositoryCacheMode.Scoped)]
+    [TestCase(false, RepositoryCacheMode.Scoped)]
+    [TestCase(true, RepositoryCacheMode.Default)]
+    [TestCase(false, RepositoryCacheMode.Default)]
+    [TestCase(true, RepositoryCacheMode.Default, true)]
     public async Task ContentTypeCommonRepositoryCache(bool complete, RepositoryCacheMode cacheMode, bool suppressNotifications = false)
     {
         const string allTypesCacheKey = "Umbraco.Core.Persistence.Repositories.Implement.ContentTypeCommonRepository::AllTypes";
@@ -437,7 +437,6 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
     }
 
     [Test]
-    [Ignore("Scope-local repository caches are not implemented for the EF Core repositories yet.")]
     public async Task LanguageWriteKeepsElementsOutOfGlobalCache()
     {
         var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IElement));
@@ -522,10 +521,10 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)) is null);
     }
 
-    [TestCase(true, RepositoryCacheMode.Scoped, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(false, RepositoryCacheMode.Scoped, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(true, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
-    [TestCase(false, RepositoryCacheMode.Default, Ignore = "Scope-local repository caches are not implemented for the EF Core repositories yet.")]
+    [TestCase(true, RepositoryCacheMode.Scoped)]
+    [TestCase(false, RepositoryCacheMode.Scoped)]
+    [TestCase(true, RepositoryCacheMode.Default)]
+    [TestCase(false, RepositoryCacheMode.Default)]
     public async Task RecycleBinSmellsCache(bool complete, RepositoryCacheMode cacheMode)
     {
         var scopeProvider = (ScopeProvider)ScopeProvider;
@@ -557,7 +556,6 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
     }
 
     [Test]
-    [Ignore("Scope-local repository caches are not implemented for the EF Core repositories yet.")]
     public async Task ContentTypeCommonRepositoryNoCache()
     {
         const string allTypesCacheKey = "Umbraco.Core.Persistence.Repositories.Implement.ContentTypeCommonRepository::AllTypes";

@@ -249,6 +249,8 @@ internal abstract class ContentRepositoryBase<TEntity, TRepository, TContentType
             return;
         }
 
+        MarkCacheWritten();
+
         await AmbientScope.ExecuteWithContextAsync<object>(async db =>
         {
             var nodesByKey = new Dictionary<Guid, NodeDto>();
@@ -1318,7 +1320,8 @@ internal abstract class ContentRepositoryBase<TEntity, TRepository, TContentType
     {
         // Answered on every backoffice tree render, so it is cached. The kind's cache refresher clears this
         // key on refresh, so the answer cannot outlive a change to what is in the bin.
-        var cached = AppCaches.RuntimeCache.GetCacheItem<bool?>(RecycleBinCacheKey);
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<TEntity>(AmbientScope, AppCaches.RuntimeCache);
+        var cached = cache.GetCacheItem<bool?>(RecycleBinCacheKey);
         if (cached.HasValue)
         {
             return cached.Value;
@@ -1330,7 +1333,7 @@ internal abstract class ContentRepositoryBase<TEntity, TRepository, TContentType
                     && db.Nodes.Where(bin => bin.UniqueId == RecycleBinKey).Select(bin => bin.NodeId).Contains(node.ParentId),
                 cancellationToken));
 
-        AppCaches.RuntimeCache.Insert(RecycleBinCacheKey, () => (bool?)smells);
+        cache.Insert(RecycleBinCacheKey, () => (bool?)smells);
         return smells;
     }
 

@@ -15,6 +15,7 @@ using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore;
 using Umbraco.Cms.Infrastructure.Persistence.EFCore.Scoping;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement.EFCore;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -82,6 +83,14 @@ internal sealed class MediaRepositoryTest : UmbracoIntegrationTest
         new DeepCloneAppCache(new ObjectCacheAppCache()),
         new DictionaryAppCache(),
         new IsolatedCaches(_ => new DeepCloneAppCache(new ObjectCacheAppCache())));
+
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((IRepositoryCacheScope)ScopeAccessor.AmbientScope!).GetRepositoryCache<T>(globalCache).Clear();
+    }
 
     private MediaRepository CreateRepository() => CreateRepository(AppCaches.Disabled);
 
@@ -564,7 +573,7 @@ internal sealed class MediaRepositoryTest : UmbracoIntegrationTest
 
         Media image = MediaBuilder.CreateMediaImage(_imageType, _testFolder.Id);
         await repository.SaveAsync(image, CancellationToken.None);
-        appCaches.IsolatedCaches.ClearCache<IMedia>();
+        ClearIsolatedCache<IMedia>(appCaches);
 
         var firstCount = await CountCommandsAsync(() => repository.GetAsync(image.Key, CancellationToken.None));
         var secondCount = await CountCommandsAsync(() => repository.GetAsync(image.Key, CancellationToken.None));

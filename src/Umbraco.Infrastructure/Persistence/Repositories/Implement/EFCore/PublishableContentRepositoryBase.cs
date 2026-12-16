@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -263,6 +264,16 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
 
             return true;
         });
+
+    /// <inheritdoc />
+    protected override Task PersistDeletedItemAsync(TEntity entity)
+    {
+        // The delete also removes the entity's public access rules, start nodes and permissions
+        MarkCacheWritten<PublicAccessEntry>();
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+        return base.PersistDeletedItemAsync(entity);
+    }
 
     /// <inheritdoc />
     protected override Task PersistUpdatedItemAsync(TEntity item) =>
