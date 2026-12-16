@@ -26,11 +26,11 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		// Declared as TS `private` without an initializer so access is safe
 		// before the class's class-field initializers run (i.e. during Lit's
 		// `addInitializer` callbacks which fire inside `super()`).
-		private _controllers?: UmbController[];
-		private _attached?: boolean;
+		private _umbControllers?: UmbController[];
+		private _umbAttached?: boolean;
 		// Pending controllers are those added during the current microtask but not yet notified of the host's state.
 		// When undefined no microtask is scheduled, so notice the state of being defined is used to determine if a microtask is pending.
-		private _pendingControllers?: UmbController[];
+		private _umbPendingControllers?: UmbController[];
 
 		getHostElement() {
 			return undefined as any;
@@ -42,7 +42,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		 * @returns {boolean} - true if the controller is assigned
 		 */
 		hasUmbController(ctrl: UmbController): boolean {
-			return (this._controllers?.indexOf(ctrl) ?? -1) !== -1;
+			return (this._umbControllers?.indexOf(ctrl) ?? -1) !== -1;
 		}
 
 		/**
@@ -52,7 +52,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		 */
 		getUmbControllerByAlias(controllerAlias: UmbController['controllerAlias']): UmbController | undefined {
 			if (controllerAlias === undefined) return undefined;
-			return this._controllers?.find((x) => x.controllerAlias === controllerAlias);
+			return this._umbControllers?.find((x) => x.controllerAlias === controllerAlias);
 		}
 
 		/**
@@ -73,9 +73,9 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 				console.warn(
 					'Umbraco Backoffice: The `filterMethod` argument of `getUmbControllers()` is deprecated. The feature will be removed in version 22.0.0. Use `getUmbControllerByAlias()` to look up a controller by its alias, or filter the returned array: `getUmbControllers().filter(...)`.',
 				);
-				return this._controllers?.filter(filterMethod) ?? [];
+				return this._umbControllers?.filter(filterMethod) ?? [];
 			}
-			return this._controllers ? [...this._controllers] : [];
+			return this._umbControllers ? [...this._umbControllers] : [];
 		}
 
 		/**
@@ -83,7 +83,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		 * @param {UmbController} ctrl - the controller to append to this host.
 		 */
 		addUmbController(ctrl: UmbController): void {
-			const controllers = (this._controllers ??= []);
+			const controllers = (this._umbControllers ??= []);
 
 			// If this specific class is already added, then skip out.
 			if (controllers.includes(ctrl)) {
@@ -94,32 +94,32 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 			this.removeUmbControllerByAlias(ctrl.controllerAlias);
 
 			controllers.push(ctrl);
-			if (this._attached !== undefined) {
+			if (this._umbAttached !== undefined) {
 				// The controller has not finished its constructor at this point, so it is brought in line with the host's state in a microtask. One microtask serves all controllers added in the same tick. [NL]
-				if (this._pendingControllers) {
-					this._pendingControllers.push(ctrl);
+				if (this._umbPendingControllers) {
+					this._umbPendingControllers.push(ctrl);
 				} else {
-					this._pendingControllers = [ctrl];
+					this._umbPendingControllers = [ctrl];
 					queueMicrotask(() => this.#notifyPendingControllers());
 				}
 			}
 		}
 
 		// Position and end of the loop notifying the controllers of a host state change. Defined only while that loop runs.
-		private _notifyIndex?: number;
-		private _notifyEnd?: number;
+		private _umbNotifyIndex?: number;
+		private _umbNotifyEnd?: number;
 		// The list of controllers currently being notified.
 		#notifyingControllers?: UmbController[];
 		#notifyPendingControllers(): void {
-			const pending = this._pendingControllers;
+			const pending = this._umbPendingControllers;
 			if (!pending) return;
 			// From here on, added controllers start a new list with a microtask of their own.
-			this._pendingControllers = undefined;
+			this._umbPendingControllers = undefined;
 			this.#notifyingControllers = pending;
 			for (const ctrl of pending) {
 				if (this.#notifyingControllers !== pending) return;
-				if (this._controllers?.includes(ctrl)) {
-					if (this._attached) {
+				if (this._umbControllers?.includes(ctrl)) {
+					if (this._umbAttached) {
 						ctrl.hostConnected();
 					} else {
 						ctrl.hostDisconnected();
@@ -135,18 +135,18 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		 * @param {UmbController} ctrl - The controller to remove and destroy from this host.
 		 */
 		removeUmbController(ctrl: UmbController): void {
-			if (!this._controllers) return;
-			const index = this._controllers.indexOf(ctrl);
+			if (!this._umbControllers) return;
+			const index = this._umbControllers.indexOf(ctrl);
 			if (index !== -1) {
-				this._controllers.splice(index, 1);
+				this._umbControllers.splice(index, 1);
 				// Keep the notification loop in step with the shifted list, so no controller is skipped or notified twice.
-				if (this._notifyIndex !== undefined && this._notifyEnd !== undefined && index < this._notifyEnd) {
-					this._notifyEnd--;
-					if (index < this._notifyIndex) {
-						this._notifyIndex--;
+				if (this._umbNotifyIndex !== undefined && this._umbNotifyEnd !== undefined && index < this._umbNotifyEnd) {
+					this._umbNotifyEnd--;
+					if (index < this._umbNotifyIndex) {
+						this._umbNotifyIndex--;
 					}
 				}
-				if (this._attached) {
+				if (this._umbAttached) {
 					ctrl.hostDisconnected();
 				}
 				ctrl.destroy();
@@ -168,41 +168,45 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		}
 
 		hostConnected(): void {
-			this._attached = true;
-			this._pendingControllers = this.#notifyingControllers = undefined;
+			this._umbAttached = true;
+			this._umbPendingControllers = this.#notifyingControllers = undefined;
 			this.#notifyControllers(true);
 		}
 
 		hostDisconnected(): void {
-			this._attached = false;
-			this._pendingControllers = this.#notifyingControllers = undefined;
+			this._umbAttached = false;
+			this._umbPendingControllers = this.#notifyingControllers = undefined;
 			this.#notifyControllers(false);
 		}
 
 		#notifyControllers(connected: boolean): void {
-			const controllers = this._controllers;
+			const controllers = this._umbControllers;
 			if (!controllers) return;
 			// Controllers added while notifying are beyond the end, and left to the pending notification.
-			this._notifyIndex = 0;
-			this._notifyEnd = controllers.length;
+			this._umbNotifyIndex = 0;
+			this._umbNotifyEnd = controllers.length;
 			// A host state change from within the loop runs a loop of its own, which notifies every controller and clears the fields, ending this one.
-			while (this._notifyIndex !== undefined && this._notifyEnd !== undefined && this._notifyIndex < this._notifyEnd) {
-				const ctrl = controllers[this._notifyIndex++];
+			while (
+				this._umbNotifyIndex !== undefined &&
+				this._umbNotifyEnd !== undefined &&
+				this._umbNotifyIndex < this._umbNotifyEnd
+			) {
+				const ctrl = controllers[this._umbNotifyIndex++];
 				if (connected) {
 					ctrl.hostConnected();
 				} else {
 					ctrl.hostDisconnected();
 				}
 			}
-			this._notifyIndex = this._notifyEnd = undefined;
+			this._umbNotifyIndex = this._umbNotifyEnd = undefined;
 		}
 
 		destroy(): void {
-			if (!this._controllers) return;
+			if (!this._umbControllers) return;
 			let ctrl: UmbController | undefined;
 			let prev = null;
 			// Note: A very important way of doing this loop, as foreach will skip over the next item if the current item is removed.
-			while ((ctrl = this._controllers[0])) {
+			while ((ctrl = this._umbControllers[0])) {
 				ctrl.destroy();
 
 				// Help developer realize that they made a mistake in code:
@@ -215,10 +219,10 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 				}
 				prev = ctrl;
 			}
-			this._controllers.length = 0;
-			this._pendingControllers = this.#notifyingControllers = undefined;
-			this._notifyIndex = this._notifyEnd = undefined;
-			this._attached = false;
+			this._umbControllers.length = 0;
+			this._umbPendingControllers = this.#notifyingControllers = undefined;
+			this._umbNotifyIndex = this._umbNotifyEnd = undefined;
+			this._umbAttached = false;
 		}
 	}
 
