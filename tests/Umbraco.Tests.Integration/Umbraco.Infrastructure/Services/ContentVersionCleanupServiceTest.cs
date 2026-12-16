@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -361,28 +362,63 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
 
     [Test]
     [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
-    public async Task PerformContentVersionCleanup_VersionsOfContentTypesPreventingCleanup_DoNotBlockCleanupOfOtherVersions()
+    public Task PerformContentVersionCleanup_VersionsOfContentTypesPreventingCleanup_DoNotBlockCleanupOfOtherVersions()
+        => AssertKeptVersionsDoNotBlockCleanup(
+            keptPolicy: policy =>
+            {
+                policy.PreventCleanup = true;
+                policy.KeepAllVersionsNewerThanDays = 0;
+                policy.KeepLatestVersionPerDayForDays = 0;
+            },
+            cleanablePolicy: policy =>
+            {
+                policy.KeepAllVersionsNewerThanDays = 0;
+                policy.KeepLatestVersionPerDayForDays = 0;
+            });
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
+    public Task PerformContentVersionCleanup_VersionsKeptByLongerContentTypeRetention_DoNotBlockCleanupOfOtherVersions()
+        => AssertKeptVersionsDoNotBlockCleanup(
+            keptPolicy: policy =>
+            {
+                policy.KeepAllVersionsNewerThanDays = 30;
+                policy.KeepLatestVersionPerDayForDays = 0;
+            },
+            cleanablePolicy: _ => { });
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
+    public Task PerformContentVersionCleanup_ContentTypeRetentionEqualToGlobalRetention_AppliesTheSameRetention()
+        => AssertKeptVersionsDoNotBlockCleanup(
+            keptPolicy: policy => policy.PreventCleanup = true,
+            cleanablePolicy: policy =>
+            {
+                policy.KeepAllVersionsNewerThanDays = 1;
+                policy.KeepLatestVersionPerDayForDays = 0;
+            });
+
+    /// <summary>
+    ///     Creates historic versions that are kept by policy and fill the per-run cap on their own, and newer historic versions
+    ///     that are deletable, then asserts that a single cleanup run deletes all of the deletable versions and none of the kept ones.
+    /// </summary>
+    private async Task AssertKeptVersionsDoNotBlockCleanup(Action<HistoryCleanup> keptPolicy, Action<HistoryCleanup> cleanablePolicy)
     {
         var template = TemplateBuilder.CreateTextPageTemplate();
         await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
 
-        var protectedType = ContentTypeBuilder.CreateSimpleContentType("protectedType", "protectedType", defaultTemplateId: template.Id);
-        protectedType.HistoryCleanup.PreventCleanup = true;
-        protectedType.HistoryCleanup.KeepAllVersionsNewerThanDays = 0;
-        protectedType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
-        await ContentTypeService.CreateAsync(protectedType, Constants.Security.SuperUserKey);
+        var keptType = ContentTypeBuilder.CreateSimpleContentType("keptType", "keptType", defaultTemplateId: template.Id);
+        keptPolicy(keptType.HistoryCleanup!);
+        await ContentTypeService.CreateAsync(keptType, Constants.Security.SuperUserKey);
 
         var cleanableType = ContentTypeBuilder.CreateSimpleContentType("cleanableType", "cleanableType", defaultTemplateId: template.Id);
-        cleanableType.HistoryCleanup.PreventCleanup = false;
-        cleanableType.HistoryCleanup.KeepAllVersionsNewerThanDays = 0;
-        cleanableType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        cleanablePolicy(cleanableType.HistoryCleanup!);
         await ContentTypeService.CreateAsync(cleanableType, Constants.Security.SuperUserKey);
 
-        // The kept versions are older than the deletable ones and fill the per-run cap on their own.
-        var protectedContent = CreateContentWithHistoricVersions(protectedType, 6);
-        var cleanableContent = CreateContentWithHistoricVersions(cleanableType, 3);
-        BackdateVersions(protectedContent.Id, DateTime.UtcNow.AddDays(-10));
-        BackdateVersions(cleanableContent.Id, DateTime.UtcNow.AddDays(-5));
+        var keptContentId = CreateContentWithHistoricVersions(keptType, 6);
+        var cleanableContentId = CreateContentWithHistoricVersions(cleanableType, 3);
+        BackdateVersions(keptContentId, DateTime.UtcNow.AddDays(-10));
+        BackdateVersions(cleanableContentId, DateTime.UtcNow.AddDays(-5));
 
         var deleted = ContentVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
 
@@ -390,47 +426,15 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
         {
             Assert.AreEqual(3, deleted.Count);
             Assert.AreEqual(2, CountVersions(cleanableType.Id), "Only the current draft and published versions should remain.");
-            Assert.AreEqual(8, CountVersions(protectedType.Id), "No versions of a content type preventing cleanup should be deleted.");
-        });
-    }
-
-    [Test]
-    [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
-    public async Task PerformContentVersionCleanup_VersionsKeptByLongerContentTypeRetention_DoNotBlockCleanupOfOtherVersions()
-    {
-        var template = TemplateBuilder.CreateTextPageTemplate();
-        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
-
-        var longRetentionType = ContentTypeBuilder.CreateSimpleContentType("longRetentionType", "longRetentionType", defaultTemplateId: template.Id);
-        longRetentionType.HistoryCleanup.PreventCleanup = false;
-        longRetentionType.HistoryCleanup.KeepAllVersionsNewerThanDays = 30;
-        longRetentionType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
-        await ContentTypeService.CreateAsync(longRetentionType, Constants.Security.SuperUserKey);
-
-        // No overrides, so the global retention (1 day) applies.
-        var globalRetentionType = ContentTypeBuilder.CreateSimpleContentType("globalRetentionType", "globalRetentionType", defaultTemplateId: template.Id);
-        await ContentTypeService.CreateAsync(globalRetentionType, Constants.Security.SuperUserKey);
-
-        // The kept versions are older than the deletable ones and fill the per-run cap on their own.
-        var longRetentionContent = CreateContentWithHistoricVersions(longRetentionType, 6);
-        var globalRetentionContent = CreateContentWithHistoricVersions(globalRetentionType, 3);
-        BackdateVersions(longRetentionContent.Id, DateTime.UtcNow.AddDays(-10));
-        BackdateVersions(globalRetentionContent.Id, DateTime.UtcNow.AddDays(-5));
-
-        var deleted = ContentVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
-
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(3, deleted.Count);
-            Assert.AreEqual(2, CountVersions(globalRetentionType.Id), "Only the current draft and published versions should remain.");
-            Assert.AreEqual(8, CountVersions(longRetentionType.Id), "Versions within the content type's own retention should be kept.");
+            Assert.AreEqual(8, CountVersions(keptType.Id), "No versions kept by policy should be deleted.");
         });
     }
 
     /// <summary>
     ///     Creates a published content item with the given number of historic versions, in addition to its current draft and published versions.
     /// </summary>
-    private IContent CreateContentWithHistoricVersions(IContentType contentType, int historicVersions)
+    /// <returns>The id of the content item.</returns>
+    private int CreateContentWithHistoricVersions(IContentType contentType, int historicVersions)
     {
         var content = ContentBuilder.CreateSimpleContent(contentType);
         ContentService.Save(content);
@@ -441,7 +445,7 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
             ContentService.Publish(content, []);
         }
 
-        return content;
+        return content.Id;
     }
 
     private void BackdateVersions(int contentId, DateTime versionDate)

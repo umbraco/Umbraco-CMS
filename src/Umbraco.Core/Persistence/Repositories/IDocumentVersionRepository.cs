@@ -32,10 +32,13 @@ public interface IDocumentVersionRepository : IRepository
     ///     Versions of content types whose policy prevents cleanup are excluded, and each content type's own
     ///     keep-all period is applied. Implementations should apply both in the query, before <paramref name="maxCount" />,
     ///     so that versions kept by policy cannot fill the result and hold back the cleanup of other versions.
+    ///     The default implementation applies the policies after <paramref name="maxCount" />, so versions kept by
+    ///     policy can still fill the result; override it to apply them in the query instead.
     /// </remarks>
     /// <param name="asAtDate">The date the keep-all periods are measured back from.</param>
     /// <param name="defaultKeepAllVersionsNewerThanDays">The keep-all period, in days, for content types whose policy does not set one.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
+    /// <returns>The eligible document versions, oldest first.</returns>
     public IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
     {
         var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
@@ -44,7 +47,7 @@ public interface IDocumentVersionRepository : IRepository
             => asAtDate.AddDays(-(policy?.KeepAllVersionsNewerThanDays ?? defaultKeepAllVersionsNewerThanDays));
 
         DateTime latestCutoff = policies.Values
-            .Where(x => x.PreventCleanup is false)
+            .Where(x => !x.PreventCleanup)
             .Select(GetCutoff)
             .Append(GetCutoff(null))
             .Max();

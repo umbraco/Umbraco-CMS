@@ -59,7 +59,7 @@ internal sealed class DocumentVersionRepository : IDocumentVersionRepository
             FetchEligibleForCleanup(ambientScope, defaultRetentionQuery, asAtDate.AddDays(-defaultKeepAllVersionsNewerThanDays), maxCount));
 
         IEnumerable<int> ownKeepAllPeriods = GetCleanupPolicies()
-            .Where(x => x.PreventCleanup is false && x.KeepAllVersionsNewerThanDays.HasValue && x.KeepAllVersionsNewerThanDays != defaultKeepAllVersionsNewerThanDays)
+            .Where(x => !x.PreventCleanup && x.KeepAllVersionsNewerThanDays.HasValue && x.KeepAllVersionsNewerThanDays != defaultKeepAllVersionsNewerThanDays)
             .Select(x => x.KeepAllVersionsNewerThanDays!.Value)
             .Distinct();
 
@@ -79,30 +79,6 @@ internal sealed class DocumentVersionRepository : IDocumentVersionRepository
 
         return (maxCount.HasValue ? oldestFirst.Take(maxCount.Value) : oldestFirst).ToList();
     }
-
-    private IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime? olderThan, int? maxCount)
-    {
-        IScope? ambientScope = _scopeAccessor.AmbientScope;
-        if (ambientScope is null)
-        {
-            return [];
-        }
-
-        return FetchEligibleForCleanup(ambientScope, GetEligibleForCleanupQuery(ambientScope.SqlContext), olderThan, maxCount);
-    }
-
-    private Sql<ISqlContext> GetEligibleForCleanupQuery(ISqlContext sqlContext) =>
-        sqlContext.Sql()
-            .Select(GetQuotedSelectColumns(sqlContext.SqlSyntax))
-            .From<DocumentDto>()
-            .InnerJoin<ContentDto>()
-            .On<DocumentDto, ContentDto>(left => left.NodeId, right => right.NodeId)
-            .InnerJoin<ContentVersionDto>()
-            .On<ContentDto, ContentVersionDto>(left => left.NodeId, right => right.NodeId)
-            .InnerJoin<DocumentVersionDto>()
-            .On<ContentVersionDto, DocumentVersionDto>(left => left.Id, right => right.Id)
-            .LeftJoin<UserDto>()
-            .On<UserDto, ContentVersionDto>(left => left.Id, right => right.UserId);
 
     private static List<ContentVersionMeta> FetchEligibleForCleanup(IScope ambientScope, Sql<ISqlContext> query, DateTime? olderThan, int? maxCount)
     {
@@ -129,6 +105,30 @@ internal sealed class DocumentVersionRepository : IDocumentVersionRepository
         EnsureUtcDates(results);
         return results;
     }
+
+    private IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime? olderThan, int? maxCount)
+    {
+        IScope? ambientScope = _scopeAccessor.AmbientScope;
+        if (ambientScope is null)
+        {
+            return [];
+        }
+
+        return FetchEligibleForCleanup(ambientScope, GetEligibleForCleanupQuery(ambientScope.SqlContext), olderThan, maxCount);
+    }
+
+    private Sql<ISqlContext> GetEligibleForCleanupQuery(ISqlContext sqlContext) =>
+        sqlContext.Sql()
+            .Select(GetQuotedSelectColumns(sqlContext.SqlSyntax))
+            .From<DocumentDto>()
+            .InnerJoin<ContentDto>()
+            .On<DocumentDto, ContentDto>(left => left.NodeId, right => right.NodeId)
+            .InnerJoin<ContentVersionDto>()
+            .On<ContentDto, ContentVersionDto>(left => left.NodeId, right => right.NodeId)
+            .InnerJoin<DocumentVersionDto>()
+            .On<ContentVersionDto, DocumentVersionDto>(left => left.Id, right => right.Id)
+            .LeftJoin<UserDto>()
+            .On<UserDto, ContentVersionDto>(left => left.Id, right => right.UserId);
 
     private string GetQuotedSelectColumns(ISqlSyntaxProvider syntax) =>
         $@"
