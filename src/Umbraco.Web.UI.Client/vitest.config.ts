@@ -10,7 +10,7 @@ const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const tsconfig = readFileSync(fromRoot('./tsconfig.json'), 'utf8');
 const paths: Record<string, Array<string>> = JSON.parse(tsconfig.slice(tsconfig.indexOf('{'))).compilerOptions.paths;
 const pathAliases = Object.entries(paths).map(([find, [replacement]]) => ({
-	find: new RegExp(`^${find.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`),
+	find: new RegExp(`^${find.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)}$`),
 	replacement: fromRoot(replacement),
 }));
 

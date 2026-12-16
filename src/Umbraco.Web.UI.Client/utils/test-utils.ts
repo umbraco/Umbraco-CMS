@@ -38,7 +38,7 @@ export function withDone(body: (done: (error?: unknown) => void) => unknown): Pr
 		const done = (error?: unknown) => {
 			if (called) throw new Error('done() called multiple times');
 			called = true;
-			if (error) reject(error);
+			if (error) reject(error instanceof Error ? error : new Error(`done() invoked with non-Error: ${String(error)}`));
 			else resolve();
 		};
 		Promise.resolve(body(done)).catch(reject);
