@@ -1,3 +1,10 @@
+parameters:
+  # Jobs that check out with a shallow history can't run nbgv, so they skip setting the version
+  # and use the version committed in package.json.
+  - name: setNpmVersion
+    type: boolean
+    default: true
+
 steps:
   - task: UseNode@1
     displayName: Use Node.js
@@ -19,6 +26,7 @@ steps:
     displayName: Run npm ci (Bellissima)
     workingDirectory: src/Umbraco.Web.UI.Client
 
-  - template: set-npm-version.yml
-    parameters:
-      workingDirectory: src/Umbraco.Web.UI.Client
+  - ${{ if parameters.setNpmVersion }}:
+    - template: set-npm-version.yml
+      parameters:
+        workingDirectory: src/Umbraco.Web.UI.Client
