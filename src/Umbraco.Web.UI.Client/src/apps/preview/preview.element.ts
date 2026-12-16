@@ -80,6 +80,8 @@ export class UmbPreviewElement extends UmbLitElement {
 	static override styles = [
 		css`
 			:host {
+				--umb-preview-menu-height: calc(var(--uui-size-layout-2) + 2 * var(--uui-size-space-3));
+
 				display: flex;
 				justify-content: center;
 				align-items: center;
@@ -87,7 +89,7 @@ export class UmbPreviewElement extends UmbLitElement {
 				position: absolute;
 				inset: 0;
 
-				padding-bottom: calc(var(--uui-size-layout-2) + 2 * var(--uui-size-space-3));
+				padding-bottom: var(--umb-preview-menu-height);
 			}
 
 			#loading {
@@ -148,10 +150,11 @@ export class UmbPreviewElement extends UmbLitElement {
 				z-index: 1;
 
 				background-color: var(--uui-color-header-surface);
-				height: var(--uui-size-layout-2);
+				box-sizing: border-box;
+				height: var(--umb-preview-menu-height);
 				padding: var(--uui-size-space-3) var(--uui-size-space-4) var(--uui-size-space-3) var(--uui-size-space-6);
 
-				animation: menu-bar-animation 1.2s;
+				animation: menu-bar-animation 480ms 480ms backwards;
 				animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 			}
 
@@ -185,14 +188,8 @@ export class UmbPreviewElement extends UmbLitElement {
 			}
 
 			@keyframes menu-bar-animation {
-				0% {
-					bottom: -70px;
-				}
-				40% {
-					bottom: -70px;
-				}
-				80% {
-					bottom: 0px;
+				from {
+					transform: translateY(100%);
 				}
 			}
 		`,
