@@ -1691,6 +1691,177 @@ internal partial class BlockListElementLevelVariationTests
     }
 
     /// <summary>
+    /// Tests whether culture variant block values without a culture inside an invariant nested rich text property
+    /// align to the culture of the enclosing property value.
+    /// </summary>
+    /// <param name="variantBlocksProperty">Whether the block property of the document varies by culture.</param>
+    /// <param name="propertyCulture">The culture the block property value is stored and converted for.</param>
+    /// <param name="expectedCulture">The culture expected for the culture variant values at all nesting levels.</param>
+    [TestCase(true, "da-DK", "da-DK")]
+    [TestCase(false, null, "en-US")]
+    public async Task Nested_Rich_Text_Block_Values_Without_Culture_Align_To_Culture_Of_Enclosing_Property_Value(bool variantBlocksProperty, string? propertyCulture, string expectedCulture)
+    {
+        var leafElementType = CreateElementType(ContentVariation.Culture, "myLeafElementType");
+        var richTextDataType = await CreateBlockEditorDataType(
+            Constants.PropertyEditors.Aliases.RichText,
+            new RichTextConfiguration.RichTextBlockConfiguration[]
+            {
+                new() { ContentElementTypeKey = leafElementType.Key },
+            });
+        var rootElementType = await CreateElementTypeWithInvariantNestedProperty("myRootElementType", richTextDataType, Constants.PropertyEditors.Aliases.RichText);
+        var rootBlockListDataType = await CreateBlockListDataType(rootElementType);
+
+        var leafKey = Guid.NewGuid();
+        var richTextValue = new RichTextEditorValue
+        {
+            Markup = $"""<umb-rte-block data-content-key="{leafKey:D}"><!--Umbraco-Block--></umb-rte-block>""",
+            Blocks = new RichTextBlockValue([new RichTextBlockLayoutItem(leafKey)])
+            {
+                ContentData = [CreateBlockItemWithoutCultures(leafElementType, leafKey, "Leaf text")],
+                Expose = [new BlockItemVariation(leafKey, null, null)],
+            },
+        };
+        var rootValue = CreateBlockListValueWithoutCultures(CreateBlockItemWithoutCultures(rootElementType, Guid.NewGuid(), "Root text", richTextValue));
+
+        foreach (var (stage, blockListValue) in await MapToEditorAndBack(rootBlockListDataType, rootValue, variantBlocksProperty, propertyCulture))
+        {
+            BlockItemData rootData = blockListValue.ContentData.Single();
+            RichTextBlockValue nestedBlocks = ReadNestedValue<RichTextEditorValue>(rootData).Blocks!;
+            Assert.Multiple(() =>
+            {
+                AssertBlockCultures(blockListValue, "Root text", expectedCulture, $"{stage}: root");
+                AssertBlockCultures(nestedBlocks, "Leaf text", expectedCulture, $"{stage}: nested rich text");
+            });
+        }
+    }
+
+    /// <summary>
+    /// Tests whether the culture of the enclosing property value carries through more than one level of invariant
+    /// nested block properties.
+    /// </summary>
+    /// <param name="variantBlocksProperty">Whether the block property of the document varies by culture.</param>
+    /// <param name="propertyCulture">The culture the block property value is stored and converted for.</param>
+    /// <param name="expectedCulture">The culture expected for the culture variant values at all nesting levels.</param>
+    [TestCase(true, "da-DK", "da-DK")]
+    [TestCase(false, null, "en-US")]
+    public async Task Deeply_Nested_Values_Without_Culture_Align_To_Culture_Of_Enclosing_Property_Value(bool variantBlocksProperty, string? propertyCulture, string expectedCulture)
+    {
+        var leafElementType = CreateElementType(ContentVariation.Culture, "myLeafElementType");
+        var leafBlockListDataType = await CreateBlockListDataType(leafElementType);
+        var middleElementType = await CreateElementTypeWithInvariantNestedProperty("myMiddleElementType", leafBlockListDataType, Constants.PropertyEditors.Aliases.BlockList);
+        var middleBlockListDataType = await CreateBlockListDataType(middleElementType);
+        var rootElementType = await CreateElementTypeWithInvariantNestedProperty("myRootElementType", middleBlockListDataType, Constants.PropertyEditors.Aliases.BlockList);
+        var rootBlockListDataType = await CreateBlockListDataType(rootElementType);
+
+        var leafValue = CreateBlockListValueWithoutCultures(CreateBlockItemWithoutCultures(leafElementType, Guid.NewGuid(), "Leaf text"));
+        var middleValue = CreateBlockListValueWithoutCultures(CreateBlockItemWithoutCultures(middleElementType, Guid.NewGuid(), "Middle text", leafValue));
+        var rootValue = CreateBlockListValueWithoutCultures(CreateBlockItemWithoutCultures(rootElementType, Guid.NewGuid(), "Root text", middleValue));
+
+        foreach (var (stage, blockListValue) in await MapToEditorAndBack(rootBlockListDataType, rootValue, variantBlocksProperty, propertyCulture))
+        {
+            BlockListValue middleBlocks = ReadNestedValue<BlockListValue>(blockListValue.ContentData.Single());
+            BlockListValue leafBlocks = ReadNestedValue<BlockListValue>(middleBlocks.ContentData.Single());
+            Assert.Multiple(() =>
+            {
+                AssertBlockCultures(blockListValue, "Root text", expectedCulture, $"{stage}: root");
+                AssertBlockCultures(middleBlocks, "Middle text", expectedCulture, $"{stage}: middle");
+                AssertBlockCultures(leafBlocks, "Leaf text", expectedCulture, $"{stage}: leaf");
+            });
+        }
+    }
+
+    private async Task<IContentType> CreateElementTypeWithInvariantNestedProperty(string alias, IDataType nestedDataType, string nestedPropertyEditorAlias)
+    {
+        var elementType = new ContentTypeBuilder()
+            .WithAlias(alias)
+            .WithName(alias)
+            .WithIsElement(true)
+            .WithContentVariation(ContentVariation.Culture)
+            .AddPropertyType()
+                .WithAlias("variantText")
+                .WithName("Variant text")
+                .WithDataTypeId(Constants.DataTypes.Textbox)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                .WithValueStorageType(ValueStorageType.Nvarchar)
+                .WithVariations(ContentVariation.Culture)
+                .Done()
+            .AddPropertyType()
+                .WithAlias("nestedBlocks")
+                .WithName("Nested blocks")
+                .WithDataTypeId(nestedDataType.Id)
+                .WithPropertyEditorAlias(nestedPropertyEditorAlias)
+                .WithValueStorageType(ValueStorageType.Ntext)
+                .WithVariations(ContentVariation.Nothing)
+                .Done()
+            .Build();
+        await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
+        return elementType;
+    }
+
+    private static BlockItemData CreateBlockItemWithoutCultures(IContentType elementType, Guid key, string variantText, object? nestedBlocks = null)
+    {
+        var blockItemData = new BlockItemData(key, elementType.Key, elementType.Alias)
+        {
+            Values = [new BlockPropertyValue { Alias = "variantText", Value = variantText }],
+        };
+        if (nestedBlocks is not null)
+        {
+            blockItemData.Values.Add(new BlockPropertyValue { Alias = "nestedBlocks", Value = nestedBlocks });
+        }
+
+        return blockItemData;
+    }
+
+    private static BlockListValue CreateBlockListValueWithoutCultures(BlockItemData contentData)
+        => new([new BlockListLayoutItem(contentData.Key)])
+        {
+            ContentData = [contentData],
+            Expose = [new BlockItemVariation(contentData.Key, null, null)],
+        };
+
+    private async Task<IEnumerable<(string Stage, BlockListValue Value)>> MapToEditorAndBack(IDataType blockListDataType, BlockListValue value, bool variantBlocksProperty, string? propertyCulture)
+    {
+        var contentType = CreateContentType(
+            ContentVariation.Culture,
+            blockListDataType,
+            variantBlocksProperty ? ContentVariation.Culture : ContentVariation.Nothing);
+        var content = new ContentBuilder()
+            .WithContentType(contentType)
+            .WithCultureName("en-US", "Home (en)")
+            .WithCultureName("da-DK", "Home (da)")
+            .Build();
+        content.Properties["blocks"]!.SetValue(JsonSerializer.Serialize(value), propertyCulture);
+        ContentService.Save(content);
+        var savedContent = ContentService.GetById(content.Key)!;
+
+        var valueEditor = blockListDataType.Editor!.GetValueEditor();
+        var toEditorValue = valueEditor.ToEditor(savedContent.Properties["blocks"]!, propertyCulture) as BlockListValue;
+        Assert.IsNotNull(toEditorValue);
+
+        var fromEditorValue = valueEditor.FromEditor(new ContentPropertyData(JsonSerializer.Serialize(toEditorValue), null), null) as string;
+        Assert.IsNotNull(fromEditorValue);
+
+        return [("ToEditor", toEditorValue), ("FromEditor", JsonSerializer.Deserialize<BlockListValue>(fromEditorValue)!)];
+    }
+
+    private T ReadNestedValue<T>(BlockItemData blockItemData)
+        where T : class
+    {
+        BlockPropertyValue nestedBlocksValue = blockItemData.Values.Single(value => value.Alias == "nestedBlocks");
+        Assert.IsNull(nestedBlocksValue.Culture);
+        return nestedBlocksValue.Value as T
+            ?? JsonSerializer.Deserialize<T>(nestedBlocksValue.Value as string ?? JsonSerializer.Serialize(nestedBlocksValue.Value))!;
+    }
+
+    private static void AssertBlockCultures(BlockValue blockValue, string expectedVariantText, string expectedCulture, string level)
+    {
+        BlockPropertyValue variantValue = blockValue.ContentData.Single().Values.Single(value => value.Alias == "variantText");
+        Assert.AreEqual(expectedCulture, variantValue.Culture, $"{level} variant value culture");
+        Assert.AreEqual(expectedVariantText, variantValue.Value?.ToString(), $"{level} variant value");
+        Assert.AreEqual(expectedCulture, blockValue.Expose.Single().Culture, $"{level} expose culture");
+    }
+
+    /// <summary>
     /// Tests whether the segment values of a culture the user cannot edit are each restored from their own
     /// segment, rather than from another segment of the same culture.
     /// </summary>
