@@ -105,6 +105,10 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 			}
 		}
 
+		// Position and end of the loop notifying the controllers of a host state change. Defined only while that loop runs.
+		private _notifyIndex?: number;
+		private _notifyEnd?: number;
+		// The list of controllers currently being notified.
 		#notifyingControllers?: UmbController[];
 		#notifyPendingControllers(): void {
 			const pending = this._pendingControllers;
@@ -135,6 +139,13 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 			const index = this._controllers.indexOf(ctrl);
 			if (index !== -1) {
 				this._controllers.splice(index, 1);
+				// Keep the notification loop in step with the shifted list, so no controller is skipped or notified twice.
+				if (this._notifyIndex !== undefined && this._notifyEnd !== undefined && index < this._notifyEnd) {
+					this._notifyEnd--;
+					if (index < this._notifyIndex) {
+						this._notifyIndex--;
+					}
+				}
 				if (this._attached) {
 					ctrl.hostDisconnected();
 				}
@@ -159,25 +170,31 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		hostConnected(): void {
 			this._attached = true;
 			this._pendingControllers = this.#notifyingControllers = undefined;
-			const controllers = this._controllers;
-			if (!controllers) return;
-			// The length is read once, so controllers added while notifying are left to the pending notification.
-			// Note: if a controller is removed while notifying, then the next controller will be skipped.
-			for (let i = 0, len = controllers.length; i < len; i++) {
-				controllers[i]?.hostConnected();
-			}
+			this.#notifyControllers(true);
 		}
 
 		hostDisconnected(): void {
 			this._attached = false;
 			this._pendingControllers = this.#notifyingControllers = undefined;
+			this.#notifyControllers(false);
+		}
+
+		#notifyControllers(connected: boolean): void {
 			const controllers = this._controllers;
 			if (!controllers) return;
-			// The length is read once, so controllers added while notifying are left to the pending notification.
-			// Note: if a controller is removed while notifying, then the next controller will be skipped.
-			for (let i = 0, len = controllers.length; i < len; i++) {
-				controllers[i]?.hostDisconnected();
+			// Controllers added while notifying are beyond the end, and left to the pending notification.
+			this._notifyIndex = 0;
+			this._notifyEnd = controllers.length;
+			// A host state change from within the loop runs a loop of its own, which notifies every controller and clears the fields, ending this one.
+			while (this._notifyIndex !== undefined && this._notifyEnd !== undefined && this._notifyIndex < this._notifyEnd) {
+				const ctrl = controllers[this._notifyIndex++];
+				if (connected) {
+					ctrl.hostConnected();
+				} else {
+					ctrl.hostDisconnected();
+				}
 			}
+			this._notifyIndex = this._notifyEnd = undefined;
 		}
 
 		destroy(): void {
@@ -200,6 +217,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 			}
 			this._controllers.length = 0;
 			this._pendingControllers = this.#notifyingControllers = undefined;
+			this._notifyIndex = this._notifyEnd = undefined;
 			this._attached = false;
 		}
 	}

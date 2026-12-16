@@ -497,6 +497,95 @@ describe('UmbController', () => {
 		});
 	});
 
+	describe('Controllers changing the host while it notifies them', () => {
+		const createCtrl = (onConnected?: () => void, onDisconnected?: () => void) => {
+			const ctrl = {
+				controllerAlias: Symbol(),
+				connectedCalls: 0,
+				disconnectedCalls: 0,
+				hostConnected: () => {
+					ctrl.connectedCalls++;
+					onConnected?.();
+				},
+				hostDisconnected: () => {
+					ctrl.disconnectedCalls++;
+					onDisconnected?.();
+				},
+				destroy: () => hostElement.removeUmbController(ctrl),
+			};
+			return ctrl;
+		};
+
+		it('a controller removed during hostConnected does not make the host skip the next controller.', () => {
+			const first = createCtrl();
+			const removesItself = createCtrl(() => removesItself.destroy());
+			const next = createCtrl();
+			const last = createCtrl();
+			hostElement.addUmbController(first);
+			hostElement.addUmbController(removesItself);
+			hostElement.addUmbController(next);
+			hostElement.addUmbController(last);
+
+			document.body.appendChild(hostElement);
+
+			expect(first.connectedCalls).to.equal(1);
+			expect(removesItself.connectedCalls).to.equal(1);
+			expect(next.connectedCalls).to.equal(1);
+			expect(last.connectedCalls).to.equal(1);
+
+			document.body.removeChild(hostElement);
+		});
+
+		it('a controller removing an already notified controller during hostConnected does not make the host skip the next controller.', () => {
+			const first = createCtrl();
+			const removesFirst = createCtrl(() => first.destroy());
+			const next = createCtrl();
+			hostElement.addUmbController(first);
+			hostElement.addUmbController(removesFirst);
+			hostElement.addUmbController(next);
+
+			document.body.appendChild(hostElement);
+
+			expect(removesFirst.connectedCalls).to.equal(1);
+			expect(next.connectedCalls).to.equal(1);
+
+			document.body.removeChild(hostElement);
+		});
+
+		it('a controller removed during hostDisconnected does not make the host skip the next controller.', () => {
+			const removesItself = createCtrl(undefined, () => removesItself.destroy());
+			const next = createCtrl();
+			hostElement.addUmbController(removesItself);
+			hostElement.addUmbController(next);
+			document.body.appendChild(hostElement);
+
+			document.body.removeChild(hostElement);
+
+			expect(next.disconnectedCalls).to.equal(1);
+		});
+
+		it('a controller disconnecting and reconnecting the host during hostConnected does not make the host notify the next controller twice.', () => {
+			let hasMovedHost = false;
+			const movesHost = createCtrl(() => {
+				if (hasMovedHost) return;
+				hasMovedHost = true;
+				document.body.removeChild(hostElement);
+				document.body.appendChild(hostElement);
+			});
+			const next = createCtrl();
+			hostElement.addUmbController(movesHost);
+			hostElement.addUmbController(next);
+
+			document.body.appendChild(hostElement);
+
+			expect(hasMovedHost).to.be.true;
+			expect(next.disconnectedCalls).to.equal(1);
+			expect(next.connectedCalls).to.equal(1);
+
+			document.body.removeChild(hostElement);
+		});
+	});
+
 	describe('Pre-initialization (addInitializer timing)', () => {
 		it('allows addUmbController from a Lit addInitializer (before class fields initialize)', async () => {
 			let hostConnectedFired = false;
