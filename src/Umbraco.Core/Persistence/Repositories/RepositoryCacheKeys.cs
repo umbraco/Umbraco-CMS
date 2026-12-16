@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 
 namespace Umbraco.Cms.Core.Persistence.Repositories;
 
@@ -48,7 +49,7 @@ public static class RepositoryCacheKeys
 
         if (typeof(TId).IsValueType)
         {
-            return GetKey<T>() + id;
+            return GetKey<T>() + Convert.ToString(id, CultureInfo.InvariantCulture);
         }
 
         return GetKey<T>() + id?.ToString()?.ToUpperInvariant();
