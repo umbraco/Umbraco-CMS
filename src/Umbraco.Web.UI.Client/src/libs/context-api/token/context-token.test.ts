@@ -1,7 +1,7 @@
 import { UmbContextConsumer } from '../consume/context-consumer.js';
 import { UmbContextProvider } from '../provide/context-provider.js';
 import { UmbContextToken } from './context-token.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { withDone } from '@umbraco-cms/internal/test-utils';
 
 const testContextAlias = 'my-test-context';

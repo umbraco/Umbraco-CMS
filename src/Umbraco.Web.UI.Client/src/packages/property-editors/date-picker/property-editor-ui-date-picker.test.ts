@@ -1,6 +1,7 @@
 import type { UmbInputDateElement } from '../../core/components/input-date/input-date.element.js';
 import { UmbPropertyEditorUIDatePickerElement } from './property-editor-ui-date-picker.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import { UmbPropertyEditorConfigCollection } from '@umbraco-cms/backoffice/property-editor';
 

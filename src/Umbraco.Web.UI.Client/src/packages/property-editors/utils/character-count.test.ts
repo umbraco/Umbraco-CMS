@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { getCharacterCountState, isCharacterLimitExceeded } from './character-count.js';
 
 describe('getCharacterCountState', () => {

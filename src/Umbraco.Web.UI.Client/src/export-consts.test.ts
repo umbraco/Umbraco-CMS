@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { foundConsts } from '../utils/all-umb-consts/index.js';
 import { imports } from '../utils/all-umb-consts/imports.js';
 

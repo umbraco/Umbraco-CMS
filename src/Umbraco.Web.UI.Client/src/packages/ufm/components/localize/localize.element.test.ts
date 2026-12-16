@@ -1,5 +1,6 @@
 import { UmbUfmLocalizeElement } from './localize.element.js';
-import { elementUpdated, expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { elementUpdated, fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { umbLocalizationRegistry } from '@umbraco-cms/backoffice/localization';
 import type { ManifestLocalization } from '@umbraco-cms/backoffice/localization';

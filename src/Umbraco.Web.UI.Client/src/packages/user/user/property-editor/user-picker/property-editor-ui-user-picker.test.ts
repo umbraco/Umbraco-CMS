@@ -1,5 +1,6 @@
 import { UmbPropertyEditorUIUserPickerElement } from './property-editor-ui-user-picker.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 // ensure module is loaded and all global components are registered before running the tests

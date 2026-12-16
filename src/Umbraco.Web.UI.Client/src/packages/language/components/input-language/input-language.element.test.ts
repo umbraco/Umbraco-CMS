@@ -2,7 +2,8 @@ import { manifests as itemRepositoryManifests } from '../../repository/item/mani
 import type { UmbLanguageItemModel } from '../../types.js';
 import type { UmbLanguagePickerModalData } from '../../modals/language-picker/language-picker-modal.token.js';
 import { UmbInputLanguageElement } from './input-language.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';

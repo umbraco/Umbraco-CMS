@@ -4,7 +4,8 @@ import type { UmbContextMinimal } from '../types.js';
 import { UmbContextConsumer } from './context-consumer.js';
 import { UmbContextRequestEventImplementation } from './context-request.event.js';
 import { UMB_CONTEXT_REQUEST_EVENT_TYPE } from './context-request.event.js';
-import { assert, expect, oneEvent } from '@open-wc/testing';
+import { assert, expect } from 'vitest';
+import { oneEvent } from '@open-wc/testing-helpers';
 import { withDone } from '@umbraco-cms/internal/test-utils';
 
 const testContextAlias = 'my-test-context';

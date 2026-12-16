@@ -1,6 +1,6 @@
 import { UmbInteractionMemoryManager } from './interaction-memory.manager.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { withDone } from '@umbraco-cms/internal/test-utils';

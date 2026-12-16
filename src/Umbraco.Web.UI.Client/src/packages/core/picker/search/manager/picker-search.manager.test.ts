@@ -1,5 +1,6 @@
 import { UmbPickerSearchManager } from './picker-search.manager.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';

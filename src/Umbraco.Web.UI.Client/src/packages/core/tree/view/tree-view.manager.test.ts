@@ -1,7 +1,7 @@
 import type { ManifestTreeView } from './tree-view.extension.js';
 import { UmbTreeViewManager } from './tree-view.manager.js';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

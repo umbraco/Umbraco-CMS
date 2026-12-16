@@ -1,5 +1,5 @@
 import { UmbGuardManagerBase, type UmbGuardIncomingRuleBase } from './guard.manager.base.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { withDone } from '@umbraco-cms/internal/test-utils';

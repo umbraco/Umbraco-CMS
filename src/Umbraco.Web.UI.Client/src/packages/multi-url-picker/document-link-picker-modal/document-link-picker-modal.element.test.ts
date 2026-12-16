@@ -1,5 +1,6 @@
 import { UmbDocumentLinkPickerModalElement } from './document-link-picker-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';

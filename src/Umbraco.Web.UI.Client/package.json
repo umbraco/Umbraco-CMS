@@ -238,7 +238,6 @@
 		"@babel/core": "^8.1.4",
 		"@eslint/js": "^10.0.1",
 		"@open-wc/semantic-dom-diff": "^0.20.1",
-		"@open-wc/testing": "^4.0.0",
 		"@open-wc/testing-helpers": "^3.0.1",
 		"@playwright/test": "^1.65.1",
 		"@storybook/addon-a11y": "10.6.9",

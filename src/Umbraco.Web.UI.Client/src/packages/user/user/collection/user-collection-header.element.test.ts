@@ -1,7 +1,8 @@
 import { useMockHandlers, resetMockHandlers } from '../../../../../mocks/index.js';
 import { UmbUserGroupDetailStore } from '../../user-group/repository/detail/user-group-detail.store.js';
 import type { UmbUserCollectionHeaderElement } from './user-collection-header.element.js';
-import { aTimeout, expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';

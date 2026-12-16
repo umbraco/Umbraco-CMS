@@ -1,5 +1,5 @@
 import { UmbManagementApiDetailDataCache } from './cache.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbManagementApiDetailDataCache', () => {
 	let cache: UmbManagementApiDetailDataCache<{ id: string }>;

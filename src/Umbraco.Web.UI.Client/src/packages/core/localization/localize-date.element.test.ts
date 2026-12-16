@@ -1,7 +1,8 @@
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLocalizeDateElement } from './localize-date.element.js';
 import { umbLocalizationRegistry } from './registry/localization.registry.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 
 const english = {
 	type: 'localization',

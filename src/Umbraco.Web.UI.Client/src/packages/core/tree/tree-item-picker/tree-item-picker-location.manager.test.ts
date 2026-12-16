@@ -1,6 +1,7 @@
 import { UmbTreeItemPickerLocationManager } from './tree-item-picker-location.manager.js';
 import type { UmbTreeItemModel } from '../types.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';

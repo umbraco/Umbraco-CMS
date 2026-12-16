@@ -1,6 +1,6 @@
 import { Document, Editor, Paragraph, Text } from '../../externals.js';
 import { TextDirection } from './text-direction.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('TextDirection', () => {
 	let editor: Editor;

@@ -7,7 +7,7 @@ import type {
 	UmbConditionConfigBase,
 } from '../types/index.js';
 import { UmbExtensionRegistry } from './extension.registry.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { createObservablePart, umbIsStatefulObservable } from '@umbraco-cms/backoffice/observable-api';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { withDone } from '@umbraco-cms/internal/test-utils';

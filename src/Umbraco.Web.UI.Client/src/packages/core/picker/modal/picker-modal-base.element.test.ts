@@ -2,7 +2,7 @@ import { UmbPickerModalBaseElement } from './picker-modal-base.element.js';
 import { UmbPickerContext } from '../picker.context.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import {
 	UmbInteractionMemoryManager,

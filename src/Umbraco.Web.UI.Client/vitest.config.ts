@@ -65,8 +65,6 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			...pathAliases,
-			// TODO: remove once every test file imports from vitest and @open-wc/testing-helpers directly.
-			{ find: /^@open-wc\/testing$/, replacement: fromRoot('./utils/open-wc-testing.vitest.ts') },
 			{ find: /^\/__web-dev-server__web-socket\.js$/, replacement: fromRoot('./utils/vitest/wtr-socket-stub.ts') },
 		],
 	},

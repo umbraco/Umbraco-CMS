@@ -1,6 +1,6 @@
 import type { UmbLogViewerMessageTemplatesOverviewElement } from './log-viewer-message-templates-overview.element.js';
 import { expectLastCharacterAfterTheRest } from '../../../../log-viewer-text-direction.test-utils.js';
-import { aTimeout, fixture, html } from '@open-wc/testing';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 
 import '../../../../../../libs/context-api/provide/context-provider.element.js';

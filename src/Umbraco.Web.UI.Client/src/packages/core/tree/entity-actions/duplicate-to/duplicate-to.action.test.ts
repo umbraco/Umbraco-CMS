@@ -2,7 +2,7 @@ import { UmbDuplicateToEntityAction } from './duplicate-to.action.js';
 import type { MetaEntityActionDuplicateToKind, UmbDuplicateToRequestArgs } from './types.js';
 import type { UmbTreeItemModel } from '../../types.js';
 import type { UmbTreePickerModalData, UmbTreePickerModalValue } from '../../tree-picker-modal/index.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

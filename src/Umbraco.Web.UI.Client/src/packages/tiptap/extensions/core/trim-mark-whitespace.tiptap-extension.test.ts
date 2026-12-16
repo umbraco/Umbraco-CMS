@@ -1,6 +1,6 @@
 import { Bold, Document, Editor, Italic, Link, Node, Paragraph, Text } from '../../externals.js';
 import { UmbTrimMarkWhitespace } from './trim-mark-whitespace.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const InlineAtom = Node.create({
 	name: 'inlineAtom',

@@ -1,5 +1,6 @@
 import { UmbTagsInputElement } from './tags-input.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 

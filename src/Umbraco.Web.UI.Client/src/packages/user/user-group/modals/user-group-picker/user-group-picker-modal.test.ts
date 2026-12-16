@@ -1,6 +1,7 @@
 import { UmbUserGroupDetailStore } from '../../repository/detail/user-group-detail.store.js';
 import { UmbUserGroupPickerModalElement } from './user-group-picker-modal.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';

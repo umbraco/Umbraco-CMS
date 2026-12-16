@@ -54,7 +54,7 @@ expect(element.selection.length).to.equal(3);      // ❌ "expected 2 to equal 3
 
 **Element tests** check accessibility with `await expect(element).to.be.accessible()`.
 
-**Imports**: test files take `expect`, `fixture` and `html` from `@open-wc/testing`, which `vitest.config.ts` points at Vitest's `expect` and `@open-wc/testing-helpers`.
+**Imports**: `expect` comes from `vitest`, and `fixture`, `html`, `waitUntil` and the other DOM helpers from `@open-wc/testing-helpers`.
 
 **Callback-style tests**: Vitest has no `done` argument. Write new tests with `async`/`await`; existing callback tests wrap their body in `withDone((done) => …)` from `@umbraco-cms/internal/test-utils`.
 

@@ -3,7 +3,8 @@ import type { ManifestCondition, ManifestWithDynamicConditions, UmbConditionConf
 import type { UmbExtensionCondition } from '../condition/extension-condition.interface.js';
 import type { PermittedControllerType, UmbBaseExtensionsInitializerArgs } from './index.js';
 import { UmbBaseExtensionInitializer, UmbBaseExtensionsInitializer } from './index.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

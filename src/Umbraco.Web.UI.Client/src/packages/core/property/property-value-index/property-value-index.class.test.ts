@@ -1,5 +1,5 @@
 import { UmbPropertyValueIndex } from './property-value-index.class.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 
 describe('UmbPropertyValueIndex', () => {

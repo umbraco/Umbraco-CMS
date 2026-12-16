@@ -1,7 +1,8 @@
 import { ExampleWorkspaceContextCounterContext, EXAMPLE_COUNTER_CONTEXT } from './counter-workspace-context.js';
 import { ExampleCounterWorkspaceViewElement } from './counter-workspace-view.js';
 import { ExampleCounterStatusFooterAppElement } from './counter-status-footer-app.element.js';
-import { expect, fixture, defineCE } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, defineCE } from '@open-wc/testing-helpers';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { html } from '@umbraco-cms/backoffice/external/lit';
 import { withDone } from '@umbraco-cms/internal/test-utils';

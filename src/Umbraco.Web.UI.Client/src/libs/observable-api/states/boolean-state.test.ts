@@ -1,5 +1,5 @@
 import { UmbBooleanState } from './boolean-state.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { withDone } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbBooleanState', () => {

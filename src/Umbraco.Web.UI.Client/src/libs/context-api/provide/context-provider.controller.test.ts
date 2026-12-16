@@ -1,6 +1,7 @@
 import { UmbContextConsumer } from '../consume/context-consumer.js';
 import { UmbContextProviderController } from './context-provider.controller.js';
-import { expect, fixture, defineCE } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, defineCE } from '@open-wc/testing-helpers';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { withDone } from '@umbraco-cms/internal/test-utils';
 

@@ -1,7 +1,7 @@
 import type { UmbDataTypeDetailModel } from '../../types.js';
 import { UmbDataTypeDetailRepository } from './data-type-detail.repository.js';
 import { UmbDataTypeDetailStore } from './data-type-detail.store.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { useMockSet, umbMockManager } from '@umbraco-cms/internal/mock-manager';

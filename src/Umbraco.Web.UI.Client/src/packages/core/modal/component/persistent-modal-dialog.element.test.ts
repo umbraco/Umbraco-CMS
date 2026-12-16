@@ -1,5 +1,6 @@
 import { UmbPersistentModalDialogElement } from './persistent-modal-dialog.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { userEvent } from 'vitest/browser';
 import { UUIModalDialogElement } from '@umbraco-cms/backoffice/external/uui';
 

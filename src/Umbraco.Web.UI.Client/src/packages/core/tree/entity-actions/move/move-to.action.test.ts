@@ -2,7 +2,7 @@ import { UmbMoveToEntityAction } from './move-to.action.js';
 import type { MetaEntityActionMoveToKind } from './types.js';
 import type { UmbMoveToRequestArgs } from './types.js';
 import type { UmbTreeItemModel } from '../../types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

@@ -1,5 +1,6 @@
 import { UmbPaginationManager } from './pagination.manager.js';
-import { expect, oneEvent } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { oneEvent } from '@open-wc/testing-helpers';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { withDone } from '@umbraco-cms/internal/test-utils';

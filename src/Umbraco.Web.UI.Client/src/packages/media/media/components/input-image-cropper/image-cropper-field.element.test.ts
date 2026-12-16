@@ -6,7 +6,8 @@ import type { UmbImageCropperPropertyEditorValue } from './types.js';
 import './image-cropper.element.js';
 import './image-cropper-focus-setter.element.js';
 import './image-cropper-preview.element.js';
-import { expect, fixture, html, nextFrame, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, nextFrame, waitUntil } from '@open-wc/testing-helpers';
 import { userEvent } from 'vitest/browser';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 

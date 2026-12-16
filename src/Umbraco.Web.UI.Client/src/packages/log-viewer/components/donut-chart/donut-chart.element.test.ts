@@ -1,6 +1,7 @@
 import { UmbDonutChartElement } from './donut-chart.element.js';
 import type { UmbDonutSliceElement } from './donut-slice.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { userEvent } from 'vitest/browser';
 import {
 	type UmbTestRunnerWindow,

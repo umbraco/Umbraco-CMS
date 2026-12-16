@@ -1,5 +1,6 @@
 import { UmbInputEntityDataElement } from './input-entity-data.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import type { UmbLocalizationSet } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_DEFAULT_LOCALIZATION_CULTURE, umbLocalizationManager } from '@umbraco-cms/backoffice/localization-api';

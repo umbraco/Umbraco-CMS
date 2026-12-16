@@ -5,7 +5,8 @@ import {
 	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
 } from '../../../user-permissions/document/constants.js';
 import { UmbDocumentSaveAndPublishWorkspaceAction } from './save-and-publish.action.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

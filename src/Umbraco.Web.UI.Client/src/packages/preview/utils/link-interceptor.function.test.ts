@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { attachLinkInterceptor } from './link-interceptor.function.js';
 
 type WindowOpenSpy = {
