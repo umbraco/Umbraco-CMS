@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 
@@ -14,6 +15,7 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
     private readonly ILogger<SiteIdentifierService> _logger;
     private readonly IKeyValueService _keyValueService;
     private readonly IServerRoleAccessor _serverRoleAccessor;
+    private readonly ICoreScopeProvider _scopeProvider;
     private GlobalSettings _globalSettings;
 
     /// <summary>
@@ -24,12 +26,14 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
     /// <param name="logger">The logger.</param>
     /// <param name="keyValueService">The key/value service that stores the environment identifier.</param>
     /// <param name="serverRoleAccessor">The accessor for the role of the current server.</param>
+    /// <param name="scopeProvider">The scope provider used to create the environment identifier under a lock.</param>
     public SiteIdentifierService(
         IOptionsMonitor<GlobalSettings> optionsMonitor,
         IConfigManipulator configManipulator,
         ILogger<SiteIdentifierService> logger,
         IKeyValueService keyValueService,
-        IServerRoleAccessor serverRoleAccessor)
+        IServerRoleAccessor serverRoleAccessor,
+        ICoreScopeProvider scopeProvider)
     {
         _globalSettings = optionsMonitor.CurrentValue;
         optionsMonitor.OnChange(globalSettings => _globalSettings = globalSettings);
@@ -37,6 +41,7 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
         _logger = logger;
         _keyValueService = keyValueService;
         _serverRoleAccessor = serverRoleAccessor;
+        _scopeProvider = scopeProvider;
     }
 
     /// <inheritdoc />
@@ -127,11 +132,24 @@ internal sealed class SiteIdentifierService : ISiteIdentifierService
             return false;
         }
 
-        Guid createdId = Guid.NewGuid();
-
+        Guid createdId;
         try
         {
+            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            scope.WriteLock(Constants.Locks.KeyValues);
+
+            // Another server or thread may have created the identifier since it was read above.
+            if (Guid.TryParse(_keyValueService.GetValue(Constants.Telemetry.EnvironmentIdentifierKey), out Guid lockedId)
+                && lockedId != Guid.Empty)
+            {
+                scope.Complete();
+                environmentIdentifier = lockedId;
+                return true;
+            }
+
+            createdId = Guid.NewGuid();
             _keyValueService.SetValue(Constants.Telemetry.EnvironmentIdentifierKey, createdId.ToString());
+            scope.Complete();
         }
         catch (Exception ex)
         {

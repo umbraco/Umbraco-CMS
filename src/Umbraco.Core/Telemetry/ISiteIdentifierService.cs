@@ -45,6 +45,7 @@ public interface ISiteIdentifierService
     /// </remarks>
     /// <param name="environmentIdentifier">The existing or created environment identifier, or <see cref="Guid.Empty" /> if there is none.</param>
     /// <returns>True if success.</returns>
+    // TODO (V20): Remove the default implementation.
     bool TryGetOrCreateEnvironmentIdentifier(out Guid environmentIdentifier)
     {
         environmentIdentifier = Guid.Empty;

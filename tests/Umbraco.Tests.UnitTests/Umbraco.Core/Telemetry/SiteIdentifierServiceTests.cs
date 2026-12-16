@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -5,6 +6,8 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Core.Telemetry;
@@ -26,7 +29,8 @@ public class SiteIdentifierServiceTests
             Mock.Of<IConfigManipulator>(),
             Mock.Of<ILogger<SiteIdentifierService>>(),
             Mock.Of<IKeyValueService>(),
-            Mock.Of<IServerRoleAccessor>());
+            Mock.Of<IServerRoleAccessor>(),
+            Mock.Of<ICoreScopeProvider>());
 
         var result = sut.TryGetSiteIdentifier(out var siteIdentifier);
 
@@ -56,7 +60,8 @@ public class SiteIdentifierServiceTests
             configManipulatorMock.Object,
             Mock.Of<ILogger<SiteIdentifierService>>(),
             Mock.Of<IKeyValueService>(),
-            Mock.Of<IServerRoleAccessor>());
+            Mock.Of<IServerRoleAccessor>(),
+            Mock.Of<ICoreScopeProvider>());
 
         var result = sut.TryGetOrCreateSiteIdentifier(out var identifier);
 
@@ -144,6 +149,27 @@ public class SiteIdentifierServiceTests
     }
 
     [Test]
+    public void TryGetOrCreateEnvironmentIdentifier_Returns_An_Identifier_Created_Since_It_Was_Read()
+    {
+        var concurrentIdentifier = Guid.NewGuid();
+        var keyValueServiceMock = new Mock<IKeyValueService>();
+        keyValueServiceMock
+            .SetupSequence(x => x.GetValue(Constants.Telemetry.EnvironmentIdentifierKey))
+            .Returns((string?)null)
+            .Returns(concurrentIdentifier.ToString());
+        var sut = CreateSiteIdentifierService(keyValueServiceMock.Object, ServerRole.SchedulingPublisher);
+
+        var result = sut.TryGetOrCreateEnvironmentIdentifier(out var environmentIdentifier);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.True);
+            Assert.That(environmentIdentifier, Is.EqualTo(concurrentIdentifier));
+        });
+        keyValueServiceMock.Verify(x => x.SetValue(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
     public void TryGetOrCreateEnvironmentIdentifier_Fails_When_The_Identifier_Cannot_Be_Stored()
     {
         var keyValueServiceMock = CreateKeyValueService(null);
@@ -197,5 +223,22 @@ public class SiteIdentifierServiceTests
             Mock.Of<IConfigManipulator>(),
             logger ?? Mock.Of<ILogger<SiteIdentifierService>>(),
             keyValueService,
-            Mock.Of<IServerRoleAccessor>(x => x.CurrentServerRole == serverRole));
+            Mock.Of<IServerRoleAccessor>(x => x.CurrentServerRole == serverRole),
+            CreateScopeProvider());
+
+    private static ICoreScopeProvider CreateScopeProvider()
+    {
+        var scopeProviderMock = new Mock<ICoreScopeProvider>();
+        scopeProviderMock
+            .Setup(x => x.CreateCoreScope(
+                It.IsAny<IsolationLevel>(),
+                It.IsAny<RepositoryCacheMode>(),
+                It.IsAny<IEventDispatcher?>(),
+                It.IsAny<IScopedNotificationPublisher?>(),
+                It.IsAny<bool?>(),
+                It.IsAny<bool>(),
+                It.IsAny<bool>()))
+            .Returns(Mock.Of<ICoreScope>());
+        return scopeProviderMock.Object;
+    }
 }
