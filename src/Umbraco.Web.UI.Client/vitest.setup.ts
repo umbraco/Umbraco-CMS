@@ -1,5 +1,5 @@
 import './utils/vitest/msw-global.js';
-import './web-test-runner.index.js';
+import './utils/vitest/msw-setup.js';
 import '@umbraco-cms/backoffice/components';
 import 'element-internals-polyfill';
 import '@umbraco-ui/uui';
@@ -12,7 +12,7 @@ import type { UmbTestRunnerWindow } from '@umbraco-cms/internal/test-utils';
 
 declare const __UMB_TEST_RUN_A11Y__: boolean;
 
-// TODO: remove with Web Test Runner, together with utils/vitest/mocha-hooks.d.ts; keeps Mocha's hook names working meanwhile.
+// TODO [JOV]: remove, with utils/vitest/mocha-hooks.d.ts, once PRs opened before the move to Vitest have merged; keeps Mocha's hook names working.
 Object.assign(globalThis, { before: beforeAll, after: afterAll });
 
 chai.use(chaiDomDiff);

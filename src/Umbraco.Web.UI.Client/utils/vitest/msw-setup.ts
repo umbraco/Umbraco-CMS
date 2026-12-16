@@ -1,4 +1,4 @@
-import { startMockServiceWorker } from './mocks/index.js';
+import { startMockServiceWorker } from '../../mocks/index.js';
 import { umbHttpClient } from '@umbraco-cms/backoffice/http-client';
 
 await startMockServiceWorker({

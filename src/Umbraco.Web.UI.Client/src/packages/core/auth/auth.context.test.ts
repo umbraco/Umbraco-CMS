@@ -196,7 +196,7 @@ describe('UmbAuthContext', () => {
 			});
 
 		// Resolves as soon as the session reference actually changes. The race tests below hold
-		// the origin-wide `umb:token-refresh` Web Lock while they wait, and web-test-runner runs
+		// the origin-wide `umb:token-refresh` Web Lock while they wait, and Vitest runs
 		// test files concurrently against a single origin — so waiting on a fixed timeout there
 		// would block unrelated test files for the whole duration.
 		const nextSessionChange = () => {
