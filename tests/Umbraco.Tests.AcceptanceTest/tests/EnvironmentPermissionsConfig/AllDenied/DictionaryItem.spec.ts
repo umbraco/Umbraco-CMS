@@ -19,6 +19,7 @@ test('cannot open the actions menu of the dictionary root', async ({umbracoUi}) 
 
 test('cannot create a dictionary item from the dictionary collection', async ({umbracoUi}) => {
   // Arrange
+  await umbracoUi.dictionary.isDictionaryRootEntityActionVisible('ReloadChildrenOf');
   await umbracoUi.dictionary.doesDictionaryCollectionContainText(dictionaryName);
 
   // Assert
@@ -98,7 +99,6 @@ test('cannot delete a dictionary item through the Management API', async ({umbra
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Delete');
 });
 
-// This needs Create and Update, and either may be the one reported when both are denied.
 test('cannot import a dictionary item through the Management API', async ({umbracoApi}) => {
   // Arrange
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dictionary}`;
@@ -108,5 +108,5 @@ test('cannot import a dictionary item through the Management API', async ({umbra
 
   // Assert
   expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.DictionaryItem.Create', 'Umb.DictionaryItem.Update']).toContain(importResponse.headers()['umb-denied-permission']);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
 });

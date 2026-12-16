@@ -17,8 +17,8 @@ test('can create a stylesheet from the stylesheets root', async ({umbracoUi}) =>
   await umbracoUi.stylesheet.isEntityActionWithNameVisible('Create');
 });
 
-test('cannot rename a stylesheet from its actions menu', async ({umbracoUi}) => {
-  // Act
+test('cannot rename a stylesheet', async ({umbracoUi}) => {
+  // Arrange
   await umbracoUi.stylesheet.clickRootFolderCaretButton();
 
   // Assert

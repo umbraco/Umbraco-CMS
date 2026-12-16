@@ -57,15 +57,14 @@ test('cannot edit a media type in the workspace', async ({umbracoUi}) => {
 test('cannot update a media type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const mediaType = await umbracoApi.mediaType.getByName(mediaTypeName);
+  const mediaTypeFolder = await umbracoApi.mediaType.getByName(mediaTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const updateResponse = await umbracoApi.put(`${url}/${mediaType.id}`, mediaType);
   const moveResponse = await umbracoApi.put(`${url}/${mediaType.id}/move`, {target: null});
-  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${missingFolderId}`, {name: 'Renamed'});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${mediaTypeFolder.id}`, {name: 'Renamed'});
   const importResponse = await umbracoApi.post(`${url}/import`, {});
   const importExistingResponse = await umbracoApi.put(`${url}/${mediaType.id}/import`, {});
 

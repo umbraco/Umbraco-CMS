@@ -57,15 +57,14 @@ test('cannot edit a member type in the workspace', async ({umbracoUi}) => {
 test('cannot update a member type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const updateResponse = await umbracoApi.put(`${url}/${memberType.id}`, memberType);
   const moveResponse = await umbracoApi.put(`${url}/${memberType.id}/move`, {target: null});
-  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${missingFolderId}`, {name: 'Renamed'});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${memberTypeFolder.id}`, {name: 'Renamed'});
   const importResponse = await umbracoApi.post(`${url}/import`, {});
   const importExistingResponse = await umbracoApi.put(`${url}/${memberType.id}/import`, {});
 

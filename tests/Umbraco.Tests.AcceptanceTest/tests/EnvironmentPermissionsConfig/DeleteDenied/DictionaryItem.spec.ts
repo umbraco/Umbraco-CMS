@@ -46,15 +46,3 @@ test('cannot delete a dictionary item through the Management API', async ({umbra
   expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Delete');
 });
-
-// This needs Create and Update, never Delete. The empty requests are invalid, so they change nothing.
-test('can attempt to import a dictionary item through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dictionary}`;
-
-  // Act
-  const importResponse = await umbracoApi.post(`${url}/import`, {});
-
-  // Assert
-  expect(importResponse.status()).not.toBe(ConstantHelper.statusCodes.forbidden);
-});

@@ -17,8 +17,8 @@ test('can create a script from the scripts root', async ({umbracoUi}) => {
   await umbracoUi.script.isEntityActionWithNameVisible('Create');
 });
 
-test('cannot rename a script from its actions menu', async ({umbracoUi}) => {
-  // Act
+test('cannot rename a script', async ({umbracoUi}) => {
+  // Arrange
   await umbracoUi.script.clickRootFolderCaretButton();
 
   // Assert

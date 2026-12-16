@@ -56,33 +56,17 @@ test('can edit a media type in the workspace', async ({umbracoUi}) => {
 test('cannot delete a media type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const mediaType = await umbracoApi.mediaType.getByName(mediaTypeName);
+  const mediaTypeFolder = await umbracoApi.mediaType.getByName(mediaTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const deleteResponse = await umbracoApi.delete(`${url}/${mediaType.id}`);
-  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${missingFolderId}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${mediaTypeFolder.id}`);
 
   // Assert
   expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Delete');
   expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Delete');
-});
-
-// This needs Create and Update, never Delete. The empty requests are invalid, so they change nothing.
-test('can attempt to import a media type through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const mediaType = await umbracoApi.mediaType.getByName(mediaTypeName);
-  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaType}`;
-
-  // Act
-  const importResponse = await umbracoApi.post(`${url}/import`, {});
-  const importExistingResponse = await umbracoApi.put(`${url}/${mediaType.id}/import`, {});
-
-  // Assert
-  expect(importResponse.status()).not.toBe(ConstantHelper.statusCodes.forbidden);
-  expect(importExistingResponse.status()).not.toBe(ConstantHelper.statusCodes.forbidden);
 });

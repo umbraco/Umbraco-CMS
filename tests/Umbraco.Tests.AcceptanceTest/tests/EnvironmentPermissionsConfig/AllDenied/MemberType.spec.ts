@@ -86,15 +86,14 @@ test('cannot create a member type through the Management API', async ({umbracoAp
 test('cannot update a member type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const updateResponse = await umbracoApi.put(`${url}/${memberType.id}`, memberType);
   const moveResponse = await umbracoApi.put(`${url}/${memberType.id}/move`, {target: null});
-  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${missingFolderId}`, {name: 'Renamed'});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${memberTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
   expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
@@ -108,14 +107,13 @@ test('cannot update a member type through the Management API', async ({umbracoAp
 test('cannot delete a member type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const deleteResponse = await umbracoApi.delete(`${url}/${memberType.id}`);
-  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${missingFolderId}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${memberTypeFolder.id}`);
 
   // Assert
   expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
@@ -124,7 +122,6 @@ test('cannot delete a member type through the Management API', async ({umbracoAp
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
 });
 
-// This needs Create and Update, and either may be the one reported when both are denied.
 test('cannot import a member type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const memberType = await umbracoApi.memberType.getByName(memberTypeName);
@@ -136,9 +133,9 @@ test('cannot import a member type through the Management API', async ({umbracoAp
 
   // Assert
   expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.MemberType.Create', 'Umb.MemberType.Update']).toContain(importResponse.headers()['umb-denied-permission']);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
   expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.MemberType.Create', 'Umb.MemberType.Update']).toContain(importExistingResponse.headers()['umb-denied-permission']);
+  expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
 });
 
 // Listing the available compositions only reads, even though it is a POST.

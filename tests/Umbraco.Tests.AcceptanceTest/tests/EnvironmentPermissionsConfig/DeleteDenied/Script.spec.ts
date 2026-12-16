@@ -30,8 +30,8 @@ test('cannot delete a script folder from its actions menu', async ({umbracoUi}) 
   await umbracoUi.script.isEntityActionWithNameVisible('Delete', false);
 });
 
-test('cannot delete a script from its actions menu', async ({umbracoUi}) => {
-  // Act
+test('cannot delete a script', async ({umbracoUi}) => {
+  // Arrange
   await umbracoUi.script.clickRootFolderCaretButton();
 
   // Assert

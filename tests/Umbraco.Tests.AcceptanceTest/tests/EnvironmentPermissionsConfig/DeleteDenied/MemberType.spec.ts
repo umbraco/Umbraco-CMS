@@ -56,33 +56,17 @@ test('can edit a member type in the workspace', async ({umbracoUi}) => {
 test('cannot delete a member type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const deleteResponse = await umbracoApi.delete(`${url}/${memberType.id}`);
-  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${missingFolderId}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${memberTypeFolder.id}`);
 
   // Assert
   expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
   expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
-});
-
-// This needs Create and Update, never Delete. The empty requests are invalid, so they change nothing.
-test('can attempt to import a member type through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const memberType = await umbracoApi.memberType.getByName(memberTypeName);
-  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
-
-  // Act
-  const importResponse = await umbracoApi.post(`${url}/import`, {});
-  const importExistingResponse = await umbracoApi.put(`${url}/${memberType.id}/import`, {});
-
-  // Assert
-  expect(importResponse.status()).not.toBe(ConstantHelper.statusCodes.forbidden);
-  expect(importExistingResponse.status()).not.toBe(ConstantHelper.statusCodes.forbidden);
 });

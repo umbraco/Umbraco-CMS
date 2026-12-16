@@ -30,8 +30,8 @@ test('cannot delete a partial view folder from its actions menu', async ({umbrac
   await umbracoUi.partialView.isEntityActionWithNameVisible('Delete', false);
 });
 
-test('cannot delete a partial view from its actions menu', async ({umbracoUi}) => {
-  // Act
+test('cannot delete a partial view', async ({umbracoUi}) => {
+  // Arrange
   await umbracoUi.partialView.clickRootFolderCaretButton();
 
   // Assert

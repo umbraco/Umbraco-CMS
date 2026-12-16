@@ -17,8 +17,8 @@ test('can create a partial view from the partial views root', async ({umbracoUi}
   await umbracoUi.partialView.isEntityActionWithNameVisible('Create');
 });
 
-test('cannot rename a partial view from its actions menu', async ({umbracoUi}) => {
-  // Act
+test('cannot rename a partial view', async ({umbracoUi}) => {
+  // Arrange
   await umbracoUi.partialView.clickRootFolderCaretButton();
 
   // Assert

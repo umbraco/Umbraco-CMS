@@ -30,8 +30,8 @@ test('cannot delete a stylesheet folder from its actions menu', async ({umbracoU
   await umbracoUi.stylesheet.isEntityActionWithNameVisible('Delete', false);
 });
 
-test('cannot delete a stylesheet from its actions menu', async ({umbracoUi}) => {
-  // Act
+test('cannot delete a stylesheet', async ({umbracoUi}) => {
+  // Arrange
   await umbracoUi.stylesheet.clickRootFolderCaretButton();
 
   // Assert

@@ -19,6 +19,7 @@ test('cannot open the actions menu of the dictionary root', async ({umbracoUi}) 
 
 test('cannot create a dictionary item from the dictionary collection', async ({umbracoUi}) => {
   // Arrange
+  await umbracoUi.dictionary.isDictionaryRootEntityActionVisible('ReloadChildrenOf');
   await umbracoUi.dictionary.doesDictionaryCollectionContainText(dictionaryName);
 
   // Assert

@@ -86,15 +86,14 @@ test('cannot create a media type through the Management API', async ({umbracoApi
 test('cannot update a media type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const mediaType = await umbracoApi.mediaType.getByName(mediaTypeName);
+  const mediaTypeFolder = await umbracoApi.mediaType.getByName(mediaTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const updateResponse = await umbracoApi.put(`${url}/${mediaType.id}`, mediaType);
   const moveResponse = await umbracoApi.put(`${url}/${mediaType.id}/move`, {target: null});
-  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${missingFolderId}`, {name: 'Renamed'});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${mediaTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
   expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
@@ -108,14 +107,13 @@ test('cannot update a media type through the Management API', async ({umbracoApi
 test('cannot delete a media type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const mediaType = await umbracoApi.mediaType.getByName(mediaTypeName);
+  const mediaTypeFolder = await umbracoApi.mediaType.getByName(mediaTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.mediaTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const deleteResponse = await umbracoApi.delete(`${url}/${mediaType.id}`);
-  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${missingFolderId}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${mediaTypeFolder.id}`);
 
   // Assert
   expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
@@ -124,7 +122,6 @@ test('cannot delete a media type through the Management API', async ({umbracoApi
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Delete');
 });
 
-// This needs Create and Update, and either may be the one reported when both are denied.
 test('cannot import a media type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const mediaType = await umbracoApi.mediaType.getByName(mediaTypeName);
@@ -136,9 +133,9 @@ test('cannot import a media type through the Management API', async ({umbracoApi
 
   // Assert
   expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.MediaType.Create', 'Umb.MediaType.Update']).toContain(importResponse.headers()['umb-denied-permission']);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
   expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.MediaType.Create', 'Umb.MediaType.Update']).toContain(importExistingResponse.headers()['umb-denied-permission']);
+  expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
 });
 
 // Listing the available compositions only reads, even though it is a POST.

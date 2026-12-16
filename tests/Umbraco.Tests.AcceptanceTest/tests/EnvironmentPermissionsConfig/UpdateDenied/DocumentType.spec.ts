@@ -57,15 +57,14 @@ test('cannot edit a document type in the workspace', async ({umbracoUi}) => {
 test('cannot update a document type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const documentType = await umbracoApi.documentType.getByName(documentTypeName);
+  const documentTypeFolder = await umbracoApi.documentType.getByName(documentTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const updateResponse = await umbracoApi.put(`${url}/${documentType.id}`, documentType);
   const moveResponse = await umbracoApi.put(`${url}/${documentType.id}/move`, {target: null});
-  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${missingFolderId}`, {name: 'Renamed'});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${documentTypeFolder.id}`, {name: 'Renamed'});
   const importResponse = await umbracoApi.post(`${url}/import`, {});
   const importExistingResponse = await umbracoApi.put(`${url}/${documentType.id}/import`, {});
   const createTemplateResponse = await umbracoApi.post(`${url}/${documentType.id}/template`, {});

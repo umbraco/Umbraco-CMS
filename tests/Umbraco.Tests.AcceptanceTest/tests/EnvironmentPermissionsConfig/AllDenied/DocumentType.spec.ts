@@ -86,15 +86,14 @@ test('cannot create a document type through the Management API', async ({umbraco
 test('cannot update a document type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const documentType = await umbracoApi.documentType.getByName(documentTypeName);
+  const documentTypeFolder = await umbracoApi.documentType.getByName(documentTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const updateResponse = await umbracoApi.put(`${url}/${documentType.id}`, documentType);
   const moveResponse = await umbracoApi.put(`${url}/${documentType.id}/move`, {target: null});
-  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${missingFolderId}`, {name: 'Renamed'});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${documentTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
   expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
@@ -108,14 +107,13 @@ test('cannot update a document type through the Management API', async ({umbraco
 test('cannot delete a document type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const documentType = await umbracoApi.documentType.getByName(documentTypeName);
+  const documentTypeFolder = await umbracoApi.documentType.getByName(documentTypeFolderName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentType}`;
   const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentTypeFolder}`;
-  // The environment permissions are checked before a folder is looked up, so a folder that doesn't exist will do.
-  const missingFolderId = crypto.randomUUID();
 
   // Act
   const deleteResponse = await umbracoApi.delete(`${url}/${documentType.id}`);
-  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${missingFolderId}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${documentTypeFolder.id}`);
 
   // Assert
   expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
@@ -124,7 +122,6 @@ test('cannot delete a document type through the Management API', async ({umbraco
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Delete');
 });
 
-// This needs Create and Update, and either may be the one reported when both are denied.
 test('cannot import a document type or create its template through the Management API', async ({umbracoApi}) => {
   // Arrange
   const documentType = await umbracoApi.documentType.getByName(documentTypeName);
@@ -137,11 +134,11 @@ test('cannot import a document type or create its template through the Managemen
 
   // Assert
   expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.DocumentType.Create', 'Umb.DocumentType.Update']).toContain(importResponse.headers()['umb-denied-permission']);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
   expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.DocumentType.Create', 'Umb.DocumentType.Update']).toContain(importExistingResponse.headers()['umb-denied-permission']);
+  expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
   expect(createTemplateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
-  expect(['Umb.Template.Create', 'Umb.DocumentType.Update']).toContain(createTemplateResponse.headers()['umb-denied-permission']);
+  expect(createTemplateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
 });
 
 // Listing the available compositions only reads, even though it is a POST.
