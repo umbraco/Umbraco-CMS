@@ -11,7 +11,9 @@ parameters:
 steps:
   - pwsh: |
       $testFilter = $env:TEST_FILTER_JOB
-      if ($env:TEST_FILTER_IS_RELEASE_RUN -eq 'True') {
+      # Only an explicit 'False' leaves tests out, so a value that could not be resolved runs all of them.
+      Write-Host "Release test run: $env:TEST_FILTER_IS_RELEASE_RUN"
+      if ($env:TEST_FILTER_IS_RELEASE_RUN -ne 'False') {
         $categoryFilter = ''
       } elseif ($env:AGENT_OS -eq 'Windows_NT') {
         $categoryFilter = $env:TEST_FILTER_WINDOWS_NON_RELEASE
