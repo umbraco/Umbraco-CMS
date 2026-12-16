@@ -1670,7 +1670,7 @@ internal abstract class PublishableContentRepositoryBase<TEntity, TRepository, T
         }
     }
 
-    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<TEntity>() + id;
+    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<TEntity, int>(id);
 
     // reading repository purely for looking up by GUID
     // TODO: ugly and to fix we need to decouple the IRepositoryQueryable -> IRepository -> IReadRepository which should all be separate things!
