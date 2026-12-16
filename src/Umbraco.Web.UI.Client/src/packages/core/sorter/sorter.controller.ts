@@ -900,7 +900,6 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 		if (UmbSorterController.activeDragElement) {
 			UmbSorterController.activeDragElement.style.transform = '';
 			UmbSorterController.activeDragElement.draggable = false;
-			UmbSorterController.activeDragElement.removeEventListener('dragend', this.#handleDragEnd);
 		}
 
 		this.#removePlaceholderStyle();

@@ -255,5 +255,11 @@ describe('UmbSorterController', () => {
 			await dragAndCancel(1);
 			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
 		});
+
+		it('reverts an item each time a drag of it is cancelled', async () => {
+			await dragAndCancel(0);
+			await dragAndCancel(0);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
 	});
 });
