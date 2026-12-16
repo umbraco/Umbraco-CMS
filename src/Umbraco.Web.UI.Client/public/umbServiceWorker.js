@@ -14,7 +14,7 @@
  * API requests to the same origin are still handled by MSW as expected.
  * https://github.com/mswjs/msw/discussions/1424
  *
- * It also re-adopts the page after the browser restarts an idle worker (see the second fetch check below).
+ * It also re-adopts pages after the browser restarts an idle worker (see the fetch and message listeners below).
  */
 
 // Static asset extensions to bypass
@@ -109,6 +109,15 @@ self.addEventListener('fetch', function (event) {
 	// pass every request through. Re-adopt the requesting page so mocking carries on.
 	if (typeof activeClientIds !== 'undefined' && activeClientIds.size === 0 && event.clientId) {
 		activeClientIds.add(event.clientId);
+	}
+});
+
+// A page with MSW running sends a keepalive every few seconds. After a restart, adopt every such page, so that
+// all open tabs are mocked again, not only the first one to make a request.
+self.addEventListener('message', function (event) {
+	const clientId = event.source && event.source.id;
+	if (event.data === 'KEEPALIVE_REQUEST' && clientId && typeof activeClientIds !== 'undefined') {
+		activeClientIds.add(clientId);
 	}
 });
 
