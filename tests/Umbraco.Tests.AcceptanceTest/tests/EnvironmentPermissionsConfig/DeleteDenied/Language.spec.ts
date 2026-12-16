@@ -10,7 +10,7 @@ test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.language.goToLanguages();
 });
 
-test('cannot delete a language from the languages collection from its actions menu', async ({umbracoUi}) => {
+test('cannot delete a language from the languages collection', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.language.isCollectionActionWithNameVisible('Create');
   await umbracoUi.language.isEntityActionVisibleInCollectionRowForName(languageName, 'Delete', false);

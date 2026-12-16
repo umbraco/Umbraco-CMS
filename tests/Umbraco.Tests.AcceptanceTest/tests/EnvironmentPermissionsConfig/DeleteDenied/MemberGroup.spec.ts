@@ -9,7 +9,7 @@ test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.memberGroup.goToMemberGroups();
 });
 
-test('cannot delete a member group from the member groups collection from its actions menu', async ({umbracoUi}) => {
+test('cannot delete a member group from the member groups collection', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.memberGroup.isCollectionActionWithNameVisible('Create');
   await umbracoUi.memberGroup.isEntityActionVisibleInCollectionRowForName(memberGroupName, 'Delete', false);

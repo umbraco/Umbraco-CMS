@@ -9,7 +9,7 @@ test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.webhook.goToWebhooks();
 });
 
-test('cannot delete a webhook from the webhooks collection from its actions menu', async ({umbracoUi}) => {
+test('cannot delete a webhook from the webhooks collection', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.webhook.isCollectionActionWithNameVisible('Create');
   await umbracoUi.webhook.isEntityActionVisibleInCollectionRowForName(webhookName, 'Delete', false);
