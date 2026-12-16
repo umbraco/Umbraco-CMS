@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const stylesheetName = 'LockedStylesheet.css';
@@ -49,4 +50,20 @@ test('cannot open the create stylesheet workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.stylesheet.isEntityDetailForbiddenVisible();
   await umbracoUi.stylesheet.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a stylesheet through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.stylesheet}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.stylesheetFolder}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+  const createFolderResponse = await umbracoApi.post(folderUrl, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Stylesheet.Create');
+  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.Stylesheet.Create');
 });

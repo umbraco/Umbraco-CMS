@@ -1,7 +1,9 @@
-import {test} from '@umbraco/acceptance-test-helpers';
+import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const languageName = 'Danish (Denmark)';
+const languageIsoCode = 'da-DK';
 
 test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
@@ -45,4 +47,41 @@ test('cannot open the create language workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.language.isEntityDetailForbiddenVisible();
   await umbracoUi.language.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a language through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.language}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Create');
+});
+
+test('cannot update a language through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const language = await umbracoApi.language.get(languageIsoCode);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.language}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${languageIsoCode}`, language);
+
+  // Assert
+  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Update');
+});
+
+test('cannot delete a language through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.language}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${languageIsoCode}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Delete');
 });

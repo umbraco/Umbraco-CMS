@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const scriptName = 'LockedScript.js';
@@ -17,7 +18,7 @@ test('can create a script from the scripts root', async ({umbracoUi}) => {
   await umbracoUi.script.isEntityActionWithNameVisible('Create');
 });
 
-test('cannot delete a script folder', async ({umbracoUi}) => {
+test('cannot delete a script folder from its actions menu', async ({umbracoUi}) => {
   // Arrange
   await umbracoUi.script.clickRootFolderCaretButton();
 
@@ -29,7 +30,7 @@ test('cannot delete a script folder', async ({umbracoUi}) => {
   await umbracoUi.script.isEntityActionWithNameVisible('Delete', false);
 });
 
-test('cannot delete a script', async ({umbracoUi}) => {
+test('cannot delete a script from its actions menu', async ({umbracoUi}) => {
   // Act
   await umbracoUi.script.clickRootFolderCaretButton();
 
@@ -50,4 +51,22 @@ test('can edit a script in the workspace', async ({umbracoUi}) => {
   await umbracoUi.script.isSaveButtonEnabled();
   await umbracoUi.script.isReadOnlyTagVisible(false);
   await umbracoUi.script.isMonacoEditorEditable();
+});
+
+test('cannot delete a script through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const script = await umbracoApi.script.get(scriptName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.script}`;
+  const path = encodeURIComponent(script.path);
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.scriptFolder}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${path}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${encodeURIComponent(scriptFolderName)}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
+  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
 });

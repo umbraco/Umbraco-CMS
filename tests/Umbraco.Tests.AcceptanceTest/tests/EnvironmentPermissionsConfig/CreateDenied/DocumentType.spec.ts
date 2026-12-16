@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const documentTypeName = 'LockedDocumentType';
@@ -60,4 +61,33 @@ test('cannot open the create document type workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.documentType.isEntityDetailForbiddenVisible();
   await umbracoUi.documentType.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a document type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const documentType = await umbracoApi.documentType.getByName(documentTypeName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.documentTypeFolder}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+  const copyResponse = await umbracoApi.post(`${url}/${documentType.id}/copy`, {target: null});
+  const createFolderResponse = await umbracoApi.post(folderUrl, {});
+  const importResponse = await umbracoApi.post(`${url}/import`, {});
+  const importExistingResponse = await umbracoApi.put(`${url}/${documentType.id}/import`, {});
+  const createTemplateResponse = await umbracoApi.post(`${url}/${documentType.id}/template`, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
+  expect(copyResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
+  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
+  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
+  expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
+  expect(createTemplateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createTemplateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
 });

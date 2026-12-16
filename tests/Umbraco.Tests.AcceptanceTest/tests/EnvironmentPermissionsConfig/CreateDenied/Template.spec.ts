@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const templateName = 'LockedTemplate';
@@ -49,4 +50,16 @@ test('cannot open the create template workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.template.isEntityDetailForbiddenVisible();
   await umbracoUi.template.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a template through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
 });

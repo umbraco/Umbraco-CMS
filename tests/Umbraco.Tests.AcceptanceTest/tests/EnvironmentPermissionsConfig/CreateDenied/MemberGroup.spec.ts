@@ -1,14 +1,11 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const memberGroupName = 'LockedMemberGroup';
 
 test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
-  await umbracoUi.memberGroup.goToSection(ConstantHelper.sections.settings);
-  // The document types root shows its reload action inline only once Create is denied, so the environment permissions
-  // have been applied before the member groups are opened.
-  await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
   await umbracoUi.memberGroup.goToMemberGroups();
 });
 
@@ -19,6 +16,10 @@ test('cannot create a member group from the member groups collection', async ({u
 });
 
 test('cannot create a member group from the member groups tree item', async ({umbracoUi}) => {
+  // Arrange
+  // A sibling's action shows the sidebar's actions have rendered.
+  await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Members', 'Create');
+
   // Assert
   await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Member Groups', 'Create', false);
 });
@@ -40,4 +41,16 @@ test('cannot open the create member group workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.memberGroup.isEntityDetailForbiddenVisible();
   await umbracoUi.memberGroup.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a member group through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberGroup}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Create');
 });

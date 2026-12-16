@@ -1,4 +1,5 @@
-import {test} from '@umbraco/acceptance-test-helpers';
+import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const webhookName = 'LockedWebhook';
@@ -31,4 +32,16 @@ test('cannot open the create webhook workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.webhook.isEntityDetailForbiddenVisible();
   await umbracoUi.webhook.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a webhook through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.webhook}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Create');
 });

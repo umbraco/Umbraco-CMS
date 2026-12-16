@@ -177,16 +177,6 @@ export class ApiHelpers {
     return location.replace(/\/+$/, '').split('/').pop()!;
   }
 
-  /**
-   * Returns the environment permission that refused the request, or undefined when no permission refused it.
-   */
-  getDeniedPermission(response: APIResponse): string | undefined {
-    if (response.status() !== ConstantHelper.statusCodes.forbidden) {
-      return undefined;
-    }
-    return response.headers()['umb-denied-permission'];
-  }
-
   // Examine indexes asynchronously after create; await this before a UI search so the item is findable.
   async waitUntilItemIsIndexed(searchEndpoint: string, query: string, id: string, timeout: number = ConstantHelper.timeout.veryLong) {
     await expect.poll(async () => {

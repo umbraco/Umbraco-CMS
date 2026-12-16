@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const partialViewName = 'LockedPartialView.cshtml';
@@ -49,4 +50,20 @@ test('cannot open the create partial view workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.partialView.isEntityDetailForbiddenVisible();
   await umbracoUi.partialView.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a partial view through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.partialView}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.partialViewFolder}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+  const createFolderResponse = await umbracoApi.post(folderUrl, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
+  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
 });

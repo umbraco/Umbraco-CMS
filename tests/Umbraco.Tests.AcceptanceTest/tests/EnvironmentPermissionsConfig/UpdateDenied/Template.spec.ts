@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const templateName = 'LockedTemplate';
@@ -39,4 +40,17 @@ test('cannot edit a template in the workspace', async ({umbracoUi}) => {
   await umbracoUi.template.isSaveButtonEnabled(false);
   await umbracoUi.template.isWorkspaceNameEditable(false);
   await umbracoUi.template.isMonacoEditorReadOnly();
+});
+
+test('cannot update a template through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const template = await umbracoApi.template.getByName(templateName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${template.id}`, template);
+
+  // Assert
+  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Update');
 });

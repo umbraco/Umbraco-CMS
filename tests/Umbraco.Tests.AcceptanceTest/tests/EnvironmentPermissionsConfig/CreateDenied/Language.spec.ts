@@ -1,4 +1,5 @@
-import {test} from '@umbraco/acceptance-test-helpers';
+import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const languageName = 'Danish (Denmark)';
@@ -40,4 +41,16 @@ test('cannot open the create language workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.language.isEntityDetailForbiddenVisible();
   await umbracoUi.language.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a language through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.language}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Create');
 });

@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const templateName = 'LockedTemplate';
@@ -19,7 +20,7 @@ test('cannot open the actions menu of the templates root', async ({umbracoUi}) =
 test('cannot open the actions menu of a template', async ({umbracoUi}) => {
   // Arrange
   await umbracoUi.template.clickRootFolderCaretButton();
-  await umbracoUi.template.isTreeItemVisible(templateName);
+  await umbracoUi.template.isInlineEntityActionVisibleForName(templateName, 'ReloadChildrenOf');
 
   // Assert
   await umbracoUi.template.isSidebarActionsMenuVisibleForName(templateName, false);
@@ -46,4 +47,54 @@ test('cannot open the create template workspace', async ({umbracoUi}) => {
   // Assert
   await umbracoUi.template.isEntityDetailForbiddenVisible();
   await umbracoUi.template.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a template through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
+});
+
+test('cannot update a template through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const template = await umbracoApi.template.getByName(templateName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${template.id}`, template);
+
+  // Assert
+  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Update');
+});
+
+test('cannot delete a template through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const template = await umbracoApi.template.getByName(templateName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${template.id}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Delete');
+});
+
+// Running a template query only reads, even though it is a POST.
+test('can run a template query through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const response = await umbracoApi.post(`${url}/query/execute`, {take: 1});
+
+  // Assert
+  expect(response.status()).toBe(ConstantHelper.statusCodes.ok);
 });

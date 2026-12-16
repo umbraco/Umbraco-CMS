@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const dictionaryName = 'LockedDictionaryItem';
@@ -52,4 +53,19 @@ test('cannot open the create dictionary item workspace', async ({umbracoUi}) => 
   // Assert
   await umbracoUi.dictionary.isEntityDetailForbiddenVisible();
   await umbracoUi.dictionary.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a dictionary item through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dictionary}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+  const importResponse = await umbracoApi.post(`${url}/import`, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
+  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
 });

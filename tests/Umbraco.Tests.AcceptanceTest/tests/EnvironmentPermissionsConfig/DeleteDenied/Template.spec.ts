@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const templateName = 'LockedTemplate';
@@ -16,7 +17,7 @@ test('can create a template from the templates root', async ({umbracoUi}) => {
   await umbracoUi.template.isEntityActionWithNameVisible('Create');
 });
 
-test('cannot delete a template', async ({umbracoUi}) => {
+test('cannot delete a template from its actions menu', async ({umbracoUi}) => {
   // Arrange
   await umbracoUi.template.clickRootFolderCaretButton();
 
@@ -40,4 +41,17 @@ test('can edit a template in the workspace', async ({umbracoUi}) => {
   await umbracoUi.template.isReadOnlyTagVisible(false);
   await umbracoUi.template.isWorkspaceNameEditable();
   await umbracoUi.template.isMonacoEditorEditable();
+});
+
+test('cannot delete a template through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const template = await umbracoApi.template.getByName(templateName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${template.id}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Delete');
 });

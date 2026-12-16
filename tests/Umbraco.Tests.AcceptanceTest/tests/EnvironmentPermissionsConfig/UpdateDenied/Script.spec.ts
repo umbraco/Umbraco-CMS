@@ -1,4 +1,5 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const scriptName = 'LockedScript.js';
@@ -16,7 +17,7 @@ test('can create a script from the scripts root', async ({umbracoUi}) => {
   await umbracoUi.script.isEntityActionWithNameVisible('Create');
 });
 
-test('cannot rename a script', async ({umbracoUi}) => {
+test('cannot rename a script from its actions menu', async ({umbracoUi}) => {
   // Act
   await umbracoUi.script.clickRootFolderCaretButton();
 
@@ -37,4 +38,21 @@ test('cannot edit a script in the workspace', async ({umbracoUi}) => {
   await umbracoUi.script.isReadOnlyTagVisible();
   await umbracoUi.script.isSaveButtonEnabled(false);
   await umbracoUi.script.isMonacoEditorReadOnly();
+});
+
+test('cannot update a script through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const script = await umbracoApi.script.get(scriptName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.script}`;
+  const path = encodeURIComponent(script.path);
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${path}`, {content: script.content});
+  const renameResponse = await umbracoApi.put(`${url}/${path}/rename`, {name: script.name});
+
+  // Assert
+  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Update');
+  expect(renameResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Update');
 });

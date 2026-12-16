@@ -1,7 +1,9 @@
-import {test} from '@umbraco/acceptance-test-helpers';
+import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const languageName = 'Danish (Denmark)';
+const languageIsoCode = 'da-DK';
 
 test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
@@ -27,4 +29,17 @@ test('cannot edit a language in the workspace', async ({umbracoUi}) => {
   await umbracoUi.language.isReadOnlyTagVisible();
   await umbracoUi.language.isSaveButtonEnabled(false);
   await umbracoUi.language.isWorkspaceNameEditable(false);
+});
+
+test('cannot update a language through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const language = await umbracoApi.language.get(languageIsoCode);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.language}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${languageIsoCode}`, language);
+
+  // Assert
+  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Update');
 });
