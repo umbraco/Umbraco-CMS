@@ -88,7 +88,7 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 		this.#init();
 
 		this.observe(
-			umbPermissionRegistry.permissionResult(this, { allOf: [UMB_DATA_TYPE_PERMISSION_CREATE] }),
+			umbPermissionRegistry.permissionDecision(this, { allOf: [UMB_DATA_TYPE_PERMISSION_CREATE] }),
 			({ permitted }) => (this._isCreateAllowed = permitted === true),
 			null,
 		);
