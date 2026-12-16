@@ -292,7 +292,7 @@ public class DefaultRepositoryCachePolicy<TEntity, TId> : RepositoryCachePolicyB
     /// <inheritdoc />
     public override void ClearAll() => Cache.ClearByKey(EntityTypeCacheKey);
 
-    protected string GetEntityCacheKey(int id) => EntityTypeCacheKey + id.ToString(CultureInfo.InvariantCulture);
+    protected string GetEntityCacheKey(int id) => string.Create(CultureInfo.InvariantCulture, $"{EntityTypeCacheKey}{id}");
 
     protected string GetEntityCacheKey(TId? id)
     {
@@ -303,7 +303,7 @@ public class DefaultRepositoryCachePolicy<TEntity, TId> : RepositoryCachePolicyB
 
         if (typeof(TId).IsValueType)
         {
-            return EntityTypeCacheKey + Convert.ToString(id, CultureInfo.InvariantCulture);
+            return string.Create(CultureInfo.InvariantCulture, $"{EntityTypeCacheKey}{id}");
         }
 
         return EntityTypeCacheKey + id?.ToString()?.ToUpperInvariant();

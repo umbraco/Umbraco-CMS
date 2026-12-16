@@ -49,7 +49,7 @@ public static class RepositoryCacheKeys
 
         if (typeof(TId).IsValueType)
         {
-            return GetKey<T>() + Convert.ToString(id, CultureInfo.InvariantCulture);
+            return string.Create(CultureInfo.InvariantCulture, $"{GetKey<T>()}{id}");
         }
 
         return GetKey<T>() + id?.ToString()?.ToUpperInvariant();
