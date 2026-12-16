@@ -51,6 +51,7 @@ const tsConfigBase = {
 		'index.ts',
 		'storybook/stories/**/*.ts',
 		'examples/**/*.ts',
+		'utils/vitest/*.d.ts',
 	],
 	exclude: ['node_modules', 'dist', 'dist-cms', 'mocks/tools'],
 	references: [

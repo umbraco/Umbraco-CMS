@@ -12,6 +12,9 @@ import type { UmbTestRunnerWindow } from '@umbraco-cms/internal/test-utils';
 
 declare const __UMB_TEST_RUN_A11Y__: boolean;
 
+// TODO: remove with Web Test Runner, together with utils/vitest/mocha-hooks.d.ts; keeps Mocha's hook names working meanwhile.
+Object.assign(globalThis, { before: beforeAll, after: afterAll });
+
 chai.use(chaiDomDiff);
 chai.use(chaiA11yAxe);
 
