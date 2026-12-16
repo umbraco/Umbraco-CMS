@@ -77,14 +77,14 @@ test('cannot create a member type through the Management API', async ({umbracoAp
   const importExistingResponse = await umbracoApi.put(`${url}/${memberType.id}/import`, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
-  expect(copyResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(copyResponse.status()).toBe(403);
   expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
-  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.status()).toBe(403);
   expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
-  expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importExistingResponse.status()).toBe(403);
   expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
 });

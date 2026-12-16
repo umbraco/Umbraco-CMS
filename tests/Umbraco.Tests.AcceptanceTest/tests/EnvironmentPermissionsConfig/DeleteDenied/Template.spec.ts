@@ -52,6 +52,6 @@ test('cannot delete a template through the Management API', async ({umbracoApi})
   const deleteResponse = await umbracoApi.delete(`${url}/${template.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Delete');
 });

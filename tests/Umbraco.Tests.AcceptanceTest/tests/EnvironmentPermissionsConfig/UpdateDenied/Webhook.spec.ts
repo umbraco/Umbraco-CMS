@@ -34,6 +34,6 @@ test('cannot update a webhook through the Management API', async ({umbracoApi}) 
   const updateResponse = await umbracoApi.put(`${url}/${webhook.id}`, webhook);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Update');
 });

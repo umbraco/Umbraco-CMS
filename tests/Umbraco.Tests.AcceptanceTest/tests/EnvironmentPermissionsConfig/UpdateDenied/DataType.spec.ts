@@ -67,10 +67,10 @@ test('cannot update a data type through the Management API', async ({umbracoApi}
   const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${dataTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
-  expect(renameFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameFolderResponse.status()).toBe(403);
   expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
 });

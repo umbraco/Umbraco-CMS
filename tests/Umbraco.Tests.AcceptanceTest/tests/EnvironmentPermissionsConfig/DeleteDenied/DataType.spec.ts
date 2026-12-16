@@ -66,8 +66,8 @@ test('cannot delete a data type through the Management API', async ({umbracoApi}
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${dataTypeFolder.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Delete');
 });

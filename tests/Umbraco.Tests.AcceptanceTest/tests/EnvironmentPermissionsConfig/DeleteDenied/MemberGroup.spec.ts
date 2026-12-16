@@ -34,6 +34,6 @@ test('cannot delete a member group through the Management API', async ({umbracoA
   const deleteResponse = await umbracoApi.delete(`${url}/${memberGroup.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Delete');
 });

@@ -75,11 +75,11 @@ test('cannot create a document type through the Management API', async ({umbraco
   const createFolderResponse = await umbracoApi.post(folderUrl, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
-  expect(copyResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(copyResponse.status()).toBe(403);
   expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
-  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.status()).toBe(403);
   expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
 });
 
@@ -96,11 +96,11 @@ test('cannot update a document type through the Management API', async ({umbraco
   const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${documentTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(renameFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameFolderResponse.status()).toBe(403);
   expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
 });
 
@@ -116,9 +116,9 @@ test('cannot delete a document type through the Management API', async ({umbraco
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${documentTypeFolder.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Delete');
 });
 
@@ -133,11 +133,11 @@ test('cannot import a document type or create its template through the Managemen
   const createTemplateResponse = await umbracoApi.post(`${url}/${documentType.id}/template`, {});
 
   // Assert
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
-  expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importExistingResponse.status()).toBe(403);
   expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Create');
-  expect(createTemplateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createTemplateResponse.status()).toBe(403);
   expect(createTemplateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
 });
 
@@ -151,5 +151,5 @@ test('can list the available compositions of a document type through the Managem
   const response = await umbracoApi.post(`${url}/available-compositions`, noCompositions);
 
   // Assert
-  expect(response.status()).toBe(ConstantHelper.statusCodes.ok);
+  expect(response.status()).toBe(200);
 });

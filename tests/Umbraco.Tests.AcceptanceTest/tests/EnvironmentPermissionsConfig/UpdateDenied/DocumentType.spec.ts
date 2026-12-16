@@ -70,16 +70,16 @@ test('cannot update a document type through the Management API', async ({umbraco
   const createTemplateResponse = await umbracoApi.post(`${url}/${documentType.id}/template`, {});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(renameFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameFolderResponse.status()).toBe(403);
   expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importExistingResponse.status()).toBe(403);
   expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
-  expect(createTemplateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createTemplateResponse.status()).toBe(403);
   expect(createTemplateResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Update');
 });

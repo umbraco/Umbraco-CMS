@@ -273,8 +273,7 @@
 
   public static readonly statusCodes = {
     ok: 200,
-    created: 201,
-    forbidden: 403
+    created: 201
   }
 
   public static readonly httpMethods = {

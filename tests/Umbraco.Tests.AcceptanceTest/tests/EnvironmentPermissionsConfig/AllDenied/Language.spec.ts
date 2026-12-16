@@ -57,7 +57,7 @@ test('cannot create a language through the Management API', async ({umbracoApi})
   const createResponse = await umbracoApi.post(url, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Create');
 });
 
@@ -70,7 +70,7 @@ test('cannot update a language through the Management API', async ({umbracoApi})
   const updateResponse = await umbracoApi.put(`${url}/${languageIsoCode}`, language);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Update');
 });
 
@@ -82,6 +82,6 @@ test('cannot delete a language through the Management API', async ({umbracoApi})
   const deleteResponse = await umbracoApi.delete(`${url}/${languageIsoCode}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Delete');
 });

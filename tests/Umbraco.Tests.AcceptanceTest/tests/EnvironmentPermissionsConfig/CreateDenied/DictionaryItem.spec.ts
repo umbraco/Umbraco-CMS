@@ -65,8 +65,8 @@ test('cannot create a dictionary item through the Management API', async ({umbra
   const importResponse = await umbracoApi.post(`${url}/import`, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
 });

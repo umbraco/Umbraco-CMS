@@ -69,11 +69,11 @@ test('cannot create a data type through the Management API', async ({umbracoApi}
   const createFolderResponse = await umbracoApi.post(folderUrl, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Create');
-  expect(copyResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(copyResponse.status()).toBe(403);
   expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Create');
-  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.status()).toBe(403);
   expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Create');
 });
 
@@ -90,11 +90,11 @@ test('cannot update a data type through the Management API', async ({umbracoApi}
   const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${dataTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
-  expect(renameFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameFolderResponse.status()).toBe(403);
   expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
 });
 
@@ -110,8 +110,8 @@ test('cannot delete a data type through the Management API', async ({umbracoApi}
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${dataTypeFolder.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Delete');
 });

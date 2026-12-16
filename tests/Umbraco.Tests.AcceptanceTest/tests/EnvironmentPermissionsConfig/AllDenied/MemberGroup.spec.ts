@@ -56,7 +56,7 @@ test('cannot create a member group through the Management API', async ({umbracoA
   const createResponse = await umbracoApi.post(url, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Create');
 });
 
@@ -69,7 +69,7 @@ test('cannot update a member group through the Management API', async ({umbracoA
   const updateResponse = await umbracoApi.put(`${url}/${memberGroup.id}`, memberGroup);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Update');
 });
 
@@ -82,6 +82,6 @@ test('cannot delete a member group through the Management API', async ({umbracoA
   const deleteResponse = await umbracoApi.delete(`${url}/${memberGroup.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Delete');
 });

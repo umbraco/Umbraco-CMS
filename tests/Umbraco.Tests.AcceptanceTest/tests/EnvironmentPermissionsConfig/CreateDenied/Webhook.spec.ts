@@ -42,6 +42,6 @@ test('cannot create a webhook through the Management API', async ({umbracoApi}) 
   const createResponse = await umbracoApi.post(url, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Create');
 });

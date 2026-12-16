@@ -69,14 +69,14 @@ test('cannot update a media type through the Management API', async ({umbracoApi
   const importExistingResponse = await umbracoApi.put(`${url}/${mediaType.id}/import`, {});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
-  expect(renameFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameFolderResponse.status()).toBe(403);
   expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
-  expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importExistingResponse.status()).toBe(403);
   expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
 });

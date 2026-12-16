@@ -57,7 +57,7 @@ test('cannot create a template through the Management API', async ({umbracoApi})
   const createResponse = await umbracoApi.post(url, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
 });
 
@@ -70,7 +70,7 @@ test('cannot update a template through the Management API', async ({umbracoApi})
   const updateResponse = await umbracoApi.put(`${url}/${template.id}`, template);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Update');
 });
 
@@ -83,7 +83,7 @@ test('cannot delete a template through the Management API', async ({umbracoApi})
   const deleteResponse = await umbracoApi.delete(`${url}/${template.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Delete');
 });
 
@@ -96,5 +96,5 @@ test('can run a template query through the Management API', async ({umbracoApi})
   const response = await umbracoApi.post(`${url}/query/execute`, {take: 1});
 
   // Assert
-  expect(response.status()).toBe(ConstantHelper.statusCodes.ok);
+  expect(response.status()).toBe(200);
 });

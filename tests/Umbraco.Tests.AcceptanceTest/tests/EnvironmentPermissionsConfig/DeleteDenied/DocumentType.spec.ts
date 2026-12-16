@@ -65,8 +65,8 @@ test('cannot delete a document type through the Management API', async ({umbraco
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${documentTypeFolder.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DocumentType.Delete');
 });

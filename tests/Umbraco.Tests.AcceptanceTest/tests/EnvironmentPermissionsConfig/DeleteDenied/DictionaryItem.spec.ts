@@ -43,6 +43,6 @@ test('cannot delete a dictionary item through the Management API', async ({umbra
   const deleteResponse = await umbracoApi.delete(`${url}/${dictionaryItem.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Delete');
 });

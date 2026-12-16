@@ -51,6 +51,6 @@ test('cannot update a template through the Management API', async ({umbracoApi})
   const updateResponse = await umbracoApi.put(`${url}/${template.id}`, template);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Template.Update');
 });

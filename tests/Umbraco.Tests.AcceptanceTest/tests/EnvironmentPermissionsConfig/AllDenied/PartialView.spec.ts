@@ -68,9 +68,9 @@ test('cannot create a partial view through the Management API', async ({umbracoA
   const createFolderResponse = await umbracoApi.post(folderUrl, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
-  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.status()).toBe(403);
   expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
 });
 
@@ -85,9 +85,9 @@ test('cannot update a partial view through the Management API', async ({umbracoA
   const renameResponse = await umbracoApi.put(`${url}/${path}/rename`, {name: partialView.name});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Update');
-  expect(renameResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameResponse.status()).toBe(403);
   expect(renameResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Update');
 });
 
@@ -103,8 +103,8 @@ test('cannot delete a partial view through the Management API', async ({umbracoA
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${encodeURIComponent(partialViewFolderName)}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Delete');
 });

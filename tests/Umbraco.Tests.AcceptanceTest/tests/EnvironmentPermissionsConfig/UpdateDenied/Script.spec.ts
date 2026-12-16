@@ -51,8 +51,8 @@ test('cannot update a script through the Management API', async ({umbracoApi}) =
   const renameResponse = await umbracoApi.put(`${url}/${path}/rename`, {name: script.name});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Update');
-  expect(renameResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameResponse.status()).toBe(403);
   expect(renameResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Update');
 });

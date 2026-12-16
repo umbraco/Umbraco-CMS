@@ -34,6 +34,6 @@ test('cannot delete a language through the Management API', async ({umbracoApi})
   const deleteResponse = await umbracoApi.delete(`${url}/${languageIsoCode}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Delete');
 });

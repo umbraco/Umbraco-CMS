@@ -65,8 +65,8 @@ test('cannot delete a partial view through the Management API', async ({umbracoA
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${encodeURIComponent(partialViewFolderName)}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Delete');
 });

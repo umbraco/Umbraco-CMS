@@ -65,8 +65,8 @@ test('cannot delete a script through the Management API', async ({umbracoApi}) =
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${encodeURIComponent(scriptFolderName)}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
 });

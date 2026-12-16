@@ -66,7 +66,7 @@ test('cannot create a dictionary item through the Management API', async ({umbra
   const createResponse = await umbracoApi.post(url, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
 });
 
@@ -80,9 +80,9 @@ test('cannot update a dictionary item through the Management API', async ({umbra
   const moveResponse = await umbracoApi.put(`${url}/${dictionaryItem.id}/move`, {target: null});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Update');
 });
 
@@ -95,7 +95,7 @@ test('cannot delete a dictionary item through the Management API', async ({umbra
   const deleteResponse = await umbracoApi.delete(`${url}/${dictionaryItem.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Delete');
 });
 
@@ -107,6 +107,6 @@ test('cannot import a dictionary item through the Management API', async ({umbra
   const importResponse = await umbracoApi.post(`${url}/import`, {});
 
   // Assert
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Create');
 });

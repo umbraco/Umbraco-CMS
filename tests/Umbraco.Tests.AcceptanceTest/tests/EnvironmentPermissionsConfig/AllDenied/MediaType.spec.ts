@@ -75,11 +75,11 @@ test('cannot create a media type through the Management API', async ({umbracoApi
   const createFolderResponse = await umbracoApi.post(folderUrl, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
-  expect(copyResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(copyResponse.status()).toBe(403);
   expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
-  expect(createFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createFolderResponse.status()).toBe(403);
   expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
 });
 
@@ -96,11 +96,11 @@ test('cannot update a media type through the Management API', async ({umbracoApi
   const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${mediaTypeFolder.id}`, {name: 'Renamed'});
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
-  expect(moveResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(moveResponse.status()).toBe(403);
   expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
-  expect(renameFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(renameFolderResponse.status()).toBe(403);
   expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Update');
 });
 
@@ -116,9 +116,9 @@ test('cannot delete a media type through the Management API', async ({umbracoApi
   const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${mediaTypeFolder.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Delete');
-  expect(deleteFolderResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteFolderResponse.status()).toBe(403);
   expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Delete');
 });
 
@@ -132,9 +132,9 @@ test('cannot import a media type through the Management API', async ({umbracoApi
   const importExistingResponse = await umbracoApi.put(`${url}/${mediaType.id}/import`, {});
 
   // Assert
-  expect(importResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importResponse.status()).toBe(403);
   expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
-  expect(importExistingResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(importExistingResponse.status()).toBe(403);
   expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.MediaType.Create');
 });
 
@@ -148,5 +148,5 @@ test('can list the available compositions of a media type through the Management
   const response = await umbracoApi.post(`${url}/available-compositions`, noCompositions);
 
   // Assert
-  expect(response.status()).toBe(ConstantHelper.statusCodes.ok);
+  expect(response.status()).toBe(200);
 });

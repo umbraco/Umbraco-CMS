@@ -39,6 +39,6 @@ test('cannot update a member group through the Management API', async ({umbracoA
   const updateResponse = await umbracoApi.put(`${url}/${memberGroup.id}`, memberGroup);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Update');
 });

@@ -47,7 +47,7 @@ test('cannot create a webhook through the Management API', async ({umbracoApi}) 
   const createResponse = await umbracoApi.post(url, {});
 
   // Assert
-  expect(createResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Create');
 });
 
@@ -60,7 +60,7 @@ test('cannot update a webhook through the Management API', async ({umbracoApi}) 
   const updateResponse = await umbracoApi.put(`${url}/${webhook.id}`, webhook);
 
   // Assert
-  expect(updateResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Update');
 });
 
@@ -73,6 +73,6 @@ test('cannot delete a webhook through the Management API', async ({umbracoApi}) 
   const deleteResponse = await umbracoApi.delete(`${url}/${webhook.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Delete');
 });

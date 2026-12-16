@@ -34,6 +34,6 @@ test('cannot delete a webhook through the Management API', async ({umbracoApi}) 
   const deleteResponse = await umbracoApi.delete(`${url}/${webhook.id}`);
 
   // Assert
-  expect(deleteResponse.status()).toBe(ConstantHelper.statusCodes.forbidden);
+  expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Webhook.Delete');
 });
