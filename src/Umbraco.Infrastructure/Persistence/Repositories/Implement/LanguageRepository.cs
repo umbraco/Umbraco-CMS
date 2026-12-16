@@ -25,6 +25,9 @@ internal sealed class LanguageRepository : AsyncEntityRepositoryBase<Guid, ILang
 
     // Lock on _codeKeyMap for all map operations — the repository is a singleton.
     // Maps are rebuilt on PerformGetAllAsync and allow fast ISO code / Key lookups without deep-cloning.
+    // Every scope shares the maps, and they follow the latest write or rebuild from any scope, committed or not: a
+    // lookup can find a language another scope has not committed, and miss one its own scope wrote once another scope
+    // rebuilt the maps. Only one scope writes languages at a time, as the service takes the languages write lock.
     private readonly Dictionary<string, Guid> _codeKeyMap = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Guid, string> _keyCodeMap = new();
 

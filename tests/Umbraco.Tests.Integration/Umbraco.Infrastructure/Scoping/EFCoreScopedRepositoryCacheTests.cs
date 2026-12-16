@@ -41,6 +41,8 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
 
     private IMemberGroupRepository MemberGroupRepository => GetRequiredService<IMemberGroupRepository>();
 
+    private ILanguageRepository LanguageRepository => GetRequiredService<ILanguageRepository>();
+
     protected override void ConfigureTestServices(IServiceCollection services)
         => services.AddUnique(new AppCaches(
             new DeepCloneAppCache(new ObjectCacheAppCache()),
@@ -148,26 +150,21 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
         });
     }
 
-    [TestCase(ScopeShape.CoreScope)]
-    [TestCase(ScopeShape.RootEFCoreScope)]
-    [TestCase(ScopeShape.NestedEFCoreScope)]
-    public async Task A_Language_Deleted_In_A_Scope_That_Rolls_Back_Is_Still_Found_By_Its_Iso_Code(ScopeShape shape)
+    [TestCase(ScopeShape.CoreScope, true)]
+    [TestCase(ScopeShape.RootEFCoreScope, true)]
+    [TestCase(ScopeShape.NestedEFCoreScope, true)]
+    [TestCase(ScopeShape.CoreScope, false)]
+    public async Task A_Language_Deleted_In_A_Scope_That_Rolls_Back_Is_Still_Found_By_Its_Iso_Code(ScopeShape shape, bool committedLanguagesAreCached)
     {
-        ILanguage language = new Language("da-DK", "Danish");
-        Assert.That((await GetRequiredService<ILanguageService>().CreateAsync(language, Constants.Security.SuperUserKey)).Success, Is.True);
-        ILanguageRepository repository = GetRequiredService<ILanguageRepository>();
-        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => repository.GetByIsoCodeAsync("da-DK"));
-
-        await InScopeAsync(shape, complete: false, () => repository.DeleteAsync(language, CancellationToken.None));
-
-        ILanguage? found = null;
-        Guid? key = null;
-        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () =>
+        Language language = await CreateCachedLanguageAsync("da-DK", "Danish");
+        if (committedLanguagesAreCached is false)
         {
-            key = await repository.GetKeyByIsoCodeAsync("da-DK", throwOnNotFound: false);
-            found = await repository.GetByIsoCodeAsync("da-DK");
-        });
+            AppCaches.IsolatedCaches.ClearCache<ILanguage>();
+        }
 
+        await InScopeAsync(shape, complete: false, () => LanguageRepository.DeleteAsync(language, CancellationToken.None));
+
+        (Guid? key, ILanguage? found) = await FindByIsoCodeAsync("da-DK");
         Assert.Multiple(() =>
         {
             Assert.That(key, Is.EqualTo(language.Key));
@@ -178,15 +175,40 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
     [TestCase(ScopeShape.CoreScope)]
     [TestCase(ScopeShape.RootEFCoreScope)]
     [TestCase(ScopeShape.NestedEFCoreScope)]
+    public async Task A_Language_Given_Another_Iso_Code_In_A_Scope_That_Rolls_Back_Is_Found_By_Its_Committed_Iso_Code_Only(ScopeShape shape)
+    {
+        Language language = await CreateCachedLanguageAsync("da-DK", "Danish");
+
+        await InScopeAsync(shape, complete: false, async () =>
+        {
+            language.IsoCode = "sv-SE";
+            await LanguageRepository.SaveAsync(language, CancellationToken.None);
+        });
+
+        (Guid? committedKey, ILanguage? committed) = await FindByIsoCodeAsync("da-DK");
+        (Guid? uncommittedKey, _) = await FindByIsoCodeAsync("sv-SE");
+        string? isoCode = null;
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () => isoCode = await LanguageRepository.GetIsoCodeByKeyAsync(language.Key, throwOnNotFound: false));
+        Assert.Multiple(() =>
+        {
+            Assert.That(committedKey, Is.EqualTo(language.Key));
+            Assert.That(committed?.IsoCode, Is.EqualTo("da-DK"));
+            Assert.That(uncommittedKey, Is.Null);
+            Assert.That(isoCode, Is.EqualTo("da-DK"));
+        });
+    }
+
+    [TestCase(ScopeShape.CoreScope)]
+    [TestCase(ScopeShape.RootEFCoreScope)]
+    [TestCase(ScopeShape.NestedEFCoreScope)]
     public async Task A_Language_Created_In_A_Scope_That_Rolls_Back_Is_Not_Found_By_Its_Iso_Code(ScopeShape shape)
     {
-        ILanguageRepository repository = GetRequiredService<ILanguageRepository>();
-        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => repository.GetAllAsync(CancellationToken.None));
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => LanguageRepository.GetAllAsync(CancellationToken.None));
 
-        await InScopeAsync(shape, complete: false, () => repository.SaveAsync(new Language("da-DK", "Danish"), CancellationToken.None));
+        await InScopeAsync(shape, complete: false, () => LanguageRepository.SaveAsync(new Language("da-DK", "Danish"), CancellationToken.None));
 
         Guid? key = Guid.Empty;
-        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () => key = await repository.GetKeyByIsoCodeAsync("da-DK", throwOnNotFound: false));
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () => key = await LanguageRepository.GetKeyByIsoCodeAsync("da-DK", throwOnNotFound: false));
         Assert.That(key, Is.Null);
     }
 
@@ -463,6 +485,27 @@ internal sealed class EFCoreScopedRepositoryCacheTests : UmbracoIntegrationTest
         IMemberGroup? group = null;
         await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () => group = await MemberGroupRepository.GetAsync(key, CancellationToken.None));
         return group;
+    }
+
+    private async Task<Language> CreateCachedLanguageAsync(string isoCode, string cultureName)
+    {
+        Language language = new(isoCode, cultureName);
+        Assert.That((await GetRequiredService<ILanguageService>().CreateAsync(language, Constants.Security.SuperUserKey)).Success, Is.True);
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, () => LanguageRepository.GetByIsoCodeAsync(isoCode));
+        return language;
+    }
+
+    private async Task<(Guid? Key, ILanguage? Language)> FindByIsoCodeAsync(string isoCode)
+    {
+        Guid? key = null;
+        ILanguage? language = null;
+        await InScopeAsync(ScopeShape.RootEFCoreScope, complete: true, async () =>
+        {
+            key = await LanguageRepository.GetKeyByIsoCodeAsync(isoCode, throwOnNotFound: false);
+            language = await LanguageRepository.GetByIsoCodeAsync(isoCode);
+        });
+
+        return (key, language);
     }
 
     private async Task InScopeAsync(ScopeShape shape, bool complete, Func<Task> action)
