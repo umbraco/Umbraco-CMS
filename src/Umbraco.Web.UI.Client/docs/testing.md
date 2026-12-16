@@ -60,7 +60,7 @@ expect(element.selection.length).to.equal(3);      // ❌ "expected 2 to equal 3
 
 **Real keyboard and pointer input** (`userEvent` from `vitest/browser`) goes to whichever test frame has focus, so a file that uses it must be listed in `interactionTestFiles` in `vitest.config.ts`.
 
-**Unhandled errors and rejections** fail the run, unless listed in `knownUnhandledErrors` in `vitest.config.ts`.
+**Unhandled errors and rejections** fail the run, unless listed in `knownUnhandledErrors` in `vitest.config.ts`. Most entries name one test file. The entry for context lookups cancelled during fixture teardown applies to every file, so a test whose element can't find a context it needs won't fail on that error.
 
 **UUI components that measure themselves** (for example `uui-tab-group`) can raise `ResizeObserver loop` errors that fail every test in the file. Wrap such tests with `ignoreResizeObserverLoopErrors()` from `@umbraco-cms/internal/test-utils`.
 

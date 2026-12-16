@@ -3,6 +3,7 @@ import { umbHttpClient } from '@umbraco-cms/backoffice/http-client';
 
 await startMockServiceWorker({
 	quiet: true,
+	useCustomServiceWorker: true,
 });
 
 // Mirror interceptors from UmbApiInterceptorController.

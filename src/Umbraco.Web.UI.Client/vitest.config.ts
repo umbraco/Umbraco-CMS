@@ -39,6 +39,11 @@ const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 		file: 'src/packages/documents/documents/components/input-document/input-document.context.test.ts',
 		message: /_subject is undefined/,
 	},
+	// The code editor is removed while Monaco loads, so its container is gone when the editor is created.
+	{
+		file: 'src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.test.ts',
+		message: /^Container not found$/,
+	},
 	{
 		file: 'src/packages/members/member/components/member-picker-modal/member-picker-modal.element.test.ts',
 		message: /^Value cannot be undefined$/,
@@ -78,7 +83,7 @@ export default defineConfig({
 				extends: true,
 				test: {
 					name: 'unit',
-					include: ['src/**/*.test.ts'],
+					include: ['src/**/*.test.ts', 'mocks/**/*.test.ts'],
 					exclude: [...configDefaults.exclude, ...interactionTestFiles],
 				},
 			},
@@ -101,7 +106,9 @@ export default defineConfig({
 		},
 		onConsoleLog: (log) => (silencedLogs.some((silenced) => log.includes(silenced)) ? false : undefined),
 		onUnhandledError: (error) => {
-			const file = error.VITEST_TEST_PATH ? relative(fromRoot('.'), error.VITEST_TEST_PATH) : undefined;
+			const file = error.VITEST_TEST_PATH
+				? relative(fromRoot('.'), error.VITEST_TEST_PATH).replaceAll('\\', '/')
+				: undefined;
 			const known = knownUnhandledErrors.some(
 				(entry) => entry.message.test(error.message) && (!entry.file || entry.file === file),
 			);
