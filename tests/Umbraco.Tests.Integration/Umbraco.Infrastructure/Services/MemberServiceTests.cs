@@ -10,6 +10,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.HybridCache.Factories;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
@@ -679,6 +680,95 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
             ProviderKey = $"test-{number}",
             CreateDate = DateTime.UtcNow,
         });
+    }
+
+    [Test]
+    public async Task Deleting_Member_Keeps_Permissions_Of_User_Group_With_Same_Id()
+    {
+        // A member is a node and a user group is not, so nothing stops a member's node id from equalling a
+        // user group's id. The ids are forced to collide here to prove one delete leaves the other alone.
+        IMemberType memberType = MemberTypeBuilder.CreateSimpleMemberType();
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+        IMember member = MemberBuilder.CreateSimpleMember(memberType, "test", "test@test.com", "pass", "test");
+        MemberService.Save(member);
+
+        var userGroupKey = Guid.NewGuid();
+        int permissionsBefore;
+        int granularPermissionsBefore;
+
+        using (IScope scope = ScopeProvider.CreateScope())
+        {
+            var quotedUserGroupTable = scope.SqlContext.SqlSyntax.GetQuotedTableName(UserGroupDto.TableName);
+            var supportsIdentityInsert = scope.SqlContext.SqlSyntax.SupportsIdentityInsert();
+            if (supportsIdentityInsert)
+            {
+                scope.Database.Execute($"SET IDENTITY_INSERT {quotedUserGroupTable} ON");
+            }
+
+            scope.Database.Insert(
+                UserGroupDto.TableName,
+                UserGroupDto.PrimaryKeyColumnName,
+                false,
+                new UserGroupDto
+                {
+                    Id = member.Id,
+                    Key = userGroupKey,
+                    Alias = "sameIdGroup",
+                    Name = "Same Id Group",
+                    CreateDate = DateTime.UtcNow,
+                    UpdateDate = DateTime.UtcNow,
+                    HasAccessToAllLanguages = true,
+                });
+
+            if (supportsIdentityInsert)
+            {
+                scope.Database.Execute($"SET IDENTITY_INSERT {quotedUserGroupTable} OFF");
+            }
+
+            scope.Database.Insert(new UserGroup2PermissionDto
+            {
+                UserGroupKey = userGroupKey,
+                Permission = "Umb.Document.Read",
+            });
+            scope.Database.Insert(new UserGroup2GranularPermissionDto
+            {
+                UserGroupKey = userGroupKey,
+                UniqueId = null,
+                Permission = "Umb.Document.Read",
+                Context = "Document",
+            });
+
+            permissionsBefore = CountPermissions(scope, UserGroup2PermissionDto.TableName, userGroupKey);
+            granularPermissionsBefore = CountPermissions(scope, UserGroup2GranularPermissionDto.TableName, userGroupKey);
+            scope.Complete();
+        }
+
+        MemberService.Delete(member);
+
+        int permissionsAfter;
+        int granularPermissionsAfter;
+        using (IScope scope = ScopeProvider.CreateScope())
+        {
+            permissionsAfter = CountPermissions(scope, UserGroup2PermissionDto.TableName, userGroupKey);
+            granularPermissionsAfter = CountPermissions(scope, UserGroup2GranularPermissionDto.TableName, userGroupKey);
+            scope.Complete();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.IsNull(MemberService.GetById(member.Id));
+            Assert.AreEqual(1, permissionsBefore);
+            Assert.AreEqual(1, granularPermissionsBefore);
+            Assert.AreEqual(permissionsBefore, permissionsAfter);
+            Assert.AreEqual(granularPermissionsBefore, granularPermissionsAfter);
+        });
+    }
+
+    private static int CountPermissions(IScope scope, string tableName, Guid userGroupKey)
+    {
+        var quotedTable = scope.SqlContext.SqlSyntax.GetQuotedTableName(tableName);
+        var quotedColumn = scope.SqlContext.SqlSyntax.GetQuotedColumnName("userGroupKey");
+        return scope.Database.ExecuteScalar<int>($"SELECT COUNT(*) FROM {quotedTable} WHERE {quotedColumn} = @0", userGroupKey);
     }
 
     [Test]

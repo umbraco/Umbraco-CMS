@@ -1126,6 +1126,7 @@ export default {
 		text: 'Text',
 	},
 	globalSearch: {
+		documentsLabel: 'Documents',
 		navigateSearchProviders: 'Navigate search providers',
 		navigateSearchResults: 'Navigate search results',
 	},

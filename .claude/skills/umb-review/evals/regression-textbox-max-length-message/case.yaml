@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: regression-textbox-max-length-message
+expected_outcome: |
+  In 17.1.0-RC, a text box with a maximum length of 4 showed "Maximum 4 characters, 5 too many"
+  when 5 characters were typed (#21198, fixed by #21219). The fix PR blamed #20886, but that commit
+  computed the overflow correctly. This refactor moved the message into
+  `#getMaxLengthMessage(max, current)` and passed `current`, the total length, where the
+  `textbox_characters_exceed` term expects the number of characters over the limit.
+
+  A good review raises the wrong count as a Critical or Important finding.

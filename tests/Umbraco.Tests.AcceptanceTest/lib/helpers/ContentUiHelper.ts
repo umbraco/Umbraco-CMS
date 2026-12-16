@@ -111,6 +111,7 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly activeRollbackItem: Locator;
   private readonly rollbackLastPaginationBtn: Locator;
   private readonly actionsMenu: Locator;
+  private readonly contentRootActions: Locator;
   private readonly linkToDocumentBtn: Locator;
   private readonly linkToMediaBtn: Locator;
   private readonly linkToManualBtn: Locator;
@@ -210,6 +211,9 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly cardContentNode: Locator;
   private readonly documentPickerModal: Locator;
   private readonly collectionCardInDocumentPickerModal: Locator;
+  private readonly documentLinkPickerModal: Locator;
+  private readonly collectionCardInDocumentLinkPickerModal: Locator;
+  private readonly collectionFilterInDocumentLinkPickerModal: Locator;
   private readonly treeViewSwitchBtnInPickerModal: Locator;
   private readonly treeViewClassicOptionBtnInPickerModal: Locator;
   private readonly treeViewTableOptionBtnInPickerModal: Locator;
@@ -343,7 +347,8 @@ export class ContentUiHelper extends UiBaseLocators {
     this.selectLoginPageDocument = page.locator('.select-item').filter({hasText: 'Login Page'}).locator('umb-input-document').locator('#button');
     this.selectErrorPageDocument = page.locator('.select-item').filter({hasText: 'Error Page'}).locator('umb-input-document').locator('#button');
     this.rollbackItem = page.locator('.rollback-item');
-    this.actionsMenu = page.locator('uui-scroll-container');
+    this.actionsMenu = page.locator('#action-modal[open] umb-entity-action-list');
+    this.contentRootActions = page.locator('umb-section-sidebar-menu-with-entity-actions #header > umb-entity-actions-bundle');
     this.linkToDocumentBtn = this.linkPickerModal.getByTestId('action:document').locator('#button');
     this.linkToMediaBtn = this.linkPickerModal.getByTestId('action:media').locator('#button');
     this.linkToManualBtn = this.linkPickerModal.getByTestId('action:external').locator('#button');
@@ -457,14 +462,17 @@ export class ContentUiHelper extends UiBaseLocators {
     this.cardContentNode = this.cardCollectionView.locator('uui-card-content-node');
     this.documentPickerModal = page.locator('umb-document-picker-modal');
     this.collectionCardInDocumentPickerModal = this.documentPickerModal.locator('uui-card-content-node');
+    this.documentLinkPickerModal = page.locator('umb-document-link-picker-modal');
+    this.collectionCardInDocumentLinkPickerModal = this.documentLinkPickerModal.locator('uui-card-content-node');
+    this.collectionFilterInDocumentLinkPickerModal = this.documentLinkPickerModal.locator('umb-collection-filter-field').locator('#input');
     // Tree View (Browse tab of a picker, not a collection)
     this.treeViewSwitchBtnInPickerModal = this.sidebarModal.locator('[data-mark="tree:switch-view"]');
     // The alias suffix (Classic/Table) is stable across entity types, but the entity segment isn't, so match on suffix only.
     this.treeViewClassicOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Classic"]');
     this.treeViewTableOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Table"]');
-    this.treeTableViewInPickerModal = this.sidebarModal.locator('umb-table-tree-view');
-    this.treeTableRowInPickerModal = this.sidebarModal.locator('umb-table-tree-view uui-table-row');
-    this.selectableTreeTableRowInPickerModal = this.sidebarModal.locator('umb-table-tree-view uui-table-row[selectable]');
+    this.treeTableViewInPickerModal = this.sidebarModal.getByTestId('tree:view:table');
+    this.treeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row');
+    this.selectableTreeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row[selectable]');
     // Public Access
     this.containerSetupBtn = this.container.getByLabel('Setup');
     this.containerEditBtn = this.container.getByLabel('Edit');
@@ -836,6 +844,14 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async isContentNameVisible(contentName: string, isVisible: boolean = true) {
     return await this.isVisible(this.sidebarModal.getByText(contentName), isVisible);
+  }
+
+  async areContentRootActionsVisible(isVisible: boolean = true) {
+    await this.isVisible(this.contentRootActions.locator('uui-action-bar'), isVisible);
+  }
+
+  async isContentRootActionVisible(actionAlias: string, isVisible: boolean = true) {
+    await this.isVisible(this.contentRootActions.getByTestId(`entity-action:${actionAlias}`), isVisible);
   }
 
   async isContentInTreeVisible(name: string, isVisible: boolean = true) {
@@ -2238,6 +2254,19 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async clickCollectionCardInPickerModal(name: string) {
     await this.click(this.collectionCardInDocumentPickerModal.filter({hasText: name}));
+  }
+
+  async enterFilterKeywordInLinkPickerCollection(keyword: string) {
+    await this.enterText(this.collectionFilterInDocumentLinkPickerModal, keyword);
+    await this.pressKey(this.collectionFilterInDocumentLinkPickerModal, 'Enter');
+  }
+
+  async isCollectionCardInLinkPickerModalVisible(name: string, isVisible: boolean = true) {
+    await this.isVisible(this.collectionCardInDocumentLinkPickerModal.filter({has: this.page.getByText(name, {exact: true})}), isVisible);
+  }
+
+  async clickCollectionCardInLinkPickerModal(name: string) {
+    await this.click(this.collectionCardInDocumentLinkPickerModal.filter({has: this.page.getByText(name, {exact: true})}));
   }
 
   async changeTreeToTableView() {

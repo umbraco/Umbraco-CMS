@@ -520,6 +520,7 @@ export default {
 		rights: '許可',
 		scheduledPublishing: 'スケジュール公開',
 		search: '検索',
+		searchNoResult: 'お探しのものは見つかりませんでした。',
 		server: 'サーバー',
 		show: '表示',
 		showPageOnSend: '送信後にページを表示',
@@ -577,6 +578,11 @@ export default {
 		color: 'テキストの色',
 		font: 'フォント',
 		text: 'テキスト',
+	},
+	globalSearch: {
+		documentsLabel: 'ドキュメント',
+		navigateSearchProviders: '検索プロバイダーを移動',
+		navigateSearchResults: '検索結果を移動',
 	},
 	headers: {
 		page: 'ページ',
