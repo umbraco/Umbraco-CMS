@@ -64,6 +64,9 @@ describe('UmbController', () => {
 			it('has an getUmbControllers method', () => {
 				expect(hostElement).to.have.property('getUmbControllers').that.is.a('function');
 			});
+			it('has an getUmbControllerByAlias method', () => {
+				expect(hostElement).to.have.property('getUmbControllerByAlias').that.is.a('function');
+			});
 			it('has an addUmbController method', () => {
 				expect(hostElement).to.have.property('addUmbController').that.is.a('function');
 			});
@@ -102,6 +105,9 @@ describe('UmbController', () => {
 			it('has an getUmbControllers method', () => {
 				expect(controller).to.have.property('getUmbControllers').that.is.a('function');
 			});
+			it('has an getUmbControllerByAlias method', () => {
+				expect(controller).to.have.property('getUmbControllerByAlias').that.is.a('function');
+			});
 			it('has an addUmbController method', () => {
 				expect(controller).to.have.property('addUmbController').that.is.a('function');
 			});
@@ -119,6 +125,68 @@ describe('UmbController', () => {
 			});
 			it('has an destroy method', () => {
 				expect(controller).to.have.property('destroy').that.is.a('function');
+			});
+		});
+	});
+
+	describe('Retrieving controllers', () => {
+		it('getUmbControllerByAlias returns the controller with the given alias', () => {
+			const first = new UmbTestControllerImplementation(hostElement, 'first-alias');
+			const second = new UmbTestControllerImplementation(hostElement, 'second-alias');
+
+			expect(hostElement.getUmbControllerByAlias('first-alias')).to.equal(first);
+			expect(hostElement.getUmbControllerByAlias('second-alias')).to.equal(second);
+		});
+
+		it('getUmbControllerByAlias returns undefined when no controller has the given alias', () => {
+			new UmbTestControllerImplementation(hostElement, 'first-alias');
+
+			expect(hostElement.getUmbControllerByAlias('unknown-alias')).to.be.undefined;
+			expect(hostElement.getUmbControllerByAlias(undefined)).to.be.undefined;
+		});
+
+		it('getUmbControllers returns a copy of the assigned controllers', () => {
+			const first = new UmbTestControllerImplementation(hostElement);
+			const second = new UmbTestControllerImplementation(hostElement);
+
+			const controllers = hostElement.getUmbControllers();
+			expect(controllers).to.deep.equal([first, second]);
+
+			controllers.length = 0;
+			expect(hostElement.getUmbControllers()).to.have.lengthOf(2);
+		});
+
+		describe('deprecated filterMethod argument', () => {
+			const originalWarn = console.warn;
+			let warnings: Array<string>;
+
+			beforeEach(() => {
+				warnings = [];
+				console.warn = (message: string) => warnings.push(message);
+			});
+
+			afterEach(() => {
+				console.warn = originalWarn;
+			});
+
+			it('still filters the controllers and logs a deprecation warning', () => {
+				const first = new UmbTestControllerImplementation(hostElement, 'first-alias');
+				new UmbTestControllerImplementation(hostElement, 'second-alias');
+
+				const controllers = hostElement.getUmbControllers((ctrl) => ctrl.controllerAlias === 'first-alias');
+
+				expect(controllers).to.deep.equal([first]);
+				expect(warnings).to.have.lengthOf(1);
+				expect(warnings[0]).to.contain('getUmbControllers()');
+				expect(warnings[0]).to.contain('getUmbControllerByAlias()');
+			});
+
+			it('does not log a deprecation warning when called without an argument', () => {
+				new UmbTestControllerImplementation(hostElement);
+
+				hostElement.getUmbControllers();
+
+				expect(warnings).to.have.lengthOf(0);
 			});
 		});
 	});

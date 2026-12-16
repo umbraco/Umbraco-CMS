@@ -46,12 +46,36 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		}
 
 		/**
-		 * Retrieve controllers matching a filter of this element.
+		 * Retrieve the controller of this element with the given alias.
+		 * @param {string | symbol} controllerAlias - The alias of the controller to retrieve.
+		 * @returns {UmbController | undefined} - the controller assigned with the given alias, or undefined if there is none.
+		 */
+		getUmbControllerByAlias(controllerAlias: UmbController['controllerAlias']): UmbController | undefined {
+			if (controllerAlias === undefined) return undefined;
+			return this._controllers?.find((x) => x.controllerAlias === controllerAlias);
+		}
+
+		/**
+		 * Retrieve the controllers of this element.
+		 * @returns {Array<UmbController>} - a copy of the currently assigned controllers.
+		 */
+		getUmbControllers(): Array<UmbController>;
+		// TODO: Remove filterMethod argument in v22
+		/**
+		 * @deprecated Deprecated since v20. Use `getUmbControllerByAlias()` to look up a controller by its alias, or filter the result of `getUmbControllers()`. The `filterMethod` argument will be removed in v22.
 		 * @param {(ctrl: UmbController) => boolean} filterMethod - filter method
 		 * @returns {Array<UmbController>} - currently assigned controllers passing the filter method.
 		 */
-		getUmbControllers(filterMethod: (ctrl: UmbController) => boolean): Array<UmbController> {
-			return this._controllers?.filter(filterMethod) ?? [];
+		getUmbControllers(filterMethod: (ctrl: UmbController) => boolean): Array<UmbController>;
+		getUmbControllers(filterMethod?: (ctrl: UmbController) => boolean): Array<UmbController> {
+			if (filterMethod) {
+				// Libs cannot import UmbDeprecation, so this replicates the message format of its warning.
+				console.warn(
+					'Umbraco Backoffice: The `filterMethod` argument of `getUmbControllers()` is deprecated. The feature will be removed in version 22.0.0. Use `getUmbControllerByAlias()` to look up a controller by its alias, or filter the returned array: `getUmbControllers().filter(...)`.',
+				);
+				return this._controllers?.filter(filterMethod) ?? [];
+			}
+			return this._controllers ? [...this._controllers] : [];
 		}
 
 		/**
