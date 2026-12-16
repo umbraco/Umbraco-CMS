@@ -1,47 +1,54 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const dataTypeName = 'LockedDataType';
 const dataTypeFolderName = 'LockedDataTypeFolder';
 
-test('blocks updating a data type in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.dataType.goToSection(ConstantHelper.sections.settings);
-
-  await test.step('Tree', async () => {
-    await umbracoUi.dataType.clickActionsMenuAtRoot();
-    await umbracoUi.dataType.isEntityActionWithNameVisible('Create');
-    await umbracoUi.page.keyboard.press('Escape');
-    await umbracoUi.dataType.clickRootFolderCaretButton();
-    await umbracoUi.dataType.clickActionsMenuForDataType(dataTypeFolderName);
-    await umbracoUi.dataType.isEntityActionWithNameVisible('Delete');
-    await umbracoUi.dataType.isEntityActionWithNameVisible('Rename', false);
-    await umbracoUi.page.keyboard.press('Escape');
-    await umbracoUi.dataType.clickActionsMenuForDataType(dataTypeName);
-    await umbracoUi.dataType.isEntityActionWithNameVisible('Delete');
-    await umbracoUi.dataType.isEntityActionWithNameVisible('MoveTo', false);
-    await umbracoUi.page.keyboard.press('Escape');
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.dataType.goToDataType(dataTypeName);
-    await umbracoUi.dataType.isReadOnlyTagVisible();
-    await umbracoUi.dataType.isSaveButtonEnabled(false);
-    await umbracoUi.dataType.isWorkspaceNameEditable(false);
-    await umbracoUi.dataType.isPropertyEditorUiWithNameReadOnly('number');
-    await umbracoUi.dataType.isReplacePropertyEditorButtonVisible(false);
-  });
 });
 
-test('blocks updating a data type through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const dataType = await umbracoApi.dataType.getByName(dataTypeName);
-
+test('can create a data type from the data types root', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.put(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataType}/${dataType.id}`, dataType);
+  await umbracoUi.dataType.clickActionsMenuAtRoot();
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
+  await umbracoUi.dataType.isEntityActionWithNameVisible('Create');
+});
+
+test('cannot rename a data type folder', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.dataType.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.dataType.clickActionsMenuForDataType(dataTypeFolderName);
+
+  // Assert
+  await umbracoUi.dataType.isEntityActionWithNameVisible('Delete');
+  await umbracoUi.dataType.isEntityActionWithNameVisible('Rename', false);
+});
+
+test('cannot move a data type', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.dataType.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.dataType.clickActionsMenuForDataType(dataTypeName);
+
+  // Assert
+  await umbracoUi.dataType.isEntityActionWithNameVisible('Delete');
+  await umbracoUi.dataType.isEntityActionWithNameVisible('MoveTo', false);
+});
+
+test('cannot edit a data type in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.dataType.goToDataType(dataTypeName);
+
+  // Assert
+  await umbracoUi.dataType.isReadOnlyTagVisible();
+  await umbracoUi.dataType.isSaveButtonEnabled(false);
+  await umbracoUi.dataType.isWorkspaceNameEditable(false);
+  await umbracoUi.dataType.isPropertyEditorUiWithNameReadOnly('number');
+  await umbracoUi.dataType.isReplacePropertyEditorButtonVisible(false);
 });

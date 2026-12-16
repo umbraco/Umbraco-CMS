@@ -273,7 +273,24 @@
 
   public static readonly statusCodes = {
     ok: 200,
-    created: 201
+    created: 201,
+    forbidden: 403
+  }
+
+  // The environment permissions of Constants.Permissions.Entities, as the Umb-Denied-Permission header names them.
+  public static readonly environmentPermissions = {
+    dataType: {create: 'Umb.DataType.Create', update: 'Umb.DataType.Update', delete: 'Umb.DataType.Delete'},
+    dictionaryItem: {create: 'Umb.DictionaryItem.Create', update: 'Umb.DictionaryItem.Update', delete: 'Umb.DictionaryItem.Delete'},
+    documentType: {create: 'Umb.DocumentType.Create', update: 'Umb.DocumentType.Update', delete: 'Umb.DocumentType.Delete'},
+    language: {create: 'Umb.Language.Create', update: 'Umb.Language.Update', delete: 'Umb.Language.Delete'},
+    mediaType: {create: 'Umb.MediaType.Create', update: 'Umb.MediaType.Update', delete: 'Umb.MediaType.Delete'},
+    memberGroup: {create: 'Umb.MemberGroup.Create', update: 'Umb.MemberGroup.Update', delete: 'Umb.MemberGroup.Delete'},
+    memberType: {create: 'Umb.MemberType.Create', update: 'Umb.MemberType.Update', delete: 'Umb.MemberType.Delete'},
+    partialView: {create: 'Umb.PartialView.Create', update: 'Umb.PartialView.Update', delete: 'Umb.PartialView.Delete'},
+    script: {create: 'Umb.Script.Create', update: 'Umb.Script.Update', delete: 'Umb.Script.Delete'},
+    stylesheet: {create: 'Umb.Stylesheet.Create', update: 'Umb.Stylesheet.Update', delete: 'Umb.Stylesheet.Delete'},
+    template: {create: 'Umb.Template.Create', update: 'Umb.Template.Update', delete: 'Umb.Template.Delete'},
+    webhook: {create: 'Umb.Webhook.Create', update: 'Umb.Webhook.Update', delete: 'Umb.Webhook.Delete'}
   }
 
   public static readonly httpMethods = {

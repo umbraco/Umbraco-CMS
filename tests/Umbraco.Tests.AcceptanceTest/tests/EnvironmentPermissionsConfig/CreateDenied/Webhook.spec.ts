@@ -1,39 +1,34 @@
-import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
+import {test} from '@umbraco/acceptance-test-helpers';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const webhookName = 'LockedWebhook';
 
-test('blocks creating a webhook in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
-  await umbracoUi.webhook.goToSection(ConstantHelper.sections.settings);
-  const sectionUrl = umbracoUi.page.url();
-  await umbracoUi.webhook.goToSettingsTreeItem('Webhooks');
-
-  await test.step('Collection', async () => {
-    await umbracoUi.webhook.isEntityActionVisibleInCollectionRowForName(webhookName, 'Delete');
-    await umbracoUi.webhook.isCollectionActionWithNameVisible('Create', false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.webhook.clickTextButtonWithName(webhookName);
-    await umbracoUi.webhook.isSaveButtonEnabled();
-    await umbracoUi.webhook.isReadOnlyTagVisible(false);
-    await umbracoUi.webhook.isWorkspaceNameEditable();
-  });
-
-  await test.step('Create route', async () => {
-    await umbracoUi.page.goto(`${sectionUrl}/workspace/webhook/create`);
-    await umbracoUi.webhook.isEntityDetailForbiddenVisible();
-    await umbracoUi.webhook.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
+  await umbracoUi.webhook.goToWebhooks();
 });
 
-test('blocks creating a webhook through the Management API', async ({umbracoApi}) => {
+test('cannot create a webhook from the webhooks collection', async ({umbracoUi}) => {
+  // Assert
+  await umbracoUi.webhook.isEntityActionVisibleInCollectionRowForName(webhookName, 'Delete');
+  await umbracoUi.webhook.isCollectionActionWithNameVisible('Create', false);
+});
+
+test('can edit a webhook in the workspace', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.post(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.webhook}`, {});
+  await umbracoUi.webhook.clickTextButtonWithName(webhookName);
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.Webhook.Create');
+  await umbracoUi.webhook.isSaveButtonEnabled();
+  await umbracoUi.webhook.isReadOnlyTagVisible(false);
+  await umbracoUi.webhook.isWorkspaceNameEditable();
+});
+
+test('cannot open the create webhook workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.webhook.goToWorkspaceRoute('webhook/create');
+
+  // Assert
+  await umbracoUi.webhook.isEntityDetailForbiddenVisible();
+  await umbracoUi.webhook.doesEntityDetailForbiddenHaveText('Not available in this environment');
 });

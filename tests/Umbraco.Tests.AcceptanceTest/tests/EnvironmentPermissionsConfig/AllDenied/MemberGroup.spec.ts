@@ -1,56 +1,46 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const memberGroupName = 'LockedMemberGroup';
 
-test('blocks every change to a member group in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
-  await umbracoUi.memberGroup.goToSection(ConstantHelper.sections.members);
-  const sectionUrl = umbracoUi.page.url();
-  await umbracoUi.memberGroup.clickMemberGroupsMenu();
-
-  await test.step('Collection', async () => {
-    await umbracoUi.memberGroup.isTextWithExactNameVisible(memberGroupName);
-    // No action is left to check first, so a sibling's action shows the actions have rendered.
-    await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Members', 'Create');
-    await umbracoUi.memberGroup.isCollectionActionWithNameVisible('Create', false);
-    await umbracoUi.memberGroup.isEntityActionVisibleInCollectionRowForName(memberGroupName, 'Delete', false);
-  });
-
-  await test.step('Root', async () => {
-    await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Member Groups', 'Create', false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.memberGroup.clickMemberGroupLinkByName(memberGroupName);
-    await umbracoUi.memberGroup.isReadOnlyTagVisible();
-    await umbracoUi.memberGroup.isSaveButtonEnabled(false);
-    await umbracoUi.memberGroup.isWorkspaceNameEditable(false);
-  });
-
-  await test.step('Create route', async () => {
-    await umbracoUi.page.goto(`${sectionUrl}/workspace/member-group/create`);
-    await umbracoUi.memberGroup.isEntityDetailForbiddenVisible();
-    await umbracoUi.memberGroup.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
+  await umbracoUi.memberGroup.goToSection(ConstantHelper.sections.settings);
+  // The document types root shows its reload action inline only once Create is denied, so the environment permissions
+  // have been applied before the member groups are opened.
+  await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
+  await umbracoUi.memberGroup.goToMemberGroups();
 });
 
-test('blocks every change to a member group through the Management API', async ({umbracoApi}) => {
+test('cannot create or delete a member group from the member groups collection', async ({umbracoUi}) => {
   // Arrange
-  const memberGroup = await umbracoApi.memberGroup.getByName(memberGroupName);
-  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberGroup}`;
-
-  // Act
-  const createResponse = await umbracoApi.post(url, {});
-  const updateResponse = await umbracoApi.put(`${url}/${memberGroup.id}`, memberGroup);
-  const deleteResponse = await umbracoApi.delete(`${url}/${memberGroup.id}`);
+  await umbracoUi.memberGroup.isTextWithExactNameVisible(memberGroupName);
 
   // Assert
-  expect(createResponse.status()).toBe(403);
-  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Create');
-  expect(updateResponse.status()).toBe(403);
-  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Update');
-  expect(deleteResponse.status()).toBe(403);
-  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Delete');
+  await umbracoUi.memberGroup.isCollectionActionWithNameVisible('Create', false);
+  await umbracoUi.memberGroup.isEntityActionVisibleInCollectionRowForName(memberGroupName, 'Delete', false);
+});
+
+test('cannot create a member group from the member groups tree item', async ({umbracoUi}) => {
+  // Assert
+  await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Member Groups', 'Create', false);
+});
+
+test('cannot edit a member group in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.memberGroup.clickMemberGroupLinkByName(memberGroupName);
+
+  // Assert
+  await umbracoUi.memberGroup.isReadOnlyTagVisible();
+  await umbracoUi.memberGroup.isSaveButtonEnabled(false);
+  await umbracoUi.memberGroup.isWorkspaceNameEditable(false);
+});
+
+test('cannot open the create member group workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.memberGroup.goToWorkspaceRoute('member-group/create');
+
+  // Assert
+  await umbracoUi.memberGroup.isEntityDetailForbiddenVisible();
+  await umbracoUi.memberGroup.doesEntityDetailForbiddenHaveText('Not available in this environment');
 });

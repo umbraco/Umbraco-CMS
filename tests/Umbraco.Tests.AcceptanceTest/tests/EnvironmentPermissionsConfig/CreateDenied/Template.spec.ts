@@ -1,46 +1,52 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const templateName = 'LockedTemplate';
 
-test('blocks creating a template in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.template.goToSection(ConstantHelper.sections.settings);
-  const sectionUrl = umbracoUi.page.url();
-
-  await test.step('Tree', async () => {
-    await umbracoUi.template.isInlineEntityActionVisibleForName('Templates', 'ReloadChildrenOf');
-    await umbracoUi.template.isSidebarActionsMenuVisibleForName('Templates', false);
-    await umbracoUi.template.clickRootFolderCaretButton();
-    await umbracoUi.template.clickActionsMenuForTemplate(templateName);
-    await umbracoUi.template.isEntityActionWithNameVisible('Delete');
-    await umbracoUi.template.isEntityActionWithNameVisible('Create', false);
-    await umbracoUi.page.keyboard.press('Escape');
-  });
-
-  await test.step('Create route', async () => {
-    // Checked before the workspace, as the code editor check leaves unsaved changes that would prompt before leaving the page.
-    await umbracoUi.page.goto(`${sectionUrl}/workspace/template/create/parent/template-root/null`);
-    await umbracoUi.template.isEntityDetailForbiddenVisible();
-    await umbracoUi.template.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.template.clickRootFolderCaretButton();
-    await umbracoUi.template.clickTreeItemWithName(templateName);
-    await umbracoUi.template.isSaveButtonEnabled();
-    await umbracoUi.template.isReadOnlyTagVisible(false);
-    await umbracoUi.template.isWorkspaceNameEditable();
-    await umbracoUi.template.isMonacoEditorEditable();
-  });
 });
 
-test('blocks creating a template through the Management API', async ({umbracoApi}) => {
-  // Act
-  const response = await umbracoApi.post(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.template}`, {});
+test('cannot open the actions menu of the templates root', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.template.isInlineEntityActionVisibleForName('Templates', 'ReloadChildrenOf');
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.Template.Create');
+  await umbracoUi.template.isSidebarActionsMenuVisibleForName('Templates', false);
+});
+
+test('cannot create a template under a template', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.template.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.template.clickActionsMenuForTemplate(templateName);
+
+  // Assert
+  await umbracoUi.template.isEntityActionWithNameVisible('Delete');
+  await umbracoUi.template.isEntityActionWithNameVisible('Create', false);
+});
+
+test('can edit a template in the workspace', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.template.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.template.clickTreeItemWithName(templateName);
+
+  // Assert
+  await umbracoUi.template.isSaveButtonEnabled();
+  await umbracoUi.template.isReadOnlyTagVisible(false);
+  await umbracoUi.template.isWorkspaceNameEditable();
+  await umbracoUi.template.isMonacoEditorEditable();
+});
+
+test('cannot open the create template workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.template.goToWorkspaceRoute('template/create/parent/template-root/null');
+
+  // Assert
+  await umbracoUi.template.isEntityDetailForbiddenVisible();
+  await umbracoUi.template.doesEntityDetailForbiddenHaveText('Not available in this environment');
 });

@@ -1,57 +1,48 @@
-import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
+import {test} from '@umbraco/acceptance-test-helpers';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
-const languageIsoCode = 'da-DK';
 const languageName = 'Danish (Denmark)';
 
-test('blocks every change to a language in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
-  await umbracoUi.language.goToSection(ConstantHelper.sections.settings);
-  const sectionUrl = umbracoUi.page.url();
-  await umbracoUi.language.clickLanguagesMenu();
-
-  await test.step('Collection', async () => {
-    await umbracoUi.language.isLanguageNameVisible(languageName);
-    // No action is left to check first, so a sibling's action shows the actions have rendered.
-    await umbracoUi.language.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
-    await umbracoUi.language.isCollectionActionWithNameVisible('Create', false);
-    await umbracoUi.language.isEntityActionVisibleInCollectionRowForName(languageName, 'Delete', false);
-  });
-
-  await test.step('Root', async () => {
-    await umbracoUi.language.isInlineEntityActionVisibleForName('Languages', 'Create', false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.language.clickLanguageByName(languageName);
-    await umbracoUi.language.isReadOnlyTagVisible();
-    await umbracoUi.language.isSaveButtonEnabled(false);
-    await umbracoUi.language.isWorkspaceNameEditable(false);
-  });
-
-  await test.step('Create route', async () => {
-    await umbracoUi.page.goto(`${sectionUrl}/workspace/language/create`);
-    await umbracoUi.language.isEntityDetailForbiddenVisible();
-    await umbracoUi.language.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
+  await umbracoUi.language.goToLanguages();
 });
 
-test('blocks every change to a language through the Management API', async ({umbracoApi}) => {
+test('cannot create or delete a language from the languages collection', async ({umbracoUi}) => {
   // Arrange
-  const language = await umbracoApi.language.get(languageIsoCode);
-  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.language}`;
-
-  // Act
-  const createResponse = await umbracoApi.post(url, {});
-  const updateResponse = await umbracoApi.put(`${url}/${languageIsoCode}`, language);
-  const deleteResponse = await umbracoApi.delete(`${url}/${languageIsoCode}`);
+  await umbracoUi.language.isLanguageNameVisible(languageName);
+  // The document types root shows its reload action inline only once Create is denied, so the environment permissions have been applied.
+  await umbracoUi.language.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
 
   // Assert
-  expect(createResponse.status()).toBe(403);
-  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Create');
-  expect(updateResponse.status()).toBe(403);
-  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Update');
-  expect(deleteResponse.status()).toBe(403);
-  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Language.Delete');
+  await umbracoUi.language.isCollectionActionWithNameVisible('Create', false);
+  await umbracoUi.language.isEntityActionVisibleInCollectionRowForName(languageName, 'Delete', false);
+});
+
+test('cannot create a language from the languages tree item', async ({umbracoUi}) => {
+  // Arrange
+  // The document types root shows its reload action inline only once Create is denied, so the environment permissions have been applied.
+  await umbracoUi.language.isInlineEntityActionVisibleForName('Document Types', 'ReloadChildrenOf');
+
+  // Assert
+  await umbracoUi.language.isInlineEntityActionVisibleForName('Languages', 'Create', false);
+});
+
+test('cannot edit a language in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.language.clickLanguageByName(languageName);
+
+  // Assert
+  await umbracoUi.language.isReadOnlyTagVisible();
+  await umbracoUi.language.isSaveButtonEnabled(false);
+  await umbracoUi.language.isWorkspaceNameEditable(false);
+});
+
+test('cannot open the create language workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.language.goToWorkspaceRoute('language/create');
+
+  // Assert
+  await umbracoUi.language.isEntityDetailForbiddenVisible();
+  await umbracoUi.language.doesEntityDetailForbiddenHaveText('Not available in this environment');
 });

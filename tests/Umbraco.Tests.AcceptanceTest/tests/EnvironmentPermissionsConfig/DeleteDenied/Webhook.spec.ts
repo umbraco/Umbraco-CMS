@@ -1,35 +1,25 @@
-import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
+import {test} from '@umbraco/acceptance-test-helpers';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const webhookName = 'LockedWebhook';
 
-test('blocks deleting a webhook in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
-  await umbracoUi.webhook.goToSection(ConstantHelper.sections.settings);
-  await umbracoUi.webhook.goToSettingsTreeItem('Webhooks');
-
-  await test.step('Collection', async () => {
-    await umbracoUi.webhook.isCollectionActionWithNameVisible('Create');
-    await umbracoUi.webhook.isEntityActionVisibleInCollectionRowForName(webhookName, 'Delete', false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.webhook.clickTextButtonWithName(webhookName);
-    await umbracoUi.webhook.isSaveButtonEnabled();
-    await umbracoUi.webhook.isReadOnlyTagVisible(false);
-    await umbracoUi.webhook.isWorkspaceNameEditable();
-  });
+  await umbracoUi.webhook.goToWebhooks();
 });
 
-test('blocks deleting a webhook through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const webhook = await umbracoApi.webhook.getByName(webhookName);
+test('cannot delete a webhook from the webhooks collection', async ({umbracoUi}) => {
+  // Assert
+  await umbracoUi.webhook.isCollectionActionWithNameVisible('Create');
+  await umbracoUi.webhook.isEntityActionVisibleInCollectionRowForName(webhookName, 'Delete', false);
+});
 
+test('can edit a webhook in the workspace', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.delete(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.webhook}/${webhook.id}`);
+  await umbracoUi.webhook.clickTextButtonWithName(webhookName);
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.Webhook.Delete');
+  await umbracoUi.webhook.isSaveButtonEnabled();
+  await umbracoUi.webhook.isReadOnlyTagVisible(false);
+  await umbracoUi.webhook.isWorkspaceNameEditable();
 });

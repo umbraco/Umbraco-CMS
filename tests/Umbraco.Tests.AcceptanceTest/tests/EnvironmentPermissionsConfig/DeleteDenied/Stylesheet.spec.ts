@@ -1,40 +1,53 @@
 import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
-import {expect} from '@playwright/test';
 
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const stylesheetName = 'LockedStylesheet.css';
 const stylesheetFolderName = 'LockedStylesheetFolder';
 
-test('blocks deleting a stylesheet in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.stylesheet.goToSection(ConstantHelper.sections.settings);
-
-  await test.step('Tree', async () => {
-    await umbracoUi.stylesheet.clickActionsMenuAtRoot();
-    await umbracoUi.stylesheet.isEntityActionWithNameVisible('Create');
-    await umbracoUi.page.keyboard.press('Escape');
-    await umbracoUi.stylesheet.clickRootFolderCaretButton();
-    await umbracoUi.stylesheet.clickActionsMenuForStylesheet(stylesheetFolderName);
-    await umbracoUi.stylesheet.isEntityActionWithNameVisible('Create');
-    await umbracoUi.stylesheet.isEntityActionWithNameVisible('Delete', false);
-    await umbracoUi.page.keyboard.press('Escape');
-    await umbracoUi.stylesheet.isInlineEntityActionVisibleForName(stylesheetName, 'Rename');
-    await umbracoUi.stylesheet.isSidebarActionsMenuVisibleForName(stylesheetName, false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.stylesheet.clickTreeItemWithName(stylesheetName);
-    await umbracoUi.stylesheet.isSaveButtonEnabled();
-    await umbracoUi.stylesheet.isReadOnlyTagVisible(false);
-    await umbracoUi.stylesheet.isMonacoEditorEditable();
-  });
 });
 
-test('blocks deleting a stylesheet through the Management API', async ({umbracoApi}) => {
+test('can create a stylesheet from the stylesheets root', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.delete(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.stylesheet}/${encodeURIComponent(stylesheetName)}`);
+  await umbracoUi.stylesheet.clickActionsMenuAtRoot();
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.Stylesheet.Delete');
+  await umbracoUi.stylesheet.isEntityActionWithNameVisible('Create');
+});
+
+test('cannot delete a stylesheet folder', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.stylesheet.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.stylesheet.clickActionsMenuForStylesheet(stylesheetFolderName);
+
+  // Assert
+  await umbracoUi.stylesheet.isEntityActionWithNameVisible('Create');
+  await umbracoUi.stylesheet.isEntityActionWithNameVisible('Delete', false);
+});
+
+test('cannot delete a stylesheet', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.stylesheet.clickRootFolderCaretButton();
+
+  // Assert
+  // Rename is the only action left, so it shows inline and there is no actions menu.
+  await umbracoUi.stylesheet.isInlineEntityActionVisibleForName(stylesheetName, 'Rename');
+  await umbracoUi.stylesheet.isSidebarActionsMenuVisibleForName(stylesheetName, false);
+});
+
+test('can edit a stylesheet in the workspace', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.stylesheet.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.stylesheet.clickTreeItemWithName(stylesheetName);
+
+  // Assert
+  await umbracoUi.stylesheet.isSaveButtonEnabled();
+  await umbracoUi.stylesheet.isReadOnlyTagVisible(false);
+  await umbracoUi.stylesheet.isMonacoEditorEditable();
 });
