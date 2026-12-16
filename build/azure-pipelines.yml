@@ -99,7 +99,7 @@ stages:
           - pwsh: |
               $backendChanged = $true
               git rev-parse --quiet --verify "HEAD^2" | Out-Null
-              if ("$(Build.Reason)" -eq "PullRequest" -and $LASTEXITCODE -eq 0) {
+              if ($env:BUILD_REASON -eq "PullRequest" -and $LASTEXITCODE -eq 0) {
                 $changedFiles = git diff --name-only --no-renames "HEAD^1" HEAD
                 if ($LASTEXITCODE -eq 0 -and $changedFiles) {
                   $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|(?!tests/|.*/EmbeddedResources/).*\.md$)'
@@ -114,6 +114,8 @@ stages:
               exit 0
             name: changes
             displayName: Detect changed areas
+            # Without the output variable the Unit and Integration stages run, so an error here must not fail the build
+            continueOnError: true
           - template: templates/backoffice-install.yml
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
@@ -380,6 +382,7 @@ stages:
             #              vmImage: 'windows-latest'
             # The tests are split into parts per OS to reduce the time it takes to run them on the pipeline.
             # Umbraco.Search runs in its own job and ManagementApi runs only in the nightly E2E pipeline.
+            # Linux and macOS split the same tests differently, so a namespace change must be reflected in both.
             LinuxPart1Of2:
               vmImage: "ubuntu-latest"
               testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service) | (FullyQualifiedName~Umbraco.Infrastructure.PropertyEditors) | (FullyQualifiedName~Umbraco.PublishedCache)"
