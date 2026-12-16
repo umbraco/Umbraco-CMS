@@ -43,10 +43,6 @@
     <key alias="getUrlException">糟糕：沒辦法連結到此網址（內部錯誤-請參見記錄）</key>
     <key alias="routeError">糟糕：此文件已經發表，但是網址和其他內容相衝 '%0%'</key>
   </area>
-  <area alias="member">
-  </area>
-  <area alias="errors">
-  </area>
   <area alias="login">
     <key alias="resetCodeExpired">您點選的連結是無效或過期的</key>
     <key alias="resetPasswordEmailCopySubject">Umbraco：重設密碼</key>
@@ -96,8 +92,6 @@
   </area>
   <area alias="user">
     <key alias="passwordMismatch">重輸的密碼和原密碼不一致！</key>
-  </area>
-  <area alias="validation">
   </area>
   <area alias="healthcheck">
     <!-- The following keys get these tokens passed in:

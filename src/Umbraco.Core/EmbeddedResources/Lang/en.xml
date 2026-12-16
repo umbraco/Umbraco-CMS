@@ -409,10 +409,9 @@
     <key alias="multipleMediaNotAllowed">Multiple selected media is not allowed.</key>
     <key alias="notOneOfOptions">The value '%0%' is not one of the available options.</key>
     <key alias="multipleNotOneOfOptions">The values '%0%' are not found in the the available options.</key>
-    <key alias="invalidColor">"The selected colour '%0%' is not one of the available options.</key>
+    <key alias="invalidColor">The selected colour '%0%' is not one of the available options.</key>
     <key alias="invalidStartNode">The selected item is from the wrong folder.</key>
     <key alias="invalidObjectType">The selected item is of the wrong type.</key>
-    <key alias="notOneOfOptions">"The value '%0%' is not one of the available options.</key>
   </area>
   <area alias="healthcheck">
     <!-- The following keys get these tokens passed in:
@@ -504,15 +503,15 @@
     <key alias="excessiveHeadersFound"><![CDATA[The following headers revealing information about the website technology were found: <strong>%0%</strong>.]]></key>
     <key alias="excessiveHeadersNotFound">No headers revealing information about the website technology were found.
     </key>
-    <key alias="smtpMailSettingsNotFound">In the Web.config file, system.net/mailsettings could not be found.</key>
-    <key alias="smtpMailSettingsHostNotConfigured">In the Web.config file system.net/mailsettings section, the host is
-      not configured.
+    <key alias="smtpMailSettingsNotFound">The 'Umbraco:CMS:Global:Smtp' configuration could not be found.</key>
+    <key alias="smtpMailSettingsHostNotConfigured">The 'Umbraco:CMS:Global:Smtp:Host' configuration could not be
+      found.
     </key>
     <key alias="smtpMailSettingsConnectionSuccess">SMTP settings are configured correctly and the service is operating
       as expected.
     </key>
     <key alias="smtpMailSettingsConnectionFail">The SMTP server configured with host '%0%' and port '%1%' could not be
-      reached. Please check to ensure the SMTP settings in the Web.config file system.net/mailsettings are correct.
+      reached. Please check to ensure the SMTP settings in the configuration 'Umbraco:CMS:Global:Smtp' are correct.
     </key>
     <key alias="notificationEmailsCheckSuccessMessage"><![CDATA[Notification email has been set to <strong>%0%</strong>.]]></key>
     <key alias="notificationEmailsCheckErrorMessage"><![CDATA[Notification email is still set to the default value of <strong>%0%</strong>.]]></key>
