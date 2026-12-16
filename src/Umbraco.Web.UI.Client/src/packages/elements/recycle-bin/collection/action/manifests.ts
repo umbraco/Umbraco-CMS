@@ -6,7 +6,7 @@ import {
 	UMB_USER_PERMISSION_ELEMENT_DELETE,
 } from '../../../user-permissions/constants.js';
 import {
-	UMB_COLLECTION_ALIAS_CONDITION,
+	UMB_COLLECTION_CONDITION_ALIAS,
 	UMB_COLLECTION_HAS_ITEMS_CONDITION_ALIAS,
 } from '@umbraco-cms/backoffice/collection';
 import { UMB_ENTITY_TYPE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/entity';
@@ -24,7 +24,7 @@ export const manifests: Array<ManifestCollectionActionEmptyRecycleBinKind> = [
 		},
 		conditions: [
 			{
-				alias: UMB_COLLECTION_ALIAS_CONDITION,
+				alias: UMB_COLLECTION_CONDITION_ALIAS,
 				match: UMB_ELEMENT_RECYCLE_BIN_COLLECTION_ALIAS,
 			},
 			{

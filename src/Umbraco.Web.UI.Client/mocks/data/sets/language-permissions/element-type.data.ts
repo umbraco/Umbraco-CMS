@@ -22,7 +22,6 @@ const elementTypeDefaults = {
 	allowedInLibrary: true,
 	variesBySegment: false,
 	isElement: true,
-	hasChildren: false,
 	parent: null,
 	isFolder: false,
 	containers: [],

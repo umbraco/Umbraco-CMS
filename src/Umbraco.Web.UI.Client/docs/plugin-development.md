@@ -1,5 +1,8 @@
+# Plugin Development
 
-#### Adding plugin-specific localization keys
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
+## Adding plugin-specific localization keys
 
 A plugin that wants its own typed localization keys needs two pieces — runtime registration and (optionally) type declaration. They're decoupled: register-only works fine, the type declaration just enables autocomplete and arg-type inference on the plugin's own keys.
 

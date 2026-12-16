@@ -87,7 +87,7 @@ public class ContentFinderByUrlAlias : IContentFinder
         // no alias if "/"
         if (frequest.Uri.AbsolutePath != "/")
         {
-            node = await FindContentByAlias(
+            node = await FindContentByAliasAsync(
                 umbracoContext.Content,
                 frequest.Domain?.ContentId ?? 0,
                 frequest.Culture,
@@ -110,7 +110,7 @@ public class ContentFinderByUrlAlias : IContentFinder
         return node != null;
     }
 
-    private async Task<IPublishedContent?> FindContentByAlias(
+    private async Task<IPublishedContent?> FindContentByAliasAsync(
         IPublishedContentCache? cache,
         int rootNodeId,
         string? culture,

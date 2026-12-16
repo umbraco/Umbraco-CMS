@@ -1,5 +1,7 @@
 ﻿using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -31,6 +33,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
     private readonly IPublishedContentCache _contentCache;
     private readonly IPublishedMediaCache _mediaCache;
     private readonly IPublishedMemberCache _memberCache;
+    private readonly IVariationContextAccessor _variationContextAccessor;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MultiNodeTreePickerValueConverter" /> class.
@@ -42,6 +45,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
     /// <param name="contentCache">The published content cache.</param>
     /// <param name="mediaCache">The published media cache.</param>
     /// <param name="memberCache">The published member cache.</param>
+    /// <param name="variationContextAccessor">The variation context accessor.</param>
     public MultiNodeTreePickerValueConverter(
         IUmbracoContextAccessor umbracoContextAccessor,
         IMemberService memberService,
@@ -49,7 +53,8 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
         IApiMediaBuilder apiMediaBuilder,
         IPublishedContentCache contentCache,
         IPublishedMediaCache mediaCache,
-        IPublishedMemberCache memberCache)
+        IPublishedMemberCache memberCache,
+        IVariationContextAccessor variationContextAccessor)
     {
         _umbracoContextAccessor = umbracoContextAccessor;
         _memberService = memberService;
@@ -58,6 +63,38 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
         _contentCache = contentCache;
         _mediaCache = mediaCache;
         _memberCache = memberCache;
+        _variationContextAccessor = variationContextAccessor;
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MultiNodeTreePickerValueConverter" /> class.
+    /// </summary>
+    /// <param name="umbracoContextAccessor">The Umbraco context accessor.</param>
+    /// <param name="memberService">The member service.</param>
+    /// <param name="apiContentBuilder">The API content builder.</param>
+    /// <param name="apiMediaBuilder">The API media builder.</param>
+    /// <param name="contentCache">The published content cache.</param>
+    /// <param name="mediaCache">The published media cache.</param>
+    /// <param name="memberCache">The published member cache.</param>
+    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 20.")]
+    public MultiNodeTreePickerValueConverter(
+        IUmbracoContextAccessor umbracoContextAccessor,
+        IMemberService memberService,
+        IApiContentBuilder apiContentBuilder,
+        IApiMediaBuilder apiMediaBuilder,
+        IPublishedContentCache contentCache,
+        IPublishedMediaCache mediaCache,
+        IPublishedMemberCache memberCache)
+        : this(
+            umbracoContextAccessor,
+            memberService,
+            apiContentBuilder,
+            apiMediaBuilder,
+            contentCache,
+            mediaCache,
+            memberCache,
+            StaticServiceProvider.Instance.GetRequiredService<IVariationContextAccessor>())
+    {
     }
 
     /// <inheritdoc />
@@ -225,6 +262,9 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
         {
             Constants.UdiEntityType.Document => _contentCache
                 .GetByIds(preview, Array.ConvertAll(entityTypeUdis, udi => udi.Guid))
+                // The culture is only checked in preview. Outside preview, documents that aren't published in the
+                // requested culture have no route, so the API content builder already omits them.
+                .Where(content => preview is false || IsAvailableInRequestedCulture(content))
                 .Select(content => _apiContentBuilder.Build(content))
                 .WhereNotNull()
                 .ToArray(),
@@ -237,6 +277,10 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
             _ => DefaultValue()
         };
     }
+
+    private bool IsAvailableInRequestedCulture(IPublishedContent content)
+        => _variationContextAccessor.VariationContext?.Culture is not { } culture
+           || content.IsInvariantOrHasCulture(culture);
 
     private static Dictionary<Guid, IPublishedContent> ReadBatch(
         IEnumerable<Udi> udis,
