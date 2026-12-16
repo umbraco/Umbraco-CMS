@@ -13,6 +13,8 @@
  * as thousands of module requests no longer need to go through MSW's interception.
  * API requests to the same origin are still handled by MSW as expected.
  * https://github.com/mswjs/msw/discussions/1424
+ *
+ * It also re-adopts the page after the browser restarts an idle worker (see the second fetch check below).
  */
 
 // Static asset extensions to bypass
@@ -101,6 +103,12 @@ self.addEventListener('fetch', function (event) {
 		event.stopImmediatePropagation();
 		// Let the browser handle the request normally (no respondWith = passthrough)
 		return;
+	}
+
+	// An idle worker can be restarted by the browser, which empties MSW's list of active clients and makes it
+	// pass every request through. Re-adopt the requesting page so mocking carries on.
+	if (typeof activeClientIds !== 'undefined' && activeClientIds.size === 0 && event.clientId) {
+		activeClientIds.add(event.clientId);
 	}
 });
 
