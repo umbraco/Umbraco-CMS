@@ -376,15 +376,35 @@ public class CoreRuntimeTests
         ((CoreRuntime)runtime.Target!).Dispose();
     }
 
+    /// <summary>
+    /// However often a runtime is started, it subscribes to unhandled exceptions once, so disposing it leaves
+    /// nothing that keeps it alive.
+    /// </summary>
+    [Test]
+    public async Task Dispose_AllowsRuntimeStartedMoreThanOnceToBeCollected()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: true, starts: 2);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(runtime.IsAlive);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<WeakReference> StartAndStopRuntime(bool dispose)
+    private static async Task<WeakReference> StartAndStopRuntime(bool dispose, int starts = 1)
     {
         var eventAggregator = new Mock<IEventAggregator>();
         SetupAllNotifications(eventAggregator);
 
         var sut = CreateSut(CreateMockRuntimeState(RuntimeLevel.Run).Object, eventAggregator.Object);
 
-        await sut.StartAsync(CancellationToken.None);
+        for (var start = 0; start < starts; start++)
+        {
+            await sut.StartAsync(CancellationToken.None);
+        }
+
         await sut.StopAsync(CancellationToken.None);
 
         if (dispose)

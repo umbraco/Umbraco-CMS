@@ -109,6 +109,8 @@ public class CoreRuntime : IRuntime, IDisposable
 
         if (isRestarting == false)
         {
+            // Subscribes once however often the runtime is started, as disposing removes a single subscription.
+            AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         }
 
