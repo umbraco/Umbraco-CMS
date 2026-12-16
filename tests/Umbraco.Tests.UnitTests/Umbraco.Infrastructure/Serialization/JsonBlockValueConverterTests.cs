@@ -510,6 +510,84 @@ public class JsonBlockValueConverterTests
     }
 
     /// <summary>
+    /// Test case that verifies the fix for https://github.com/umbraco/Umbraco-CMS/issues/25113.
+    /// </summary>
+    [Test]
+    public void Sets_Key_From_Legacy_Udi_For_All_Blocks_When_Only_Some_Use_Values_As_Property_Alias()
+    {
+        // The block without a "values" property is listed first, so the deserializer only meets the
+        // "values" conflict after it, and the whole array is read again in the fallback flow.
+        var serialized = @"{
+   ""layout"":{
+      ""Umbraco.BlockList"":[
+         {
+            ""contentUdi"":""umb://element/1304e1ddac87439684fe8a399231cb3d"",
+            ""settingsUdi"":""umb://element/0a4a416e547d464fabcc6f345c17809a""
+         },
+         {
+            ""contentUdi"":""umb://element/6ad18441631140d48515ea0fc5b00425"",
+            ""settingsUdi"":""umb://element/1f173e9935e44fc39f1aa6e9b3e43c7c""
+         }
+      ]
+   },
+   ""contentData"":[
+      {
+         ""contentTypeKey"":""b2e2234d-389c-4b16-c44d-0f17dc834eb2"",
+         ""udi"":""umb://element/1304e1ddac87439684fe8a399231cb3d"",
+         ""text"":""Other text""
+      },
+      {
+         ""contentTypeKey"":""a1d1123c-289b-4a05-b33f-9f06cb723da1"",
+         ""udi"":""umb://element/6ad18441631140d48515ea0fc5b00425"",
+         ""text"":""Text"",
+         ""values"":""Values""
+      }
+   ],
+   ""settingsData"":[
+      {
+         ""contentTypeKey"":""c3f3345e-489d-4c27-d55e-1f28ed945fc3"",
+         ""udi"":""umb://element/0a4a416e547d464fabcc6f345c17809a"",
+         ""title"":""Other title""
+      },
+      {
+         ""contentTypeKey"":""d4f4456f-589e-4d38-e66f-2f39fe056fd4"",
+         ""udi"":""umb://element/1f173e9935e44fc39f1aa6e9b3e43c7c"",
+         ""title"":""Title"",
+         ""values"":""Setting values""
+      }
+   ]
+}";
+
+        var serializer = new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory());
+        var deserialized = serializer.Deserialize<BlockListValue>(serialized);
+
+        Assert.IsNotNull(deserialized);
+        Assert.AreEqual(2, deserialized.ContentData.Count);
+
+        Assert.AreEqual(Guid.Parse("1304e1ddac87439684fe8a399231cb3d"), deserialized.ContentData[0].Key);
+        Assert.AreEqual(1, deserialized.ContentData[0].RawPropertyValues.Count);
+        Assert.AreEqual("Other text", deserialized.ContentData[0].RawPropertyValues["text"]);
+
+        Assert.AreEqual(Guid.Parse("6ad18441631140d48515ea0fc5b00425"), deserialized.ContentData[1].Key);
+        Assert.AreEqual(2, deserialized.ContentData[1].RawPropertyValues.Count);
+        Assert.AreEqual("Values", deserialized.ContentData[1].RawPropertyValues["values"]);
+
+        Assert.AreEqual(2, deserialized.SettingsData.Count);
+
+        Assert.AreEqual(Guid.Parse("0a4a416e547d464fabcc6f345c17809a"), deserialized.SettingsData[0].Key);
+        Assert.AreEqual(1, deserialized.SettingsData[0].RawPropertyValues.Count);
+        Assert.AreEqual("Other title", deserialized.SettingsData[0].RawPropertyValues["title"]);
+
+        Assert.AreEqual(Guid.Parse("1f173e9935e44fc39f1aa6e9b3e43c7c"), deserialized.SettingsData[1].Key);
+        Assert.AreEqual(2, deserialized.SettingsData[1].RawPropertyValues.Count);
+        Assert.AreEqual("Setting values", deserialized.SettingsData[1].RawPropertyValues["values"]);
+
+        Assert.AreEqual(2, deserialized.Expose.Count);
+        Assert.AreEqual(Guid.Parse("1304e1ddac87439684fe8a399231cb3d"), deserialized.Expose[0].ContentKey);
+        Assert.AreEqual(Guid.Parse("6ad18441631140d48515ea0fc5b00425"), deserialized.Expose[1].ContentKey);
+    }
+
+    /// <summary>
     /// Test case that verifies the fix for https://github.com/umbraco/Umbraco-CMS/issues/23379.
     /// </summary>
     [Test]
