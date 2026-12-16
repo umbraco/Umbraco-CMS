@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -179,18 +180,72 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
     /// <inheritdoc />
     public override void Dispose()
     {
-        if (this != _efCoreScopeAccessor.AmbientScope)
-        {
-            var failedMessage =
-                $"The {nameof(EFCoreScope<TDbContext>)} {InstanceId} being disposed is not the Ambient {nameof(EFCoreScope<TDbContext>)} {_efCoreScopeAccessor.AmbientScope?.InstanceId.ToString() ?? "NULL"}. This typically indicates that a child {nameof(EFCoreScope<TDbContext>)} was not disposed, or flowed to a child thread that was not awaited, or concurrent threads are accessing the same {nameof(EFCoreScope<TDbContext>)} (Ambient context) which is not supported. If using Task.Run (or similar) as a fire and forget tasks or to run threads in parallel you must suppress execution context flow with ExecutionContext.SuppressFlow() and ExecutionContext.RestoreFlow().";
-            throw new InvalidOperationException(failedMessage);
-        }
+        EnsureIsAmbientScope();
 
         if (ParentScope is null)
         {
             DisposeEfCoreDatabase();
         }
 
+        ExitAmbientScope();
+        base.Dispose();
+
+        _disposed = true;
+        if (ParentScope is null)
+        {
+            if (Completed.HasValue && Completed.Value)
+            {
+                _innerScope?.Complete();
+            }
+
+            _innerScope?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Disposes the scope asynchronously, publishing its pending scoped notifications asynchronously.
+    /// </summary>
+    /// <remarks>
+    /// Runs the same steps in the same order as <see cref="Dispose"/>, awaiting the database transaction, the scoped
+    /// notifications and the inner scope.
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
+    public override async ValueTask DisposeAsync()
+    {
+        EnsureIsAmbientScope();
+
+        if (ParentScope is null)
+        {
+            await DisposeEfCoreDatabaseAsync();
+        }
+
+        ExitAmbientScope();
+        await DisposeCoreScopeAsync();
+
+        _disposed = true;
+        if (ParentScope is null && _innerScope is not null)
+        {
+            if (Completed.HasValue && Completed.Value)
+            {
+                _innerScope.Complete();
+            }
+
+            await _innerScope.DisposeAsync();
+        }
+    }
+
+    private void EnsureIsAmbientScope()
+    {
+        if (this != _efCoreScopeAccessor.AmbientScope)
+        {
+            var failedMessage =
+                $"The {nameof(EFCoreScope<TDbContext>)} {InstanceId} being disposed is not the Ambient {nameof(EFCoreScope<TDbContext>)} {_efCoreScopeAccessor.AmbientScope?.InstanceId.ToString() ?? "NULL"}. This typically indicates that a child {nameof(EFCoreScope<TDbContext>)} was not disposed, or flowed to a child thread that was not awaited, or concurrent threads are accessing the same {nameof(EFCoreScope<TDbContext>)} (Ambient context) which is not supported. If using Task.Run (or similar) as a fire and forget tasks or to run threads in parallel you must suppress execution context flow with ExecutionContext.SuppressFlow() and ExecutionContext.RestoreFlow().";
+            throw new InvalidOperationException(failedMessage);
+        }
+    }
+
+    private void ExitAmbientScope()
+    {
         Locks.ClearLocks(InstanceId);
 
         // Since we can nest EFCoreScopes in other scopes derived from CoreScope, we should check whether our ParentScope OR the base ParentScope exists.
@@ -207,18 +262,6 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
         _efCoreScopeProvider.PopAmbientScope();
 
         HandleScopeContext();
-        base.Dispose();
-
-        _disposed = true;
-        if (ParentScope is null)
-        {
-            if (Completed.HasValue && Completed.Value)
-            {
-                _innerScope?.Complete();
-            }
-
-            _innerScope?.Dispose();
-        }
     }
 
     private void InitializeDatabase()
@@ -283,29 +326,11 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
 
     private void DisposeEfCoreDatabase()
     {
-        var completed = Completed.HasValue && Completed.Value;
+        try
         {
-            try
+            if (ShouldEndTransaction())
             {
-                if (_dbContext is null)
-                {
-                    return;
-                }
-
-                // When sharing the Umbraco connection, the NPoco inner scope owns the transaction —
-                // skip commit/rollback here (the inner scope handles it).
-                if (_innerScope is not null && _shareUmbracoConnection)
-                {
-                    return;
-                }
-
-                // Transaction connection can be null here if we get chosen as the deadlock victim.
-                if (_dbContext.Database.CurrentTransaction?.GetDbTransaction().Connection is null)
-                {
-                    return;
-                }
-
-                if (completed)
+                if (Completed.HasValue && Completed.Value)
                 {
                     _dbContext.Database.CommitTransaction();
                 }
@@ -314,32 +339,83 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
                     _dbContext.Database.RollbackTransaction();
                 }
             }
-            finally
+        }
+        finally
+        {
+            ResetDbContextConnection();
+            _dbContext?.Dispose();
+            _dbContext = null;
+        }
+    }
+
+    private async ValueTask DisposeEfCoreDatabaseAsync()
+    {
+        try
+        {
+            if (ShouldEndTransaction())
             {
-                try
+                if (Completed.HasValue && Completed.Value)
                 {
-                    if (_dbContext is not null)
-                    {
-                        _dbContext.Database.SetDbConnection(null);
-
-                        // SetDbConnection(null) clears EF Core's internal _connectionString field,
-                        // which is not restored from options. For pooled contexts, we must restore
-                        // the original connection string so the context is usable when returned
-                        // from the pool. See https://github.com/umbraco/Umbraco-CMS/issues/22211
-                        if (_originalConnectionString is not null)
-                        {
-                            _dbContext.Database.SetConnectionString(_originalConnectionString);
-                        }
-                    }
+                    await _dbContext.Database.CommitTransactionAsync();
                 }
-                catch
+                else
                 {
-                    // Best-effort cleanup — ensure context is still disposed below.
+                    await _dbContext.Database.RollbackTransactionAsync();
                 }
-
-                _dbContext?.Dispose();
-                _dbContext = null;
             }
+        }
+        finally
+        {
+            ResetDbContextConnection();
+            if (_dbContext is not null)
+            {
+                await _dbContext.DisposeAsync();
+            }
+
+            _dbContext = null;
+        }
+    }
+
+    [MemberNotNullWhen(true, nameof(_dbContext))]
+    private bool ShouldEndTransaction()
+    {
+        if (_dbContext is null)
+        {
+            return false;
+        }
+
+        // When sharing the Umbraco connection, the NPoco inner scope owns the transaction —
+        // skip commit/rollback here (the inner scope handles it).
+        if (_innerScope is not null && _shareUmbracoConnection)
+        {
+            return false;
+        }
+
+        // Transaction connection can be null here if we get chosen as the deadlock victim.
+        return _dbContext.Database.CurrentTransaction?.GetDbTransaction().Connection is not null;
+    }
+
+    private void ResetDbContextConnection()
+    {
+        try
+        {
+            if (_dbContext is not null)
+            {
+                _dbContext.Database.SetDbConnection(null);
+
+                // SetDbConnection(null) clears EF Core's internal _connectionString field,
+                // which is not restored from options. For pooled contexts, we must restore
+                // the original connection string so the context is usable when returned
+                // from the pool. See https://github.com/umbraco/Umbraco-CMS/issues/22211
+                if (_originalConnectionString is not null)
+                {
+                    _dbContext.Database.SetConnectionString(_originalConnectionString);
+                }
+            }
+        }
+        catch
+        {
+            // Best-effort cleanup — ensure context is still disposed below.
         }
     }
 }

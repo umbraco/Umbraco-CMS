@@ -302,6 +302,31 @@ public class CoreScope : ICoreScope
     }
 
     /// <summary>
+    ///     Performs the dispose steps of <see cref="CoreScope"/> asynchronously: the outermost scope handles its file
+    ///     systems and publishes its pending scoped notifications asynchronously, and a nested scope reports its
+    ///     completion to its parent.
+    /// </summary>
+    /// <remarks>
+    ///     An implementation that overrides <see cref="Dispose"/> and calls <c>base.Dispose()</c> from it calls this
+    ///     method at the same point from its override of <see cref="DisposeAsync"/>.
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
+    protected async ValueTask DisposeCoreScopeAsync()
+    {
+        if (ParentScope is null)
+        {
+            HandleScopedFileSystems();
+            await HandleScopedNotificationsAsync();
+        }
+        else
+        {
+            ParentScope.ChildCompleted(Completed);
+        }
+
+        _disposed = true;
+    }
+
+    /// <summary>
     ///     Called when a child scope has completed, to update the parent's completion status.
     /// </summary>
     /// <param name="completed">A value indicating whether the child completed successfully.</param>
