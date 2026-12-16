@@ -20,6 +20,11 @@ function getExamplePaths(mockSet?: string): Array<string> {
  *
  */
 async function bootstrap() {
+	if (import.meta.env.VITE_UMBRACO_USE_MSW === 'on' && window.self !== window.top) {
+		const { renderPreviewPlaceholder } = await import('./mocks/preview-placeholder.js');
+		if (renderPreviewPlaceholder()) return;
+	}
+
 	const appElement = new UmbAppElement();
 	appElement.backofficePath = '/';
 
