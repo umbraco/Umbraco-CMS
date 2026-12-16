@@ -28,6 +28,9 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 		// `addInitializer` callbacks which fire inside `super()`).
 		private _controllers?: UmbController[];
 		private _attached?: boolean;
+		// Pending controllers are those added during the current microtask but not yet notified of the host's state.
+		// When undefined no microtask is scheduled, so notice the state of being defined is used to determine if a microtask is pending.
+		private _pendingControllers?: UmbController[];
 
 		getHostElement() {
 			return undefined as any;
@@ -67,21 +70,32 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 			this.removeUmbControllerByAlias(ctrl.controllerAlias);
 
 			controllers.push(ctrl);
-			if (this._attached) {
-				// If a controller is created on a already attached element, then it will be added directly. This might not be optimal. As the controller it self has not finished its constructor method jet. therefor i postpone the call: [NL]
-				Promise.resolve().then(() => {
-					// Extra check to see if we are still attached and still added at this point:
-					if (this._attached && this._controllers?.includes(ctrl)) {
+			if (this._attached !== undefined) {
+				// The controller has not finished its constructor at this point, so it is brought in line with the host's state in a microtask. One microtask serves all controllers added in the same tick. [NL]
+				if (this._pendingControllers) {
+					this._pendingControllers.push(ctrl);
+				} else {
+					this._pendingControllers = [ctrl];
+					queueMicrotask(() => this.#notifyPendingControllers());
+				}
+			}
+		}
+
+		#notifyPendingControllers(): void {
+			const pending = this._pendingControllers;
+			if (!pending) return;
+			this._pendingControllers = undefined;
+			const attached = this._attached;
+			for (const ctrl of pending) {
+				// A state change of the host notifies every controller itself, including the remaining pending ones.
+				if (this._attached !== attached) return;
+				if (this._controllers?.includes(ctrl)) {
+					if (attached) {
 						ctrl.hostConnected();
-					}
-				});
-			} else if (this._attached === false) {
-				// Match the state of controllers that were present when this host disconnected, so nothing keeps running until a reconnect that may never come.
-				Promise.resolve().then(() => {
-					if (this._attached === false && this._controllers?.includes(ctrl)) {
+					} else {
 						ctrl.hostDisconnected();
 					}
-				});
+				}
 			}
 		}
 
@@ -119,12 +133,14 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 
 		hostConnected(): void {
 			this._attached = true;
+			this._pendingControllers = undefined;
 			// Note: this might not be optimal, as if hostDisconnected remove one of the controllers, then the next controller will be skipped.
 			this._controllers?.forEach((ctrl: UmbController) => ctrl.hostConnected());
 		}
 
 		hostDisconnected(): void {
 			this._attached = false;
+			this._pendingControllers = undefined;
 			// Note: this might not be optimal, as if hostDisconnected remove one of the controllers, then the next controller will be skipped.
 			this._controllers?.forEach((ctrl: UmbController) => ctrl.hostDisconnected());
 		}
@@ -148,6 +164,7 @@ export const UmbControllerHostMixin = <T extends ClassConstructor>(superClass: T
 				prev = ctrl;
 			}
 			this._controllers.length = 0;
+			this._pendingControllers = undefined;
 			this._attached = false;
 		}
 	}

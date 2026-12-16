@@ -297,6 +297,77 @@ describe('UmbController', () => {
 
 			document.body.removeChild(hostElement);
 		});
+
+		it('controllers added in the same tick to a connected host are each notified once, in the order they were added.', async () => {
+			document.body.appendChild(hostElement);
+
+			const notified: Array<string> = [];
+			const createCtrl = (name: string) => {
+				const ctrl = {
+					controllerAlias: Symbol(name),
+					hostConnected: () => notified.push(name),
+					hostDisconnected: () => {},
+					destroy: () => hostElement.removeUmbController(ctrl),
+				};
+				return ctrl;
+			};
+
+			hostElement.addUmbController(createCtrl('a'));
+			hostElement.addUmbController(createCtrl('b'));
+			hostElement.addUmbController(createCtrl('c'));
+
+			expect(notified).to.have.lengthOf(0);
+
+			await Promise.resolve();
+
+			expect(notified).to.deep.equal(['a', 'b', 'c']);
+
+			document.body.removeChild(hostElement);
+		});
+
+		it('a controller added while other controllers are being notified is notified as well.', async () => {
+			document.body.appendChild(hostElement);
+
+			let lateCtrl: UmbTestControllerImplementation | undefined;
+			const ctrl = {
+				controllerAlias: Symbol(),
+				hostConnected: () => {
+					lateCtrl = new UmbTestControllerImplementation(hostElement);
+				},
+				hostDisconnected: () => {},
+				destroy: () => hostElement.removeUmbController(ctrl),
+			};
+			hostElement.addUmbController(ctrl);
+
+			await Promise.resolve();
+			await Promise.resolve();
+
+			expect(lateCtrl?.testIsConnected).to.be.true;
+
+			document.body.removeChild(hostElement);
+		});
+
+		it('hostConnected is triggered once if controller host disconnects and reconnects before the controller is notified.', async () => {
+			document.body.appendChild(hostElement);
+
+			let connectedCalls = 0;
+			const ctrl = {
+				controllerAlias: Symbol(),
+				hostConnected: () => connectedCalls++,
+				hostDisconnected: () => {},
+				destroy: () => hostElement.removeUmbController(ctrl),
+			};
+			hostElement.addUmbController(ctrl);
+
+			document.body.removeChild(hostElement);
+			document.body.appendChild(hostElement);
+
+			await Promise.resolve();
+
+			expect(connectedCalls).to.equal(1);
+
+			document.body.removeChild(hostElement);
+		});
 	});
 
 	describe('Pre-initialization (addInitializer timing)', () => {
