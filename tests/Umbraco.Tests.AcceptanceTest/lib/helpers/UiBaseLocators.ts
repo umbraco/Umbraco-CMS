@@ -1307,8 +1307,14 @@ export class UiBaseLocators extends BasePage {
     }).toPass({timeout: ConstantHelper.timeout.veryLong});
     await this.enterText(this.iconPickerSearchTxt, iconName);
     const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
-    await this.click(iconOption);
-    await expect(iconOption).toHaveClass(/selected/);
+    // The list re-renders once the debounced filter applies, which can swallow a click.
+    // Clicking a selected icon can clear it, so only click while it isn't selected.
+    await expect(async () => {
+      if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
+        await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
+      }
+      await expect(iconOption).toHaveClass(/selected/, {timeout: ConstantHelper.timeout.short});
+    }).toPass({timeout: ConstantHelper.timeout.long});
     await this.clickSubmitButton();
   }
 
