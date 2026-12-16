@@ -1560,6 +1560,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  // TODO: remove the waitForCodeEditorToLoad calls once #25097 is fixed.
   async clickQueryBuilderButton() {
     await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
@@ -1790,8 +1791,13 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.mediaPickerModalSubmitBtn);
   }
 
+  /**
+   * Submits the caption and alt text modal once its preview image is showing.
+   * The media must have a URL: without one the modal renders no preview and this times out.
+   * The preview shows before the modal has filled in the image's width and height.
+   */
   async clickMediaCaptionAltTextModalSubmitButton() {
-    // The modal loads the media after it opens, and submitting before the preview shows returns no image (#25098).
+    // TODO: remove the wait once #25098 is fixed - the modal loads the media after it opens, and submitting before the preview shows returns no image.
     await this.waitForVisible(
       this.mediaCaptionAltTextModalPreviewImg,
       ConstantHelper.timeout.long,
@@ -2106,7 +2112,7 @@ export class UiBaseLocators extends BasePage {
   // Editor Methods
   /**
    * Waits for the lazily loaded code editor to finish loading.
-   * Call it before acting on the editor: text inserted before it has loaded (for example from the query builder) is dropped (#25097).
+   * Call it before acting on the editor: text inserted before it has loaded (for example from the query builder) is dropped.
    */
   async waitForCodeEditorToLoad() {
     await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);

@@ -606,7 +606,7 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async clickActionsMenuAtRoot() {
-    await this.click(this.actionMenuForContentBtn, {force: true});
+    await this.click(this.actionMenuForContentBtn);
   }
 
   async goToContentWithName(contentName: string, expectWorkspaceToOpen: boolean = true) {
@@ -2351,7 +2351,7 @@ export class ContentUiHelper extends UiBaseLocators {
       .filter({has: this.page.getByTestId('layout-headline').filter({hasText: parentElementTypeName})})
       .locator(this.blockListEntry)
       .filter({hasText: blockListElementName});
-    await this.click(innerEntry.getByLabel('edit'), {force: true});
+    await this.click(innerEntry.getByLabel('edit'));
   }
 
   async isInlineBlockPropertyVisible(propertyName: string, isVisible: boolean = true) {
