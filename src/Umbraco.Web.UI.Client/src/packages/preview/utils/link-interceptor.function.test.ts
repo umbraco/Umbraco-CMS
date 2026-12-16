@@ -21,10 +21,19 @@ function spyOnWindowOpen(): WindowOpenSpy {
 	};
 }
 
-function clickAnchor(anchor: HTMLAnchorElement): MouseEvent {
-	const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-	anchor.dispatchEvent(event);
-	return event;
+// Reports whether the interceptor cancelled the click, then cancels it so the browser never follows the link.
+function clickAnchor(element: Element, init: MouseEventInit = {}): Pick<MouseEvent, 'defaultPrevented'> {
+	const view = element.ownerDocument.defaultView!;
+	let defaultPrevented: boolean | undefined;
+	const settle = (event: Event) => {
+		defaultPrevented = event.defaultPrevented;
+		event.preventDefault();
+	};
+	view.addEventListener('click', settle);
+	const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+	element.dispatchEvent(event);
+	view.removeEventListener('click', settle);
+	return { defaultPrevented: defaultPrevented ?? event.defaultPrevented };
 }
 
 describe('attachLinkInterceptor', () => {
@@ -160,7 +169,7 @@ describe('attachLinkInterceptor', () => {
 			const div = iframe.contentDocument!.createElement('div');
 			iframe.contentDocument!.body.appendChild(div);
 
-			const event = clickAnchor(div as unknown as HTMLAnchorElement);
+			const event = clickAnchor(div);
 
 			expect(event.defaultPrevented).to.be.false;
 			expect(openSpy.calls).to.have.lengthOf(0);
@@ -329,10 +338,8 @@ describe('attachLinkInterceptor', () => {
 		}
 
 		// Real user clicks are composed, so they cross shadow boundaries and reach the document.
-		function userClick(element: Element): MouseEvent {
-			const event = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
-			element.dispatchEvent(event);
-			return event;
+		function userClick(element: Element) {
+			return clickAnchor(element, { composed: true });
 		}
 
 		it('intercepts a PDF link with target="_blank" inside an open shadow root', () => {
