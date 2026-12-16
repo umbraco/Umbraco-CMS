@@ -5,11 +5,12 @@ parameters:
     displayName: Run SQL Server Integration Tests
     type: boolean
     default: false
+  # Pull requests always run the SQL Server acceptance tests on Linux; this adds them to other builds
   - name: sqlServerLinuxAcceptanceTests
     displayName: Run SQL Server Linux Acceptance Tests
     type: boolean
     default: false
-    # Skipped due to DB locks, the tests are still being run on the Nightly build
+  # Skipped due to DB locks, the tests are still being run on the Nightly build
   - name: sqliteAcceptanceTests
     displayName: Run SQLite Acceptance Tests
     type: boolean
@@ -765,7 +766,8 @@ stages:
           additionalEnvironmentVariables: false
         strategy:
           matrix:
-            # Pull requests run on Linux, where the tests are faster. Every other build, including a manual one, runs on Windows.
+            # Pull requests run on Linux, where the tests are faster. Every other build, including a manual one, runs on
+            # Windows, and also on Linux when sqlServerLinuxAcceptanceTests is set.
             ${{ if or(eq(parameters.sqlServerLinuxAcceptanceTests, True), eq(variables['Build.Reason'], 'PullRequest')) }}:
               LinuxPart1Of2:
                 testCommand: 'npm run build && node shard.js 1/2 DefaultConfig --grep "@smoke"'
