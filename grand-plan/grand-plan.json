@@ -1,6 +1,6 @@
 {
   "title": "NPoco to EF Core: the grand plan",
-  "updated": "15-12-2026",
+  "updated": "16-12-2026",
   "integrationBranch": "v18/feature/ef-core-repositories",
   "inventoryCommit": "450b951b298",
   "artifact": {
@@ -517,18 +517,54 @@
     },
     {
       "where": "Repository cache policies (and the member group by-name cache)",
-      "what": "In the default cache mode entries are written to the global cache inside the still uncommitted scope, and nothing clears them when the scope rolls back, so a rolled-back create or read leaves an entry for a row that does not exist until it expires. A fix belongs in the policies. The member group by-name cache no longer has this problem: since member PR 6 (14-12-2026) it records its reads and writes in the ambient scope context and applies them when the outermost scope exits, which is the pattern the policies could follow."
+      "what": "Addressed by #25111 (open since 15-12-2026); remove this entry when it merges. Once a scope writes an entity type, the EF Core repositories read and write a scope-local cache and the touched keys are cleared from the global cache when the scope completes, as upstream does for NPoco since #24952 and #24957. The member group's own deferral from member PR 6 is removed in that PR. What the PR leaves, as upstream: writes outside SaveAsync and DeleteAsync are not marked (the member login update, schedules, version deletes, role assignments), and a detached EF Core scope keeps using the global caches (nothing creates one). Beyond upstream: the set-based sort marks the sorted kind."
     },
     {
       "where": "EFCoreScope.Dispose (root EF Core scope over a shared NPoco connection)",
-      "what": "The root EF Core scope exits its scope context before its inner NPoco scope commits or rolls back, and reports its own Completed flag, not the transaction outcome. If code inside it opens a core scope that does not complete, the transaction rolls back but everything enlisted in the context (the member group by-name cache, RepositoryCacheVersionService, the search deferred actions) is told the scope completed. A failing commit gives the same result. Bridge scopes and plain NPoco scopes are fine, because Scope.RobustExit exits the context after the commit. Fix: exit the context after _innerScope.Dispose() with the real outcome, or reuse the context the inner NPoco scope created instead of pushing a second one. Found by the review of member PR 6 on 14-12-2026; traced in code, not reproduced."
+      "what": "The root EF Core scope exits its scope context before its inner NPoco scope commits or rolls back, and reports its own Completed flag, not the transaction outcome. If code inside it opens a core scope that does not complete, the transaction rolls back but everything enlisted in the context (the member group by-name cache, RepositoryCacheVersionService, the search deferred actions) is told the scope completed. A failing commit gives the same result. Bridge scopes and plain NPoco scopes are fine, because Scope.RobustExit exits the context after the commit. Fix: exit the context after _innerScope.Dispose() with the real outcome, or reuse the context the inner NPoco scope created instead of pushing a second one. Found by the review of member PR 6 on 14-12-2026; traced in code, not reproduced. Since the v20/dev merge of 15-12-2026 the IdKeyMap scope buffer (#24971) is enlisted in that context too. #25111 enlists its language map restore on the outermost NPoco scope's context instead, which exits after the commit."
     },
     {
       "where": "EFCoreScopeProvider.CreateBridgeScope",
       "what": "The bridge scope is bound to the root NPoco scope and reused for the whole context, so EF Core repositories always see the root core scope's RepositoryCacheMode and isolated caches. A nested CreateCoreScope(repositoryCacheMode: None or Scoped) is honoured by NPoco repositories but not by EF Core ones, which keep using, and writing, the global cache; with Scoped (the pattern Deploy uses) those writes survive a rollback. No core code passes a cache mode to a nested scope, so only external callers are affected. Fix: let the bridge report the current ambient NPoco scope's cache mode and caches rather than the root's. Found by the review of member PR 6 on 14-12-2026; traced in code, not reproduced."
+    },
+    {
+      "where": "LanguageRepository: ISO code and key lookup maps",
+      "what": "The maps are a singleton shared by every scope and follow the latest write or rebuild from any scope, committed or not: a lookup can find a language another scope has not committed, and miss one its own scope wrote once another scope rebuilt them. #25111 rebuilds them from the committed languages when a writing scope rolls back and says so in a note on the maps; language writes are serialised by the languages write lock in LanguageService. The real fix is to derive the lookups from the cache the scope sees. Upstream's NPoco LanguageRepository keeps the same maps and probably has the rollback problem since #24957: read in code, not run, not reported upstream."
+    },
+    {
+      "where": "DictionaryRepository",
+      "what": "Reported by the review of #25111: cache writes are filed under the int id and reads go by Guid, the same mismatch as the RedirectUrlRepository entry. Not verified with a failing test; check with a cache-enabled fixture."
+    },
+    {
+      "where": "Sync notification publishes in async code",
+      "what": "Nine remain after upstream obsoleted the sync publishing methods (#24853): four PublishCancelable calls in RedirectUrlService and five EventAggregator.Publish calls in the EF Core content repositories. A small PR of its own; not started."
+    },
+    {
+      "where": "Upstream #24983 (still open upstream on 16-12-2026)",
+      "what": "The user asked for it to be considered at the merge-up. When it lands in v20/dev, seven NPoco DTOs change their indexes; they need the matching EF Core index configuration and one no-op snapshot migration for both providers. It was linked twice in the request, so a second PR may have been meant and is still to be named."
+    },
+    {
+      "where": "DateTimeEditorsPropertyValueHandlerTests.MalformedValue_IsNotIndexed",
+      "what": "Fails on this branch and on main since upstream #25011 (date editors reject values that are not JSON). Left alone by decision on 15-12-2026; expect it red in the search integration jobs until upstream fixes it."
     }
   ],
   "log": [
+    {
+      "date": "16-12-2026",
+      "text": "Open at the end of the day: (1) the pipeline on #25111 and on the integration branch had not finished after the merge was pushed; it is the only full integration run for this merge, as the local full suite was cut off by its time limit. Locally not run: the PR's cache fixtures on the merged PR branch, and the two SQL Server-only lock tests in DocumentUrlPersistenceTests (no PR pipeline job seen that runs integration tests on SQL Server). (2) #25111 waits for review. (3) Undecided: whether to report the language map rollback problem upstream, a small PR for the nine sync notification publishes, and which campaign (B to G) comes next. The worktree for #25111 exists on the Linux machine only (../wt-scope-caches, branch v20/feature/ef-core-scope-local-repository-caches)."
+    },
+    {
+      "date": "16-12-2026",
+      "text": "v20/dev merged into the integration branch a second time: 90e165ce712 (65 upstream commits since 7f7aacab90d, 12 conflicts), pushed, and merged on into #25111 as c73aa6b759b with no conflicts. The main upstream change is that document URL segments are persisted inside the content transaction, per saved document, through ContentRefreshNotification (#24987). The EF Core content base publishes that notification before the published flag flips, as NPoco does, and moves, trashing and the set-based sort have the same shape as upstream, so nothing had to be added to the EF Core repositories. Ported to the async services: the V_17_10_0 repair migration and its start-up handler, the alias content finder, and the output cache eviction walk for nested elements (#24997). Microsoft.EntityFrameworkCore and .Relational, which only this branch lists, follow upstream's EF Core bump to 11.0.1. Upstream turned every CLAUDE.md into a short router with docs/ topic files (#24831, #24832) and added a link check to CI: the EF Core DTO guide is now src/Umbraco.Infrastructure/docs/ef-core-dto-migration.md and the guide of the dissolved Umbraco.Cms.Persistence.EFCore project stays deleted. Checked: 499 of the 508 files only upstream changed are byte-identical to upstream (the other 9 adapted on purpose), all 181 upstream hunks in the 21 files changed on both sides, no forked twin bypassed; unit tests (8598) and the touched integration fixtures (383 on SQLite) passed."
+    },
+    {
+      "date": "16-12-2026",
+      "text": "#25111 (EF Core: Keep uncommitted entities out of the global repository caches) is open and ready for review: three commits plus the merge. Once a scope writes an entity type, the EF Core repositories read and write a scope-local cache through the NPoco scope they share a transaction with, and the touched keys are cleared from the global cache when the scope completes, as upstream does for NPoco (#24952, #24957). The 20 cache tests ignored in the first v20/dev merge run again; a new fixture covers every mark and three scope shapes. Two review agents (one comparing with upstream, one without the upstream reference) and the review bot were handled; the bot approved with suggestions. A rolled back language write left the ISO code maps stale, which is fixed in the PR. One correction on record: the cache mark in the set-based sort (UpdateSortOrderAsync) was added as parity with upstream, but upstream's set-based UpdateSortOrder does not mark; the mark is kept by decision and the PR description says it goes beyond upstream."
+    },
+    {
+      "date": "15-12-2026",
+      "text": "v20/dev merged into the integration branch: f7106ebbef5 (178 upstream commits since 4c867f28031, 45 conflicts) and 9ad7a568e30 (await using for scopes in async members, #24664), pushed. Upstream obsoleted the sync notification publishing methods (#24853) and brought scope-local repository caches for the NPoco repositories (#24952, #24957) and the IdKeyMap scope buffer (#24971). 20 EF Core cache tests were ignored and the follow-up became #25111. Full SQLite integration suite at 9ad7a568e30: 9186 passed, 71 skipped, 1 failed (DateTimeEditorsPropertyValueHandlerTests.MalformedValue_IsNotIndexed, which fails on main as well since #25011)."
+    },
     {
       "date": "15-12-2026",
       "text": "Scan after the member campaign: the content tier is fully on EF Core. Documents, blueprints, elements, media and members, their types, the content and content type bases, relations and languages read and write through UmbracoDbContext; no NPoco content repository, content base or sync content contract is left. Content-adjacent NPoco that remains is already on this map: versions and containers (C), the entity tier including navigation, URLs and publish status (B), data types (D), tags (F) and the published content cache (G). One NPoco user was missing and is added to G: ContentRelationsUpdate. The loose end about NPoco calls left in AuditEntryRepository, LanguageRepository and WebhookRepository is removed: those calls are raw SQL through EF Core (db.Database.ExecuteSqlRawAsync), which the inventory grep for Database.* counted as NPoco."
