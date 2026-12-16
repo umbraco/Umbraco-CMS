@@ -9,8 +9,9 @@ const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 // Every file resolves the tsconfig paths, like the import map does at runtime; vite-tsconfig-paths skips files outside `include`.
 const tsconfig = readFileSync(fromRoot('./tsconfig.json'), 'utf8');
 const paths: Record<string, Array<string>> = JSON.parse(tsconfig.slice(tsconfig.indexOf('{'))).compilerOptions.paths;
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`);
 const pathAliases = Object.entries(paths).map(([find, [replacement]]) => ({
-	find: new RegExp(`^${find.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)}$`),
+	find: new RegExp(`^${escapeRegExp(find)}$`),
 	replacement: fromRoot(replacement),
 }));
 
