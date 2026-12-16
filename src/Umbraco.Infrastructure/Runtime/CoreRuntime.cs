@@ -102,6 +102,27 @@ public class CoreRuntime : IRuntime, IDisposable
         await _eventAggregator.PublishAsync(new UmbracoApplicationStartedNotification(true), _cancellationToken);
     }
 
+    /// <summary>
+    ///     Stops logging unhandled exceptions, which the runtime does from when it starts until it is disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    ///     Releases the resources used by the runtime.
+    /// </summary>
+    /// <param name="disposing"><c>true</c> when called from <see cref="Dispose()" />; <c>false</c> when called from a finalizer.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+        }
+    }
+
     private async Task StartAsync(CancellationToken cancellationToken, bool isRestarting)
     {
         // Store token, so we can re-use this during restart
@@ -247,15 +268,6 @@ public class CoreRuntime : IRuntime, IDisposable
     {
         await _components.TerminateAsync(isRestarting, cancellationToken);
         await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
-    }
-
-    /// <summary>
-    ///     Stops logging unhandled exceptions, which the runtime does from when it starts until it is disposed.
-    /// </summary>
-    public void Dispose()
-    {
-        AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
-        GC.SuppressFinalize(this);
     }
 
     private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
