@@ -7,9 +7,16 @@ const {spawnSync} = require('child_process');
 const path = require('path');
 
 const [shardArg, pathFilter, ...options] = process.argv.slice(2);
-const [shard, total] = (shardArg ?? '').split('/').map(Number);
-if (!Number.isInteger(shard) || !Number.isInteger(total) || shard < 1 || shard > total || !pathFilter) {
+const [shard, total] = (/^(\d+)\/(\d+)$/.exec(shardArg ?? '') ?? []).slice(1).map(Number);
+if (!shard || shard > total || !pathFilter) {
   console.error('Usage: node shard.js <shard>/<total> <path filter> [Playwright options]');
+  process.exit(1);
+}
+
+// These options pick a subset of the tests themselves, and would apply to both the list and the run of the shard.
+const conflictingOption = options.find(option => /^--(shard|last-failed|only-changed)(=|$)/.test(option));
+if (conflictingOption) {
+  console.error(`${conflictingOption} cannot be combined with shard.js, as tests would be left out.`);
   process.exit(1);
 }
 
@@ -26,7 +33,14 @@ if (listing.status !== 0) {
   process.exit(listing.status ?? 1);
 }
 
-const report = JSON.parse(listing.stdout);
+let report;
+try {
+  report = JSON.parse(listing.stdout);
+} catch {
+  console.error('Could not read the list of tests, as Playwright printed something other than the JSON report:');
+  console.error(listing.stdout.slice(0, 2000));
+  process.exit(1);
+}
 const countTests = (suite) =>
   (suite.specs ?? []).reduce((count, spec) => count + spec.tests.length, 0) +
   (suite.suites ?? []).reduce((count, child) => count + countTests(child), 0);

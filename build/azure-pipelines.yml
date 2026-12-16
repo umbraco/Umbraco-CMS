@@ -9,10 +9,6 @@ parameters:
     displayName: Run SQL Server Linux Acceptance Tests
     type: boolean
     default: false
-  - name: sqlServerWindowsAcceptanceTests
-    displayName: Run SQL Server Windows Acceptance Tests on pull requests
-    type: boolean
-    default: false
     # Skipped due to DB locks, the tests are still being run on the Nightly build
   - name: sqliteAcceptanceTests
     displayName: Run SQLite Acceptance Tests
@@ -769,7 +765,7 @@ stages:
           additionalEnvironmentVariables: false
         strategy:
           matrix:
-            # Pull requests run on Linux, where the tests are faster. Windows is covered by every other build and the nightly run.
+            # Pull requests run on Linux, where the tests are faster. Every other build, including a manual one, runs on Windows.
             ${{ if or(eq(parameters.sqlServerLinuxAcceptanceTests, True), eq(variables['Build.Reason'], 'PullRequest')) }}:
               LinuxPart1Of2:
                 testCommand: 'npm run build && node shard.js 1/2 DefaultConfig --grep "@smoke"'
@@ -781,7 +777,7 @@ stages:
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-            ${{ if or(eq(parameters.sqlServerWindowsAcceptanceTests, True), ne(variables['Build.Reason'], 'PullRequest')) }}:
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
               WindowsPart1Of3:
                 vmImage: "windows-latest"
                 testFolder: "DefaultConfig"
