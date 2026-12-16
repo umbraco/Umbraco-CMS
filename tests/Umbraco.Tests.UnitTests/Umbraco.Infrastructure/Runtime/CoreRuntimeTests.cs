@@ -371,9 +371,14 @@ public class CoreRuntimeTests
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        Assert.IsTrue(runtime.IsAlive);
-
-        ((CoreRuntime)runtime.Target!).Dispose();
+        try
+        {
+            Assert.IsTrue(runtime.IsAlive);
+        }
+        finally
+        {
+            (runtime.Target as CoreRuntime)?.Dispose();
+        }
     }
 
     /// <summary>
