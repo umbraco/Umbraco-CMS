@@ -692,6 +692,7 @@ export default {
 		linkedToService: 'Your account is linked to this service',
 		selectEditor: 'Select editor',
 		selectEditorConfiguration: 'Select configuration',
+		selectEditorConfigurationEmptyMessage: 'No configurations available',
 		selectSnippet: 'Select snippet',
 		variantdeletewarning:
 			'This will delete the node and all its languages. If you only want to delete one language, you should unpublish the node in that language instead.',
@@ -2972,6 +2973,10 @@ export default {
 		FileWritingForPackages: 'File writing for packages',
 		FileWriting: 'File writing',
 		MediaFolderCreation: 'Media folder creation',
+	},
+	environmentPermissions: {
+		deniedTitle: 'Not available in this environment',
+		deniedDetail: "This environment doesn't allow this change.",
 	},
 	treeSearch: {
 		searchResult: 'item returned',

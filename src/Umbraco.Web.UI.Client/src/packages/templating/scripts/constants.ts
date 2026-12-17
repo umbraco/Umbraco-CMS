@@ -5,3 +5,4 @@ export * from './tree/constants.js';
 export * from './workspace/constants.js';
 export * from './entity.js';
 export * from './paths.js';
+export * from './permissions/constants.js';
