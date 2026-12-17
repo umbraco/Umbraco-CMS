@@ -11,6 +11,7 @@ import {
 } from '../../paths.js';
 import {
 	UMB_MEMBER_WORKSPACE_ALIAS,
+	UMB_MEMBER_WORKSPACE_VIEW_CONTENT_ALIAS,
 	UMB_MEMBER_WORKSPACE_VIEW_MEMBER_ALIAS,
 	UMB_MEMBER_DETAIL_MODEL_VARIANT_SCAFFOLD,
 } from './constants.js';
@@ -59,6 +60,7 @@ export class UmbMemberWorkspaceContext
 			detailRepositoryAlias: UMB_MEMBER_DETAIL_REPOSITORY_ALIAS,
 			contentTypeDetailRepository: UmbMemberTypeDetailRepository,
 			contentValidationRepository: UmbMemberValidationRepository,
+			contentEditorViewAlias: UMB_MEMBER_WORKSPACE_VIEW_CONTENT_ALIAS,
 			contentVariantScaffold: UMB_MEMBER_DETAIL_MODEL_VARIANT_SCAFFOLD,
 			contentTypePropertyName: 'memberType',
 		});

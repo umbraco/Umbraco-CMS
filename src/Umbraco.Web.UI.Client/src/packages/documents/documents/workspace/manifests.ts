@@ -1,5 +1,5 @@
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../entity.js';
-import { UMB_DOCUMENT_WORKSPACE_ALIAS } from './constants.js';
+import { UMB_DOCUMENT_WORKSPACE_ALIAS, UMB_DOCUMENT_WORKSPACE_VIEW_EDIT_ALIAS } from './constants.js';
 import { manifests as actionManifests } from './actions/manifests.js';
 import { UMB_CONTENT_HAS_PROPERTIES_WORKSPACE_CONDITION } from '@umbraco-cms/backoffice/content';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
@@ -18,7 +18,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 	{
 		type: 'workspaceView',
 		kind: 'contentEditor',
-		alias: 'Umb.WorkspaceView.Document.Edit',
+		alias: UMB_DOCUMENT_WORKSPACE_VIEW_EDIT_ALIAS,
 		name: 'Document Workspace Edit View',
 		weight: 200,
 		meta: {

@@ -18,7 +18,11 @@ import {
 import { UmbDocumentValidationRepository } from '../../repository/validation/index.js';
 import { UMB_DOCUMENT_CONFIGURATION_CONTEXT } from '../../index.js';
 import { UMB_DOCUMENTS_SECTION_PATH } from '../../../section/paths.js';
-import { UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD, UMB_DOCUMENT_WORKSPACE_ALIAS } from '../constants.js';
+import {
+	UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
+	UMB_DOCUMENT_WORKSPACE_ALIAS,
+	UMB_DOCUMENT_WORKSPACE_VIEW_EDIT_ALIAS,
+} from '../constants.js';
 import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
 import type { UmbApi } from '@umbraco-cms/backoffice/extension-api';
 import { UmbContentDetailWorkspaceContextBase } from '@umbraco-cms/backoffice/content';
@@ -78,6 +82,7 @@ export class UmbDocumentWorkspaceContext
 			contentValidationRepository: UmbDocumentValidationRepository,
 			skipValidationOnSubmit: false,
 			ignoreValidationResultOnSubmit: true,
+			contentEditorViewAlias: UMB_DOCUMENT_WORKSPACE_VIEW_EDIT_ALIAS,
 			contentVariantScaffold: UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
 			contentTypePropertyName: 'documentType',
 			saveModalToken: UMB_DOCUMENT_SAVE_MODAL,
