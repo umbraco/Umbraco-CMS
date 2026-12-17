@@ -191,15 +191,7 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
         base.Dispose();
 
         _disposed = true;
-        if (ParentScope is null)
-        {
-            if (Completed.HasValue && Completed.Value)
-            {
-                _innerScope?.Complete();
-            }
-
-            _innerScope?.Dispose();
-        }
+        CompleteOwnedInnerScope()?.Dispose();
     }
 
     /// <summary>
@@ -223,15 +215,29 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
         await DisposeCoreScopeAsync();
 
         _disposed = true;
-        if (ParentScope is null && _innerScope is not null)
+        if (CompleteOwnedInnerScope() is { } innerScope)
         {
-            if (Completed.HasValue && Completed.Value)
-            {
-                _innerScope.Complete();
-            }
-
-            await _innerScope.DisposeAsync();
+            await innerScope.DisposeAsync();
         }
+    }
+
+    /// <summary>
+    /// Completes the inner scope owned by this outermost scope when this scope completed.
+    /// </summary>
+    /// <returns>The inner scope for the caller to dispose, or <c>null</c> when this scope owns none.</returns>
+    private IScope? CompleteOwnedInnerScope()
+    {
+        if (ParentScope is not null || _innerScope is null)
+        {
+            return null;
+        }
+
+        if (Completed.HasValue && Completed.Value)
+        {
+            _innerScope.Complete();
+        }
+
+        return _innerScope;
     }
 
     private void EnsureIsAmbientScope()
@@ -342,9 +348,7 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
         }
         finally
         {
-            ResetDbContextConnection();
-            _dbContext?.Dispose();
-            _dbContext = null;
+            ReleaseDbContext()?.Dispose();
         }
     }
 
@@ -354,25 +358,17 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
         {
             if (ShouldEndTransaction())
             {
-                if (Completed.HasValue && Completed.Value)
-                {
-                    await _dbContext.Database.CommitTransactionAsync();
-                }
-                else
-                {
-                    await _dbContext.Database.RollbackTransactionAsync();
-                }
+                await (Completed.HasValue && Completed.Value
+                    ? _dbContext.Database.CommitTransactionAsync()
+                    : _dbContext.Database.RollbackTransactionAsync());
             }
         }
         finally
         {
-            ResetDbContextConnection();
-            if (_dbContext is not null)
+            if (ReleaseDbContext() is { } dbContext)
             {
-                await _dbContext.DisposeAsync();
+                await dbContext.DisposeAsync();
             }
-
-            _dbContext = null;
         }
     }
 
@@ -395,13 +391,20 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
         return _dbContext.Database.CurrentTransaction?.GetDbTransaction().Connection is not null;
     }
 
-    private void ResetDbContextConnection()
+    /// <summary>
+    /// Detaches the DbContext from this scope and from its connection.
+    /// </summary>
+    /// <returns>The DbContext for the caller to dispose, or <c>null</c> when this scope has none.</returns>
+    private TDbContext? ReleaseDbContext()
     {
+        TDbContext? dbContext = _dbContext;
+        _dbContext = null;
+
         try
         {
-            if (_dbContext is not null)
+            if (dbContext is not null)
             {
-                _dbContext.Database.SetDbConnection(null);
+                dbContext.Database.SetDbConnection(null);
 
                 // SetDbConnection(null) clears EF Core's internal _connectionString field,
                 // which is not restored from options. For pooled contexts, we must restore
@@ -409,13 +412,15 @@ internal class EFCoreScope<TDbContext> : CoreScope, IEfCoreScope<TDbContext>
                 // from the pool. See https://github.com/umbraco/Umbraco-CMS/issues/22211
                 if (_originalConnectionString is not null)
                 {
-                    _dbContext.Database.SetConnectionString(_originalConnectionString);
+                    dbContext.Database.SetConnectionString(_originalConnectionString);
                 }
             }
         }
         catch
         {
-            // Best-effort cleanup — ensure context is still disposed below.
+            // Best-effort cleanup — ensure context is still disposed by the caller.
         }
+
+        return dbContext;
     }
 }
