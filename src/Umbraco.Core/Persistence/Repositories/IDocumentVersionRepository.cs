@@ -19,6 +19,7 @@ public interface IDocumentVersionRepository : IRepository
     /// </summary>
     /// <param name="olderThan">Only versions with a date earlier than this are returned.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
+    /// <returns>The document versions older than <paramref name="olderThan" />, oldest first.</returns>
     [Obsolete("Use the overload accepting asAtDate, defaultKeepAllVersionsNewerThanDays and maxCount, which applies each content type's cleanup policy. Scheduled for removal in Umbraco 21.")]
     IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime olderThan, int? maxCount)
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -68,11 +69,18 @@ public interface IDocumentVersionRepository : IRepository
     /// <summary>
     ///     Gets cleanup policy override settings per content type.
     /// </summary>
+    /// <returns>The cleanup policy settings of each content type that has them.</returns>
     IReadOnlyCollection<ContentVersionCleanupPolicySettings> GetCleanupPolicies();
 
     /// <summary>
     ///     Gets paginated content versions for given content id paginated.
     /// </summary>
+    /// <param name="contentId">The id of the content item.</param>
+    /// <param name="pageIndex">The zero-based index of the page to return.</param>
+    /// <param name="pageSize">The number of versions per page.</param>
+    /// <param name="totalRecords">The total number of matching versions across all pages.</param>
+    /// <param name="languageId">The id of the language to return versions for, or <c>null</c> for invariant versions.</param>
+    /// <returns>The page of content versions, newest first.</returns>
     IEnumerable<ContentVersionMeta> GetPagedItemsByContentId(int contentId, long pageIndex, int pageSize, out long totalRecords, int? languageId = null);
 
     /// <summary>
