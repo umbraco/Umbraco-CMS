@@ -5,36 +5,68 @@ import {expect} from '@playwright/test';
 const scriptName = 'LockedScript.js';
 const scriptFolderName = 'LockedScriptFolder';
 
-test('blocks deleting a script in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.script.goToSection(ConstantHelper.sections.settings);
-
-  await test.step('Tree', async () => {
-    await umbracoUi.script.clickActionsMenuAtRoot();
-    await umbracoUi.script.isEntityActionWithNameVisible('Create');
-    await umbracoUi.page.keyboard.press('Escape');
-    await umbracoUi.script.clickRootFolderCaretButton();
-    await umbracoUi.script.clickActionsMenuForScript(scriptFolderName);
-    await umbracoUi.script.isEntityActionWithNameVisible('Create');
-    await umbracoUi.script.isEntityActionWithNameVisible('Delete', false);
-    await umbracoUi.page.keyboard.press('Escape');
-    await umbracoUi.script.isInlineEntityActionVisibleForName(scriptName, 'Rename');
-    await umbracoUi.script.isSidebarActionsMenuVisibleForName(scriptName, false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.script.clickTreeItemWithName(scriptName);
-    await umbracoUi.script.isSaveButtonEnabled();
-    await umbracoUi.script.isReadOnlyTagVisible(false);
-    await umbracoUi.script.isMonacoEditorEditable();
-  });
 });
 
-test('blocks deleting a script through the Management API', async ({umbracoApi}) => {
+test('can create a script from the scripts root', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.delete(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.script}/${encodeURIComponent(scriptName)}`);
+  await umbracoUi.script.clickActionsMenuAtRoot();
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
+  await umbracoUi.script.isEntityActionWithNameVisible('Create');
+});
+
+test('cannot delete a script folder from its actions menu', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.script.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.script.clickActionsMenuForScript(scriptFolderName);
+
+  // Assert
+  await umbracoUi.script.isEntityActionWithNameVisible('Create');
+  await umbracoUi.script.isEntityActionWithNameVisible('Delete', false);
+});
+
+test('cannot delete a script', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.script.clickRootFolderCaretButton();
+
+  // Assert
+  // Rename is the only action left, so it shows inline and there is no actions menu.
+  await umbracoUi.script.isInlineEntityActionVisibleForName(scriptName, 'Rename');
+  await umbracoUi.script.isSidebarActionsMenuVisibleForName(scriptName, false);
+});
+
+test('can edit a script in the workspace', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.script.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.script.clickTreeItemWithName(scriptName);
+
+  // Assert
+  await umbracoUi.script.isSaveButtonEnabled();
+  await umbracoUi.script.isReadOnlyTagVisible(false);
+  await umbracoUi.script.isMonacoEditorEditable();
+});
+
+test('cannot delete a script through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const script = await umbracoApi.script.get(scriptName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.script}`;
+  const path = encodeURIComponent(script.path);
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.scriptFolder}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${path}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${encodeURIComponent(scriptFolderName)}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(403);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
+  expect(deleteFolderResponse.status()).toBe(403);
+  expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.Script.Delete');
 });
