@@ -772,7 +772,7 @@ stages:
               useGlobalJson: true
           - powershell: |
               dotnet tool install --global Umbraco.Internal.Sbom
-              umbraco-sbom $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client --output-file $(Build.ArtifactStagingDirectory)/bom/bom-backoffice.xml
+              umbraco-sbom $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client/package.json --output-file $(Build.ArtifactStagingDirectory)/bom/bom-backoffice.xml
               if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 10) { exit $LASTEXITCODE }
               exit 0
             displayName: Generate Backoffice UI BOM
@@ -805,7 +805,7 @@ stages:
               useGlobalJson: true
           - powershell: |
               dotnet tool install --global Umbraco.Internal.Sbom
-              umbraco-sbom $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Login --output-file $(Build.ArtifactStagingDirectory)/bom/bom-login.xml
+              umbraco-sbom $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Login/package.json --output-file $(Build.ArtifactStagingDirectory)/bom/bom-login.xml
               if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 10) { exit $LASTEXITCODE }
               exit 0
             displayName: Generate Login UI BOM
@@ -834,7 +834,7 @@ stages:
               useGlobalJson: true
           - powershell: |
               dotnet tool install --global Umbraco.Internal.Sbom
-              umbraco-sbom $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest --output-file $(Build.ArtifactStagingDirectory)/bom/bom-e2e.xml
+              umbraco-sbom $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest/package.json --output-file $(Build.ArtifactStagingDirectory)/bom/bom-e2e.xml
               if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 10) { exit $LASTEXITCODE }
               exit 0
             displayName: Generate E2E Tests BOM
