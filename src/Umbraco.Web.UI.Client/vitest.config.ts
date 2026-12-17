@@ -23,7 +23,6 @@ const interactionTestFiles = [
 ];
 
 // Unhandled errors that Web Test Runner never reported, as it ignores unhandled rejections; any other fails the run.
-// TODO: fix each cause and remove its entry.
 const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 	// A context lookup still pending when its host is removed during fixture teardown; which files hit it varies between runs.
 	{ message: /^Context (request was cancelled, host was disconnected|could not be found)\./ },

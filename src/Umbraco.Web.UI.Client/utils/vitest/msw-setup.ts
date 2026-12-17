@@ -9,7 +9,6 @@ await startMockServiceWorker({
 // Mirror interceptors from UmbApiInterceptorController.
 // In the full app these are wired up by auth.context.ts, but unit tests skip auth entirely,
 // so we register them here once for all tests.
-// TODO: Investigate whether some of these interceptors belong somewhere else, since they are not auth-specific.
 umbHttpClient.interceptors.response.use((response: Response): Response => {
 	const generatedResource = response.headers.get('Umb-Generated-Resource');
 	if (!generatedResource) return response;
