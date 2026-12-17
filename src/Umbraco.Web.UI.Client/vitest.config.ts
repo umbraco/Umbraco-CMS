@@ -40,6 +40,10 @@ const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 	},
 	// The code editor is removed while Monaco loads, so its container is gone when the editor is created.
 	{
+		file: 'src/packages/code-editor/components/code-editor.test.ts',
+		message: /^Container not found$/,
+	},
+	{
 		file: 'src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.test.ts',
 		message: /^Container not found$/,
 	},

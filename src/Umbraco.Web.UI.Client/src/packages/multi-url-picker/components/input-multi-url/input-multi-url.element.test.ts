@@ -252,7 +252,10 @@ describe('UmbInputMultiUrlElement', () => {
 			urlRequests = [];
 
 			await setUrls([mediaLink('aaaa'), mediaLink('bbbb'), mediaLink('cccc'), mediaLink('dddd')]);
-			await waitUntil(() => renderedNames().includes('Name of dddd'), 'the added link was resolved');
+			await waitUntil(
+				() => renderedNames().includes('Name of dddd') && urlRequests.length > 0,
+				'the added link was resolved',
+			);
 
 			expect(itemRequests.flat()).to.eql(['dddd']);
 			expect(urlRequests.flat()).to.eql(['dddd']);
