@@ -1,12 +1,9 @@
 import { UmbElementTypeStructureRepository } from '../../repository/structure/index.js';
 import { UMB_CREATE_ELEMENT_WORKSPACE_PATH_PATTERN } from '../../paths.js';
 import { UMB_ELEMENT_ROOT_ENTITY_TYPE } from '../../entity.js';
-import {
-	UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_CREATE,
-} from '../../user-permissions/constants.js';
 import type { UmbAllowedElementTypeModel } from '../../repository/structure/index.js';
 import type { UmbElementEntityTypeUnion } from '../../entity.js';
+import { UMB_ELEMENT_PERMISSION_CREATE } from '../../permissions/constants.js';
 import {
 	css,
 	customElement,
@@ -25,6 +22,7 @@ import type { ManifestCollectionAction } from '@umbraco-cms/backoffice/collectio
 import type { ManifestEntityCreateOptionAction } from '@umbraco-cms/backoffice/entity-create-option-action';
 import type { UmbEntityUnique } from '@umbraco-cms/backoffice/entity';
 import type { UmbExtensionApiInitializer } from '@umbraco-cms/backoffice/extension-api';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 @customElement('umb-create-element-collection-action')
 export class UmbCreateElementCollectionActionElement extends UmbLitElement {
@@ -68,11 +66,11 @@ export class UmbCreateElementCollectionActionElement extends UmbLitElement {
 			this.#retrieveAllowedElementTypes();
 		});
 
-		createExtensionApiByAlias(this, UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS, [
+		createExtensionApiByAlias(this, UMB_PERMISSION_CONDITION_ALIAS, [
 			{
 				config: {
-					alias: UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_ELEMENT_CREATE],
+					alias: UMB_PERMISSION_CONDITION_ALIAS,
+					allOf: [UMB_ELEMENT_PERMISSION_CREATE],
 				},
 				onChange: (permitted: boolean) => {
 					this.#createPermitted = permitted;

@@ -1,7 +1,8 @@
 import type { UmbMockMemberTypeModel } from '../data/mock-data-set.types.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityNamedItemManager } from './utils/entity/entity-named-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockEntitySearchManager } from './utils/entity/entity-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { pagedResult } from './utils/paged-result.js';
 import { UmbId } from '@umbraco-cms/backoffice/id';
@@ -15,7 +16,8 @@ import type {
 
 class UmbMemberTypeMockDB extends UmbEntityMockDbBase<UmbMockMemberTypeModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockMemberTypeModel>(this, (item) => memberTypeTreeItemMapper(item, this));
-	item = new UmbMockEntityNamedItemManager<UmbMockMemberTypeModel>(this, itemResponseMapper);
+	item = new UmbMockEntityItemManager<UmbMockMemberTypeModel>(this, itemResponseMapper);
+	search = new UmbMockEntitySearchManager<UmbMockMemberTypeModel>(this, (item) => [item.name]);
 	detail = new UmbMockEntityDetailManager<UmbMockMemberTypeModel>(this, createDetailMockMapper, detailResponseMapper);
 
 	constructor(data: Array<UmbMockMemberTypeModel>) {

@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Linq;
 using AutoFixture.NUnit3;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -27,7 +26,7 @@ internal class ContentVersionCleanupServiceTest
         DateTime aDateTime,
         ContentVersionService sut)
     {
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -63,7 +62,7 @@ internal class ContentVersionCleanupServiceTest
         DateTime aDateTime,
         ContentVersionService sut)
     {
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -91,7 +90,7 @@ internal class ContentVersionCleanupServiceTest
         DateTime aDateTime,
         ContentVersionService sut)
     {
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -120,7 +119,7 @@ internal class ContentVersionCleanupServiceTest
         DateTime aDateTime,
         ContentVersionService sut)
     {
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -154,7 +153,7 @@ internal class ContentVersionCleanupServiceTest
         DateTime aDateTime,
         ContentVersionService sut)
     {
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int?>()))
             .Returns(someHistoricVersions);
 
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -182,7 +181,7 @@ internal class ContentVersionCleanupServiceTest
 
     [Test]
     [AutoMoqData]
-    public void PerformContentVersionCleanup_WithOverrideSmallerKeepAllDays_UsesSmallestAsCutoff(
+    public void PerformContentVersionCleanup_Always_RequestsEligibleVersionsWithGlobalRetentionAndCap(
         [Frozen] Mock<IOptionsMonitor<ContentSettings>> contentSettings,
         [Frozen] Mock<IDocumentVersionRepository> documentVersionRepository,
         ContentVersionService sut)
@@ -196,101 +195,17 @@ internal class ContentVersionCleanupServiceTest
                 EnableCleanup = true,
                 KeepAllVersionsNewerThanDays = 7,
                 KeepLatestVersionPerDayForDays = 0,
+                MaxVersionsToDeletePerRun = 100,
             },
         });
 
-        // Override with a smaller KeepAllVersionsNewerThanDays (2 < 7).
-        documentVersionRepository.Setup(x => x.GetCleanupPolicies())
-            .Returns(
-            [
-                new() { ContentTypeId = 1, KeepAllVersionsNewerThanDays = 2 },
-            ]);
-
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int?>()))
             .Returns(Array.Empty<ContentVersionMeta>());
 
         sut.PerformContentVersionCleanup(asAtDate);
 
-        // The effective cutoff should be 2 days (the override's value, not the global 7).
-        DateTime expectedCutoff = asAtDate.AddDays(-2);
         documentVersionRepository.Verify(
-            x => x.GetContentVersionsEligibleForCleanup(expectedCutoff, It.IsAny<int?>()),
-            Times.Once);
-    }
-
-    [Test]
-    [AutoMoqData]
-    public void PerformContentVersionCleanup_WithOverrideNullKeepAllDays_UsesGlobalValue(
-        [Frozen] Mock<IOptionsMonitor<ContentSettings>> contentSettings,
-        [Frozen] Mock<IDocumentVersionRepository> documentVersionRepository,
-        ContentVersionService sut)
-    {
-        var asAtDate = new DateTime(2026, 3, 24, 12, 0, 0, DateTimeKind.Utc);
-
-        contentSettings.Setup(x => x.CurrentValue).Returns(new ContentSettings
-        {
-            ContentVersionCleanupPolicy = new Umbraco.Cms.Core.Configuration.Models.ContentVersionCleanupPolicySettings
-            {
-                EnableCleanup = true,
-                KeepAllVersionsNewerThanDays = 7,
-                KeepLatestVersionPerDayForDays = 0,
-            },
-        });
-
-        // Override with null KeepAllVersionsNewerThanDays — should not affect global.
-        documentVersionRepository.Setup(x => x.GetCleanupPolicies())
-            .Returns(
-            [
-                new() { ContentTypeId = 1, KeepAllVersionsNewerThanDays = null, PreventCleanup = true },
-            ]);
-
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
-            .Returns(Array.Empty<ContentVersionMeta>());
-
-        sut.PerformContentVersionCleanup(asAtDate);
-
-        // The effective cutoff should remain 7 days (the global value).
-        DateTime expectedCutoff = asAtDate.AddDays(-7);
-        documentVersionRepository.Verify(
-            x => x.GetContentVersionsEligibleForCleanup(expectedCutoff, It.IsAny<int?>()),
-            Times.Once);
-    }
-
-    [Test]
-    [AutoMoqData]
-    public void PerformContentVersionCleanup_WithMultipleOverrides_UsesSmallestKeepAllDays(
-        [Frozen] Mock<IOptionsMonitor<ContentSettings>> contentSettings,
-        [Frozen] Mock<IDocumentVersionRepository> documentVersionRepository,
-        ContentVersionService sut)
-    {
-        var asAtDate = new DateTime(2026, 3, 24, 12, 0, 0, DateTimeKind.Utc);
-
-        contentSettings.Setup(x => x.CurrentValue).Returns(new ContentSettings
-        {
-            ContentVersionCleanupPolicy = new Umbraco.Cms.Core.Configuration.Models.ContentVersionCleanupPolicySettings
-            {
-                EnableCleanup = true,
-                KeepAllVersionsNewerThanDays = 7,
-                KeepLatestVersionPerDayForDays = 0,
-            },
-        });
-
-        // Multiple overrides — smallest (1) should win over global (7) and the other override (5).
-        documentVersionRepository.Setup(x => x.GetCleanupPolicies())
-            .Returns(
-            [
-                new() { ContentTypeId = 1, KeepAllVersionsNewerThanDays = 5 },
-                new() { ContentTypeId = 2, KeepAllVersionsNewerThanDays = 1 },
-            ]);
-
-        documentVersionRepository.Setup(x => x.GetContentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
-            .Returns(Array.Empty<ContentVersionMeta>());
-
-        sut.PerformContentVersionCleanup(asAtDate);
-
-        DateTime expectedCutoff = asAtDate.AddDays(-1);
-        documentVersionRepository.Verify(
-            x => x.GetContentVersionsEligibleForCleanup(expectedCutoff, It.IsAny<int?>()),
+            x => x.GetContentVersionsEligibleForCleanup(asAtDate, 7, 100),
             Times.Once);
     }
 }

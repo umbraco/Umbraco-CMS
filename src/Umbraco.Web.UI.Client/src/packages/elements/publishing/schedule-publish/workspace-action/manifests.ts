@@ -1,13 +1,10 @@
-import {
-	UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_PUBLISH,
-	UMB_USER_PERMISSION_ELEMENT_UPDATE,
-} from '../../../user-permissions/constants.js';
+import { UMB_ELEMENT_PERMISSION_PUBLISH, UMB_ELEMENT_PERMISSION_UPDATE } from '../../../permissions/constants.js';
 import {
 	UMB_WORKSPACE_ACTION_MENU_ITEM_GROUP_PUBLISHING,
 	UMB_WORKSPACE_ENTITY_IS_NEW_CONDITION_ALIAS,
 } from '@umbraco-cms/backoffice/workspace';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -29,8 +26,8 @@ export const manifests: Array<UmbExtensionManifest> = [
 			},
 
 			{
-				alias: UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-				allOf: [UMB_USER_PERMISSION_ELEMENT_UPDATE, UMB_USER_PERMISSION_ELEMENT_PUBLISH],
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
+				allOf: [UMB_ELEMENT_PERMISSION_UPDATE, UMB_ELEMENT_PERMISSION_PUBLISH],
 			},
 			{
 				alias: UMB_WORKSPACE_ENTITY_IS_NEW_CONDITION_ALIAS,

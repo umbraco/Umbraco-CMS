@@ -9,7 +9,10 @@ import { UmbAncestorsEntityContext, UmbEntityContext, type UmbEntityModel } from
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
-import { manifests as userPermissionConditionManifests } from '../../user-permissions/conditions/manifests.js';
+import { manifests as elementPermissionManifests } from '../../permissions/manifests.js';
+import { ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS } from '../../permissions/element-permission.test-utils.js';
+import { UmbCurrentUserElementPermissionSourceController } from '../../permissions/current-user/current-user-element-permission-source.controller.js';
+import { manifests as permissionConditionManifests } from '../../../core/permission/condition/manifests.js';
 
 @customElement('test-create-element-collection-action-host')
 class UmbTestCreateElementCollectionActionHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -21,6 +24,7 @@ class UmbTestCreateElementCollectionActionHostElement extends UmbControllerHostE
 		super();
 		new UmbNotificationContext(this);
 		new UmbCurrentUserStore(this);
+		new UmbCurrentUserElementPermissionSourceController(this);
 	}
 
 	async init() {
@@ -33,6 +37,12 @@ class UmbTestCreateElementCollectionActionHostElement extends UmbControllerHostE
 		this.ancestorsContext.setAncestors([]);
 	}
 }
+
+const TEST_MANIFESTS = [
+	...permissionConditionManifests,
+	...elementPermissionManifests,
+	...ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS,
+];
 
 /**
  * The permission fixtures below come from the `userPermissions` mock set:
@@ -58,11 +68,11 @@ describe('UmbCreateElementCollectionActionElement', () => {
 
 	before(async () => {
 		await useMockSet('userPermissions');
-		umbExtensionsRegistry.registerMany(userPermissionConditionManifests);
+		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
 	after(() => {
-		userPermissionConditionManifests.forEach((manifest) => umbExtensionsRegistry.unregister(manifest.alias));
+		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((manifest) => manifest.alias));
 	});
 
 	beforeEach(async () => {

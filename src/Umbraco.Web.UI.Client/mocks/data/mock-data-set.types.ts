@@ -11,6 +11,7 @@ import type {
 	DomainsResponseModel,
 	NamedEntityTreeItemResponseModel,
 	// Document
+	DocumentConfigurationResponseModel,
 	DocumentItemResponseModel,
 	DocumentResponseModel,
 	DocumentTreeItemResponseModel,
@@ -25,6 +26,7 @@ import type {
 	DocumentTypeResponseModel,
 	DocumentTypeTreeItemResponseModel,
 	// Element
+	ElementConfigurationResponseModel,
 	ElementResponseModel,
 	ElementTreeItemResponseModel,
 	ElementItemResponseModel,
@@ -33,6 +35,7 @@ import type {
 	LanguageItemResponseModel,
 	LanguageResponseModel,
 	// Media
+	MediaConfigurationResponseModel,
 	MediaItemResponseModel,
 	MediaResponseModel,
 	MediaTreeItemResponseModel,
@@ -75,6 +78,7 @@ import type {
 	TemplateQueryResultResponseModel,
 	TemplateQuerySettingsResponseModel,
 	// User
+	UserConfigurationResponseModel,
 	UserItemResponseModel,
 	UserResponseModel,
 	UserTwoFactorProviderModel,
@@ -283,12 +287,15 @@ export interface UmbMockDataSet {
 	dataTypeConfiguration?: DatatypeConfigurationResponseModel;
 	dictionary?: Array<UmbMockDictionaryModel>;
 	document?: Array<UmbMockDocumentModel>;
+	documentConfiguration?: DocumentConfigurationResponseModel;
 	documentBlueprint?: Array<UmbMockDocumentBlueprintModel>;
 	documentType?: Array<UmbMockDocumentTypeModel>;
 	documentTypeConfiguration?: DocumentTypeConfigurationResponseModel;
 	element?: Array<UmbMockElementModel>;
+	elementConfiguration?: ElementConfigurationResponseModel;
 	language?: Array<UmbMockLanguageModel>;
 	media?: Array<UmbMockMediaModel>;
+	mediaConfiguration?: MediaConfigurationResponseModel;
 	mediaType?: Array<UmbMockMediaTypeModel>;
 	member?: Array<UmbMockMemberModel>;
 	memberGroup?: Array<UmbMockMemberGroupModel>;
@@ -303,6 +310,7 @@ export interface UmbMockDataSet {
 	stylesheet?: Array<UmbMockStylesheetModel>;
 	template?: Array<UmbMockTemplateModel>;
 	user?: Array<UmbMockUserModel>;
+	userConfiguration?: UserConfigurationResponseModel;
 	userGroup?: Array<UmbMockUserGroupModel>;
 	objectType?: Array<ObjectTypeResponseModel>;
 	webhook?: Array<UmbMockWebhookModel>;
@@ -336,6 +344,9 @@ export interface UmbMockDataSet {
 	// Template-specific helpers
 	templateQueryResult?: TemplateQueryResultResponseModel;
 	templateQuerySettings?: TemplateQuerySettingsResponseModel;
+
+	/** Extensions that are registered while this set is active. */
+	manifests?: Array<UmbExtensionManifest>;
 }
 
 /**
@@ -351,8 +362,6 @@ export interface UmbMockSetManifest {
 	visible?: boolean;
 	/** Whether the current user can be switched between the users of the set from the header. Defaults to false. */
 	userSwitcher?: boolean;
-	/** Names of folders under `examples/` that are loaded whenever this set is active. */
-	examples?: Array<string>;
 	loader: () => Promise<UmbMockDataSet>;
 }
 
