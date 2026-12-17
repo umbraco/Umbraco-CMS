@@ -47,7 +47,7 @@
       "type": "process",
       "args": [
         "build",
-        "${workspaceFolder}/umbraco.sln",
+        "${workspaceFolder}/umbraco.slnx",
         "/property:GenerateFullPaths=true",
         "/consoleloggerparameters:NoSummary"
       ],

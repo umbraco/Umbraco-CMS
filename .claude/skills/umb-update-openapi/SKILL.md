@@ -9,7 +9,7 @@ Refresh `src/Umbraco.Cms.Api.Management/OpenApi.json` **byte-for-byte** from a r
 
 This replaces the old manual routine (run the app, open Swagger UI, copy JSON, paste, fix formatting). The point of automating it is that a byte-for-byte fetch from the canonical endpoint is deterministic — there's no editor reformatting to strip out, and repeated runs produce identical output.
 
-**Run from the repository root** (the directory containing `umbraco.sln`). Bash's working directory persists between calls, but `cd` can trigger a permission prompt — prefer paths relative to the repo root over `cd`.
+**Run from the repository root** (the directory containing `umbraco.slnx`). Bash's working directory persists between calls, but `cd` can trigger a permission prompt — prefer paths relative to the repo root over `cd`.
 
 ## Key facts
 

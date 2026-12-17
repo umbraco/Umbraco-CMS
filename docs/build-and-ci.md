@@ -28,7 +28,7 @@ node build/check-markdown-links.mjs --fail-on-unreachable
 
 ## Important Files
 
-- **Solution**: `umbraco.sln`
+- **Solution**: `umbraco.slnx`
 - **Build Config**: `Directory.Build.props`, `Directory.Packages.props`
 - **Code Style**: `.editorconfig`, `.globalconfig`
 

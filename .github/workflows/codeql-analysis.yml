@@ -23,7 +23,7 @@ permissions:
 env:
   dotnetVersion: 9.x
   dotnetIncludePreviewVersions: "preview"
-  solution: umbraco.sln
+  solution: umbraco.slnx
   buildConfiguration: SkipTests
   DOTNET_NOLOGO: true
   DOTNET_GENERATE_ASPNET_CERTIFICATE: false

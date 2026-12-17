@@ -27,7 +27,7 @@ Bumps every NuGet dependency that is behind to its latest available **minor or p
 | `Directory.Packages.props` (root) | Production packages + `GlobalPackageReference` build tooling + transitive security pins |
 | `tests/Directory.Packages.props` | Test-only packages (inherits the root file) |
 | `src/Umbraco.Web.UI/Umbraco.Web.UI.csproj` | Inline versions (opts out of central management) |
-| `templates/UmbracoExtension/Umbraco.Extension.csproj` and its `Directory.Packages.props` | **Not in `umbraco.sln`** — dotnet-outdated will NOT touch these; sync them by hand (step 4) |
+| `templates/UmbracoExtension/Umbraco.Extension.csproj` and its `Directory.Packages.props` | **Not in `umbraco.slnx`** — dotnet-outdated will NOT touch these; sync them by hand (step 4) |
 
 ## Instructions
 
@@ -48,7 +48,7 @@ git switch -c v{major}/task/update-backend-dependencies
 Run dotnet-outdated restricted to within the current major. `--version-lock Major` keeps updates inside the current major version; `--pre-release Auto` (the default) offers a pre-release upgrade **only when the package is already on a pre-release** — so a stable package never jumps to a pre-release, while an existing pre-release can move to a newer pre-release:
 
 ```bash
-dotnet outdated --version-lock Major --pre-release Auto umbraco.sln
+dotnet outdated --version-lock Major --pre-release Auto umbraco.slnx
 ```
 
 Review the report. Everything listed is a legitimate minor/patch (or same-track pre-release) candidate. Note anything you intend to skip, and verify afterwards (via `git diff`) that no intentionally pinned/held versions were changed; revert any that were.
@@ -58,7 +58,7 @@ Review the report. Everything listed is a legitimate minor/patch (or same-track 
 Apply the same filter with `-u`:
 
 ```bash
-dotnet outdated --version-lock Major --pre-release Auto -u umbraco.sln
+dotnet outdated --version-lock Major --pre-release Auto -u umbraco.slnx
 ```
 
 `dotnet-outdated` restores per-package and may print `Failed to restore project after upgrading!` for the test projects — this is a known quirk with the multi-level `tests/Directory.Packages.props` merge; the version writes still land. Verify with `git diff` afterwards.
@@ -69,7 +69,7 @@ You can also update transitive **security pins** if a new minor or patch is avai
 
 ### 4. Sync the template projects by hand
 
-`templates/UmbracoExtension/` is not part of `umbraco.sln`, so its versions are not updated automatically. For any package that (a) was bumped in the root `Directory.Packages.props` **and** (b) appears in the template, update it to match:
+`templates/UmbracoExtension/` is not part of `umbraco.slnx`, so its versions are not updated automatically. For any package that (a) was bumped in the root `Directory.Packages.props` **and** (b) appears in the template, update it to match:
 
 ```bash
 grep -rnE "Version=\"[0-9]" templates/UmbracoExtension/
@@ -82,7 +82,7 @@ Typically this is `Microsoft.AspNetCore.OpenApi` and/or `Swashbuckle.AspNetCore*
 Build the full solution in Release, skipping the frontend/npm steps (these are gated for CI/non-VS builds):
 
 ```bash
-dotnet build umbraco.sln -c Release -p:UmbracoBuild=true
+dotnet build umbraco.slnx -c Release -p:UmbracoBuild=true
 ```
 
 Then run the unit test suite:
@@ -96,7 +96,7 @@ Both build and tests must be green before continuing.
 Confirm the bumps did not leave (or introduce) a known-vulnerable transitive version:
 
 ```bash
-dotnet list umbraco.sln package --vulnerable --include-transitive
+dotnet list umbraco.slnx package --vulnerable --include-transitive
 ```
 
 Pre-existing, unrelated advisories are out of scope for a routine bump — but if a bump you made is the cause, resolve it (raise the pin, or add an inline reference for `Umbraco.Web.UI`).

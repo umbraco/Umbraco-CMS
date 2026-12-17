@@ -72,10 +72,10 @@ jobs:
             /d:sonar.scanner.responseTimeout=300
 
       - name: Restore
-        run: dotnet restore umbraco.sln
+        run: dotnet restore umbraco.slnx
 
       - name: Build solution
-        run: GITHUB_ENV=/dev/null dotnet build umbraco.sln --no-restore -clp:ErrorsOnly # prevent sonar MSBuild integration from writing malformed values to $GITHUB_ENV
+        run: GITHUB_ENV=/dev/null dotnet build umbraco.slnx --no-restore -clp:ErrorsOnly # prevent sonar MSBuild integration from writing malformed values to $GITHUB_ENV
 
       - name: Run unit tests with coverage
         id: tests

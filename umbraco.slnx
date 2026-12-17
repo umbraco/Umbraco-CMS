@@ -1,0 +1,239 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="SkipTests" />
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".artifactignore" />
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path=".globalconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="icon.png" />
+    <File Path="LICENSE.md" />
+    <File Path="nuget.config" />
+    <File Path="umbraco.slnx.DotSettings" />
+    <File Path="version.json" />
+  </Folder>
+  <Folder Name="/Solution Items/build/">
+    <File Path="build/azure-pipelines.yml" />
+    <File Path="build/nightly-build-trigger.yml" />
+    <File Path="build/nightly-E2E-test-pipelines.yml" />
+    <File Path="build/templates/backoffice-install.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/build/csharp-docs/">
+    <File Path="build/csharp-docs/docfx.filter.yml" />
+    <File Path="build/csharp-docs/docfx.json" />
+    <File Path="build/csharp-docs/index.md" />
+    <File Path="build/csharp-docs/toc.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/build/csharp-docs/umbracotemplate/" />
+  <Folder Name="/Solution Items/build/csharp-docs/umbracotemplate/partials/">
+    <File Path="build/csharp-docs/umbracotemplate/partials/class.tmpl.partial" />
+    <File Path="build/csharp-docs/umbracotemplate/partials/footer.tmpl.partial" />
+    <File Path="build/csharp-docs/umbracotemplate/partials/head.tmpl.partial" />
+    <File Path="build/csharp-docs/umbracotemplate/partials/namespace.tmpl.partial" />
+    <File Path="build/csharp-docs/umbracotemplate/partials/navbar.tmpl.partial" />
+    <File Path="build/csharp-docs/umbracotemplate/partials/rest.tmpl.partial" />
+  </Folder>
+  <Folder Name="/Solution Items/build/csharp-docs/umbracotemplate/styles/">
+    <File Path="build/csharp-docs/umbracotemplate/styles/main.css" />
+  </Folder>
+  <Folder Name="/Solution Items/build/nightly-e2e-templates/">
+    <File Path="build/nightly-E2E-build-template.yml" />
+    <File Path="build/nightly-E2E-run-application-template.yml" />
+    <File Path="build/nightly-E2E-run-tests-template.yml" />
+    <File Path="build/nightly-E2E-setup-template.yml" />
+  </Folder>
+  <Folder Name="/Templates/">
+    <Project Path="templates/Umbraco.Templates.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+    </Project>
+  </Folder>
+  <Folder Name="/Tests/">
+    <File Path="tests/.editorconfig" />
+    <File Path="tests/codeanalysis.ruleset" />
+    <File Path="tests/Directory.Build.props" />
+    <File Path="tests/Directory.Packages.props" />
+    <Project Path="http://localhost:58896" Type="Website" DisplayName="Umbraco.Tests.AcceptanceTest">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="*|Any CPU" Project="false" />
+      <Properties Name="WebsiteProperties">
+        <Property Name="Debug.AspNetCompiler.Debug" Value="&quot;True&quot;" />
+        <Property Name="Debug.AspNetCompiler.FixedNames" Value="&quot;false&quot;" />
+        <Property Name="Debug.AspNetCompiler.ForceOverwrite" Value="&quot;true&quot;" />
+        <Property Name="Debug.AspNetCompiler.PhysicalPath" Value="&quot;tests\Umbraco.Tests.AcceptanceTest\&quot;" />
+        <Property Name="Debug.AspNetCompiler.TargetPath" Value="&quot;PrecompiledWeb\localhost_62926\&quot;" />
+        <Property Name="Debug.AspNetCompiler.Updateable" Value="&quot;true&quot;" />
+        <Property Name="Debug.AspNetCompiler.VirtualPath" Value="&quot;/localhost_62926&quot;" />
+        <Property Name="DefaultWebSiteLanguage" Value="&quot;Visual C#&quot;" />
+        <Property Name="Release.AspNetCompiler.Debug" Value="&quot;False&quot;" />
+        <Property Name="Release.AspNetCompiler.FixedNames" Value="&quot;false&quot;" />
+        <Property Name="Release.AspNetCompiler.ForceOverwrite" Value="&quot;true&quot;" />
+        <Property Name="Release.AspNetCompiler.PhysicalPath" Value="&quot;tests\Umbraco.Tests.AcceptanceTest\&quot;" />
+        <Property Name="Release.AspNetCompiler.TargetPath" Value="&quot;PrecompiledWeb\localhost_62926\&quot;" />
+        <Property Name="Release.AspNetCompiler.Updateable" Value="&quot;true&quot;" />
+        <Property Name="Release.AspNetCompiler.VirtualPath" Value="&quot;/localhost_62926&quot;" />
+        <Property Name="SlnRelativePath" Value="&quot;tests\Umbraco.Tests.AcceptanceTest\&quot;" />
+        <Property Name="StartServerOnDebug" Value="&quot;false&quot;" />
+        <Property Name="TargetFrameworkMoniker" Value="&quot;.NETFramework,Version%3Dv4.8&quot;" />
+        <Property Name="UseIISExpress" Value="&quot;true&quot;" />
+      </Properties>
+    </Project>
+    <Project Path="tests/Umbraco.TestData/Umbraco.TestData.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="SkipTests|Any CPU" Project="false" />
+    </Project>
+    <Project Path="tests/Umbraco.Tests.AcceptanceTest.UmbracoProject/Umbraco.Tests.AcceptanceTest.UmbracoProject.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="Debug|Any CPU" Project="false" />
+      <Build Solution="Release|Any CPU" Project="false" />
+    </Project>
+    <Project Path="tests/Umbraco.Tests.Benchmarks/Umbraco.Tests.Benchmarks.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="SkipTests|Any CPU" Project="false" />
+    </Project>
+    <Project Path="tests/Umbraco.Tests.Common/Umbraco.Tests.Common.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="SkipTests|Any CPU" Project="false" />
+    </Project>
+    <Project Path="tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="SkipTests|Any CPU" Project="false" />
+    </Project>
+    <Project Path="tests/Umbraco.Tests.UnitTests/Umbraco.Tests.UnitTests.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="SkipTests|Any CPU" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="tools/Umbraco.JsonSchema/Umbraco.JsonSchema.csproj">
+      <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+      <Build Solution="*|Any CPU" Project="false" />
+    </Project>
+  </Folder>
+  <Project Path="http://localhost:3961" Type="Website" DisplayName="Umbraco.Web.UI.Client">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+    <Build Solution="*|Any CPU" Project="false" />
+    <Properties Name="WebsiteProperties">
+      <Property Name="Debug.AspNetCompiler.Debug" Value="&quot;True&quot;" />
+      <Property Name="Debug.AspNetCompiler.FixedNames" Value="&quot;false&quot;" />
+      <Property Name="Debug.AspNetCompiler.ForceOverwrite" Value="&quot;true&quot;" />
+      <Property Name="Debug.AspNetCompiler.PhysicalPath" Value="&quot;src\Umbraco.Web.UI.Client\&quot;" />
+      <Property Name="Debug.AspNetCompiler.TargetPath" Value="&quot;PrecompiledWeb\localhost_3961\&quot;" />
+      <Property Name="Debug.AspNetCompiler.Updateable" Value="&quot;true&quot;" />
+      <Property Name="Debug.AspNetCompiler.VirtualPath" Value="&quot;/localhost_3961&quot;" />
+      <Property Name="DefaultWebSiteLanguage" Value="&quot;Visual C#&quot;" />
+      <Property Name="Release.AspNetCompiler.Debug" Value="&quot;False&quot;" />
+      <Property Name="Release.AspNetCompiler.FixedNames" Value="&quot;false&quot;" />
+      <Property Name="Release.AspNetCompiler.ForceOverwrite" Value="&quot;true&quot;" />
+      <Property Name="Release.AspNetCompiler.PhysicalPath" Value="&quot;src\Umbraco.Web.UI.Client\&quot;" />
+      <Property Name="Release.AspNetCompiler.TargetPath" Value="&quot;PrecompiledWeb\localhost_3961\&quot;" />
+      <Property Name="Release.AspNetCompiler.Updateable" Value="&quot;true&quot;" />
+      <Property Name="Release.AspNetCompiler.VirtualPath" Value="&quot;/localhost_3961&quot;" />
+      <Property Name="SlnRelativePath" Value="&quot;src\Umbraco.Web.UI.Client\&quot;" />
+      <Property Name="StartServerOnDebug" Value="&quot;false&quot;" />
+      <Property Name="TargetFrameworkMoniker" Value="&quot;.NETFramework,Version%3Dv4.8&quot;" />
+      <Property Name="UseIISExpress" Value="&quot;true&quot;" />
+    </Properties>
+  </Project>
+  <Project Path="http://localhost:3962" Type="Website" DisplayName="Umbraco.Web.UI.Login">
+    <BuildType Solution="Release|Any CPU" Project="Debug" />
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+    <Build Solution="*|Any CPU" Project="false" />
+    <Properties Name="WebsiteProperties">
+      <Property Name="Debug.AspNetCompiler.Debug" Value="&quot;True&quot;" />
+      <Property Name="Debug.AspNetCompiler.FixedNames" Value="&quot;false&quot;" />
+      <Property Name="Debug.AspNetCompiler.ForceOverwrite" Value="&quot;true&quot;" />
+      <Property Name="Debug.AspNetCompiler.PhysicalPath" Value="&quot;src\Umbraco.Web.UI.Login\&quot;" />
+      <Property Name="Debug.AspNetCompiler.TargetPath" Value="&quot;PrecompiledWeb\localhost_3962\&quot;" />
+      <Property Name="Debug.AspNetCompiler.Updateable" Value="&quot;true&quot;" />
+      <Property Name="Debug.AspNetCompiler.VirtualPath" Value="&quot;/localhost_3962&quot;" />
+      <Property Name="DefaultWebSiteLanguage" Value="&quot;Visual C#&quot;" />
+      <Property Name="Release.AspNetCompiler.Debug" Value="&quot;False&quot;" />
+      <Property Name="Release.AspNetCompiler.FixedNames" Value="&quot;false&quot;" />
+      <Property Name="Release.AspNetCompiler.ForceOverwrite" Value="&quot;true&quot;" />
+      <Property Name="Release.AspNetCompiler.PhysicalPath" Value="&quot;src\Umbraco.Web.UI.Login\&quot;" />
+      <Property Name="Release.AspNetCompiler.TargetPath" Value="&quot;PrecompiledWeb\localhost_3962\&quot;" />
+      <Property Name="Release.AspNetCompiler.Updateable" Value="&quot;true&quot;" />
+      <Property Name="Release.AspNetCompiler.VirtualPath" Value="&quot;/localhost_3962&quot;" />
+      <Property Name="SlnRelativePath" Value="&quot;src\Umbraco.Web.UI.Login\&quot;" />
+      <Property Name="StartServerOnDebug" Value="&quot;false&quot;" />
+      <Property Name="TargetFrameworkMoniker" Value="&quot;.NETFramework,Version%3Dv4.8&quot;" />
+      <Property Name="UseIISExpress" Value="&quot;true&quot;" />
+    </Properties>
+  </Project>
+  <Project Path="src/Umbraco.Cms.Api.Common/Umbraco.Cms.Api.Common.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Api.Delivery/Umbraco.Cms.Api.Delivery.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Api.Management/Umbraco.Cms.Api.Management.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.DevelopmentMode.Backoffice/Umbraco.Cms.DevelopmentMode.Backoffice.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Imaging.ImageSharp/Umbraco.Cms.Imaging.ImageSharp.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Imaging.ImageSharp2/Umbraco.Cms.Imaging.ImageSharp2.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Persistence.EFCore.Sqlite/Umbraco.Cms.Persistence.EFCore.Sqlite.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Persistence.EFCore.SqlServer/Umbraco.Cms.Persistence.EFCore.SqlServer.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Persistence.EFCore/Umbraco.Cms.Persistence.EFCore.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Persistence.Sqlite/Umbraco.Cms.Persistence.Sqlite.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Persistence.SqlServer/Umbraco.Cms.Persistence.SqlServer.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.StaticAssets/Umbraco.Cms.StaticAssets.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms.Targets/Umbraco.Cms.Targets.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Cms/Umbraco.Cms.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Core/Umbraco.Core.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Examine.Lucene/Umbraco.Examine.Lucene.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Infrastructure/Umbraco.Infrastructure.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.PublishedCache.HybridCache.Bounded/Umbraco.PublishedCache.HybridCache.Bounded.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.PublishedCache.HybridCache/Umbraco.PublishedCache.HybridCache.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Web.Common/Umbraco.Web.Common.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Web.UI/Umbraco.Web.UI.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+  <Project Path="src/Umbraco.Web.Website/Umbraco.Web.Website.csproj">
+    <BuildType Solution="SkipTests|Any CPU" Project="Debug" />
+  </Project>
+</Solution>

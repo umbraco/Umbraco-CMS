@@ -86,7 +86,7 @@ Umbraco-CMS/
 ├── tools/                                  # Build tools
 │   └── Umbraco.JsonSchema/
 │
-├── umbraco.sln                            # Main solution file
+├── umbraco.slnx                           # Main solution file
 ├── Directory.Build.props                  # Shared build configuration
 ├── Directory.Packages.props               # Centralized package versions
 ├── .editorconfig                          # Code style

@@ -49,7 +49,7 @@ parameters:
     default: false
 
 variables:
-  solution: umbraco.sln
+  solution: umbraco.slnx
   buildConfiguration: Release
   UMBRACO__CMS__GLOBAL__ID: 00000000-0000-0000-0000-000000000042
   DOTNET_NOLOGO: true
