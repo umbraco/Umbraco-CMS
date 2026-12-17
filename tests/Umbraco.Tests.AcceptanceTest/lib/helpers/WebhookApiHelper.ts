@@ -8,10 +8,6 @@ export class WebhookApiHelper {
   api: ApiHelpers;
   page: Page;
   webhookSiteUrl: string = 'https://webhook.site/';
-  /**
-   * The base URL of the receiver in the test process, known once a receiver token has been generated.
-   */
-  receiverUrl: string = '';
 
   constructor(api: ApiHelpers, page: Page) {
     this.api = api;
@@ -87,7 +83,7 @@ export class WebhookApiHelper {
    * on its loopback address; use {@link generateWebhookSiteToken} when it cannot.
    */
   async generateReceiverToken() {
-    this.receiverUrl = await WebhookReceiver.start();
+    await WebhookReceiver.start();
     return WebhookReceiver.createToken();
   }
 

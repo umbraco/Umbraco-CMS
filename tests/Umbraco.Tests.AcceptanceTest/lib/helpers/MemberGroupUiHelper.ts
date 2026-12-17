@@ -44,8 +44,8 @@ export class MemberGroupUiHelper extends UiBaseLocators {
 
   async clickMemberGroupLinkByName(memberGroupName: string) {
     const memberGroupLink = this.page.getByRole('link', {name: memberGroupName});
-    // A group created via the API right before this runs can lag behind the sidebar's list; re-clicking
-    // an already-open sidebar button doesn't refetch it, so leave and re-enter the section to remount it.
+    // The sidebar does not list a group that was created through the API after the sidebar was loaded, and clicking
+    // the sidebar button again does not load the list again, so the section is left and entered again.
     await expect(async () => {
       if (!(await memberGroupLink.isVisible())) {
         await this.reopenMemberGroupsSidebar();

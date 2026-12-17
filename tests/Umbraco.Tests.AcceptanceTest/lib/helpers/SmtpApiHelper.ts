@@ -60,7 +60,7 @@ export class SmtpApiHelper {
     return match ? match[0] : null;
   }
 
-  async doesNotificationEmailWithSubjectExist(actionName: string, contentName: string, timeout: number = ConstantHelper.timeout.veryLong) {
+  async waitForNotificationEmailWithSubject(actionName: string, contentName: string, timeout: number = ConstantHelper.timeout.veryLong) {
     const expectedSubject = `Notification about ${actionName} performed on ${contentName}`;
     let email;
     await expect.poll(async () => email = await this.findEmailBySubject(expectedSubject), {timeout}).toBeTruthy();

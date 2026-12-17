@@ -1556,7 +1556,9 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  // TODO: remove the waitForCodeEditorToLoad calls once #25097 is fixed.
   async clickQueryBuilderButton() {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
     await this.page.waitForTimeout(ConstantHelper.wait.short);
   }
@@ -1565,6 +1567,7 @@ export class UiBaseLocators extends BasePage {
     propertyAlias: string,
     isAscending: boolean,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1581,6 +1584,7 @@ export class UiBaseLocators extends BasePage {
     operator: string,
     constrainValue: string,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -2120,8 +2124,9 @@ export class UiBaseLocators extends BasePage {
    * Waits for a workspace that has just been opened to move focus to its name field.
    * Call it before opening a menu right after opening a document or media: the menu closes when the name field takes focus.
    */
+  // TODO: remove this method and its calls once #25175 is fixed.
   async waitForWorkspaceNameToBeFocused() {
-    await expect(this.workspaceNameTxt).toBeFocused({timeout: ConstantHelper.timeout.long});
+    await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
   }
 
   // Pagination Methods

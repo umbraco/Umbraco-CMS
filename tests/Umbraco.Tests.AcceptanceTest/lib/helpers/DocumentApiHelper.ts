@@ -248,8 +248,7 @@ export class DocumentApiHelper {
   }
 
   /**
-   * Creates and publishes a number of documents under a parent, named with the prefix followed by a number.
-   * @param firstNumber - The number the first document is named with (default: 1)
+   * Creates and publishes a number of documents under a parent, named with the prefix followed by a number that starts at firstNumber.
    * @returns The names of the created documents
    */
   async createPublishedDocumentsWithParent(documentNamePrefix: string, amount: number, documentTypeId: string, parentId: string, firstNumber: number = 1) {
