@@ -71,7 +71,8 @@ export class UmbDocumentPermissionTypeEvaluator
 			}
 			this.observe(
 				observeMultiple([context.entityType, context.unique]),
-				([entityType, unique]) => this.#entity.setValue(entityType ? { entityType, unique } : undefined),
+				([entityType, unique]) =>
+					this.#entity.setValue(entityType && unique !== undefined ? { entityType, unique } : undefined),
 				'_observeEntity',
 			);
 		})

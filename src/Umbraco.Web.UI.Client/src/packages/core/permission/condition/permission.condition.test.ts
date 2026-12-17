@@ -72,11 +72,12 @@ describe('UmbPermissionCondition', () => {
 		umbPermissionRegistry.setSource(SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
 		umbPermissionRegistry.removeSource(SOURCE);
 
-		expect(changes).to.deep.equal([true, false]);
+		// The first answer is reported too, as the condition starts unsettled.
+		expect(changes).to.deep.equal([false, true, false]);
 		expect(condition.permitted).to.be.false;
 	});
 
-	it('is not permitted until the decision is determined', async () => {
+	it('is unsettled until the decision is determined', async () => {
 		const evaluator = createTestEvaluatorClass();
 		umbExtensionsRegistry.register({
 			type: 'permissionTypeEvaluator',
@@ -92,7 +93,7 @@ describe('UmbPermissionCondition', () => {
 		const { condition, changes } = createCondition({ allOf: [READ, UPDATE] });
 		await waitFor(() => evaluator.instances.length === 1);
 
-		expect(condition.permitted).to.be.false;
+		expect(condition.permitted).to.be.undefined;
 		expect(changes).to.deep.equal([]);
 
 		evaluator.instances[0].resultsState.setValue({ [READ]: { permitted: true } });
@@ -118,7 +119,7 @@ describe('UmbPermissionCondition', () => {
 		umbPermissionRegistry.setSource(PENDING_SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
 
 		expect(condition.permitted).to.be.true;
-		expect(changes).to.deep.equal([true]);
+		expect(changes).to.deep.equal([false, true]);
 	});
 
 	it('stops updating when destroyed', () => {
@@ -126,6 +127,6 @@ describe('UmbPermissionCondition', () => {
 		condition.destroy();
 		umbPermissionRegistry.setSource(SOURCE, [{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [READ] }]);
 
-		expect(changes).to.deep.equal([]);
+		expect(changes).to.deep.equal([false]);
 	});
 });
