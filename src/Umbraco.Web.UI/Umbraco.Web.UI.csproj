@@ -38,8 +38,8 @@
     and Microsoft.CodeAnalysis.Workspaces.MSBuild 5.0.0, resulting in conflicting Microsoft.CodeAnalysis.Common /
     Microsoft.CodeAnalysis.Workspaces.Common version requirements (NU1107 / NU1608).
     -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" Version="5.9.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" PrivateAssets="all" Version="5.9.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" Version="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" PrivateAssets="all" Version="5.12.0" />
   </ItemGroup>
 
   <ItemGroup>

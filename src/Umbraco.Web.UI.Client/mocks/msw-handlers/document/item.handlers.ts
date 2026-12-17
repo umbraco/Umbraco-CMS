@@ -5,12 +5,35 @@ import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 
 export const itemHandlers = [
 	http.get(umbracoPath(`/item${UMB_SLUG}/search`), ({ request }) => {
-		const url = new URL(request.url);
-		const query = url.searchParams.get('query') ?? '';
-		const skip = Number(url.searchParams.get('skip')) || 0;
-		const take = Number(url.searchParams.get('take')) || 100;
+		const searchParams = new URL(request.url).searchParams;
+		const trashed = searchParams.get('trashed');
+		const result = umbDocumentMockDb.search.find({
+			query: searchParams.get('query') ?? '',
+			skip: Number(searchParams.get('skip')) || 0,
+			take: Number(searchParams.get('take')) || 100,
+			parentId: searchParams.get('parentId'),
+			trashed: trashed === null ? null : trashed === 'true',
+			culture: searchParams.get('culture'),
+			allowedContentTypeIds: searchParams.getAll('allowedDocumentTypes'),
+		});
+		const response = {
+			total: result.total,
+			items: result.items.map((item) => umbDocumentMockDb.item.toItemResponseModel(item)),
+		};
 
-		const response = umbDocumentMockDb.item.search(query, skip, take);
+		return HttpResponse.json(response);
+	}),
+
+	http.get(umbracoPath(`/item${UMB_SLUG}/ancestors`), ({ request }) => {
+		const url = new URL(request.url);
+		const ids = url.searchParams.getAll('id');
+
+		const response = ids.map((id) => ({
+			id,
+			ancestors: umbDocumentMockDb.tree
+				.getAncestorIds(id)
+				.flatMap((ancestor) => umbDocumentMockDb.item.getItems([ancestor.id])),
+		}));
 
 		return HttpResponse.json(response);
 	}),

@@ -4,16 +4,11 @@ import type { DocumentVariantResponseModel } from '@umbraco-cms/backoffice/exter
 type UmbDocumentVariantState = DocumentVariantResponseModel['state'];
 
 const blockGridDocument: UmbMockDocumentModel = {
-	ancestors: [],
 	template: null,
 	id: '17cd53f2-93b3-4e34-ade2-916e7a6639ed',
 	createDate: '2023-04-19 09:00:36',
 	parent: null,
-	documentType: {
-		id: '1addd0ad-0e34-4386-801b-79cf7beb8cf1',
-		icon: 'icon-grid color-green',
-	},
-	hasChildren: false,
+	documentType: { id: '1addd0ad-0e34-4386-801b-79cf7beb8cf1' },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -114,16 +109,11 @@ const blockGridDocument: UmbMockDocumentModel = {
 };
 
 const blockListDocument: UmbMockDocumentModel = {
-	ancestors: [],
 	template: null,
 	id: '39842212-489e-46ec-a63b-6eeff36c7156',
 	createDate: '2023-04-17 14:03:51',
 	parent: null,
-	documentType: {
-		id: '61c6b912-8fe8-4e10-a07b-4f777b99489b',
-		icon: 'icon-bulleted-list color-green',
-	},
-	hasChildren: false,
+	documentType: { id: '61c6b912-8fe8-4e10-a07b-4f777b99489b' },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -245,16 +235,11 @@ const blockListDocument: UmbMockDocumentModel = {
 };
 
 const blockSingleDocument: UmbMockDocumentModel = {
-	ancestors: [],
 	template: null,
 	id: 'd98b0eaf-8a5d-4644-a2cc-861f94e56df1',
 	createDate: '2026-04-16 11:10:14.571705',
 	parent: null,
-	documentType: {
-		id: '9309d592-ebc7-4f72-a1bd-ebdabca4c643',
-		icon: 'icon-shape-square color-green',
-	},
-	hasChildren: false,
+	documentType: { id: '9309d592-ebc7-4f72-a1bd-ebdabca4c643' },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -298,16 +283,11 @@ const blockSingleDocument: UmbMockDocumentModel = {
 };
 
 const richTextEditorDocument: UmbMockDocumentModel = {
-	ancestors: [],
 	template: null,
 	id: '464ca81d-30e0-4169-899a-0556303b878c',
 	createDate: '2023-02-20 16:23:17',
 	parent: null,
-	documentType: {
-		id: 'fd62fafc-9cfd-470a-a260-93af5d1ed641',
-		icon: 'icon-browser-window color-green',
-	},
-	hasChildren: false,
+	documentType: { id: 'fd62fafc-9cfd-470a-a260-93af5d1ed641' },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -383,16 +363,11 @@ const richTextEditorDocument: UmbMockDocumentModel = {
 };
 
 const variantBlockListDocument: UmbMockDocumentModel = {
-	ancestors: [],
 	template: null,
 	id: '8b5e2d7a-4c19-4a3f-9e6b-1d0f7a2c8e53',
 	createDate: '2026-04-16 13:00:00.000000',
 	parent: null,
-	documentType: {
-		id: 'c7d3e1a4-2b58-4f69-9a0e-6d1f8b3c5e72',
-		icon: 'icon-bulleted-list color-green',
-	},
-	hasChildren: false,
+	documentType: { id: 'c7d3e1a4-2b58-4f69-9a0e-6d1f8b3c5e72' },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -593,16 +568,11 @@ const variantBlockListDocument: UmbMockDocumentModel = {
 };
 
 const variantLibraryStatesDocument: UmbMockDocumentModel = {
-	ancestors: [],
 	template: null,
 	id: '3d7a1f5c-8e29-4b64-a0c3-5f9e2b8d4a17',
 	createDate: '2026-04-16 14:00:00.000000',
 	parent: null,
-	documentType: {
-		id: 'e5a2c8f1-7d43-4b96-a1e0-9c3f6b2d8a74',
-		icon: 'icon-bulleted-list color-green',
-	},
-	hasChildren: false,
+	documentType: { id: 'e5a2c8f1-7d43-4b96-a1e0-9c3f6b2d8a74' },
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -806,21 +776,21 @@ const createLibraryElementStatesDocument = ({
 	createDate: string;
 	listEntries: Array<ReturnType<typeof externalListEntry>>;
 	gridEntries: Array<ReturnType<typeof externalGridEntry>>;
-	gridContainer?: { key: string; title: string; areaKey: string; areaEntries: Array<ReturnType<typeof externalGridEntry>> };
+	gridContainer?: {
+		key: string;
+		title: string;
+		areaKey: string;
+		areaEntries: Array<ReturnType<typeof externalGridEntry>>;
+	};
 }): UmbMockDocumentModel => {
 	const container = gridContainer ? localTextBlock(gridContainer.key, gridContainer.title) : undefined;
 
 	return {
-		ancestors: [],
 		template: null,
 		id,
 		createDate,
 		parent: null,
-		documentType: {
-			id: documentTypeId,
-			icon: 'icon-bulleted-list color-green',
-		},
-		hasChildren: false,
+		documentType: { id: documentTypeId },
 		noAccess: false,
 		isProtected: false,
 		isTrashed: false,
