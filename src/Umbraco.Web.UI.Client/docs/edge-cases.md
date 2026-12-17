@@ -13,27 +13,25 @@ Use Luxon from `@umbraco-cms/backoffice/external/luxon` rather than `Date`, and 
 
 ## Auth & Cross-tab Coordination
 
-**`window.opener` is set for ANY window opened with `window.open()`**
+**Skip normal session initialization on every `/oauth_complete` callback.**
 
-Not just OAuth popups. The preview window, for example, also has `window.opener` set. Do not use `window.opener` alone as a signal that you are in the OAuth code exchange flow — check the pathname too:
+Check the path relative to the backoffice base in `#setAuthStatus()`:
 
 ```typescript
-// ❌ Too broad — breaks preview window, any other window.open() target
-if (window.opener) return;
-
-// ✅ Specific to the OAuth code exchange popup
 const pathname = pathWithoutBasePath({ start: true, end: false });
-if (window.opener && pathname === '/oauth_complete') return;
+if (pathname === '/oauth_complete') return;
 ```
 
-This mistake caused issue #22083 (preview window stuck loading) — the `window.opener` guard in `#setAuthStatus()` prevented `setInitialState()` from running in the preview window, so `isAuthorized` never became `true`.
+A preview window can have an opener and still needs normal initialization (#22083). An OAuth popup can lose its opener when the identity provider uses Cross-Origin-Opener-Policy. Restoring a stale session from another tab before the callback exchanges its code can then start another sign-in popup (#25108).
 
-**BroadcastChannel does NOT deliver messages to the sender's own tab**
+The callback first tries its own redirect verifier, then asks its opener if connected. A detached popup can request the verifier for its OAuth state over the private channel it inherited when opened. Only a successful exchange using that channel lets the callback close itself. When Back revisits a consumed callback, validate the session with the server before returning to the backoffice.
 
-Only other tabs/windows receive the message. Do not call methods that broadcast inside a BroadcastChannel handler — this causes N² message storms:
+**A BroadcastChannel skips the sending instance**
+
+Other instances listening on the same channel can receive the message, even in the same tab. Rebroadcasting session updates from a message handler can cause a message storm.
 
 ```typescript
-// ❌ This tab sent 'sessionUpdate', now it receives it back and broadcasts again
+// ❌ Rebroadcasting another instance's update creates a feedback loop
 this.#channel.onmessage = (evt) => {
 	if (evt.data.type === 'sessionUpdate') {
 		this.#updateSession(...); // #updateSession also calls postMessage — storm!

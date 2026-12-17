@@ -395,10 +395,8 @@ export class UmbAuthContext extends UmbContextBase {
 		}
 
 		const { codeVerifier, detachedPopup } = await this.#resolveVerifier(state);
-		if (!codeVerifier) {
-			console.error('[UmbAuthContext] No code_verifier available for authorization code exchange');
-			return null;
-		}
+		// Back can revisit a consumed callback. The caller validates the existing session.
+		if (!codeVerifier) return null;
 
 		const response = await this.#client.exchangeCode(code, codeVerifier);
 		if (!response) {
