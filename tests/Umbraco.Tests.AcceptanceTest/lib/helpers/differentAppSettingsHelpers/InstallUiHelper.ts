@@ -61,6 +61,6 @@ export class InstallUiHelper extends UiBaseLocators {
       ),
       this.clickInstallButton(),
     ]);
-    expect(installResponse.status()).toBe(200);
+    expect(installResponse.status()).toBe(ConstantHelper.statusCodes.ok);
   }
 }
