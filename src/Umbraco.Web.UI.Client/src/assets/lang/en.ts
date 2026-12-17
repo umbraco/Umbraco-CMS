@@ -2987,10 +2987,12 @@ export default {
 		analyticsLevelSavedSuccess: 'Telemetry level saved!',
 		analyticsDescription:
 			'In order to improve Umbraco and add new functionality based on as relevant information as possible, we would like to collect system- and usage information from your installation.<br>Aggregate data will be shared on a regular basis as well as learnings from these metrics.<br>Hopefully, you will help us collect some valuable data.<br><br>We <strong>WILL NOT</strong> collect any personal data such as content, code, user information, and all data will be fully anonymised.',
-		minimalLevelDescription: 'We will only send an anonymised site ID to let us know that the site exists.',
-		basicLevelDescription: 'We will send an anonymised site ID, Umbraco version, and packages installed',
+		minimalLevelDescription:
+			'We will only send an anonymised site ID and environment ID to let us know that the site exists.',
+		basicLevelDescription:
+			'We will send an anonymised site ID and environment ID, Umbraco version, and packages installed',
 		detailedLevelDescription:
-			'We will send: <ul><li>Anonymised site ID, Umbraco version, and packages installed.</li><li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Hostnames, User Group, Users, Members, Backoffice external login providers, and Property Editors in use.</li><li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li><li>Configuration settings: ModelsBuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li></ul> <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.<br>By choosing "Detailed" you agree to current and future anonymised information being collected.</em>',
+			'We will send: <ul><li>Anonymised site ID and environment ID, Umbraco version, and packages installed.</li><li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Hostnames, User Group, Users, Members, Backoffice external login providers, and Property Editors in use.</li><li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li><li>Configuration settings: ModelsBuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li></ul> <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.<br>By choosing "Detailed" you agree to current and future anonymised information being collected.</em>',
 	},
 	routing: {
 		routeNotFoundTitle: 'Not found',
