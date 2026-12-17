@@ -123,7 +123,7 @@ Back-office auth is **cookie-only**. There is no OAuth/PKCE flow, no `oauth_comp
 
 ## 7. Sharding in CI
 
-The SQL Server acceptance jobs in `build/azure-pipelines.yml` split the tests with `shard.js`, not with Playwright's `--shard`:
+The SQL Server acceptance jobs in `build/azure-pipelines.yml` and in the nightly `build/nightly-E2E-test-pipelines.yml` split the tests with `shard.js`, not with Playwright's `--shard`:
 
 ```bash
 node shard.js <shard>/<total> <path filter> [Playwright options]
