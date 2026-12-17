@@ -103,7 +103,7 @@ This is why `UserGroupUiHelper`/`UserUiHelper` filter with `getByText(name, {exa
 
 ## 7. Sharding in CI
 
-The SQL Server acceptance jobs in `build/azure-pipelines.yml` split the tests with `shard.js`, not with Playwright's `--shard`:
+The SQL Server acceptance jobs in `build/azure-pipelines.yml` and in the nightly `build/nightly-E2E-test-pipelines.yml` split the tests with `shard.js`, not with Playwright's `--shard`:
 
 ```bash
 node shard.js <shard>/<total> <path filter> [Playwright options]
@@ -114,4 +114,4 @@ node shard.js 1/2 DefaultConfig --grep "@smoke"
 - **A new spec file needs no change.** The split is worked out on every run from the tests Playwright lists.
 - **Add `--list`** to see what a shard would run without running it. All shards together run each test once.
 - **Don't combine it with `--shard`, `--last-failed` or `--only-changed`.** They pick a subset of the tests themselves, so the script exits with an error. It takes one path filter.
-- **The smoke selection for CI** is the `smokeTestArguments` variable in the pipeline, not the `smokeTest` npm script. Change both when the selection changes.
+- **The test selections for CI** are variables in the pipelines, not the npm scripts: `smokeTestArguments` in `build/azure-pipelines.yml`, and `testArguments` and `windowsTestArguments` in the nightly pipeline. Change the variable and the matching npm script (`smokeTest`, `test`, `testWindows`) together when a selection changes.
