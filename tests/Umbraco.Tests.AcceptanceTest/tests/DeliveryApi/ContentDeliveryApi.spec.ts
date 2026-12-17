@@ -449,12 +449,7 @@ test.describe('fetch content items from a query', () => {
   test('can fetch children of a content', async ({umbracoApi}) => {
     // Arrange
     const parentContentName = publishInvariantParentContent;
-    // Create child items
-    for (let i = 1; i <= childContentAmount; i++) {
-      const childId = await umbracoApi.document.createDefaultDocumentWithParent(childPublishInvariantContentPrefix + i, invariantDocTypeId, publishInvariantParentId);
-      await umbracoApi.document.publish(childId);
-    }
-    const childContentNames = Array.from({length: childContentAmount}, (_, i) => childPublishInvariantContentPrefix + (i + 1));
+    const childContentNames = await umbracoApi.document.createPublishedDocumentsWithParent(childPublishInvariantContentPrefix, childContentAmount, invariantDocTypeId, publishInvariantParentId);
     await umbracoApi.contentDeliveryApi.waitUntilContentQueryReturnsNames('name:Child', undefined, childContentNames, childContentAmount);
     const parentContentData = await umbracoApi.document.getByName(parentContentName);
     const parentContentId = parentContentData.id;
@@ -519,12 +514,7 @@ test.describe('fetch content items from a query', () => {
 
   test('can sort content items', async ({umbracoApi}) => {
     // Arrange
-    // Create child items
-    for (let i = 0; i < childContentAmount; i++) {
-      const childId = await umbracoApi.document.createDefaultDocumentWithParent(childPublishInvariantContentPrefix + i, invariantDocTypeId, publishInvariantParentId);
-      await umbracoApi.document.publish(childId);
-    }
-    const childContentNames = Array.from({length: childContentAmount}, (_, i) => childPublishInvariantContentPrefix + i);
+    const childContentNames = await umbracoApi.document.createPublishedDocumentsWithParent(childPublishInvariantContentPrefix, childContentAmount, invariantDocTypeId, publishInvariantParentId, 0);
     await umbracoApi.contentDeliveryApi.waitUntilContentQueryReturnsNames('name:Child', undefined, childContentNames, childContentAmount);
     const sort = 'name:desc';
     const filter = 'name:' + 'Child';
@@ -550,12 +540,7 @@ test.describe('fetch content items from a query', () => {
 
   test('can paginate content items', async ({umbracoApi}) => {
     // Arrange
-    // Create child items
-    for (let i = 1; i <= childContentAmount; i++) {
-      const childId = await umbracoApi.document.createDefaultDocumentWithParent(childPublishInvariantContentPrefix + i, invariantDocTypeId, publishInvariantParentId);
-      await umbracoApi.document.publish(childId);
-    }
-    const childContentNames = Array.from({length: childContentAmount}, (_, i) => childPublishInvariantContentPrefix + (i + 1));
+    const childContentNames = await umbracoApi.document.createPublishedDocumentsWithParent(childPublishInvariantContentPrefix, childContentAmount, invariantDocTypeId, publishInvariantParentId);
     await umbracoApi.contentDeliveryApi.waitUntilContentQueryReturnsNames('name:Child', undefined, childContentNames, childContentAmount);
     const sort = 'name:asc';
     const filter = 'name:' + 'Child';
