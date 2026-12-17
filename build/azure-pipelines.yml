@@ -30,7 +30,7 @@ parameters:
   - name: integrationNonReleaseTestFilter
     displayName: TestFilter used for non-release type builds
     type: string
-    default: "--filter TestCategory!=LongRunning&TestCategory!=NonCritical"
+    default: "TestCategory!=LongRunning&TestCategory!=NonCritical"
   - name: integrationReleaseTestFilter
     displayName: TestFilter used for release type builds
     type: string
@@ -38,7 +38,7 @@ parameters:
   - name: nonWindowsIntegrationNonReleaseTestFilter
     displayName: TestFilter used for non-release type builds on non Windows agents
     type: string
-    default: "--filter TestCategory!=LongRunning&TestCategory!=NonCritical"
+    default: "TestCategory!=LongRunning&TestCategory!=NonCritical"
   - name: nonWindowsIntegrationReleaseTestFilter
     displayName: TestFilter used for release type builds on non Windows agents
     type: string
@@ -74,6 +74,29 @@ stages:
             submodules: false
             lfs: false,
             fetchDepth: 500
+          # A pull request build checks out the merge of the pull request into its target branch, so comparing that
+          # merge to its first parent lists the files the pull request changes. Anything outside the folders that no
+          # .NET test depends on counts as a backend change, as does a build where the comparison is not possible.
+          - pwsh: |
+              $backendChanged = $true
+              git rev-parse --quiet --verify "HEAD^2" | Out-Null
+              if ($env:BUILD_REASON -eq "PullRequest" -and $LASTEXITCODE -eq 0) {
+                $changedFiles = git diff --name-only --no-renames "HEAD^1" HEAD
+                if ($LASTEXITCODE -eq 0 -and $changedFiles) {
+                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|(?!tests/|.*/EmbeddedResources/).*\.md$)'
+                  $backendFiles = @($changedFiles | Where-Object { $_ -notmatch $notBackend })
+                  $backendChanged = $backendFiles.Count -gt 0
+                  Write-Host ("{0} changed files, {1} of them backend" -f @($changedFiles).Count, $backendFiles.Count)
+                  $backendFiles | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" }
+                }
+              }
+              Write-Host "Backend changed: $backendChanged"
+              Write-Host "##vso[task.setvariable variable=backendChanged;isOutput=true]$backendChanged"
+              exit 0
+            name: changes
+            displayName: Detect changed areas
+            # Without the output variable the Unit and Integration stages run, so an error here must not fail the build
+            continueOnError: true
           - template: templates/backoffice-install.yml
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
@@ -298,6 +321,8 @@ stages:
   - stage: Unit
     displayName: Unit Tests
     dependsOn: Build
+    # Skipped for pull requests that change no backend code
+    condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     jobs:
       # Unit Tests
       - job:
@@ -308,8 +333,10 @@ stages:
               vmImage: "windows-latest"
             Linux:
               vmImage: "ubuntu-latest"
-            macOS:
-              vmImage: "macOS-latest"
+            # macOS runs on branch and nightly builds only, to keep the number of agents per pull request down
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+              macOS:
+                vmImage: "macOS-latest"
         pool:
           vmImage: $(vmImage)
         steps:
@@ -338,8 +365,11 @@ stages:
   - stage: Integration
     displayName: Integration Tests
     dependsOn: Build
+    # Skipped for pull requests that change no backend code
+    condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     variables:
-      releaseTestFilter: eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True')
+      # Pull requests leave out the long running and non-critical tests; every other build runs all of them.
+      isReleaseTestRun: $[ or(ne(variables['Build.Reason'], 'PullRequest'), eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq('${{ parameters.forceReleaseTestFilter }}', 'True')) ]
     jobs:
       # Integration Tests (SQLite)
       - job:
@@ -349,31 +379,30 @@ stages:
           matrix:
             #            Windows:
             #              vmImage: 'windows-latest'
-            # We split the tests into 3 parts for each OS to reduce the time it takes to run them on the pipeline
-            LinuxPart1Of3:
+            # The tests are split into parts per OS to reduce the time it takes to run them on the pipeline.
+            # ManagementApi runs only in the nightly E2E pipeline. Linux splits the tests differently from macOS and the
+            # SQL Server jobs below, so a namespace change must be reflected in both.
+            LinuxPart1Of2:
               vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
-            LinuxPart2Of3:
+              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) | (FullyQualifiedName~Umbraco.PublishedCache)"
+            LinuxPart2Of2:
               vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
-            LinuxPart3Of3:
-              vmImage: "ubuntu-latest"
-              # Filter tests that are not part of the Umbraco.Infrastructure and ManagementApi namespace. So this will run all tests that are not part of the Umbraco.Infrastructure and ManagementApi namespace
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi)"
-            macOSPart1Of3:
-              vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
-            macOSPart2Of3:
-              vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
-            macOSPart3Of3:
-              vmImage: "macOS-latest"
-              # Filter tests that are not part of the Umbraco.Infrastructure and ManagementApi namespace. So this will run all tests that are not part of the Umbraco.Infrastructure and the ManagementApi namespace
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi)"
+              # Everything not run by part 1
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi)"
+            # macOS runs on branch and nightly builds only, to keep the number of agents per pull request down
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+              macOSPart1Of3:
+                vmImage: "macOS-latest"
+                # Filter tests that are part of the Umbraco.Infrastructure namespace but not part of the Umbraco.Infrastructure.Service namespace
+                testFilter: "(FullyQualifiedName~Umbraco.Infrastructure) & (FullyQualifiedName!~Umbraco.Infrastructure.Service)"
+              macOSPart2Of3:
+                vmImage: "macOS-latest"
+                # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
+                testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
+              macOSPart3Of3:
+                vmImage: "macOS-latest"
+                # Filter tests that are not part of the Umbraco.Infrastructure and ManagementApi namespaces
+                testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure) & (FullyQualifiedName!~ManagementApi)"
         pool:
           vmImage: $(vmImage)
         variables:
@@ -396,6 +425,12 @@ stages:
             inputs:
               useGlobalJson: true
 
+          - template: templates/integration-test-filter.yml
+            parameters:
+              isReleaseTestRun: $(isReleaseTestRun)
+              windowsNonReleaseTestFilter: ${{ parameters.integrationNonReleaseTestFilter }}
+              nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
+
           # Test
           - task: DotNetCoreCLI@2
             displayName: Run dotnet test
@@ -403,14 +438,7 @@ stages:
               command: test
               projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
               testRunTitle: Integration Tests SQLite - $(Agent.OS)
-              ${{ if and(eq(variables['Agent.OS'],'Windows_NT'), or(variables.releaseTestFilter, parameters.forceReleaseTestFilter)) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.integrationReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif eq(variables['Agent.OS'],'Windows_NT') }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.integrationNonReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif or(variables.releaseTestFilter, parameters.forceReleaseTestFilter) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.nonWindowsIntegrationReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
-              ${{ else }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.nonWindowsIntegrationNonReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
+              arguments: '--filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
       # Integration Tests (SQL Server)
       - job:
         timeoutInMinutes: 180
@@ -510,6 +538,12 @@ stages:
             displayName: Start SQL Server LocalDB (Windows)
             condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
 
+          - template: templates/integration-test-filter.yml
+            parameters:
+              isReleaseTestRun: $(isReleaseTestRun)
+              windowsNonReleaseTestFilter: ${{ parameters.integrationNonReleaseTestFilter }}
+              nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
+
           # Test
           - task: DotNetCoreCLI@2
             displayName: Run dotnet test
@@ -517,14 +551,7 @@ stages:
               command: test
               projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
               testRunTitle: Integration Tests SQL Server - $(Agent.OS)
-              ${{ if and(eq(variables['Agent.OS'],'Windows_NT'), or(variables.releaseTestFilter, parameters.forceReleaseTestFilter)) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.integrationReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif eq(variables['Agent.OS'],'Windows_NT') }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.integrationNonReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif or(variables.releaseTestFilter, parameters.forceReleaseTestFilter) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.nonWindowsIntegrationReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
-              ${{ else }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build ${{parameters.nonWindowsIntegrationNonReleaseTestFilter}} -- NUnit.AssemblySelectLimit=100000'
+              arguments: '--filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
 
           # Stop SQL Server
           - pwsh: docker stop mssql
