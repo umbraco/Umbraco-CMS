@@ -5,11 +5,12 @@ parameters:
     displayName: Run SQL Server Integration Tests
     type: boolean
     default: false
+  # Pull requests always run the SQL Server acceptance tests on Linux; this adds them to other builds
   - name: sqlServerLinuxAcceptanceTests
     displayName: Run SQL Server Linux Acceptance Tests
     type: boolean
     default: false
-    # Skipped due to DB locks, the tests are still being run on the Nightly build
+  # Skipped due to DB locks, the tests are still being run on the Nightly build
   - name: sqliteAcceptanceTests
     displayName: Run SQLite Acceptance Tests
     type: boolean
@@ -643,36 +644,35 @@ stages:
           SA_PASSWORD: $(UMBRACO__CMS__UNATTENDED__UNATTENDEDUSERPASSWORD)
           DatabaseType: SQLServer
           additionalEnvironmentVariables: false
+          smokeTestArguments: DefaultConfig --grep "@smoke"
         strategy:
           matrix:
-            ${{ if eq(parameters.sqlServerLinuxAcceptanceTests, True) }}:
-              LinuxPart1Of3:
-                testCommand: "npm run smokeTest -- --shard=1/3"
+            # Pull requests run on Linux, where the tests are faster. Every other build, including a manual one, runs on
+            # Windows, and also on Linux when sqlServerLinuxAcceptanceTests is set.
+            ${{ if or(eq(parameters.sqlServerLinuxAcceptanceTests, True), eq(variables['Build.Reason'], 'PullRequest')) }}:
+              LinuxPart1Of2:
+                testCommand: 'npm run build && node shard.js 1/2 ${{ variables.smokeTestArguments }}'
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              LinuxPart2Of3:
-                testCommand: "npm run smokeTest -- --shard=2/3"
+              LinuxPart2Of2:
+                testCommand: 'npm run build && node shard.js 2/2 ${{ variables.smokeTestArguments }}'
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              LinuxPart3Of3:
-                testCommand: "npm run smokeTest -- --shard=3/3"
-                vmImage: "ubuntu-latest"
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+              WindowsPart1Of3:
+                vmImage: "windows-latest"
                 testFolder: "DefaultConfig"
-                CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-            WindowsPart1Of3:
-              vmImage: "windows-latest"
-              testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=1/3"
-            WindowsPart2Of3:
-              vmImage: "windows-latest"
-              testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=2/3"
-            WindowsPart3Of3:
-              vmImage: "windows-latest"
-              testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=3/3"
+                testCommand: 'npm run build && node shard.js 1/3 ${{ variables.smokeTestArguments }}'
+              WindowsPart2Of3:
+                vmImage: "windows-latest"
+                testFolder: "DefaultConfig"
+                testCommand: 'npm run build && node shard.js 2/3 ${{ variables.smokeTestArguments }}'
+              WindowsPart3Of3:
+                vmImage: "windows-latest"
+                testFolder: "DefaultConfig"
+                testCommand: 'npm run build && node shard.js 3/3 ${{ variables.smokeTestArguments }}'
         pool:
           vmImage: $(vmImage)
         steps:
