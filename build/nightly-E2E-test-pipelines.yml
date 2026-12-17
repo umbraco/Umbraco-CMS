@@ -63,6 +63,12 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
+          # The frontend projects build as their own steps so a failure shows in its own log.
+          # The solution build then skips them as up to date.
+          - script: dotnet build src/Umbraco.Web.UI.Client/Umbraco.Web.UI.Client.csproj --configuration $(buildConfiguration)
+            displayName: Build Backoffice
+          - script: dotnet build src/Umbraco.Web.UI.Login/Umbraco.Web.UI.Login.csproj --configuration $(buildConfiguration)
+            displayName: Build Login
           - task: DotNetCoreCLI@2
             displayName: Run dotnet restore
             inputs:
