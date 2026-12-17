@@ -292,7 +292,8 @@ public class CoreScope : ICoreScope
     /// </summary>
     /// <remarks>
     ///     The default implementation disposes synchronously; implementations override it to publish the pending
-    ///     scoped notifications asynchronously.
+    ///     scoped notifications asynchronously. An implementation that overrides <see cref="Dispose"/> and calls
+    ///     <c>base.Dispose()</c> from it calls <see cref="DisposeCoreScopeAsync"/> from this override instead.
     /// </remarks>
     /// <returns>A task that represents the asynchronous dispose operation.</returns>
     public virtual ValueTask DisposeAsync()
