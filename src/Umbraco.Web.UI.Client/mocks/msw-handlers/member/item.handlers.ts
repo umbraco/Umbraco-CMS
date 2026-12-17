@@ -5,12 +5,17 @@ import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 
 export const itemHandlers = [
 	http.get(umbracoPath(`/item${UMB_SLUG}/search`), ({ request }) => {
-		const url = new URL(request.url);
-		const query = url.searchParams.get('query') ?? '';
-		const skip = Number(url.searchParams.get('skip')) || 0;
-		const take = Number(url.searchParams.get('take')) || 100;
-
-		const response = umbMemberMockDb.item.search(query, skip, take);
+		const searchParams = new URL(request.url).searchParams;
+		const result = umbMemberMockDb.search.find({
+			query: searchParams.get('query') ?? '',
+			skip: Number(searchParams.get('skip')) || 0,
+			take: Number(searchParams.get('take')) || 100,
+			allowedContentTypeIds: searchParams.getAll('allowedMemberTypes'),
+		});
+		const response = {
+			total: result.total,
+			items: result.items.map((item) => umbMemberMockDb.item.toItemResponseModel(item)),
+		};
 
 		return HttpResponse.json(response);
 	}),

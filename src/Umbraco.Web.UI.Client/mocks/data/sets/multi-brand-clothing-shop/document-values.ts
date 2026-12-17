@@ -60,12 +60,13 @@ export const richTextValue = (
 							settingsUdi: null,
 							contentKey: block.key,
 							settingsKey: null,
+							key: block.key,
 						})),
 					}
 				: {},
 			contentData: instances.map(toContentData),
 			settingsData: [],
-			expose: instances.flatMap((block) => toExposeEntries(block)),
+			expose: toExposeEntries(instances),
 		},
 	}));
 };
@@ -193,8 +194,13 @@ const toContentData = (block: UmbMbcsBlockInstance) => ({
 	),
 });
 
-const toExposeEntries = (block: UmbMbcsBlockInstance, cultures: ReadonlyArray<string> = CULTURES) =>
-	cultures.map((culture) => ({ contentKey: block.key, culture, segment: null }));
+/** Sorted by culture, then content key: the order the block manager keeps exposes in. */
+const toExposeEntries = (blocks: Array<UmbMbcsBlockInstance>, cultures: ReadonlyArray<string> = CULTURES) =>
+	blocks
+		.flatMap((block) => cultures.map((culture) => ({ contentKey: block.key, culture, segment: null })))
+		.sort((a, b) => compareOrdinal(a.culture, b.culture) || compareOrdinal(a.contentKey, b.contentKey));
+
+const compareOrdinal = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1);
 
 export const blockGridValue = (
 	alias: string,
@@ -207,7 +213,7 @@ export const blockGridValue = (
 	return invariant('Umbraco.BlockGrid', alias, {
 		contentData: all.map(toContentData),
 		settingsData: [],
-		expose: all.flatMap((block) => toExposeEntries(block, exposedCultures)),
+		expose: toExposeEntries(all, exposedCultures),
 		layout: { 'Umbraco.BlockGrid': instances.map(toLayoutItem) },
 	});
 };
@@ -218,7 +224,7 @@ const toBlockListValue = (blocks: Array<UmbMbcsBlock>) => {
 	return {
 		contentData: instances.map(toContentData),
 		settingsData: [],
-		expose: instances.flatMap((block) => toExposeEntries(block)),
+		expose: toExposeEntries(instances),
 		layout: {
 			'Umbraco.BlockList': instances.map((block) => ({
 				contentUdi: mbcsElementUdi(block.key),

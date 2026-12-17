@@ -4,6 +4,25 @@ import { UMB_SLUG } from './slug.js';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 
 export const treeHandlers = [
+	http.get(umbracoPath(`/tree${UMB_SLUG}/search`), ({ request }) => {
+		const searchParams = new URL(request.url).searchParams;
+		const itemKind = searchParams.get('itemKind')?.toLowerCase() ?? 'all';
+		const includeItems = itemKind === 'all' || itemKind.includes('item');
+		const includeFolders = itemKind === 'all' || itemKind.includes('folder');
+		const result = umbDataTypeMockDb.search.find({
+			query: searchParams.get('query') ?? '',
+			skip: Number(searchParams.get('skip')) || 0,
+			take: Number(searchParams.get('take')) || 100,
+			filter: (item) => (item.isFolder ? includeFolders : includeItems),
+			sort: (a, b) => a.name.localeCompare(b.name),
+		});
+		const response = {
+			total: result.total,
+			items: result.items.map((item) => umbDataTypeMockDb.tree.toTreeItemResponseModel(item)),
+		};
+		return HttpResponse.json(response);
+	}),
+
 	http.get(umbracoPath(`/tree${UMB_SLUG}/root`), ({ request }) => {
 		const searchParams = new URL(request.url).searchParams;
 		const skip = Number(searchParams.get('skip'));
