@@ -122,46 +122,24 @@ stages:
           matrix:
             #            Windows:
             #              vmImage: 'windows-latest'
-            # We split the tests into 5 parts for each OS to reduce the time it takes to run them on the pipeline
-            LinuxPart1Of5:
+            # The tests are split by namespace to keep each job short. Linux and macOS split the same tests differently, as
+            # macOS agents are slower. Within each, every test has to match exactly one part.
+            LinuxPart1Of2:
               vmImage: "ubuntu-latest"
-              # Filter tests that are not part of any of the namespaces the other parts run
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
-            LinuxPart2Of5:
+              testFilter: "(FullyQualifiedName~Umbraco.Search) | (FullyQualifiedName~Umbraco.Core.Services)"
+            LinuxPart2Of2:
               vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
-            LinuxPart3Of5:
-              vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Core.Services namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Core.Services)"
-            LinuxPart4Of5:
-              vmImage: "ubuntu-latest"
-              # Filter tests that are part of the ManagementApi namespace
-              testFilter: "(FullyQualifiedName~ManagementApi)"
-            LinuxPart5Of5:
-              vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Search namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Search)"
-            macOSPart1Of5:
+              # Everything not run by part 1
+              testFilter: "(FullyQualifiedName!~Umbraco.Search) & (FullyQualifiedName!~Umbraco.Core.Services)"
+            macOSPart1Of3:
               vmImage: "macOS-latest"
-              # Filter tests that are not part of any of the namespaces the other parts run
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
-            macOSPart2Of5:
+              # Everything not run by parts 2 and 3
+              testFilter: "(FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+            macOSPart2Of3:
               vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
-            macOSPart3Of5:
+              testFilter: "(FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~ManagementApi)"
+            macOSPart3Of3:
               vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Core.Services namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Core.Services)"
-            macOSPart4Of5:
-              vmImage: "macOS-latest"
-              # Filter tests that are part of the ManagementApi namespace.
-              testFilter: "(FullyQualifiedName~ManagementApi)"
-            macOSPart5Of5:
-              vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Search namespace
               testFilter: "(FullyQualifiedName~Umbraco.Search)"
         pool:
           vmImage: $(vmImage)
