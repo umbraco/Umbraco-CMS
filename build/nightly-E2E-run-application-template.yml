@@ -38,6 +38,9 @@ steps:
 
   # Run application for Windows
   - pwsh: |
+      # TODO: remove the connection logging once the cause of the "socket hang up" errors on the Windows agents is found.
+      # The setting is made here because the dots in the name of a pipeline variable are replaced in the environment.
+      ${env:Serilog__MinimumLevel__Override__Microsoft.AspNetCore.Server.Kestrel} = 'Debug'
       $process = Start-Process dotnet "run --project UmbracoProject --configuration ${{ parameters.buildConfiguration }} --no-build --no-launch-profile 2>&1" -PassThru -NoNewWindow -RedirectStandardOutput $(Build.ArtifactStagingDirectory)/playwright.log
       Write-Host "##vso[task.setvariable variable=AcceptanceTestProcessId]$($process.Id)"
     displayName: Run application (Windows)

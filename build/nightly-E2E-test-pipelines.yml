@@ -322,6 +322,8 @@ stages:
       # Enable console logging in Release mode
       SERILOG__WRITETO__0__NAME: Async
       SERILOG__WRITETO__0__ARGS__CONFIGURE__0__NAME: Console
+      # TODO: remove the output template once the cause of the "socket hang up" errors on the Windows agents is found.
+      SERILOG__WRITETO__0__ARGS__CONFIGURE__0__ARGS__OUTPUTTEMPLATE: "[{Timestamp:HH:mm:ss.fff} {Level:u3}] {SourceContext} {Message:lj}{NewLine}{Exception}"
       # Set unattended install settings
       UMBRACO__CMS__UNATTENDED__INSTALLUNATTENDED: true
       UMBRACO__CMS__UNATTENDED__UNATTENDEDUSERNAME: Playwright Test

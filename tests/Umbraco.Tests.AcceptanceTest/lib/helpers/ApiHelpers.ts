@@ -1,6 +1,7 @@
 import {Page, expect, APIResponse} from "@playwright/test"
 import {umbracoConfig} from "../umbraco.config";
 import {ConstantHelper} from "./ConstantHelper";
+import {ConnectionDiagnostics} from "./ConnectionDiagnostics";
 import {ReportHelper} from "./ReportHelper";
 import {TelemetryDataApiHelper} from "./TelemetryDataApiHelper";
 import {LanguageApiHelper} from "./LanguageApiHelper";
@@ -242,7 +243,23 @@ export class ApiHelpers {
   }
 
   async refreshLoginState(userEmail: string, userPassword: string) {
-    const response = await this.page.request.post(this.baseUrl + '/umbraco/management/api/v1/security/back-office/token', {
+    // TODO: remove the diagnostics once the cause of the "socket hang up" errors on the Windows agents is found.
+    const startedAt = Date.now();
+    const response = await this.postTokenRefresh().catch(async (error) => {
+      await ConnectionDiagnostics.log(this.baseUrl, 'token refresh', startedAt, error, this.page.request);
+      throw error;
+    });
+
+    if (response.status() === 200) {
+      return;
+    }
+    console.log('Error refreshing access token, performing full re-login.');
+    await this.updateTokenAndCookie(userEmail, userPassword);
+    console.log('Successfully retrieved new authentication tokens.');
+  }
+
+  private async postTokenRefresh() {
+    return await this.page.request.post(this.baseUrl + '/umbraco/management/api/v1/security/back-office/token', {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         Origin: this.baseUrl
@@ -256,13 +273,6 @@ export class ApiHelpers {
         },
       ignoreHTTPSErrors: true
     });
-
-    if (response.status() === 200) {
-      return;
-    }
-    console.log('Error refreshing access token, performing full re-login.');
-    await this.updateTokenAndCookie(userEmail, userPassword);
-    console.log('Successfully retrieved new authentication tokens.');
   }
 
   async updateTokenAndCookie(userEmail: string, userPassword: string) {
