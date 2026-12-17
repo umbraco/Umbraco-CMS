@@ -87,16 +87,10 @@ public abstract class UmbracoIntegrationTest : UmbracoIntegrationTestBase
     }
 
     [TearDown]
-    public async Task TearDownAsync()
+    public void TearDownAsync()
     {
-        try
-        {
-            await _host.StopAsync();
-        }
-        finally
-        {
-            (Services as IDisposable)?.Dispose();
-        }
+        _host.StopAsync();
+        (Services as IDisposable)?.Dispose();
     }
 
     /// <summary>
