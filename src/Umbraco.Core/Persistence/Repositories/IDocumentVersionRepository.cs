@@ -10,8 +10,8 @@ public interface IDocumentVersionRepository : IRepository
     /// <summary>
     ///     Gets a list of all historic content versions.
     /// </summary>
-    [Obsolete("Use the overload accepting olderThan and maxCount. Scheduled for removal in Umbraco 19.")]
-    public IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup();
+    [Obsolete("Use the overload accepting asAtDate, defaultKeepAllVersionsNewerThanDays and maxCount. Scheduled for removal in Umbraco 19.")]
+    IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup();
 
     /// <summary>
     ///     Gets document versions eligible for cleanup, filtered to those older than the
@@ -20,7 +20,7 @@ public interface IDocumentVersionRepository : IRepository
     /// <param name="olderThan">Only versions with a date earlier than this are returned.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
     [Obsolete("Use the overload accepting asAtDate, defaultKeepAllVersionsNewerThanDays and maxCount, which applies each content type's cleanup policy. Scheduled for removal in Umbraco 21.")]
-    public IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime olderThan, int? maxCount)
+    IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime olderThan, int? maxCount)
 #pragma warning disable CS0618 // Type or member is obsolete
         => GetDocumentVersionsEligibleForCleanup();
 #pragma warning restore CS0618 // Type or member is obsolete
@@ -68,12 +68,12 @@ public interface IDocumentVersionRepository : IRepository
     /// <summary>
     ///     Gets cleanup policy override settings per content type.
     /// </summary>
-    public IReadOnlyCollection<ContentVersionCleanupPolicySettings> GetCleanupPolicies();
+    IReadOnlyCollection<ContentVersionCleanupPolicySettings> GetCleanupPolicies();
 
     /// <summary>
     ///     Gets paginated content versions for given content id paginated.
     /// </summary>
-    public IEnumerable<ContentVersionMeta> GetPagedItemsByContentId(int contentId, long pageIndex, int pageSize, out long totalRecords, int? languageId = null);
+    IEnumerable<ContentVersionMeta> GetPagedItemsByContentId(int contentId, long pageIndex, int pageSize, out long totalRecords, int? languageId = null);
 
     /// <summary>
     ///     Deletes multiple content versions by ID.
