@@ -35,7 +35,9 @@ public class DocumentVersionRepositoryDefaultImplementationTests
                 new ContentVersionCleanupPolicySettings { ContentTypeId = longRetentionType, KeepAllVersionsNewerThanDays = 30 },
             ]);
         repository
+#pragma warning disable CS0618 // Type or member is obsolete
             .Setup(x => x.GetDocumentVersionsEligibleForCleanup(It.IsAny<DateTime>(), It.IsAny<int?>()))
+#pragma warning restore CS0618 // Type or member is obsolete
             .Returns((DateTime olderThan, int? maxCount) => versions
                 .Where(x => x.VersionDate < olderThan)
                 .OrderBy(x => x.VersionDate)

@@ -19,6 +19,7 @@ public interface IDocumentVersionRepository : IRepository
     /// </summary>
     /// <param name="olderThan">Only versions with a date earlier than this are returned.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
+    [Obsolete("Use the overload accepting asAtDate, defaultKeepAllVersionsNewerThanDays and maxCount, which applies each content type's cleanup policy. Scheduled for removal in Umbraco 21.")]
     public IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime olderThan, int? maxCount)
 #pragma warning disable CS0618 // Type or member is obsolete
         => GetDocumentVersionsEligibleForCleanup();
@@ -39,7 +40,8 @@ public interface IDocumentVersionRepository : IRepository
     /// <param name="defaultKeepAllVersionsNewerThanDays">The keep-all period, in days, for content types whose policy does not set one.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
     /// <returns>The eligible document versions, oldest first.</returns>
-    public IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
+    // TODO (V20): Remove the default implementation.
+    IReadOnlyCollection<ContentVersionMeta> GetDocumentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
     {
         var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
 
@@ -52,7 +54,9 @@ public interface IDocumentVersionRepository : IRepository
             .Append(GetCutoff(null))
             .Max();
 
+#pragma warning disable CS0618 // Type or member is obsolete
         return GetDocumentVersionsEligibleForCleanup(latestCutoff, maxCount)
+#pragma warning restore CS0618 // Type or member is obsolete
             .Where(version =>
             {
                 policies.TryGetValue(version.ContentTypeId, out ContentVersionCleanupPolicySettings? policy);
