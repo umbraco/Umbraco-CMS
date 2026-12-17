@@ -133,7 +133,7 @@ public class LastSyncedManagerTest : UmbracoIntegrationTest
     [Test]
     public async Task Delete_Out_Of_Sync_Id()
     {
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider);
             repo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));
