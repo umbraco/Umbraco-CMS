@@ -436,9 +436,9 @@ export class RouterSlot<D = any, P = any> extends HTMLElement implements IRouter
 
 				// Handle custom resolving if necessary
 				else if (isResolverRoute(route)) {
-					// The resolve will handle the rest of the navigation. This includes whether or not the navigation
-					// should be cancelled. If the resolve function returns false we cancel the navigation.
-					if ((await route.resolve(info)) === false) {
+					// The resolve will handle the rest of the navigation. Cancel if the resolver
+					// returns false or if another navigation invalidated this one while resolving.
+					if ((await route.resolve(info)) === false || navigationInvalidated) {
 						return cancel();
 					}
 				}
