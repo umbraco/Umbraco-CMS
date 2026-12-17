@@ -146,6 +146,7 @@ public partial class UmbracoPlan : MigrationPlan
 
         // To 19.1.0
         To<V_19_1_0.RepairDocumentUrlSegmentsAndAliases>("{13E3D2F2-3925-4E1C-94FF-16C1096AB159}");
+        To<V_19_1_0.AddOpenIddictTokenCreationDateIndex>("{9D2F55DB-FAEB-45DF-853F-32F66E083287}");
     }
 
     /// <summary>

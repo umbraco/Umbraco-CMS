@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OpenIddict.EntityFrameworkCore.Models;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Persistence.EFCore.Migrations;
@@ -83,6 +84,10 @@ public class UmbracoDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // The OpenIddict token prune query filters on CreationDate. Without this index, the last batch of each
+        // prune run reads the full tokens table (see https://github.com/umbraco/Umbraco-CMS/issues/25146).
+        modelBuilder.Entity<OpenIddictEntityFrameworkCoreToken>().HasIndex(token => token.CreationDate);
 
         foreach (IMutableEntityType entity in modelBuilder.Model.GetEntityTypes())
         {

@@ -30,6 +30,7 @@ Umbraco.Cms.Persistence.EFCore.Sqlite/
 │   ├── 20230807123456_AddOpenIddict.cs          # OpenIddict tables
 │   ├── 20240403141051_UpdateOpenIddictToV5.cs   # OpenIddict v5 schema
 │   ├── 20251006140958_UpdateOpenIddictToV7.cs   # OpenIddict v7 (no-op for SQLite)
+│   ├── 20261216120001_AddOpenIddictTokenCreationDateIndex.cs   # Token CreationDate index for pruning
 │   └── UmbracoDbContextModelSnapshot.cs         # Current model state
 ├── EFCoreSqliteComposer.cs                       # DI registration
 ├── SqliteMigrationProvider.cs                    # IMigrationProvider impl
@@ -84,6 +85,7 @@ Added to resolve issue #22939 (OpenIddict token reads failing during long migrat
 | `AddOpenIddict` | 2023-08-07 | Creates OpenIddict tables (Applications, Tokens, Authorizations, Scopes) |
 | `UpdateOpenIddictToV5` | 2024-04-03 | Schema updates for OpenIddict v5 |
 | `UpdateOpenIddictToV7` | 2025-10-06 | No-op for SQLite (no schema changes needed) |
+| `AddOpenIddictTokenCreationDateIndex` | 2026-12-16 | Adds an index on Token.CreationDate for the prune query |
 
 ### OpenIddict Tables Created
 

@@ -29,6 +29,7 @@ Umbraco.Cms.Persistence.EFCore.SqlServer/
 │   ├── 20230807654321_AddOpenIddict.cs          # OpenIddict tables
 │   ├── 20240403140654_UpdateOpenIddictToV5.cs   # OpenIddict v5 schema changes
 │   ├── 20251006140751_UpdateOpenIddictToV7.cs   # Token Type column expansion
+│   ├── 20261216120000_AddOpenIddictTokenCreationDateIndex.cs   # Token CreationDate index for pruning
 │   └── UmbracoDbContextModelSnapshot.cs         # Current model state
 ├── EFCoreSqlServerComposer.cs                   # DI registration
 ├── SqlServerMigrationProvider.cs                # IMigrationProvider impl
@@ -68,6 +69,7 @@ Configures `DbContextOptionsBuilder` with `UseSqlServer` and migrations assembly
 | `AddOpenIddict` | 2023-08-07 | Creates OpenIddict tables |
 | `UpdateOpenIddictToV5` | 2024-04-03 | Renames Type→ClientType, adds ApplicationType/JsonWebKeySet/Settings |
 | `UpdateOpenIddictToV7` | 2025-10-06 | Expands Token.Type from nvarchar(50) to nvarchar(150) |
+| `AddOpenIddictTokenCreationDateIndex` | 2026-12-16 | Adds an index on Token.CreationDate for the prune query |
 
 ### OpenIddict Tables Created
 
