@@ -1,4 +1,3 @@
-import { manifests as mockSetManifests } from './mocks/data/sets/manifests.js';
 import { getSelectedExampleNames } from './mocks/examples.js';
 import { startMockServiceWorker } from './mocks/index.js';
 import { umbMockManager } from './mocks/mock-manager.js';
@@ -9,10 +8,8 @@ const exampleModules = import.meta.glob<Record<string, UmbExtensionManifest | Ar
 	'./examples/*/index.ts',
 );
 
-function getExamplePaths(mockSet?: string): Array<string> {
-	const mockSetExamples = mockSetManifests.find((manifest) => manifest.alias === mockSet)?.examples ?? [];
-	const names = [...getSelectedExampleNames(), ...mockSetExamples];
-	const paths = [import.meta.env.VITE_EXAMPLE_PATH, ...names.map((name) => `examples/${name}`)];
+function getExamplePaths(): Array<string> {
+	const paths = [import.meta.env.VITE_EXAMPLE_PATH, ...getSelectedExampleNames().map((name) => `examples/${name}`)];
 	return [...new Set(paths.filter(Boolean))];
 }
 
@@ -23,13 +20,12 @@ async function bootstrap() {
 	const appElement = new UmbAppElement();
 	appElement.backofficePath = '/';
 
-	let mockSet: string | undefined;
 	if (import.meta.env.VITE_UMBRACO_USE_MSW === 'on') {
 		appElement.bypassAuth = true;
 
 		// Only the mock set switcher stores a pick, and it is only registered in development mode.
 		const pickedMockSet = import.meta.env.MODE === 'development' ? localStorage.getItem('umb:mockSet') : null;
-		mockSet = pickedMockSet || import.meta.env.VITE_MOCK_SET || 'multiBrandClothingShop';
+		const mockSet = pickedMockSet || import.meta.env.VITE_MOCK_SET || 'multiBrandClothingShop';
 		await startMockServiceWorker({
 			mockSet,
 			useCustomServiceWorker: true,
@@ -50,7 +46,7 @@ async function bootstrap() {
 	document.body.append(appElement);
 
 	// Example injector:
-	const examplePaths = getExamplePaths(mockSet);
+	const examplePaths = getExamplePaths();
 	Promise.allSettled(
 		examplePaths.map(async (path) => {
 			const load = exampleModules[`./${path}/index.ts`];
