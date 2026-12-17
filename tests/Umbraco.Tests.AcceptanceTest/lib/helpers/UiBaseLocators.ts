@@ -106,6 +106,7 @@ export class UiBaseLocators extends BasePage {
 
   // Composition & Structure
   public readonly compositionsBtn: Locator;
+  private readonly contentTypeDesignEditorTab: Locator;
   public readonly allowAtRootBtn: Locator;
   public readonly allowedChildNodesModal: Locator;
   public readonly addCollectionBtn: Locator;
@@ -164,6 +165,8 @@ export class UiBaseLocators extends BasePage {
 
   // Icon
   public readonly iconBtn: Locator;
+  public readonly iconPickerModal: Locator;
+  public readonly iconPickerSearchTxt: Locator;
 
   // Create Link
   public readonly createLink: Locator;
@@ -182,6 +185,7 @@ export class UiBaseLocators extends BasePage {
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
+  public readonly mediaCaptionAltTextModalPreviewImg: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
   public readonly imageCropperField: Locator;
@@ -231,6 +235,7 @@ export class UiBaseLocators extends BasePage {
   // Workspace & Action
   public readonly workspaceAction: Locator;
   public readonly workspaceActionMenuBtn: Locator;
+  public readonly workspaceNameTxt: Locator;
   public readonly entityAction: Locator;
   public readonly openEntityAction: Locator;
 
@@ -401,6 +406,7 @@ export class UiBaseLocators extends BasePage {
 
     // Composition & Structure
     this.compositionsBtn = page.getByTestId("edit-compositions");
+    this.contentTypeDesignEditorTab = page.locator("umb-content-type-design-editor-tab").first();
     this.allowAtRootBtn = page
       .locator("label")
       .filter({ hasText: "Allow at root" });
@@ -482,6 +488,8 @@ export class UiBaseLocators extends BasePage {
 
     // Icon
     this.iconBtn = page.getByLabel("icon");
+    this.iconPickerModal = page.locator("umb-icon-picker-modal");
+    this.iconPickerSearchTxt = this.iconPickerModal.locator("#search #input");
 
     // Create Link
     this.createLink = page.getByRole("link", { name: "Create", exact: true });
@@ -510,6 +518,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
+    this.mediaCaptionAltTextModalPreviewImg = page.locator(
+      "umb-media-caption-alt-text-modal #mainobject img",
+    );
     this.clickToUploadBtn = page
       .locator("#splitViews")
       .getByRole("button", { name: "Click to upload" });
@@ -606,6 +617,7 @@ export class UiBaseLocators extends BasePage {
     this.workspaceActionMenuBtn = page.getByTestId(
       "workspace:action-menu-button",
     );
+    this.workspaceNameTxt = page.locator("#name-input #input");
     this.entityAction = page.locator(
       "umb-entity-action-list umb-entity-action",
     );
@@ -687,7 +699,7 @@ export class UiBaseLocators extends BasePage {
     if (isInModal) {
       menuItem = this.sidebarModal.locator(`uui-menu-item[label="${name}"]`);
     } else {
-      menuItem = this.getMenuItemByLabel(name);
+      menuItem = this.getMenuItemByLabel(name).first();
     }
     await this.waitForVisible(menuItem, ConstantHelper.timeout.long);
     const isCaretButtonOpen = await menuItem.getAttribute("show-children");
@@ -723,18 +735,21 @@ export class UiBaseLocators extends BasePage {
   }
 
   async isTreeItemVisible(name: string, isVisible = true) {
-    await this.isVisible(
+    await this.isAnyVisible(
       this.treeItem.locator('[label="' + name + '"]'),
       isVisible,
     );
   }
 
   async doesTreeItemHaveTheCorrectIcon(name: string, icon: string) {
+    // Exact-label match, unlike a text-content filter which would also match ancestors.
+    // Scoped to #icon-container so the item's own icon is checked, not one rendered by its children.
     return await this.isVisible(
-      this.treeItem
-        .filter({ hasText: name })
-        .locator("umb-icon")
-        .locator('[name="' + icon + '"]'),
+      this.getMenuItemByLabel(name)
+        .first()
+        .locator("#icon-container umb-icon")
+        .first()
+        .and(this.page.locator(`[name="${icon}"]`)),
     );
   }
 
@@ -850,8 +865,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickConfirmCreateFolderButton() {
-    await this.click(this.confirmCreateFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.confirmCreateFolderBtn);
   }
 
   async clickConfirmRemoveButton() {
@@ -889,8 +903,20 @@ export class UiBaseLocators extends BasePage {
 
   // Folder Methods
   async clickCreateFolderButton() {
-    await this.click(this.createFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.createFolderBtn);
+  }
+
+  // The folder modal loads its repository lazily and drops a submit made before that has arrived,
+  // so the submit is repeated until the modal closes.
+  // TODO: replace with a single click once #23789 is fixed.
+  private async submitFolderModal(submitButton: Locator) {
+    await this.waitForVisible(submitButton);
+    await expect(async () => {
+      if (await submitButton.isVisible()) {
+        await this.click(submitButton);
+      }
+      await expect(submitButton).toBeHidden({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
   }
 
   async enterFolderName(folderName: string) {
@@ -1259,17 +1285,25 @@ export class UiBaseLocators extends BasePage {
   }
 
   async updateIcon(iconName: string) {
-    await this.click(this.iconBtn, { force: true });
-    await this.searchForTypeToFilterValue(iconName);
-    const iconButton = this.page.locator(`uui-button[label="${iconName}"]`);
-    // The list re-renders once the debounced filter applies, which can swallow a click. Clicking a selected icon
-    // can clear it, so only click while it isn't selected.
+    await this.waitForContentTypeDesignViewToBeRendered();
+    // The icon button never passes Playwright's actionability checks, so it is clicked with force.
+    // Click only while no picker is open, so a slow picker is not opened twice.
     await expect(async () => {
-      if (!(await iconButton.getAttribute("class", { timeout: ConstantHelper.timeout.short }))?.includes("selected")) {
-        await this.click(iconButton, { timeout: ConstantHelper.timeout.medium });
+      if ((await this.iconPickerModal.count()) === 0) {
+        await this.click(this.iconBtn, {force: true});
       }
-      await expect(iconButton).toHaveClass(/selected/, { timeout: ConstantHelper.timeout.short });
-    }).toPass({ timeout: ConstantHelper.timeout.long });
+      await expect(this.iconPickerSearchTxt).toBeVisible({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
+    await this.enterText(this.iconPickerSearchTxt, iconName);
+    const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    // The list re-renders once the debounced filter applies, which can swallow a click.
+    // Clicking a selected icon can clear it, so only click while it isn't selected.
+    await expect(async () => {
+      if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
+        await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
+      }
+      await expect(iconOption).toHaveClass(/selected/, {timeout: ConstantHelper.timeout.short});
+    }).toPass({timeout: ConstantHelper.timeout.long});
     await this.clickSubmitButton();
   }
 
@@ -1486,7 +1520,14 @@ export class UiBaseLocators extends BasePage {
 
   // Composition & Structure Methods
   async clickCompositionsButton() {
+    await this.waitForContentTypeDesignViewToBeRendered();
     await this.click(this.compositionsBtn);
+  }
+
+  // The content type workspace is still routing until the tab content of its design view is rendered,
+  // and a route change that completes closes any modal opened in the meantime.
+  private async waitForContentTypeDesignViewToBeRendered() {
+    await this.isVisible(this.contentTypeDesignEditorTab);
   }
 
   async clickAllowAtRootButton() {
@@ -1659,12 +1700,23 @@ export class UiBaseLocators extends BasePage {
     await this.hover(dragFromSelector);
     await this.page.mouse.down();
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    // A move made in the same frame as the one the drag starts in does not rearrange the items,
+    // so the drag is started with a first move and the pointer moves on once that frame has been rendered.
+    const startLocation = await dragFromSelector.boundingBox();
+    await this.page.mouse.move(
+      (startLocation!.x + startLocation!.width / 2 + elementCenterX + horizontalOffset) / 2,
+      (startLocation!.y + startLocation!.height / 2 + elementCenterY + verticalOffset) / 2,
+    );
+    await this.page.evaluate(() => new Promise(requestAnimationFrame));
     await this.page.mouse.move(
       elementCenterX + horizontalOffset,
       elementCenterY + verticalOffset,
       { steps: steps },
     );
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    // The items are rearranged while dragging, and only an item that has been dragged over accepts a drop,
+    // so the pointer is moved once more for the item that is now under it.
+    await this.page.mouse.move(elementCenterX + horizontalOffset, elementCenterY + verticalOffset);
     await this.page.mouse.up();
   }
 
@@ -1742,7 +1794,17 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.mediaPickerModalSubmitBtn);
   }
 
+  /**
+   * Submits the caption and alt text modal once its preview image is showing.
+   * The media must have a URL: without one the modal renders no preview and this times out.
+   * The preview shows before the modal has filled in the image's width and height.
+   */
   async clickMediaCaptionAltTextModalSubmitButton() {
+    // TODO: remove the wait once #25098 is fixed - the modal loads the media after it opens, and submitting before the preview shows returns no image.
+    await this.waitForVisible(
+      this.mediaCaptionAltTextModalPreviewImg,
+      ConstantHelper.timeout.long,
+    );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
   }
 
@@ -2051,6 +2113,9 @@ export class UiBaseLocators extends BasePage {
 
   // Workspace Action Methods
   async clickWorkspaceActionMenuButton() {
+    // The workspace moves focus to its name field shortly after it has rendered, and the menu closes when it loses focus,
+    // so the menu is opened once the name field has taken focus.
+    await expect(this.workspaceNameTxt).toBeFocused({timeout: ConstantHelper.timeout.long});
     await this.click(this.workspaceActionMenuBtn);
   }
 
@@ -2060,6 +2125,14 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Editor Methods
+  /**
+   * Waits for the lazily loaded code editor to finish loading.
+   * Call it before acting on the editor: text inserted before it has loaded (for example from the query builder) is dropped.
+   */
+  async waitForCodeEditorToLoad() {
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async enterMonacoEditorValue(value: string) {
     await this.click(this.monacoEditor);
     await this.pressKey(this.monacoEditor, "Control+A");
