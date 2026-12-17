@@ -742,8 +742,6 @@ export class UiBaseLocators extends BasePage {
   }
 
   async doesTreeItemHaveTheCorrectIcon(name: string, icon: string) {
-    // Exact-label match, unlike a text-content filter which would also match ancestors.
-    // Scoped to #icon-container so the item's own icon is checked, not one rendered by its children.
     return await this.isVisible(
       this.getMenuItemByLabel(name)
         .first()
@@ -906,8 +904,6 @@ export class UiBaseLocators extends BasePage {
     await this.submitFolderModal(this.createFolderBtn);
   }
 
-  // The folder modal loads its repository lazily and drops a submit made before that has arrived,
-  // so the submit is repeated until the modal closes.
   // TODO: replace with a single click once #23789 is fixed.
   protected async submitFolderModal(submitButton: Locator) {
     await this.waitForVisible(submitButton);
@@ -1286,8 +1282,6 @@ export class UiBaseLocators extends BasePage {
 
   async updateIcon(iconName: string) {
     await this.waitForContentTypeDesignViewToBeRendered();
-    // The icon button never passes Playwright's actionability checks, so it is clicked with force.
-    // Click only while no picker is open, so a slow picker is not opened twice.
     await expect(async () => {
       if ((await this.iconPickerModal.count()) === 0) {
         await this.click(this.iconBtn, {force: true});
@@ -1296,8 +1290,6 @@ export class UiBaseLocators extends BasePage {
     }).toPass({timeout: ConstantHelper.timeout.veryLong});
     await this.enterText(this.iconPickerSearchTxt, iconName);
     const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
-    // The list re-renders once the debounced filter applies, which can swallow a click.
-    // Clicking a selected icon can clear it, so only click while it isn't selected.
     await expect(async () => {
       if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
         await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
@@ -1524,8 +1516,6 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.compositionsBtn);
   }
 
-  // The content type workspace is still routing until the tab content of its design view is rendered,
-  // and a route change that completes closes any modal opened in the meantime.
   private async waitForContentTypeDesignViewToBeRendered() {
     await this.isVisible(this.contentTypeDesignEditorTab);
   }
@@ -1704,8 +1694,6 @@ export class UiBaseLocators extends BasePage {
     await this.hover(dragFromSelector);
     await this.page.mouse.down();
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
-    // A move made in the same frame as the one the drag starts in does not rearrange the items,
-    // so the drag is started with a first move and the pointer moves on once that frame has been rendered.
     const startLocation = await dragFromSelector.boundingBox();
     await this.page.mouse.move(
       (startLocation!.x + startLocation!.width / 2 + elementCenterX + horizontalOffset) / 2,
@@ -1718,8 +1706,6 @@ export class UiBaseLocators extends BasePage {
       { steps: steps },
     );
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
-    // The items are rearranged while dragging, and only an item that has been dragged over accepts a drop,
-    // so the pointer is moved once more for the item that is now under it.
     await this.page.mouse.move(elementCenterX + horizontalOffset, elementCenterY + verticalOffset);
     await this.page.mouse.up();
   }
@@ -1798,13 +1784,8 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.mediaPickerModalSubmitBtn);
   }
 
-  /**
-   * Submits the caption and alt text modal once its preview image is showing.
-   * The media must have a URL: without one the modal renders no preview and this times out.
-   * The preview shows before the modal has filled in the image's width and height.
-   */
   async clickMediaCaptionAltTextModalSubmitButton() {
-    // TODO: remove the wait once #25098 is fixed - the modal loads the media after it opens, and submitting before the preview shows returns no image.
+    // TODO: remove the wait once #25098 is fixed.
     await this.waitForVisible(
       this.mediaCaptionAltTextModalPreviewImg,
       ConstantHelper.timeout.long,
@@ -2120,10 +2101,6 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.workspaceActionMenuBtn);
   }
 
-  /**
-   * Waits for a workspace that has just been opened to move focus to its name field.
-   * Call it before opening a menu right after opening a document or media: the menu closes when the name field takes focus.
-   */
   // TODO: remove this method and its calls once #25175 is fixed.
   async waitForWorkspaceNameToBeFocused() {
     await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
@@ -2135,10 +2112,6 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Editor Methods
-  /**
-   * Waits for the lazily loaded code editor to finish loading.
-   * Call it before acting on the editor: text inserted before it has loaded (for example from the query builder) is dropped.
-   */
   async waitForCodeEditorToLoad() {
     await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
   }

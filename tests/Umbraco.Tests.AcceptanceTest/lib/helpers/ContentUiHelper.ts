@@ -918,7 +918,6 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async setFocalPoint(widthPercentage: number = 50, heightPercentage: number = 50) {
     await expect(this.focalPointImg).toBeVisible();
-    // The drag uses the rendered box, so wait for layout to settle rather than for the image to load.
     let previousWidth = -1;
     await expect.poll(async () => {
       const box = await this.focalPointImg.boundingBox();

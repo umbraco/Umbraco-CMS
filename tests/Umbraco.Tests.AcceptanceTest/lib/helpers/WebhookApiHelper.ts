@@ -78,21 +78,11 @@ export class WebhookApiHelper {
     return null;
   }
 
-  /**
-   * Generates a token for the receiver in the test process. The site under test must be able to reach this machine
-   * on its loopback address; use {@link generateWebhookSiteToken} when it cannot.
-   */
   async generateReceiverToken() {
     await WebhookReceiver.start();
     return WebhookReceiver.createToken();
   }
 
-  /**
-   * Waits for requests to be received in the test process for the token.
-   *
-   * @param expectedContentFragment When given, only requests whose content contains it are waited for and returned.
-   * @returns The received requests, or null when none were received within the timeout.
-   */
   async getReceivedRequests(receiverToken: string, expectedContentFragment?: string, timeout: number = ConstantHelper.timeout.navigation, pollInterval: number = ConstantHelper.timeout.short) {
     const deadline = Date.now() + timeout;
 
@@ -112,9 +102,6 @@ export class WebhookApiHelper {
     }
   }
 
-  /**
-   * Generates a token at webhook.site, for a site under test that cannot reach the receiver in the test process.
-   */
   async generateWebhookSiteToken() {
     const createWebhookResponse = await this.page.request.post(this.webhookSiteUrl + 'token', {
       headers: {

@@ -247,10 +247,6 @@ export class DocumentApiHelper {
     return await this.create(document);
   }
 
-  /**
-   * Creates and publishes a number of documents under a parent, named with the prefix followed by a number that starts at firstNumber.
-   * @returns The names of the created documents
-   */
   async createPublishedDocumentsWithParent(documentNamePrefix: string, amount: number, documentTypeId: string, parentId: string, firstNumber: number = 1) {
     const documentNames: string[] = [];
     for (let i = firstNumber; i < firstNumber + amount; i++) {

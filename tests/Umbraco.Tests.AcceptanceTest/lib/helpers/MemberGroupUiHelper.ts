@@ -44,8 +44,6 @@ export class MemberGroupUiHelper extends UiBaseLocators {
 
   async clickMemberGroupLinkByName(memberGroupName: string) {
     const memberGroupLink = this.page.getByRole('link', {name: memberGroupName});
-    // The sidebar does not list a group that was created through the API after the sidebar was loaded, and clicking
-    // the sidebar button again does not load the list again, so the section is left and entered again.
     await expect(async () => {
       if (!(await memberGroupLink.isVisible())) {
         await this.reopenMemberGroupsSidebar();
@@ -55,7 +53,6 @@ export class MemberGroupUiHelper extends UiBaseLocators {
     await this.click(memberGroupLink);
   }
 
-  // Leave and re-enter the Members section so the sidebar remounts and refetches, without a full page reload.
   private async reopenMemberGroupsSidebar() {
     await this.goToSection(ConstantHelper.sections.content, true, true);
     await this.goToSection(ConstantHelper.sections.members, true, true);
