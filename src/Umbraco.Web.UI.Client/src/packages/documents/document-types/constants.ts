@@ -8,3 +8,4 @@ export * from './workspace/constants.js';
 export * from './menu/constants.js';
 
 export { UMB_DOCUMENT_TYPE_ENTITY_TYPE, UMB_DOCUMENT_TYPE_ROOT_ENTITY_TYPE } from './entity.js';
+export * from './permissions/constants.js';

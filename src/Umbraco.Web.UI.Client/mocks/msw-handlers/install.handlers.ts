@@ -17,16 +17,16 @@ export const handlers = [
 				consentLevels: [
 					{
 						level: TelemetryLevelModel.MINIMAL,
-						description: 'We will only send an anonymized site ID to let us know that the site exists.',
+						description: 'We will only send an anonymized site ID and environment ID to let us know that the site exists.',
 					},
 					{
 						level: TelemetryLevelModel.BASIC,
-						description: 'We will send an anonymized site ID, umbraco version, and packages installed',
+						description: 'We will send an anonymized site ID and environment ID, umbraco version, and packages installed',
 					},
 					{
 						level: TelemetryLevelModel.DETAILED,
 						description:
-							'We will send:<ul><li>Anonymized site ID, umbraco version, and packages installed.</li><li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Domains, User Group, Users, Members, and Property Editors in use.</li><li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li><li>Configuration settings: Modelsbuilder mode, if custom Umbraco path exists, ASP environment, and if you are in debug mode.</li></ul><i>We might change what we send on the Detailed level in the future. If so, it will be listed above.<br>By choosing "Detailed" you agree to current and future anonymized information being collected.</i>',
+							'We will send:<ul><li>Anonymized site ID and environment ID, umbraco version, and packages installed.</li><li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Domains, User Group, Users, Members, and Property Editors in use.</li><li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li><li>Configuration settings: Modelsbuilder mode, if custom Umbraco path exists, ASP environment, and if you are in debug mode.</li></ul><i>We might change what we send on the Detailed level in the future. If so, it will be listed above.<br>By choosing "Detailed" you agree to current and future anonymized information being collected.</i>',
 					},
 				],
 			},
