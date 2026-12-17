@@ -10,10 +10,10 @@ import {
 	UMB_DOCUMENT_RECYCLE_BIN_ROOT_ENTITY_TYPE,
 	UMB_DOCUMENT_ROOT_ENTITY_TYPE,
 	UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_DOCUMENT_CREATE,
-	UMB_USER_PERMISSION_DOCUMENT_DELETE,
-	UMB_USER_PERMISSION_DOCUMENT_READ,
-	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
+	UMB_DOCUMENT_PERMISSION_CREATE,
+	UMB_DOCUMENT_PERMISSION_DELETE,
+	UMB_DOCUMENT_PERMISSION_READ,
+	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from '@umbraco-cms/backoffice/document';
 import type { UmbDocumentUserPermissionConditionConfig } from './types.js';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
@@ -68,9 +68,20 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 describe('UmbDocumentUserPermissionCondition', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let condition: UmbDocumentUserPermissionCondition;
+	const deprecationWarnings: Array<string> = [];
+	const consoleWarn = console.warn;
 
 	before(async () => {
+		console.warn = (...args: Array<unknown>) => {
+			const message = String(args[0]);
+			if (message.includes('Umb.Condition.UserPermission.Document')) deprecationWarnings.push(message);
+			else consoleWarn(...args);
+		};
 		await useMockSet('userPermissions');
+	});
+
+	after(() => {
+		console.warn = consoleWarn;
 	});
 
 	beforeEach(async () => {
@@ -101,7 +112,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 				},
 				onChange: () => {
 					callbackCount++;
@@ -133,7 +144,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 				},
 				onChange: () => {
 					callbackCount++;
@@ -168,7 +179,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 				},
 				onChange: () => {
 					callbackCount++;
@@ -200,7 +211,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 				},
 				onChange: () => {
 					callbackCount++;
@@ -230,7 +241,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 				},
 				onChange: () => {},
 			});
@@ -256,7 +267,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 				},
 				onChange: () => {},
 			});
@@ -282,7 +293,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				host: hostElement,
 				config: {
 					alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_DOCUMENT_READ],
+					allOf: [UMB_DOCUMENT_PERMISSION_READ],
 					ignorerUserStartNodes: true, // bypass start-node check
 				},
 				onChange: () => {
@@ -299,10 +310,10 @@ describe('UmbDocumentUserPermissionCondition', () => {
 
 	describe('Rules', () => {
 		const ALL_VERBS = [
-			UMB_USER_PERMISSION_DOCUMENT_READ,
-			UMB_USER_PERMISSION_DOCUMENT_CREATE,
-			UMB_USER_PERMISSION_DOCUMENT_UPDATE,
-			UMB_USER_PERMISSION_DOCUMENT_DELETE,
+			UMB_DOCUMENT_PERMISSION_READ,
+			UMB_DOCUMENT_PERMISSION_CREATE,
+			UMB_DOCUMENT_PERMISSION_UPDATE,
+			UMB_DOCUMENT_PERMISSION_DELETE,
 		];
 
 		// The condition starts as not permitted and only reports changes, so a denial is read after it has settled.
@@ -329,70 +340,70 @@ describe('UmbDocumentUserPermissionCondition', () => {
 
 		describe('Per-document permissions', () => {
 			it('restricts the document when its entry has fewer verbs than the fallback', async () => {
-				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ] }]);
+				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [UMB_DOCUMENT_PERMISSION_READ] }]);
 				setDocument('restricted');
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] })).to.be.false;
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('restricts descendants of the document', async () => {
-				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ] }]);
+				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [UMB_DOCUMENT_PERMISSION_READ] }]);
 				setDocument('restricted-grandchild', ['restricted', 'restricted-child']);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] })).to.be.false;
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('does not restrict documents outside the entry', async () => {
-				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ] }]);
+				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [UMB_DOCUMENT_PERMISSION_READ] }]);
 				setDocument('sibling', ['parent']);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.true;
 			});
 
 			it('replaces the fallback even when the entry has no verbs', async () => {
 				hostElement.setPermissions(ALL_VERBS, [{ unique: 'restricted', verbs: [] }]);
 				setDocument('restricted');
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.false;
 
 				setDocument('sibling');
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('grants verbs the fallback does not have', async () => {
 				hostElement.setPermissions(
-					[UMB_USER_PERMISSION_DOCUMENT_READ],
-					[{ unique: 'granted', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ, UMB_USER_PERMISSION_DOCUMENT_DELETE] }],
+					[UMB_DOCUMENT_PERMISSION_READ],
+					[{ unique: 'granted', verbs: [UMB_DOCUMENT_PERMISSION_READ, UMB_DOCUMENT_PERMISSION_DELETE] }],
 				);
 				setDocument('granted');
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.true;
 			});
 
 			it('uses the nearest entry when a nearer entry grants more', async () => {
 				hostElement.setPermissions(
-					[UMB_USER_PERMISSION_DOCUMENT_READ],
+					[UMB_DOCUMENT_PERMISSION_READ],
 					[
-						{ unique: 'outer', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ] },
-						{ unique: 'inner', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ, UMB_USER_PERMISSION_DOCUMENT_DELETE] },
+						{ unique: 'outer', verbs: [UMB_DOCUMENT_PERMISSION_READ] },
+						{ unique: 'inner', verbs: [UMB_DOCUMENT_PERMISSION_READ, UMB_DOCUMENT_PERMISSION_DELETE] },
 					],
 				);
 				setDocument('document', ['outer', 'inner']);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.true;
 			});
 
 			it('uses the nearest entry when a nearer entry grants less', async () => {
 				hostElement.setPermissions(ALL_VERBS, [
-					{ unique: 'outer', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ, UMB_USER_PERMISSION_DOCUMENT_DELETE] },
-					{ unique: 'inner', verbs: [UMB_USER_PERMISSION_DOCUMENT_READ] },
+					{ unique: 'outer', verbs: [UMB_DOCUMENT_PERMISSION_READ, UMB_DOCUMENT_PERMISSION_DELETE] },
+					{ unique: 'inner', verbs: [UMB_DOCUMENT_PERMISSION_READ] },
 				]);
 				setDocument('document', ['outer', 'inner']);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] })).to.be.false;
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_DELETE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 		});
 
@@ -402,7 +413,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				hostElement.setEntity({ unique: null, entityType: UMB_DOCUMENT_ROOT_ENTITY_TYPE });
 				hostElement.setEntityAncestors([]);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_CREATE] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_CREATE] })).to.be.true;
 			});
 
 			it('is not permitted for the content root without root access', async () => {
@@ -411,30 +422,30 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				hostElement.setEntity({ unique: null, entityType: UMB_DOCUMENT_ROOT_ENTITY_TYPE });
 				hostElement.setEntityAncestors([]);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_CREATE] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_CREATE] })).to.be.false;
 
 				setDocument('start-node');
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_CREATE] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_CREATE] })).to.be.true;
 			});
 
 			it('uses the fallback for the recycle bin root when the user has root access', async () => {
-				hostElement.setPermissions([UMB_USER_PERMISSION_DOCUMENT_READ], []);
+				hostElement.setPermissions([UMB_DOCUMENT_PERMISSION_READ], []);
 				hostElement.setEntity({ unique: null, entityType: UMB_DOCUMENT_RECYCLE_BIN_ROOT_ENTITY_TYPE });
 				hostElement.setEntityAncestors([]);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 
 			it('is not permitted for the recycle bin root without root access', async () => {
-				hostElement.setPermissions([UMB_USER_PERMISSION_DOCUMENT_READ], []);
+				hostElement.setPermissions([UMB_DOCUMENT_PERMISSION_READ], []);
 				hostElement.setDocumentStartNodeAccess(false, ['start-node']);
 				hostElement.setEntity({ unique: null, entityType: UMB_DOCUMENT_RECYCLE_BIN_ROOT_ENTITY_TYPE });
 				hostElement.setEntityAncestors([]);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.false;
 
 				setDocument('start-node');
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 		});
 
@@ -442,18 +453,18 @@ describe('UmbDocumentUserPermissionCondition', () => {
 			it('is not permitted before the entity is known', async () => {
 				hostElement.setPermissions(ALL_VERBS, []);
 
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.false;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.false;
 
 				setDocument('document');
-				expect(await getPermitted({ allOf: [UMB_USER_PERMISSION_DOCUMENT_READ] })).to.be.true;
+				expect(await getPermitted({ allOf: [UMB_DOCUMENT_PERMISSION_READ] })).to.be.true;
 			});
 		});
 
 		describe('allOf and oneOf', () => {
-			const READ = UMB_USER_PERMISSION_DOCUMENT_READ;
-			const UPDATE = UMB_USER_PERMISSION_DOCUMENT_UPDATE;
-			const DELETE = UMB_USER_PERMISSION_DOCUMENT_DELETE;
-			const CREATE = UMB_USER_PERMISSION_DOCUMENT_CREATE;
+			const READ = UMB_DOCUMENT_PERMISSION_READ;
+			const UPDATE = UMB_DOCUMENT_PERMISSION_UPDATE;
+			const DELETE = UMB_DOCUMENT_PERMISSION_DELETE;
+			const CREATE = UMB_DOCUMENT_PERMISSION_CREATE;
 
 			const cases: Array<{ config: Omit<UmbDocumentUserPermissionConditionConfig, 'alias'>; expected: boolean }> = [
 				{ config: { allOf: [READ, UPDATE] }, expected: true },
@@ -483,11 +494,11 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				const changes: Array<boolean> = [];
 				const condition = new UmbDocumentUserPermissionCondition(hostElement, {
 					host: hostElement,
-					config: { alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS, allOf: [UMB_USER_PERMISSION_DOCUMENT_DELETE] },
+					config: { alias: UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS, allOf: [UMB_DOCUMENT_PERMISSION_DELETE] },
 					onChange: (permitted) => {
 						changes.push(permitted);
 						if (changes.length === 1) {
-							hostElement.setPermissions([UMB_USER_PERMISSION_DOCUMENT_READ], []);
+							hostElement.setPermissions([UMB_DOCUMENT_PERMISSION_READ], []);
 						} else {
 							expect(changes).to.deep.equal([true, false]);
 							condition.hostDisconnected();
@@ -496,6 +507,14 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					},
 				});
 			});
+		});
+	});
+
+	// The last suite, so it runs after every suite above has created conditions.
+	describe('Deprecation', () => {
+		it('warns once, however many conditions are created', () => {
+			expect(deprecationWarnings).to.have.length(1);
+			expect(deprecationWarnings[0]).to.include('ignorerUserStartNodes');
 		});
 	});
 });
