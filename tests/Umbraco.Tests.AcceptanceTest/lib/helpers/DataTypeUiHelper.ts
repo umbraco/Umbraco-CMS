@@ -415,8 +415,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   }
 
   async clickCreateFolderButton() {
-    await this.click(this.createDataTypeFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.createDataTypeFolderBtn);
   }
 
   async clickUpdateFolderButton() {

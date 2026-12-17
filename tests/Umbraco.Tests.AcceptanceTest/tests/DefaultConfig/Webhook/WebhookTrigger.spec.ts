@@ -155,7 +155,8 @@ test('can trigger the webhook for a specific media type', async ({umbracoApi, um
   const receivedRequests = await umbracoApi.webhook.getReceivedRequests(receiverToken, mediaId);
   expect(receivedRequests).toBeTruthy();
   expect(receivedRequests[0].content).toContain(mediaId);
-  expect(receivedRequests[0].content).not.toContain(secondMediaId);
+  const allReceivedRequests = await umbracoApi.webhook.getReceivedRequests(receiverToken);
+  expect(allReceivedRequests.some((request) => request.content.includes(secondMediaId))).toBeFalsy();
 
   // Clean
   await umbracoApi.media.ensureNameNotExists(secondMediaName);
@@ -190,7 +191,8 @@ test('can trigger the webhook for a specific content type', async ({umbracoApi, 
   const receivedRequests = await umbracoApi.webhook.getReceivedRequests(receiverToken, contentId);
   expect(receivedRequests).toBeTruthy();
   expect(receivedRequests[0].content).toContain(contentId);
-  expect(receivedRequests[0].content).not.toContain(secondContentId);
+  const allReceivedRequests = await umbracoApi.webhook.getReceivedRequests(receiverToken);
+  expect(allReceivedRequests.some((request) => request.content.includes(secondContentId))).toBeFalsy();
 
   // Clean
   await umbracoApi.documentType.ensureNameNotExists(secondDocumentTypeName);

@@ -909,7 +909,7 @@ export class UiBaseLocators extends BasePage {
   // The folder modal loads its repository lazily and drops a submit made before that has arrived,
   // so the submit is repeated until the modal closes.
   // TODO: replace with a single click once #23789 is fixed.
-  private async submitFolderModal(submitButton: Locator) {
+  protected async submitFolderModal(submitButton: Locator) {
     await this.waitForVisible(submitButton);
     await expect(async () => {
       if (await submitButton.isVisible()) {
@@ -2113,10 +2113,15 @@ export class UiBaseLocators extends BasePage {
 
   // Workspace Action Methods
   async clickWorkspaceActionMenuButton() {
-    // The workspace moves focus to its name field shortly after it has rendered, and the menu closes when it loses focus,
-    // so the menu is opened once the name field has taken focus.
-    await expect(this.workspaceNameTxt).toBeFocused({timeout: ConstantHelper.timeout.long});
     await this.click(this.workspaceActionMenuBtn);
+  }
+
+  /**
+   * Waits for a workspace that has just been opened to move focus to its name field.
+   * Call it before opening a menu right after opening a document or media: the menu closes when the name field takes focus.
+   */
+  async waitForWorkspaceNameToBeFocused() {
+    await expect(this.workspaceNameTxt).toBeFocused({timeout: ConstantHelper.timeout.long});
   }
 
   // Pagination Methods
