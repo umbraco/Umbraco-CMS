@@ -121,7 +121,7 @@ internal sealed class EFCoreScopeAsyncDisposeTests : UmbracoIntegrationTest
             await scope.ExecuteWithContextAsync<Task>(async database =>
             {
                 var names = await database.Database.SqlQuery<string>($"SELECT name AS Value FROM tmp").ToListAsync();
-                CollectionAssert.AreEqual(new[] { "completed" }, names);
+                Assert.That(names, Has.Count.EqualTo(1).And.Contains("completed"));
             });
             scope.Complete();
         }

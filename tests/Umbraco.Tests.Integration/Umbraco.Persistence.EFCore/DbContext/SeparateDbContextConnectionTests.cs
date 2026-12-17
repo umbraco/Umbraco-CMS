@@ -114,7 +114,7 @@ public class SeparateDbContextConnectionTests : UmbracoIntegrationTest
             await scope.ExecuteWithContextAsync<Task>(async db =>
             {
                 var names = await db.Database.SqlQueryRaw<string>("SELECT Name AS Value FROM AsyncDisposeItems").ToListAsync();
-                Assert.That(names, Is.EqualTo(new[] { "completed" }));
+                Assert.That(names, Has.Count.EqualTo(1).And.Contains("completed"));
             });
             scope.Complete();
         }
