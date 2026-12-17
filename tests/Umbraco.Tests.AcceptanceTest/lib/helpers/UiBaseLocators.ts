@@ -168,6 +168,8 @@ export class UiBaseLocators extends BasePage {
 
   // Icon
   public readonly iconBtn: Locator;
+  public readonly iconPickerModal: Locator;
+  public readonly iconPickerSearchTxt: Locator;
 
   // Create Link
   public readonly createLink: Locator;
@@ -186,6 +188,7 @@ export class UiBaseLocators extends BasePage {
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
+  public readonly mediaCaptionAltTextModalPreviewImg: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
   public readonly imageCropperField: Locator;
@@ -500,6 +503,8 @@ export class UiBaseLocators extends BasePage {
 
     // Icon
     this.iconBtn = page.getByLabel("icon");
+    this.iconPickerModal = page.locator("umb-icon-picker-modal");
+    this.iconPickerSearchTxt = this.iconPickerModal.locator("#search #input");
 
     // Create Link
     this.createLink = page.getByRole("link", { name: "Create", exact: true });
@@ -528,6 +533,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
+    this.mediaCaptionAltTextModalPreviewImg = page.locator(
+      "umb-media-caption-alt-text-modal #mainobject img",
+    );
     this.clickToUploadBtn = page
       .locator("#splitViews")
       .getByRole("button", { name: "Click to upload" });
@@ -1146,6 +1154,13 @@ export class UiBaseLocators extends BasePage {
           ConstantHelper.timeout.navigation,
         );
       }
+    } else {
+      // Without the check of all sections, nothing else waits for the back office to boot.
+      await this.isVisible(
+        this.backOfficeHeader.getByRole("tab", { name: sectionName }),
+        true,
+        ConstantHelper.timeout.navigation,
+      );
     }
     const alreadySelected = await this.activeSectionLink
       .getByText(sectionName)
@@ -1172,9 +1187,11 @@ export class UiBaseLocators extends BasePage {
     sectionName: string,
     isVisible: boolean = true,
   ) {
+    // A section that should be visible is only there once the back office has booted.
     await this.isVisible(
       this.page.getByRole("tab", { name: sectionName }),
       isVisible,
+      isVisible ? ConstantHelper.timeout.navigation : undefined,
     );
   }
 
@@ -1280,11 +1297,24 @@ export class UiBaseLocators extends BasePage {
 
   async updateIcon(iconName: string) {
     await this.waitForContentTypeDesignViewToBeRendered();
-    await this.click(this.iconBtn, { force: true });
-    await this.searchForTypeToFilterValue(iconName);
-    const iconOption = this.page.getByLabel(iconName, {exact: true});
-    await iconOption.scrollIntoViewIfNeeded();
-    await this.click(iconOption, {force: true});
+    // The icon button never passes Playwright's actionability checks, so it is clicked with force.
+    // Click only while no picker is open, so a slow picker is not opened twice.
+    await expect(async () => {
+      if ((await this.iconPickerModal.count()) === 0) {
+        await this.click(this.iconBtn, {force: true});
+      }
+      await expect(this.iconPickerSearchTxt).toBeVisible({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
+    await this.enterText(this.iconPickerSearchTxt, iconName);
+    const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    // The list re-renders once the debounced filter applies, which can swallow a click.
+    // Clicking a selected icon can clear it, so only click while it isn't selected.
+    await expect(async () => {
+      if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
+        await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
+      }
+      await expect(iconOption).toHaveClass(/selected/, {timeout: ConstantHelper.timeout.short});
+    }).toPass({timeout: ConstantHelper.timeout.long});
     await this.clickSubmitButton();
   }
 
@@ -1536,7 +1566,9 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  // TODO: remove the waitForCodeEditorToLoad calls once #25097 is fixed.
   async clickQueryBuilderButton() {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
     await this.page.waitForTimeout(ConstantHelper.wait.short);
   }
@@ -1545,6 +1577,7 @@ export class UiBaseLocators extends BasePage {
     propertyAlias: string,
     isAscending: boolean,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1561,6 +1594,7 @@ export class UiBaseLocators extends BasePage {
     operator: string,
     constrainValue: string,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1763,7 +1797,17 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.mediaPickerModalSubmitBtn);
   }
 
+  /**
+   * Submits the caption and alt text modal once its preview image is showing.
+   * The media must have a URL: without one the modal renders no preview and this times out.
+   * The preview shows before the modal has filled in the image's width and height.
+   */
   async clickMediaCaptionAltTextModalSubmitButton() {
+    // TODO: remove the wait once #25098 is fixed - the modal loads the media after it opens, and submitting before the preview shows returns no image.
+    await this.waitForVisible(
+      this.mediaCaptionAltTextModalPreviewImg,
+      ConstantHelper.timeout.long,
+    );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
   }
 
@@ -2072,6 +2116,14 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Editor Methods
+  /**
+   * Waits for the lazily loaded code editor to finish loading.
+   * Call it before acting on the editor: text inserted before it has loaded (for example from the query builder) is dropped.
+   */
+  async waitForCodeEditorToLoad() {
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async enterMonacoEditorValue(value: string) {
     await this.click(this.monacoEditor);
     await this.pressKey(this.monacoEditor, "Control+A");
