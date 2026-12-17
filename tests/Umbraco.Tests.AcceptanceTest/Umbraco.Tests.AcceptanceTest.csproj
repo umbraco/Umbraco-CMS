@@ -1,10 +1,23 @@
-<Project Sdk="Microsoft.Build.NoTargets">
+<Project>
   <!--
     Lists the acceptance tests in the solution. Building it runs no npm commands: the tests install
     and run on their own, and their install runs an interactive configuration script.
+
+    The repository's Directory.Build.props and Directory.Packages.props set up C# projects, and nothing
+    here is C#. The SDK is imported explicitly so these can be turned off before it loads.
   -->
   <PropertyGroup>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.Build.NoTargets" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
     <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist/**;results/**;playwright-report/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.Build.NoTargets" />
 </Project>

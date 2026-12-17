@@ -1,5 +1,17 @@
-<Project Sdk="Microsoft.Build.NoTargets">
+<Project>
+  <!--
+    The repository's Directory.Build.props and Directory.Packages.props set up C# projects, and nothing
+    here is C#. The SDK is imported explicitly so these can be turned off before it loads.
+  -->
   <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.Build.NoTargets" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <BuildCommand>npm run build:for:cms</BuildCommand>
     <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist-cms/**;dist/**;types/**</DefaultItemExcludes>
@@ -31,4 +43,6 @@
     <Message Importance="high" Text="Keeping '$(BackofficeAssetsPath)' because preserve.backoffice exists" Condition="Exists('$(MSBuildThisFileDirectory)..\..\preserve.backoffice')" />
     <RemoveDir Directories="$(BackofficeAssetsPath)" Condition="!Exists('$(MSBuildThisFileDirectory)..\..\preserve.backoffice')" />
   </Target>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.Build.NoTargets" />
 </Project>

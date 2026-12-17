@@ -1,5 +1,17 @@
-<Project Sdk="Microsoft.Build.NoTargets">
+<Project>
+  <!--
+    The repository's Directory.Build.props and Directory.Packages.props set up C# projects, and nothing
+    here is C#. The SDK is imported explicitly so these can be turned off before it loads.
+  -->
   <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.Build.NoTargets" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <BuildCommand>npm run build</BuildCommand>
     <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist/**</DefaultItemExcludes>
@@ -35,4 +47,6 @@
     <Message Importance="high" Text="Keeping '$(LoginAssetsPath)' because preserve.login exists" Condition="Exists('$(MSBuildThisFileDirectory)..\..\preserve.login')" />
     <RemoveDir Directories="$(LoginAssetsPath)" Condition="!Exists('$(MSBuildThisFileDirectory)..\..\preserve.login')" />
   </Target>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.Build.NoTargets" />
 </Project>
