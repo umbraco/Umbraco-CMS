@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.Build.NoTargets">
+  <!--
+    Lists the acceptance tests in the solution. Building it runs no npm commands: the tests install
+    and run on their own, and their install runs an interactive configuration script.
+  -->
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist/**;results/**;playwright-report/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
