@@ -106,6 +106,10 @@ export class UmbMediaCollectionElement extends UmbCollectionDefaultElement {
 	static override styles = [
 		...UmbCollectionDefaultElement.styles,
 		css`
+			:host {
+				position: relative;
+			}
+
 			umb-dropzone-media {
 				top: var(--uui-size-layout-4);
 				left: 0;
@@ -118,7 +122,7 @@ export class UmbMediaCollectionElement extends UmbCollectionDefaultElement {
 				top: var(--uui-size-layout-4);
 				left: var(--uui-size-layout-1);
 				right: var(--uui-size-layout-1);
-				bottom: calc(var(--uui-size-60) * 2);
+				bottom: var(--uui-size-layout-1);
 			}
 		`,
 	];
