@@ -265,6 +265,8 @@ stages:
             fetchDepth: 1
             fetchFilter: tree:0
           - template: templates/backoffice-install.yml
+            parameters:
+              setNpmVersion: false
           - script: npm run storybook:build
             displayName: Build Storybook
             env:
@@ -296,6 +298,8 @@ stages:
             fetchDepth: 1
             fetchFilter: tree:0
           - template: templates/backoffice-install.yml
+            parameters:
+              setNpmVersion: false
           - script: npm run generate:ui-api-docs
             displayName: Generate API Docs
             workingDirectory: $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client
@@ -900,6 +904,8 @@ stages:
             fetchDepth: 1
             fetchFilter: tree:0
           - template: templates/backoffice-install.yml
+            parameters:
+              setNpmVersion: false
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
             inputs:

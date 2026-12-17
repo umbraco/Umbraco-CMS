@@ -90,7 +90,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
         Guid[] documentKeys;
         try
         {
-            using IScope scope = _scopeProvider.CreateScope(autoComplete: true);
+            await using IScope scope = _scopeProvider.CreateScope(autoComplete: true);
             scope.ReadLock(Constants.Locks.ContentTree);
             documentKeys = scope.Database.Fetch<Guid>(BuildMissingUrlSegmentsQuery(scope.SqlContext)).ToArray();
         }
