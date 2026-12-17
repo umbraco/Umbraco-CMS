@@ -6,7 +6,6 @@ import { UmbDataTypeItemStore } from '../../data-type/repository/item/data-type-
 import { manifests as elementPermissionManifests } from '../permissions/manifests.js';
 import { ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS } from '../permissions/element-permission.test-utils.js';
 import { UmbCurrentUserElementPermissionSourceController } from '../permissions/current-user/current-user-element-permission-source.controller.js';
-import { manifests as permissionConditionManifests } from '../../core/permission/condition/manifests.js';
 import { manifests as dataTypeItemManifests } from '../../data-type/repository/item/manifests.js';
 import { manifests as elementReferenceRepositoryManifests } from '../reference/repository/manifests.js';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -24,7 +23,6 @@ import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 
 export const TEST_MANIFESTS = [
 	...elementDetailRepositoryManifests,
-	...permissionConditionManifests,
 	...elementPermissionManifests,
 	...ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS,
 	...dataTypeItemManifests,
