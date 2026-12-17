@@ -4,7 +4,8 @@ import { umbMockManager } from '../mock-manager.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbMockEntityFolderManager } from './utils/entity/entity-folder.manager.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityNamedItemManager } from './utils/entity/entity-named-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockEntitySearchManager } from './utils/entity/entity-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbId } from '@umbraco-cms/backoffice/id';
 import {
@@ -43,7 +44,8 @@ const dataQueryFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockD
 class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockDataTypeModel>(this, (item) => treeItemMapper(item, this));
 	folder = new UmbMockEntityFolderManager<UmbMockDataTypeModel>(this, createFolderMockMapper);
-	item = new UmbMockEntityNamedItemManager<UmbMockDataTypeModel>(this, itemResponseMapper);
+	item = new UmbMockEntityItemManager<UmbMockDataTypeModel>(this, itemResponseMapper);
+	search = new UmbMockEntitySearchManager<UmbMockDataTypeModel>(this, (item) => [item.name]);
 	detail = new UmbMockEntityDetailManager<UmbMockDataTypeModel>(this, createDetailMockMapper, detailResponseMapper);
 
 	constructor(data: Array<UmbMockDataTypeModel>) {

@@ -1,8 +1,10 @@
 import type { UmbMockDocumentModel } from '../data/mock-data-set.types.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityVariantUrlManager } from './utils/entity/entity-variant-url.manager.js';
+import { umbMockManager } from '../mock-manager.js';
 import { umbDocumentTypeMockDb } from './document-type.db.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
@@ -23,9 +25,17 @@ import type {
 
 type UmbDocumentVariantState = DocumentVariantResponseModel['state'];
 
+const defaultConfiguration: DocumentConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+	disableUnpublishWhenReferenced: true,
+};
+
 export class UmbDocumentMockDB extends UmbEntityMockDbBase<UmbMockDocumentModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockDocumentModel>(this, treeItemMapper);
-	item = new UmbMockEntityVariantItemManager<UmbMockDocumentModel>(this, itemMapper);
+	item = new UmbMockEntityItemManager<UmbMockDocumentModel>(this, itemMapper);
+	search = new UmbMockContentSearchManager<UmbMockDocumentModel>(this, {
+		getContentTypeId: (item) => item.documentType.id,
+	});
 	detail = new UmbMockEntityDetailManager<UmbMockDocumentModel>(this, createMockDocumentMapper, detailResponseMapper);
 	recycleBin = new UmbEntityRecycleBin<UmbMockDocumentModel>(this, treeItemMapper);
 	publishing = new UmbMockDocumentPublishingManager(this);
@@ -47,10 +57,7 @@ export class UmbDocumentMockDB extends UmbEntityMockDbBase<UmbMockDocumentModel>
 	}
 
 	getConfiguration(): DocumentConfigurationResponseModel {
-		return {
-			disableDeleteWhenReferenced: true,
-			disableUnpublishWhenReferenced: true,
-		};
+		return umbMockManager.getDataSet().documentConfiguration ?? defaultConfiguration;
 	}
 }
 

@@ -1,6 +1,7 @@
 import { manifests as mockSetManifests } from './mocks/data/sets/manifests.js';
 import { getSelectedExampleNames } from './mocks/examples.js';
 import { startMockServiceWorker } from './mocks/index.js';
+import { umbMockManager } from './mocks/mock-manager.js';
 import { UmbAppElement } from '@umbraco-cms/backoffice/app';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 
@@ -33,6 +34,8 @@ async function bootstrap() {
 			mockSet,
 			useCustomServiceWorker: true,
 		});
+
+		umbExtensionsRegistry.registerMany(umbMockManager.getDataSet().manifests ?? []);
 
 		// Register mock set switcher header app
 		// TODO: implement for the static build too. We need to be able load the mock sets

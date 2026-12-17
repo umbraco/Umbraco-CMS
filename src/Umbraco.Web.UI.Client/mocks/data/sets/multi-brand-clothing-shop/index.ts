@@ -35,6 +35,7 @@ import { data as mfaLoginProviders } from '../../shared/user-mfa-login-providers
 import { snippets as partialViewSnippets } from '../../shared/partial-view-snippets.data.js';
 import { templateQueryResult, templateQuerySettings } from '../../shared/template-query.data.js';
 import { buildReferencedByMap } from '../../utils/build-referenced-by-map.js';
+import { manifests } from './block-views/manifests.js';
 
 export {
 	auditLogs,
@@ -45,6 +46,7 @@ export {
 	documentType,
 	element,
 	language,
+	manifests,
 	media,
 	mediaType,
 	member,
@@ -90,6 +92,7 @@ export const documentTypeConfiguration = {
 	documentTypeConfiguration,
 	element,
 	language,
+	manifests,
 	media,
 	mediaType,
 	member,

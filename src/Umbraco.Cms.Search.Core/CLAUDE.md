@@ -313,7 +313,7 @@ Pass `AccessContext` to `SearchAsync` to include protected content in results.
 
 ### Adding a New Repository (Client)
 
-Repositories abstract API calls and provide clean interfaces for UI components. Follow this pattern (see `src/Umbraco.Web.UI.Client/docs/data-flow.md` and `docs/repositories.md` for the general convention):
+Repositories abstract API calls and provide clean interfaces for UI components. Follow this pattern (see `src/Umbraco.Web.UI.Client/docs/data-flow.md` and `src/Umbraco.Web.UI.Client/docs/repositories.md` for the general convention):
 
 1. **Define Domain Types** in `search-index/types.ts`:
    - Create request/response types that abstract away API-generated types

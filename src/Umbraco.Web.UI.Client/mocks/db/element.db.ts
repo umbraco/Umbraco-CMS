@@ -1,11 +1,13 @@
 import type { UmbMockElementModel } from '../data/mock-data-set.types.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
 import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityFolderManager } from './utils/entity/entity-folder.manager.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
 import { UmbMockElementPublishingManager } from './element-publishing.manager.js';
+import { umbMockManager } from '../mock-manager.js';
 import { umbDocumentTypeMockDb } from './document-type.db.js';
 import { UmbElementVariantState } from '@umbraco-cms/backoffice/element';
 import { UmbId } from '@umbraco-cms/backoffice/id';
@@ -20,9 +22,17 @@ import type {
 	ElementRecycleBinItemResponseModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
 
+const defaultConfiguration: ElementConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+	disableUnpublishWhenReferenced: true,
+};
+
 export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockElementModel>(this, (item) => treeItemMapper(item, this));
 	item = new UmbMockEntityItemManager<UmbMockElementModel>(this, itemMapper);
+	search = new UmbMockContentSearchManager<UmbMockElementModel>(this, {
+		getContentTypeId: (item) => item.documentType?.id,
+	});
 	detail = new UmbMockEntityDetailManager<UmbMockElementModel>(this, createMockElementMapper, detailResponseMapper);
 	folder = new UmbMockEntityFolderManager<UmbMockElementModel>(this, createMockElementFolderMapper);
 	recycleBin = new UmbEntityRecycleBin<UmbMockElementModel>(this, recycleBinItemMapper);
@@ -33,10 +43,7 @@ export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
 	}
 
 	getConfiguration(): ElementConfigurationResponseModel {
-		return {
-			disableDeleteWhenReferenced: true,
-			disableUnpublishWhenReferenced: true,
-		};
+		return umbMockManager.getDataSet().elementConfiguration ?? defaultConfiguration;
 	}
 }
 
