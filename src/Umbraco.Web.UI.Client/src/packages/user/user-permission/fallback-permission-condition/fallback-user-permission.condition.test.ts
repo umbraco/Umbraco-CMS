@@ -25,9 +25,20 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 describe('UmbFallbackUserPermissionCondition', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let condition: UmbFallbackUserPermissionCondition;
+	const deprecationWarnings: Array<string> = [];
+	const consoleWarn = console.warn;
 
 	before(async () => {
+		console.warn = (...args: Array<unknown>) => {
+			const message = String(args[0]);
+			if (message.includes('Umb.Condition.UserPermission.Fallback')) deprecationWarnings.push(message);
+			else consoleWarn(...args);
+		};
 		await useMockSet('userPermissions');
+	});
+
+	after(() => {
+		console.warn = consoleWarn;
 	});
 
 	beforeEach(async () => {
@@ -141,6 +152,13 @@ describe('UmbFallbackUserPermissionCondition', () => {
 				condition.hostDisconnected();
 				done();
 			}, 200);
+		});
+	});
+
+	// The last suite, so it runs after every suite above has created conditions.
+	describe('Deprecation', () => {
+		it('warns once, however many conditions are created', () => {
+			expect(deprecationWarnings).to.have.length(1);
 		});
 	});
 });

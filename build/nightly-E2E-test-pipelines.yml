@@ -598,6 +598,43 @@ stages:
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
               additionalEnvironmentVariables: false
+            # EnvironmentPermissionsConfig
+            LinuxEnvironmentPermissionsCreateDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsCreateDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Create
+              additionalEnvironmentVariables: false
+            LinuxEnvironmentPermissionsUpdateDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsUpdateDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Update
+              additionalEnvironmentVariables: false
+            LinuxEnvironmentPermissionsDeleteDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsDeleteDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Delete
+              additionalEnvironmentVariables: false
+            LinuxEnvironmentPermissionsAllDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsAllDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Create,Update,Delete
+              additionalEnvironmentVariables: false
             # SMTP
             LinuxSMTP:
               vmImage: "ubuntu-latest"
