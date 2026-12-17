@@ -106,7 +106,7 @@ Build, test and format commands are in [docs/build-and-ci.md](docs/build-and-ci.
 | [docs/architecture.md](docs/architecture.md) | Projects, repository structure, project dependencies, architecture patterns, persistence layers, API versioning, known limitations |
 | [docs/breaking-changes.md](docs/breaking-changes.md) | Obsolete constructors and methods, default interface implementations, removal schedule |
 | [docs/git-workflow.md](docs/git-workflow.md) | Branch naming, PR process and naming, commit messages |
-| [docs/build-and-ci.md](docs/build-and-ci.md) | Commands, package management, build configuration, pull request builds, SBOM pipeline, Claude GitHub workflows and labels |
+| [docs/build-and-ci.md](docs/build-and-ci.md) | Commands, package management, build configuration, build and release pipelines, pull request builds, SBOM pipeline, Claude GitHub workflows and labels |
 | [docs/testing.md](docs/testing.md) | Running tests, integration-test database configuration |
 
 ---

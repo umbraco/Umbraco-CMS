@@ -121,17 +121,33 @@ public abstract class BlockEditorValidatorBase<TValue, TLayout> : ComplexEditorV
             .Select(layout => layout.SettingsKey!.Value)
             .ToArray();
 
+        // The client resolves these indexes against the unfiltered contentData and settingsData
+        // arrays, so a block that survives the expose filter keeps its original position.
         var itemDataGroups = new[]
         {
-            new { Path = ContentDataGroupJsonPath, Items = blockEditorData.BlockValue.ContentData.Where(cd => exposedContentKeys.Contains(cd.Key)).ToArray() },
-            new { Path = SettingsDataGroupJsonPath, Items = blockEditorData.BlockValue.SettingsData.Where(sd => exposedSettingsKeys.Contains(sd.Key)).ToArray() }
+            new
+            {
+                Path = ContentDataGroupJsonPath,
+                Items = blockEditorData.BlockValue.ContentData
+                    .Select((item, index) => (Item: item, Index: index))
+                    .Where(entry => exposedContentKeys.Contains(entry.Item.Key))
+                    .ToArray(),
+            },
+            new
+            {
+                Path = SettingsDataGroupJsonPath,
+                Items = blockEditorData.BlockValue.SettingsData
+                    .Select((item, index) => (Item: item, Index: index))
+                    .Where(entry => exposedSettingsKeys.Contains(entry.Item.Key))
+                    .ToArray(),
+            },
         };
 
         var valuesJsonPathPart = nameof(BlockItemData.Values).ToFirstLowerInvariant();
 
         foreach (var group in itemDataGroups)
         {
-            Guid[] elementTypeKeys = group.Items.Select(x => x.ContentTypeKey).ToArray();
+            Guid[] elementTypeKeys = group.Items.Select(x => x.Item.ContentTypeKey).ToArray();
             if (elementTypeKeys.Length == 0)
             {
                 continue;
@@ -141,7 +157,8 @@ public abstract class BlockEditorValidatorBase<TValue, TLayout> : ComplexEditorV
 
             for (var i = 0; i < group.Items.Length; i++)
             {
-                BlockItemData item = group.Items[i];
+                BlockItemData item = group.Items[i].Item;
+                var index = group.Items[i].Index;
                 if (!allElementTypes.TryGetValue(item.ContentTypeKey, out IContentType? elementType))
                 {
                     throw new InvalidOperationException($"No element type found with key {item.ContentTypeKey}");
@@ -176,7 +193,7 @@ public abstract class BlockEditorValidatorBase<TValue, TLayout> : ComplexEditorV
                     }
 
                     elementValidation.AddPropertyTypeValidation(
-                        new PropertyTypeValidationModel(propertyType, blockPropertyValue.Value, $"{group.Path}[{i}].{valuesJsonPathPart}[{j}].value"));
+                        new PropertyTypeValidationModel(propertyType, blockPropertyValue.Value, $"{group.Path}[{index}].{valuesJsonPathPart}[{j}].value"));
                 }
 
                 // in non-segmented validation paths, we need to include a null value for non-existing properties, so the
@@ -197,7 +214,7 @@ public abstract class BlockEditorValidatorBase<TValue, TLayout> : ComplexEditorV
                         }
 
                         elementValidation.AddPropertyTypeValidation(
-                            new PropertyTypeValidationModel(propertyType, null, $"{group.Path}[{i}].{valuesJsonPathPart}[{JsonPathExpression.MissingPropertyValue(propertyType.Alias, culture, null)}].value"));
+                            new PropertyTypeValidationModel(propertyType, null, $"{group.Path}[{index}].{valuesJsonPathPart}[{JsonPathExpression.MissingPropertyValue(propertyType.Alias, culture, null)}].value"));
                         handledPropertyTypeAliases.Add(propertyType.Alias);
                     }
                 }

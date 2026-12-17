@@ -2,8 +2,10 @@
 // See LICENSE for more details.
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Tests.Common.Attributes;
 
@@ -24,6 +26,53 @@ public class RepositoryCacheKeysTests
     {
         var key = RepositoryCacheKeys.GetKey<IContent, int>(1000);
         Assert.AreEqual("uRepo_IContent_1000", key);
+    }
+
+    [TestCase("sv-SE")]
+    [TestCase("nb-NO")]
+    [TestCase("en-US")]
+    public void GetKey_Formats_Negative_Id_Independently_Of_Current_Culture(string cultureName)
+    {
+        var culture = new CultureInfo(cultureName);
+        if (cultureName != "en-US")
+        {
+            Assume.That(
+                (-1).ToString(culture),
+                Is.Not.EqualTo("-1"),
+                "The runtime does not format a negative number with a culture-specific minus sign.");
+        }
+
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+            var key = RepositoryCacheKeys.GetKey<IUser, int>(-1);
+            Assert.AreEqual("uRepo_IUser_-1", key);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Test]
+    public void GetKey_Returns_Same_Key_For_Negative_Id_Across_Cultures()
+    {
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            var keyFromEnglish = RepositoryCacheKeys.GetKey<IUser, int>(-1);
+
+            CultureInfo.CurrentCulture = new CultureInfo("sv-SE");
+            var keyFromSwedish = RepositoryCacheKeys.GetKey<IUser, int>(-1);
+
+            Assert.AreEqual(keyFromEnglish, keyFromSwedish);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Test]
