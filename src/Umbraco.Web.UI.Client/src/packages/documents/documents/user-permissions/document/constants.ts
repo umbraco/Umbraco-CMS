@@ -15,4 +15,3 @@ export const UMB_USER_PERMISSION_DOCUMENT_PUBLIC_ACCESS = 'Umb.Document.PublicAc
 export const UMB_USER_PERMISSION_DOCUMENT_ROLLBACK = 'Umb.Document.Rollback';
 
 export * from './conditions/constants.js';
-export * from './repository/constants.js';
