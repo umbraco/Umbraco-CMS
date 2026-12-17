@@ -46,7 +46,7 @@ internal sealed class DocumentVersionRepository : IDocumentVersionRepository
         var policyPreventCleanup = syntax.GetFieldName<ContentVersionCleanupPolicyDto>(x => x.PreventCleanup);
         var policyKeepAll = syntax.GetFieldName<ContentVersionCleanupPolicyDto>(x => x.KeepAllVersionsNewerThanDays);
 
-        // Content types without a policy, or whose policy neither prevents cleanup nor sets a keep-all period of its own.
+        // Content types without a policy, or whose policy doesn't prevent cleanup and whose keep-all period is unset or equal to the default.
         Sql<ISqlContext> defaultRetentionQuery = GetEligibleForCleanupQuery(ambientScope.SqlContext)
             .LeftJoin<ContentVersionCleanupPolicyDto>()
             .On<ContentDto, ContentVersionCleanupPolicyDto>(left => left.ContentTypeId, right => right.ContentTypeId)
