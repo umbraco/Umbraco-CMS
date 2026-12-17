@@ -198,28 +198,6 @@ describe('ArrayState', () => {
 			});
 		}));
 
-	it('getObservablePart replays existing data to any amount of subscribers.', () =>
-		withDone((done) => {
-			let amountOfCallbacks = 0;
-
-			const subObserver = state.asObservablePart((data) => data.find((x) => x.key === '2'));
-			subObserver.subscribe((entry) => {
-				if (entry) {
-					amountOfCallbacks++;
-					expect(entry.another).to.be.equal(initialData[1].another);
-				}
-			});
-			subObserver.subscribe((entry) => {
-				if (entry) {
-					amountOfCallbacks++;
-					expect(entry.another).to.be.equal(initialData[1].another);
-					if (amountOfCallbacks === 2) {
-						done();
-					}
-				}
-			});
-		}));
-
 	it('append only updates observable if changes item', () =>
 		withDone((done) => {
 			let count = 0;

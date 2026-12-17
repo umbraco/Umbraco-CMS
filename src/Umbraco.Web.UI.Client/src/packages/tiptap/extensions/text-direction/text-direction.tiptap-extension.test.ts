@@ -27,25 +27,11 @@ describe('TextDirection', () => {
 		expect(editor.getHTML()).to.not.include('dir=');
 	});
 
-	it('persists an explicitly set direction', () => {
+	it.each(['rtl', 'ltr', 'auto'] as const)('persists an explicitly set direction (%s)', (direction) => {
 		editor.commands.setContent('<p>Hello</p>');
-		editor.commands.setTextDirection('rtl', { from: 0, to: editor.state.doc.content.size });
+		editor.commands.setTextDirection(direction, { from: 0, to: editor.state.doc.content.size });
 
-		expect(editor.getHTML()).to.include('dir="rtl"');
-	});
-
-	it('persists an explicitly set direction (ltr)', () => {
-		editor.commands.setContent('<p>Hello</p>');
-		editor.commands.setTextDirection('ltr', { from: 0, to: editor.state.doc.content.size });
-
-		expect(editor.getHTML()).to.include('dir="ltr"');
-	});
-
-	it('persists an explicitly set direction (auto)', () => {
-		editor.commands.setContent('<p>Hello</p>');
-		editor.commands.setTextDirection('auto', { from: 0, to: editor.state.doc.content.size });
-
-		expect(editor.getHTML()).to.include('dir="auto"');
+		expect(editor.getHTML()).to.include(`dir="${direction}"`);
 	});
 
 	it('round-trips an authored dir attribute', () => {

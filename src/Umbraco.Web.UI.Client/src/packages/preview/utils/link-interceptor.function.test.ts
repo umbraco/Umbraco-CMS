@@ -147,17 +147,15 @@ describe('attachLinkInterceptor', () => {
 	});
 
 	describe('non-matching links', () => {
-		it('does not intercept a plain HTML link', () => {
-			const anchor = appendAnchor({ href: '/about' });
-
-			const event = clickAnchor(anchor);
-
-			expect(event.defaultPrevented).to.be.false;
-			expect(openSpy.calls).to.have.lengthOf(0);
-		});
-
-		it('does not intercept a link to a .html page', () => {
-			const anchor = appendAnchor({ href: '/contact.html' });
+		it.each([
+			{ name: 'does not intercept a plain HTML link', href: '/about' },
+			{ name: 'does not intercept a link to a .html page', href: '/contact.html' },
+			// window.open('mailto:...') would spawn a blank tab — let the browser hand
+			// these off to the system mail client instead.
+			{ name: 'does not intercept mailto: links so the OS handler still fires', href: 'mailto:hello@example.com' },
+			{ name: 'does not intercept tel: links', href: 'tel:+15555550100' },
+		])('$name', ({ href }) => {
+			const anchor = appendAnchor({ href });
 
 			const event = clickAnchor(anchor);
 
@@ -196,26 +194,6 @@ describe('attachLinkInterceptor', () => {
 
 		it('does not intercept same-origin links with a named target', () => {
 			const anchor = appendAnchor({ href: '/about', target: 'main-content' });
-
-			const event = clickAnchor(anchor);
-
-			expect(event.defaultPrevented).to.be.false;
-			expect(openSpy.calls).to.have.lengthOf(0);
-		});
-
-		it('does not intercept mailto: links so the OS handler still fires', () => {
-			// window.open('mailto:...') would spawn a blank tab — let the browser hand
-			// these off to the system mail client instead.
-			const anchor = appendAnchor({ href: 'mailto:hello@example.com' });
-
-			const event = clickAnchor(anchor);
-
-			expect(event.defaultPrevented).to.be.false;
-			expect(openSpy.calls).to.have.lengthOf(0);
-		});
-
-		it('does not intercept tel: links', () => {
-			const anchor = appendAnchor({ href: 'tel:+15555550100' });
 
 			const event = clickAnchor(anchor);
 

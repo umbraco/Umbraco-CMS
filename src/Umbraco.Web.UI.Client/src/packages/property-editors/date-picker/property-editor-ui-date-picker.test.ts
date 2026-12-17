@@ -46,25 +46,15 @@ describe('UmbPropertyEditorUIDatePickerElement', () => {
 	}
 
 	describe('input', () => {
-		it('should format the value to a datetime-local', async () => {
+		it.each([
+			{ type: 'datetime-local', format: 'YYYY-MM-dd HH:mm:ss', inputValue: '2024-05-03T10:44:00' },
+			{ type: 'date', format: 'YYYY-MM-dd', inputValue: '2024-05-03' },
+			{ type: 'time', format: 'HH:mm', inputValue: '10:44:00' },
+		])('should format the value to a $type', async ({ format, inputValue }) => {
 			element.value = '2024-05-03 10:44:00';
-			element.config = new UmbPropertyEditorConfigCollection([{ alias: 'format', value: 'YYYY-MM-dd HH:mm:ss' }]);
+			element.config = new UmbPropertyEditorConfigCollection([{ alias: 'format', value: format }]);
 			await element.updateComplete;
-			expect((element as any)._inputValue).to.equal('2024-05-03T10:44:00');
-		});
-
-		it('should format the value to a date', async () => {
-			element.value = '2024-05-03 10:44:00';
-			element.config = new UmbPropertyEditorConfigCollection([{ alias: 'format', value: 'YYYY-MM-dd' }]);
-			await element.updateComplete;
-			expect((element as any)._inputValue).to.equal('2024-05-03');
-		});
-
-		it('should format the value to a time', async () => {
-			element.value = '2024-05-03 10:44:00';
-			element.config = new UmbPropertyEditorConfigCollection([{ alias: 'format', value: 'HH:mm' }]);
-			await element.updateComplete;
-			expect((element as any)._inputValue).to.equal('10:44:00');
+			expect((element as any)._inputValue).to.equal(inputValue);
 		});
 
 		it('should format a value with a year below 1000', async () => {

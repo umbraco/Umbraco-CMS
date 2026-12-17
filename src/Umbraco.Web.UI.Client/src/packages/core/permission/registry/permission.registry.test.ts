@@ -181,7 +181,7 @@ describe('UmbPermissionRegistry', () => {
 			const [first, second] = api.instances.map((instance) => instance.receivedPermissions.at(-1));
 			expect(Object.isFrozen(first)).to.be.true;
 			expect(Object.isFrozen(second)).to.be.true;
-			expect(() => first?.push({ type: TEST_TYPE, allow: [UPDATE] })).to.throw();
+			expect(() => first?.push({ type: TEST_TYPE, allow: [UPDATE] })).to.throw(TypeError);
 			expect(second).to.deep.equal([{ type: TEST_TYPE, allow: [READ] }]);
 		});
 	});

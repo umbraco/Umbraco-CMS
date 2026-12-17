@@ -310,11 +310,24 @@ describe('UmbLocalizationRegistry formatting locale', () => {
 		umbLocalizationManager.localizations.clear();
 	});
 
-	it('corrects a language whose default region does not match the dictionary we ship', async () => {
-		registry.loadLanguage('en');
+	it.each([
+		{
+			name: 'corrects a language whose default region does not match the dictionary we ship',
+			requested: 'en',
+			documentLanguage: 'en-gb',
+		},
+		{ name: 'keeps a region requested by the consumer', requested: 'en-US', documentLanguage: 'en-us' },
+		{
+			name: 'keeps a requested region that has no dictionary of its own',
+			requested: 'en-AU',
+			documentLanguage: 'en-au',
+		},
+		{ name: 'leaves a language with no correction on the requested locale', requested: 'da', documentLanguage: 'da' },
+	])('$name', async ({ requested, documentLanguage }) => {
+		registry.loadLanguage(requested);
 		await aTimeout(0);
 
-		expect(umbLocalizationManager.documentLanguage).to.equal('en-gb');
+		expect(umbLocalizationManager.documentLanguage).to.equal(documentLanguage);
 	});
 
 	it('still resolves terms from the dictionary registered under the requested culture', async () => {
@@ -322,27 +335,6 @@ describe('UmbLocalizationRegistry formatting locale', () => {
 		await aTimeout(0);
 
 		expect(registry.localizations.get('en')).to.have.property('general_color', 'Colour');
-	});
-
-	it('keeps a region requested by the consumer', async () => {
-		registry.loadLanguage('en-US');
-		await aTimeout(0);
-
-		expect(umbLocalizationManager.documentLanguage).to.equal('en-us');
-	});
-
-	it('keeps a requested region that has no dictionary of its own', async () => {
-		registry.loadLanguage('en-AU');
-		await aTimeout(0);
-
-		expect(umbLocalizationManager.documentLanguage).to.equal('en-au');
-	});
-
-	it('leaves a language with no correction on the requested locale', async () => {
-		registry.loadLanguage('da');
-		await aTimeout(0);
-
-		expect(umbLocalizationManager.documentLanguage).to.equal('da');
 	});
 
 	it('corrects a bare en when switching from an explicitly requested region', async () => {

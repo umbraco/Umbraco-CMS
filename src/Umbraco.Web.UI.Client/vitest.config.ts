@@ -78,6 +78,8 @@ export default defineConfig({
 	},
 	test: {
 		globals: true,
+		// 0 keeps whole values in titles built by `it.each`, which otherwise cuts them at 40 characters.
+		taskTitleValueFormatTruncate: 0,
 		projects: [
 			{
 				extends: true,

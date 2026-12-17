@@ -31,7 +31,7 @@ umbHttpClient.interceptors.response.use(async (response: Response): Promise<Resp
 		if (errorBody && typeof errorBody === 'object' && 'status' in errorBody) {
 			problemDetails = errorBody;
 		} else {
-			throw new Error();
+			throw new Error('The response body is not a problem details object.');
 		}
 	} catch {
 		problemDetails = {

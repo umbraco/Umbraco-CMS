@@ -199,10 +199,10 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 			const permission = { type: 'test-type', allow: [READ] };
 			const controller = new UmbPermissionTypeEvaluatorController(host, manifest, [READ]);
 			await new Promise((resolve) => setTimeout(resolve, 20));
-			expect(evaluator.instances.length).to.equal(1);
+			expect(evaluator.instances).to.have.lengthOf(1);
 
 			controller.setPermissions([permission]);
-			expect(evaluator.instances.length).to.equal(2);
+			expect(evaluator.instances).to.have.lengthOf(2);
 			expect(evaluator.instances[1].receivedPermissions).to.deep.equal([[permission]]);
 			expect(evaluator.instances[1].permissionsWhenAsked).to.deep.equal([permission]);
 		});
@@ -212,11 +212,11 @@ describe('UmbPermissionTypeEvaluatorController', () => {
 			const controller = new UmbPermissionTypeEvaluatorController(host, loaded.countedManifest, [READ]);
 			await waitFor(() => loaded.counted.calls === 1);
 			await new Promise((resolve) => setTimeout(resolve, 20));
-			expect(evaluator.instances.length).to.equal(0);
+			expect(evaluator.instances).to.have.lengthOf(0);
 
 			const permission = { type: 'test-type', allow: [READ] };
 			controller.setPermissions([permission]);
-			expect(evaluator.instances.length).to.equal(1);
+			expect(evaluator.instances).to.have.lengthOf(1);
 			expect(evaluator.instances[0].receivedPermissions).to.deep.equal([[permission]]);
 			expect(evaluator.instances[0].permissionsWhenAsked).to.deep.equal([permission]);
 		});
