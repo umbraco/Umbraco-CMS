@@ -1,0 +1,72 @@
+using NUnit.Framework;
+using Umbraco.Cms.Core.Scoping;
+using Umbraco.Cms.Persistence.EFCore.Scoping;
+using Umbraco.Cms.Tests.Common.Testing;
+using Umbraco.Cms.Tests.Integration.Testing;
+using Umbraco.Cms.Tests.Integration.Umbraco.Persistence.EFCore.DbContext;
+
+namespace Umbraco.Cms.Tests.Integration.Umbraco.Persistence.EFCore.Scoping;
+
+[TestFixture]
+[UmbracoTest(Database = UmbracoTestOptions.Database.NewEmptyPerTest)]
+internal sealed class EFCoreDetachableScopeTests : UmbracoIntegrationTest
+{
+    private IEFCoreScopeProvider<TestUmbracoDbContext> EfCoreScopeProvider =>
+        GetRequiredService<IEFCoreScopeProvider<TestUmbracoDbContext>>();
+
+    private IEFCoreScopeAccessor<TestUmbracoDbContext> EfCoreScopeAccessor =>
+        GetRequiredService<IEFCoreScopeAccessor<TestUmbracoDbContext>>();
+
+    [Test]
+    public void Disposing_Attached_Detached_Scope_Restores_Original_Ambient_Scope_And_Detaches()
+    {
+        using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
+        IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
+
+        IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
+        EfCoreScopeProvider.AttachScope(detached);
+
+        using (detached)
+        {
+            Assert.AreSame(detached, EfCoreScopeAccessor.AmbientScope);
+            detached.Complete();
+        }
+
+        AssertOriginalAmbientScopeRestored(scope, context, detached);
+    }
+
+    [Test]
+    public async Task Disposing_Attached_Detached_Scope_Asynchronously_Restores_Original_Ambient_Scope_And_Detaches()
+    {
+        await using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
+        IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
+
+        IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
+        EfCoreScopeProvider.AttachScope(detached);
+
+        await using (detached)
+        {
+            Assert.AreSame(detached, EfCoreScopeAccessor.AmbientScope);
+            detached.Complete();
+        }
+
+        AssertOriginalAmbientScopeRestored(scope, context, detached);
+    }
+
+    private void AssertOriginalAmbientScopeRestored(
+        IEfCoreScope<TestUmbracoDbContext> originalScope,
+        IScopeContext? originalContext,
+        IEfCoreScope<TestUmbracoDbContext> detached)
+    {
+        var detachable = (EFCoreDetachableScope<TestUmbracoDbContext>)detached;
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreSame(originalScope, EfCoreScopeAccessor.AmbientScope);
+            Assert.AreSame(originalContext, EfCoreScopeProvider.AmbientScopeContext);
+            Assert.IsFalse(detachable.Attached);
+            Assert.IsNull(detachable.OriginalScope);
+            Assert.IsNull(detachable.OriginalContext);
+        });
+    }
+}

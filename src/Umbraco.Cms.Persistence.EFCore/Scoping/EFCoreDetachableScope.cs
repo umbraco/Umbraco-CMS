@@ -123,12 +123,22 @@ internal sealed class EFCoreDetachableScope<TDbContext> : EFCoreScope<TDbContext
     public bool Attached { get; set; }
 
     /// <summary>
-    /// Disposes the scope and handles detached scope cleanup.
+    /// Disposes the scope and detaches it, restoring the original ambient scope and scope context.
     /// </summary>
-    public new void Dispose()
+    public override void Dispose()
     {
-        HandleDetachedScopes();
         base.Dispose();
+        HandleDetachedScopes();
+    }
+
+    /// <summary>
+    /// Disposes the scope synchronously, so it is detached through <see cref="Dispose"/> exactly once.
+    /// </summary>
+    /// <returns>A completed task.</returns>
+    public override ValueTask DisposeAsync()
+    {
+        Dispose();
+        return ValueTask.CompletedTask;
     }
 
     private void HandleDetachedScopes()
