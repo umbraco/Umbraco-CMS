@@ -40,6 +40,7 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
             .AddNotificationHandler<ContentSavedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<ContentPublishedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<ContentUnpublishedNotification, ContentRelationsUpdate>()
+            .AddNotificationHandler<ContentSavedBlueprintNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<MemberSavedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<RelationSavedNotification, RelationSavedTracker>()
             .AddNotificationHandler<RelationDeletedNotification, RelationDeletedTracker>();
@@ -310,6 +311,23 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
         Assert.IsTrue(ContentService.Unpublish(draft).Success);
 
         Assert.That(RelationService.GetByParentId(source.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { targetB.Id }));
+    }
+
+    [Test]
+    public async Task Automatically_Track_Relations_For_Document_Blueprints()
+    {
+        (IContent blueprintSource, IContent targetA, IContent targetB) = await CreatePublishedContentPickerScenario();
+
+        IContent blueprint = ContentService.CreateBlueprintFromContent(blueprintSource, "Blueprint");
+        ContentService.SaveBlueprint(blueprint, null);
+
+        Assert.That(RelationService.GetByParentId(blueprint.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { targetA.Id }));
+
+        blueprint = ContentService.GetBlueprintById(blueprint.Id)!;
+        blueprint.Properties["contentPicker"]!.SetValue(Udi.Create(Constants.UdiEntityType.Document, targetB.Key).ToString());
+        ContentService.SaveBlueprint(blueprint, null);
+
+        Assert.That(RelationService.GetByParentId(blueprint.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { targetB.Id }));
     }
 
     [Test]

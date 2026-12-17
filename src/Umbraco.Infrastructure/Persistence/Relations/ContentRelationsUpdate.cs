@@ -22,6 +22,7 @@ internal sealed class ContentRelationsUpdate :
     IDistributedCacheNotificationHandler<ContentSavedNotification>,
     IDistributedCacheNotificationHandler<ContentPublishedNotification>,
     IDistributedCacheNotificationHandler<ContentUnpublishedNotification>,
+    IDistributedCacheNotificationHandler<ContentSavedBlueprintNotification>,
     IDistributedCacheNotificationHandler<MediaSavedNotification>,
     IDistributedCacheNotificationHandler<MemberSavedNotification>
 {
@@ -73,6 +74,12 @@ internal sealed class ContentRelationsUpdate :
 
     /// <inheritdoc/>
     public void Handle(IEnumerable<ContentUnpublishedNotification> notifications) => PersistRelations(notifications.SelectMany(x => x.UnpublishedEntities), checkNodeExists: true);
+
+    /// <inheritdoc/>
+    public void Handle(ContentSavedBlueprintNotification notification) => PersistRelations([notification.SavedBlueprint]);
+
+    /// <inheritdoc/>
+    public void Handle(IEnumerable<ContentSavedBlueprintNotification> notifications) => PersistRelations(notifications.Select(x => x.SavedBlueprint));
 
     /// <inheritdoc/>
     public void Handle(MediaSavedNotification notification) => PersistRelations(notification.SavedEntities);
