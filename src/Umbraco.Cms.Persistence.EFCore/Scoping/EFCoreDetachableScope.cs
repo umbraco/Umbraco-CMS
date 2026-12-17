@@ -134,23 +134,36 @@ internal sealed class EFCoreDetachableScope<TDbContext> : EFCoreScope<TDbContext
         }
         finally
         {
-            // Detach only once the scope has left the ambient stack, even when a later dispose step throws.
-            // A dispose that fails before that point leaves the scope, and whatever is ambient, untouched.
-            if (wasAmbientScope && this != _efCoreScopeAccessor.AmbientScope)
-            {
-                HandleDetachedScopes();
-            }
+            DetachIfExitedAmbientScope(wasAmbientScope);
         }
     }
 
     /// <summary>
-    /// Disposes the scope synchronously, so it is detached through <see cref="Dispose"/> exactly once.
+    /// Disposes the scope asynchronously and detaches it, restoring the original ambient scope and scope context.
     /// </summary>
-    /// <returns>A completed task.</returns>
-    public override ValueTask DisposeAsync()
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
+    public override async ValueTask DisposeAsync()
     {
-        Dispose();
-        return ValueTask.CompletedTask;
+        var wasAmbientScope = this == _efCoreScopeAccessor.AmbientScope;
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            DetachIfExitedAmbientScope(wasAmbientScope);
+        }
+    }
+
+    private void DetachIfExitedAmbientScope(bool wasAmbientScope)
+    {
+        // Detach only once the scope has left the ambient stack, even when a later dispose step throws.
+        // A dispose that fails before that point leaves the scope, and whatever is ambient, untouched.
+        // The scope is detached once: an asynchronous base dispose may already have detached it through Dispose.
+        if (wasAmbientScope && Attached && this != _efCoreScopeAccessor.AmbientScope)
+        {
+            HandleDetachedScopes();
+        }
     }
 
     private void HandleDetachedScopes()

@@ -78,6 +78,22 @@ internal sealed class EFCoreDetachableScopeTests : UmbracoIntegrationTest
         AssertOriginalAmbientScopeRestored(scope, context, detached);
     }
 
+    [Test]
+    public async Task Disposing_Attached_Detached_Scope_Asynchronously_Detaches_It_When_Publishing_Scoped_Notifications_Throws()
+    {
+        await using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
+        IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
+
+        IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
+        EfCoreScopeProvider.AttachScope(detached);
+        detached.Notifications.Publish(new ThrowingNotification());
+        detached.Complete();
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await detached.DisposeAsync());
+
+        AssertOriginalAmbientScopeRestored(scope, context, detached);
+    }
+
     private void AssertOriginalAmbientScopeRestored(
         IEfCoreScope<TestUmbracoDbContext> originalScope,
         IScopeContext? originalContext,
