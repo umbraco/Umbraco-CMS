@@ -26,72 +26,45 @@ internal sealed class EFCoreDetachableScopeTests : UmbracoIntegrationTest
     private IEFCoreScopeAccessor<TestUmbracoDbContext> EfCoreScopeAccessor =>
         GetRequiredService<IEFCoreScopeAccessor<TestUmbracoDbContext>>();
 
-    [Test]
-    public void Disposing_Attached_Detached_Scope_Restores_Original_Ambient_Scope_And_Detaches()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Disposing_Attached_Detached_Scope_Restores_Original_Ambient_Scope_And_Detaches(bool notificationHandlerThrows)
     {
         using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
         IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
+        IEfCoreScope<TestUmbracoDbContext> detached = CreateAttachedDetachedScope(notificationHandlerThrows);
 
-        IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
-        EfCoreScopeProvider.AttachScope(detached);
-
-        using (detached)
-        {
-            Assert.AreSame(detached, EfCoreScopeAccessor.AmbientScope);
-            detached.Complete();
-        }
+        Assert.That(detached.Dispose, notificationHandlerThrows ? Throws.InvalidOperationException : Throws.Nothing);
 
         AssertOriginalAmbientScopeRestored(scope, context, detached);
     }
 
-    [Test]
-    public async Task Disposing_Attached_Detached_Scope_Asynchronously_Restores_Original_Ambient_Scope_And_Detaches()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Disposing_Attached_Detached_Scope_Asynchronously_Restores_Original_Ambient_Scope_And_Detaches(bool notificationHandlerThrows)
     {
         await using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
         IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
+        IEfCoreScope<TestUmbracoDbContext> detached = CreateAttachedDetachedScope(notificationHandlerThrows);
 
+        Assert.That(async () => await detached.DisposeAsync(), notificationHandlerThrows ? Throws.InvalidOperationException : Throws.Nothing);
+
+        AssertOriginalAmbientScopeRestored(scope, context, detached);
+    }
+
+    private IEfCoreScope<TestUmbracoDbContext> CreateAttachedDetachedScope(bool publishThrowingNotification)
+    {
         IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
         EfCoreScopeProvider.AttachScope(detached);
+        Assert.AreSame(detached, EfCoreScopeAccessor.AmbientScope);
 
-        await using (detached)
+        if (publishThrowingNotification)
         {
-            Assert.AreSame(detached, EfCoreScopeAccessor.AmbientScope);
-            detached.Complete();
+            detached.Notifications.Publish(new ThrowingNotification());
         }
 
-        AssertOriginalAmbientScopeRestored(scope, context, detached);
-    }
-
-    [Test]
-    public void Disposing_Attached_Detached_Scope_Detaches_It_When_Publishing_Scoped_Notifications_Throws()
-    {
-        using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
-        IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
-
-        IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
-        EfCoreScopeProvider.AttachScope(detached);
-        detached.Notifications.Publish(new ThrowingNotification());
         detached.Complete();
-
-        Assert.Throws<InvalidOperationException>(detached.Dispose);
-
-        AssertOriginalAmbientScopeRestored(scope, context, detached);
-    }
-
-    [Test]
-    public async Task Disposing_Attached_Detached_Scope_Asynchronously_Detaches_It_When_Publishing_Scoped_Notifications_Throws()
-    {
-        await using IEfCoreScope<TestUmbracoDbContext> scope = EfCoreScopeProvider.CreateScope();
-        IScopeContext? context = EfCoreScopeProvider.AmbientScopeContext;
-
-        IEfCoreScope<TestUmbracoDbContext> detached = EfCoreScopeProvider.CreateDetachedScope();
-        EfCoreScopeProvider.AttachScope(detached);
-        detached.Notifications.Publish(new ThrowingNotification());
-        detached.Complete();
-
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await detached.DisposeAsync());
-
-        AssertOriginalAmbientScopeRestored(scope, context, detached);
+        return detached;
     }
 
     private void AssertOriginalAmbientScopeRestored(

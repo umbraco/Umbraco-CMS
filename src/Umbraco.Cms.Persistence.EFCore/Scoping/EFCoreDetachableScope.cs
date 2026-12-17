@@ -160,7 +160,8 @@ internal sealed class EFCoreDetachableScope<TDbContext> : EFCoreScope<TDbContext
         // Detach only once the scope has left the ambient stack, even when a later dispose step throws.
         // A dispose that fails before that point leaves the scope, and whatever is ambient, untouched.
         // The scope is detached once: an asynchronous base dispose may already have detached it through Dispose.
-        if (wasAmbientScope && Attached && this != _efCoreScopeAccessor.AmbientScope)
+        var hasExitedAmbientScope = wasAmbientScope && this != _efCoreScopeAccessor.AmbientScope;
+        if (hasExitedAmbientScope && Attached)
         {
             HandleDetachedScopes();
         }
