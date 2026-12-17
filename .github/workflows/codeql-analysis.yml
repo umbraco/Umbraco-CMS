@@ -24,7 +24,6 @@ env:
   dotnetVersion: 9.x
   dotnetIncludePreviewVersions: "preview"
   solution: umbraco.slnx
-  buildConfiguration: SkipTests
   DOTNET_NOLOGO: true
   DOTNET_GENERATE_ASPNET_CERTIFICATE: false
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
