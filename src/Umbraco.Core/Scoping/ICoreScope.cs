@@ -99,15 +99,4 @@ public interface ICoreScope : IDisposable, IAsyncDisposable, IInstanceIdentifiab
     /// </summary>
     /// <param name="lockIds">Array of lock object identifiers.</param>
     void EagerReadLock(params int[] lockIds);
-
-    /// <summary>
-    ///     Disposes the scope, publishing any pending scoped notifications asynchronously when the implementation supports it.
-    /// </summary>
-    /// <returns>A task that represents the asynchronous dispose operation.</returns>
-    // TODO (V20): Remove the default implementation.
-    ValueTask IAsyncDisposable.DisposeAsync()
-    {
-        Dispose();
-        return ValueTask.CompletedTask;
-    }
 }
