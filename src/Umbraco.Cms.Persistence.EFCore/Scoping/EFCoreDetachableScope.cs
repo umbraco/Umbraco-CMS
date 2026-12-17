@@ -127,8 +127,20 @@ internal sealed class EFCoreDetachableScope<TDbContext> : EFCoreScope<TDbContext
     /// </summary>
     public override void Dispose()
     {
-        base.Dispose();
-        HandleDetachedScopes();
+        var wasAmbientScope = this == _efCoreScopeAccessor.AmbientScope;
+        try
+        {
+            base.Dispose();
+        }
+        finally
+        {
+            // Detach only once the scope has left the ambient stack, even when a later dispose step throws.
+            // A dispose that fails before that point leaves the scope, and whatever is ambient, untouched.
+            if (wasAmbientScope && this != _efCoreScopeAccessor.AmbientScope)
+            {
+                HandleDetachedScopes();
+            }
+        }
     }
 
     /// <summary>
