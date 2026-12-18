@@ -1,5 +1,6 @@
 import { UmbBodyLayoutElement } from './body-layout.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbBodyLayoutElement', () => {
 	it('scrolls the main content area to the top', async () => {

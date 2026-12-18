@@ -1,7 +1,8 @@
 import type { UmbContentUnpublishModalElement } from './content-unpublish-modal.element.js';
 import type { UmbContentUnpublishModalData, UmbContentUnpublishModalValue } from './types.js';
 import './content-unpublish-modal.element.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbPublishableVariantState } from '@umbraco-cms/backoffice/variant';
 import type { UmbEntityVariantOptionModel } from '@umbraco-cms/backoffice/variant';

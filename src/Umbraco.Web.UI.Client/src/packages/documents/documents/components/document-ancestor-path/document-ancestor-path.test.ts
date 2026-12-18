@@ -2,7 +2,8 @@ import { UmbDocumentAncestorPathElement } from './document-ancestor-path.element
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../entity.js';
 import { UmbDocumentVariantState } from '../../variant-state.js';
 import type { UmbDocumentTreeItemModel } from '../../tree/types.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbVariantContext } from '@umbraco-cms/backoffice/variant';

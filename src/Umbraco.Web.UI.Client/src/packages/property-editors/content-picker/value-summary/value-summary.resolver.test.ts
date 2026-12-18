@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
@@ -34,7 +34,7 @@ describe('UmbContentPickerValueSummaryResolver', () => {
 	let host: UmbTestContentPickerValueSummaryHostElement;
 	let resolver: UmbContentPickerValueSummaryResolver;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 	});
 

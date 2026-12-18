@@ -1,5 +1,6 @@
 import { umbFocus } from './focus.lit-directive.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { nothing } from '@umbraco-cms/backoffice/external/lit';
 
 /**
