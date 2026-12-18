@@ -77,7 +77,14 @@ describe('UmbFallbackUserPermissionCondition', () => {
 
 		it('should forbid the condition when allOf is not satisfied', () =>
 			withDone((done) => {
-				let callbackCount = 0;
+				let finished = false;
+				const finish = () => {
+					if (finished) return;
+					finished = true;
+					expect(condition.permitted).to.be.false;
+					condition.hostDisconnected();
+					done();
+				};
 
 				// We expect to find the read permission in the fallback permissions
 				condition = new UmbFallbackUserPermissionCondition(hostElement, {
@@ -86,22 +93,11 @@ describe('UmbFallbackUserPermissionCondition', () => {
 						alias: UMB_FALLBACK_USER_PERMISSION_CONDITION_ALIAS,
 						allOf: ['my-permission', 'non-existing-permission'],
 					},
-					onChange: () => {
-						callbackCount++;
-						if (callbackCount === 1) {
-							expect(condition.permitted).to.be.false;
-							condition.hostDisconnected();
-							done();
-						}
-					},
+					onChange: finish,
 				});
 
-				// The onChange callback is not called when the condition is false, so we need to wait and check manually
-				setTimeout(() => {
-					expect(condition.permitted).to.be.false;
-					condition.hostDisconnected();
-					done();
-				}, 200);
+				// The condition may settle as not permitted without calling onChange, so check after a wait as well.
+				setTimeout(finish, 200);
 			}));
 
 		it('should permit the condition when oneOf is satisfied', () =>
@@ -130,33 +126,26 @@ describe('UmbFallbackUserPermissionCondition', () => {
 
 		it('should forbid the condition when oneOf is not satisfied', () =>
 			withDone((done) => {
-				let callbackCount = 0;
+				let finished = false;
+				const finish = () => {
+					if (finished) return;
+					finished = true;
+					expect(condition.permitted).to.be.false;
+					condition.hostDisconnected();
+					done();
+				};
 
-				// We expect to find the read permission in the fallback permissions
 				condition = new UmbFallbackUserPermissionCondition(hostElement, {
 					host: hostElement,
 					config: {
 						alias: UMB_FALLBACK_USER_PERMISSION_CONDITION_ALIAS,
 						oneOf: ['non-existing-permission', 'another-non-existing-permission'],
 					},
-					onChange: () => {
-						/* The onChange callback is not called when the condition is false, so this should never be called
-					But in case it is, we want to fail the test */
-						callbackCount++;
-						if (callbackCount === 1) {
-							expect(condition.permitted).to.be.false;
-							condition.hostDisconnected();
-							done();
-						}
-					},
+					onChange: finish,
 				});
 
-				// The onChange callback is not called when the condition is false, so we need to wait and check manually
-				setTimeout(() => {
-					expect(condition.permitted).to.be.false;
-					condition.hostDisconnected();
-					done();
-				}, 200);
+				// The condition may settle as not permitted without calling onChange, so check after a wait as well.
+				setTimeout(finish, 200);
 			}));
 	});
 
