@@ -1,6 +1,7 @@
 import { manifest as schemaManifest } from './Umbraco.MultiUrlPicker.js';
 import { manifest as singleSchemaManifest } from './Umbraco.UrlPicker.Single.js';
 import { manifests as valueSummaryManifests } from './value-summary/manifests.js';
+import { manifests as clipboardManifests } from './clipboard/manifests.js';
 
 const settingsProperties = [
 	{
@@ -63,6 +64,7 @@ export const manifests = [
 	schemaManifest,
 	singleSchemaManifest,
 	...valueSummaryManifests,
+	...clipboardManifests,
 	{
 		type: 'propertyAction',
 		kind: 'clear',
