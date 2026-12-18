@@ -1,5 +1,6 @@
 import { UmbContentTypeDesignEditorPropertyElement } from './content-type-design-editor-property.element.js';
-import { aTimeout, expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';

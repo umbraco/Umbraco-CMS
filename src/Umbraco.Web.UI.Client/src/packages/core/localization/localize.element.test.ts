@@ -1,5 +1,6 @@
 import { UmbLocalizeElement } from './localize.element.js';
-import { aTimeout, elementUpdated, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, elementUpdated, fixture, html } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { umbLocalizationRegistry } from './registry/localization.registry.js';

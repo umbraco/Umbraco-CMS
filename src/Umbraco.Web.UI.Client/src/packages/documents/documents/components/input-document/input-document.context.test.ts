@@ -3,7 +3,8 @@ import type { UmbDocumentPickerInputSelectedItemAncestorsModel } from './input-d
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../entity.js';
 import { UmbDocumentVariantState } from '../../variant-state.js';
 import type { UmbDocumentItemModel } from '../../item/types.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from 'lit/decorators.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbVariantContext } from '@umbraco-cms/backoffice/variant';

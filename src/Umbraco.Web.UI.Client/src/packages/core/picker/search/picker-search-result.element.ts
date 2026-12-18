@@ -8,6 +8,7 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import type { UUIPaginationEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UmbSearchRequestArgs, UmbSearchResultItemModel } from '@umbraco-cms/backoffice/search';
 import type { UmbItemModel } from '@umbraco-cms/backoffice/entity-item';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 type PickableFilterMethodType<T extends UmbSearchResultItemModel = UmbSearchResultItemModel> = (item: T) => boolean;
 
@@ -33,6 +34,9 @@ export class UmbPickerSearchResultElement extends UmbLitElement {
 
 	@state()
 	private _totalItems = 0;
+
+	@state()
+	private _error?: Error;
 
 	@property({ attribute: false })
 	pickableFilter: PickableFilterMethodType = () => true;
@@ -61,6 +65,8 @@ export class UmbPickerSearchResultElement extends UmbLitElement {
 
 			this.observe(this.#pickerContext?.search.resultItems, (items) => (this._items = items ?? []), null);
 
+			this.observe(this.#pickerContext?.search.error, (error) => (this._error = error), null);
+
 			this.observe(
 				this.#pickerContext?.search.pagination.currentPage,
 				(currentPage) => (this._currentPage = currentPage ?? 1),
@@ -85,7 +91,7 @@ export class UmbPickerSearchResultElement extends UmbLitElement {
 		if (!this._isSearchable) return nothing;
 
 		if (this._executedQuery?.query && this._searching === false && this._items.length === 0) {
-			return this.#renderEmptyResult();
+			return this._error ? this.#renderError() : this.#renderEmptyResult();
 		}
 
 		if (this._items.length === 0) {
@@ -123,6 +129,13 @@ export class UmbPickerSearchResultElement extends UmbLitElement {
 			nextlabel=${this.localize.term('general_next')}
 			lastlabel=${this.localize.term('general_last')}
 			@change=${this.#onPageChange}></uui-pagination>`;
+	}
+
+	#renderError() {
+		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
+		return html`<uui-box>
+			${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}
+		</uui-box>`;
 	}
 
 	#renderEmptyResult() {

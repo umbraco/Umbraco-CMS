@@ -2,6 +2,7 @@ using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -13,14 +14,18 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.DeliveryApi;
 [TestFixture]
 public class ContentPickerValueConverterTests : PropertyValueConverterTests
 {
-    private ContentPickerValueConverter CreateValueConverter(IApiContentNameProvider? nameProvider = null)
+    private ContentPickerValueConverter CreateValueConverter(
+        IApiContentNameProvider? nameProvider = null,
+        IApiContentBuilder? apiContentBuilder = null,
+        IVariationContextAccessor? variationContextAccessor = null)
         => new ContentPickerValueConverter(
             PublishedContentCacheMock.Object,
-            new ApiContentBuilder(
+            apiContentBuilder ?? new ApiContentBuilder(
                 nameProvider ?? new ApiContentNameProvider(),
                 CreateContentRouteBuilder(ApiContentPathProvider, CreateGlobalSettings()),
                 CreateOutputExpansionStrategyAccessor(),
-                CreateVariationContextAccessor()));
+                CreateVariationContextAccessor()),
+            variationContextAccessor ?? CreateVariationContextAccessor());
 
     [Test]
     public void ContentPickerValueConverter_BuildsDeliveryApiOutput()
@@ -203,5 +208,92 @@ public class ContentPickerValueConverterTests : PropertyValueConverterTests
             false);
 
         Assert.AreEqual(inter, result);
+    }
+
+    [TestCase("nl-NL", true)]
+    [TestCase("NL-nl", true)]
+    [TestCase("da-DK", false)]
+    [TestCase("", false)]
+    [TestCase(null, true)]
+    public void ContentPickerValueConverter_WithPreview_OmitsContentWithoutTheRequestedCultureFromDeliveryApiOutput(string? requestedCulture, bool expectContent)
+    {
+        IPublishedContent content = CreateCultureVariantContent("nl-NL");
+
+        var result = CreateValueConverter(apiContentBuilder: CreateKeyOnlyApiContentBuilder(), variationContextAccessor: CreateVariationContextAccessor(requestedCulture)).ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedContent>(),
+            Mock.Of<IPublishedPropertyType>(),
+            PropertyCacheLevel.Element,
+            new GuidUdi(Constants.UdiEntityType.Document, content.Key),
+            true,
+            false) as IApiContent;
+
+        Assert.AreEqual(expectContent ? content.Key : null, result?.Id);
+    }
+
+    [Test]
+    public void ContentPickerValueConverter_WithPreview_KeepsInvariantContentInDeliveryApiOutputForAnyRequestedCulture()
+    {
+        var result = CreateValueConverter(apiContentBuilder: CreateKeyOnlyApiContentBuilder(), variationContextAccessor: CreateVariationContextAccessor("da-DK")).ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedContent>(),
+            Mock.Of<IPublishedPropertyType>(),
+            PropertyCacheLevel.Element,
+            new GuidUdi(Constants.UdiEntityType.Document, DraftContent.Key),
+            true,
+            false) as IApiContent;
+
+        Assert.AreEqual(DraftContent.Key, result?.Id);
+    }
+
+    // Only the Delivery API output omits documents without the requested culture for now. The Razor output will do the same
+    // in a new major; until then it keeps its existing behaviour.
+    [Test]
+    public void ContentPickerValueConverter_WithPreview_ConvertIntermediateToObject_ReturnsContentWithoutTheRequestedCulture()
+    {
+        IPublishedContent content = CreateCultureVariantContent("nl-NL");
+
+        var result = CreateValueConverter(variationContextAccessor: CreateVariationContextAccessor("da-DK")).ConvertIntermediateToObject(
+            Mock.Of<IPublishedContent>(),
+            Mock.Of<IPublishedPropertyType>(),
+            PropertyCacheLevel.Element,
+            new GuidUdi(Constants.UdiEntityType.Document, content.Key),
+            true) as IPublishedContent;
+
+        Assert.AreEqual(content.Key, result?.Key);
+    }
+
+    private static IApiContentBuilder CreateKeyOnlyApiContentBuilder()
+    {
+        var apiContentBuilder = new Mock<IApiContentBuilder>();
+        apiContentBuilder
+            .Setup(builder => builder.Build(It.IsAny<IPublishedContent>()))
+            .Returns((IPublishedContent content) => Mock.Of<IApiContent>(apiContent => apiContent.Id == content.Key));
+        return apiContentBuilder.Object;
+    }
+
+    private IVariationContextAccessor CreateVariationContextAccessor(string? culture)
+    {
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = culture is null ? null : new VariationContext(culture);
+        return variationContextAccessor;
+    }
+
+    private IPublishedContent CreateCultureVariantContent(string isoCode)
+    {
+        var contentType = new Mock<IPublishedContentType>();
+        contentType.SetupGet(type => type.ItemType).Returns(PublishedItemType.Content);
+        contentType.SetupGet(type => type.Variations).Returns(ContentVariation.Culture);
+
+        var content = new Mock<IPublishedContent>();
+        content.SetupGet(item => item.Key).Returns(Guid.NewGuid());
+        content.SetupGet(item => item.ContentType).Returns(contentType.Object);
+        content.SetupGet(item => item.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>(StringComparer.OrdinalIgnoreCase)
+        {
+            [isoCode] = new PublishedCultureInfo(isoCode, isoCode, null, DateTime.MinValue),
+        });
+
+        PublishedContentCacheMock
+            .Setup(cache => cache.GetById(true, content.Object.Key))
+            .Returns(content.Object);
+        return content.Object;
     }
 }

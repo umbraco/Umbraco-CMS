@@ -163,6 +163,25 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
     }
 
     [Test]
+    public async Task Preview_Shows_Draft_Where_Browse_Permission_Is_Set_Below_A_Node_Without_It()
+    {
+        IContent restrictedSibling = CreatePublishedDocumentWithDraft(_restrictedRoot.Id);
+
+        await StartPreviewAsync(
+            startContentId: null,
+            granularPermissions:
+            [
+                new DocumentGranularPermission { Key = _restrictedRoot.Key, Permission = ActionUpdate.ActionLetter },
+                new DocumentGranularPermission { Key = _restrictedChild.Key, Permission = ActionBrowse.ActionLetter },
+            ]);
+
+        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(_restrictedRoot.Key)));
+        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(_restrictedChild.Key)));
+        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(restrictedSibling.Key)));
+        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(_allowedChild.Key)));
+    }
+
+    [Test]
     public async Task Preview_Values_Resolved_For_One_Preview_User_Are_Not_Served_To_Another()
     {
         IContent pickingPage = CreatePublishedDocumentWithDraft(

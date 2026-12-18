@@ -27,6 +27,9 @@ public class DateTimeWithTimeZonePropertyEditorTests
     private static readonly object[] _validateDateReceivedTestCases =
     [
         new object[] { null, true },
+        new object[] { string.Empty, true },
+        new object[] { new DateTime(2025, 8, 20, 14, 30, 0), true },
+        new object[] { "{\"date\":\"2025-08-20T14:30:00+00:00\",\"timeZone\":null}", true },
         new object[] { JsonNode.Parse("{}"), false },
         new object[] { JsonNode.Parse("{\"test\": \"\"}"), false },
         new object[] { JsonNode.Parse("{\"date\": \"\"}"), false },
@@ -34,7 +37,7 @@ public class DateTimeWithTimeZonePropertyEditorTests
         new object[] { JsonNode.Parse("{\"date\": \"2025-08-20T14:30:00\"}"), true }
     ];
 
-    private static readonly object[] _sourceList2 =
+    private static readonly object[] _validateTimeZoneReceivedTestCases =
     [
         new object[] { JsonNode.Parse("{\"date\": \"2025-08-20T14:30:00\"}"), DateTimeConfiguration.TimeZoneMode.All, Array.Empty<string>(), true },
         new object[] { JsonNode.Parse("{\"date\": \"2025-08-20T14:30:00\"}"), DateTimeConfiguration.TimeZoneMode.Local, Array.Empty<string>(), true },
@@ -47,7 +50,7 @@ public class DateTimeWithTimeZonePropertyEditorTests
         new object[] { JsonNode.Parse("{\"date\": \"2025-08-20T14:30:00\", \"timeZone\": \"Europe/Copenhagen\"}"), DateTimeConfiguration.TimeZoneMode.Custom, new[] { "Europe/Amsterdam" }, false },
     ];
 
-    [TestCaseSource(nameof(_sourceList2))]
+    [TestCaseSource(nameof(_validateTimeZoneReceivedTestCases))]
     public void Validates_TimeZone_Received(
         object value,
         DateTimeConfiguration.TimeZoneMode timeZoneMode,
@@ -85,6 +88,38 @@ public class DateTimeWithTimeZonePropertyEditorTests
             var validationResult = result.First();
             Assert.AreEqual("validation_invalidDate", validationResult.ErrorMessage);
         }
+    }
+
+    private static readonly object[] _unreadableValueTestCases =
+    [
+        new object[] { JsonNode.Parse("{\"date\": 5}") },
+        new object[] { JsonNode.Parse("{\"timeZone\": 5}") },
+        new object[] { JsonNode.Parse("[{\"date\": \"2025-08-20T14:30:00\"}]") },
+        new object[] { "{2025-08-20}" },
+        new object[] { "hello" },
+        new object[] { 5 },
+        new object[] { true },
+        new object[] { new List<string> { "2025-08-20T14:30:00" } },
+    ];
+
+    [TestCaseSource(nameof(_unreadableValueTestCases))]
+    public void Validates_Unreadable_Value_As_Invalid(object value)
+    {
+        var editor = CreateValueEditor();
+        var result = editor.Validate(value, false, null, PropertyValidationContext.Empty()).ToList();
+
+        Assert.AreEqual(1, result.Count);
+        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Invalid, result[0].ErrorMessage);
+    }
+
+    [TestCaseSource(nameof(_unreadableValueTestCases))]
+    public void Cannot_Parse_Unreadable_Value_From_Editor(object value)
+    {
+        var result = CreateValueEditor().FromEditor(
+            new ContentPropertyData(value, new DateTimeConfiguration { TimeZones = null }),
+            "{\"date\":\"2025-08-20T18:30:01+00:00\",\"timeZone\":null}");
+
+        Assert.IsNull(result);
     }
 
     private static readonly object[] _dateTimeWithTimeZoneParseValuesFromEditorTestCases =
