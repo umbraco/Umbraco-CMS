@@ -1,4 +1,5 @@
-import { expect, fixture, html, aTimeout, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import type { UmbRoute, UmbRouterSlotElement } from '@umbraco-cms/backoffice/router';
 import type { IRoute, IRouterSlot } from '@umbraco-cms/backoffice/router';
 

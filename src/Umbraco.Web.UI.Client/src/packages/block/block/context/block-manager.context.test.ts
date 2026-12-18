@@ -1,6 +1,7 @@
 import { UmbBlockManagerContext } from './block-manager.context.js';
 import type { UmbBlockDataModel } from '../types.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
@@ -164,6 +165,24 @@ describe('UmbBlockManagerContext', () => {
 				'en-us|a',
 				'en-us|b',
 			]);
+
+			manager.destroy();
+		});
+	});
+	describe('removing an expose', () => {
+		it('removes only the expose of the given variant, leaving other variants and blocks exposed', async () => {
+			const host = await fixture<UmbControllerHostElement>(
+				html`<umb-test-block-manager-host></umb-test-block-manager-host>`,
+			);
+			const manager = new UmbTestBlockManagerContext(host);
+
+			manager.setOneExpose('a', new UmbVariantId('en-us'));
+			manager.setOneExpose('a', new UmbVariantId('da'));
+			manager.setOneExpose('b', new UmbVariantId('da'));
+
+			manager.removeOneExpose('a', new UmbVariantId('da'));
+
+			expect(manager.getExposes().map((x) => `${x.culture}|${x.contentKey}`)).to.deep.equal(['da|b', 'en-us|a']);
 
 			manager.destroy();
 		});

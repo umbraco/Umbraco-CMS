@@ -1,5 +1,7 @@
 # Core Primitives
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 The foundational building blocks that all backoffice code is built on. These live in `src/libs/` and are framework-agnostic (no CMS domain knowledge).
 
 ---
@@ -58,6 +60,8 @@ this.observe(
 
 ### Retrieve a Context
 
+Tokens can share an alias and resolve to the same instance; see [Context API](./context-api.md#one-instance-many-tokens).
+
 **Default to `consumeContext`.** Use it whenever a controller or element needs the context at setup time — both for ongoing observation of values and for one-time reads on resolve. The callback runs as soon as the context is available and re-runs if the context is replaced; cleanup is tied to the controller lifecycle.
 
 **Use `getContext` only when the context is not needed until a user action runs.** Typical cases: an event handler, a property action's `execute()`, an entity action's `execute()`, a modal-open handler. Inside these, awaiting `getContext` keeps the call site flat and avoids registering a long-lived consumer for a one-off operation.
@@ -94,15 +98,7 @@ async #handleClick() {
 
 ### Provide a Context
 
-Make a context instance available to all descendant elements by extending UmbContextBase.
-
-```typescript
-class UmbMyContext extends UmbContextBase {
-	constructor(host: UmbControllerHost) {
-		super(host, UMB_MY_CONTEXT);
-	}
-}
-```
+Extend `UmbContextBase`; it provides the context to all descendant elements on construction. See [Context API](./context-api.md#creating-a-context).
 
 ### Localization
 
@@ -116,94 +112,19 @@ html`<span>${this.localize.term('general_close')}</span>`
 const label = this.localize.term('content_createBlueprintFrom');
 ```
 
+To add dictionary keys or localize outside elements, use the `general-add-localization` skill.
+
 ---
 
 ## Observable State
 
-Reactive state containers built on RxJS `BehaviorSubject`. **All `Umb*State` classes only emit when the new value differs from the current value** — observers are not invoked on `setValue(x)` when the state already holds `x`. This means you do not need to write "is this a redundant re-emit?" guards inside observer callbacks.
-
-| Class | Holds | Comparison |
-|-------|-------|-----------|
-| `UmbStringState` / `UmbNumberState` / `UmbBooleanState` | Primitives | `===` |
-| `UmbObjectState` / `UmbArrayState` / `UmbDeepState` | Plain JSON data, deep-frozen | `JSON.stringify` deep compare |
-| `UmbClassState` | Class instance with `.equal()` | `oldValue.equal(newValue)` (when both non-null) |
-| `UmbBasicState` | Anything | `===` (reference) |
-
-```typescript
-import { UmbStringState, UmbArrayState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
-
-// Private state, public read-only observable
-#name = new UmbStringState<string>('');
-readonly name = this.#name.asObservable();
-this.#name.setValue('new name');
-```
-
-For per-type comparison details, change-detection caveats (`UmbBasicState` holding objects, `UmbClassState` with `undefined`), `asObservablePart` memoization, mute/unmute, and the rationale for not writing emission guards in observers, see **[State System](./state-system.md)**.
+`Umb*State` classes hold mutable data and only emit when the value changes. For which state type to use and how to derive values from one, see **[State System](./state-system.md)**.
 
 ---
 
 ## Context API
 
-Framework-agnostic dependency injection via DOM events. Contexts flow **down** the DOM tree from provider to consumer.
-
-### UmbContextToken
-
-Type-safe identifier for a context. The generic parameters flow through to `consumeContext()` and `getContext()` return types.
-
-```typescript
-import { UmbContextToken } from '@umbraco-cms/backoffice/context-api';
-
-// Simple token
-export const UMB_MY_CONTEXT = new UmbContextToken<UmbMyContext>('UmbMyContext');
-
-// Token with discriminator (for type narrowing)
-export const UMB_MY_SPECIFIC_CONTEXT = new UmbContextToken<UmbMyBaseContext, UmbMySpecificContext>(
-	'UmbMyContext',          // contextAlias — matches the provider alias
-	'UmbMySpecificContext',  // apiAlias — distinguishes variant
-	(context): context is UmbMySpecificContext => context instanceof UmbMySpecificContext,
-);
-```
-
-**The `.TYPE` property** gives you the resolved type for variable declarations:
-
-```typescript
-#myContext?: typeof UMB_MY_CONTEXT.TYPE;
-```
-
-### How It Works
-
-1. **Provider** registers a context instance on a host element
-2. **Consumer** dispatches a DOM event that bubbles up the tree
-3. When the event reaches a provider with a matching alias, the provider calls back with the instance
-4. The consumer's callback fires with the typed context
-
-### Creating a Context
-
-```typescript
-import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
-import { UmbContextToken } from '@umbraco-cms/backoffice/context-api';
-
-export const UMB_MY_CONTEXT = new UmbContextToken<UmbMyContext>('UmbMyContext');
-
-export class UmbMyContext extends UmbContextBase<UmbMyContext> {
-	// State, observables, methods...
-
-	constructor(host: UmbControllerHost) {
-		super(host, UMB_MY_CONTEXT);
-	}
-}
-```
-
-`UmbContextBase` automatically calls `provideContext()` in its constructor, making the context available to descendants.
-
-### Common Built-in Contexts
-
-```typescript
-import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
-import { UMB_AUTH_CONTEXT } from '@umbraco-cms/backoffice/auth';
-import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
-```
+Providers expose contexts to descendant elements; consumers request them with a typed `UmbContextToken`. Tokens can share an alias and resolve to the same instance. See **[Context API](./context-api.md)**.
 
 ---
 
@@ -230,7 +151,8 @@ export class UmbMyController extends UmbControllerBase {
 ### Controller Lifecycle
 
 ```
-host.addUmbController(ctrl)  →  ctrl.hostConnected()
+host.addUmbController(ctrl)    →  ctrl.hostConnected()     (next microtask, if host is connected)
+                                  ctrl.hostDisconnected()  (next microtask, if host has disconnected)
                                        ↓
                               (subscriptions active, DOM events listening)
                                        ↓
@@ -242,6 +164,8 @@ host reconnects to DOM        →  ctrl.hostConnected()
                                        ↓
 host.removeUmbController(ctrl) → ctrl.destroy()
 ```
+
+A controller added to a host that has never been connected receives neither call until the host connects. A controller added to a host that has disconnected receives `hostDisconnected()`, so it ends in the same state as the controllers that were present when the host disconnected. As a result, `hostDisconnected()` can run without an earlier `hostConnected()`, and implementations must handle that.
 
 ### Controller Aliases
 

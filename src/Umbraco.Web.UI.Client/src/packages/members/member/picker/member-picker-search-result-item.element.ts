@@ -11,7 +11,7 @@ export class UmbMemberPickerSearchResultItemElement extends UmbPickerSearchResul
 			<umb-ref-item
 				name=${item.name}
 				id=${item.unique}
-				icon=${item.memberType.icon ?? 'icon-user'}
+				icon=${item.memberType.icon || 'icon-user'}
 				select-only
 				?selectable=${!this.disabled}
 				?selected=${this._isSelected}

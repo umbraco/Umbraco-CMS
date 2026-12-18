@@ -1,6 +1,7 @@
 import { UmbTemplateWorkspaceContext } from './templates/workspace/template-workspace.context.js';
 import { UmbPartialViewWorkspaceContext } from './partial-views/workspace/partial-view-workspace.context.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';

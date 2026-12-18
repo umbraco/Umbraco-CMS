@@ -1,5 +1,5 @@
 import { toFriendlyName } from './to-friendly-name.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('toFriendlyName', () => {
 	it('strips the extension and title-cases dashed words', () => {

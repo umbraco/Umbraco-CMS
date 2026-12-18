@@ -1,5 +1,7 @@
 # Workspaces
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 Workspaces are the primary editing surfaces in the backoffice. Each workspace holds a **context** (state + behavior), **views** (tabs), and **actions** (toolbar buttons) for a specific entity or feature. All workspace infrastructure lives in `src/packages/core/workspace/`; each entity implements its own workspace in its domain package.
 
 Workspaces are registered and composed through the **extension system** — the same mechanism used for all backoffice UI. This means any workspace can be extended, overridden, or replaced by any package.
@@ -38,7 +40,7 @@ Two built-in kinds provide the workspace shell and context. Start with `default`
 
 ### `default` — The Foundation
 
-The simplest workspace. Provides a headline, renders `<umb-workspace-editor>`, and supports workspace views, actions, workspace contexts, and footer apps — all with **zero custom code**. Just register a manifest.
+The simplest workspace. Provides a headline, renders `<umb-workspace-editor>`, and supports workspace views, actions, workspace contexts, and footer apps — all with **zero custom code**. Just register a manifest. Use it for root pages, listing pages and settings.
 
 ```typescript
 {
@@ -173,46 +175,7 @@ Workspace contexts serve two purposes:
 1. **Modularity** — Keep features in their own package, not in the workspace's package
 2. **Reuse** — The same capability (publishing, menu structure, permissions) can be added to multiple workspaces via separate registrations or shared base classes
 
-### Registration pattern
-
-```typescript
-// In: src/packages/documents/documents/publishing/workspace-context/manifests.ts
-{
-  type: 'workspaceContext',
-  alias: 'Umb.WorkspaceContext.Document.Publishing',
-  api: () => import('./document-publishing.workspace-context.js'),
-  conditions: [
-    { alias: UMB_WORKSPACE_CONDITION_ALIAS, match: UMB_DOCUMENT_WORKSPACE_ALIAS },
-  ],
-}
-```
-
-### Implementation pattern
-
-The context class extends `UmbContextBase`, consumes the parent workspace context, and provides its own context token:
-
-```typescript
-export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase
-  implements UmbPublishableWorkspaceContext {
-
-  constructor(host: UmbControllerHost) {
-    super(host, UMB_DOCUMENT_PUBLISHING_WORKSPACE_CONTEXT);
-
-    this.consumeContext(UMB_DOCUMENT_WORKSPACE_CONTEXT, (workspaceContext) => {
-      // Access workspace data and add publishing capabilities
-    });
-  }
-
-  async saveAndPublish() { /* ... */ }
-  async publish() { /* ... */ }
-  async unpublish() { /* ... */ }
-}
-```
-
-Other components consume this via its token:
-```typescript
-this.consumeContext(UMB_DOCUMENT_PUBLISHING_WORKSPACE_CONTEXT, (ctx) => { /* ... */ });
-```
+To add one, use the `general-create-workspace-context` skill.
 
 ### Deep example: Document Publishing
 
@@ -236,7 +199,7 @@ The best example of a full-stack workspace context extension. The publishing fea
 
 ### Kinds for workspace contexts
 
-Workspace contexts can use kinds for shared patterns:
+Workspace contexts can use [kinds](./architecture.md#kinds) for shared patterns:
 
 ```typescript
 {
@@ -275,78 +238,7 @@ Workspace contexts can use kinds for shared patterns:
 
 Most simple entities use `UmbSubmitWorkspaceAction` directly (no custom action class needed). Complex entities like documents define custom action classes for variant dialogs, permission checks, etc.
 
-### Button state when the action opens a modal
-
-If your action opens a confirmation/picker modal before doing real work, the legacy "set `waiting` on click" path produces a spinner during the modal and a success tick the moment the user cancels — both wrong. Workspace actions can opt in to a deferred-feedback contract instead.
-
-The contract has three pieces:
-
-| Piece | Where | Role |
-|---|---|---|
-| `UmbWorkspaceActionExecutionOptions` | `@umbraco-cms/backoffice/workspace` | Public type with `onActionStarting?: () => void` |
-| `notifyWorkspaceActionStarting(options)` | `@umbraco-cms/backoffice/workspace` | Fires `options?.onActionStarting?.()` once, at the point real work begins |
-| `UmbWorkspaceActionBase.setExecuting(value)` | `workspace-action-base.controller.ts` | Materialises an `isExecuting` observable on first call; the button element observes it |
-
-**Action side.** Subclass `UmbWorkspaceActionBase` (or one of its specialisations like `UmbSaveWorkspaceAction`), opt in in the constructor, then forward the callback through the workspace-context method:
-
-```ts
-export class MyWorkspaceAction extends UmbWorkspaceActionBase {
-    constructor(host: UmbControllerHost, args: UmbWorkspaceActionArgs) {
-        super(host, args);
-        // Opt in — exposes `isExecuting` so the button waits for real work.
-        this.setExecuting(false);
-    }
-
-    override async execute() {
-        try {
-            await this._workspaceContext?.doTheirThing({
-                onActionStarting: () => this.setExecuting(true),
-            });
-        } finally {
-            this.setExecuting(false);
-        }
-    }
-}
-```
-
-**Context side.** A workspace-context method that gates work behind a modal accepts the options and calls `notifyWorkspaceActionStarting` after the gate:
-
-```ts
-public async doTheirThing(options?: UmbWorkspaceActionExecutionOptions): Promise<void> {
-    const result = await umbOpenModal(this, MY_CONFIRM_MODAL, { /* ... */ })
-        .catch(() => undefined);
-    if (!result) return; // user cancelled — silent return, no spinner, no tick
-
-    notifyWorkspaceActionStarting(options);
-    // real work below
-    await this.#repository.doTheirThing(result);
-}
-```
-
-What the button element does with this:
-
-- `isExecuting` is undefined (action didn't opt in) → legacy behaviour: `waiting` on click, `success` or `failed` on resolve/reject.
-- `isExecuting` exists but never flips to `true` → button stays idle. This is the cancel path.
-- `isExecuting` flips to `true` → `waiting` shown. Action resolves → `success`. Action rejects → `failed`.
-
-Pre-flight rejections (modal cancel, missing context, `throw new Error('...')` before `setExecuting(true)`) leave the button idle — the warning still reaches the console via `#runApiAction`'s catch, but the user isn't shown a red cross for something they can't act on.
-
-**Overriding `_handleSave` / context methods in subclasses.** If you extend a base workspace context and override a method that accepts `UmbWorkspaceActionExecutionOptions`, forward the argument:
-
-```ts
-protected override async _handleSave(executionOptions?: UmbWorkspaceActionExecutionOptions) {
-    // ... your override logic ...
-    await super._handleSave(executionOptions); // forward — not super._handleSave()
-}
-```
-
-TypeScript won't warn if you drop the parameter; the spinner just silently stops working.
-
-Reference implementations:
-
-- `UmbSaveWorkspaceAction` — `src/packages/core/workspace/components/workspace-action/common/save/save.action.ts`
-- `UmbDocumentSaveAndPublishWorkspaceAction` — `src/packages/documents/documents/publishing/publish/workspace-action/save-and-publish.action.ts`
-- `UmbContentDetailWorkspaceContextBase._handleSave` and `UmbDocumentPublishingWorkspaceContext.saveAndPublish` for the context-side handshake.
+To add a workspace action — including one that opens a modal before doing its work — use the `general-create-workspace-action` skill.
 
 ---
 
@@ -383,6 +275,8 @@ Files: `src/packages/core/workspace/conditions/`
 ## Context Token Pattern
 
 Every routable workspace exposes a typed context token so views, actions, and workspace context extensions can consume it with type safety. The token uses `UmbContextToken` with two generics: the base interface (`UmbSubmittableWorkspaceContext`) and the concrete context class. The context string is always `'UmbWorkspaceContext'`, and a discriminator function checks `getEntityType()` to find the right workspace context in the DOM tree.
+
+Workspace tokens share that alias and resolve to the same instance; consume once with the most specific one ([Context API](./context-api.md#one-instance-many-tokens)).
 
 Re-export the token from `constants.ts` for the public API. Default workspaces don't need a custom context token — they use `UMB_WORKSPACE_CONTEXT` from core.
 

@@ -1,5 +1,10 @@
 import type { UmbContentTypePropertyStructureHelper } from '../../../structure/index.js';
-import type { UmbContentTypeModel, UmbPropertyTypeModel, UmbPropertyTypeScaffoldModel } from '../../../types.js';
+import type {
+	UmbContentTypeDetailModel,
+	UmbContentTypeModel,
+	UmbPropertyTypeModel,
+	UmbPropertyTypeScaffoldModel,
+} from '../../../types.js';
 import { UmbPropertyTypeContext } from './content-type-design-editor-property.context.js';
 import { css, html, customElement, property, state, nothing } from '@umbraco-cms/backoffice/external/lit';
 import { umbConfirmModal } from '@umbraco-cms/backoffice/modal';
@@ -7,9 +12,10 @@ import { UmbDataTypeDetailRepository } from '@umbraco-cms/backoffice/data-type';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UMB_EDIT_PROPERTY_TYPE_WORKSPACE_PATH_PATTERN } from '@umbraco-cms/backoffice/property-type';
-import type { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes, type UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UmbInputWithAliasElement } from '@umbraco-cms/backoffice/components';
 import { umbBindToValidation } from '@umbraco-cms/backoffice/validation';
+import { UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/workspace';
 
 /**
  *  @element umb-content-type-design-editor-property
@@ -93,6 +99,43 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 
 	@state()
 	private _dataTypeName?: string;
+
+	#aliasChangeConfirmed = false;
+
+	/**
+	 * Only an Element Type keys its property values by alias, so only there does a rename orphan them.
+	 * Confirmed once the alias is left alone, rather than on every keystroke.
+	 */
+	async #confirmAliasChange() {
+		if (!this._property) return;
+		const workspaceContext = await this.getContext(UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT);
+		const persistedContentType = workspaceContext?.getPersistedData() as UmbContentTypeDetailModel | undefined;
+		if (persistedContentType?.isElement !== true) return;
+
+		const persistedAlias = persistedContentType.properties?.find((x) => x.unique === this._property!.unique)?.alias;
+		if (persistedAlias === undefined) return;
+
+		if (persistedAlias === this._property.alias) {
+			this.#aliasChangeConfirmed = false;
+			return;
+		}
+
+		if (this.#aliasChangeConfirmed) return;
+
+		try {
+			await umbConfirmModal(this, {
+				headline: this.localize.term('contentTypeEditor_confirmPropertyAliasChangeHeadline'),
+				content: html`<umb-localize
+					key="contentTypeEditor_confirmPropertyAliasChangeMessage"
+					.args=${[this._property.name]}></umb-localize>`,
+				confirmLabel: '#general_change',
+				color: 'danger',
+			});
+			this.#aliasChangeConfirmed = true;
+		} catch {
+			this.#singleValueUpdate('alias', persistedAlias);
+		}
+	}
 
 	async #checkInherited() {
 		if (this._propertyStructureHelper && this._property) {
@@ -213,6 +256,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 						.value=${this.property.name}
 						.alias=${this.property.alias}
 						@change=${this.#onNameAliasChange}
+						@focusout=${this.#confirmAliasChange}
 						${umbBindToValidation(this)}></umb-input-with-alias>
 					<umb-form-validation-message for="name-alias-input"></umb-form-validation-message>
 
@@ -350,6 +394,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 
 	static override styles = [
 		UmbTextStyles,
+		UUIBlinkKeyframes,
 		css`
 			:host {
 				display: block;
@@ -413,19 +458,6 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 				max-width: 75px;
 			}
 
-			/* Placeholder style, used when property is being dragged.*/
-			:host(.--umb-sorter-placeholder) > * {
-				visibility: hidden;
-			}
-
-			:host(.--umb-sorter-placeholder)::after {
-				content: '';
-				inset: 0;
-				position: absolute;
-				border: 1px dashed var(--uui-color-divider-emphasis);
-				border-radius: var(--uui-border-radius);
-			}
-
 			#header.read-only {
 				padding: 0 var(--uui-size-3, 9px);
 			}
@@ -437,7 +469,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 
 			#header i {
 				opacity: 0.55;
-				float: right;
+				float: inline-end;
 			}
 
 			#header umb-input-with-alias {
@@ -470,7 +502,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			#editor-name {
 				position: absolute;
 				top: var(--uui-size-space-3);
-				left: var(--uui-size-space-4);
+				inset-inline-start: var(--uui-size-space-4);
 				font-size: var(--uui-type-small-size);
 				font-weight: 400;
 			}
@@ -478,19 +510,19 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			.types > div uui-icon,
 			.inherited uui-icon {
 				vertical-align: sub;
-				margin-right: var(--uui-size-space-1);
+				margin-inline-end: var(--uui-size-space-1);
 			}
 
 			.inherited {
 				position: absolute;
 				top: var(--uui-size-space-2);
-				right: var(--uui-size-space-2);
+				inset-inline-end: var(--uui-size-space-2);
 			}
 
 			.types {
 				position: absolute;
 				bottom: var(--uui-size-space-2);
-				left: var(--uui-size-space-2);
+				inset-inline-start: var(--uui-size-space-2);
 				display: flex;
 				flex-flow: wrap;
 				gap: var(--uui-size-space-2);
@@ -499,7 +531,7 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			#editor uui-action-bar {
 				position: absolute;
 				top: var(--uui-size-space-2);
-				right: var(--uui-size-space-2);
+				inset-inline-end: var(--uui-size-space-2);
 				opacity: 0;
 			}
 
@@ -514,10 +546,30 @@ export class UmbContentTypeDesignEditorPropertyElement extends UmbLitElement {
 			}
 
 			:host([drag-placeholder]) {
-				opacity: 0.5;
+				position: relative;
 			}
-			:host([drag-placeholder]) uui-input {
-				visibility: hidden;
+			:host([drag-placeholder])::after {
+				content: '';
+				position: absolute;
+				z-index: 1;
+				pointer-events: none;
+				inset: 0;
+				border: 2px solid var(--uui-color-interactive-emphasis);
+				border-radius: var(--uui-border-radius);
+				animation: ${UUIBlinkAnimationValue};
+			}
+			:host([drag-placeholder])::before {
+				content: '';
+				position: absolute;
+				pointer-events: none;
+				inset: 0;
+				border-radius: var(--uui-border-radius);
+				background-color: var(--uui-color-interactive-emphasis);
+				opacity: 0.12;
+			}
+			:host([drag-placeholder]) > * {
+				transition: opacity 50ms 16ms;
+				opacity: 0;
 			}
 		`,
 	];

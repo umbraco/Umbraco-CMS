@@ -10,11 +10,11 @@
 		"@hey-api/openapi-ts": "^0.99.0",
 		"@types/diff": "^7.0.2",
 		"diff": "^9.0.0",
-		"uuid": "^14.0.0"
+		"uuid": "^14.0.3"
 	},
 	"devDependencies": {
 		"lucide-static": "^1.52.0",
-		"simple-icons": "^16.34.0",
-		"svgo": "^4.0.0"
+		"simple-icons": "^16.39.0",
+		"svgo": "^4.1.0"
 	}
 }

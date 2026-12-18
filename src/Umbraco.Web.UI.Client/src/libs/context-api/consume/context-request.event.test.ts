@@ -1,6 +1,6 @@
 import type { UmbContextRequestEvent } from './context-request.event.js';
 import { UmbContextRequestEventImplementation } from './context-request.event.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbContextRequestEvent', () => {
 	const contextRequestCallback = () => {

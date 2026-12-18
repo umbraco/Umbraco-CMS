@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { hasClassNames, splitClassNames } from './class-names.function.js';
 
 describe('splitClassNames', () => {

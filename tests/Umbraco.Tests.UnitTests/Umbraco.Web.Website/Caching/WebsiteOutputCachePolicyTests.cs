@@ -10,6 +10,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Web.Common.Controllers;
 using Umbraco.Cms.Web.Common.Routing;
@@ -25,6 +26,7 @@ public class WebsiteOutputCachePolicyTests
     private Mock<IWebsiteOutputCacheRequestFilter> _requestFilterMock = null!;
     private Mock<IWebsiteOutputCacheDurationProvider> _durationProviderMock = null!;
     private Mock<IDocumentNavigationQueryService> _navigationServiceMock = null!;
+    private Mock<IBasicAuthService> _basicAuthServiceMock = null!;
 
     [SetUp]
     public void SetUp()
@@ -42,6 +44,37 @@ public class WebsiteOutputCachePolicyTests
         _navigationServiceMock
             .Setup(n => n.TryGetAncestorsKeys(It.IsAny<Guid>(), out emptyKeys))
             .Returns(true);
+
+        _basicAuthServiceMock = new Mock<IBasicAuthService>();
+        _basicAuthServiceMock.Setup(s => s.IsBasicAuthEnabled()).Returns(false);
+    }
+
+    [Test]
+    public async Task Request_Is_Not_Cached_When_Basic_Auth_Is_Enabled()
+    {
+        _basicAuthServiceMock.Setup(s => s.IsBasicAuthEnabled()).Returns(true);
+        var policy = CreatePolicy();
+        OutputCacheContext context = CreateOutputCacheContext(withRouteValues: true);
+
+        await ((IOutputCachePolicy)policy).CacheRequestAsync(context, CancellationToken.None);
+
+        Assert.That(context.EnableOutputCaching, Is.False);
+    }
+
+    [TestCase(StatusCodes.Status401Unauthorized)]
+    [TestCase(StatusCodes.Status403Forbidden)]
+    [TestCase(StatusCodes.Status302Found)]
+    [TestCase(StatusCodes.Status404NotFound)]
+    public async Task Unsuccessful_Response_Is_Not_Stored(int statusCode)
+    {
+        var policy = CreatePolicy();
+        OutputCacheContext context = CreateOutputCacheContext(withRouteValues: true);
+        await ((IOutputCachePolicy)policy).CacheRequestAsync(context, CancellationToken.None);
+        context.HttpContext.Response.StatusCode = statusCode;
+
+        await ((IOutputCachePolicy)policy).ServeResponseAsync(context, CancellationToken.None);
+
+        Assert.That(context.AllowCacheStorage, Is.False);
     }
 
     [Test]
@@ -282,6 +315,7 @@ public class WebsiteOutputCachePolicyTests
         services.AddSingleton(_requestFilterMock.Object);
         services.AddSingleton(_durationProviderMock.Object);
         services.AddSingleton(_navigationServiceMock.Object);
+        services.AddSingleton(_basicAuthServiceMock.Object);
         services.AddSingleton<IEnumerable<IWebsiteOutputCacheTagProvider>>(
             (tagProviders ?? [new WebsiteContentTypeOutputCacheTagProvider()]).ToList());
         services.AddSingleton<IEnumerable<IWebsiteOutputCacheVaryByProvider>>(

@@ -21,7 +21,7 @@ using LogLevel = Umbraco.Cms.Core.Logging.LogLevel;
 namespace Umbraco.Cms.Infrastructure.Runtime;
 
 /// <inheritdoc />
-public class CoreRuntime : IRuntime
+public class CoreRuntime : IRuntime, IDisposable
 {
     private readonly IApplicationShutdownRegistry _applicationShutdownRegistry;
     private readonly ComponentCollection _components;
@@ -102,6 +102,27 @@ public class CoreRuntime : IRuntime
         await _eventAggregator.PublishAsync(new UmbracoApplicationStartedNotification(true), _cancellationToken);
     }
 
+    /// <summary>
+    ///     Stops logging unhandled exceptions, which the runtime does from when it starts until it is disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    ///     Releases the resources used by the runtime.
+    /// </summary>
+    /// <param name="disposing"><c>true</c> when called from <see cref="Dispose()" />; <c>false</c> when called from a finalizer.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+        }
+    }
+
     private async Task StartAsync(CancellationToken cancellationToken, bool isRestarting)
     {
         // Store token, so we can re-use this during restart
@@ -109,10 +130,9 @@ public class CoreRuntime : IRuntime
 
         if (isRestarting == false)
         {
-            AppDomain.CurrentDomain.UnhandledException += (_, args)
-                => _logger.LogError(
-                    args.ExceptionObject as Exception,
-                    $"Unhandled exception in AppDomain{(args.IsTerminating ? " (terminating)" : null)}.");
+            // Subscribes once however often the runtime is started, as disposing removes a single subscription.
+            AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         }
 
         // Acquire the main domain - if this fails then anything that should be registered with MainDom will not operate
@@ -209,8 +229,10 @@ public class CoreRuntime : IRuntime
         if (isRestarting == false)
         {
             // Add application started and stopped notifications last (to ensure they're always published after starting)
+#pragma warning disable CS0618 // Type or member is obsolete
             _hostApplicationLifetime?.ApplicationStarted.Register(() => _eventAggregator.Publish(new UmbracoApplicationStartedNotification(false)));
             _hostApplicationLifetime?.ApplicationStopped.Register(() => _eventAggregator.Publish(new UmbracoApplicationStoppedNotification(false)));
+#pragma warning restore CS0618 // Type or member is obsolete
         }
 
         // Per-server caches are now seeded (UmbracoApplicationStartingNotification has completed), so the
@@ -247,6 +269,11 @@ public class CoreRuntime : IRuntime
         await _components.TerminateAsync(isRestarting, cancellationToken);
         await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
     }
+
+    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+        => _logger.LogError(
+            args.ExceptionObject as Exception,
+            $"Unhandled exception in AppDomain{(args.IsTerminating ? " (terminating)" : null)}.");
 
     private void AcquireMainDom()
     {
