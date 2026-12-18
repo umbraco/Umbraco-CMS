@@ -151,6 +151,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 - [ ] Workspace context extends `UmbEntityNamedDetailWorkspaceContextBase`
 - [ ] Workspace context exported as `api` (last line)
 - [ ] Routes set up with `create` and `edit/:unique` paths
+- [ ] If the entity has Create/Update permission verbs, `UmbEntityDetailWorkspacePermissionBridgeController` is created in the constructor and the workspace has a permission test (`general-add-permission` skill)
 - [ ] `UmbWorkspaceIsNewRedirectController` used in create route
 - [ ] Editor element uses `<umb-entity-detail-workspace-editor>` with `<umb-workspace-header-name-editable slot="header">`
 - [ ] Editor element exports as `element` and declared on `HTMLElementTagNameMap`
