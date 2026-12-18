@@ -18,6 +18,7 @@ public class PublishStatusService : IPublishStatusManagementService, IPublishSta
     private readonly IDocumentNavigationQueryService _documentNavigationQueryService;
 
     private ConcurrentDictionary<Guid, ISet<string>> _publishedCultures = new();
+    private volatile bool _defaultCultureIsStale;
 
     /// <summary>
     /// Gets or sets the default culture ISO code used when no culture is specified.
@@ -62,35 +63,107 @@ public PublishStatusService(
         //
         // Verified by: PublishStatusServiceTests.Concurrent_Initialize_Never_Transiently_Loses_Published_Status
         IDictionary<Guid, ISet<string>> publishStatus;
-        using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
         {
             publishStatus = await _publishStatusRepository.GetAllPublishStatusAsync(cancellationToken);
             scope.Complete();
         }
 
         var newDictionary = new ConcurrentDictionary<Guid, ISet<string>>(publishStatus);
+        _defaultCultureIsStale = false;
         DefaultCulture = await _languageService.GetDefaultIsoCodeAsync();
 
         Interlocked.Exchange(ref _publishedCultures, newDictionary);
     }
 
     /// <inheritdoc/>
+    public async Task RefreshCultureAsync(string culture, CancellationToken cancellationToken)
+    {
+        HashSet<Guid> publishedKeys;
+        await using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
+        {
+            publishedKeys = (await _publishStatusRepository.GetPublishedKeysAsync(culture, cancellationToken)).ToHashSet();
+            scope.Complete();
+        }
+
+        // The cached sets are read concurrently, so they are replaced rather than modified in place.
+        ConcurrentDictionary<Guid, ISet<string>> publishedCultures = Volatile.Read(ref _publishedCultures);
+        foreach (Guid documentKey in publishedKeys)
+        {
+            publishedCultures.AddOrUpdate(
+                documentKey,
+                _ => new HashSet<string> { culture },
+                (_, existing) => existing.Contains(culture, StringComparer.InvariantCultureIgnoreCase)
+                    ? existing
+                    : new HashSet<string>(existing) { culture });
+        }
+
+        foreach ((Guid documentKey, ISet<string> existing) in publishedCultures)
+        {
+            if (publishedKeys.Contains(documentKey) || existing.Contains(culture, StringComparer.InvariantCultureIgnoreCase) is false)
+            {
+                continue;
+            }
+
+            var remaining = existing
+                .Where(x => string.Equals(x, culture, StringComparison.InvariantCultureIgnoreCase) is false)
+                .ToHashSet();
+
+            // A failed swap means the entry was reloaded from the database after the language change, so it is
+            // already correct and is left as it is.
+            if (remaining.Count > 0)
+            {
+                publishedCultures.TryUpdate(documentKey, remaining, existing);
+            }
+            else
+            {
+                publishedCultures.TryRemove(new KeyValuePair<Guid, ISet<string>>(documentKey, existing));
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The default language is re-read on the next query that needs it, rather than here, so a language change does
+    /// not reload the languages on every server unless a query without a culture is made.
+    /// </remarks>
+    public Task RefreshDefaultCultureAsync(CancellationToken cancellationToken)
+    {
+        _defaultCultureIsStale = true;
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
     public bool IsDocumentPublished(Guid documentKey, string culture)
     {
-        if (string.IsNullOrEmpty(culture) && DefaultCulture is not null)
+        if (string.IsNullOrEmpty(culture) && GetDefaultCulture() is { } defaultCulture)
         {
-            culture = DefaultCulture;
+            culture = defaultCulture;
         }
 
         if (_publishedCultures.TryGetValue(documentKey, out ISet<string>? publishedCultures))
         {
             // If "*" is provided as the culture, we consider this as "published in any culture". This aligns
-            // with behaviour in Umbraco 13.
-            return culture == Constants.System.InvariantCulture || publishedCultures.Contains(culture, StringComparer.InvariantCultureIgnoreCase);
+            // with behaviour in Umbraco 13. A full load keeps an empty set for an unpublished document, so
+            // "any culture" needs at least one.
+            return culture == Constants.System.InvariantCulture
+                ? publishedCultures.Count > 0
+                : publishedCultures.Contains(culture, StringComparer.InvariantCultureIgnoreCase);
         }
 
         _logger.LogDebug("Document {DocumentKey} not found in the publish status cache", documentKey);
         return false;
+    }
+
+    private string? GetDefaultCulture()
+    {
+        if (_defaultCultureIsStale)
+        {
+            _defaultCultureIsStale = false;
+            DefaultCulture = _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+        }
+
+        return DefaultCulture;
     }
 
     /// <inheritdoc />
@@ -142,8 +215,17 @@ public PublishStatusService(
     /// <inheritdoc/>
     public async Task AddOrUpdateStatusAsync(Guid documentKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         ISet<string> publishedCultures = await _publishStatusRepository.GetPublishStatusAsync(documentKey, cancellationToken);
+        UpdatePublishedCultures(documentKey, publishedCultures);
+        scope.Complete();
+    }
+
+    /// <inheritdoc />
+    public void AddOrUpdateStatus(Guid documentKey)
+    {
+        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        ISet<string> publishedCultures = _publishStatusRepository.GetPublishStatus(documentKey);
         UpdatePublishedCultures(documentKey, publishedCultures);
         scope.Complete();
     }
@@ -159,12 +241,30 @@ public PublishStatusService(
     public async Task AddOrUpdateStatusWithDescendantsAsync(Guid rootDocumentKey, CancellationToken cancellationToken)
     {
         IDictionary<Guid, ISet<string>> publishStatus;
-        using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
         {
             publishStatus = await _publishStatusRepository.GetDescendantsOrSelfPublishStatusAsync(rootDocumentKey, cancellationToken);
             scope.Complete();
         }
 
+        UpdatePublishedCultures(publishStatus);
+    }
+
+    /// <inheritdoc />
+    public void AddOrUpdateStatusWithDescendants(Guid rootDocumentKey)
+    {
+        IDictionary<Guid, ISet<string>> publishStatus;
+        using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
+        {
+            publishStatus = _publishStatusRepository.GetDescendantsOrSelfPublishStatus(rootDocumentKey);
+            scope.Complete();
+        }
+
+        UpdatePublishedCultures(publishStatus);
+    }
+
+    private void UpdatePublishedCultures(IDictionary<Guid, ISet<string>> publishStatus)
+    {
         foreach ((Guid documentKey, ISet<string> publishedCultures) in publishStatus)
         {
             UpdatePublishedCultures(documentKey, publishedCultures);

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbObjectToPropertyValueArray } from './object-to-property-value-array.function.js';
 
 describe('umbObjectToPropertyValueArray', () => {

@@ -1,6 +1,7 @@
 import { UmbUserEntryPointExtensionInitializer } from './user-entry-point-extension-initializer.js';
 import { UMB_CURRENT_USER_CONTEXT } from '../current-user.context.token.js';
-import { aTimeout, expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
@@ -34,6 +35,7 @@ class UmbTestCurrentUserContext {
 	readonly currentUser = this.#currentUser.asObservable().pipe(filter((user) => !!user));
 	loadOnDemand = true;
 	loadDelayMs = 0;
+	failingLoads = 0;
 	signedInUser = 'test-user';
 	constructor(host: UmbElement) {
 		this.#host = host;
@@ -43,11 +45,18 @@ class UmbTestCurrentUserContext {
 	}
 	#loadPromise?: Promise<void>;
 	load() {
-		return (this.#loadPromise ??= this.#load());
+		return (this.#loadPromise ??= this.#load().catch((error) => {
+			this.#loadPromise = undefined;
+			throw error;
+		}));
 	}
 	async #load() {
 		const user = this.signedInUser;
 		if (this.loadDelayMs) await aTimeout(this.loadDelayMs);
+		if (this.failingLoads > 0) {
+			this.failingLoads--;
+			throw new Error('The current user could not be loaded');
+		}
 		if (this.loadOnDemand) this.setUser(user);
 	}
 	invalidate() {
@@ -233,6 +242,39 @@ describe('UmbUserEntryPointExtensionInitializer', () => {
 		expect(calls.init).to.equal(2);
 	});
 
+	it('does not run onInit while the current user fails to load, and runs it once a later load succeeds', async () => {
+		const seenUsers: Array<string | undefined> = [];
+		registry.register(createUserReadingManifest('Umb.Test.ReadsUser', currentUserContext, seenUsers));
+		currentUserContext.setUser('previous-user');
+		currentUserContext.signedInUser = 'signed-in-user';
+		currentUserContext.failingLoads = 1;
+		authContext.setAuthorized(true);
+		await aTimeout(50);
+		expect(seenUsers, 'onInit ran although the current user failed to load').to.deep.equal([]);
+
+		await currentUserContext.load();
+		await aTimeout(50);
+		expect(seenUsers).to.deep.equal(['signed-in-user']);
+	});
+
+	it('a failed current user load does not become an unhandled rejection', async () => {
+		const unhandled: PromiseRejectionEvent[] = [];
+		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+			event.preventDefault();
+			unhandled.push(event);
+		};
+		window.addEventListener('unhandledrejection', onUnhandledRejection);
+		try {
+			registry.register(createManifest('Umb.Test.A', calls));
+			currentUserContext.failingLoads = 1;
+			authContext.setAuthorized(true);
+			await aTimeout(50);
+			expect(unhandled, 'the failed load escaped as an unhandled rejection').to.have.lengthOf(0);
+		} finally {
+			window.removeEventListener('unhandledrejection', onUnhandledRejection);
+		}
+	});
+
 	it('runs onUnload when the manifest is unregistered while active', async () => {
 		registry.register(createManifest('Umb.Test.A', calls));
 		authContext.setAuthorized(true);
@@ -258,6 +300,44 @@ describe('UmbUserEntryPointExtensionInitializer', () => {
 		authContext.setAuthorized(false);
 		await aTimeout(200);
 		expect(calls.init).to.equal(0);
+	});
+
+	it('does not run onInit if the manifest is unregistered while the extension module is still loading', async () => {
+		registry.register(createManifest('Umb.Test.Slow', calls, 100));
+		authContext.setAuthorized(true);
+		await aTimeout(20);
+		registry.unregister('Umb.Test.Slow');
+		await aTimeout(200);
+		expect(calls.init).to.equal(0);
+	});
+
+	it('runs onInit once if the manifest is unregistered and registered again while its module is still loading', async () => {
+		const manifest = createManifest('Umb.Test.Slow', calls, 100);
+		registry.register(manifest);
+		authContext.setAuthorized(true);
+		await aTimeout(20);
+		registry.unregister('Umb.Test.Slow');
+		registry.register(manifest);
+		await aTimeout(300);
+		expect(calls.init).to.equal(1);
+
+		authContext.setAuthorized(false);
+		await aTimeout(50);
+		expect(calls.unload).to.equal(1);
+	});
+
+	it('runs onInit once if the session ends and starts again while the extension module is still loading', async () => {
+		registry.register(createManifest('Umb.Test.Slow', calls, 100));
+		authContext.setAuthorized(true);
+		await aTimeout(20);
+		authContext.setAuthorized(false);
+		authContext.setAuthorized(true);
+		await aTimeout(300);
+		expect(calls.init).to.equal(1);
+
+		authContext.setAuthorized(false);
+		await aTimeout(50);
+		expect(calls.unload).to.equal(1);
 	});
 
 	it('does not run onUnload on host destroy (the hook is session-scoped, not host-scoped)', async () => {

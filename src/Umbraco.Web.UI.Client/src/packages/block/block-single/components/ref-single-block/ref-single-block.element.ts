@@ -53,7 +53,7 @@ export class UmbRefSingleBlockElement extends UmbBlockRefNameSlotMixin(UmbLitEle
 				min-height: var(--uui-size-16);
 			}
 			uui-tag {
-				margin-left: 0.5em;
+				margin-inline-start: 0.5em;
 				margin-bottom: -0.3em;
 				margin-top: -0.3em;
 				vertical-align: text-top;

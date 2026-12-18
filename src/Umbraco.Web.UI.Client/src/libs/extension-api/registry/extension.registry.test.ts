@@ -7,8 +7,10 @@ import type {
 	UmbConditionConfigBase,
 } from '../types/index.js';
 import { UmbExtensionRegistry } from './extension.registry.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { createObservablePart, umbIsStatefulObservable } from '@umbraco-cms/backoffice/observable-api';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 interface TestManifestWithMeta extends ManifestBase {
 	meta: unknown;
@@ -102,171 +104,181 @@ describe('UmbExtensionRegistry', () => {
 		expect(extensionRegistry.isRegistered('Umb.Test.Section.1')).to.be.true;
 	});
 
-	it('should get several extensions by type', (done) => {
-		extensionRegistry
-			.byType('section')
-			.subscribe((extensions) => {
-				expect(extensions.length).to.eq(3);
-				done();
-			})
-			.unsubscribe();
-	});
+	it('should get several extensions by type', () =>
+		withDone((done) => {
+			extensionRegistry
+				.byType('section')
+				.subscribe((extensions) => {
+					expect(extensions.length).to.eq(3);
+					done();
+				})
+				.unsubscribe();
+		}));
 
-	it('should get an extension by alias', (done) => {
-		const alias = 'Umb.Test.Section.1';
-		extensionRegistry
-			.byAlias(alias)
-			.subscribe((extension) => {
-				expect(extension?.alias).to.eq(alias);
-				done();
-			})
-			.unsubscribe();
-	});
+	it('should get an extension by alias', () =>
+		withDone((done) => {
+			const alias = 'Umb.Test.Section.1';
+			extensionRegistry
+				.byAlias(alias)
+				.subscribe((extension) => {
+					expect(extension?.alias).to.eq(alias);
+					done();
+				})
+				.unsubscribe();
+		}));
 
-	it('should get an extension by type and alias', (done) => {
-		const alias = 'Umb.Test.Section.1';
-		extensionRegistry
-			.byTypeAndAlias('section', alias)
-			.subscribe((extension) => {
-				expect(extension?.alias).to.eq(alias);
-				done();
-			})
-			.unsubscribe();
-	});
+	it('should get an extension by type and alias', () =>
+		withDone((done) => {
+			const alias = 'Umb.Test.Section.1';
+			extensionRegistry
+				.byTypeAndAlias('section', alias)
+				.subscribe((extension) => {
+					expect(extension?.alias).to.eq(alias);
+					done();
+				})
+				.unsubscribe();
+		}));
 
-	it('should get an extension by type and filter', (done) => {
-		extensionRegistry
-			.byTypeAndFilter('section', (ext) => ext.weight === 25)
-			.subscribe((extensions) => {
-				expect(extensions.length).to.eq(1);
-				expect(extensions[0].alias).to.eq('Umb.Test.Section.3');
-				done();
-			})
-			.unsubscribe();
-	});
+	it('should get an extension by type and filter', () =>
+		withDone((done) => {
+			extensionRegistry
+				.byTypeAndFilter('section', (ext) => ext.weight === 25)
+				.subscribe((extensions) => {
+					expect(extensions.length).to.eq(1);
+					expect(extensions[0].alias).to.eq('Umb.Test.Section.3');
+					done();
+				})
+				.unsubscribe();
+		}));
 
-	it('should get an extension by aliases', (done) => {
-		const aliases = ['Umb.Test.Section.1', 'Umb.Test.Section.2'];
-		extensionRegistry
-			.byTypeAndAliases('section', aliases)
-			.subscribe((extensions) => {
-				expect(extensions[0]?.alias).to.eq(aliases[1]);
-				expect(extensions[1]?.alias).to.eq(aliases[0]);
-				done();
-			})
-			.unsubscribe();
-	});
+	it('should get an extension by aliases', () =>
+		withDone((done) => {
+			const aliases = ['Umb.Test.Section.1', 'Umb.Test.Section.2'];
+			extensionRegistry
+				.byTypeAndAliases('section', aliases)
+				.subscribe((extensions) => {
+					expect(extensions[0]?.alias).to.eq(aliases[1]);
+					expect(extensions[1]?.alias).to.eq(aliases[0]);
+					done();
+				})
+				.unsubscribe();
+		}));
 
 	describe('byType', () => {
 		const type = 'section';
 
-		it('should get all extensions by type', (done) => {
-			extensionRegistry
-				.byType(type)
-				.subscribe((extensions) => {
-					expect(extensions).to.have.lengthOf(3);
-					expect(extensions?.[0]?.type).to.eq(type);
-					expect(extensions?.[1]?.type).to.eq(type);
-					done();
-				})
-				.unsubscribe();
-		});
+		it('should get all extensions by type', () =>
+			withDone((done) => {
+				extensionRegistry
+					.byType(type)
+					.subscribe((extensions) => {
+						expect(extensions).to.have.lengthOf(3);
+						expect(extensions?.[0]?.type).to.eq(type);
+						expect(extensions?.[1]?.type).to.eq(type);
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('should return extensions ordered by weight', (done) => {
-			extensionRegistry
-				.byType(type)
-				.subscribe((extensions) => {
-					expect(extensions?.[0]?.weight).to.eq(200);
-					expect(extensions?.[1]?.weight).to.eq(25);
-					expect(extensions?.[2]?.weight).to.eq(1);
-					done();
-				})
-				.unsubscribe();
-		});
+		it('should return extensions ordered by weight', () =>
+			withDone((done) => {
+				extensionRegistry
+					.byType(type)
+					.subscribe((extensions) => {
+						expect(extensions?.[0]?.weight).to.eq(200);
+						expect(extensions?.[1]?.weight).to.eq(25);
+						expect(extensions?.[2]?.weight).to.eq(1);
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('should only trigger observable when changes made to the scope of it', (done) => {
-			let amountOfTimesTriggered = -1;
-			let lastAmount = 0;
+		it('should only trigger observable when changes made to the scope of it', () =>
+			withDone((done) => {
+				let amountOfTimesTriggered = -1;
+				let lastAmount = 0;
 
-			extensionRegistry
-				.byType('section')
-				.subscribe((extensions) => {
-					amountOfTimesTriggered++;
-					const newAmount = extensions?.length ?? 0;
-					if (amountOfTimesTriggered === 0) {
-						expect(newAmount).to.eq(3);
-					}
-					if (amountOfTimesTriggered === 1) {
-						expect(newAmount).to.eq(4);
-					}
-					if (lastAmount === newAmount) {
-						expect(null).to.eq('Update was triggered without a change, this test should fail.');
-					} else {
-						lastAmount = newAmount;
-
-						if (lastAmount === 3) {
-							// We registerer a extension that should not affect this observable.
-							extensionRegistry.register({
-								type: 'workspace',
-								name: 'test-editor-2',
-								alias: 'Umb.Test.Editor.2',
-								meta: {
-									entityType: 'testEntity',
-								},
-							});
-							// And then register a extension that triggers this observable.
-							extensionRegistry.register({
-								type: 'section',
-								name: 'test-section-4',
-								alias: 'Umb.Test.Section.4',
-								weight: 9999,
-								meta: {
-									label: 'Test Section 4',
-									pathname: 'test-section-4',
-								},
-							});
+				extensionRegistry
+					.byType('section')
+					.subscribe((extensions) => {
+						amountOfTimesTriggered++;
+						const newAmount = extensions?.length ?? 0;
+						if (amountOfTimesTriggered === 0) {
+							expect(newAmount).to.eq(3);
 						}
-
-						if (newAmount === 4) {
-							expect(amountOfTimesTriggered).to.eq(1);
-							expect(extensions?.[0]?.alias).to.eq('Umb.Test.Section.4');
-							done();
+						if (amountOfTimesTriggered === 1) {
+							expect(newAmount).to.eq(4);
 						}
-					}
-				})
-				.unsubscribe();
-		});
+						if (lastAmount === newAmount) {
+							expect(null).to.eq('Update was triggered without a change, this test should fail.');
+						} else {
+							lastAmount = newAmount;
+
+							if (lastAmount === 3) {
+								// We registerer a extension that should not affect this observable.
+								extensionRegistry.register({
+									type: 'workspace',
+									name: 'test-editor-2',
+									alias: 'Umb.Test.Editor.2',
+									meta: {
+										entityType: 'testEntity',
+									},
+								});
+								// And then register a extension that triggers this observable.
+								extensionRegistry.register({
+									type: 'section',
+									name: 'test-section-4',
+									alias: 'Umb.Test.Section.4',
+									weight: 9999,
+									meta: {
+										label: 'Test Section 4',
+										pathname: 'test-section-4',
+									},
+								});
+							}
+
+							if (newAmount === 4) {
+								expect(amountOfTimesTriggered).to.eq(1);
+								expect(extensions?.[0]?.alias).to.eq('Umb.Test.Section.4');
+								done();
+							}
+						}
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('byTypes', () => {
 		const types = ['section', 'workspace'];
 
-		it('should get all extensions of the given types', (done) => {
-			extensionRegistry
-				.byTypes(types)
-				.subscribe((extensions) => {
-					expect(extensions).to.have.lengthOf(4);
-					expect(extensions?.[0]?.type).to.eq('section');
-					expect(extensions?.[1]?.type).to.eq('section');
-					expect(extensions?.[2]?.type).to.eq('workspace');
-					expect(extensions?.[3]?.type).to.eq('section');
-					done();
-				})
-				.unsubscribe();
-		});
+		it('should get all extensions of the given types', () =>
+			withDone((done) => {
+				extensionRegistry
+					.byTypes(types)
+					.subscribe((extensions) => {
+						expect(extensions).to.have.lengthOf(4);
+						expect(extensions?.[0]?.type).to.eq('section');
+						expect(extensions?.[1]?.type).to.eq('section');
+						expect(extensions?.[2]?.type).to.eq('workspace');
+						expect(extensions?.[3]?.type).to.eq('section');
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('should return extensions ordered by weight', (done) => {
-			extensionRegistry
-				.byTypes(types)
-				.subscribe((extensions) => {
-					expect(extensions?.[0]?.weight).to.eq(200);
-					expect(extensions?.[1]?.weight).to.eq(25);
-					expect(extensions?.[2]?.weight).to.eq(2);
-					expect(extensions?.[3]?.weight).to.eq(1);
-					done();
-				})
-				.unsubscribe();
-		});
+		it('should return extensions ordered by weight', () =>
+			withDone((done) => {
+				extensionRegistry
+					.byTypes(types)
+					.subscribe((extensions) => {
+						expect(extensions?.[0]?.weight).to.eq(200);
+						expect(extensions?.[1]?.weight).to.eq(25);
+						expect(extensions?.[2]?.weight).to.eq(2);
+						expect(extensions?.[3]?.weight).to.eq(1);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('getByType', () => {
@@ -364,67 +376,70 @@ describe('UmbExtensionRegistry with kinds', () => {
 		expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.true;
 	});
 
-	it('should merge with kinds', (done) => {
-		extensionRegistry
-			.byType('section')
-			.subscribe((extensions) => {
-				expect(extensions).to.have.lengthOf(3);
-				expect(extensions?.[0]?.elementName).to.not.eq('my-kind-element');
-				expect(extensions?.[1]?.alias).to.eq('Umb.Test.Section.3');
-				expect(extensions?.[1]?.meta.label).to.eq('Test Section 3');
-				expect(extensions?.[1]?.elementName).to.eq('my-kind-element');
-				expect(extensions?.[2]?.alias).to.eq('Umb.Test.Section.1');
-				expect(extensions?.[2]?.elementName).to.eq('my-kind-element');
-				expect(extensions?.[2]?.meta.label).to.eq('my-kind-meta-label');
-				done();
-			})
-			.unsubscribe();
-	});
-
-	it('should update extensions using kinds, when a kind appears', (done) => {
-		let amountOfTimesTriggered = -1;
-
-		extensionRegistry.unregister('Umb.Test.Kind');
-
-		extensionRegistry
-			.byType('section')
-			.subscribe((extensions) => {
-				amountOfTimesTriggered++;
-				expect(extensions).to.have.lengthOf(3);
-
-				if (amountOfTimesTriggered === 0) {
-					expect(extensions?.[2]?.meta.label).to.be.undefined;
-					expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.false;
-					extensionRegistry.register(manifests[0]); // Registration of the kind again.
-					expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.true;
-				} else if (amountOfTimesTriggered === 1) {
+	it('should merge with kinds', () =>
+		withDone((done) => {
+			extensionRegistry
+				.byType('section')
+				.subscribe((extensions) => {
+					expect(extensions).to.have.lengthOf(3);
+					expect(extensions?.[0]?.elementName).to.not.eq('my-kind-element');
+					expect(extensions?.[1]?.alias).to.eq('Umb.Test.Section.3');
+					expect(extensions?.[1]?.meta.label).to.eq('Test Section 3');
+					expect(extensions?.[1]?.elementName).to.eq('my-kind-element');
+					expect(extensions?.[2]?.alias).to.eq('Umb.Test.Section.1');
+					expect(extensions?.[2]?.elementName).to.eq('my-kind-element');
 					expect(extensions?.[2]?.meta.label).to.eq('my-kind-meta-label');
 					done();
-				}
-			})
-			.unsubscribe();
-	});
+				})
+				.unsubscribe();
+		}));
 
-	it('should update extensions using kinds, when a kind is removed', (done) => {
-		let amountOfTimesTriggered = -1;
+	it('should update extensions using kinds, when a kind appears', () =>
+		withDone((done) => {
+			let amountOfTimesTriggered = -1;
 
-		extensionRegistry
-			.byType('section')
-			.subscribe((extensions) => {
-				amountOfTimesTriggered++;
-				expect(extensions).to.have.lengthOf(3);
+			extensionRegistry.unregister('Umb.Test.Kind');
 
-				if (amountOfTimesTriggered === 0) {
-					expect(extensions?.[2]?.meta.label).to.not.be.undefined;
-					extensionRegistry.unregister('Umb.Test.Kind');
-					expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.false;
-				} else if (amountOfTimesTriggered === 1) {
-					expect(extensions?.[2]?.meta.label).to.be.undefined;
-					done();
-				}
-			})
-			.unsubscribe();
-	});
+			extensionRegistry
+				.byType('section')
+				.subscribe((extensions) => {
+					amountOfTimesTriggered++;
+					expect(extensions).to.have.lengthOf(3);
+
+					if (amountOfTimesTriggered === 0) {
+						expect(extensions?.[2]?.meta.label).to.be.undefined;
+						expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.false;
+						extensionRegistry.register(manifests[0]); // Registration of the kind again.
+						expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.true;
+					} else if (amountOfTimesTriggered === 1) {
+						expect(extensions?.[2]?.meta.label).to.eq('my-kind-meta-label');
+						done();
+					}
+				})
+				.unsubscribe();
+		}));
+
+	it('should update extensions using kinds, when a kind is removed', () =>
+		withDone((done) => {
+			let amountOfTimesTriggered = -1;
+
+			extensionRegistry
+				.byType('section')
+				.subscribe((extensions) => {
+					amountOfTimesTriggered++;
+					expect(extensions).to.have.lengthOf(3);
+
+					if (amountOfTimesTriggered === 0) {
+						expect(extensions?.[2]?.meta.label).to.not.be.undefined;
+						extensionRegistry.unregister('Umb.Test.Kind');
+						expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.false;
+					} else if (amountOfTimesTriggered === 1) {
+						expect(extensions?.[2]?.meta.label).to.be.undefined;
+						done();
+					}
+				})
+				.unsubscribe();
+		}));
 });
 
 describe('UmbExtensionRegistry with exclusions', () => {
@@ -736,74 +751,135 @@ describe('Add Conditions', () => {
 		expect(extUpdateSecondTime.conditions?.[0]?.alias).to.equal('Umb.Test.Condition.Valid');
 	});
 
-	it('should only update extensions when adding new conditions to one that matters', (done) => {
-		let amountOfTimesTriggered = -1;
+	it('should only update extensions when adding new conditions to one that matters', () =>
+		withDone((done) => {
+			let amountOfTimesTriggered = -1;
 
-		let subscription: any = undefined;
-		subscription = extensionRegistry
-			.byTypeAndAliases('section', ['Umb.Test.Section.1'])
-			.subscribe(async (extensions) => {
-				amountOfTimesTriggered++;
-				expect(extensions).to.have.lengthOf(1);
+			let subscription: any = undefined;
+			subscription = extensionRegistry
+				.byTypeAndAliases('section', ['Umb.Test.Section.1'])
+				.subscribe(async (extensions) => {
+					amountOfTimesTriggered++;
+					expect(extensions).to.have.lengthOf(1);
 
-				if (amountOfTimesTriggered === 0) {
-					expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.1');
-					expect(extensions?.[0]?.conditions.length).to.be.equal(1);
-					// Add a condition with a specific config to Section2
+					if (amountOfTimesTriggered === 0) {
+						expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.1');
+						expect(extensions?.[0]?.conditions.length).to.be.equal(1);
+						// Add a condition with a specific config to Section2
 
-					const workspaceCondition1 = {
-						alias: 'Umb.Test.Condition.Invalid',
-					};
+						const workspaceCondition1 = {
+							alias: 'Umb.Test.Condition.Invalid',
+						};
 
-					const workspaceCondition2 = {
-						alias: 'Umb.Test.Condition.Valid',
-					};
+						const workspaceCondition2 = {
+							alias: 'Umb.Test.Condition.Valid',
+						};
 
-					await Promise.resolve();
+						await Promise.resolve();
 
-					extensionRegistry.appendCondition('Umb.Test.Section.2', workspaceCondition1);
+						extensionRegistry.appendCondition('Umb.Test.Section.2', workspaceCondition1);
 
-					await Promise.resolve();
+						await Promise.resolve();
 
-					extensionRegistry.appendCondition('Umb.Test.Section.1', workspaceCondition2);
-				} else if (amountOfTimesTriggered === 1) {
-					expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.1');
-					expect(extensions?.[0]?.conditions.length).to.be.equal(2);
-					expect(extensions?.[0]?.conditions[1].alias).to.be.equal('Umb.Test.Condition.Valid');
+						extensionRegistry.appendCondition('Umb.Test.Section.1', workspaceCondition2);
+					} else if (amountOfTimesTriggered === 1) {
+						expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.1');
+						expect(extensions?.[0]?.conditions.length).to.be.equal(2);
+						expect(extensions?.[0]?.conditions[1].alias).to.be.equal('Umb.Test.Condition.Valid');
 
-					subscription.unsubscribe();
-					done();
-				}
-			});
+						subscription.unsubscribe();
+						done();
+					}
+				});
+		}));
+	it('should update extensions when adding new conditions', () =>
+		withDone((done) => {
+			let amountOfTimesTriggered = -1;
+
+			extensionRegistry
+				.byType('section')
+				.subscribe(async (extensions) => {
+					amountOfTimesTriggered++;
+					expect(extensions).to.have.lengthOf(2);
+
+					if (amountOfTimesTriggered === 0) {
+						expect(extensions?.[1]?.alias).to.be.equal('Umb.Test.Section.1');
+						expect(extensions?.[1]?.conditions.length).to.be.equal(1);
+						expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.2');
+						expect(extensions?.[0]?.conditions).to.be.undefined;
+						// Add a condition with a specific config to Section2
+						const workspaceCondition: WorkspaceAliasConditionConfig = {
+							alias: UMB_WORKSPACE_CONDITION_ALIAS,
+							match: 'Umb.Workspace.Document',
+						};
+
+						extensionRegistry.appendCondition('Umb.Test.Section.2', workspaceCondition);
+					} else if (amountOfTimesTriggered === 1) {
+						expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.2');
+						expect(extensions?.[0]?.conditions).to.not.be.undefined;
+						expect(extensions?.[0]?.conditions.length).to.be.equal(1);
+						done();
+					}
+				})
+				.unsubscribe();
+		}));
+});
+
+describe('UmbExtensionRegistry observables', () => {
+	let extensionRegistry: UmbExtensionRegistry<ManifestBase>;
+
+	beforeEach(() => {
+		extensionRegistry = new UmbExtensionRegistry();
+		extensionRegistry.register({ type: 'section', alias: 'Umb.Test.Section', name: 'Test Section' });
 	});
-	it('should update extensions when adding new conditions', (done) => {
-		let amountOfTimesTriggered = -1;
 
-		extensionRegistry
-			.byType('section')
-			.subscribe(async (extensions) => {
-				amountOfTimesTriggered++;
-				expect(extensions).to.have.lengthOf(2);
+	it('are stateful observables', () => {
+		const observables = [
+			extensionRegistry.byAlias('Umb.Test.Section'),
+			extensionRegistry.byType('section'),
+			extensionRegistry.byTypes(['section']),
+			extensionRegistry.byTypeAndAlias('section', 'Umb.Test.Section'),
+			extensionRegistry.byTypeAndAliases('section', ['Umb.Test.Section']),
+			extensionRegistry.byTypeAndFilter('section', () => true),
+			extensionRegistry.byTypesAndFilter(['section'], () => true),
+		];
+		for (const observable of observables) {
+			expect(umbIsStatefulObservable(observable)).to.be.true;
+		}
+	});
 
-				if (amountOfTimesTriggered === 0) {
-					expect(extensions?.[1]?.alias).to.be.equal('Umb.Test.Section.1');
-					expect(extensions?.[1]?.conditions.length).to.be.equal(1);
-					expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.2');
-					expect(extensions?.[0]?.conditions).to.be.undefined;
-					// Add a condition with a specific config to Section2
-					const workspaceCondition: WorkspaceAliasConditionConfig = {
-						alias: UMB_WORKSPACE_CONDITION_ALIAS,
-						match: 'Umb.Workspace.Document',
-					};
+	it('evaluate their filter for parts derived from them while those parts are observed', () => {
+		let filterCalls = 0;
+		const part = createObservablePart(
+			extensionRegistry.byTypeAndFilter('section', () => {
+				filterCalls++;
+				return true;
+			}),
+			(x) => x[0]?.alias,
+		);
+		const subscription = part.subscribe();
+		filterCalls = 0;
 
-					extensionRegistry.appendCondition('Umb.Test.Section.2', workspaceCondition);
-				} else if (amountOfTimesTriggered === 1) {
-					expect(extensions?.[0]?.alias).to.be.equal('Umb.Test.Section.2');
-					expect(extensions?.[0]?.conditions).to.not.be.undefined;
-					expect(extensions?.[0]?.conditions.length).to.be.equal(1);
-					done();
-				}
-			})
-			.unsubscribe();
+		extensionRegistry.register({ type: 'section', alias: 'Umb.Test.Section.Another', name: 'Another Test Section' });
+		subscription.unsubscribe();
+
+		expect(filterCalls).to.be.greaterThan(0);
+	});
+
+	it('stop evaluating their filter once parts derived from them have no subscribers left', () => {
+		let filterCalls = 0;
+		const part = createObservablePart(
+			extensionRegistry.byTypeAndFilter('section', () => {
+				filterCalls++;
+				return true;
+			}),
+			(x) => x[0]?.alias,
+		);
+		part.subscribe().unsubscribe();
+		filterCalls = 0;
+
+		extensionRegistry.register({ type: 'section', alias: 'Umb.Test.Section.Another', name: 'Another Test Section' });
+
+		expect(filterCalls).to.equal(0);
 	});
 });

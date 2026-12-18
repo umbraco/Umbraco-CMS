@@ -1,0 +1,194 @@
+using System.Security.Claims;
+using Moq;
+using NUnit.Framework;
+using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Actions;
+using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
+using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Cms.Core.Preview;
+using Umbraco.Cms.Core.Services;
+
+namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Preview;
+
+[TestFixture]
+public class PreviewAccessEvaluatorTests
+{
+    private const int StartNodeId = 1000;
+    private const string InsideStartNodePath = "-1,1000,1001";
+    private const string OutsideStartNodePath = "-1,2000,2001";
+
+    private readonly Guid _userKey = Guid.NewGuid();
+
+    [Test]
+    public void Allows_Any_Document_Without_A_Preview_User()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(user: null, out _);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(OutsideStartNodePath)));
+    }
+
+    [Test]
+    public void Allows_Document_Inside_Start_Node()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Refuses_Document_Outside_Start_Node()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _);
+
+        Assert.IsFalse(evaluator.CanPreviewDocument(Content(OutsideStartNodePath)));
+    }
+
+    [Test]
+    public void Refuses_Document_Without_Browse_Permission()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _, permissions: [ActionUpdate.ActionLetter]);
+
+        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Refuses_Document_Without_Content_Section_Access()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Settings]), out _);
+
+        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Does_Not_Load_Permissions_Without_Content_Section_Access()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(sections: [Constants.Applications.Settings]),
+            out Mock<IUserService> userService);
+
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Never);
+    }
+
+    [Test]
+    public void Evaluates_Each_Path_Once_Per_Request()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out Mock<IUserService> userService);
+
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Once);
+    }
+
+    [Test]
+    public void Loads_Permissions_Once_Per_Request_For_Different_Paths()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out Mock<IUserService> userService);
+
+        evaluator.CanPreviewDocument(Content(InsideStartNodePath));
+        evaluator.CanPreviewDocument(Content("-1,1000,1002"));
+        evaluator.CanPreviewDocument(Content("-1,1000,1003"));
+
+        userService.Verify(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()), Times.Once);
+        userService.Verify(x => x.GetPermissionsForPath(It.IsAny<IUser>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [TestCase(ActionBrowse.ActionLetter, ActionUpdate.ActionLetter, false)]
+    [TestCase(ActionUpdate.ActionLetter, ActionBrowse.ActionLetter, true)]
+    public void Prefers_Permission_Set_On_An_Ancestor_Over_The_Group_Default(
+        string defaultPermission,
+        string ancestorPermission,
+        bool expected)
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(defaultPermissions: [defaultPermission]),
+            out _,
+            permissions: [ancestorPermission]);
+
+        Assert.AreEqual(expected, evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Falls_Back_To_The_Group_Default_For_A_Path_Without_Set_Permissions()
+    {
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(defaultPermissions: [ActionBrowse.ActionLetter]),
+            out _,
+            permissions: [ActionUpdate.ActionLetter],
+            permissionNodeId: 2000);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    [Test]
+    public void Combines_The_Permissions_Of_All_The_Users_Groups()
+    {
+        // Group 1 loses browse on the ancestor; group 2 keeps it by default.
+        PreviewAccessEvaluator evaluator = CreateEvaluator(
+            CreateUser(groups: [Group(1, ActionBrowse.ActionLetter), Group(2, ActionBrowse.ActionLetter)]),
+            out _,
+            permissions: [ActionUpdate.ActionLetter]);
+
+        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+    }
+
+    private static IPublishedContent Content(string path)
+        => Mock.Of<IPublishedContent>(x => x.Path == path && x.Key == Guid.NewGuid());
+
+    private static IReadOnlyUserGroup Group(int id, params string[] defaultPermissions)
+        => Mock.Of<IReadOnlyUserGroup>(x => x.Id == id
+            && x.StartContentId == StartNodeId
+            && x.Permissions == new HashSet<string>(defaultPermissions));
+
+    private IUser CreateUser(
+        string[]? sections = null,
+        string[]? defaultPermissions = null,
+        IReadOnlyUserGroup[]? groups = null)
+    {
+        groups ??= [Group(1, defaultPermissions ?? [])];
+
+        var user = new Mock<IUser>();
+        user.SetupGet(x => x.Key).Returns(_userKey);
+        user.SetupGet(x => x.Id).Returns(1234);
+        user.SetupGet(x => x.AllowedSections).Returns(sections ?? [Constants.Applications.Content]);
+        user.SetupGet(x => x.Groups).Returns(groups);
+        user.SetupGet(x => x.StartContentIds).Returns([]);
+        return user.Object;
+    }
+
+    private PreviewAccessEvaluator CreateEvaluator(
+        IUser? user,
+        out Mock<IUserService> userService,
+        string[]? permissions = null,
+        int permissionNodeId = StartNodeId)
+    {
+        var previewService = new Mock<IPreviewService>();
+        previewService
+            .Setup(x => x.TryGetPreviewClaimsIdentityAsync())
+            .ReturnsAsync(user is null
+                ? Attempt<ClaimsIdentity>.Fail()
+                : Attempt.Succeed(new ClaimsIdentity([new Claim(Constants.Security.OpenIdDictSubClaimType, _userKey.ToString())])));
+
+        userService = new Mock<IUserService>();
+        userService.Setup(x => x.GetAsync(_userKey)).ReturnsAsync(user);
+        userService
+            .Setup(x => x.GetPermissions(It.IsAny<IUser>(), It.IsAny<int[]>()))
+            .Returns(new EntityPermissionCollection(
+                [new EntityPermission(1, permissionNodeId, new HashSet<string>(permissions ?? [ActionBrowse.ActionLetter]))]));
+
+        var entityService = new Mock<IEntityService>();
+        entityService
+            .Setup(x => x.GetAllPaths(UmbracoObjectTypes.Document, It.IsAny<int[]>()))
+            .Returns((UmbracoObjectTypes _, int[] ids) => ids.Select(id => new TreeEntityPath { Id = id, Path = $"-1,{id}" }));
+
+        // A request cache is required for the per-request memoization to be observable.
+        var appCaches = new AppCaches(NoAppCache.Instance, new DictionaryAppCache(), new IsolatedCaches(_ => NoAppCache.Instance));
+
+        return new PreviewAccessEvaluator(previewService.Object, userService.Object, entityService.Object, appCaches);
+    }
+}

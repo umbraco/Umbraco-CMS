@@ -1,5 +1,7 @@
 # Package Development
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 ---
 
 How to structure, organize, and build packages within the Umbraco Backoffice frontend. For architecture concepts (extension registry, context API, repository pattern), see [Architecture](./architecture.md). For import boundary rules, see [Developer Roles](./architecture.md#developer-roles--import-boundaries).
@@ -76,7 +78,7 @@ Only export what constitutes the public contract — context tokens, types, cons
 
 ## Registering Package Module Export
 
-To make a module importable by other packages:
+To make a module importable by other packages (the `general-create-package` and `core-add-module` skills already do this for the modules they create):
 
 1. Add the subpath to `package.json` exports:
 ```json
@@ -96,7 +98,7 @@ This ensures TypeScript, the browser import map, and test configs all resolve th
 
 No hardcoded UI-facing strings. All user-visible text must go through the localization system. Keys live in `src/assets/lang/en.ts`, grouped by feature area, referenced as `group_keyName` (e.g., `this.localize.term('actions_create')`).
 
-For step-by-step instructions on adding localization keys and using them in elements or controllers, use the `general-add-localization` skill.
+To add localization keys — including how to name the group and term — and use them in elements or controllers, use the `general-add-localization` skill.
 
 ### Active language
 

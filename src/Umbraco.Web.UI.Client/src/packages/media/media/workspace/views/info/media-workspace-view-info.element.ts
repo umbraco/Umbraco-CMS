@@ -131,7 +131,7 @@ export class UmbMediaWorkspaceViewInfoElement extends UmbLitElement {
 		return html`
 			${this.#renderTrashState()} ${this.#renderCreateDate()} ${this.#renderUpdateDate()}
 			<div class="general-item">
-				<strong><umb-localize key="content_mediaType">Media Type</umb-localize></strong>
+				<strong><umb-localize key="content_mediatype">Media Type</umb-localize></strong>
 				<uui-ref-node-document-type
 					standalone
 					href=${ifDefined(
@@ -144,7 +144,15 @@ export class UmbMediaWorkspaceViewInfoElement extends UmbLitElement {
 			</div>
 			<div class="general-item">
 				<strong><umb-localize key="template_id">Id</umb-localize></strong>
-				<span>${this._mediaUnique}</span>
+				<span
+					><uui-button-copy-text
+						class="opaque"
+						.text=${this._mediaUnique}
+						label=${this.localize.term('general_copy')}
+						title=${this.localize.term('general_copy')}
+						>${this._mediaUnique}</uui-button-copy-text
+					></span
+				>
 			</div>
 		`;
 	}
@@ -220,9 +228,13 @@ export class UmbMediaWorkspaceViewInfoElement extends UmbLitElement {
 				margin-bottom: var(--uui-size-space-6);
 			}
 
-			uui-ref-node-document-type[readonly] {
-				padding-top: 7px;
-				padding-bottom: 7px;
+			uui-button-copy-text.opaque {
+				text-align: left;
+				--uui-button-content-align: left;
+				--uui-button-padding-top-factor: 0;
+				--uui-button-padding-bottom-factor: 0;
+				--uui-button-padding-left-factor: 0;
+				--uui-button-padding-right-factor: 0;
 			}
 		`,
 	];
