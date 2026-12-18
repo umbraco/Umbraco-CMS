@@ -25,7 +25,10 @@ export class UmbUfmLinkElement extends UmbUfmElementBase {
 							? (value as Record<string, unknown>)[this.alias]
 							: (value as unknown);
 
-					if (!temp) return;
+					if (!temp) {
+						this.value = '';
+						return;
+					}
 
 					const items = Array.isArray(temp) ? temp : [temp];
 					const names = await Promise.all(items.map(async (item) => await this.#getName(item)));
