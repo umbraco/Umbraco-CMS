@@ -11,8 +11,8 @@ export interface UmbPropertyEditorUiInteractionMemoryManagerArgs {
 
 /**
  * Persists a property editor's interaction memories to the app-root interaction-memory store, keyed by
- * a prefix plus a hash of the property editor's configuration, so they survive the property editor
- * being recreated.
+ * a prefix plus a hash of the property editor's configuration (or an explicit memory key), so they
+ * survive the property editor being recreated.
  *
  * This is the only layer that talks to that store. It is deliberately not an
  * `UmbInteractionMemoryManager`: a modal's memories reach it by being relayed up from the scope the
@@ -27,6 +27,7 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 
 	#interactionMemoryContext?: typeof UMB_INTERACTION_MEMORY_CONTEXT.TYPE;
 	#configHashCode?: number;
+	#explicitMemoryKey?: string;
 	#memoryUniquePrefix: string;
 	#init?: Promise<unknown>;
 	#warnedAboutMissingConfig = false;
@@ -50,7 +51,20 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 	 * @memberof UmbPropertyEditorUiInteractionMemoryManager
 	 */
 	setPropertyEditorConfig(config: UmbPropertyEditorConfigCollection | undefined) {
-		this.#setConfigHash(config);
+		const configString = config ? JSON.stringify(config.toObject()) : '';
+		this.#configHashCode = simpleHashCode(configString);
+		this.#observeInteractionMemory();
+	}
+
+	/**
+	 * Sets an explicit key for the interaction memory, replacing the one derived from the property editor config.
+	 * Property editors that set the same key share their memories, regardless of how they are otherwise configured.
+	 * The key takes precedence over the config, regardless of the order in which the two are set.
+	 * @param {(string | undefined)} memoryKey - The key to share memories under, or `undefined` to fall back to the config.
+	 * @memberof UmbPropertyEditorUiInteractionMemoryManager
+	 */
+	setMemoryKey(memoryKey: string | undefined) {
+		this.#explicitMemoryKey = memoryKey;
 		this.#observeInteractionMemory();
 	}
 
@@ -62,7 +76,7 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 	 */
 	async saveMemoriesForPropertyEditor(memories: Array<UmbInteractionMemoryModel>): Promise<void> {
 		await this.#init;
-		if (!this.#hasConfigHash()) return;
+		if (!this.#hasMemoryKey()) return;
 
 		this.#memories.setValue(memories);
 		this.#interactionMemoryContext?.memory.setMemory({ unique: this.#getInteractionMemoryUnique(), memories });
@@ -75,14 +89,18 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 	 */
 	async deleteMemoriesForPropertyEditor(): Promise<void> {
 		await this.#init;
-		if (!this.#hasConfigHash()) return;
+		if (!this.#hasMemoryKey()) return;
 
 		this.#memories.setValue([]);
 		this.#interactionMemoryContext?.memory.deleteMemory(this.#getInteractionMemoryUnique());
 	}
 
-	#hasConfigHash(): boolean {
-		if (this.#configHashCode !== undefined) return true;
+	get #memoryKey(): number | string | undefined {
+		return this.#explicitMemoryKey ?? this.#configHashCode;
+	}
+
+	#hasMemoryKey(): boolean {
+		if (this.#memoryKey !== undefined) return true;
 
 		// Without a hash there is no key to store under, so the memories would be silently dropped. It
 		// means `setPropertyEditorConfig` was never called — it has to be called unconditionally, before
@@ -97,11 +115,11 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 	}
 
 	#getInteractionMemoryUnique() {
-		return `${this.#memoryUniquePrefix}PropertyEditorUi${this.#configHashCode !== undefined ? '-' + this.#configHashCode : ''}`;
+		return `${this.#memoryUniquePrefix}PropertyEditorUi${this.#memoryKey !== undefined ? '-' + this.#memoryKey : ''}`;
 	}
 
 	#observeInteractionMemory() {
-		if (!this.#interactionMemoryContext || this.#configHashCode === undefined) return;
+		if (!this.#interactionMemoryContext || this.#memoryKey === undefined) return;
 		this.observe(
 			this.#interactionMemoryContext.memory.memory(this.#getInteractionMemoryUnique()),
 			(memory) => {
@@ -109,10 +127,5 @@ export class UmbPropertyEditorUiInteractionMemoryManager extends UmbControllerBa
 			},
 			'observeMemory',
 		);
-	}
-
-	#setConfigHash(config: UmbPropertyEditorConfigCollection | undefined) {
-		const configString = config ? JSON.stringify(config.toObject()) : '';
-		this.#configHashCode = simpleHashCode(configString);
 	}
 }
