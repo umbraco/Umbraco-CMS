@@ -1,7 +1,8 @@
 import type { UmbDefaultTreeElement } from './default-tree.element.js';
 import type { ManifestTreeView } from '../view/tree-view.extension.js';
 import type { UmbTreeItemModel } from '../types.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbArrayState, UmbBooleanState, UmbNumberState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import './default-tree.element.js';

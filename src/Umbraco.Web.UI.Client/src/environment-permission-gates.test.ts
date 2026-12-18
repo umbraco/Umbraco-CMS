@@ -10,7 +10,7 @@ import { manifests as scriptManifests } from './packages/templating/scripts/mani
 import { manifests as stylesheetManifests } from './packages/templating/stylesheets/manifests.js';
 import { manifests as templateManifests } from './packages/templating/templates/manifests.js';
 import { manifests as webhookManifests } from './packages/webhook/webhook/manifests.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 type UmbTestManifest = {

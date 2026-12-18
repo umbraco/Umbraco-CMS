@@ -1,6 +1,7 @@
 import { UmbPropertyEditorUITagsElement } from './property-editor-ui-tags.element.js';
 import type { UmbTagsInputElement } from '../../components/tags-input/tags-input.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
