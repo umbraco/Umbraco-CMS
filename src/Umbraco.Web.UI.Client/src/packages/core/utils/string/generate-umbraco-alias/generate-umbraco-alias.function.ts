@@ -1,11 +1,11 @@
 import { toCamelCase } from '../to-camel-case/index.js';
-import { UMB_ALIAS_ASCII_REPLACEMENTS, UMB_ALIAS_CHAR_REPLACEMENTS } from './alias-character-replacements.js';
+import { ALIAS_ASCII_REPLACEMENTS, ALIAS_CHAR_REPLACEMENTS } from './alias-character-replacements.js';
 
 const toAscii = (text: string) =>
 	Array.from(text.normalize('NFC'), (character) => {
-		character = UMB_ALIAS_CHAR_REPLACEMENTS[character] ?? character;
+		character = ALIAS_CHAR_REPLACEMENTS[character] ?? character;
 		if (character.length !== 1 || character.charCodeAt(0) < 128) return character;
-		return UMB_ALIAS_ASCII_REPLACEMENTS.get(character) ?? ' ';
+		return ALIAS_ASCII_REPLACEMENTS.get(character) ?? ' ';
 	}).join('');
 
 /**

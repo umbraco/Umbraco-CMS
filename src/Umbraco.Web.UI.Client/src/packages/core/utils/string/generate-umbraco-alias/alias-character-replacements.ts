@@ -1,7 +1,7 @@
 // Mirrors the server's alias cleaning (Umbraco.Core DefaultShortStringHelper), so an alias generated here is kept unchanged when saved.
 
 // Mirrors RequestHandlerSettings.DefaultCharCollection.
-export const UMB_ALIAS_CHAR_REPLACEMENTS: Record<string, string> = {
+export const ALIAS_CHAR_REPLACEMENTS: Record<string, string> = {
 	' ': '-',
 	'"': '',
 	"'": '',
@@ -243,7 +243,7 @@ const ASCII_REPLACEMENT_GROUPS: Record<string, string> = {
 	zh: 'ж',
 };
 
-export const UMB_ALIAS_ASCII_REPLACEMENTS: ReadonlyMap<string, string> = new Map(
+export const ALIAS_ASCII_REPLACEMENTS: ReadonlyMap<string, string> = new Map(
 	Object.entries(ASCII_REPLACEMENT_GROUPS).flatMap(([replacement, characters]) =>
 		Array.from(characters, (character) => [character, replacement] as const),
 	),
