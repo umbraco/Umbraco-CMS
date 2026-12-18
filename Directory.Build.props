@@ -20,6 +20,11 @@
     <WarnOnPackingNonPackableProject>false</WarnOnPackingNonPackableProject>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- Set to true to skip the npm restore and build of the backoffice and login, for back-end only work. -->
+    <SkipFrontendBuild>false</SkipFrontendBuild>
+  </PropertyGroup>
+
 
   <PropertyGroup>
     <!--

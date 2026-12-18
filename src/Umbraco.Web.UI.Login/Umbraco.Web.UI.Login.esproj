@@ -13,11 +13,11 @@
     <LoginBuildInput Include="$(BackofficeProjectPath)src\**;$(BackofficeProjectPath)package-lock.json" />
   </ItemGroup>
 
-  <Target Name="RestoreLogin" Inputs="package-lock.json" Outputs="node_modules\.package-lock.json">
+  <Target Name="RestoreLogin" Condition="'$(SkipFrontendBuild)' != 'true'" Inputs="package-lock.json" Outputs="node_modules\.package-lock.json">
     <Exec Command="npm ci --no-fund --no-audit --prefer-offline --ignore-scripts" />
   </Target>
 
-  <Target Name="BuildLogin" AfterTargets="CoreCompile" DependsOnTargets="RestoreLogin" Inputs="@(LoginBuildInput)" Outputs="$(LoginAssetsPath)\login.js">
+  <Target Name="BuildLogin" Condition="'$(SkipFrontendBuild)' != 'true'" AfterTargets="CoreCompile" DependsOnTargets="RestoreLogin" Inputs="@(LoginBuildInput)" Outputs="$(LoginAssetsPath)\login.js">
     <MSBuild Projects="$(BackofficeProjectPath)Umbraco.Web.UI.Client.esproj" Targets="RestoreBackoffice" />
     <Exec Command="$(BuildCommand)" />
     <!-- Set only when the build actually runs. MSBuild still sets other properties and items for a target it skips as up to date. -->
@@ -27,7 +27,8 @@
   </Target>
 
   <Target Name="ReportLoginUpToDate" AfterTargets="BuildLogin" Condition="'$(_LoginBuildRan)' != 'true'">
-    <Message Importance="high" Text="The login is up to date, skipping its build. Rebuild the project to force it." />
+    <Message Importance="high" Text="The login is up to date, skipping its build. Rebuild the project to force it." Condition="'$(SkipFrontendBuild)' != 'true'" />
+    <Message Importance="high" Text="Skipping the login build because SkipFrontendBuild is true." Condition="'$(SkipFrontendBuild)' == 'true'" />
   </Target>
 
   <!-- A preserve.login file in the repository root keeps the assets on clean. -->

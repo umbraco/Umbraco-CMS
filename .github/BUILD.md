@@ -60,12 +60,13 @@ When the page loads in your web browser, you can follow the installer to set up 
 
 If you are working on back-end only features, when switching branches or pulling down the latest from GitHub, you will find the front-end getting rebuilt periodically when you look to build the back-end changes. This can take a while and slow you down. So if for a period of time you don't care about changes in the front-end, you can disable this build step.
 
-Go to `Umbraco.Web.UI.Client.esproj` and `Umbraco.Web.UI.Login.esproj` and disable the following lines of MsBuild by adding a `Condition="false"` attribute:
+Go to `Directory.Build.props` in the repository root and set `SkipFrontendBuild` to `true`:
 
 ```xml
-<Exec Command="npm ci --no-fund --no-audit --prefer-offline" Condition="false" />
-<Exec Command="$(BuildCommand)" Condition="false" />
+<SkipFrontendBuild>true</SkipFrontendBuild>
 ```
+
+The front-end assets you already built are kept and still served. For a single build from the command line, `dotnet build -p:SkipFrontendBuild=true` does the same without changing the file.
 
 Just be careful not to include this change in your PR.
 
