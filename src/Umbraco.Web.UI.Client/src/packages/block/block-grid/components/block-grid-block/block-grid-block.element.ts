@@ -56,6 +56,8 @@ export class UmbBlockGridBlockElement extends UmbBlockRefNameSlotMixin(UmbLitEle
 		css`
 			:host {
 				display: block;
+				height: 100%;
+				box-sizing: border-box;
 				margin-bottom: 1px;
 			}
 
