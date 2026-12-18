@@ -48,7 +48,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 import type { UmbMy{Name}PermissionMeta } from '../types.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { mergeObservables, UmbArrayState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
+import { mergeObservables, UmbArrayState, UmbStringState } from '@umbraco-cms/backoffice/observable-api';
 import type {
 	UmbPermission,
 	UmbPermissionTypeEvaluatorApi,
@@ -64,7 +64,7 @@ export class UmbMy{Name}PermissionTypeEvaluator
 	// Value-aware states: results are recomputed only when a value actually changes.
 	#permissions = new UmbArrayState<UmbMy{Name}Permission>([], (x) => x);
 	/** `undefined` while unknown, `null` where there is no scope of this type. */
-	#scope = new UmbObjectState<string | null | undefined>(undefined);
+	#scope = new UmbStringState<null | undefined>(undefined);
 	#destroyed = false;
 
 	constructor(host: UmbControllerHost) {
