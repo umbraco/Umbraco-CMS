@@ -106,6 +106,7 @@ export class UiBaseLocators extends BasePage {
 
   // Composition & Structure
   public readonly compositionsBtn: Locator;
+  private readonly contentTypeDesignEditorTab: Locator;
   public readonly allowAtRootBtn: Locator;
   public readonly allowedChildNodesModal: Locator;
   public readonly addCollectionBtn: Locator;
@@ -164,6 +165,8 @@ export class UiBaseLocators extends BasePage {
 
   // Icon
   public readonly iconBtn: Locator;
+  public readonly iconPickerModal: Locator;
+  public readonly iconPickerSearchTxt: Locator;
 
   // Create Link
   public readonly createLink: Locator;
@@ -182,6 +185,7 @@ export class UiBaseLocators extends BasePage {
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
+  public readonly mediaCaptionAltTextModalPreviewImg: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
   public readonly imageCropperField: Locator;
@@ -231,6 +235,7 @@ export class UiBaseLocators extends BasePage {
   // Workspace & Action
   public readonly workspaceAction: Locator;
   public readonly workspaceActionMenuBtn: Locator;
+  public readonly workspaceNameTxt: Locator;
   public readonly entityAction: Locator;
   public readonly openEntityAction: Locator;
 
@@ -401,6 +406,7 @@ export class UiBaseLocators extends BasePage {
 
     // Composition & Structure
     this.compositionsBtn = page.getByTestId("edit-compositions");
+    this.contentTypeDesignEditorTab = page.locator("umb-content-type-design-editor-tab").first();
     this.allowAtRootBtn = page
       .locator("label")
       .filter({ hasText: "Allow at root" });
@@ -482,6 +488,8 @@ export class UiBaseLocators extends BasePage {
 
     // Icon
     this.iconBtn = page.getByLabel("icon");
+    this.iconPickerModal = page.locator("umb-icon-picker-modal");
+    this.iconPickerSearchTxt = this.iconPickerModal.locator("#search #input");
 
     // Create Link
     this.createLink = page.getByRole("link", { name: "Create", exact: true });
@@ -510,6 +518,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
+    this.mediaCaptionAltTextModalPreviewImg = page.locator(
+      "umb-media-caption-alt-text-modal #mainobject img",
+    );
     this.clickToUploadBtn = page
       .locator("#splitViews")
       .getByRole("button", { name: "Click to upload" });
@@ -606,6 +617,7 @@ export class UiBaseLocators extends BasePage {
     this.workspaceActionMenuBtn = page.getByTestId(
       "workspace:action-menu-button",
     );
+    this.workspaceNameTxt = page.locator("#name-input #input");
     this.entityAction = page.locator(
       "umb-entity-action-list umb-entity-action",
     );
@@ -630,7 +642,7 @@ export class UiBaseLocators extends BasePage {
     );
 
     // Block
-    this.blockTypeCard = page.locator("uui-card-block-type");
+    this.blockTypeCard = page.locator("umb-block-type-card");
   }
 
   // Helper Methods
@@ -687,7 +699,7 @@ export class UiBaseLocators extends BasePage {
     if (isInModal) {
       menuItem = this.sidebarModal.locator(`uui-menu-item[label="${name}"]`);
     } else {
-      menuItem = this.getMenuItemByLabel(name);
+      menuItem = this.getMenuItemByLabel(name).first();
     }
     await this.waitForVisible(menuItem, ConstantHelper.timeout.long);
     const isCaretButtonOpen = await menuItem.getAttribute("show-children");
@@ -723,7 +735,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   async isTreeItemVisible(name: string, isVisible = true) {
-    await this.isVisible(
+    await this.isAnyVisible(
       this.treeItem.locator('[label="' + name + '"]'),
       isVisible,
     );
@@ -731,10 +743,11 @@ export class UiBaseLocators extends BasePage {
 
   async doesTreeItemHaveTheCorrectIcon(name: string, icon: string) {
     return await this.isVisible(
-      this.treeItem
-        .filter({ hasText: name })
-        .locator("umb-icon")
-        .locator('[name="' + icon + '"]'),
+      this.getMenuItemByLabel(name)
+        .first()
+        .locator("#icon-container umb-icon")
+        .first()
+        .and(this.page.locator(`[name="${icon}"]`)),
     );
   }
 
@@ -850,8 +863,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickConfirmCreateFolderButton() {
-    await this.click(this.confirmCreateFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.confirmCreateFolderBtn);
   }
 
   async clickConfirmRemoveButton() {
@@ -889,8 +901,18 @@ export class UiBaseLocators extends BasePage {
 
   // Folder Methods
   async clickCreateFolderButton() {
-    await this.click(this.createFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.createFolderBtn);
+  }
+
+  // TODO: replace with a single click once #23789 is fixed.
+  protected async submitFolderModal(submitButton: Locator) {
+    await this.waitForVisible(submitButton);
+    await expect(async () => {
+      if (await submitButton.isVisible()) {
+        await this.click(submitButton);
+      }
+      await expect(submitButton).toBeHidden({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
   }
 
   async enterFolderName(folderName: string) {
@@ -942,6 +964,44 @@ export class UiBaseLocators extends BasePage {
 
   async clickFilterChooseButton() {
     await this.click(this.filterChooseBtn);
+  }
+
+  // Read-only Workspace Methods
+  async isSaveButtonEnabled(isEnabled: boolean = true) {
+    const saveButton = this.page.getByTestId(/^workspace-action:.*Save$/);
+    await this.isVisible(saveButton);
+    if (isEnabled) {
+      await expect(saveButton).not.toHaveAttribute("disabled", { timeout: ConstantHelper.timeout.medium });
+    } else {
+      await expect(saveButton).toHaveAttribute("disabled", { timeout: ConstantHelper.timeout.medium });
+    }
+  }
+
+  async isWorkspaceNameEditable(isEditable: boolean = true) {
+    await expect(this.enterAName).toBeEditable({ editable: isEditable, timeout: ConstantHelper.timeout.medium });
+  }
+
+  async isPropertyTypeEditable(name: string, isEditable: boolean = true) {
+    const propertyType = this.page.getByTestId(`property-type:${name}`);
+    await this.isVisible(propertyType);
+    await this.isVisible(propertyType.getByTestId("action:editor-settings"), isEditable);
+    await this.isVisible(propertyType.getByTestId("action:delete"), isEditable);
+  }
+
+  async isAddPropertyButtonVisible(isVisible: boolean = true) {
+    await this.isVisible(this.addPropertyBtn, isVisible);
+  }
+
+  async isReadOnlyTagVisible(isVisible: boolean = true) {
+    await this.isVisible(this.page.locator("#read-only-tag"), isVisible);
+  }
+
+  async isEntityDetailForbiddenVisible(isVisible: boolean = true) {
+    await this.isVisible(this.page.locator("umb-entity-detail-forbidden"), isVisible);
+  }
+
+  async doesEntityDetailForbiddenHaveText(text: string) {
+    await this.containsText(this.page.locator("umb-entity-detail-forbidden"), text);
   }
 
   // Success State Methods
@@ -1105,6 +1165,18 @@ export class UiBaseLocators extends BasePage {
     }
   }
 
+  /**
+   * Opens a workspace route of the current section directly, as a bookmark would.
+   * @param route - The route after `workspace/`, for example `language/create`.
+   */
+  async goToWorkspaceRoute(route: string) {
+    const sectionUrl = this.page.url().match(/^.*?\/section\/[^/?#]+/)?.[0];
+    if (!sectionUrl) {
+      throw new Error(`Cannot open the workspace route '${route}' outside a section: ${this.page.url()}`);
+    }
+    await this.page.goto(`${sectionUrl}/workspace/${route}`);
+  }
+
   async goToSettingsTreeItem(settingsTreeItemName: string) {
     await this.goToSection(ConstantHelper.sections.settings);
     await this.clickTreeItemWithName(settingsTreeItemName);
@@ -1221,9 +1293,21 @@ export class UiBaseLocators extends BasePage {
   }
 
   async updateIcon(iconName: string) {
-    await this.click(this.iconBtn, { force: true });
-    await this.searchForTypeToFilterValue(iconName);
-    await this.clickLabelWithName(iconName, true, true);
+    await this.waitForContentTypeDesignViewToBeRendered();
+    await expect(async () => {
+      if ((await this.iconPickerModal.count()) === 0) {
+        await this.click(this.iconBtn, {force: true});
+      }
+      await expect(this.iconPickerSearchTxt).toBeVisible({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
+    await this.enterText(this.iconPickerSearchTxt, iconName);
+    const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    await expect(async () => {
+      if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
+        await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
+      }
+      await expect(iconOption).toHaveClass(/selected/, {timeout: ConstantHelper.timeout.short});
+    }).toPass({timeout: ConstantHelper.timeout.long});
     await this.clickSubmitButton();
   }
 
@@ -1285,11 +1369,16 @@ export class UiBaseLocators extends BasePage {
     await this.enterText(this.enterPropertyEditorDescriptionTxt, description);
   }
 
-  async isPropertyEditorUiWithNameReadOnly(name: string) {
+  async isPropertyEditorUiWithNameReadOnly(name: string, isReadOnly: boolean = true) {
     const propertyEditorUiLocator = this.page.locator(
       "umb-property-editor-ui-" + name,
     );
-    await this.hasAttribute(propertyEditorUiLocator, "readonly", "");
+    if (isReadOnly) {
+      await this.hasAttribute(propertyEditorUiLocator, "readonly", "");
+    } else {
+      await this.isVisible(propertyEditorUiLocator);
+      await expect(propertyEditorUiLocator).not.toHaveAttribute("readonly");
+    }
   }
 
   async isPropertyEditorUiWithNameVisible(
@@ -1435,7 +1524,12 @@ export class UiBaseLocators extends BasePage {
 
   // Composition & Structure Methods
   async clickCompositionsButton() {
+    await this.waitForContentTypeDesignViewToBeRendered();
     await this.click(this.compositionsBtn);
+  }
+
+  private async waitForContentTypeDesignViewToBeRendered() {
+    await this.isVisible(this.contentTypeDesignEditorTab);
   }
 
   async clickAllowAtRootButton() {
@@ -1464,7 +1558,9 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  // TODO: remove the waitForCodeEditorToLoad calls once #25097 is fixed.
   async clickQueryBuilderButton() {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
     await this.page.waitForTimeout(ConstantHelper.wait.short);
   }
@@ -1473,6 +1569,7 @@ export class UiBaseLocators extends BasePage {
     propertyAlias: string,
     isAscending: boolean,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1489,6 +1586,7 @@ export class UiBaseLocators extends BasePage {
     operator: string,
     constrainValue: string,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1608,12 +1706,19 @@ export class UiBaseLocators extends BasePage {
     await this.hover(dragFromSelector);
     await this.page.mouse.down();
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    const startLocation = await dragFromSelector.boundingBox();
+    await this.page.mouse.move(
+      (startLocation!.x + startLocation!.width / 2 + elementCenterX + horizontalOffset) / 2,
+      (startLocation!.y + startLocation!.height / 2 + elementCenterY + verticalOffset) / 2,
+    );
+    await this.page.evaluate(() => new Promise(requestAnimationFrame));
     await this.page.mouse.move(
       elementCenterX + horizontalOffset,
       elementCenterY + verticalOffset,
       { steps: steps },
     );
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    await this.page.mouse.move(elementCenterX + horizontalOffset, elementCenterY + verticalOffset);
     await this.page.mouse.up();
   }
 
@@ -1692,6 +1797,11 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickMediaCaptionAltTextModalSubmitButton() {
+    // TODO: remove the wait once #25098 is fixed.
+    await this.waitForVisible(
+      this.mediaCaptionAltTextModalPreviewImg,
+      ConstantHelper.timeout.long,
+    );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
   }
 
@@ -1878,6 +1988,35 @@ export class UiBaseLocators extends BasePage {
     );
   }
 
+  async isEntityActionWithNameVisible(name: string, isVisible = true) {
+    const regex = new RegExp(`^entity-action:.*${name}$`);
+    await this.isVisible(this.openEntityAction.getByTestId(regex), isVisible);
+  }
+
+  // A menu item with a single action shows it inline. Scoped to the sidebar, as a workspace can list the same item.
+  async isInlineEntityActionVisibleForName(name: string, actionName: string, isVisible = true) {
+    const menuItem = this.sectionSidebar.locator(`uui-menu-item[label="${name}"]`);
+    await this.hover(menuItem.locator("#menu-item").first(), { force: true });
+    await this.isVisible(menuItem.getByTestId(new RegExp(`^entity-action:.*${actionName}$`)), isVisible);
+  }
+
+  // Check an item before expanding it, as the actions menus of its children would match too.
+  async isSidebarActionsMenuVisibleForName(name: string, isVisible = true) {
+    const menuItem = this.sectionSidebar.locator(`uui-menu-item[label="${name}"]`);
+    await this.hover(menuItem.locator("#menu-item").first(), { force: true });
+    await this.isVisible(menuItem.locator("#action-modal").first(), isVisible);
+  }
+
+  async isEntityActionVisibleInCollectionRowForName(rowName: string, actionName: string, isVisible = true) {
+    const row = this.page.locator("uui-table-row").filter({ has: this.page.getByText(rowName, { exact: true }) });
+    await this.isVisible(row);
+    await this.isVisible(row.getByTestId(new RegExp(`^entity-action:.*${actionName}$`)), isVisible);
+  }
+
+  async isCollectionActionWithNameVisible(name: string, isVisible = true) {
+    await this.isVisible(this.page.getByTestId(new RegExp(`^collection-action:.*${name}$`)), isVisible);
+  }
+
   async clickCreateActionMenuOption() {
     await this.clickEntityActionWithName("Create");
   }
@@ -1974,12 +2113,21 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.workspaceActionMenuBtn);
   }
 
+  // TODO: remove this method and its calls once #25175 is fixed.
+  async waitForWorkspaceNameToBeFocused() {
+    await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
+  }
+
   // Pagination Methods
   async clickNextPaginationButton() {
     await this.click(this.nextPaginationBtn);
   }
 
   // Editor Methods
+  async waitForCodeEditorToLoad() {
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async enterMonacoEditorValue(value: string) {
     await this.click(this.monacoEditor);
     await this.pressKey(this.monacoEditor, "Control+A");
@@ -1987,9 +2135,31 @@ export class UiBaseLocators extends BasePage {
     await this.page.keyboard.insertText(value);
   }
 
+  // Monaco doesn't mark its input read-only, so these type into the editor without saving and check whether the text
+  // was accepted.
+  async isMonacoEditorEditable() {
+    const typedText = "editable-check";
+    await expect(async () => {
+      await this.monacoEditor.click();
+      await this.page.keyboard.type(typedText);
+      await expect(this.monacoEditor).toContainText(typedText, { timeout: ConstantHelper.wait.medium });
+    }).toPass({ timeout: ConstantHelper.timeout.long });
+  }
+
+  async isMonacoEditorReadOnly() {
+    const typedText = "read-only-check";
+    const readOnlyMessage = this.monacoEditor.getByText("Cannot edit in read-only editor");
+    await expect(async () => {
+      await this.monacoEditor.click();
+      await this.page.keyboard.type(typedText);
+      await expect(readOnlyMessage).toBeVisible({ timeout: ConstantHelper.wait.medium });
+    }).toPass({ timeout: ConstantHelper.timeout.long });
+    await expect(this.monacoEditor).not.toContainText(typedText);
+  }
+
   // Loader Methods
   async waitUntilUiLoaderIsNoLongerVisible() {
-    await this.waitForHidden(this.uiLoader, ConstantHelper.timeout.navigation);
+    await this.isAnyVisible(this.uiLoader, false, ConstantHelper.timeout.navigation);
   }
 
   // Dashboard Methods

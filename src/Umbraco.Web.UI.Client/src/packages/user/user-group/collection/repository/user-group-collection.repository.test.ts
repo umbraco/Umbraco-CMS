@@ -1,7 +1,7 @@
 import { useMockHandlers, resetMockHandlers } from '../../../../../../mocks/index.js';
 import { UmbUserGroupDetailStore } from '../../repository/detail/user-group-detail.store.js';
 import { UmbUserGroupCollectionRepository } from './user-group-collection.repository.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';

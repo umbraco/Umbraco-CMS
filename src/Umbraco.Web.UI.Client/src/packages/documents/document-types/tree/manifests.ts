@@ -1,5 +1,6 @@
 import { UMB_DOCUMENT_TYPE_ENTITY_TYPE, UMB_DOCUMENT_TYPE_ROOT_ENTITY_TYPE } from '../entity.js';
 import { UMB_DOCUMENT_TYPE_ROOT_WORKSPACE_ALIAS } from '../constants.js';
+import { UMB_DOCUMENT_TYPE_PERMISSION_CREATE } from '../permissions/constants.js';
 import {
 	UMB_DOCUMENT_TYPE_TREE_ALIAS,
 	UMB_DOCUMENT_TYPE_TREE_REPOSITORY_ALIAS,
@@ -14,6 +15,7 @@ import { manifests as viewManifests } from './views/manifests.js';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_TREE_ALIAS_CONDITION } from '@umbraco-cms/backoffice/tree';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
 	{
@@ -83,6 +85,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 		name: 'Document Type Tree Create Action',
 		alias: 'Umb.TreeAction.DocumentType.Create',
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_DOCUMENT_TYPE_PERMISSION_CREATE] },
 			{
 				alias: UMB_TREE_ALIAS_CONDITION,
 				match: UMB_DOCUMENT_TYPE_TREE_ALIAS,

@@ -111,8 +111,12 @@ internal interface IDatabaseCacheRepository
     }
 
     /// <summary>
-    /// Gets a collection of cache nodes for a collection of content type keys and entity type.
+    /// Gets the published cache nodes for a collection of content type keys and entity type.
     /// </summary>
+    /// <remarks>
+    /// Documents that have never been published are excluded, and a document with unpublished changes is returned
+    /// in its published state.
+    /// </remarks>
     IEnumerable<ContentCacheNode> GetContentByContentTypeKey(IEnumerable<Guid> keys, ContentCacheDataSerializerEntityType entityType);
 
     /// <summary>
@@ -130,8 +134,11 @@ internal interface IDatabaseCacheRepository
     /// <returns>Tuples of content key and whether the cache entry is a draft.</returns>
     // TODO (V18): Remove the default implementation on this method.
     IEnumerable<(Guid Key, bool IsDraft)> GetDocumentKeysWithPublishedStatus(IEnumerable<Guid> contentTypeKeys)
-        => GetContentByContentTypeKey(contentTypeKeys, ContentCacheDataSerializerEntityType.Document)
-            .Select(x => (x.Key, x.IsDraft));
+    {
+        Guid[] keys = contentTypeKeys.ToArray();
+        return GetDocumentKeysByContentTypeKeys(keys, published: false).Select(key => (key, true))
+            .Concat(GetDocumentKeysByContentTypeKeys(keys, published: true).Select(key => (key, false)));
+    }
 
     /// <summary>
     /// Gets all media content keys for specific media types.

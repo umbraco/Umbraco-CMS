@@ -1,6 +1,6 @@
 import type { UmbValueSummaryResolver } from './value-summary-resolver.interface.js';
 import { loadValueSummaryResolver } from './load-value-summary-resolver.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 class TestResolverA implements UmbValueSummaryResolver {
 	resolveValues = async (values: ReadonlyArray<unknown>) => ({ data: [...values] });

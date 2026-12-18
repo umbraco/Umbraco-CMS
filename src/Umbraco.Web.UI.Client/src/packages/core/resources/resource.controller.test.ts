@@ -1,6 +1,6 @@
 import { UmbResourceController } from './resource.controller.js';
 import { UmbApiError, UmbCancelError } from './umb-error.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 

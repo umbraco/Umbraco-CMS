@@ -95,7 +95,7 @@ export class UmbWorkspaceBreadcrumbElement extends UmbLitElement {
 		UmbTextStyles,
 		css`
 			:host {
-				margin-left: var(--uui-size-layout-1);
+				margin-inline-start: var(--uui-size-layout-1);
 			}
 		`,
 	];

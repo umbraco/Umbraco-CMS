@@ -15,6 +15,24 @@ const SANDBOX_BLOCKED_TARGETS = new Set(['_blank', '_top', '_parent']);
 const instrumentedDocuments = new WeakSet<Document>();
 
 /**
+ * Finds the link a click activates: the nearest anchor with an `href` in the event's composed path.
+ * The composed path includes anchors inside open shadow roots (e.g. Lit components), which the
+ * event target does not, as it is retargeted to the shadow host. Anchors without an `href` are
+ * skipped, as the browser skips them too. `localName` is checked instead of `instanceof`, because
+ * the nodes belong to the iframe's window, not this one.
+ * @param {Event} event The click event.
+ * @returns {HTMLAnchorElement | undefined} The link that was clicked, if any.
+ */
+function findClickedLink(event: Event): HTMLAnchorElement | undefined {
+	return event
+		.composedPath()
+		.find(
+			(node): node is HTMLAnchorElement =>
+				(node as Element).localName === 'a' && (node as Element).hasAttribute('href'),
+		);
+}
+
+/**
  * Attaches a click listener to the iframe document that intercepts links the sandbox
  * would block — non-HTML downloads (PDFs, archives, media), explicit `download` links,
  * cross-origin navigations, and anchors targeting `_blank`/`_top`/`_parent` — and opens
@@ -36,7 +54,7 @@ export function attachLinkInterceptor(iframe: HTMLIFrameElement): void {
 	doc.addEventListener(
 		'click',
 		(event) => {
-			const link = (event.target as Element | null)?.closest('a');
+			const link = findClickedLink(event);
 			if (!link?.href) return;
 
 			const url = new URL(link.href);
