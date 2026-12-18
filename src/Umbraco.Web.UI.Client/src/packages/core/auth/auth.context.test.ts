@@ -619,6 +619,62 @@ describe('UmbAuthContext', () => {
 		});
 	});
 
+	// An identity provider can cut a popup off from the window that opened it (Cross-Origin-Opener-Policy). The
+	// reference window.open() returned then reads as closed, so the popup has to learn that it is one another way.
+	describe('Sign-in popup cut off from its opener', () => {
+		const originalOpen = window.open;
+		let inherited: string | null;
+		let lander: UmbAuthContext;
+
+		// A window opened with window.open() starts with a snapshot of the opener's sessionStorage.
+		const landInPopup = () => {
+			if (inherited) sessionStorage.setItem('umb:auth:popup', inherited);
+		};
+
+		beforeEach(() => {
+			inherited = null;
+			window.open = () => {
+				inherited = sessionStorage.getItem('umb:auth:popup');
+				return null;
+			};
+			lander = new UmbAuthContext(new UmbTestAuthContextHostElement(), 'http://localhost', '/umbraco', false);
+		});
+
+		afterEach(() => {
+			window.open = originalOpen;
+			lander.destroy();
+			sessionStorage.removeItem('umb:auth:popup');
+		});
+
+		it('hands only the popup a channel to the window that opened it', async () => {
+			await context.makeAuthorizationRequest('Google', false);
+
+			expect(inherited, 'the popup inherits no channel').to.be.a('string');
+			expect(sessionStorage.getItem('umb:auth:popup'), 'the opener keeps the channel').to.be.null;
+		});
+
+		it('is claimed by the window that opened it', async () => {
+			await context.makeAuthorizationRequest('Umbraco', false);
+			landInPopup();
+
+			expect(await lander.isSignInPopup()).to.be.true;
+			expect(sessionStorage.getItem('umb:auth:popup'), 'a window the popup opens inherits the channel').to.be.null;
+		});
+
+		it('is claimed only once', async () => {
+			await context.makeAuthorizationRequest('Google', false);
+			landInPopup();
+			expect(await lander.isSignInPopup()).to.be.true;
+
+			landInPopup();
+			expect(await lander.isSignInPopup()).to.be.false;
+		});
+
+		it('is not a sign-in popup when no sign-in opened the window', async () => {
+			expect(await lander.isSignInPopup()).to.be.false;
+		});
+	});
+
 	describe('Sign-in by another user', () => {
 		const realFetch = window.fetch;
 		let channel: BroadcastChannel;

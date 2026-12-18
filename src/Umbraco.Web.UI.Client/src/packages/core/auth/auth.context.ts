@@ -10,9 +10,15 @@ import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { Subject, distinctUntilChanged, auditTime, map } from '@umbraco-cms/backoffice/external/rxjs';
 import type { UmbApiClient, umbHttpClient } from '@umbraco-cms/backoffice/http-client';
 import { isTestEnvironment, UmbDeprecation } from '@umbraco-cms/backoffice/utils';
+import { UmbId } from '@umbraco-cms/backoffice/id';
 
 /** Delays (in ms) before each attempt to look up the user behind a new sign-in. */
 const SIGNED_IN_USER_LOOKUP_DELAYS_MS = [0, 500, 1500];
+
+/** The sessionStorage key a sign-in popup inherits the name of its channel to the window that opened it under. */
+const SIGN_IN_POPUP_CHANNEL_KEY = 'umb:auth:popup';
+/** How long (in ms) a sign-in popup waits for the window that opened it to claim it. */
+const SIGN_IN_POPUP_CLAIM_TIMEOUT_MS = 1500;
 
 export interface UmbAuthSession {
 	/**
@@ -46,6 +52,7 @@ export class UmbAuthContext extends UmbContextBase {
 	// Cross-tab coordination
 	#channel: BroadcastChannel;
 	#signInPopup?: Window | null;
+	#signInPopupChannel?: BroadcastChannel;
 
 	// The user the client state of this page belongs to, see bindUser().
 	#boundUser?: string;
@@ -194,6 +201,7 @@ export class UmbAuthContext extends UmbContextBase {
 	override destroy(): void {
 		super.destroy();
 		this.#channel.close();
+		this.#signInPopupChannel?.close();
 	}
 
 	/**
@@ -245,7 +253,55 @@ export class UmbAuthContext extends UmbContextBase {
 			manifest?.meta?.behavior?.popupFeatures ??
 			'width=600,height=600,menubar=no,location=no,resizable=yes,scrollbars=yes,status=no,toolbar=no';
 
-		this.#signInPopup = window.open(target.href, popupTarget, popupFeatures);
+		// A new window starts with a snapshot of sessionStorage, so only the popup gets the channel name.
+		const channelName = `${SIGN_IN_POPUP_CHANNEL_KEY}:${UmbId.new()}`;
+		this.#claimSignInPopup(channelName);
+		sessionStorage.setItem(SIGN_IN_POPUP_CHANNEL_KEY, channelName);
+		try {
+			this.#signInPopup = window.open(target.href, popupTarget, popupFeatures);
+		} finally {
+			sessionStorage.removeItem(SIGN_IN_POPUP_CHANNEL_KEY);
+		}
+	}
+
+	/**
+	 * Whether this window is a sign-in popup that the window which opened it still waits for. That window
+	 * claims it over a channel the popup inherited, so this holds also when the identity provider cut the
+	 * popup off from its opener (Cross-Origin-Opener-Policy), which leaves the opener unable to close it.
+	 * The sign-in lander uses this to close the popup. A window is claimed once at most.
+	 * @internal
+	 * @returns {Promise<boolean>} True if the window that opened this one claimed it as its sign-in popup.
+	 */
+	isSignInPopup(): Promise<boolean> {
+		const channelName = sessionStorage.getItem(SIGN_IN_POPUP_CHANNEL_KEY);
+		sessionStorage.removeItem(SIGN_IN_POPUP_CHANNEL_KEY);
+		if (!channelName) return Promise.resolve(false);
+
+		return new Promise((resolve) => {
+			const channel = new BroadcastChannel(channelName);
+			const finish = (claimed: boolean) => {
+				clearTimeout(timeout);
+				channel.close();
+				resolve(claimed);
+			};
+			const timeout = setTimeout(() => finish(false), SIGN_IN_POPUP_CLAIM_TIMEOUT_MS);
+			channel.onmessage = (evt) => {
+				if (evt.data?.type === 'signInPopupClaimed') finish(true);
+			};
+			channel.postMessage({ type: 'signInPopupLanded' });
+		});
+	}
+
+	#claimSignInPopup(channelName: string): void {
+		this.#signInPopupChannel?.close();
+		const channel = new BroadcastChannel(channelName);
+		channel.onmessage = (evt) => {
+			if (evt.data?.type !== 'signInPopupLanded') return;
+			channel.postMessage({ type: 'signInPopupClaimed' });
+			channel.close();
+			if (this.#signInPopupChannel === channel) this.#signInPopupChannel = undefined;
+		};
+		this.#signInPopupChannel = channel;
 	}
 
 	/**

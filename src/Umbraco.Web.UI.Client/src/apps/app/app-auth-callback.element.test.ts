@@ -1,6 +1,6 @@
 import { UmbAppAuthCallbackElement } from './app-auth-callback.element.js';
 import { expect } from 'vitest';
-import { fixture, html } from '@open-wc/testing-helpers';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
 import { UMB_AUTH_CONTEXT } from '@umbraco-cms/backoffice/auth';
@@ -10,15 +10,18 @@ describe('UmbAppAuthCallbackElement', () => {
 	const originalClose = window.close;
 	let closeCalls: number;
 	let isAuthorized: UmbBasicState<boolean>;
+	let claimedAsSignInPopup: boolean;
 	let provider: UmbContextProvider;
 
 	beforeEach(() => {
 		closeCalls = 0;
 		window.close = () => closeCalls++;
 		isAuthorized = new UmbBasicState<boolean>(true);
+		claimedAsSignInPopup = false;
 		const authContext = {
 			getHostElement: () => document.body,
 			isAuthorized: isAuthorized.asObservable(),
+			isSignInPopup: () => Promise.resolve(claimedAsSignInPopup),
 		} as unknown as UmbAuthContext;
 		provider = new UmbContextProvider(document.body, UMB_AUTH_CONTEXT, authContext);
 		provider.hostConnected();
@@ -42,6 +45,16 @@ describe('UmbAppAuthCallbackElement', () => {
 		expect(closeCalls).to.equal(0);
 
 		// Removing the element cancels its pending navigation, which would otherwise leave the test page.
+		element.remove();
+	});
+
+	// The opener cannot close a popup the identity provider cut off from it, so it claims the popup instead.
+	it('closes the window once the window that opened it claims it as its sign-in popup', async () => {
+		claimedAsSignInPopup = true;
+		const element = await fixture<UmbAppAuthCallbackElement>(html`<umb-app-auth-callback></umb-app-auth-callback>`);
+
+		await waitUntil(() => closeCalls === 1, 'the claimed sign-in popup stayed open');
+
 		element.remove();
 	});
 });
