@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
 using Umbraco.Cms.Web.Common.Hosting;
@@ -11,16 +12,20 @@ namespace Umbraco.Cms.Web.Common.Middleware;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The path prefix contains a deployment-wide hash derived from the Umbraco version
-///         (see <see cref="IBackOfficePathGenerator.BackOfficeCacheBustHash"/>). Because the URL itself
-///         changes whenever the version changes, all responses served under that prefix are safe to mark
-///         as <c>immutable</c> with a long <c>max-age</c>, regardless of whether the on-disk filename
-///         contains a content hash.
+///         The path prefix contains a hash of the Umbraco build
+///         (see <see cref="IBackOfficePathGenerator.BackOfficeCacheBustHash"/>), so it changes on every upgrade.
+///         A file whose name carries a content hash has exactly one body per URL, so its response is marked
+///         <c>immutable</c> with a long <c>max-age</c>.
+///     </para>
+///     <para>
+///         A file with a stable name (an entry point such as <c>index.js</c>) keeps that name across builds. A response
+///         served while a deployment is still replacing files on disk can mix the old and the new file, so stable names
+///         get <c>no-cache</c>: browsers and CDNs revalidate by ETag instead of keeping a bad copy for a year.
 ///     </para>
 ///     <para>
 ///         In debug mode the underlying built assets may change while the app is running (typically
-///         from a developer rebuilding the backoffice without restarting the host). The header is
-///         therefore set to <c>no-cache</c>, which still allows the browser to store the response
+///         from a developer rebuilding the backoffice without restarting the host). Every file therefore
+///         gets <c>no-cache</c>, which still allows the browser to store the response
 ///         but forces an <c>If-None-Match</c> revalidation on the next request — yielding fast 304s
 ///         when nothing has changed and full 200s when the file on disk has been rebuilt.
 ///         <c>no-store</c> would force a full re-download on every request, which is unnecessary.
@@ -49,10 +54,13 @@ namespace Umbraco.Cms.Web.Common.Middleware;
 ///     </para>
 /// </remarks>
 /// <seealso cref="Microsoft.AspNetCore.Http.IMiddleware" />
-public class UmbracoBackOfficeCacheHeadersMiddleware : IMiddleware
+public partial class UmbracoBackOfficeCacheHeadersMiddleware : IMiddleware
 {
+    private const string ImmutableValue = "public, max-age=31536000, immutable";
+    private const string RevalidateValue = "no-cache";
+
     private readonly string _prefix;
-    private readonly string _headerValue;
+    private readonly bool _isDebugMode;
 
     public UmbracoBackOfficeCacheHeadersMiddleware(
         IBackOfficePathGenerator backOfficePathGenerator,
@@ -61,15 +69,17 @@ public class UmbracoBackOfficeCacheHeadersMiddleware : IMiddleware
         // Normalise to a single leading slash, no trailing slash — defensive against any
         // future change in IBackOfficePathGenerator's output shape.
         _prefix = "/" + backOfficePathGenerator.BackOfficeAssetsPath.TrimStart('/').TrimEnd('/');
-        _headerValue = hostingEnvironment.IsDebugMode
-            ? "no-cache"
-            : "public, max-age=31536000, immutable";
+        _isDebugMode = hostingEnvironment.IsDebugMode;
     }
 
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         if (IsCacheableAssetRequest(context.Request))
         {
+            var headerValue = _isDebugMode is false && HasContentHashInFileName(context.Request.Path)
+                ? ImmutableValue
+                : RevalidateValue;
+
             context.Response.OnStarting(
                 static state =>
                 {
@@ -81,7 +91,7 @@ public class UmbracoBackOfficeCacheHeadersMiddleware : IMiddleware
 
                     return Task.CompletedTask;
                 },
-                (context.Response, _headerValue));
+                (context.Response, headerValue));
         }
 
         await next(context);
@@ -93,6 +103,14 @@ public class UmbracoBackOfficeCacheHeadersMiddleware : IMiddleware
     private bool IsCacheableAssetRequest(HttpRequest request)
         => (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
             && request.Path.StartsWithSegments(_prefix, StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasContentHashInFileName(PathString path)
+        => path.HasValue && ContentHashedFileNameRegex().IsMatch(path.Value);
+
+    // Rollup names shared chunks "<name>-<8-character hash>.<ext>". Requiring a capital or digit in the
+    // hash keeps stable names ending in an eight-letter word (e.g. "high-contrast.css") out.
+    [GeneratedRegex(@"-(?=[A-Za-z0-9_-]{0,7}[A-Z0-9])[A-Za-z0-9_-]{8}\.[a-z0-9]+(\.map)?$")]
+    private static partial Regex ContentHashedFileNameRegex();
 
     // Include 304 alongside 2xx: intermediate caches (CDNs, proxies) use the Cache-Control on
     // the 304 response to update freshness for the cached body.
