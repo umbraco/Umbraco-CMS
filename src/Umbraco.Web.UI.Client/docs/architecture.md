@@ -16,7 +16,7 @@
 - **Build**: Vite 7 (config in `vite.config.ts`)
 - **State**: RxJS 7 wrapped by UmbState classes — see [Core Primitives](./core-primitives.md)
 - **Context/DI**: DOM-event-based Context API — see [Context API](./context-api.md)
-- **Testing**: @web/test-runner + Playwright, @open-wc/testing — see [Testing](./testing.md)
+- **Testing**: Vitest browser mode (Playwright, Chromium) — see [Testing](./testing.md)
 - **Mocking**: MSW 2 — see [Testing](./testing.md)
 - **Code Quality**: ESLint 9 (flat config), Prettier
 - **Key Libraries**: Luxon 3, Monaco Editor (code editing), DOMPurify 3 (sanitization — see [Security](./security.md)), Marked (Markdown→HTML), SignalR (real-time server events)

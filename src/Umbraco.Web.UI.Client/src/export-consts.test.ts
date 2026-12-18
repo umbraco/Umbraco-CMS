@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { foundConsts } from '../utils/all-umb-consts/index.js';
 import { imports } from '../utils/all-umb-consts/imports.js';
 
@@ -65,7 +65,7 @@ describe('Export consts', () => {
 });
 
 async function validatePackage(constants: Array<string>, packagePath: string) {
-	const contentOfPackage = await import(packagePath);
+	const contentOfPackage = await import(/* @vite-ignore */ packagePath);
 
 	return validateConstants(constants, contentOfPackage, packagePath);
 }

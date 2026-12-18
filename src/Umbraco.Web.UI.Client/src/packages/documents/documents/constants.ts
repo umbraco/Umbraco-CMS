@@ -9,6 +9,7 @@ export * from './item/constants.js';
 export * from './menu/constants.js';
 export * from './modals/constants.js';
 export * from './paths.js';
+export * from './permissions/constants.js';
 export * from './property-dataset-context/constants.js';
 export * from './publishing/constants.js';
 export * from './recycle-bin/constants.js';

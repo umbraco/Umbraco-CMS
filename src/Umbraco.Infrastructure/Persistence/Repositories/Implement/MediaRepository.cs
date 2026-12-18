@@ -722,7 +722,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
         }
     }
 
-    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IMedia>() + id;
+    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IMedia, int>(id);
 
     // A reading repository purely for looking up by GUID
     // TODO: This is ugly and to fix we need to decouple the IRepositoryQueryable -> IRepository -> IReadRepository which should all be separate things!

@@ -39,7 +39,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
     /// <param name="claimsFactory">The <see cref="IUserClaimsPrincipalFactory{BackOfficeIdentityUser}"/> for creating claims principals.</param>
     /// <param name="optionsAccessor">The <see cref="IOptions{IdentityOptions}"/> accessor for identity options.</param>
     /// <param name="globalSettings">The <see cref="IOptions{GlobalSettings}"/> accessor for global settings.</param>
-    /// <param name="logger">The <see cref="ILogger{SignInManager{BackOfficeIdentityUser}}"/> instance for logging.</param>
+    /// <param name="logger">The <see cref="ILogger{TCategoryName}"/> instance for logging, with <see cref="SignInManager{TUser}"/> of <see cref="BackOfficeIdentityUser"/> as its category.</param>
     /// <param name="schemes">The <see cref="IAuthenticationSchemeProvider"/> for authentication schemes.</param>
     /// <param name="confirmation">The <see cref="IUserConfirmation{BackOfficeIdentityUser}"/> service for user confirmation.</param>
     /// <param name="eventAggregator">The <see cref="IEventAggregator"/> for publishing and subscribing to events.</param>

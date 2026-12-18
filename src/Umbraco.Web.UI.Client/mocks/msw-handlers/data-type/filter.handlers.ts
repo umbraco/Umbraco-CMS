@@ -11,7 +11,7 @@ export const filterHandlers = [
 		const orderBy = searchParams.get('orderBy');
 		const orderDirection = searchParams.get('orderDirection');
 		const editorUiAlias = searchParams.get('editorUiAlias');
-		const filter = searchParams.get('filter');
+		const name = searchParams.get('name');
 
 		const options: UmbDataTypeFilterOptions = {
 			skip: skip || 0,
@@ -19,7 +19,7 @@ export const filterHandlers = [
 			orderBy: orderBy || 'name',
 			orderDirection: orderDirection || 'asc',
 			editorUiAlias: editorUiAlias || undefined,
-			filter: filter || undefined,
+			name: name || undefined,
 		};
 
 		const response = umbDataTypeMockDb.filter(options);

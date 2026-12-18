@@ -1,6 +1,6 @@
 import { Bold, Document, Editor, Mark, Paragraph, Text } from '../../externals.js';
 import UmbTiptapToolbarClearFormattingExtensionApi from './clear-formatting.tiptap-toolbar-api.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbLink } from '../link/link.tiptap-extension.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

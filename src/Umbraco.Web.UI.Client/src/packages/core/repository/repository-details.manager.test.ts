@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbRepositoryDetailsManager } from './repository-details.manager.js';
 import type { UmbDetailRepository } from './detail/detail-repository.interface.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

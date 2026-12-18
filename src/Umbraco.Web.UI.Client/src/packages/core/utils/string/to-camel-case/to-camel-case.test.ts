@@ -1,5 +1,5 @@
 import { toCamelCase } from './to-camel-case.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('to-camel-case', () => {
 	/* All tests have been run against the the lodash camelCase function, 
