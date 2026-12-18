@@ -71,7 +71,7 @@ export default [
 			'local-rules/enforce-umbraco-external-imports': [
 				'error',
 				{
-					exceptions: ['@umbraco-cms', '@open-wc/testing', '@storybook', 'msw', '.', 'vite', 'uuid', 'diff'],
+					exceptions: ['@umbraco-cms', '@open-wc/testing-helpers', '@storybook', 'msw', '.', 'vite', 'uuid', 'diff'],
 				},
 			],
 			'jsdoc/check-tag-names': [

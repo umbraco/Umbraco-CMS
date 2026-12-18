@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { _sortContentValuesByVariant } from './sort-content-values-by-variant.function.js';
 import type { UmbPotentialContentValueModel } from '../types.js';
 

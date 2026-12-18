@@ -1,5 +1,6 @@
 import { UmbFigureCardElement } from './figure-card.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { ifDefined } from '@umbraco-cms/backoffice/external/lit';
 
 describe('UmbFigureCardElement', () => {

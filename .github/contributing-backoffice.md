@@ -221,7 +221,7 @@ There are two testing tools on the backoffice: unit testing and end-to-end testi
 
 ### Unit testing
 
-We are using a tool called Web Test Runner which spins up a bunch of browsers using Playwright with the well-known jasmine/chai syntax. It is expected that any new component/element has a test file named “&lt;component>.test.ts”. It will automatically be picked up and there are a set of standard tests we apply to all components, which checks that they are registered correctly and they pass accessibility testing through Axe.
+We are using Vitest in browser mode, which runs the tests in Chromium using Playwright, with the well-known Chai assertion syntax. It is expected that any new component/element has a test file named “&lt;component>.test.ts”. It will automatically be picked up and there are a set of standard tests we apply to all components, which checks that they are registered correctly and they pass accessibility testing through Axe.
 
 Working with playwright: [https://playwright.dev/docs/intro](https://playwright.dev/docs/intro)
 

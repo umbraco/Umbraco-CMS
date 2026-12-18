@@ -1,6 +1,7 @@
 import { UMB_MEDIA_TYPE_PERMISSION_CREATE, UMB_MEDIA_TYPE_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UmbMediaTypeWorkspaceContext } from './media-type-workspace.context.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import {

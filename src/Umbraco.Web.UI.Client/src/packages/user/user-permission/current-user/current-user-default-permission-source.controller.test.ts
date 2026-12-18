@@ -1,6 +1,7 @@
 import { UmbCurrentUserDefaultPermissionSourceController } from './current-user-default-permission-source.controller.js';
 import { UmbTestCurrentUserDefaultPermissionHostElement } from './current-user-default-permission.test-utils.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
 import {
 	UMB_GLOBAL_PERMISSION_TYPE,

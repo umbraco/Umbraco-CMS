@@ -1,7 +1,7 @@
 import { UmbEntityDetailWorkspaceContextBase } from '../entity-detail-workspace-base.js';
 import { UmbEntityDetailWorkspaceEditorElement } from './entity-detail-workspace-editor.element.js';
 import type { UmbEntityDetailForbiddenElement } from './entity-detail-forbidden.element.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

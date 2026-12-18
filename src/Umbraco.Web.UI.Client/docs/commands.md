@@ -60,16 +60,16 @@ npm run preview
 ### Test Commands
 
 ```bash
-# Run all unit tests
+# Run all unit tests (Vitest browser mode, Chromium)
 npm test
 
 # Run tests in watch mode
 npm run test:watch
 
-# Run tests in development mode
+# Run tests without the accessibility checks
 npm run test:dev
 
-# Run tests in watch mode (dev config)
+# Run tests in watch mode, without the accessibility checks
 npm run test:dev-watch
 
 # Run E2E tests with Playwright
@@ -81,7 +81,7 @@ npm run test:examples
 # Run example tests in watch mode
 npm run test:examples:watch
 
-# Run example tests in browser
+# Run example tests in a visible browser
 npm run test:examples:browser
 ```
 

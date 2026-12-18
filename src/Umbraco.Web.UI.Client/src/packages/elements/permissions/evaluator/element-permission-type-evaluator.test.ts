@@ -10,7 +10,8 @@ import type { UmbElementFolderPermissionMeta, UmbElementPermissionMeta } from '.
 import { UMB_ELEMENT_ENTITY_TYPE, UMB_ELEMENT_FOLDER_ENTITY_TYPE, UMB_ELEMENT_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UmbElementPermissionTypeEvaluator } from './element-permission-type-evaluator.js';
 import { UmbElementFolderPermissionTypeEvaluator } from './element-folder-permission-type-evaluator.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import type { UmbPermission, UmbPermissionTypeEvaluatorResult } from '@umbraco-cms/backoffice/permission';
 
 const READ = UMB_ELEMENT_PERMISSION_READ;
