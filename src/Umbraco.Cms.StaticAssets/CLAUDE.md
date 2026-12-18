@@ -12,7 +12,7 @@ This project packages all static assets required for Umbraco CMS at runtime:
 
 1. **Razor Views** - Server-rendered pages for backoffice, login, and error pages
 2. **Static Web Assets** - JavaScript, CSS, fonts, images served at runtime
-3. **Build Integration** - MSBuild targets that compile TypeScript/frontend projects on demand
+3. **Build Integration** - References the backoffice and login projects, which build their assets into `wwwroot/` when their sources change
 
 **No C# Source Code** - This is a pure asset packaging project. All functionality comes from referenced projects (`Umbraco.Cms.Api.Management`, `Umbraco.Web.Website`).
 
@@ -22,14 +22,14 @@ This project packages all static assets required for Umbraco CMS at runtime:
 
 | Doc | Covers |
 |---|---|
-| [docs/build-system.md](docs/build-system.md) | Frontend build integration in the `.csproj`, build targets, build conditions, building assets by hand, preserving assets during clean |
+| [docs/build-system.md](docs/build-system.md) | The backoffice and login projects, when they restore and build, clean and preserve markers, building assets by hand |
 | [docs/static-web-assets.md](docs/static-web-assets.md) | Asset categories and where they are served, logo assets, Block Grid demo views, backoffice localization files, Monaco editor, theming |
 
 ## Read Before Acting
 
 | Before you... | Read |
 |---|---|
-| Change the frontend build targets or their conditions | [docs/build-system.md](docs/build-system.md) |
+| Change how the backoffice or login assets are built, cleaned or registered | [docs/build-system.md](docs/build-system.md) |
 | Add, rename or move a file under `wwwroot/` | [docs/static-web-assets.md](docs/static-web-assets.md) |
 | Change a logo or branding asset | [wwwroot/umbraco/assets/README.md](wwwroot/umbraco/assets/README.md) |
 | Change the backoffice source | [Umbraco.Web.UI.Client](../Umbraco.Web.UI.Client/CLAUDE.md) |
@@ -73,6 +73,8 @@ Umbraco.Cms.StaticAssets/
 <ProjectReference Include="..\Umbraco.Cms.Api.Management\Umbraco.Cms.Api.Management.csproj" />
 <ProjectReference Include="..\Umbraco.Web.Website\Umbraco.Web.Website.csproj" />
 ```
+
+It also references `Umbraco.Web.UI.Client.esproj` and `Umbraco.Web.UI.Login.esproj` without their output, so they build first. See [docs/build-system.md](docs/build-system.md#frontend-projects).
 
 ---
 
@@ -145,7 +147,7 @@ Comment notes `MapStaticAssets()` is not used (yet).
 | `umbraco/UmbracoBackOffice/Index.cshtml` | Backoffice entry point |
 | `umbraco/UmbracoLogin/Index.cshtml` | Login page |
 | [wwwroot/umbraco/assets/README.md](wwwroot/umbraco/assets/README.md) | Asset documentation |
-| `Umbraco.Cms.StaticAssets.csproj` | Build targets for frontend |
+| `Umbraco.Cms.StaticAssets.csproj` | Frontend project references and static web asset registration |
 
 ### Related Projects
 

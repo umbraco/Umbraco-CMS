@@ -4,8 +4,8 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
-  <!-- Global packages (private, build-time packages for all projects) -->
-  <ItemGroup>
+  <!-- Global packages (private, build-time packages for all C# projects) -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
     <GlobalPackageReference Include="Nerdbank.GitVersioning" Version="3.10.94" />
     <GlobalPackageReference Include="StyleCop.Analyzers" Version="1.3.180" />
     <GlobalPackageReference Include="Umbraco.Code" Version="2.4.0" />

@@ -65,6 +65,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Consume or provide a context, or create a context token | [docs/context-api.md](./docs/context-api.md) — tokens can share an alias; consume the most specific one once |
 | Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md#state-types) — pick the most specific state; it deduplicates, so add no re-emit guards |
 | Open a PR                                     | [docs/commands.md](./docs/commands.md#pre-pr-quality-checks) — run the pre-PR checks in order                                |
+| Change `Umbraco.Web.UI.Client.esproj` or how the built output reaches the CMS | [Umbraco.Cms.StaticAssets build system](../Umbraco.Cms.StaticAssets/docs/build-system.md) |
 
 This is not optional. Skipping these leads to convention violations that are caught in review.
 

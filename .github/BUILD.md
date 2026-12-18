@@ -60,11 +60,11 @@ When the page loads in your web browser, you can follow the installer to set up 
 
 If you are working on back-end only features, when switching branches or pulling down the latest from GitHub, you will find the front-end getting rebuilt periodically when you look to build the back-end changes. This can take a while and slow you down. So if for a period of time you don't care about changes in the front-end, you can disable this build step.
 
-Go to `Umbraco.Cms.StaticAssets.csproj` and comment out the following lines of MsBuild by adding a REM statement in front:
+Go to `Umbraco.Web.UI.Client.esproj` and `Umbraco.Web.UI.Login.esproj` and disable the following lines of MsBuild by adding a `Condition="false"` attribute:
 
-```
-REM npm ci --no-fund --no-audit --prefer-offline
-REM npm run build:for:cms
+```xml
+<Exec Command="npm ci --no-fund --no-audit --prefer-offline" Condition="false" />
+<Exec Command="$(BuildCommand)" Condition="false" />
 ```
 
 Just be careful not to include this change in your PR.

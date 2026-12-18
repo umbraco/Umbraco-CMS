@@ -79,16 +79,16 @@ Typically this is `Microsoft.AspNetCore.OpenApi` and/or `Swashbuckle.AspNetCore*
 
 ### 5. Build and run unit tests
 
-Build the full solution in Release, skipping the frontend/npm steps (these are gated for CI/non-VS builds):
+Build the full solution in Release. The backoffice and login projects only run npm when their sources changed since their last build:
 
 ```bash
-dotnet build umbraco.sln -c Release -p:UmbracoBuild=true
+dotnet build umbraco.sln -c Release
 ```
 
 Then run the unit test suite:
 
 ```bash
-dotnet test tests/Umbraco.Tests.UnitTests/Umbraco.Tests.UnitTests.csproj -c Release -p:UmbracoBuild=true --no-build
+dotnet test tests/Umbraco.Tests.UnitTests/Umbraco.Tests.UnitTests.csproj -c Release --no-build
 ```
 
 Both build and tests must be green before continuing.

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.Build.NoTargets">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <BuildCommand>npm run build:for:cms</BuildCommand>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist-cms/**;dist/**;types/**</DefaultItemExcludes>
+    <BackofficeAssetsPath>$(MSBuildThisFileDirectory)..\Umbraco.Cms.StaticAssets\wwwroot\umbraco\backoffice</BackofficeAssetsPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BackofficeBuildInput Include="src\**;devops\**;public\**;public-assets\**;utils\**;index.ts;package.json;package-lock.json;tsconfig*.json;vite*.ts" />
+  </ItemGroup>
+
+  <Target Name="RestoreBackoffice" Inputs="package-lock.json" Outputs="node_modules\.package-lock.json">
+    <Exec Command="npm ci --no-fund --no-audit --prefer-offline" />
+  </Target>
+
+  <Target Name="BuildBackoffice" AfterTargets="CoreCompile" DependsOnTargets="RestoreBackoffice" Inputs="@(BackofficeBuildInput)" Outputs="$(BackofficeAssetsPath)\umbraco-package.json">
+    <Exec Command="$(BuildCommand)" />
+    <!-- Set only when the build actually runs. MSBuild still sets other properties and items for a target it skips as up to date. -->
+    <CreateProperty Value="true">
+      <Output TaskParameter="ValueSetByTask" PropertyName="_BackofficeBuildRan" />
+    </CreateProperty>
+  </Target>
+
+  <Target Name="ReportBackofficeUpToDate" AfterTargets="BuildBackoffice" Condition="'$(_BackofficeBuildRan)' != 'true'">
+    <Message Importance="high" Text="The backoffice is up to date, skipping its build. Rebuild the project to force it." />
+  </Target>
+
+  <!-- A preserve.backoffice file in the repository root keeps the assets on clean. -->
+  <Target Name="CleanBackoffice" AfterTargets="Clean">
+    <Message Importance="high" Text="Keeping '$(BackofficeAssetsPath)' because preserve.backoffice exists" Condition="Exists('$(MSBuildThisFileDirectory)..\..\preserve.backoffice')" />
+    <RemoveDir Directories="$(BackofficeAssetsPath)" Condition="!Exists('$(MSBuildThisFileDirectory)..\..\preserve.backoffice')" />
+  </Target>
+</Project>

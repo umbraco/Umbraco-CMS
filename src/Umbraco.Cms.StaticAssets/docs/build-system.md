@@ -2,62 +2,50 @@
 
 [← Umbraco.Cms.StaticAssets](../CLAUDE.md)
 
-The MSBuild targets in the project file that build the backoffice and login frontends on demand, and how to build or preserve those assets by hand.
+How the backoffice and login assets get built into `wwwroot/` during a .NET build, and how to build or keep them by hand.
 
-## Frontend Build Integration (csproj lines 36-90)
+## Frontend Projects
 
-The `.csproj` contains MSBuild targets that automatically build frontend projects when assets are missing.
+| Project | Builds | Into | Output marker |
+|---|---|---|---|
+| [Umbraco.Web.UI.Client.esproj](../../Umbraco.Web.UI.Client/Umbraco.Web.UI.Client.esproj) | `npm run build:for:cms` | `wwwroot/umbraco/backoffice` | `umbraco-package.json` |
+| [Umbraco.Web.UI.Login.esproj](../../Umbraco.Web.UI.Login/Umbraco.Web.UI.Login.esproj) | `npm run build` | `wwwroot/umbraco/login` | `login.js` |
 
-**Backoffice Build** (lines 36-90):
+Both are `Microsoft.Build.NoTargets` projects (version pinned under `msbuild-sdks` in `global.json`): they compile nothing and only run the npm targets below. They use the `.esproj` extension, so MSBuild treats them as neither C# nor any other language and the solution lists them as JavaScript projects, and the global packages in `Directory.Packages.props` apply to `.csproj` projects only. `Umbraco.Cms.StaticAssets.csproj` references them with `ReferenceOutputAssembly="false"`, so building StaticAssets, or anything that depends on it such as `Umbraco.Web.UI`, builds them first. `DefineBackofficeAssets` and `DefineLoginAssets` in the StaticAssets project then register the built files as static web assets, and only do so when the asset folder exists.
+
+## When They Build
+
+Each project has targets that run only when an input file is newer than the target's output:
+
+| Target | Runs | When |
+|---|---|---|
+| `RestoreBackoffice` | `npm ci` | `package-lock.json` is newer than `node_modules/.package-lock.json` |
+| `BuildBackoffice` | `npm run build:for:cms` | a file in the backoffice source, config or lockfile is newer than `umbraco-package.json` |
+| `RestoreLogin` | `npm ci --ignore-scripts` | as `RestoreBackoffice`, for the login |
+| `BuildLogin` | `RestoreBackoffice`, then `npm run build` | a login file, or a backoffice `src/` file or lockfile, is newer than `login.js` |
+
+- **The login depends on the backoffice source.** Its `tsc` compiles against the backoffice `src/` through the tsconfig paths, and needs the backoffice `node_modules` for `lit`, `rxjs` and UUI. That is why `BuildLogin` restores the backoffice and lists its source as inputs.
+- **A skipped build says so.** `Report…UpToDate` prints "The backoffice is up to date, skipping its build" when the build target was skipped. Rebuild the project to force a build.
+- **Deleted files don't trigger a build.** The check compares timestamps only, so removing a source file leaves the output looking current. Rebuild after deleting files.
+- **CI.** The pipeline builds the backoffice and login in their own steps before the .NET build, so these targets find the outputs up to date and skip.
+
+## Clean and Preserve Markers
+
+`dotnet clean` (and therefore Rebuild) removes `wwwroot/umbraco/backoffice` and `wwwroot/umbraco/login` through `CleanBackoffice` and `CleanLogin`. Cleaning StaticAssets cleans both, through its project references. To keep the assets, create a marker file in the repository root:
+
+```bash
+touch preserve.backoffice
+touch preserve.login
 ```
-BackofficeProjectDirectory = ../Umbraco.Web.UI.Client/
-BackofficeAssetsPath = wwwroot/umbraco/backoffice
-```
-
-**Login Build** (lines 94-148):
-```
-LoginProjectDirectory = ../Umbraco.Web.UI.Login/
-LoginAssetsPath = wwwroot/umbraco/login
-```
-
-## Build Targets
-
-| Target | Purpose |
-|--------|---------|
-| `BuildStaticAssetsPreconditions` | Checks if build needed (Visual Studio only) |
-| `RestoreBackoffice` | Runs `npm i` if package-lock changed |
-| `BuildBackoffice` | Runs `npm run build:for:cms` |
-| `DefineBackofficeAssets` | Registers assets with StaticWebAssets system |
-| `CleanBackoffice` | Removes built assets on `dotnet clean` |
-| `RestoreLogin` | Runs `npm i` if Login's package-lock changed |
-| `BuildLogin` | Runs `npm run build` in Login. Depends on `RestoreBackoffice` because Login's `tsc` walks Client's `src/` via tsconfig path aliases and needs Client's `node_modules` populated for transitive `lit`/`rxjs`/UUI resolution |
-| `DefineLoginAssets` | Registers Login assets with StaticWebAssets system |
-| `CleanLogin` | Removes built Login assets on `dotnet clean` |
-
-## Build Conditions
-
-- **UmbracoBuild Variable**: When set (CI/CD), skips frontend builds (pre-built assets expected)
-- **Visual Studio Detection**: `'$(UmbracoBuild)' == ''` indicates VS build
-- **preserve.backoffice Marker**: Skip clean if `preserve.backoffice` file exists in solution root
 
 ## Build Commands (Manual)
 
 ```bash
-# Build backoffice assets (from Umbraco.Web.UI.Client)
 cd src/Umbraco.Web.UI.Client
-npm install
+npm ci
 npm run build:for:cms
 
-# Build login assets (from Umbraco.Web.UI.Login)
 cd src/Umbraco.Web.UI.Login
-npm install
+npm ci
 npm run build
-```
-
-## Preserve Assets During Clean
-
-Create marker file to prevent asset deletion:
-```bash
-touch preserve.backoffice  # In solution root
-touch preserve.login       # In solution root
 ```
