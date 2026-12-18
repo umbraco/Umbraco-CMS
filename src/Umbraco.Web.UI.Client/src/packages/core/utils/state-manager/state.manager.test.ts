@@ -1,8 +1,9 @@
 import { UmbStateManager } from './state.manager.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -71,16 +72,17 @@ describe('UmbSelectionManager', () => {
 			expect(manager.getStates()).to.deep.equal([state1, state2]);
 		});
 
-		it('updates the observable', (done) => {
-			manager.addState(state1);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.addState(state1);
 
-			manager.states
-				.subscribe((value) => {
-					expect(value[0]).to.equal(state1);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.states
+					.subscribe((value) => {
+						expect(value[0]).to.equal(state1);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Remove State', () => {
@@ -98,16 +100,17 @@ describe('UmbSelectionManager', () => {
 			expect(manager.getStates()).to.deep.equal([]);
 		});
 
-		it('updates the observable', (done) => {
-			manager.removeState('1');
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.removeState('1');
 
-			manager.states
-				.subscribe((value) => {
-					expect(value).to.deep.equal([state2]);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.states
+					.subscribe((value) => {
+						expect(value).to.deep.equal([state2]);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Get States', () => {
@@ -127,15 +130,16 @@ describe('UmbSelectionManager', () => {
 			expect(manager.getStates()).to.deep.equal([]);
 		});
 
-		it('updates the observable', (done) => {
-			manager.clear();
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.clear();
 
-			manager.states
-				.subscribe((value) => {
-					expect(value).to.deep.equal([]);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.states
+					.subscribe((value) => {
+						expect(value).to.deep.equal([]);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 });

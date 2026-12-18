@@ -1,5 +1,5 @@
 import { removeInitialSlashFromPath } from './remove-initial-slash-from-path.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('removeInitialSlashFromPath', () => {
 	it('removes a single leading slash', () => {

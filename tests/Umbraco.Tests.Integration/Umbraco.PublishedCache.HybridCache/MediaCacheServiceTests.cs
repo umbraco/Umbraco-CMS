@@ -217,7 +217,7 @@ internal sealed class MediaCacheServiceTests : UmbracoIntegrationTestWithContent
         MediaCacheService.Rebuild([composedMediaType.Id]);
 
         // Assert - Verify the cache includes properties from both the media type AND its composition
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()

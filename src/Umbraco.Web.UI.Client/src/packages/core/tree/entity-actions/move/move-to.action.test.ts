@@ -2,7 +2,7 @@ import { UmbMoveToEntityAction } from './move-to.action.js';
 import type { MetaEntityActionMoveToKind } from './types.js';
 import type { UmbMoveToRequestArgs } from './types.js';
 import type { UmbTreeItemModel } from '../../types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
@@ -88,7 +88,7 @@ describe('UmbMoveToEntityAction', () => {
 	let events: Array<{ type: string; entity: UmbEntityModel }>;
 	let pickerData: UmbTreePickerModalData<UmbTreeItemModel> | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		const treeRepositoryManifest: ManifestApi = {
 			type: 'repository',
 			alias: TREE_REPOSITORY_ALIAS,
@@ -106,7 +106,7 @@ describe('UmbMoveToEntityAction', () => {
 		umbExtensionsRegistry.register(moveRepositoryManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(MOVE_REPOSITORY_ALIAS);
 	});

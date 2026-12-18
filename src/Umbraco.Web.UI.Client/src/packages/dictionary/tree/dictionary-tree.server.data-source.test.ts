@@ -1,5 +1,5 @@
 import { UmbDictionaryTreeServerDataSource } from './dictionary-tree.server.data-source.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { DictionaryService } from '@umbraco-cms/backoffice/external/backend-api';
