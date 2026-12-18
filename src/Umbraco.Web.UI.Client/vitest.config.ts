@@ -83,7 +83,7 @@ export default defineConfig({
 	test: {
 		globals: true,
 		// More pages than this stall module loads from the Vite server, so waits time out and test frames fail to connect.
-		maxWorkers: Math.max(1, Math.min(7, availableParallelism() - 1)),
+		maxWorkers: Math.max(1, Math.min(4, availableParallelism() - 1)),
 		// 0 keeps whole values in titles built by `it.each`, which otherwise cuts them at 40 characters.
 		taskTitleValueFormatTruncate: 0,
 		projects: [
