@@ -168,6 +168,8 @@ export class UiBaseLocators extends BasePage {
 
   // Icon
   public readonly iconBtn: Locator;
+  public readonly iconPickerModal: Locator;
+  public readonly iconPickerSearchTxt: Locator;
 
   // Create Link
   public readonly createLink: Locator;
@@ -186,6 +188,7 @@ export class UiBaseLocators extends BasePage {
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
+  public readonly mediaCaptionAltTextModalPreviewImg: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
   public readonly imageCropperField: Locator;
@@ -235,6 +238,7 @@ export class UiBaseLocators extends BasePage {
   // Workspace & Action
   public readonly workspaceAction: Locator;
   public readonly workspaceActionMenuBtn: Locator;
+  public readonly workspaceNameTxt: Locator;
   public readonly entityAction: Locator;
   public readonly openEntityAction: Locator;
 
@@ -494,6 +498,8 @@ export class UiBaseLocators extends BasePage {
 
     // Icon
     this.iconBtn = page.getByLabel("icon");
+    this.iconPickerModal = page.locator("umb-icon-picker-modal");
+    this.iconPickerSearchTxt = this.iconPickerModal.locator("#search #input");
 
     // Create Link
     this.createLink = page.getByRole("link", { name: "Create", exact: true });
@@ -522,6 +528,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
+    this.mediaCaptionAltTextModalPreviewImg = page.locator(
+      "umb-media-caption-alt-text-modal #mainobject img",
+    );
     this.clickToUploadBtn = page
       .locator("#splitViews")
       .getByRole("button", { name: "Click to upload" });
@@ -612,6 +621,7 @@ export class UiBaseLocators extends BasePage {
     this.workspaceActionMenuBtn = page.getByTestId(
       "workspace:action-menu-button",
     );
+    this.workspaceNameTxt = page.locator("#name-input #input");
     this.entityAction = page.locator(
       "umb-entity-action-list umb-entity-action",
     );
@@ -919,7 +929,7 @@ export class UiBaseLocators extends BasePage {
   // The folder modal loads its repository lazily and drops a submit made before that has arrived,
   // so the submit is repeated until the modal closes.
   // TODO: replace with a single click once #23789 is fixed.
-  private async submitFolderModal(submitButton: Locator) {
+  protected async submitFolderModal(submitButton: Locator) {
     await this.waitForVisible(submitButton);
     await expect(async () => {
       if (await submitButton.isVisible()) {
@@ -1322,11 +1332,19 @@ export class UiBaseLocators extends BasePage {
     // The list re-renders once the debounced filter applies, which can swallow a click. Clicking a selected icon
     // can clear it, so only click while it isn't selected.
     await expect(async () => {
-      if (!(await iconButton.getAttribute("class", { timeout: ConstantHelper.timeout.short }))?.includes("selected")) {
-        await this.click(iconButton, { timeout: ConstantHelper.timeout.medium });
+      if ((await this.iconPickerModal.count()) === 0) {
+        await this.click(this.iconBtn, {force: true});
       }
-      await expect(iconButton).toHaveClass(/selected/, { timeout: ConstantHelper.timeout.short });
-    }).toPass({ timeout: ConstantHelper.timeout.long });
+      await expect(this.iconPickerSearchTxt).toBeVisible({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
+    await this.enterText(this.iconPickerSearchTxt, iconName);
+    const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    await expect(async () => {
+      if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
+        await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
+      }
+      await expect(iconOption).toHaveClass(/selected/, {timeout: ConstantHelper.timeout.short});
+    }).toPass({timeout: ConstantHelper.timeout.long});
     await this.clickSubmitButton();
   }
 
@@ -1592,7 +1610,9 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  // TODO: remove the waitForCodeEditorToLoad calls once #25097 is fixed.
   async clickQueryBuilderButton() {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
     await this.page.waitForTimeout(ConstantHelper.wait.short);
   }
@@ -1601,6 +1621,7 @@ export class UiBaseLocators extends BasePage {
     propertyAlias: string,
     isAscending: boolean,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1617,6 +1638,7 @@ export class UiBaseLocators extends BasePage {
     operator: string,
     constrainValue: string,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1736,12 +1758,19 @@ export class UiBaseLocators extends BasePage {
     await this.hover(dragFromSelector);
     await this.page.mouse.down();
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    const startLocation = await dragFromSelector.boundingBox();
+    await this.page.mouse.move(
+      (startLocation!.x + startLocation!.width / 2 + elementCenterX + horizontalOffset) / 2,
+      (startLocation!.y + startLocation!.height / 2 + elementCenterY + verticalOffset) / 2,
+    );
+    await this.page.evaluate(() => new Promise(requestAnimationFrame));
     await this.page.mouse.move(
       elementCenterX + horizontalOffset,
       elementCenterY + verticalOffset,
       { steps: steps },
     );
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    await this.page.mouse.move(elementCenterX + horizontalOffset, elementCenterY + verticalOffset);
     await this.page.mouse.up();
   }
 
@@ -1820,6 +1849,11 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickMediaCaptionAltTextModalSubmitButton() {
+    // TODO: remove the wait once #25098 is fixed.
+    await this.waitForVisible(
+      this.mediaCaptionAltTextModalPreviewImg,
+      ConstantHelper.timeout.long,
+    );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
   }
 
@@ -2132,12 +2166,21 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.workspaceActionMenuBtn);
   }
 
+  // TODO: remove this method and its calls once #25175 is fixed.
+  async waitForWorkspaceNameToBeFocused() {
+    await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
+  }
+
   // Pagination Methods
   async clickNextPaginationButton() {
     await this.click(this.nextPaginationBtn);
   }
 
   // Editor Methods
+  async waitForCodeEditorToLoad() {
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async enterMonacoEditorValue(value: string) {
     await this.click(this.monacoEditor);
     await this.pressKey(this.monacoEditor, "Control+A");

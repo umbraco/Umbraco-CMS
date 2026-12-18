@@ -64,7 +64,7 @@ export class MemberGroupUiHelper extends UiBaseLocators {
 
   async isMemberGroupNameVisible(memberGroupName: string, isVisible: boolean = true) {
     const memberGroupNameLocator = this.memberGroupView.filter({hasText: memberGroupName});
-    return await this.isVisible(memberGroupNameLocator, isVisible, ConstantHelper.wait.short);
+    return await this.isVisible(memberGroupNameLocator, isVisible);
   }
 
   async clickMemberGroupsMenu() {
