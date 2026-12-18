@@ -106,6 +106,7 @@ export class UiBaseLocators extends BasePage {
 
   // Composition & Structure
   public readonly compositionsBtn: Locator;
+  private readonly contentTypeDesignEditorTab: Locator;
   public readonly allowAtRootBtn: Locator;
   public readonly allowedChildNodesModal: Locator;
   public readonly addCollectionBtn: Locator;
@@ -164,6 +165,8 @@ export class UiBaseLocators extends BasePage {
 
   // Icon
   public readonly iconBtn: Locator;
+  public readonly iconPickerModal: Locator;
+  public readonly iconPickerSearchTxt: Locator;
 
   // Create Link
   public readonly createLink: Locator;
@@ -182,6 +185,7 @@ export class UiBaseLocators extends BasePage {
   public readonly mediaCardItems: Locator;
   public readonly mediaPickerModalSubmitBtn: Locator;
   public readonly mediaCaptionAltTextModalSubmitBtn: Locator;
+  public readonly mediaCaptionAltTextModalPreviewImg: Locator;
   public readonly clickToUploadBtn: Locator;
   public readonly inputDropzone: Locator;
   public readonly imageCropperField: Locator;
@@ -231,6 +235,7 @@ export class UiBaseLocators extends BasePage {
   // Workspace & Action
   public readonly workspaceAction: Locator;
   public readonly workspaceActionMenuBtn: Locator;
+  public readonly workspaceNameTxt: Locator;
   public readonly entityAction: Locator;
   public readonly openEntityAction: Locator;
 
@@ -401,6 +406,7 @@ export class UiBaseLocators extends BasePage {
 
     // Composition & Structure
     this.compositionsBtn = page.getByTestId("edit-compositions");
+    this.contentTypeDesignEditorTab = page.locator("umb-content-type-design-editor-tab").first();
     this.allowAtRootBtn = page
       .locator("label")
       .filter({ hasText: "Allow at root" });
@@ -482,6 +488,8 @@ export class UiBaseLocators extends BasePage {
 
     // Icon
     this.iconBtn = page.getByLabel("icon");
+    this.iconPickerModal = page.locator("umb-icon-picker-modal");
+    this.iconPickerSearchTxt = this.iconPickerModal.locator("#search #input");
 
     // Create Link
     this.createLink = page.getByRole("link", { name: "Create", exact: true });
@@ -510,6 +518,9 @@ export class UiBaseLocators extends BasePage {
     this.mediaCaptionAltTextModalSubmitBtn = page
       .locator("umb-media-caption-alt-text-modal")
       .getByLabel("Submit");
+    this.mediaCaptionAltTextModalPreviewImg = page.locator(
+      "umb-media-caption-alt-text-modal #mainobject img",
+    );
     this.clickToUploadBtn = page
       .locator("#splitViews")
       .getByRole("button", { name: "Click to upload" });
@@ -606,6 +617,7 @@ export class UiBaseLocators extends BasePage {
     this.workspaceActionMenuBtn = page.getByTestId(
       "workspace:action-menu-button",
     );
+    this.workspaceNameTxt = page.locator("#name-input #input");
     this.entityAction = page.locator(
       "umb-entity-action-list umb-entity-action",
     );
@@ -687,7 +699,7 @@ export class UiBaseLocators extends BasePage {
     if (isInModal) {
       menuItem = this.sidebarModal.locator(`uui-menu-item[label="${name}"]`);
     } else {
-      menuItem = this.getMenuItemByLabel(name);
+      menuItem = this.getMenuItemByLabel(name).first();
     }
     await this.waitForVisible(menuItem, ConstantHelper.timeout.long);
     const isCaretButtonOpen = await menuItem.getAttribute("show-children");
@@ -723,7 +735,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   async isTreeItemVisible(name: string, isVisible = true) {
-    await this.isVisible(
+    await this.isAnyVisible(
       this.treeItem.locator('[label="' + name + '"]'),
       isVisible,
     );
@@ -731,10 +743,11 @@ export class UiBaseLocators extends BasePage {
 
   async doesTreeItemHaveTheCorrectIcon(name: string, icon: string) {
     return await this.isVisible(
-      this.treeItem
-        .filter({ hasText: name })
-        .locator("umb-icon")
-        .locator('[name="' + icon + '"]'),
+      this.getMenuItemByLabel(name)
+        .first()
+        .locator("#icon-container umb-icon")
+        .first()
+        .and(this.page.locator(`[name="${icon}"]`)),
     );
   }
 
@@ -850,8 +863,7 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickConfirmCreateFolderButton() {
-    await this.click(this.confirmCreateFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.confirmCreateFolderBtn);
   }
 
   async clickConfirmRemoveButton() {
@@ -889,8 +901,18 @@ export class UiBaseLocators extends BasePage {
 
   // Folder Methods
   async clickCreateFolderButton() {
-    await this.click(this.createFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.createFolderBtn);
+  }
+
+  // TODO: replace with a single click once #23789 is fixed.
+  protected async submitFolderModal(submitButton: Locator) {
+    await this.waitForVisible(submitButton);
+    await expect(async () => {
+      if (await submitButton.isVisible()) {
+        await this.click(submitButton);
+      }
+      await expect(submitButton).toBeHidden({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
   }
 
   async enterFolderName(folderName: string) {
@@ -1271,17 +1293,21 @@ export class UiBaseLocators extends BasePage {
   }
 
   async updateIcon(iconName: string) {
-    await this.click(this.iconBtn, { force: true });
-    await this.searchForTypeToFilterValue(iconName);
-    const iconButton = this.page.locator(`uui-button[label="${iconName}"]`);
-    // The list re-renders once the debounced filter applies, which can swallow a click. Clicking a selected icon
-    // can clear it, so only click while it isn't selected.
+    await this.waitForContentTypeDesignViewToBeRendered();
     await expect(async () => {
-      if (!(await iconButton.getAttribute("class", { timeout: ConstantHelper.timeout.short }))?.includes("selected")) {
-        await this.click(iconButton, { timeout: ConstantHelper.timeout.medium });
+      if ((await this.iconPickerModal.count()) === 0) {
+        await this.click(this.iconBtn, {force: true});
       }
-      await expect(iconButton).toHaveClass(/selected/, { timeout: ConstantHelper.timeout.short });
-    }).toPass({ timeout: ConstantHelper.timeout.long });
+      await expect(this.iconPickerSearchTxt).toBeVisible({timeout: ConstantHelper.timeout.medium});
+    }).toPass({timeout: ConstantHelper.timeout.veryLong});
+    await this.enterText(this.iconPickerSearchTxt, iconName);
+    const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    await expect(async () => {
+      if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
+        await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
+      }
+      await expect(iconOption).toHaveClass(/selected/, {timeout: ConstantHelper.timeout.short});
+    }).toPass({timeout: ConstantHelper.timeout.long});
     await this.clickSubmitButton();
   }
 
@@ -1498,7 +1524,12 @@ export class UiBaseLocators extends BasePage {
 
   // Composition & Structure Methods
   async clickCompositionsButton() {
+    await this.waitForContentTypeDesignViewToBeRendered();
     await this.click(this.compositionsBtn);
+  }
+
+  private async waitForContentTypeDesignViewToBeRendered() {
+    await this.isVisible(this.contentTypeDesignEditorTab);
   }
 
   async clickAllowAtRootButton() {
@@ -1527,7 +1558,9 @@ export class UiBaseLocators extends BasePage {
   }
 
   // Query Builder Methods
+  // TODO: remove the waitForCodeEditorToLoad calls once #25097 is fixed.
   async clickQueryBuilderButton() {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn);
     await this.page.waitForTimeout(ConstantHelper.wait.short);
   }
@@ -1536,6 +1569,7 @@ export class UiBaseLocators extends BasePage {
     propertyAlias: string,
     isAscending: boolean,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1552,6 +1586,7 @@ export class UiBaseLocators extends BasePage {
     operator: string,
     constrainValue: string,
   ) {
+    await this.waitForCodeEditorToLoad();
     await this.click(this.queryBuilderBtn, {
       timeout: ConstantHelper.timeout.long,
     });
@@ -1671,12 +1706,19 @@ export class UiBaseLocators extends BasePage {
     await this.hover(dragFromSelector);
     await this.page.mouse.down();
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    const startLocation = await dragFromSelector.boundingBox();
+    await this.page.mouse.move(
+      (startLocation!.x + startLocation!.width / 2 + elementCenterX + horizontalOffset) / 2,
+      (startLocation!.y + startLocation!.height / 2 + elementCenterY + verticalOffset) / 2,
+    );
+    await this.page.evaluate(() => new Promise(requestAnimationFrame));
     await this.page.mouse.move(
       elementCenterX + horizontalOffset,
       elementCenterY + verticalOffset,
       { steps: steps },
     );
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    await this.page.mouse.move(elementCenterX + horizontalOffset, elementCenterY + verticalOffset);
     await this.page.mouse.up();
   }
 
@@ -1755,6 +1797,11 @@ export class UiBaseLocators extends BasePage {
   }
 
   async clickMediaCaptionAltTextModalSubmitButton() {
+    // TODO: remove the wait once #25098 is fixed.
+    await this.waitForVisible(
+      this.mediaCaptionAltTextModalPreviewImg,
+      ConstantHelper.timeout.long,
+    );
     await this.click(this.mediaCaptionAltTextModalSubmitBtn);
   }
 
@@ -2066,12 +2113,21 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.workspaceActionMenuBtn);
   }
 
+  // TODO: remove this method and its calls once #25175 is fixed.
+  async waitForWorkspaceNameToBeFocused() {
+    await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
+  }
+
   // Pagination Methods
   async clickNextPaginationButton() {
     await this.click(this.nextPaginationBtn);
   }
 
   // Editor Methods
+  async waitForCodeEditorToLoad() {
+    await this.waitForVisible(this.monacoEditor, ConstantHelper.timeout.long);
+  }
+
   async enterMonacoEditorValue(value: string) {
     await this.click(this.monacoEditor);
     await this.pressKey(this.monacoEditor, "Control+A");
@@ -2103,7 +2159,7 @@ export class UiBaseLocators extends BasePage {
 
   // Loader Methods
   async waitUntilUiLoaderIsNoLongerVisible() {
-    await this.waitForHidden(this.uiLoader, ConstantHelper.timeout.navigation);
+    await this.isAnyVisible(this.uiLoader, false, ConstantHelper.timeout.navigation);
   }
 
   // Dashboard Methods
