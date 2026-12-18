@@ -2,7 +2,7 @@ import { BulletList, Document, Editor, ListItem, OrderedList, Paragraph, Text } 
 import { HtmlStyleAttribute } from '../html-attr-style/html-attr-style.tiptap-extension.js';
 import type { ManifestTiptapToolbarExtensionMenuKind } from '../types.js';
 import UmbTiptapToolbarListStyleExtensionApi from './list-style.tiptap-toolbar-api.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 
