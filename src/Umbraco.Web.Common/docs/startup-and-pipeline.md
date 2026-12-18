@@ -183,7 +183,7 @@ New middleware follows the [Middleware Convention](../CLAUDE.md#middleware-conve
 - Uses `IPreviewService.TryGetPreviewClaimsIdentityAsync()`
 
 **UmbracoBackOfficeCacheHeadersMiddleware**:
-- Sets `Cache-Control: public, max-age=31536000, immutable` on responses under the cache-busted backoffice asset prefix (`/umbraco/backoffice/<hash>/…`); `no-cache` in debug mode
+- Sets `Cache-Control` on responses under the cache-busted backoffice asset prefix (`/umbraco/backoffice/<hash>/…`): `public, max-age=31536000, immutable` only for file names carrying a content hash (`name-AbC123xY.js`); `no-cache` for stable names (`index.js`, lang files, fonts), which a deployment overwrites in place, and for everything in debug mode
 - Runs before `UseUmbracoBackOfficeRewrites` so the original (hash-bearing) path can be matched
 - Non-destructive: uses `Response.OnStarting` + `ContainsKey` guard so any consumer override wins
 
