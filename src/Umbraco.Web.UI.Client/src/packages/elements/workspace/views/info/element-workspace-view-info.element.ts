@@ -2,8 +2,10 @@ import { UMB_ELEMENT_WORKSPACE_CONTEXT } from '../../constants.js';
 import { UMB_ELEMENT_WORKSPACE_PROPERTY_DATASET_CONTEXT } from '../../property-dataset-context/element-workspace-property-dataset-context.token.js';
 import { UmbElementVariantState } from '../../../variant-state.js';
 import type { UmbElementVariantModel } from '../../../types.js';
+import { UMB_ELEMENT_PUBLISHING_WORKSPACE_CONTEXT } from '../../../publishing/index.js';
 import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import type { UmbPublishedVariantWithPendingChanges } from '@umbraco-cms/backoffice/content';
 import type { UmbDocumentTypeDetailModel, UmbDocumentTypeItemModel } from '@umbraco-cms/backoffice/document-type';
 import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/section';
@@ -31,9 +33,13 @@ export class UmbElementWorkspaceViewInfoElement extends UmbLitElement {
 	private _variant?: UmbElementVariantModel;
 
 	@state()
+	private _variantsWithPendingChanges: Array<UmbPublishedVariantWithPendingChanges> = [];
+
+	@state()
 	private _hasSettingsAccess: boolean = false;
 
 	#workspaceContext?: typeof UMB_ELEMENT_WORKSPACE_CONTEXT.TYPE;
+	#elementPublishingWorkspaceContext?: typeof UMB_ELEMENT_PUBLISHING_WORKSPACE_CONTEXT.TYPE;
 
 	constructor() {
 		super();
@@ -47,6 +53,11 @@ export class UmbElementWorkspaceViewInfoElement extends UmbLitElement {
 			this.observe(context?.currentVariant, (currentVariant) => {
 				this._variant = currentVariant as UmbElementVariantModel | undefined;
 			});
+		});
+
+		this.consumeContext(UMB_ELEMENT_PUBLISHING_WORKSPACE_CONTEXT, (instance) => {
+			this.#elementPublishingWorkspaceContext = instance;
+			this.#observePendingChanges();
 		});
 
 		createExtensionApiByAlias(this, UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS, [
@@ -90,6 +101,20 @@ export class UmbElementWorkspaceViewInfoElement extends UmbLitElement {
 		);
 	}
 
+	#observePendingChanges() {
+		this.observe(
+			this.#elementPublishingWorkspaceContext?.publishedPendingChanges.variantsWithChanges,
+			(variants) => {
+				this._variantsWithPendingChanges = variants || [];
+			},
+			'_observePendingChanges',
+		);
+	}
+
+	#hasPendingChanges(variant: UmbElementVariantModel) {
+		return this._variantsWithPendingChanges.some((x) => x.variantId.compare(variant));
+	}
+
 	#renderStateTag() {
 		switch (this._variant?.state) {
 			case UmbElementVariantState.DRAFT:
@@ -98,13 +123,16 @@ export class UmbElementWorkspaceViewInfoElement extends UmbLitElement {
 						${this.localize.term('content_unpublished')}
 					</uui-tag>
 				`;
+			// TODO: Drop PUBLISHED_PENDING_CHANGES once the Management API removes it, and use our own state model.
 			case UmbElementVariantState.PUBLISHED:
-			case UmbElementVariantState.PUBLISHED_PENDING_CHANGES:
+			case UmbElementVariantState.PUBLISHED_PENDING_CHANGES: {
+				const term = this.#hasPendingChanges(this._variant) ? 'content_publishedPendingChanges' : 'content_published';
 				return html`
-					<uui-tag color="positive" look="primary" label=${this.localize.term('content_published')}>
-						${this.localize.term('content_published')}
+					<uui-tag color="positive" look="primary" label=${this.localize.term(term)}>
+						${this.localize.term(term)}
 					</uui-tag>
 				`;
+			}
 			case UmbElementVariantState.TRASHED:
 				return html`
 					<uui-tag color="danger" look="primary" label=${this.localize.term('content_trashed')}>
