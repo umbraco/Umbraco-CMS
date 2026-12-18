@@ -69,7 +69,7 @@ public class MemberTypeSensitivePropertyIndexingTests : ContentBaseTestBase
         await CreateMemberTypeWithMembers(isSensitive: false);
 
         var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(GetRequiredService<IEventAggregator>());
-        using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope(scopedNotificationPublisher: publisher))
+        await using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope(scopedNotificationPublisher: publisher))
         {
             await SetSensitive(true);
             scope.Complete();

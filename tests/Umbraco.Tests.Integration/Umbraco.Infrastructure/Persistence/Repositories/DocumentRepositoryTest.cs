@@ -1,8 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -27,7 +25,6 @@ using Umbraco.Cms.Tests.Common.Attributes;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repositories;
 
@@ -183,7 +180,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         var scopeAccessor = ScopeAccessor;
 
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository((IScopeAccessor)provider, out var contentTypeRepository, realCache);
 
         var database = scopeAccessor.AmbientScope.Database;
@@ -219,7 +216,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         var scopeAccessor = ScopeAccessor;
 
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository((IScopeAccessor)provider, out var contentTypeRepository, realCache);
 
         var database = scopeAccessor.AmbientScope.Database;
@@ -260,7 +257,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         var scopeAccessor = ScopeAccessor;
 
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository((IScopeAccessor)provider, out var contentTypeRepository, realCache);
 
         var database = scopeAccessor.AmbientScope.Database;
@@ -307,7 +304,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
     public async Task CreateVersions()
     {
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var repository = CreateRepository((IScopeAccessor)provider, out var contentTypeRepository, out DataTypeRepository _);
             var versions = new List<int>();
@@ -514,7 +511,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
     public async Task PropertyDataAssignedCorrectly()
     {
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var template = TemplateBuilder.CreateTextPageTemplate();
             await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
@@ -614,7 +611,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
     public async Task SaveContent()
     {
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var template = TemplateBuilder.CreateTextPageTemplate();
             await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
@@ -671,7 +668,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
     {
         // Arrange
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var template = TemplateBuilder.CreateTextPageTemplate();
             await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
@@ -703,7 +700,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
     public async Task SaveContentMultiple()
     {
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var template = TemplateBuilder.CreateTextPageTemplate();
             await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
@@ -967,7 +964,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
         Assert.IsTrue(child1.GetCultureName("en-US").StartsWith("VAR"));
 
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var repository = CreateRepository((IScopeAccessor)provider, out _);
 
@@ -1280,7 +1277,7 @@ internal sealed class DocumentRepositoryTest : UmbracoIntegrationTest
 
         var provider = ScopeProvider;
 
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository((IScopeAccessor)provider, out var contentTypeRepository, realCache);
 
         var content = await CreateContent(repository, contentTypeRepository);

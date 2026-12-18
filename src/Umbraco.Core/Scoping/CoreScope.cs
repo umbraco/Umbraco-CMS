@@ -289,13 +289,39 @@ public class CoreScope : ICoreScope
     /// </summary>
     /// <remarks>
     ///     The default implementation disposes synchronously; implementations override it to publish the pending
-    ///     scoped notifications asynchronously.
+    ///     scoped notifications asynchronously. An implementation that overrides <see cref="Dispose"/> and calls
+    ///     <c>base.Dispose()</c> from it calls <see cref="DisposeCoreScopeAsync"/> from this override instead.
     /// </remarks>
     /// <returns>A task that represents the asynchronous dispose operation.</returns>
     public virtual ValueTask DisposeAsync()
     {
         Dispose();
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    ///     Performs the dispose steps of <see cref="CoreScope"/> asynchronously: the outermost scope handles its file
+    ///     systems and publishes its pending scoped notifications asynchronously, and a nested scope reports its
+    ///     completion to its parent.
+    /// </summary>
+    /// <remarks>
+    ///     An implementation that overrides <see cref="Dispose"/> and calls <c>base.Dispose()</c> from it calls this
+    ///     method at the same point from its override of <see cref="DisposeAsync"/>.
+    /// </remarks>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
+    protected async ValueTask DisposeCoreScopeAsync()
+    {
+        if (ParentScope is null)
+        {
+            HandleScopedFileSystems();
+            await HandleScopedNotificationsAsync();
+        }
+        else
+        {
+            ParentScope.ChildCompleted(Completed);
+        }
+
+        _disposed = true;
     }
 
     /// <summary>

@@ -468,7 +468,7 @@ internal sealed class UserGroupRepositoryTest : UmbracoIntegrationTest
         var folderId = folderAttempt.Result!.Id;
 
         var provider = ScopeProvider;
-        using (var scope = provider.CreateScope())
+        await using (var scope = provider.CreateScope())
         {
             var repository = CreateRepository(provider);
 

@@ -41,7 +41,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, []);
         // At this point content has 3 versions, a historic version, a draft version and a published version.
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var sut = new DocumentVersionRepository(ScopeAccessor);
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(1), null);
@@ -78,7 +78,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         var allVersions = ContentService.GetVersions(content.Id);
         Debug.Assert(allVersions.Count() == 5, "Expected 5 versions for sanity check.");
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             ScopeAccessor.AmbientScope.Database.Update<ContentVersionDto>("set preventCleanup = 1 where id in (1,3)");
 
@@ -115,7 +115,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, []);
         ContentService.Publish(content, []);
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var syntax = ScopeAccessor.AmbientScope.SqlContext.SqlSyntax;
@@ -156,7 +156,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, []);
         ContentService.Publish(content, []);
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var syntax = ScopeAccessor.AmbientScope.SqlContext.SqlSyntax;
@@ -199,7 +199,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, []);
         ContentService.Publish(content, []);
         ContentService.Publish(content, []);
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var query = ScopeAccessor.AmbientScope.SqlContext.Sql();
 
@@ -237,7 +237,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, []);
 
         // At this point content has 4 versions: 2 historic, 1 draft, 1 published.
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var syntax = ScopeAccessor.AmbientScope.SqlContext.SqlSyntax;
@@ -291,7 +291,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, []); // Draft + Published
         ContentService.Publish(content, []); // New Draft
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var sut = new DocumentVersionRepository((IScopeAccessor)ScopeProvider);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total);
@@ -331,7 +331,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         ContentService.Publish(content, ["en-US"]); // Draft + Published
         ContentService.Publish(content, ["en-US"]); // New Draft
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var sut = new DocumentVersionRepository((IScopeAccessor)ScopeProvider);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total, 1);

@@ -72,7 +72,7 @@ public class MediaServiceTests : UmbracoIntegrationTest
     public async Task AddsEntryToDatabaseAfterIndexing()
     {
         await TestSetup();
-        using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
         IndexDocument? doc = await IndexDocumentRepository.GetAsync(_rootMedia.Key, false, CancellationToken.None);
         Assert.That(doc, Is.Not.Null);
     }
@@ -83,7 +83,7 @@ public class MediaServiceTests : UmbracoIntegrationTest
         await TestSetup();
 
         IndexField[] initialFields;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify initial document exists
             IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootMedia.Key, false, CancellationToken.None);
@@ -100,7 +100,7 @@ public class MediaServiceTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was updated
             IndexDocument? updatedDoc = await IndexDocumentRepository.GetAsync(_rootMedia.Key, false, CancellationToken.None);
@@ -115,7 +115,7 @@ public class MediaServiceTests : UmbracoIntegrationTest
     {
         await TestSetup();
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify initial document exists
             IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootMedia.Key, false, CancellationToken.None);
@@ -129,7 +129,7 @@ public class MediaServiceTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was removed
             IndexDocument? deletedDoc = await IndexDocumentRepository.GetAsync(_rootMedia.Key, false, CancellationToken.None);

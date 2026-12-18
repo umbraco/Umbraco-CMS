@@ -43,7 +43,7 @@ internal sealed class RedirectUrlServiceTests : UmbracoIntegrationTestWithConten
     {
         await base.CreateTestDataAsync();
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var repository = new RedirectUrlRepository(
                 (IScopeAccessor)ScopeProvider,

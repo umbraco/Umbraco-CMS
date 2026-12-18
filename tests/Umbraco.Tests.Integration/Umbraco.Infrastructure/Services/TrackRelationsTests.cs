@@ -396,7 +396,7 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
         RelationDeletedTracker.Reset();
 
         // Both saves publish their notifications as a single batch when the outer scope completes.
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             loggedInMember.LastLoginDate = DateTime.UtcNow;
             await MemberService.UpdateLoginPropertiesAsync(loggedInMember);

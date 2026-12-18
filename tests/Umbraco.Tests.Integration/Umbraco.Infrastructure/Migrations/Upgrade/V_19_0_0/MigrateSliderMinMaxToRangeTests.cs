@@ -86,7 +86,7 @@ internal sealed class MigrateSliderMinMaxToRangeTests : MigrateMinMaxToRangeTest
 
         JsonObject config = await GetRawConfig(id);
         string editorAlias;
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             editorAlias = scope.Database.ExecuteScalar<string>(
                 "SELECT propertyEditorAlias FROM umbracoDataType WHERE nodeId = @0",

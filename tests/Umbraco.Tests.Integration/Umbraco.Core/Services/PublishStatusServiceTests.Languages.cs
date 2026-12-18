@@ -249,7 +249,7 @@ internal sealed partial class PublishStatusServiceTests
         ContentService.Publish(Textpage, ["*"]);
 
         IEnumerable<Guid> publishedKeys;
-        using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
+        await using (ICoreScope scope = GetRequiredService<ICoreScopeProvider>().CreateCoreScope())
         {
             publishedKeys = await GetRequiredService<IPublishStatusRepository>().GetPublishedKeysAsync(UnusedCulture, CancellationToken.None);
             scope.Complete();
