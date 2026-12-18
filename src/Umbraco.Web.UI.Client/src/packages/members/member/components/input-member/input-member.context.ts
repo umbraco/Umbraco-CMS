@@ -32,28 +32,33 @@ export class UmbMemberPickerInputContext extends UmbPickerInputContext<
 		},
 		args?: UmbMemberPickerInputContextOpenArgs,
 	) {
+		const { search, ...data } = pickerData ?? {};
 		const combinedPickerData: Partial<UmbMemberPickerModalData> = {
-			...pickerData,
+			...data,
 			// combine internal allowedContentTypes filter with user-supplied pickableFilter
 			pickableFilter: this._combinePickableFilters(
 				(item) => this.#pickableFilter(item, args?.allowedContentTypes),
-				pickerData?.pickableFilter,
+				data.pickableFilter,
 			),
-			search: {
+		};
+
+		// The member collection has its own filter, so the picker only searches when a search is asked for.
+		if (search) {
+			combinedPickerData.search = {
 				providerAlias: UMB_MEMBER_SEARCH_PROVIDER_ALIAS,
-				...pickerData?.search,
+				...search,
 				// The search narrows to at most one member type, so its results can include members of other types.
 				pickableFilter: this._combinePickableFilters(
 					(item: UmbMemberSearchItemModel) => this.#pickableFilter(item, args?.allowedContentTypes),
-					pickerData?.search?.pickableFilter,
+					search.pickableFilter,
 				),
 				// pass allowedContentTypes to the search request args
 				queryParams: {
 					allowedContentTypes: args?.allowedContentTypes,
-					...pickerData?.search?.queryParams,
+					...search.queryParams,
 				},
-			},
-		};
+			};
+		}
 
 		await super.openPicker(combinedPickerData);
 	}
