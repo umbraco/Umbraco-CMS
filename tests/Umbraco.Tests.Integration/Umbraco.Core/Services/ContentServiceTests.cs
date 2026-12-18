@@ -210,7 +210,7 @@ internal sealed partial class ContentServiceTests : UmbracoIntegrationTestWithCo
     [Test]
     public async Task Create_Blueprint_From_Content()
     {
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var template = TemplateBuilder.CreateTextPageTemplate();
             await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);

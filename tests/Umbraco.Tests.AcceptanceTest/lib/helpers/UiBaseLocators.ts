@@ -1183,6 +1183,18 @@ export class UiBaseLocators extends BasePage {
     }
   }
 
+  /**
+   * Opens a workspace route of the current section directly, as a bookmark would.
+   * @param route - The route after `workspace/`, for example `language/create`.
+   */
+  async goToWorkspaceRoute(route: string) {
+    const sectionUrl = this.page.url().match(/^.*?\/section\/[^/?#]+/)?.[0];
+    if (!sectionUrl) {
+      throw new Error(`Cannot open the workspace route '${route}' outside a section: ${this.page.url()}`);
+    }
+    await this.page.goto(`${sectionUrl}/workspace/${route}`);
+  }
+
   async goToSettingsTreeItem(settingsTreeItemName: string) {
     await this.goToSection(ConstantHelper.sections.settings);
     await this.clickTreeItemWithName(settingsTreeItemName);
