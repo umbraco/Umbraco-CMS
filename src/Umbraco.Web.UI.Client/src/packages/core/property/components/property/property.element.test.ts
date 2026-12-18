@@ -1,5 +1,6 @@
 import { UmbPropertyElement } from './property.element.js';
-import { expect, fixture, html, waitUntil, aTimeout } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil, aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { ManifestPropertyEditorUi, UmbPropertyEditorUiElement } from '@umbraco-cms/backoffice/property-editor';

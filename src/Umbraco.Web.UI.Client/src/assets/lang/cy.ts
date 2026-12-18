@@ -2518,8 +2518,9 @@ export default {
 		analyticsLevelSavedSuccess: "Lefel telemetreg wedi'i chadw!",
 		analyticsDescription:
 			' yn casglu unrhyw ddata personol megis cynnwys, cod, gwybodaeth defnyddiwr, a bydd yr holl ddata yn gwbl ddienw.\n       ',
-		minimalLevelDescription: 'Byddwn ond yn anfon ID safle dienw i roi gwybod i ni bod y wefan yn bodoli.',
-		basicLevelDescription: "Byddwn yn anfon ID safle dienw, fersiwn Umbraco, a phecynnau wedi'u gosod",
+		minimalLevelDescription:
+			'Byddwn ond yn anfon ID safle ac ID amgylchedd dienw i roi gwybod i ni bod y wefan yn bodoli.',
+		basicLevelDescription: "Byddwn yn anfon ID safle ac ID amgylchedd dienw, fersiwn Umbraco, a phecynnau wedi'u gosod",
 		detailedLevelDescription: '\n          Byddwn yn anfon:\n          ',
 	},
 } as UmbLocalizationDictionary;

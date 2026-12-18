@@ -18,7 +18,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task Get_ReturnsNull_WhenOperationDoesNotExist()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -30,7 +30,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task Get_ReturnsExpectedOperation_WhenOperationExists()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -58,7 +58,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task GetByType_ReturnsExpectedOperations(string type, LongRunningOperationStatus[] statuses, int skip, int take, int expectedCount, int expectedTotal)
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -73,7 +73,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task GetStatus_ReturnsNull_WhenOperationDoesNotExist()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -85,7 +85,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task GetStatus_ReturnsExpectedStatus_WhenOperationExists()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -97,7 +97,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task Create_InsertsOperationIntoDatabase()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -120,7 +120,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task Create_ThrowsException_WhenOperationWithTheSameIdExists()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -137,7 +137,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task UpdateStatus_UpdatesOperationStatusInDatabase()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -153,7 +153,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task SetResult_UpdatesOperationResultInDatabase()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 
@@ -171,7 +171,7 @@ public class LongRunningOperationRepositoryTests : UmbracoIntegrationTest
     public async Task CleanOperations_RemovesOldOperationsFromTheDatabase()
     {
         var provider = ScopeProvider;
-        using var scope = provider.CreateScope();
+        await using var scope = provider.CreateScope();
         var repository = CreateRepository(provider);
         await CreateTestData(repository);
 

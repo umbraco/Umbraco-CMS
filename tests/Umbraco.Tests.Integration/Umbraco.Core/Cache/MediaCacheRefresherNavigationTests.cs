@@ -66,7 +66,7 @@ internal sealed class MediaCacheRefresherNavigationTests : UmbracoIntegrationTes
 
         // Another server creates a new folder and moves the child into it; nothing runs against this server's structures.
         Media newParent = MediaBuilder.CreateMediaFolder(mediaType, -1);
-        using (IScope scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.None))
+        await using (IScope scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.None))
         {
             MediaService.Save(newParent);
             MediaService.Move(MediaService.GetById(child.Id)!, newParent.Id);

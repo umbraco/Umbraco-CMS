@@ -1,6 +1,7 @@
 import { UmbTreeItemPickerLocationManager } from './tree-item-picker-location.manager.js';
 import type { UmbTreeItemModel } from '../types.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -60,7 +61,7 @@ describe('UmbTreeItemPickerLocationManager', () => {
 	let memory: UmbInteractionMemoryManager;
 	let manager: UmbTreeItemPickerLocationManager;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany([
 			{ type: 'repository', alias: REPOSITORY_ALIAS, name: 'Test Tree Repository', api: UmbTestTreeRepository },
 			{ type: 'tree', alias: TREE_ALIAS, name: 'Test Tree', meta: { repositoryAlias: REPOSITORY_ALIAS } },
@@ -73,7 +74,7 @@ describe('UmbTreeItemPickerLocationManager', () => {
 		] as Array<never>);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_ALIAS);
 		umbExtensionsRegistry.unregister(UNRESOLVABLE_TREE_ALIAS);
 		umbExtensionsRegistry.unregister(REPOSITORY_ALIAS);

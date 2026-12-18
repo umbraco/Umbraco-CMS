@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { notifyWorkspaceActionStarting } from './notify-workspace-action-starting.function.js';
 
 describe('notifyWorkspaceActionStarting', () => {

@@ -1,6 +1,7 @@
 import { UmbWorkspaceActionMenuElement } from './workspace-action-menu.element.js';
 import type { ManifestWorkspaceActionMenuItem } from '../../extensions/types.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import type { UmbExtensionElementAndApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 
 function item(alias: string, separatorBefore?: boolean) {

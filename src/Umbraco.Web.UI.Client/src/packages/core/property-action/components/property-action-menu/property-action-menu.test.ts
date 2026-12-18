@@ -1,7 +1,8 @@
 import { UmbPropertyActionMenuElement } from './property-action-menu.element.js';
 import type { ManifestPropertyAction } from '../../property-action.extension.js';
 import { UmbPropertyActionBase } from '../../property-action-base.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
