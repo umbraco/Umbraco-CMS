@@ -1,5 +1,5 @@
 import { UmbPropertyEditorUISelectElement } from './property-editor-ui-select.element.js';
-import { fixture, html } from '@open-wc/testing';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import {
 	expect,

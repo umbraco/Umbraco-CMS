@@ -1,5 +1,7 @@
 # Repositories
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 How data access is organized across features. Repositories separate **where data comes from** from the UI that consumes it — the UI never knows whether data comes from a server API, a manifest, or a local cache.
 
 For the full data flow chain (element → context → repository → data source → API client), see [Data Flow](./data-flow.md). This document focuses on how repositories are structured, categorized, and organized within the codebase.
@@ -41,6 +43,8 @@ These have base classes in `src/packages/core/` that handle the boilerplate.
 **Tree** is for entities with hierarchical navigation in the sidebar — documents, media, document types.
 
 **Collection** is for flat or filtered lists — the grid/table view of entities.
+
+**Model requirements:** a detail model must extend `UmbEntityModel` (it needs `entityType` and `unique` fields); an item model needs at least a `unique` field.
 
 ### Action-Specific Repositories
 

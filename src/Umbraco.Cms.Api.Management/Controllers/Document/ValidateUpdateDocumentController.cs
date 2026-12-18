@@ -44,7 +44,7 @@ public class ValidateUpdateDocumentController : UpdateDocumentControllerBase
     }
 
     // Named explicitly so the generated client method stays version-free (putDocumentByIdValidate).
-    // See "Versioning an endpoint the backoffice calls" in this project's CLAUDE.md.
+    // See this project's docs/versioning.md.
     [HttpPut("{id:guid}/validate", Name = "PutDocumentByIdValidate")]
     [MapToApiVersion("1.1")]
     [ProducesResponseType(StatusCodes.Status200OK)]

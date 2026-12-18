@@ -1,5 +1,5 @@
 import { getEndOfDayInLocalTime, getStartOfDayInLocalTime } from './utils.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('log viewer date range utils', () => {
 	describe('getStartOfDayInLocalTime', () => {

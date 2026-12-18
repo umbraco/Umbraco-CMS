@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { isWithinRect } from './math.js';
 
 describe('isWithinRect', () => {
