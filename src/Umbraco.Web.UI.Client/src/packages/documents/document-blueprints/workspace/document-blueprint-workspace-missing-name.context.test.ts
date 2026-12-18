@@ -6,7 +6,7 @@ import {
 	TEST_MANIFESTS,
 	UmbTestDocumentWorkspaceHostElement,
 } from '../../documents/workspace/context/document-workspace-context.test-utils.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
