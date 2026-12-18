@@ -1,5 +1,5 @@
 import { resolveStylesheetHref } from './resolve-stylesheet-href.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('resolveStylesheetHref', () => {
 	it('prefixes the root path onto a configured stylesheet', () => {

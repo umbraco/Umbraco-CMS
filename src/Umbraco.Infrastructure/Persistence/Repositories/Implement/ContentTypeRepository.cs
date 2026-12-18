@@ -4,6 +4,7 @@ using NPoco;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
@@ -217,6 +218,9 @@ internal sealed class ContentTypeRepository : ContentTypeRepositoryBase<IContent
     /// </remarks>
     protected override void PersistDeletedItem(IContentType entity)
     {
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IUserGroup>();
+
         IQuery<IContentType> query = Query<IContentType>().Where(x => x.ParentId == entity.Id);
         IEnumerable<IContentType> children = Get(query);
         foreach (IContentType child in children)
@@ -302,6 +306,7 @@ internal sealed class ContentTypeRepository : ContentTypeRepositoryBase<IContent
 
     protected override void PersistUpdatedItem(IContentType entity)
     {
+        MarkCacheWritten<IContent>();
         ValidateAlias(entity);
 
         // Updates Modified date

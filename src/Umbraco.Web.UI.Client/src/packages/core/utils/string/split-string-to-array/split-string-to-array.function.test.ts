@@ -1,5 +1,5 @@
 import { splitStringToArray } from './split-string-to-array.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('splitStringToArray', () => {
 	it('splits and cleans a comma-separated string', () => {

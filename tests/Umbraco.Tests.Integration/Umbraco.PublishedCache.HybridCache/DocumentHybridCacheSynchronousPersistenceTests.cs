@@ -80,9 +80,11 @@ internal sealed class DocumentHybridCacheSynchronousPersistenceTests : UmbracoIn
     }
 
     [Test]
-    public void Trash_DeletesTheRows_ThroughTheSynchronousRepositoryMembers_AndClearsTheMemoryCache()
+    public void Trash_KeepsTheRows_AndClearsTheMemoryCache()
     {
         Assert.That(ContentService.Publish(Textpage, ["*"]).Success, Is.True);
+        Assert.That(PublishedContentCache.GetById(false, Textpage.Key), Is.Not.Null);
+        Assert.That(PublishedContentCache.GetById(true, Textpage.Key), Is.Not.Null);
         Repository.Reset();
 
         Assert.That(ContentService.MoveToRecycleBin(Textpage).Success, Is.True);
@@ -90,8 +92,9 @@ internal sealed class DocumentHybridCacheSynchronousPersistenceTests : UmbracoIn
         Assert.Multiple(() =>
         {
             Assert.That(Repository.AsynchronousWrites, Is.Zero);
-            Assert.That(Repository.SynchronousWrites, Is.GreaterThan(0));
-            Assert.That(PublishedContentCache.GetById(Textpage.Key), Is.Null);
+            Assert.That(Repository.SynchronousWrites, Is.Zero);
+            Assert.That(PublishedContentCache.GetById(false, Textpage.Key), Is.Null, "The published entry must be gone from the memory cache.");
+            Assert.That(PublishedContentCache.GetById(true, Textpage.Key), Is.Null, "The draft entry must be gone from the memory cache.");
         });
     }
 
@@ -238,6 +241,9 @@ internal sealed class DocumentHybridCacheSynchronousPersistenceTests : UmbracoIn
 
         public IEnumerable<ContentCacheNode> GetContentByContentTypeKey(IEnumerable<Guid> keys, ContentCacheDataSerializerEntityType entityType)
             => _inner.GetContentByContentTypeKey(keys, entityType);
+
+        public ISet<Guid> GetKeysOfEntityTypes(IReadOnlyCollection<Guid> keys, ContentCacheDataSerializerEntityType entityTypes)
+            => _inner.GetKeysOfEntityTypes(keys, entityTypes);
 
         public IEnumerable<Guid> GetDocumentKeysByContentTypeKeys(IEnumerable<Guid> keys, bool published = false)
             => _inner.GetDocumentKeysByContentTypeKeys(keys, published);

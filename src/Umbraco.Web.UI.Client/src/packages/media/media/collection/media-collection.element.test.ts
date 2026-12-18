@@ -1,7 +1,8 @@
 import { UmbDropzoneMediaElement } from '../dropzone/dropzone-media.element.js';
 import { UMB_MEDIA_COLLECTION_CONTEXT } from './media-collection.context-token.js';
 import type { UmbMediaCollectionElement } from './media-collection.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';

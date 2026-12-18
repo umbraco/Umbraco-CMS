@@ -1,5 +1,5 @@
 import { decodeFilePath } from './path-decode.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('decodeFilePath', () => {
 	it('decodes %2E back to a dot', () => {

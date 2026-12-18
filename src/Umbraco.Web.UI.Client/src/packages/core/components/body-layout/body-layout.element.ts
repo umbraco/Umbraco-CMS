@@ -211,7 +211,7 @@ export class UmbBodyLayoutElement extends LitElement {
 				min-width: 0;
 			}
 			#navigation-slot {
-				margin-left: auto;
+				margin-inline-start: auto;
 			}
 
 			#headline {

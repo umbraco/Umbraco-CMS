@@ -41,6 +41,26 @@ export const manifests: UmbExtensionManifest[] = [
 	},
 	{
 		type: 'localization',
+		alias: 'Umb.Auth.Localization.Fr',
+		name: 'French',
+		weight: 100,
+		js: () => import('./lang/fr.js'),
+		meta: {
+			culture: 'fr',
+		},
+	},
+	{
+		type: 'localization',
+		alias: 'Umb.Auth.Localization.FrCa',
+		name: 'French (Canada)',
+		weight: 100,
+		js: () => import('./lang/fr-ca.js'),
+		meta: {
+			culture: 'fr-CA',
+		},
+	},
+	{
+		type: 'localization',
 		alias: 'Umb.Auth.Localization.Nb',
 		name: 'Norwegian Bokmål',
 		weight: 100,

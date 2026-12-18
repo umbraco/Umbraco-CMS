@@ -1,5 +1,6 @@
 import { UmbLocalizeElement } from './localize.element.js';
-import { aTimeout, elementUpdated, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, elementUpdated, fixture, html } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { umbLocalizationRegistry } from './registry/localization.registry.js';
@@ -24,6 +25,8 @@ const english: ManifestLocalization = {
 				moreThanOneArgument: (arg1: string, arg2: string) => {
 					return `${arg1} ${arg2}`;
 				},
+				inlineCode: 'Inserts a <code>@RenderBody()</code> placeholder.',
+				inlineCodeWithDir: 'Data type <code dir="auto">اسم</code>.',
 			},
 		},
 	},
@@ -253,6 +256,29 @@ describe('umb-localize', () => {
 			await elementUpdated(element);
 
 			expect(element.hasAttribute('data-localize-missing')).to.equal(false);
+		});
+
+		it('should lay out inline code left to right in right-to-left text', async () => {
+			const container = await fixture<HTMLDivElement>(
+				html`<div dir="rtl"><umb-localize key="general_inlineCode"></umb-localize></div>`,
+			);
+			const localize = container.querySelector<UmbLocalizeElement>('umb-localize')!;
+			await elementUpdated(localize);
+
+			const code = localize.shadowRoot!.querySelector('code')!;
+			expect(getComputedStyle(code).direction).to.equal('ltr');
+			expect(getComputedStyle(code).unicodeBidi).to.equal('isolate');
+		});
+
+		it('should leave the direction of inline code with a dir attribute to that attribute', async () => {
+			const container = await fixture<HTMLDivElement>(
+				html`<div dir="rtl"><umb-localize key="general_inlineCodeWithDir"></umb-localize></div>`,
+			);
+			const localize = container.querySelector<UmbLocalizeElement>('umb-localize')!;
+			await elementUpdated(localize);
+
+			const code = localize.shadowRoot!.querySelector('code')!;
+			expect(getComputedStyle(code).direction).to.equal('rtl');
 		});
 
 		it('should use the key if debug is enabled and translation is not found', async () => {
