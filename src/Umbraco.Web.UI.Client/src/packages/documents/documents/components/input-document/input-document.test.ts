@@ -43,7 +43,7 @@ describe('UmbInputDocumentElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_DOCUMENT_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'document',
@@ -52,7 +52,7 @@ describe('UmbInputDocumentElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

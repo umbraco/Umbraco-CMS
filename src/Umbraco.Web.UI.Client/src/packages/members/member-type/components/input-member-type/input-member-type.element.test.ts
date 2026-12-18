@@ -1,6 +1,7 @@
 import { UmbInputMemberTypeElement } from './input-member-type.element.js';
 import { UMB_MEMBER_TYPE_ITEM_REPOSITORY_ALIAS } from '../../repository/item/manifests.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { provideTestModalManager, registerTestItemRepository } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbInputMemberTypeElement', () => {
@@ -12,7 +13,7 @@ describe('UmbInputMemberTypeElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_MEMBER_TYPE_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'member-type',
@@ -21,7 +22,7 @@ describe('UmbInputMemberTypeElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

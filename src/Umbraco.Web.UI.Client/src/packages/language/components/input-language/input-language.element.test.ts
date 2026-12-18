@@ -83,7 +83,7 @@ describe('UmbInputLanguageElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_LANGUAGE_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'language',
@@ -92,7 +92,7 @@ describe('UmbInputLanguageElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

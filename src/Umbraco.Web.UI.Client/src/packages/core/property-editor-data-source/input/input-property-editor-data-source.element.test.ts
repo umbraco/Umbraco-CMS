@@ -1,6 +1,7 @@
 import { UmbInputPropertyEditorDataSourceElement } from './input-property-editor-data-source.element.js';
 import { UMB_PROPERTY_EDITOR_DATA_SOURCE_ITEM_REPOSITORY_ALIAS } from '../item/data/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { provideTestModalManager, registerTestItemRepository } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbInputPropertyEditorDataSourceElement', () => {
@@ -14,7 +15,7 @@ describe('UmbInputPropertyEditorDataSourceElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(
 				UMB_PROPERTY_EDITOR_DATA_SOURCE_ITEM_REPOSITORY_ALIAS,
 				(unique) => ({
@@ -26,7 +27,7 @@ describe('UmbInputPropertyEditorDataSourceElement', () => {
 			);
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

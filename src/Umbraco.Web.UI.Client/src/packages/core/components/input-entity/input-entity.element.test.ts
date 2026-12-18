@@ -1,6 +1,7 @@
 import type { UmbInputEntityElement } from './input-entity.element.js';
 import './input-entity.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { UmbPickerInputContext } from '@umbraco-cms/backoffice/picker-input';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { provideTestModalManager, registerTestItemRepository } from '@umbraco-cms/internal/test-utils';
@@ -17,7 +18,7 @@ describe('UmbInputEntityElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(TEST_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'test',
@@ -25,7 +26,7 @@ describe('UmbInputEntityElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

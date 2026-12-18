@@ -1,6 +1,7 @@
 import { UmbUserInputElement } from './user-input.element.js';
 import { UMB_USER_ITEM_REPOSITORY_ALIAS } from '../../repository/item/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { provideTestModalManager, registerTestItemRepository } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbUserInputElement', () => {
@@ -12,7 +13,7 @@ describe('UmbUserInputElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_USER_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'user',
@@ -21,7 +22,7 @@ describe('UmbUserInputElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

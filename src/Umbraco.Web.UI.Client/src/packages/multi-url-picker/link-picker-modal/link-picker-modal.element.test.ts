@@ -280,12 +280,12 @@ describe('UmbLinkPickerModalElement', () => {
 		// The media input resolves its item repository through the extension registry.
 		const mediaItemRepository = mediaItemManifests.find((manifest) => manifest.type === 'repository')!;
 
-		before(async () => {
+		beforeAll(async () => {
 			await useMockSet('kitchenSink');
 			umbExtensionsRegistry.register(mediaItemRepository);
 		});
 
-		after(() => umbExtensionsRegistry.unregister(mediaItemRepository.alias));
+		afterAll(() => umbExtensionsRegistry.unregister(mediaItemRepository.alias));
 
 		beforeEach(async () => {
 			host = await fixture(html`<umb-test-link-picker-modal-host></umb-test-link-picker-modal-host>`);

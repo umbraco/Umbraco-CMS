@@ -131,7 +131,7 @@ describe('UmbInputMemberElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_MEMBER_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'member',
@@ -140,7 +140,7 @@ describe('UmbInputMemberElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

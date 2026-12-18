@@ -101,7 +101,7 @@ describe('UmbInputStaticFileElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_STATIC_FILE_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'static-file',
@@ -110,7 +110,7 @@ describe('UmbInputStaticFileElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

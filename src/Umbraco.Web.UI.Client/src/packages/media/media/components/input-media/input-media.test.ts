@@ -60,7 +60,7 @@ describe('UmbInputMediaElement', () => {
 		let host: UmbTestInputMediaHostElement;
 		let openedModals: Array<{ multiple?: boolean }>;
 
-		before(() => {
+		beforeAll(() => {
 			umbExtensionsRegistry.registerMany(
 				mediaItemManifests.filter((m) => !umbExtensionsRegistry.isRegistered(m.alias)),
 			);

@@ -1,6 +1,7 @@
 import { UmbDataTypeInputElement } from './data-type-input.element.js';
 import { UMB_DATA_TYPE_ITEM_REPOSITORY_ALIAS } from '../../repository/item/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { provideTestModalManager, registerTestItemRepository } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbDataTypeInputElement', () => {
@@ -12,7 +13,7 @@ describe('UmbDataTypeInputElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_DATA_TYPE_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'data-type',
@@ -21,7 +22,7 @@ describe('UmbDataTypeInputElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);

@@ -1,6 +1,7 @@
 import { UmbInputMediaTypeElement } from './input-media-type.element.js';
 import { UMB_MEDIA_TYPE_ITEM_REPOSITORY_ALIAS } from '../../repository/item/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { provideTestModalManager, registerTestItemRepository } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbInputMediaTypeElement', () => {
@@ -12,7 +13,7 @@ describe('UmbInputMediaTypeElement', () => {
 	describe('replace action', () => {
 		let unregisterRepository: () => void;
 
-		before(() => {
+		beforeAll(() => {
 			unregisterRepository = registerTestItemRepository(UMB_MEDIA_TYPE_ITEM_REPOSITORY_ALIAS, (unique) => ({
 				unique,
 				entityType: 'media-type',
@@ -21,7 +22,7 @@ describe('UmbInputMediaTypeElement', () => {
 			}));
 		});
 
-		after(() => unregisterRepository());
+		afterAll(() => unregisterRepository());
 
 		const setup = async (max: number, readonly = false) => {
 			const host = await fixture<HTMLElement>(html`<div></div>`);
