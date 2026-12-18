@@ -240,7 +240,7 @@ describe('@consume decorator', () => {
 		await elementUpdated(reconnectElement);
 
 		const countConsumers = () =>
-			reconnectElement.getUmbControllers((c) => c instanceof UmbContextConsumerController).length;
+			reconnectElement.getUmbControllers().filter((c) => c instanceof UmbContextConsumerController).length;
 
 		const initialConsumerCount = countConsumers();
 		expect(initialConsumerCount, 'a consumer controller is registered after initial connect').to.equal(1);

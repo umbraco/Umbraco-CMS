@@ -30,11 +30,8 @@ export class UmbContextProviderController<
 		this.#controllerAlias = contextAlias.toString() + '_' + (instance as any).constructor?.name;
 
 		// If this API is already provided with this alias? Then we do not want to register this controller:
-		const existingControllers = host.getUmbControllers((x) => x.controllerAlias === this.controllerAlias);
-		if (
-			existingControllers.length > 0 &&
-			(existingControllers[0] as UmbContextProviderController).providerInstance?.() === instance
-		) {
+		const existingController = host.getUmbControllerByAlias(this.controllerAlias);
+		if ((existingController as UmbContextProviderController | undefined)?.providerInstance?.() === instance) {
 			// This just an additional awareness feature to make devs Aware, the alternative would be adding it anyway, but that would destroy existing controller of this alias.
 			// Back out, this instance is already provided, by another controller.
 			throw new Error(

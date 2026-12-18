@@ -92,6 +92,7 @@ describe('UmbLocalizationController', () => {
 			removeUmbController: () => {},
 			hasUmbController: () => false,
 			getUmbControllers: () => [],
+			getUmbControllerByAlias: () => undefined,
 			removeUmbControllerByAlias: () => {},
 		} satisfies UmbControllerHost;
 		controller = new UmbLocalizationController(host);
