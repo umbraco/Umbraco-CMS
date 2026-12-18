@@ -2,7 +2,7 @@
 
 [← Repository root](../CLAUDE.md)
 
-Commands, build configuration, package management, the build and release pipelines, the SBOM pipeline and the Claude GitHub workflows.
+Commands, build configuration, package management, the build and release pipelines, pull request builds, the SBOM pipeline and the Claude GitHub workflows.
 
 ## Essential Commands
 
@@ -77,6 +77,21 @@ When editing them:
 - **Trigger filters come from the release pipeline's default branch** ("Default branch for manual and scheduled builds"), while a triggered run uses the YAML at the build's commit. A filter change only takes effect once it reaches that branch.
 - **Nightly parameters must exist in the build.** [build/nightly-build-trigger.yml](../build/nightly-build-trigger.yml) queues the build with `templateParameters`; a parameter removed from the build fails the nightly queue.
 - **Configured only in Azure DevOps:** the environments and their checks, the release pipeline's default branch and `DT_API_URI` / `DT_API_KEY` variables, and the service connections.
+
+## Pull Request Builds (Azure Pipelines)
+
+[build/azure-pipelines.yml](../build/azure-pipelines.yml) runs less on a pull request (`Build.Reason` is `PullRequest`) than on branch, nightly and release builds. Only the pipeline-level check is required on GitHub, so skipped stages and jobs don't block merging.
+
+- **macOS runs only outside pull requests.** The Unit and Integration matrices add their macOS entries with `${{ if ne(variables['Build.Reason'], 'PullRequest') }}`. A manual run on a PR branch has reason `Manual`, so it includes them.
+- **Unit and Integration are skipped when no backend file changed.** The `changes` step in Build job `A` diffs the PR merge commit against its first parent and sets `backendChanged`. Both stages check it in their conditions. Files that don't count as backend are:
+  - anything under `src/Umbraco.Web.UI.Client/`, `src/Umbraco.Web.UI.Login/`, `tests/Umbraco.Tests.AcceptanceTest/`, `.github/` or `.claude/`
+  - `.md` files outside `tests/` and `EmbeddedResources/`
+
+  When a .NET test or build step starts depending on files in one of those paths, take it out of the step's `$notBackend` regex.
+- **The step fails open.** The stages compare `backendChanged` with `ne(…, 'False')`, and the step has `continueOnError`. An error or a missing value runs the tests. Keep both when changing it.
+- **Pull requests leave out the `LongRunning` and `NonCritical` integration tests.** These are the `integrationNonReleaseTestFilter` and `nonWindowsIntegrationNonReleaseTestFilter` parameters. The release flag (`NBGV_PublicRelease`) and the agent OS aren't known when the template is compiled, so a `${{ if }}` can't choose the filter. [build/templates/integration-test-filter.yml](../build/templates/integration-test-filter.yml) works it out at runtime from the Integration stage's `isReleaseTestRun` variable and sets `fullTestFilter`, which `dotnet test` uses. Only an explicit `False` leaves tests out.
+- **The integration test shards split the same tests differently.** Linux SQLite has two parts, macOS SQLite three and SQL Server three. In each matrix, every test except `ManagementApi` runs exactly once. `ManagementApi` runs only in the nightly E2E pipeline. A namespace change in one filter must be made in all three matrices.
+- **E2E jobs check out shallow.** [build/nightly-E2E-setup-template.yml](../build/nightly-E2E-setup-template.yml) does the checkout (`fetchDepth: 1`) for every job that uses it, in this pipeline and in the nightly E2E pipeline. Don't add a step to those jobs that needs git history, such as nbgv.
 
 ## SBOM Generation & License Policy (Azure Pipelines)
 
