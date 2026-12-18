@@ -52,10 +52,13 @@ describe('UmbBlockGridEntryContext', () => {
 
 		const waitForBlockType = () => waitUntil(() => entry.getMinMaxRowSpan() !== undefined);
 
-		afterEach(() => {
+		afterEach(async () => {
+			// The content type request only settles once the manager is destroyed, so handle it before destroying.
+			const contentTypesLoaded = manager.contentTypesLoaded.catch(() => {});
 			entry.destroy();
 			entries.destroy();
 			manager.destroy();
+			await contentTypesLoaded;
 		});
 
 		it('keeps a stored column span that is an option when the layout columns are known before the entry', async () => {
