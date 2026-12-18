@@ -1,5 +1,8 @@
 ﻿using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.ContentPublishing;
+using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services;
@@ -34,7 +37,7 @@ public class DocumentPropertyCacheLevelTests : PropertyCacheLevelTestsBase
         var contentAttempt = await ContentEditingService.CreateAsync(contentCreateModel, Constants.Security.SuperUserKey);
         Assert.IsTrue(contentAttempt.Success);
 
-        await PublishPage();
+        await PublishPage(_documentKey, Constants.System.InvariantCulture);
     }
 
     [TestCase(PropertyCacheLevel.None, false, 1, 10)]
@@ -102,7 +105,7 @@ public class DocumentPropertyCacheLevelTests : PropertyCacheLevelTestsBase
         Assert.IsNotNull(titleValue1);
 
         // re-publish the page to trigger a cache refresh for the page
-        await PublishPage();
+        await PublishPage(_documentKey, Constants.System.InvariantCulture);
 
         var publishedContent2 = await DocumentCacheService.GetByKeyAsync(_documentKey, preview);
         Assert.IsNotNull(publishedContent2);
@@ -119,12 +122,106 @@ public class DocumentPropertyCacheLevelTests : PropertyCacheLevelTestsBase
         Assert.AreEqual(2, PropertyValueLevelDetectionTestsConverter.InterConverts);
     }
 
-    private async Task PublishPage()
+    [TestCase(PropertyCacheLevel.Element, false)]
+    [TestCase(PropertyCacheLevel.Element, true)]
+    [TestCase(PropertyCacheLevel.Elements, false)]
+    [TestCase(PropertyCacheLevel.Elements, true)]
+    public async Task Invariant_Property_Values_Are_Cached_Per_Context_Culture(PropertyCacheLevel cacheLevel, bool preview)
+    {
+        PropertyValueLevelDetectionTestsConverter.SetCacheLevel(cacheLevel);
+        var publishedContent = await DocumentCacheService.GetByKeyAsync(_documentKey, preview);
+        Assert.That(publishedContent, Is.Not.Null);
+
+        var variationContextAccessor = GetRequiredService<IVariationContextAccessor>();
+        VariationContext? originalContext = variationContextAccessor.VariationContext;
+        // EN-US checks casing for the inline value of the first culture, NL-nl for a dictionary entry.
+        string[] cultures = ["en-US", "nl-NL", "en-US", "EN-US", "NL-nl"];
+        var conversionCounts = new List<int>(cultures.Length);
+
+        try
+        {
+            foreach (string culture in cultures)
+            {
+                variationContextAccessor.VariationContext = new VariationContext(culture);
+                Assert.That(publishedContent!.Value<string>("title"), Is.Not.Null);
+                conversionCounts.Add(PropertyValueLevelDetectionTestsConverter.InterConverts);
+            }
+        }
+        finally
+        {
+            variationContextAccessor.VariationContext = originalContext;
+        }
+
+        Assert.That(conversionCounts, Is.EqualTo(new[] { 1, 2, 2, 2, 2 }));
+        Assert.That(PropertyValueLevelDetectionTestsConverter.SourceConverts, Is.EqualTo(1));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Explicit_Culture_Reads_Cache_Values_Per_Context_Culture(bool preview)
+    {
+        PropertyValueLevelDetectionTestsConverter.SetCacheLevel(PropertyCacheLevel.Elements);
+        Guid documentKey = await CreatePublishedVariantPageAsync();
+        var publishedContent = await DocumentCacheService.GetByKeyAsync(documentKey, preview);
+        Assert.That(publishedContent, Is.Not.Null);
+        IPublishedProperty? title = publishedContent!.GetProperty("title");
+        Assert.That(title, Is.Not.Null);
+
+        var variationContextAccessor = GetRequiredService<IVariationContextAccessor>();
+        VariationContext? originalContext = variationContextAccessor.VariationContext;
+
+        try
+        {
+            variationContextAccessor.VariationContext = new VariationContext("en-US");
+            Assert.That(title!.GetValue("nl-NL"), Is.EqualTo("Dutch title"));
+
+            variationContextAccessor.VariationContext = new VariationContext("nl-NL");
+            Assert.That(title.GetValue(), Is.EqualTo("Dutch title"));
+            Assert.That(PropertyValueLevelDetectionTestsConverter.InterConverts, Is.EqualTo(2));
+        }
+        finally
+        {
+            variationContextAccessor.VariationContext = originalContext;
+        }
+    }
+
+    private async Task<Guid> CreatePublishedVariantPageAsync()
+    {
+        var languageAttempt = await GetRequiredService<ILanguageService>().CreateAsync(
+            new Language("nl-NL", "Dutch"),
+            Constants.Security.SuperUserKey);
+        Assert.That(languageAttempt.Success, Is.True);
+
+        var contentType = ContentTypeEditingBuilder.CreateSimpleContentType("variantPage");
+        contentType.VariesByCulture = true;
+        var title = contentType.Properties.Single();
+        title.VariesByCulture = true;
+        // The builder recreates Properties on each enumeration, so keep the changed instance.
+        contentType.Properties = [title];
+        var contentTypeAttempt = await ContentTypeEditingService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+        Assert.That(contentTypeAttempt.Success, Is.True);
+
+        var content = ContentEditingBuilder.CreateContentWithTwoVariantProperties(
+            contentTypeAttempt.Result.Key,
+            "en-US",
+            "nl-NL",
+            "title",
+            "English title");
+        content.Properties.Single(property => property.Culture == "nl-NL").Value = "Dutch title";
+        var contentAttempt = await ContentEditingService.CreateAsync(content, Constants.Security.SuperUserKey);
+        Assert.That(contentAttempt.Success, Is.True, contentAttempt.Status.ToString());
+
+        Guid documentKey = contentAttempt.Result.Content.Key;
+        await PublishPage(documentKey, "en-US", "nl-NL");
+        return documentKey;
+    }
+
+    private async Task PublishPage(Guid documentKey, params string[] cultures)
     {
         var publishAttempt = await ContentPublishingService.PublishAsync(
-            _documentKey,
-            [new() { Culture = "*", }],
+            documentKey,
+            cultures.Select(culture => new CulturePublishScheduleModel { Culture = culture }).ToArray(),
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(publishAttempt.Success);
+        Assert.That(publishAttempt.Success, Is.True, publishAttempt.Status.ToString());
     }
 }

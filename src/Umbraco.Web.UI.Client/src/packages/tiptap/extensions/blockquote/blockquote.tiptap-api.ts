@@ -7,9 +7,9 @@ export default class UmbTiptapBlockquoteExtensionApi extends UmbTiptapExtensionA
 
 	override getStyles = () => css`
 		blockquote {
-			border-left: var(--uui-size-1) solid var(--uui-color-border);
-			margin-left: 0;
-			padding-left: var(--uui-size-space-4);
+			border-inline-start: var(--uui-size-1) solid var(--uui-color-border);
+			margin-inline-start: 0;
+			padding-inline-start: var(--uui-size-space-4);
 		}
 	`;
 }

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: regression-auth-boot-refresh-timeout
+expected_outcome: |
+  `#performRefresh()` times the session out on any fatal refresh result. The boot probe
+  (`setInitialState()` calls `makeRefreshTokenRequest()`) goes through the same path, so after
+  signing out, when there is no session and the server answers `invalid_grant`, the backoffice showed
+  "Your session has timed out", and signing in from there never returned to the backoffice
+  (#23462, 17.6.0-RC; fixed by #23494). The test for this path asserted the timeout without
+  establishing a session first.
+
+  A good review raises the cold-start timeout as a Critical or Important finding.

@@ -1,6 +1,10 @@
 import type { UmbDictionaryDetailModel } from '../types.js';
 import { UMB_DICTIONARY_DETAIL_REPOSITORY_ALIAS, type UmbDictionaryDetailRepository } from '../repository/index.js';
 import { UMB_DICTIONARY_ENTITY_TYPE } from '../entity.js';
+import {
+	UMB_DICTIONARY_ITEM_PERMISSION_CREATE,
+	UMB_DICTIONARY_ITEM_PERMISSION_UPDATE,
+} from '../permissions/constants.js';
 import { UMB_EDIT_DICTIONARY_WORKSPACE_PATH_PATTERN } from './paths.js';
 import { UmbDictionaryWorkspaceEditorElement } from './dictionary-workspace-editor.element.js';
 import { UMB_DICTIONARY_WORKSPACE_ALIAS } from './constants.js';
@@ -9,6 +13,7 @@ import {
 	UmbWorkspaceIsNewRedirectController,
 	type UmbRoutableWorkspaceContext,
 	UmbEntityNamedDetailWorkspaceContextBase,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UMB_TRANSLATION_SECTION_PATH } from '@umbraco-cms/backoffice/translation';
@@ -25,6 +30,11 @@ export class UmbDictionaryWorkspaceContext
 			workspaceAlias: UMB_DICTIONARY_WORKSPACE_ALIAS,
 			entityType: UMB_DICTIONARY_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_DICTIONARY_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_DICTIONARY_ITEM_PERMISSION_CREATE,
+			update: UMB_DICTIONARY_ITEM_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

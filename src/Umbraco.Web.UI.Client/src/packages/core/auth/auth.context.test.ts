@@ -1,6 +1,7 @@
 import { UmbAuthContext } from './auth.context.js';
 import { createClient, createConfig } from '../backend-api/client/index.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 
@@ -196,7 +197,7 @@ describe('UmbAuthContext', () => {
 			});
 
 		// Resolves as soon as the session reference actually changes. The race tests below hold
-		// the origin-wide `umb:token-refresh` Web Lock while they wait, and web-test-runner runs
+		// the origin-wide `umb:token-refresh` Web Lock while they wait, and Vitest runs
 		// test files concurrently against a single origin — so waiting on a fixed timeout there
 		// would block unrelated test files for the whole duration.
 		const nextSessionChange = () => {
@@ -681,9 +682,8 @@ describe('UmbAuthContext', () => {
 			expect(userChanges).to.equal(0);
 		});
 
-		it('treats a signed-in user that cannot be determined as a different user', async function () {
-			// Every lookup attempt fails, so this waits for all retries
-			this.timeout(6000);
+		// Every lookup attempt fails, so this waits for all retries
+		it('treats a signed-in user that cannot be determined as a different user', { timeout: 6000 }, async function () {
 			respondToUserCall = () => Promise.reject(new TypeError('Failed to fetch'));
 			context.timeOut();
 

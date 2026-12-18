@@ -1,4 +1,4 @@
-import { assert, expect } from '@open-wc/testing';
+import { assert, expect } from 'vitest';
 import {
 	resolveStaleVariantRoute,
 	type UmbStaleVariantRouteResolverVariant,

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbTemporaryFileConfigRepository } from './config.repository.js';
 import { UmbTemporaryFileConfigStore } from './config.store.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

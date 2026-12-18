@@ -14,7 +14,7 @@ import { HtmlClassAttribute } from '../html-attr-class/html-attr-class.tiptap-ex
 import { HtmlIdAttribute } from '../html-attr-id/html-attr-id.tiptap-extension.js';
 import type { MetaTiptapToolbarStyleMenuItem } from '../types.js';
 import UmbTiptapToolbarStyleMenuApi from './style-menu.tiptap-toolbar-api.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 
