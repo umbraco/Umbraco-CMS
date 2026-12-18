@@ -166,39 +166,41 @@ describe('UmbInputTiptapElement (value set from outside)', () => {
 		expect(element.value).to.equal('<p>textmore</p>');
 	});
 
-	it('gives configured stylesheet rules precedence over extension styles, regardless of selector specificity', async function () {
-		this.timeout(20000);
+	it(
+		'gives configured stylesheet rules precedence over extension styles, regardless of selector specificity',
+		{ timeout: 20000 },
+		async function () {
+			const stub = {
+				getHostElement: () => document.body,
+				getServerUrl: () => '',
+				getServerConnection: () => ({ umbracoCssPath: of('/mycss') }),
+			} as unknown as UmbServerContext;
+			provider = new UmbContextProvider(document.body, UMB_SERVER_CONTEXT, stub);
+			provider.hostConnected();
 
-		const stub = {
-			getHostElement: () => document.body,
-			getServerUrl: () => '',
-			getServerConnection: () => ({ umbracoCssPath: of('/mycss') }),
-		} as unknown as UmbServerContext;
-		provider = new UmbContextProvider(document.body, UMB_SERVER_CONTEXT, stub);
-		provider.hostConnected();
+			const config = new UmbPropertyEditorConfigCollection([{ alias: 'extensions', value: ['Umb.Tiptap.CodeBlock'] }]);
 
-		const config = new UmbPropertyEditorConfigCollection([{ alias: 'extensions', value: ['Umb.Tiptap.CodeBlock'] }]);
+			const element = await fixture<UmbInputTiptapElement>(html`
+				<umb-input-tiptap
+					.label=${'Rich Text Editor'}
+					.configuration=${config}
+					.value=${'<p><code>x</code></p>'}></umb-input-tiptap>
+			`);
 
-		const element = await fixture<UmbInputTiptapElement>(html`
-			<umb-input-tiptap
-				.label=${'Rich Text Editor'}
-				.configuration=${config}
-				.value=${'<p><code>x</code></p>'}></umb-input-tiptap>
-		`);
+			await waitUntil(
+				() => !!element.shadowRoot?.querySelector('#editor[data-loaded] code'),
+				'editor did not finish loading',
+				{ timeout: 15000 },
+			);
 
-		await waitUntil(
-			() => !!element.shadowRoot?.querySelector('#editor[data-loaded] code'),
-			'editor did not finish loading',
-			{ timeout: 15000 },
-		);
+			const configured = document.createElement('style');
+			configured.textContent = 'code { background-color: rgb(255, 0, 0); }';
+			element.shadowRoot!.prepend(configured);
 
-		const configured = document.createElement('style');
-		configured.textContent = 'code { background-color: rgb(255, 0, 0); }';
-		element.shadowRoot!.prepend(configured);
-
-		const code = element.shadowRoot!.querySelector('#editor code')!;
-		expect(getComputedStyle(code).backgroundColor).to.equal('rgb(255, 0, 0)');
-	});
+			const code = element.shadowRoot!.querySelector('#editor code')!;
+			expect(getComputedStyle(code).backgroundColor).to.equal('rgb(255, 0, 0)');
+		},
+	);
 });
 
 // The interaction-memory wiring only exists once the element's controllers have connected, so this
