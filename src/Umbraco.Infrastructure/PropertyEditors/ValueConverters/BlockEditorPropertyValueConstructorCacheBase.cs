@@ -19,7 +19,7 @@ public abstract class BlockEditorPropertyValueConstructorCacheBase<T>
     /// <summary>
     /// Attempts to retrieve a cached constructor delegate for the specified content and optional settings type keys.
     /// </summary>
-    /// <param name="key">A tuple consisting of the content type key (<see cref="Guid"/>) and an optional settings type key (<see cref="Guid?"/>).</param>
+    /// <param name="key">A tuple consisting of the content type key (<see cref="Guid"/>) and an optional settings type key (nullable <see cref="Guid"/>).</param>
     /// <param name="value">When this method returns, contains the cached constructor delegate if found; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if the constructor delegate was found in the cache; otherwise, <c>false</c>.</returns>
     public bool TryGetValue((Guid ContentTypeKey, Guid? SettingsTypeKey) key, [MaybeNullWhen(false)] out Func<Guid, IPublishedElement, Guid?, IPublishedElement?, T> value)

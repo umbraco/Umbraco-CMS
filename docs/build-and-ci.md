@@ -2,7 +2,7 @@
 
 [← Repository root](../CLAUDE.md)
 
-Commands, build configuration, package management, the SBOM pipeline and the Claude GitHub workflows.
+Commands, build configuration, package management, the build and release pipelines, pull request builds, the SBOM pipeline and the Claude GitHub workflows.
 
 ## Essential Commands
 
@@ -50,13 +50,45 @@ node build/check-markdown-links.mjs --fail-on-unreachable
 - `.editorconfig` - Code style rules
 - `.globalconfig` - Roslyn analyzer rules
 
+## Build and Release Pipelines
+
+Building and publishing are separate Azure Pipelines. How to run, approve and retry a release is on the [Build and Release Pipeline](https://dev.azure.com/umbraco/D-Team%20Tracker/_wiki/wikis/D-Team-Tracker.wiki/3205/Build-and-Release-Pipeline) wiki page (Umbraco internal).
+
+- **Build** ([build/azure-pipelines.yml](../build/azure-pipelines.yml)) builds, tests, and generates the API docs and BOMs, but publishes nothing. Its last stage, `Prepare_Release`, runs once Build and every test stage have succeeded, and only for a public release (a ref matching `publicReleaseRefSpec` in `version.json`) or an `isNightly` run. It tags the run `release` and publishes the `release-metadata` artifact (`kind`, `version`, `versionMajor`, `isPrerelease`).
+- **Release** ([build/azure-pipelines-release.yml](../build/azure-pipelines-release.yml)) starts when a build run tagged `release` completes on a branch its `resources.pipelines` trigger includes. `Resolve_Release` validates the metadata. Then `Publish_Nightly` (kind `nightly`), `Publish_Prerelease` and `Publish_Public` (kind `public`) push through [build/templates/publish-to-feed.yml](../build/templates/publish-to-feed.yml), and `Upload_Dependency_Track` uploads the BOMs of a public release.
+
+When editing them:
+
+- **The metadata is a contract.** Fields written by `Prepare_Release` and read by `Resolve_Release` change together. `Resolve_Release` validates each value before it reaches a `##vso` logging command; validate any new field the same way.
+- **Artifacts are fetched by name** from the `build` pipeline resource, at `$(Pipeline.Workspace)/build/<artifact>/`: `nupkg`, `npm`, `npm-testhelpers`, `csharp-docs`, `ui-docs`, `ui-api-docs` and `bom-*`. Renaming one in the build means renaming it in the release.
+- **Deployment jobs download every artifact of every pipeline resource by default.** Start their steps with `- download: none`, then download only what the job needs.
+- **Approvals are not in the YAML.** Each feed stage's jobs target an Azure DevOps environment (`Nightly Feed`, `Pre-release Feed`, `Public Feed`), and the approval checks and their timeouts are configured on those environments.
+- **Trigger filters come from the release pipeline's default branch** ("Default branch for manual and scheduled builds"), while a triggered run uses the YAML at the build's commit. A filter change only takes effect once it reaches that branch.
+- **Nightly parameters must exist in the build.** [build/nightly-build-trigger.yml](../build/nightly-build-trigger.yml) queues the build with `templateParameters`; a parameter removed from the build fails the nightly queue.
+- **Configured only in Azure DevOps:** the environments and their checks, the release pipeline's default branch and `DT_API_URI` / `DT_API_KEY` variables, and the service connections.
+
+## Pull Request Builds (Azure Pipelines)
+
+[build/azure-pipelines.yml](../build/azure-pipelines.yml) runs less on a pull request (`Build.Reason` is `PullRequest`) than on branch, nightly and release builds. Only the pipeline-level check is required on GitHub, so skipped stages and jobs don't block merging.
+
+- **macOS runs only outside pull requests.** The Unit and Integration matrices add their macOS entries with `${{ if ne(variables['Build.Reason'], 'PullRequest') }}`. A manual run on a PR branch has reason `Manual`, so it includes them.
+- **Unit and Integration are skipped when no backend file changed.** The `changes` step in Build job `A` diffs the PR merge commit against its first parent and sets `backendChanged`. Both stages check it in their conditions. Files that don't count as backend are:
+  - anything under `src/Umbraco.Web.UI.Client/`, `src/Umbraco.Web.UI.Login/`, `tests/Umbraco.Tests.AcceptanceTest/`, `.github/` or `.claude/`
+  - `.md` files outside `tests/` and `EmbeddedResources/`
+
+  When a .NET test or build step starts depending on files in one of those paths, take it out of the step's `$notBackend` regex.
+- **The step fails open.** The stages compare `backendChanged` with `ne(…, 'False')`, and the step has `continueOnError`. An error or a missing value runs the tests. Keep both when changing it.
+- **Pull requests leave out the `LongRunning` and `NonCritical` integration tests.** These are the `integrationNonReleaseTestFilter` and `nonWindowsIntegrationNonReleaseTestFilter` parameters. The release flag (`NBGV_PublicRelease`) and the agent OS aren't known when the template is compiled, so a `${{ if }}` can't choose the filter. [build/templates/integration-test-filter.yml](../build/templates/integration-test-filter.yml) works it out at runtime from the Integration stage's `isReleaseTestRun` variable and sets `fullTestFilter`, which `dotnet test` uses. Only an explicit `False` leaves tests out.
+- **The integration test shards split the same tests differently.** Linux SQLite has two parts, macOS SQLite three and SQL Server three. In each matrix, every test except `ManagementApi` runs exactly once. `ManagementApi` runs only in the nightly E2E pipeline. A namespace change in one filter must be made in all three matrices.
+- **E2E jobs check out shallow.** [build/nightly-E2E-setup-template.yml](../build/nightly-E2E-setup-template.yml) does the checkout (`fetchDepth: 1`) for every job that uses it, in this pipeline and in the nightly E2E pipeline. Don't add a step to those jobs that needs git history, such as nbgv.
+
 ## SBOM Generation & License Policy (Azure Pipelines)
 
 `build/azure-pipelines.yml` generates a CycloneDX SBOM per project (Backend/NuGet, Login UI, Backoffice, E2E), each in its own job in the `Dependency_Track` stage, via **`umbraco-sbom`** (the `Umbraco.Internal.Sbom` .NET 10 global tool), not plain `dotnet CycloneDX` / `@cyclonedx/cyclonedx-npm`. It adds license-policy enforcement over CycloneDX. Repo (private): https://github.com/umbraco/Umbraco.Internal.Sbom — README has the full flag/exit-code/policy reference.
 
 When editing those steps:
 
-- **Output filenames and artifacts** (`bom-dotnet.xml`, `bom-login.xml`, `bom-backoffice.xml`, `bom-e2e.xml`) are mapped to Dependency-Track projects in the stage's `build/templates/dependency-track.yml` parameters — keep them in step.
+- **Output filenames and artifacts** (`bom-dotnet.xml`, `bom-login.xml`, `bom-backoffice.xml`, `bom-e2e.xml`) are mapped to Dependency-Track projects in the `Upload_Dependency_Track` stage of `build/azure-pipelines-release.yml` (which uses `build/templates/dependency-track.yml`) — keep them in step.
 - **Usage**: `umbraco-sbom <path> --output-file <full-path> [policy flags]`. Only `--output-file` plus policy flags (`--allow-package`, `--allow-commercial`, `--allow-copyleft`, `--fail-on-unknown`, `--policy-allow-file`) exist.
 - **Commercial packages** need `--allow-package`, else **exit 50**. Backend uses `nuget:SixLabors.*` (covers both `SixLabors.ImageSharp` and `.ImageSharp.Web`).
 - **`isLatest`**: DT allows one latest version per project name, and projects are `Umbraco-CMS` (children `Umbraco-CMS-Backend` etc.) versioned by major. Only a stable public release of `main`'s major (read from `main`'s `version.json` at upload time) is marked latest; older-major releases upload with `false`.

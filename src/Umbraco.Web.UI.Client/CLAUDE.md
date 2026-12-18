@@ -63,7 +63,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Work with auth or security                    | [docs/security.md](./docs/security.md) + [docs/edge-cases.md](./docs/edge-cases.md#auth--cross-tab-coordination)             |
 | Scaffold a new package or module              | [docs/package-development.md](./docs/package-development.md)                                                                  |
 | Consume or provide a context, or create a context token | [docs/context-api.md](./docs/context-api.md) — tokens can share an alias; consume the most specific one once |
-| Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md) — states already deduplicate; do not add "is this a re-emit?" guards           |
+| Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md#state-types) — pick the most specific state; it deduplicates, so add no re-emit guards |
 | Open a PR                                     | [docs/commands.md](./docs/commands.md#pre-pr-quality-checks) — run the pre-PR checks in order                                |
 
 This is not optional. Skipping these leads to convention violations that are caught in review.

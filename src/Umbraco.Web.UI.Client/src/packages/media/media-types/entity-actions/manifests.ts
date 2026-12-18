@@ -3,12 +3,14 @@ import {
 	UMB_MEDIA_TYPE_DETAIL_REPOSITORY_ALIAS,
 	UMB_MEDIA_TYPE_ITEM_REPOSITORY_ALIAS,
 } from '../constants.js';
+import { UMB_MEDIA_TYPE_PERMISSION_DELETE } from '../permissions/constants.js';
 import { manifests as createManifests } from './create/manifests.js';
 import { manifests as moveManifests } from './move-to/manifests.js';
 import { manifests as duplicateManifests } from './duplicate/manifests.js';
 import { manifests as exportManifests } from './export/manifests.js';
 import { manifests as importManifests } from './import/manifests.js';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
 	{
@@ -21,6 +23,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 			detailRepositoryAlias: UMB_MEDIA_TYPE_DETAIL_REPOSITORY_ALIAS,
 			itemRepositoryAlias: UMB_MEDIA_TYPE_ITEM_REPOSITORY_ALIAS,
 		},
+		conditions: [{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_MEDIA_TYPE_PERMISSION_DELETE] }],
 	},
 	...createManifests,
 	...moveManifests,

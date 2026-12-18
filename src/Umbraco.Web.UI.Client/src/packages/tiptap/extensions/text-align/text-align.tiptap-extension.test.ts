@@ -1,6 +1,6 @@
 import { Document, Editor, Paragraph, Text, TextAlign } from '../../externals.js';
 import { HtmlStyleAttribute } from '../html-attr-style/html-attr-style.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('text-align.tiptap-extension', () => {
 	let editor: Editor;

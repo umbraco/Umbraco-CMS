@@ -1,6 +1,6 @@
 import { Bold, Document, Editor, Italic, Link, Node, Paragraph, Text } from '../../externals.js';
 import { UmbTrimMarkWhitespace } from './trim-mark-whitespace.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const InlineAtom = Node.create({
 	name: 'inlineAtom',
@@ -34,14 +34,12 @@ describe('UmbTrimMarkWhitespace', () => {
 		editor.commands.setTextSelection({ from, to });
 	};
 
-	it('excludes trailing whitespace from an applied mark', () => {
-		select('<p>This is a bold word</p>', 11, 16);
-		editor.commands.toggleBold();
-		expect(editor.getHTML()).to.equal('<p>This is a <strong>bold</strong> word</p>');
-	});
-
-	it('excludes leading whitespace from an applied mark', () => {
-		select('<p>This is a bold word</p>', 10, 15);
+	it.each([
+		{ name: 'excludes trailing whitespace from an applied mark', from: 11, to: 16 },
+		{ name: 'excludes leading whitespace from an applied mark', from: 10, to: 15 },
+		{ name: 'leaves a selection without edge whitespace unchanged', from: 11, to: 15 },
+	])('$name', ({ from, to }) => {
+		select('<p>This is a bold word</p>', from, to);
 		editor.commands.toggleBold();
 		expect(editor.getHTML()).to.equal('<p>This is a <strong>bold</strong> word</p>');
 	});
@@ -56,12 +54,6 @@ describe('UmbTrimMarkWhitespace', () => {
 		select('<p>a b</p>', 2, 3);
 		editor.commands.toggleBold();
 		expect(editor.getHTML()).to.equal('<p>a<strong> </strong>b</p>');
-	});
-
-	it('leaves a selection without edge whitespace unchanged', () => {
-		select('<p>This is a bold word</p>', 11, 15);
-		editor.commands.toggleBold();
-		expect(editor.getHTML()).to.equal('<p>This is a <strong>bold</strong> word</p>');
 	});
 
 	it('still removes a mark from the full selection', () => {
