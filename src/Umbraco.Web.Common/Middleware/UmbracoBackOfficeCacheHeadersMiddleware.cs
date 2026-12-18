@@ -43,8 +43,8 @@ namespace Umbraco.Cms.Web.Common.Middleware;
 ///                 later in the pipeline fire first (LIFO) and can therefore override the default.
 ///             </item>
 ///             <item>
-///                 Non-2xx responses (e.g. 404) are not marked as immutable to avoid long-lived caching
-///                 of error responses.
+///                 Responses other than 2xx and 304 (e.g. 404) get no header, so errors are not
+///                 cached for long.
 ///             </item>
 ///         </list>
 ///     </para>
@@ -107,9 +107,8 @@ public partial class UmbracoBackOfficeCacheHeadersMiddleware : IMiddleware
     private static bool HasContentHashInFileName(PathString path)
         => path.HasValue && ContentHashedFileNameRegex().IsMatch(path.Value);
 
-    // Rollup names shared chunks "<name>-<8-character hash>.<ext>". Requiring a capital or digit in the
-    // hash keeps stable names ending in an eight-letter word (e.g. "high-contrast.css") out.
-    [GeneratedRegex(@"-(?=[A-Za-z0-9_-]{0,7}[A-Z0-9])[A-Za-z0-9_-]{8}\.[a-z0-9]+(\.map)?$")]
+    // Rollup chunk names end in "-<8-char hash>"; a required capital or digit keeps "high-contrast.css" out.
+    [GeneratedRegex(@"-(?=[A-Za-z0-9_-]{0,7}[A-Z0-9])[A-Za-z0-9_-]{8}\.[a-z0-9]+(?:\.map)?$")]
     private static partial Regex ContentHashedFileNameRegex();
 
     // Include 304 alongside 2xx: intermediate caches (CDNs, proxies) use the Cache-Control on
