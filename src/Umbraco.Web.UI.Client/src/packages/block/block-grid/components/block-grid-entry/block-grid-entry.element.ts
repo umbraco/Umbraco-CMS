@@ -379,7 +379,11 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 	}
 
 	readonly #expose = () => {
-		this.#context.expose();
+		if (this._showContentEdit) {
+			this.#context.edit();
+		} else {
+			this.#context.expose();
+		}
 	};
 
 	readonly #onUfmResolved = (event: UmbUfmResolvedEvent) => {
@@ -661,7 +665,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 			#invalidLocation {
 				position: absolute;
 				top: -1em;
-				left: var(--uui-size-space-2);
+				inset-inline-start: var(--uui-size-space-2);
 				z-index: 2;
 			}
 
@@ -685,7 +689,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 			#actions {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 				opacity: var(--umb-block-grid-entry-actions-opacity, 0);
 				transition: opacity 120ms;
 				z-index: 1;

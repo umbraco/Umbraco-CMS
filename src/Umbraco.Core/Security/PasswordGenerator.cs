@@ -34,25 +34,25 @@ public class PasswordGenerator
         var passwordChars = password.ToCharArray();
 
         if (_passwordConfiguration.RequireDigit &&
-            passwordChars.ContainsAny(Enumerable.Range(48, 58).Select(x => (char)x)))
+            !passwordChars.ContainsAny(Enumerable.Range(48, 10).Select(x => (char)x)))
         {
             password += Convert.ToChar(RandomNumberGenerator.GetInt32(48, 58)); // 0-9
         }
 
         if (_passwordConfiguration.RequireLowercase &&
-            passwordChars.ContainsAny(Enumerable.Range(97, 123).Select(x => (char)x)))
+            !passwordChars.ContainsAny(Enumerable.Range(97, 26).Select(x => (char)x)))
         {
             password += Convert.ToChar(RandomNumberGenerator.GetInt32(97, 123)); // a-z
         }
 
         if (_passwordConfiguration.RequireUppercase &&
-            passwordChars.ContainsAny(Enumerable.Range(65, 91).Select(x => (char)x)))
+            !passwordChars.ContainsAny(Enumerable.Range(65, 26).Select(x => (char)x)))
         {
             password += Convert.ToChar(RandomNumberGenerator.GetInt32(65, 91)); // A-Z
         }
 
         if (_passwordConfiguration.RequireNonLetterOrDigit &&
-            passwordChars.ContainsAny(Enumerable.Range(33, 48).Select(x => (char)x)))
+            !passwordChars.ContainsAny(Enumerable.Range(33, 15).Select(x => (char)x)))
         {
             password += Convert.ToChar(RandomNumberGenerator.GetInt32(33, 48)); // symbols !"#$%&'()*+,-./
         }

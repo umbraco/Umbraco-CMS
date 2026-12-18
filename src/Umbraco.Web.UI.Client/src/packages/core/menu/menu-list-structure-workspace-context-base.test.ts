@@ -1,6 +1,6 @@
 import type { UmbStructureItemModel } from './types.js';
 import { UmbMenuListStructureWorkspaceContextBase } from './menu-list-structure-workspace-context-base.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UMB_PARENT_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

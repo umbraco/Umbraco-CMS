@@ -25,7 +25,7 @@ public class ImagingMemorySettings
     /// Whether image processing memory is managed by default.
     /// </summary>
     // TODO (V19): Default to true, and update the remarks on Enabled and the imaging package's
-    // CLAUDE.md to match.
+    // docs/memory-management.md to match.
     internal const bool StaticEnabled = false;
 
     /// <summary>

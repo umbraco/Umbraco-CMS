@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { debounce } from './debounce.function.js';
 
 describe('debounce', () => {

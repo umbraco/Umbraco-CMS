@@ -1,7 +1,8 @@
 import { UmbFormValidationMessageElement } from './form-validation-message.element.js';
 import { UmbValidationInvalidEvent } from '../events/validation-invalid.event.js';
 import { UmbValidationValidEvent } from '../events/validation-valid.event.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbFormValidationMessageElement', () => {
 	let element: UmbFormValidationMessageElement;

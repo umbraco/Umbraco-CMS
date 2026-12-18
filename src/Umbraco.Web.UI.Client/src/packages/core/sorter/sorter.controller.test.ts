@@ -1,5 +1,6 @@
 import { UmbSorterController } from './sorter.controller.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
@@ -148,6 +149,19 @@ describe('UmbSorterController', () => {
 				expect(item.draggable).to.be.false;
 			});
 		});
+
+		it('keeps items non draggable when disabled right after connecting', async () => {
+			const freshElement = document.createElement('test-my-sorter') as UmbSorterTestElement;
+			document.body.appendChild(freshElement);
+			freshElement.sorter.disable();
+			await aTimeout(100);
+
+			const item = freshElement.getSortableItems()[0];
+			item.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true, button: 0 }));
+			expect(item.draggable).to.be.false;
+
+			freshElement.remove();
+		});
 	});
 
 	describe('enable', () => {
@@ -207,6 +221,36 @@ describe('UmbSorterController', () => {
 
 		it('returns undefined if item does not exist', () => {
 			expect(element.sorter.getItem('5')).to.be.undefined;
+		});
+	});
+
+	describe('cancelled drag', () => {
+		// Drags item 2, moves it live to `liveIndex`, then releases it where no drop is accepted.
+		async function dragAndCancel(liveIndex: number) {
+			element.sorter.setModel(['1', '2', '3', '4']);
+			await aTimeout(10); // Let the sorter set up its items.
+			const item = element.shadowRoot!.getElementById('2')!;
+			item.dispatchEvent(new DragEvent('dragstart', { dataTransfer: new DataTransfer(), bubbles: true }));
+			await element.sorter.moveItemInModel(liveIndex, element.sorter);
+			// A DataTransfer that was never dropped has the dropEffect 'none'.
+			item.dispatchEvent(new DragEvent('dragend', { dataTransfer: new DataTransfer(), bubbles: true }));
+			await aTimeout(0);
+		}
+
+		it.each([
+			{ name: 'reverts an item that was moved above its original position', liveIndex: 0 },
+			{ name: 'reverts an item that was moved below its original position', liveIndex: 4 },
+			{ name: 'reverts an item that was moved with the end-of-list index', liveIndex: -1 },
+			{ name: 'keeps the position of an item that was not moved', liveIndex: 1 },
+		])('$name', async ({ liveIndex }) => {
+			await dragAndCancel(liveIndex);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
+
+		it('reverts an item each time a drag of it is cancelled', async () => {
+			await dragAndCancel(0);
+			await dragAndCancel(0);
+			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
 		});
 	});
 });

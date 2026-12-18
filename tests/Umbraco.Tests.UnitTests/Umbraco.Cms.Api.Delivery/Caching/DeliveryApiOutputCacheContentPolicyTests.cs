@@ -3,12 +3,18 @@ using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Api.Delivery.Caching;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Api.Delivery.Caching;
@@ -237,6 +243,12 @@ public class DeliveryApiOutputCacheContentPolicyTests
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(_requestFilterMock.Object);
+        services.AddSingleton(Mock.Of<IApiAccessService>(s => s.HasPublicAccess() == true && s.HasMediaAccess() == true));
+        services.AddSingleton(Mock.Of<IBasicAuthService>(s => s.IsBasicAuthEnabled() == false));
+        var publicAccessService = new Mock<IPublicAccessService>();
+        publicAccessService.Setup(s => s.IsProtected(It.IsAny<string>())).Returns(Attempt<PublicAccessEntry?>.Fail());
+        services.AddSingleton(publicAccessService.Object);
+        services.AddSingleton<IOptions<DeliveryApiSettings>>(Options.Create(new DeliveryApiSettings()));
         services.AddSingleton(_navigationServiceMock.Object);
         services.AddSingleton<IEnumerable<IDeliveryApiOutputCacheTagProvider>>(
             (tagProviders ?? [new DeliveryApiContentTypeOutputCacheTagProvider()]).ToList());

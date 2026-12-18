@@ -7,9 +7,9 @@ import type { CSSResultGroup, PropertyValueMap } from '@umbraco-cms/backoffice/e
  *
  * @element umb-auth-layout
  * @slot - The content of the layout
- * @cssprop --umb-login-background - The background of the layout (default: #f4f4f4)
- * @cssprop --umb-login-primary-color - The color of the headline (default: #283a97)
- * @cssprop --umb-login-text-color - The color of the text (default: #000)
+ * @cssprop --umb-login-background - The background of the layout (default: --uui-color-background)
+ * @cssprop --umb-login-primary-color - The color of the headline and buttons (default: --uui-color-default)
+ * @cssprop --umb-login-text-color - The color of the text (default: --uui-color-text)
  * @cssprop --umb-login-header-font-size - The font-size of the headline (default: 3rem)
  * @cssprop --umb-login-header-font-size-large - The font-size of the headline on large screens (default: 4rem)
  * @cssprop --umb-login-header-secondary-font-size - The font-size of the secondary headline (default: 2.4rem)
@@ -48,6 +48,18 @@ export class UmbAuthLayoutElement extends UmbLitElement {
 		if (_changedProperties.has<keyof this>('backgroundImage')) {
 			this.style.setProperty('--logo-alternative-display', this.backgroundImage ? 'none' : 'unset');
 			this.style.setProperty('--image', `url('${this.backgroundImage}') no-repeat center center/cover`);
+		}
+	}
+
+	// The host page sets data-umb-color-scheme from the theme picked in the backoffice; unset means light.
+	#darkSchemeMedia() {
+		switch (document.documentElement.dataset.umbColorScheme) {
+			case 'dark':
+				return 'all';
+			case 'auto':
+				return '(prefers-color-scheme: dark)';
+			default:
+				return 'not all';
 		}
 	}
 
@@ -103,7 +115,13 @@ export class UmbAuthLayoutElement extends UmbLitElement {
 			${when(
 				this.logoImageAlternative,
 				(logoImageAlternative) =>
-					html`<img id="logo-on-background" src=${logoImageAlternative} alt="logo" aria-hidden="true" />`
+					html`<picture>
+						${when(
+							this.logoImage,
+							(logoImage) => html`<source media=${this.#darkSchemeMedia()} srcset=${logoImage} />`
+						)}
+						<img id="logo-on-background" src=${logoImageAlternative} alt="logo" aria-hidden="true" />
+					</picture>`
 			)}
 		`;
 	}
@@ -111,9 +129,9 @@ export class UmbAuthLayoutElement extends UmbLitElement {
 	static styles: CSSResultGroup = [
 		css`
 			:host {
-				--uui-color-interactive: var(--umb-login-primary-color, #283a97);
+				/* Resolved here from the theme, then applied below on #main so the overrides don't reference themselves. */
+				--primary-color: var(--umb-login-primary-color, var(--uui-color-default));
 				--uui-button-border-radius: var(--umb-login-button-border-radius, 45px);
-				--uui-color-default: var(--uui-color-interactive);
 				--uui-button-height: 42px;
 				--uui-select-height: 38px;
 
@@ -124,12 +142,14 @@ export class UmbAuthLayoutElement extends UmbLitElement {
 				--curves-display: var(--umb-login-curves-display, inline);
 
 				display: block;
-				background: var(--umb-login-background, #f4f4f4);
-				color: var(--umb-login-text-color, #000);
+				background: var(--umb-login-background, var(--uui-color-background));
+				color: var(--umb-login-text-color, var(--uui-color-text));
 			}
 
 			#main-no-image,
 			#main {
+				--uui-color-interactive: var(--primary-color);
+				--uui-color-default: var(--primary-color);
 				max-width: 1920px;
 				display: flex;
 				justify-content: center;
