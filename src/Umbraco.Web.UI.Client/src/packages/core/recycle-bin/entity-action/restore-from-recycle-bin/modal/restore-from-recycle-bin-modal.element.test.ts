@@ -1,6 +1,7 @@
 import type { UmbRestoreFromRecycleBinModalElement } from './restore-from-recycle-bin-modal.element.js';
 import './restore-from-recycle-bin-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import type { UmbRestoreFromRecycleBinModalValue } from './restore-from-recycle-bin-modal.token.js';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
