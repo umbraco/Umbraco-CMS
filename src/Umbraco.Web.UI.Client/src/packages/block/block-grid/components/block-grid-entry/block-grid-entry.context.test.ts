@@ -2,7 +2,8 @@ import { UmbBlockGridEntryContext } from './block-grid-entry.context.js';
 import { UmbBlockGridEntriesContext } from '../block-grid-entries/block-grid-entries.context.js';
 import { UmbBlockGridManagerContext } from '../../block-grid-manager/block-grid-manager.context.js';
 import type { UmbBlockGridLayoutModel, UmbBlockGridTypeModel } from '../../types.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 
