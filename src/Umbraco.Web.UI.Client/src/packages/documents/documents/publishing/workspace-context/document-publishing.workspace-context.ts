@@ -59,7 +59,7 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 	#eventContext?: typeof UMB_ACTION_EVENT_CONTEXT.TYPE;
 	#publishingRepository = new UmbDocumentPublishingRepository(this);
 	#publishedDocumentData?: UmbDocumentDetailModel;
-	#loadingPublishedData = false;
+	#loadingPublishedUnique?: string;
 	#currentUnique?: UmbEntityUnique;
 	#variesByCulture?: boolean;
 	#notificationContext?: typeof UMB_NOTIFICATION_CONTEXT.TYPE;
@@ -765,16 +765,33 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 
 		// Prevent concurrent loads (e.g. save-and-publish calls #clear then reload,
 		// which can trigger this from both the persistedData observer and explicitly).
-		if (this.#loadingPublishedData) return;
-		this.#loadingPublishedData = true;
+		if (this.#loadingPublishedUnique === unique) return;
 
-		try {
-			const { data } = await this.#publishingRepository.published(unique);
-			this.#publishedDocumentData = data;
-			this.#processPendingChanges();
-		} finally {
-			this.#loadingPublishedData = false;
-		}
+		await this.#loadPublished(unique);
+	}
+
+	async #loadPublished(unique: string) {
+		this.#loadingPublishedUnique = unique;
+		const { data } = await this.#publishingRepository.published(unique).catch((error) => {
+			this.#finishLoadingPublished(unique);
+			throw error;
+		});
+
+		// #clear has run in the meantime, so the workspace has moved on from this load.
+		if (!this.#finishLoadingPublished(unique)) return;
+		this.#publishedDocumentData = data;
+		this.#processPendingChanges();
+	}
+
+	/**
+	 * Ends the load of the published version of a document.
+	 * @param {string} unique - The document whose published version was loaded.
+	 * @returns {boolean} Whether the workspace is still on that document.
+	 */
+	#finishLoadingPublished(unique: string): boolean {
+		if (this.#loadingPublishedUnique !== unique) return false;
+		this.#loadingPublishedUnique = undefined;
+		return true;
 	}
 
 	#processPendingChanges() {
@@ -789,7 +806,7 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 
 	#clear() {
 		this.#publishedDocumentData = undefined;
-		this.#loadingPublishedData = false;
+		this.#loadingPublishedUnique = undefined;
 		this.publishedPendingChanges.clear();
 	}
 }
