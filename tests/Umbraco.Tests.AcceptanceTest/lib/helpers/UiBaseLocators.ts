@@ -1326,11 +1326,8 @@ export class UiBaseLocators extends BasePage {
 
   async updateIcon(iconName: string) {
     await this.waitForContentTypeDesignViewToBeRendered();
-    await this.click(this.iconBtn, { force: true });
-    await this.searchForTypeToFilterValue(iconName);
-    const iconButton = this.page.locator(`uui-button[label="${iconName}"]`);
-    // The list re-renders once the debounced filter applies, which can swallow a click. Clicking a selected icon
-    // can clear it, so only click while it isn't selected.
+    // The icon button never passes Playwright's actionability checks, so it is clicked with force.
+    // Click only while no picker is open, so a slow picker is not opened twice.
     await expect(async () => {
       if ((await this.iconPickerModal.count()) === 0) {
         await this.click(this.iconBtn, {force: true});
@@ -1339,6 +1336,8 @@ export class UiBaseLocators extends BasePage {
     }).toPass({timeout: ConstantHelper.timeout.veryLong});
     await this.enterText(this.iconPickerSearchTxt, iconName);
     const iconOption = this.iconPickerModal.locator(`uui-button[label="${iconName}"]`);
+    // The list re-renders once the debounced filter applies, which can swallow a click.
+    // Clicking a selected icon can clear it, so only click while it isn't selected.
     await expect(async () => {
       if (!(await iconOption.getAttribute("class", {timeout: ConstantHelper.timeout.short}))?.includes("selected")) {
         await this.click(iconOption, {timeout: ConstantHelper.timeout.medium});
