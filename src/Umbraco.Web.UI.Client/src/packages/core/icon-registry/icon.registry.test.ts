@@ -1,7 +1,8 @@
 import { UmbIconRegistry } from './icon.registry.js';
 import icons from './icons.js';
 import type { UmbIconDefinition } from './types.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import type { UUIIconElement } from '@umbraco-cms/backoffice/external/uui';
 
 const SVG = '<svg viewBox="0 0 24 24"><path d="M19 12H5"></path></svg>';
