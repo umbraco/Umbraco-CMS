@@ -1,5 +1,6 @@
 import { UmbMenuItemLayoutElement } from './menu-item-layout.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbMenuItemLayoutElement', () => {
 	const originalPath = window.location.pathname;
