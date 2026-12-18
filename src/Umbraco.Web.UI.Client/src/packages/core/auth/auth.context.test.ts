@@ -465,6 +465,160 @@ describe('UmbAuthContext', () => {
 		});
 	});
 
+	describe('Popup authorization', () => {
+		const originals = { open: window.open, close: window.close, fetch: window.fetch, setTimeout: window.setTimeout };
+		const popupKey = 'umb:pkce:popup';
+		let channelName: string;
+		let state: string;
+
+		beforeEach(() => {
+			window.open = (url) => {
+				// A newly opened popup inherits sessionStorage, then isolation makes its proxy look closed.
+				channelName = sessionStorage.getItem(popupKey)!;
+				state = new URL(String(url)).searchParams.get('state')!;
+				return { closed: true } as Window;
+			};
+		});
+
+		afterEach(() => {
+			Object.assign(window, originals);
+			sessionStorage.removeItem(popupKey);
+			sessionStorage.removeItem('umb:pkce');
+		});
+
+		// The responder was created before this observer. Its reply, if any, is queued
+		// before the observer's acknowledgement, so negative assertions need no sleep.
+		async function requestVerifier(name: string, requestedState: string) {
+			const popup = new BroadcastChannel(name);
+			const observer = new BroadcastChannel(name);
+			try {
+				return await new Promise<string | undefined>((resolve) => {
+					observer.onmessage = (event) => {
+						if (event.data.type === 'pkceRequest') observer.postMessage({ type: 'done' });
+					};
+					popup.onmessage = (event) => {
+						if (event.data.type === 'done') resolve(undefined);
+						if (event.data.type === 'pkceResponse') resolve(event.data.codeVerifier);
+					};
+					popup.postMessage({ type: 'pkceRequest', state: requestedState });
+				});
+			} finally {
+				popup.close();
+				observer.close();
+			}
+		}
+
+		it('still answers after the popup reports closed', async () => {
+			await context.makeAuthorizationRequest();
+			expect(await requestVerifier(channelName, state)).to.be.a('string').and.not.empty;
+		});
+
+		it('ignores a different state without consuming the verifier', async () => {
+			await context.makeAuthorizationRequest();
+			expect(await requestVerifier(channelName, 'other')).to.be.undefined;
+			expect(await requestVerifier(channelName, state)).to.be.a('string');
+		});
+
+		it('answers a matching request only once', async () => {
+			await context.makeAuthorizationRequest();
+			expect(await requestVerifier(channelName, state)).to.be.a('string');
+			expect(await requestVerifier(channelName, state)).to.be.undefined;
+		});
+
+		it('retires the previous responder on a new attempt', async () => {
+			await context.makeAuthorizationRequest();
+			const previous = { channelName, state };
+			await context.makeAuthorizationRequest();
+			expect(await requestVerifier(previous.channelName, previous.state)).to.be.undefined;
+			expect(await requestVerifier(channelName, state)).to.be.a('string');
+		});
+
+		it('stops answering as soon as sign-out starts', async () => {
+			await context.makeAuthorizationRequest();
+			// Hold revocation so sign-out cannot navigate the test page away.
+			window.fetch = () => new Promise<Response>(() => {});
+			void context.signOut();
+			expect(await requestVerifier(channelName, state)).to.be.undefined;
+		});
+
+		it('stops answering when the context is destroyed', async () => {
+			await context.makeAuthorizationRequest();
+			context.destroy();
+			expect(await requestVerifier(channelName, state)).to.be.undefined;
+		});
+
+		it('expires the responder ten minutes after the popup reports closed', async () => {
+			const schedule = window.setTimeout.bind(window);
+			let expire: (() => void) | undefined;
+			window.setTimeout = ((callback: TimerHandler, delay?: number, ...args: unknown[]) => {
+				if (delay === 10 * 60 * 1000 && typeof callback === 'function') {
+					expire = () => callback();
+					return 0;
+				}
+				return schedule(callback, delay, ...args);
+			}) as typeof window.setTimeout;
+			await context.makeAuthorizationRequest();
+			expect(expire).to.be.a('function');
+			expire!();
+			expect(await requestVerifier(channelName, state)).to.be.undefined;
+		});
+
+		describe('Callback', () => {
+			const originalUrl = location.href;
+			let closed: boolean;
+
+			beforeEach(() => {
+				history.replaceState(history.state, '', '/oauth_complete?code=test&state=expected');
+				closed = false;
+				window.close = () => {
+					closed = true;
+				};
+				window.fetch = async () => Response.json({ access_token: '[redacted]', expires_in: 300, token_type: 'Bearer' });
+			});
+
+			afterEach(() => {
+				history.replaceState(history.state, '', originalUrl);
+			});
+
+			it('closes itself after exchanging a verifier received over the private channel', async () => {
+				const channel = new BroadcastChannel('test-popup');
+				try {
+					sessionStorage.setItem(popupKey, channel.name);
+					channel.onmessage = () => {
+						channel.postMessage({ type: 'pkceResponse', state: 'expected', codeVerifier: 'verifier' });
+					};
+					expect(await context.completeAuthorizationRequest()).to.exist;
+					expect(closed).to.be.true;
+				} finally {
+					channel.close();
+				}
+			});
+
+			it('leaves closing to the opener when it supplied the verifier', async () => {
+				const opener = window.opener;
+				try {
+					sessionStorage.setItem(popupKey, 'unused');
+					window.opener = {
+						postMessage: () => {
+							window.postMessage({ type: 'pkceResponse', state: 'expected', codeVerifier: 'parent' }, location.origin);
+						},
+					};
+					expect(await context.completeAuthorizationRequest()).to.exist;
+					expect(closed).to.be.false;
+				} finally {
+					window.opener = opener;
+				}
+			});
+
+			it('keeps a redirect open when it uses its own verifier even with a leftover channel name', async () => {
+				sessionStorage.setItem(popupKey, 'unused');
+				sessionStorage.setItem('umb:pkce', JSON.stringify({ state: 'expected', codeVerifier: 'local' }));
+				expect(await context.completeAuthorizationRequest()).to.exist;
+				expect(closed).to.be.false;
+			});
+		});
+	});
+
 	describe('Session end', () => {
 		const apiUrl = 'http://localhost/umbraco/management/api/v1/user/current';
 		const realFetch = window.fetch;

@@ -32,7 +32,7 @@ function urlSafeBase64(buffer: ArrayBuffer): string {
  * @param {number} size The number of random bytes to generate.
  * @returns {string} The generated random string.
  */
-function generateRandom(size: number): string {
+export function generateRandom(size: number): string {
 	const buffer = new Uint8Array(size);
 	crypto.getRandomValues(buffer);
 	return bufferToString(buffer);
