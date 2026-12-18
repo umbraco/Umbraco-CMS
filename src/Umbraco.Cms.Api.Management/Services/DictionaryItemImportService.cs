@@ -56,7 +56,7 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
     /// <param name="parentKey">The optional unique identifier of the parent dictionary item, if any.</param>
     /// <param name="userKey">The unique identifier of the user performing the import.</param>
     /// <returns>
-    /// A <see cref="Task{TResult}"/> representing the asynchronous operation. The result is an <see cref="Attempt{IDictionaryItem?, DictionaryImportOperationStatus}"/>,
+    /// A <see cref="Task{TResult}"/> representing the asynchronous operation. The result is an <see cref="Attempt{TResult, TStatus}"/> with a nullable <see cref="IDictionaryItem"/> and a <see cref="DictionaryImportOperationStatus"/>,
     /// which contains the imported dictionary item (if successful) and the status of the import operation.
     /// </returns>
     public async Task<Attempt<IDictionaryItem?, DictionaryImportOperationStatus>> ImportDictionaryItemFromUdtFileAsync(Guid fileKey, Guid? parentKey, Guid userKey)
