@@ -124,10 +124,34 @@ export abstract class UmbCollectionViewElementBase<
 
 	/**
 	 * Sets the current selection in the collection.
+	 * Select all and deselect all report every added or removed id. `setSelection` writes the array
+	 * without a selected or deselected event, so a picker that copies its selection from those events
+	 * would show the rows as ticked and still leave Choose disabled.
 	 * @param {Array<string>} selection - An array of unique identifiers representing the new selection.
 	 */
 	protected _setSelection(selection: Array<string>) {
-		this.#collectionContext?.selection.setSelection(selection);
+		const manager = this.#collectionContext?.selection;
+		if (!manager) return;
+
+		// Single selection has no select-all. The silent write keeps the first id and emits nothing.
+		if (manager.getMultiple() === false) {
+			manager.setSelection(selection);
+			return;
+		}
+
+		this.#syncMultipleSelection(manager, selection);
+	}
+
+	#syncMultipleSelection(
+		manager: NonNullable<typeof UMB_COLLECTION_CONTEXT.TYPE>['selection'],
+		selection: Array<string>,
+	) {
+		const next = new Set(selection);
+		const removed = manager.getSelection().filter((unique) => unique === null || !next.has(unique));
+		removed.forEach((unique) => manager.deselect(unique));
+
+		const added = [...next].filter((unique) => !manager.isSelected(unique));
+		added.forEach((unique) => manager.select(unique));
 	}
 
 	/**
