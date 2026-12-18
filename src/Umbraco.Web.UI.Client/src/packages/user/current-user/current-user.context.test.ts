@@ -247,9 +247,7 @@ describe('UmbCurrentUserContext', () => {
 					new UmbEntityUpdatedEvent({ entityType: UMB_USER_GROUP_ENTITY_TYPE, unique: CURRENT_USER_GROUP_UNIQUE }),
 				);
 
-				await aTimeout(200);
-
-				expect(context.getAllowedSection()).to.not.include('Umb.Section.Users');
+				await vi.waitFor(() => expect(context.getAllowedSection()).to.not.include('Umb.Section.Users'));
 			});
 		});
 
@@ -362,12 +360,10 @@ describe('UmbCurrentUserContext', () => {
 				hostElement.actionEventContext.dispatchEvent(
 					new UmbEntityUpdatedEvent({ entityType: UMB_USER_ENTITY_TYPE, unique: CURRENT_USER_UNIQUE }),
 				);
-				await aTimeout(300);
+				await vi.waitFor(() => expect(logged).to.include('[UmbCurrentUserContext] Failed to reload the current user'));
 			} finally {
 				console.error = realError;
 			}
-
-			expect(logged).to.include('[UmbCurrentUserContext] Failed to reload the current user');
 		});
 
 		it('keeps the previously loaded user in state when loading it again fails', async () => {

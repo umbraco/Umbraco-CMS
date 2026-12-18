@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -23,7 +24,6 @@ const interactionTestFiles = [
 ];
 
 // Unhandled errors that Web Test Runner never reported, as it ignores unhandled rejections; any other fails the run.
-// TODO: fix each cause and remove its entry.
 const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 	// A context lookup still pending when its host is removed during fixture teardown; which files hit it varies between runs.
 	{ message: /^Context (request was cancelled, host was disconnected|could not be found)\./ },
@@ -73,6 +73,10 @@ export default defineConfig({
 	},
 	test: {
 		globals: true,
+		// More pages than this stall module loads from the Vite server, so waits time out and test frames fail to connect.
+		maxWorkers: Math.max(1, Math.min(4, availableParallelism() - 1)),
+		// 0 keeps whole values in titles built by `it.each`, which otherwise cuts them at 40 characters.
+		taskTitleValueFormatTruncate: 0,
 		projects: [
 			{
 				extends: true,

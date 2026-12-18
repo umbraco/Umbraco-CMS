@@ -12,7 +12,7 @@ import type { UmbTestRunnerWindow } from '@umbraco-cms/internal/test-utils';
 
 declare const __UMB_TEST_RUN_A11Y__: boolean;
 
-// TODO [JOV]: remove, with utils/vitest/mocha-hooks.d.ts, once PRs opened before the move to Vitest have merged; keeps Mocha's hook names working.
+// Keeps Mocha's hook names working for PRs opened before the move to Vitest.
 Object.assign(globalThis, { before: beforeAll, after: afterAll });
 
 chai.use(chaiDomDiff);

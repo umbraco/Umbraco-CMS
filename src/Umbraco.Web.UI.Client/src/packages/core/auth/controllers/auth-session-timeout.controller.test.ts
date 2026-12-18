@@ -86,7 +86,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 	it('opens the timeout modal when the session enters the warning zone', async () => {
 		await injectSession(5, 10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		expect(openedModals[0].remainingTimeInSeconds).to.be.greaterThan(0);
 		expect(openedModals[0].remainingTimeInSeconds).to.be.at.most(10);
 		expect(timeOutCalls).to.equal(0);
@@ -96,7 +96,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 		context.validateToken = async () => true;
 		await injectSession(5, 10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		openedModals[0].onContinue();
 		await aTimeout(10);
 
@@ -107,11 +107,10 @@ describe('UmbAuthSessionTimeoutController', () => {
 		context.validateToken = async () => false;
 		await injectSession(5, 10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		openedModals[0].onContinue();
-		await aTimeout(10);
 
-		expect(timeOutCalls).to.equal(1);
+		await vi.waitFor(() => expect(timeOutCalls).to.equal(1));
 	});
 
 	it(

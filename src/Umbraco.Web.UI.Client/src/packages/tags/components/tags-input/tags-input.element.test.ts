@@ -102,22 +102,14 @@ describe('UmbTagsInputElement', () => {
 	});
 
 	describe('typing', () => {
-		it('creates a tag when a value is typed and Enter is pressed', async () => {
-			typeAndPressEnter('hello');
+		it.each([
+			{ name: 'creates a tag when a value is typed and Enter is pressed', typed: 'hello', tag: 'hello' },
+			{ name: 'keeps a typed comma as a literal part of a single tag', typed: 'one, two', tag: 'one, two' },
+			{ name: 'trims the typed value before creating the tag', typed: '  hello  ', tag: 'hello' },
+		])('$name', async ({ typed, tag }) => {
+			typeAndPressEnter(typed);
 			await element.updateComplete;
-			expect(element.items).to.deep.equal(['hello']);
-		});
-
-		it('keeps a typed comma as a literal part of a single tag', async () => {
-			typeAndPressEnter('one, two');
-			await element.updateComplete;
-			expect(element.items).to.deep.equal(['one, two']);
-		});
-
-		it('trims the typed value before creating the tag', async () => {
-			typeAndPressEnter('  hello  ');
-			await element.updateComplete;
-			expect(element.items).to.deep.equal(['hello']);
+			expect(element.items).to.deep.equal([tag]);
 		});
 
 		it('does not create a tag from an empty or whitespace-only value', async () => {
