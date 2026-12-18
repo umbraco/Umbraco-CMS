@@ -64,7 +64,7 @@ test('can see notification when content is published', async ({umbracoUi, umbrac
 
   // Assert
   await umbracoUi.content.isSuccessNotificationVisible();
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 });
 
 test('can see notification when content is updated', async ({umbracoUi, umbracoApi}) => {
@@ -82,7 +82,7 @@ test('can see notification when content is updated', async ({umbracoUi, umbracoA
   await umbracoUi.content.clickSaveButtonAndWaitForContentToBeUpdated();
 
   // Assert
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 });
 
 test('can see notification when content is trashed', async ({umbracoUi, umbracoApi}) => {
@@ -100,7 +100,7 @@ test('can see notification when content is trashed', async ({umbracoUi, umbracoA
   await umbracoUi.content.clickConfirmTrashButtonAndWaitForContentToBeTrashed();
 
   // Assert
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 });
 
 test('can see notification when child content is created', async ({umbracoUi, umbracoApi}) => {
@@ -124,7 +124,7 @@ test('can see notification when child content is created', async ({umbracoUi, um
 
   // Assert
   expect(await umbracoApi.document.doesExist(childContentId)).toBe(true);
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, childContentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, childContentName)).toBeTruthy();
 
   // Clean
   await umbracoApi.document.ensureNameNotExists(childContentName);
@@ -149,7 +149,7 @@ test('can see notification when content is restored', async ({umbracoUi, umbraco
 
   // Assert
   await umbracoUi.content.isSuccessNotificationVisible();
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 });
 
 test('can see notification when content is duplicated', async ({umbracoUi, umbracoApi}) => {
@@ -169,7 +169,7 @@ test('can see notification when content is duplicated', async ({umbracoUi, umbra
 
   // Assert
   await umbracoUi.content.isSuccessNotificationVisible();
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 
   // Clean
   await umbracoApi.document.ensureNameNotExists(contentName + ' (1)');
@@ -202,7 +202,7 @@ test('can see notification when content is rollbacked', async ({umbracoApi, umbr
   // Assert
   await umbracoUi.content.clickContentTab();
   await umbracoUi.content.doesDocumentPropertyHaveValue(textStringDataTypeName, contentText);
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 });
 
 test('can see notification when content is sorted', async ({umbracoApi, umbracoUi}) => {
@@ -238,7 +238,7 @@ test('can see notification when content is sorted', async ({umbracoApi, umbracoU
   await umbracoUi.content.openContentCaretButtonForName(rootDocumentName);
   await umbracoUi.content.doesIndexDocumentInTreeContainName(rootDocumentName, childDocumentTwoName, 0);
   await umbracoUi.content.doesIndexDocumentInTreeContainName(rootDocumentName, childDocumentOneName, 1);
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, rootDocumentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, rootDocumentName)).toBeTruthy();
 
   // Clean
   await umbracoApi.document.ensureNameNotExists(rootDocumentName);
@@ -264,7 +264,7 @@ test('can see notification when content is set public access', async ({umbracoAp
 
   // Assert
   await umbracoUi.content.isSuccessNotificationVisible();
-  await umbracoApi.smtp.waitForNotificationEmailWithSubject(actionName, contentName);
+  expect(await umbracoApi.smtp.doesNotificationEmailWithSubjectExist(actionName, contentName)).toBeTruthy();
 
   // Clean
   await umbracoApi.memberGroup.ensureNameNotExists(testMemberGroup);
