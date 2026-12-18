@@ -13,8 +13,7 @@ export class RedirectManagementApiHelper {
   }
 
   async delete(id: string) {
-    const response = await this.api.delete(this.api.baseUrl + '/umbraco/management/api/v1/redirect-management/' + id);
-    return await response.json(); 
+    return await this.api.delete(this.api.baseUrl + '/umbraco/management/api/v1/redirect-management/' + id);
   }
 
   async getAll() {
@@ -22,14 +21,17 @@ export class RedirectManagementApiHelper {
     return await response.json(); 
   }
 
+  async deleteAllRedirects() {
+    for (const redirect of this.api.itemsOf(await this.getAll())) {
+      await this.delete(redirect.id);
+    }
+  }
+
   async getStatus() {
     const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/redirect-management/status');
     return await response.json(); 
   }
 
-  async setStatus(status: string) {
-    return await this.api.post(this.api.baseUrl + '/umbraco/management/api/v1/redirect-management/status?status=' + status);
-  }
 
   async filterByText(text: string) {
     const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/redirect-management?filter=' + text + '&skip=0&take=1000');

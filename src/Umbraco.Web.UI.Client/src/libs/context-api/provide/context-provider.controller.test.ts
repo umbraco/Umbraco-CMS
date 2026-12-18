@@ -1,7 +1,9 @@
 import { UmbContextConsumer } from '../consume/context-consumer.js';
 import { UmbContextProviderController } from './context-provider.controller.js';
-import { expect, fixture, defineCE } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, defineCE } from '@open-wc/testing-helpers';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 class UmbTestContextProviderControllerClass {
 	prop = 'value from provider';
@@ -41,25 +43,26 @@ describe('UmbContextProviderController', () => {
 		});
 	});
 
-	it('works with UmbContextConsumer', (done) => {
-		let callbackCount = 0;
+	it('works with UmbContextConsumer', () =>
+		withDone((done) => {
+			let callbackCount = 0;
 
-		const localConsumer = new UmbContextConsumer(
-			element,
-			'my-test-context',
-			(_instance: UmbTestContextProviderControllerClass | undefined) => {
-				callbackCount++;
-				if (callbackCount === 1) {
-					expect(_instance?.prop).to.eq('value from provider');
-					localConsumer.hostDisconnected();
-				} else {
-					expect(_instance).to.be.undefined;
-					done();
-				}
-			},
-		);
-		localConsumer.hostConnected();
-	});
+			const localConsumer = new UmbContextConsumer(
+				element,
+				'my-test-context',
+				(_instance: UmbTestContextProviderControllerClass | undefined) => {
+					callbackCount++;
+					if (callbackCount === 1) {
+						expect(_instance?.prop).to.eq('value from provider');
+						localConsumer.hostDisconnected();
+					} else {
+						expect(_instance).to.be.undefined;
+						done();
+					}
+				},
+			);
+			localConsumer.hostConnected();
+		}));
 
 	it('Fails providing the same instance with another controller using the same unique', () => {
 		let secondCtrl;

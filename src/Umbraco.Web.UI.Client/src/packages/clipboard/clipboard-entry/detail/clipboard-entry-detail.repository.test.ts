@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbClipboardEntryDetailModel } from '../types.js';
 import { UMB_CLIPBOARD_ENTRY_ENTITY_TYPE } from '../entity.js';
 import UmbClipboardEntryDetailRepository from './clipboard-entry-detail.repository.js';

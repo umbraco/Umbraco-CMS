@@ -42,6 +42,12 @@ public class TestUmbracoDatabaseFactoryProvider
         _npocoMappers = npocoMappers;
     }
 
+    /// <summary>
+    ///     Creates a copy of this provider that logs through the given logger factory.
+    /// </summary>
+    internal TestUmbracoDatabaseFactoryProvider WithLoggerFactory(ILoggerFactory loggerFactory)
+        => new(loggerFactory, _globalSettings, _connectionStrings, _mappers, _dbProviderFactoryCreator, _databaseSchemaCreatorFactory, _npocoMappers);
+
     public IUmbracoDatabaseFactory Create()
         => new UmbracoDatabaseFactory(
             _loggerFactory.CreateLogger<UmbracoDatabaseFactory>(),

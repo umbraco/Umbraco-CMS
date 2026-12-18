@@ -2,7 +2,8 @@ import { UmbTreeItemCardExtensionElement } from './tree-item-card-extension.elem
 import type { ManifestTreeItemCard } from './tree-item-card.extension.js';
 import type { UmbTreeItemCardElement } from './types.js';
 import type { UmbTreeItemModel } from '../types.js';
-import { expect, waitUntil, aTimeout } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil, aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

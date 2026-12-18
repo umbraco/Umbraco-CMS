@@ -32,14 +32,13 @@ steps:
     displayName: Generate .env
     workingDirectory: $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest
 
-  # Cache and restore NPM packages
+  # Restored only on an exact lockfile match: falling back to an older cache and saving it
+  # again after npm ci would keep every package version ever installed in the archive.
+  # Bump the version segment to discard all existing caches.
   - task: Cache@2
     displayName: Cache NPM packages
     inputs:
-      key: 'npm_e2e | "$(Agent.OS)" | $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest/package-lock.json'
-      restoreKeys: |
-        npm_e2e | "$(Agent.OS)"
-        npm_e2e
+      key: 'npm_e2e | "v2" | "$(Agent.OS)" | $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest/package-lock.json'
       path: ${{ parameters.npm_config_cache }}
 
   - script: npm ci --no-fund --no-audit --prefer-offline

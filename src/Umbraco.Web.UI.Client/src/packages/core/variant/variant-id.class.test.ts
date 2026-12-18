@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UMB_INVARIANT_CULTURE, UmbVariantId } from './variant-id.class.js';
 
 describe('UmbVariantId', () => {

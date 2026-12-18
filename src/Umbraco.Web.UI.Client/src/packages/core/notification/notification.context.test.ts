@@ -1,6 +1,6 @@
 import type { UmbNotificationHandler } from './index.js';
 import { UmbNotificationContext } from './index.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 

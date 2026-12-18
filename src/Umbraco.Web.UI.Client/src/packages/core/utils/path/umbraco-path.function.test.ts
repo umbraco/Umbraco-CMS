@@ -1,5 +1,5 @@
 import { umbracoPath } from './umbraco-path.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('umbracoPath', () => {
 	it('prefixes the path with /umbraco/management/api/v1 by default', () => {
