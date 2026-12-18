@@ -1,5 +1,5 @@
 import { UmbAppAuthCallbackElement } from './app-auth-callback.element.js';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
@@ -56,5 +56,23 @@ describe('UmbAppAuthCallbackElement', () => {
 		await waitUntil(() => closeCalls === 1, 'the claimed sign-in popup stayed open');
 
 		element.remove();
+	});
+
+	// The stubbed close() leaves window.closed false, as a browser that refuses to close the popup does.
+	it('still returns to the backoffice when the browser refuses to close the claimed popup', async () => {
+		claimedAsSignInPopup = true;
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			const element = await fixture<UmbAppAuthCallbackElement>(html`<umb-app-auth-callback></umb-app-auth-callback>`);
+			await element.updateComplete;
+			expect(closeCalls).to.equal(1);
+
+			// Removing the element cancels its pending navigation, so the timer count drops by that one.
+			const pending = vi.getTimerCount();
+			element.remove();
+			expect(pending - vi.getTimerCount(), 'no return to the backoffice was pending').to.equal(1);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

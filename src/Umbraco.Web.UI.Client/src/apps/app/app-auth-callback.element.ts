@@ -56,9 +56,9 @@ export class UmbAppAuthCallbackElement extends UmbLitElement {
 	}
 
 	async #return(): Promise<void> {
+		// A browser may refuse the close, so the return below still applies until window.closed says otherwise.
 		if (await this.#authContext?.isSignInPopup()) {
 			window.close();
-			return;
 		}
 		if (!this.isConnected) return;
 
