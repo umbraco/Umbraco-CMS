@@ -6,6 +6,19 @@ import type { MetaTiptapToolbarMenuItem } from '../types.js';
 const orderedStyles = ['decimal', 'decimal-leading-zero', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'];
 const bulletStyles = ['disc', 'circle', 'square'];
 
+function isAllowedStyle(type: string, value: string): boolean {
+	const allowed = type === 'orderedList' ? orderedStyles : bulletStyles;
+	return value === '' || allowed.includes(value);
+}
+
+function setListStyle(style: CSSStyleDeclaration, value: string): void {
+	if (value) {
+		style.listStyleType = value;
+	} else {
+		style.removeProperty('list-style-type');
+	}
+}
+
 export default class UmbTiptapToolbarListStyleExtensionApi extends UmbTiptapToolbarElementApiBase {
 	#getList(editor?: Editor) {
 		if (!editor) return undefined;
@@ -33,17 +46,13 @@ export default class UmbTiptapToolbarListStyleExtensionApi extends UmbTiptapTool
 
 	override execute(editor?: Editor, item?: MetaTiptapToolbarMenuItem) {
 		const list = this.#getList(editor);
-		if (!editor || !list || typeof item?.data !== 'string') return;
+		if (!editor || !list) return;
+		if (typeof item?.data !== 'string') return;
 
-		const allowed = list.node.type.name === 'orderedList' ? orderedStyles : bulletStyles;
-		if (item.data !== '' && !allowed.includes(item.data)) return;
+		if (!isAllowedStyle(list.node.type.name, item.data)) return;
 
 		const style = this.#getStyle(list.node.attrs.style);
-		if (item.data) {
-			style.listStyleType = item.data;
-		} else {
-			style.removeProperty('list-style-type');
-		}
+		setListStyle(style, item.data);
 		editor
 			.chain()
 			.focus()
