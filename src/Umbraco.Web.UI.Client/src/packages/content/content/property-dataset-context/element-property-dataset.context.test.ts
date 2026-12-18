@@ -1,7 +1,8 @@
 import { UmbElementPropertyDatasetContext } from './element-property-dataset.context.js';
 import type { UmbElementPropertyDataOwner } from './element-property-data-owner.interface.js';
 import type { UmbElementDetailModel } from '../types.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { of, type Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
