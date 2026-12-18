@@ -104,21 +104,3 @@ cd src/Umbraco.Web.UI.Client && npm install && npm run dev
 ```
 
 All build, test, lint and validation commands, including the checks to run before a PR, are in **[Commands](./docs/commands.md)**.
-
----
-
-## Quick Reference
-
-| Item                    | Details                                                           |
-| ----------------------- | ----------------------------------------------------------------- |
-| **Config**              | `package.json`, `vite.config.ts`, `.env` (create `.env.local`)    |
-| **Element naming**      | `umb-{feature}-{component}` for core; package devs use own prefix |
-| **Directory structure** | See [Architecture](./docs/architecture.md#architecture-pattern)   |
-
----
-
-## npm Package Publishing
-
-All dependencies are **peerDependencies** because importmap provides runtime code; npm provides types only. This gives plugins version flexibility (e.g., different pre-release versions).
-
-Dependency hoisting, version range conversion, the plugin developer guide and the key files are in **[npm Publishing](./docs/npm-publishing.md)**.
