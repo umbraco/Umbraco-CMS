@@ -22,13 +22,18 @@ public class UseUmbracoBackOfficeCacheHeadersTests
 {
     private const string Prefix = "/umbraco/backoffice/hash123";
     private const string ImmutableValue = "public, max-age=31536000, immutable";
+    private const string RevalidateValue = "no-cache";
+    private const string ContentHashedAsset = Prefix + "/packages/ufm/ufm.context-hYv30jNa.js";
 
-    [Test]
-    public async Task ProductionMode_AssetUnderPrefix_SetsImmutable()
+    [TestCase("packages/ufm/ufm.context-hYv30jNa.js")]
+    [TestCase("packages/ufm/ufm.context-hYv30jNa.js.map")]
+    [TestCase("packages/core/chunk-a_B-9xYz.js")]
+    [TestCase("assets/styles-Dq3xT9Lm.css")]
+    public async Task ProductionMode_FileNameWithContentHash_SetsImmutable(string asset)
     {
         using var host = await StartHostAsync(isDebug: false);
 
-        using var response = await host.GetTestClient().GetAsync($"{Prefix}/css/app.css");
+        using var response = await host.GetTestClient().GetAsync($"{Prefix}/{asset}");
 
         Assert.Multiple(() =>
         {
@@ -37,12 +42,33 @@ public class UseUmbracoBackOfficeCacheHeadersTests
         });
     }
 
+    // A stable file name keeps its URL while its bytes change between builds, so a response
+    // served mid-deployment can be wrong and must not be pinned by browsers or CDNs.
+    [TestCase("packages/ufm/index.js")]
+    [TestCase("packages/ufm/index.js.map")]
+    [TestCase("packages/ufm/umbraco-package.js")]
+    [TestCase("assets/lang/en.js")]
+    [TestCase("css/high-contrast.css")]
+    [TestCase("assets/fonts/LatoLatin-Regular.woff2")]
+    public async Task ProductionMode_FileNameWithoutContentHash_SetsRevalidate(string asset)
+    {
+        using var host = await StartHostAsync(isDebug: false);
+
+        using var response = await host.GetTestClient().GetAsync($"{Prefix}/{asset}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(GetCacheControl(response), Is.EqualTo(RevalidateValue));
+        });
+    }
+
     [Test]
-    public async Task DebugMode_AssetUnderPrefix_SetsNoCache()
+    public async Task DebugMode_FileNameWithContentHash_SetsNoCache()
     {
         using var host = await StartHostAsync(isDebug: true);
 
-        using var response = await host.GetTestClient().GetAsync($"{Prefix}/css/app.css");
+        using var response = await host.GetTestClient().GetAsync(ContentHashedAsset);
 
         Assert.That(GetCacheControl(response), Is.EqualTo("no-cache"));
     }
@@ -76,7 +102,7 @@ public class UseUmbracoBackOfficeCacheHeadersTests
             return Task.CompletedTask;
         });
 
-        using var response = await host.GetTestClient().GetAsync($"{Prefix}/css/app.css");
+        using var response = await host.GetTestClient().GetAsync(ContentHashedAsset);
 
         Assert.Multiple(() =>
         {
@@ -91,7 +117,7 @@ public class UseUmbracoBackOfficeCacheHeadersTests
         using var host = await StartHostAsync(isDebug: false);
 
         using var response = await host.GetTestClient().SendAsync(
-            new HttpRequestMessage(HttpMethod.Head, $"{Prefix}/css/app.css"));
+            new HttpRequestMessage(HttpMethod.Head, ContentHashedAsset));
 
         Assert.That(GetCacheControl(response), Is.EqualTo(ImmutableValue));
     }
