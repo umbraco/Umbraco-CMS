@@ -1,6 +1,6 @@
 import { generateAlias } from './generate-umbraco-alias.function.js';
 import { isValidAlias } from './is-valid-alias.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('isValidAlias', () => {
 	it('accepts ASCII letters, digits and underscores after a leading letter', () => {
