@@ -1,6 +1,8 @@
 import { aTimeout, expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
+import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import { UmbDocumentPublishingWorkspaceContext } from './document-publishing.workspace-context.js';
 import { UmbDocumentWorkspaceContext } from '../../workspace/context/document-workspace.context.js';
@@ -312,6 +314,58 @@ describe('UmbDocumentPublishingWorkspaceContext', function () {
 			await createPublishingContext.saveAndPublish();
 
 			expect(createContext.getUnique()).to.equal(SERVER_ASSIGNED_KEY);
+		});
+	});
+
+	describe('save and publish rejected by the server', () => {
+		function rejection(status: number, notifiedByServer: boolean): UmbApiError {
+			return new UmbApiError('Publishing was cancelled', status, null, {
+				type: 'Error',
+				title: 'Publishing was cancelled',
+				status,
+				operationStatus: 'CancelledByNotification',
+				notifiedByServer,
+			});
+		}
+
+		/**
+		 * Runs save and publish while the server rejects the publish with `error`, and returns the number of
+		 * danger notifications the workspace added on top of whatever the server already showed.
+		 */
+		async function dangerToastsAfterRejectedPublish(error: UmbApiError): Promise<number> {
+			const originalUpdateAndPublish = UmbDocumentPublishingServerDataSource.prototype.updateAndPublish;
+			const originalPeek = UmbNotificationContext.prototype.peek;
+			let dangerToasts = 0;
+			UmbDocumentPublishingServerDataSource.prototype.updateAndPublish = async () => ({ error });
+			UmbNotificationContext.prototype.peek = function (this: UmbNotificationContext, color, ...args) {
+				if (color === 'danger') dangerToasts++;
+				return originalPeek.call(this, color, ...args);
+			} as typeof originalPeek;
+
+			try {
+				await context.load(INVARIANT_DOCUMENT_ID);
+				await aTimeout(0);
+				await publishingContext.saveAndPublish().then(
+					() => undefined,
+					() => undefined,
+				);
+			} finally {
+				UmbDocumentPublishingServerDataSource.prototype.updateAndPublish = originalUpdateAndPublish;
+				UmbNotificationContext.prototype.peek = originalPeek;
+			}
+
+			return dangerToasts;
+		}
+
+		// The notification handler explained the cancellation in the Umb-Notifications header, so a generic
+		// "could not be published or saved" toast would repeat it and wrongly claim the save failed. (#25152)
+		it('adds no generic failure toast when the server already explained the cancellation', async () => {
+			expect(await dangerToastsAfterRejectedPublish(rejection(400, true))).to.equal(0);
+		});
+
+		// tryExecute stays quiet about a 404, so nobody told the user anything and the generic toast is still needed.
+		it('still adds the generic failure toast when nobody told the user why the publish failed', async () => {
+			expect(await dangerToastsAfterRejectedPublish(rejection(404, false))).to.equal(1);
 		});
 	});
 

@@ -25,7 +25,7 @@ import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-
 import { UmbRequestReloadStructureForEntityEvent } from '@umbraco-cms/backoffice/entity-action';
 import { UmbVariantId, umbExpandVariantIdsWithSegmentOptions } from '@umbraco-cms/backoffice/variant';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
-import { apiErrorWasNotified } from '@umbraco-cms/backoffice/resources';
+import { apiErrorUserWasInformed } from '@umbraco-cms/backoffice/resources';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import { notifyWorkspaceActionStarting } from '@umbraco-cms/backoffice/workspace';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -369,7 +369,7 @@ export class UmbElementPublishingWorkspaceContext extends UmbContextBase impleme
 				return this.#performSaveAndPublish(variantIds, saveData).catch((error) => {
 					// When the server reported why, the user has already seen it. Repeating a generic failure here
 					// would contradict it - and mislead, as a rejected publish still leaves the save in effect.
-					if (!apiErrorWasNotified(error?.cause)) {
+					if (!apiErrorUserWasInformed(error?.cause)) {
 						this.#notificationContext?.peek('danger', {
 							data: { message: this.#localize.term('speechBubbles_editElementPublishedFailed') },
 						});
