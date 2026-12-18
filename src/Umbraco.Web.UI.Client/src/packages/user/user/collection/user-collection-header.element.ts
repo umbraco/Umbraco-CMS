@@ -1,6 +1,6 @@
 import { UmbUserKindFilter, UmbUserStateFilter } from './utils/index.js';
 import { UMB_USER_COLLECTION_CONTEXT } from './user-collection.context-token.js';
-import type { UmbUserOrderByOption } from './types.js';
+import type { UmbUserCollectionFilterModel, UmbUserOrderByOption } from './types.js';
 import type { UmbUserKindFilterType, UmbUserStateFilterType } from './utils/index.js';
 import { css, customElement, html, ifDefined, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
@@ -49,7 +49,26 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 		this.consumeContext(UMB_USER_COLLECTION_CONTEXT, (instance) => {
 			this.#collectionContext = instance;
 			this.#observeOrderByOptions();
+			this.#observeFilter();
 		});
+	}
+
+	#observeFilter() {
+		if (!this.#collectionContext) return;
+		this.observe(
+			this.#collectionContext.filter,
+			(filter) => {
+				const { userStates, userKinds, userGroupIds } = (filter ?? {}) as UmbUserCollectionFilterModel;
+				this._stateFilterSelection = userStates ?? [];
+				this._kindFilterSelection = userKinds ?? [];
+				this.#syncUserGroupFilterSelection(userGroupIds ?? []);
+			},
+			'umbUserCollectionFilterObserver',
+		);
+	}
+
+	#syncUserGroupFilterSelection(userGroupIds: Array<string>) {
+		this._userGroupFilterSelection = this._userGroups.filter((group) => userGroupIds.includes(group.unique));
 	}
 
 	#observeOrderByOptions() {
@@ -82,6 +101,10 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 
 		if (data) {
 			this._userGroups = data.items;
+			// The filter can be restored from memory before the user groups have loaded, so map the selected ids now.
+			const userGroupIds = (this.#collectionContext?.getFilter() as UmbUserCollectionFilterModel | undefined)
+				?.userGroupIds;
+			this.#syncUserGroupFilterSelection(userGroupIds ?? []);
 		}
 	}
 
@@ -191,6 +214,7 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 								html`<uui-checkbox
 									label=${this.localize.term('user_state' + option)}
 									@change=${this.#onStateFilterChange}
+									?checked=${this._stateFilterSelection.includes(option)}
 									name="state"
 									value=${option}></uui-checkbox>`,
 						)}
@@ -213,6 +237,7 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 								html`<uui-checkbox
 									label=${this.localize.term('user_userKind' + option)}
 									@change=${this.#onKindFilterChange}
+									?checked=${this._kindFilterSelection.includes(option)}
 									name="kind"
 									value=${option}></uui-checkbox>`,
 						)}
@@ -238,6 +263,7 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 								<uui-checkbox
 									label=${ifDefined(group.name)}
 									value=${ifDefined(group.unique)}
+									?checked=${this._userGroupFilterSelection.some((selected) => selected.unique === group.unique)}
 									@change=${this.#onUserGroupFilterChange}></uui-checkbox>
 							`,
 						)}

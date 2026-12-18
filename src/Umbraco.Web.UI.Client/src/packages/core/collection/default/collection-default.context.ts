@@ -21,6 +21,7 @@ import {
 	UmbBooleanState,
 	UmbNumberState,
 	UmbObjectState,
+	jsonStringComparison,
 } from '@umbraco-cms/backoffice/observable-api';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
@@ -42,8 +43,21 @@ import { UMB_WORKSPACE_MODAL } from '@umbraco-cms/backoffice/workspace';
 import { UmbModalRouteRegistrationController, type UmbModalRouteBuilder } from '@umbraco-cms/backoffice/router';
 
 const FILTER_MEMORY_UNIQUE = 'UmbCollectionFilter';
+const CUSTOM_FILTER_MEMORY_UNIQUE = 'UmbCollectionCustomFilter';
 const ORDER_MEMORY_UNIQUE = 'UmbCollectionOrder';
 const PAGINATION_MEMORY_UNIQUE = 'UmbCollectionPagination';
+
+/**
+ * Filter keys that have dedicated memories or are owned by the collection itself, and should not be part of the
+ * custom filter memory.
+ */
+const NON_CUSTOM_FILTER_KEYS: Record<string, true> = {
+	filter: true,
+	orderBy: true,
+	orderDirection: true,
+	skip: true,
+	take: true,
+};
 
 /**
  * The parts of a collection filter that are remembered in the interaction memory.
@@ -54,6 +68,8 @@ type UmbCollectionMemorizedFilter = {
 	orderDirection?: string;
 	skip?: number;
 };
+
+type UmbCollectionFilterRecord = Record<string, unknown>;
 
 export class UmbDefaultCollectionContext<
 	CollectionItemType extends { entityType: string; unique: string } = any,
@@ -383,8 +399,41 @@ export class UmbDefaultCollectionContext<
 		return this._filter.getValue();
 	}
 
-	#getFilterValue(): UmbCollectionMemorizedFilter {
-		return this._filter.getValue() as UmbCollectionMemorizedFilter;
+	#getFilterValue(): UmbCollectionMemorizedFilter & UmbCollectionFilterRecord {
+		return this._filter.getValue() as UmbCollectionMemorizedFilter & UmbCollectionFilterRecord;
+	}
+
+	#applyCustomFilterMemory(
+		memorized: UmbCollectionMemorizedFilter & UmbCollectionFilterRecord,
+		filter: UmbCollectionFilterRecord,
+	): void {
+		const customFilterMemory = this.interactionMemory.getMemory(CUSTOM_FILTER_MEMORY_UNIQUE)?.value as
+			| UmbCollectionFilterRecord
+			| undefined;
+		if (!customFilterMemory) return;
+		for (const [key, value] of Object.entries(customFilterMemory)) {
+			if (NON_CUSTOM_FILTER_KEYS[key] || jsonStringComparison(filter[key], value)) continue;
+			memorized[key] = value;
+		}
+	}
+
+	/**
+	 * Returns the filter fields that have no dedicated memory, excluding values that match the configured defaults.
+	 * @returns {UmbCollectionFilterRecord} The custom filter fields to remember.
+	 */
+	#getCustomFilter(): UmbCollectionFilterRecord {
+		const filter = this.#getFilterValue();
+		const defaults = { ...this.#defaultFilter, ...this.#config } as UmbCollectionFilterRecord;
+		return Object.fromEntries(
+			Object.entries(filter).filter(([key, value]) => this.#isCustomFilterValue(key, value, defaults)),
+		);
+	}
+
+	#isCustomFilterValue(key: string, value: unknown, defaults: UmbCollectionFilterRecord): boolean {
+		if (NON_CUSTOM_FILTER_KEYS[key] || value === undefined) return false;
+		if (jsonStringComparison(value, defaults[key])) return false;
+		const isEmpty = value === '' || (Array.isArray(value) && value.length === 0);
+		return defaults[key] !== undefined || !isEmpty;
 	}
 
 	// TODO: The filter, order and pagination memories below would ideally live in the managers owning that state, like
@@ -434,6 +483,17 @@ export class UmbDefaultCollectionContext<
 			this.interactionMemory.deleteMemory(FILTER_MEMORY_UNIQUE);
 		}
 
+		const customFilter = this.#getCustomFilter();
+
+		if (Object.keys(customFilter).length > 0) {
+			this.interactionMemory.setMemory({
+				unique: CUSTOM_FILTER_MEMORY_UNIQUE,
+				value: customFilter,
+			});
+		} else {
+			this.interactionMemory.deleteMemory(CUSTOM_FILTER_MEMORY_UNIQUE);
+		}
+
 		const configuredOrder = this.#getConfiguredOrder();
 		const isConfiguredOrder =
 			filter.orderBy === configuredOrder.orderBy && filter.orderDirection === configuredOrder.orderDirection;
@@ -471,11 +531,13 @@ export class UmbDefaultCollectionContext<
 		const orderMemory = this.interactionMemory.getMemory(ORDER_MEMORY_UNIQUE)?.value;
 		const paginationMemory = this.interactionMemory.getMemory(PAGINATION_MEMORY_UNIQUE)?.value;
 
-		const memorized: UmbCollectionMemorizedFilter = {};
+		const memorized: UmbCollectionMemorizedFilter & UmbCollectionFilterRecord = {};
 
 		if (filterMemory?.filter !== undefined && filterMemory.filter !== filter.filter) {
 			memorized.filter = filterMemory.filter;
 		}
+
+		this.#applyCustomFilterMemory(memorized, filter);
 
 		if (orderMemory?.orderBy !== undefined && orderMemory.orderBy !== filter.orderBy) {
 			memorized.orderBy = orderMemory.orderBy;
