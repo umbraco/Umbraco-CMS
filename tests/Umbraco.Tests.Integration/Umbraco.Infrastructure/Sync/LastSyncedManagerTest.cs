@@ -71,11 +71,17 @@ public class LastSyncedManagerTest : UmbracoIntegrationTest
 
         manager.ClearLocalCache();
 
+        int? lastSyncedInternalId = await manager.GetLastSyncedInternalAsync();
+        int? storedInternalId;
+        await using (ScopeProvider.CreateScope(autoComplete: true))
+        {
+            storedInternalId = await GetRequiredService<ILastSyncedRepository>().GetInternalIdAsync();
+        }
+
         Assert.Multiple(() =>
         {
-            Assert.That(manager.GetLastSyncedInternalAsync().GetAwaiter().GetResult(), Is.Null, "The internal id was persisted.");
-            using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-            Assert.That(GetRequiredService<ILastSyncedRepository>().GetInternalIdAsync().GetAwaiter().GetResult(), Is.Null, "The internal id was written to the database.");
+            Assert.That(lastSyncedInternalId, Is.Null, "The internal id was persisted.");
+            Assert.That(storedInternalId, Is.Null, "The internal id was written to the database.");
         });
     }
 
