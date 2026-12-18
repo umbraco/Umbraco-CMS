@@ -241,3 +241,154 @@ describe('RouterSlot - mount-time recovery (nested, non-root)', () => {
 		expect(child.match?.route.path).to.equal('general');
 	});
 });
+
+describe('RouterSlot - resolver route invalidation', () => {
+	const ORIGINAL_PATH = window.location.pathname;
+	const mounted: HTMLElement[] = [];
+
+	afterEach(() => {
+		for (const el of mounted.splice(0)) {
+			el.remove();
+		}
+		history.replaceState(null, '', ORIGINAL_PATH);
+	});
+
+	function createRouterSlot(): IRouterSlot {
+		return document.createElement('router-slot') as unknown as IRouterSlot;
+	}
+
+	function mountRoot(): IRouterSlot {
+		const root = createRouterSlot();
+		document.body.appendChild(root as unknown as Node);
+		mounted.push(root as unknown as HTMLElement);
+		return root;
+	}
+
+	it('re-runs a redirecting resolver route when a navigation back to the base URL arrives before the parent router finishes cascading', async () => {
+		history.replaceState(null, '', '/edit/123');
+
+		const variantPage = document.createElement('div');
+		let resolveCalls = 0;
+
+		const child = createRouterSlot();
+		child.routes = [
+			{
+				path: ':variant',
+				component: () => variantPage,
+			} as IRoute,
+			{
+				path: '',
+				pathMatch: 'full',
+				resolve: async () => {
+					resolveCalls++;
+					history.replaceState({}, '', '/edit/123/invariant');
+				},
+			} as IRoute,
+		];
+
+		// Simulate a user clicking the item again right after the resolver updates the URL to
+		// `/edit/123/invariant`, before the parent router-slot's rAF cascade has run.
+		let pushedBack = false;
+		const onChangeState = () => {
+			if (!pushedBack && window.location.pathname === '/edit/123/invariant') {
+				pushedBack = true;
+				history.pushState(null, '', '/edit/123');
+			}
+		};
+		window.addEventListener('changestate', onChangeState);
+
+		try {
+			const parent = mountRoot();
+			parent.routes = [
+				{
+					path: 'edit/:unique',
+					component: () => {
+						const page = document.createElement('div');
+						page.appendChild(child as unknown as Node);
+						return page;
+					},
+				} as IRoute,
+			];
+
+			await waitUntil(
+				() => window.location.pathname === '/edit/123/invariant' && child.firstChild === variantPage,
+				`stuck at ${window.location.pathname} (resolveCalls=${resolveCalls}, child.match=${child.match?.route.path})`,
+			);
+
+			expect(resolveCalls).to.be.greaterThanOrEqual(2);
+			expect(child.match?.route.path).to.equal(':variant');
+			expect(child.firstChild).to.equal(variantPage);
+		} finally {
+			window.removeEventListener('changestate', onChangeState);
+		}
+	});
+
+	it('still stores slot.match and dispatches navigationsuccess for a resolver that does not navigate', async () => {
+		history.replaceState(null, '', '/resolved');
+
+		let successCount = 0;
+		const onSuccess = () => {
+			successCount++;
+		};
+		window.addEventListener('navigationsuccess', onSuccess);
+
+		try {
+			const root = mountRoot();
+			root.routes = [
+				{
+					path: 'resolved',
+					resolve: async () => {
+						// Completes without triggering another navigation
+					},
+				} as IRoute,
+			];
+
+			await waitUntil(() => root.match !== null, 'resolver route never matched');
+
+			expect(root.match?.route.path).to.equal('resolved');
+			expect(successCount).to.be.greaterThanOrEqual(1);
+		} finally {
+			window.removeEventListener('navigationsuccess', onSuccess);
+		}
+	});
+
+	it('cancels an async resolver without overwriting slot.match when invalidated by an external changestate', async () => {
+		history.replaceState(null, '', '/first');
+
+		const firstPage = document.createElement('div');
+		const secondPage = document.createElement('div');
+		let finishResolver!: () => void;
+
+		const root = mountRoot();
+		root.routes = [
+			{ path: 'first', component: () => firstPage } as IRoute,
+			{
+				path: 'slow',
+				resolve: () =>
+					new Promise<void>((resolve) => {
+						finishResolver = resolve;
+					}),
+			} as IRoute,
+			{ path: 'second', component: () => secondPage } as IRoute,
+		];
+
+		await waitUntil(() => root.firstChild === firstPage, 'initial route never rendered');
+		expect(root.match?.route.path).to.equal('first');
+
+		// Start navigating to the slow resolver route.
+		history.pushState(null, '', '/slow');
+		await waitUntil(() => typeof finishResolver === 'function', 'slow resolver never started');
+
+		// Before it finishes, navigate elsewhere.
+		history.pushState(null, '', '/second');
+		await waitUntil(() => root.firstChild === secondPage, 'second route never rendered');
+		expect(root.match?.route.path).to.equal('second');
+
+		// Now let the stale resolver resolve; it must not overwrite `root.match`.
+		finishResolver();
+		await aTimeout(20);
+
+		expect(root.match?.route.path).to.equal('second');
+		expect(root.firstChild).to.equal(secondPage);
+	});
+});
