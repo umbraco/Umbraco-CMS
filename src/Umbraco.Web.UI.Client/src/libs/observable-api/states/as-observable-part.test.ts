@@ -4,7 +4,7 @@ import { UmbArrayState } from './array-state.js';
 import { UmbClassState } from './class-state.js';
 import { UmbObjectState } from './object-state.js';
 import { UmbStringState } from './string-state.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { BehaviorSubject, Observable } from '@umbraco-cms/backoffice/external/rxjs';
 
 class UmbTestClassStateData {

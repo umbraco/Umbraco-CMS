@@ -1,7 +1,8 @@
 import { UmbApiInterceptorController } from './api-interceptor.controller.js';
 import { tryExecute } from './try-execute/tryExecute.function.js';
 import { createClient, createConfig } from '../backend-api/client/index.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { umbHttpClient } from '@umbraco-cms/backoffice/http-client';

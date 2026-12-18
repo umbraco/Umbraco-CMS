@@ -4,7 +4,8 @@ import {
 	DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS,
 	UmbTestDocumentPermissionHostElement,
 } from './permissions/document-permission.test-utils.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -15,11 +16,11 @@ describe('documents entry point', () => {
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission> | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
 	});
 

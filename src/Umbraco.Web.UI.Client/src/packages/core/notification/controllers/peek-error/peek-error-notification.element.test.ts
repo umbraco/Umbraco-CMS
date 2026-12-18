@@ -1,5 +1,6 @@
 import { UmbPeekErrorNotificationElement } from './peek-error-notification.element.js';
-import { fixture, expect, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbPeekErrorNotification', () => {
 	let element: UmbPeekErrorNotificationElement;

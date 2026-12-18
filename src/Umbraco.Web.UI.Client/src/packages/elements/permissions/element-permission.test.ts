@@ -13,7 +13,8 @@ import {
 import { manifests } from './manifests.js';
 import { UmbCurrentUserElementPermissionSourceController } from './current-user/current-user-element-permission-source.controller.js';
 import { UMB_ELEMENT_ENTITY_TYPE, UMB_ELEMENT_FOLDER_ENTITY_TYPE, UMB_ELEMENT_ROOT_ENTITY_TYPE } from '../entity.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import {
 	UMB_GLOBAL_PERMISSION_TYPE,
@@ -35,12 +36,12 @@ describe('Element permissions', () => {
 	let host: UmbTestElementPermissionHostElement;
 	let source: UmbCurrentUserElementPermissionSourceController;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(manifests);
 		umbExtensionsRegistry.registerMany(ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(manifests.map((manifest) => manifest.alias));
 		umbExtensionsRegistry.unregisterMany(ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
 	});

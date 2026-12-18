@@ -13,7 +13,8 @@ import { manifests } from './manifests.js';
 import { UmbCurrentUserDocumentPermissionSourceController } from './current-user/current-user-document-permission-source.controller.js';
 import type { UmbDocumentPermissionMeta } from './types.js';
 import { UMB_DOCUMENT_ROOT_ENTITY_TYPE } from '../entity.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import {
 	UMB_GLOBAL_PERMISSION_TYPE,
@@ -39,12 +40,12 @@ describe('Document permissions', () => {
 	let host: UmbTestDocumentPermissionHostElement;
 	let source: UmbCurrentUserDocumentPermissionSourceController;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(manifests.filter((manifest) => manifest.type === 'permissionTypeEvaluator'));
 		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(manifests.map((manifest) => manifest.alias));
 		umbExtensionsRegistry.unregisterMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
 	});

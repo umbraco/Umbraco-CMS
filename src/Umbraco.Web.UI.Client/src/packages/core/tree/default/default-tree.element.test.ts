@@ -1,5 +1,6 @@
 import { UmbDefaultTreeElement } from './default-tree.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import {
 	UmbArrayState,
 	UmbBasicState,

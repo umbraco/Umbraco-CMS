@@ -1,6 +1,7 @@
 import type { UmbEntityItemRefElement } from './entity-item-ref.element.js';
 import './entity-item-ref.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 
 describe('UmbEntityItemRefElement', () => {
 	let element: UmbEntityItemRefElement;

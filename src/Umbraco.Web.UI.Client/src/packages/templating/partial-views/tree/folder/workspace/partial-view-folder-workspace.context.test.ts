@@ -3,7 +3,8 @@ import {
 	UMB_PARTIAL_VIEW_PERMISSION_UPDATE,
 } from '../../../permissions/constants.js';
 import { UmbPartialViewFolderWorkspaceContext } from './partial-view-folder-workspace.context.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import {

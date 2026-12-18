@@ -1,5 +1,5 @@
 import { resolveBlockWorkspaceLabelIndex } from './block-workspace-label-index.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('resolveBlockWorkspaceLabelIndex', () => {
 	describe('Existing block (cached index)', () => {
