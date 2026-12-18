@@ -1,6 +1,6 @@
 import { UmbDetailRepositoryBase } from './detail-repository-base.js';
 import type { UmbDetailDataSource } from './detail-data-source.interface.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbDetailStoreBase } from '@umbraco-cms/backoffice/store';
