@@ -21,6 +21,7 @@ import { handlers as objectTypeHandlers } from './msw-handlers/object-type/index
 import { handlers as packageHandlers } from './msw-handlers/package.handlers.js';
 import { handlers as partialViewHandlers } from './msw-handlers/partial-view/index.js';
 import { handlers as profilingHandlers } from './msw-handlers/performance-profiling.handlers.js';
+import { handlers as previewHandlers } from './msw-handlers/preview.handlers.js';
 import { handlers as publishedStatusHandlers } from './msw-handlers/published-status.handlers.js';
 import { handlers as redirectManagementHandlers } from './msw-handlers/redirect-management.handlers.js';
 import { handlers as relationTypeHandlers } from './msw-handlers/relation-type/index.js';
@@ -69,6 +70,7 @@ const handlers = [
 	...packageHandlers,
 	...partialViewHandlers,
 	...profilingHandlers,
+	...previewHandlers,
 	...publishedStatusHandlers,
 	...redirectManagementHandlers,
 	...relationTypeHandlers,
