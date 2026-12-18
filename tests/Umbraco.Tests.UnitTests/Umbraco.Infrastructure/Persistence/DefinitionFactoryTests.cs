@@ -26,6 +26,15 @@ public class DefinitionFactoryTests
         });
     }
 
+    [TestCase(typeof(EnumWithColumnTypeDto))]
+    [TestCase(typeof(NullableEnumWithColumnTypeDto))]
+    public void Enum_Column_With_ColumnType_Attribute_Uses_The_Declared_Column_Type(Type dtoType)
+    {
+        TableDefinition table = DefinitionFactory.GetTableDefinition(dtoType, Mock.Of<ISqlSyntaxProvider>());
+
+        Assert.That(table.Columns.Single().PropertyType, Is.EqualTo(typeof(string)));
+    }
+
     [TableName("umbTestIndexed")]
     private sealed class IndexedDto
     {
@@ -45,5 +54,27 @@ public class DefinitionFactoryTests
 
         [Column("text")]
         public string? Text { get; set; }
+    }
+
+    private enum TestStatus
+    {
+        Draft,
+        Published,
+    }
+
+    [TableName("umbTestEnumColumnType")]
+    private sealed class EnumWithColumnTypeDto
+    {
+        [Column("status")]
+        [ColumnType(typeof(string))]
+        public TestStatus Status { get; set; }
+    }
+
+    [TableName("umbTestNullableEnumColumnType")]
+    private sealed class NullableEnumWithColumnTypeDto
+    {
+        [Column("status")]
+        [ColumnType(typeof(string))]
+        public TestStatus? Status { get; set; }
     }
 }
