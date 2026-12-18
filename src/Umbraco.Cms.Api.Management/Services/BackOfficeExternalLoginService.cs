@@ -53,7 +53,7 @@ public class BackOfficeExternalLoginService : IBackOfficeExternalLoginService
     /// </summary>
     /// <param name="userKey">The unique identifier (key) of the user whose external login status is to be retrieved.</param>
     /// <returns>
-    /// A <see cref="Task"/> representing the asynchronous operation, containing an <see cref="Attempt{IEnumerable{UserExternalLoginProviderModel}, ExternalLoginOperationStatus}"/>.
+    /// A <see cref="Task"/> representing the asynchronous operation, containing an <see cref="Attempt{TResult, TStatus}"/> with an <see cref="IEnumerable{T}"/> of <see cref="UserExternalLoginProviderModel"/> and an <see cref="ExternalLoginOperationStatus"/>.
     /// On success, the result contains a collection of <see cref="UserExternalLoginProviderModel"/> objects describing each available external login provider and whether the user is linked to it.
     /// On failure, the result contains an appropriate <see cref="ExternalLoginOperationStatus"/> error status.
     /// </returns>

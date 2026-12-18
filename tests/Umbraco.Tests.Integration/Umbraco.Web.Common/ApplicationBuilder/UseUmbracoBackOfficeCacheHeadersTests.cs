@@ -22,13 +22,19 @@ public class UseUmbracoBackOfficeCacheHeadersTests
 {
     private const string Prefix = "/umbraco/backoffice/hash123";
     private const string ImmutableValue = "public, max-age=31536000, immutable";
+    private const string RevalidateValue = "no-cache";
+    private const string ContentHashedAsset = Prefix + "/packages/ufm/ufm.context-hYv30jNa.js";
+    private const string StableAsset = Prefix + "/packages/ufm/index.js";
 
-    [Test]
-    public async Task ProductionMode_AssetUnderPrefix_SetsImmutable()
+    [TestCase("packages/ufm/ufm.context-hYv30jNa.js")]
+    [TestCase("packages/ufm/ufm.context-hYv30jNa.js.map")]
+    [TestCase("packages/core/chunk-a_B-9xYz.js")]
+    [TestCase("assets/styles-Dq3xT9Lm.css")]
+    public async Task ProductionMode_FileNameWithContentHash_SetsImmutable(string asset)
     {
         using var host = await StartHostAsync(isDebug: false);
 
-        using var response = await host.GetTestClient().GetAsync($"{Prefix}/css/app.css");
+        using var response = await host.GetTestClient().GetAsync($"{Prefix}/{asset}");
 
         Assert.Multiple(() =>
         {
@@ -37,12 +43,32 @@ public class UseUmbracoBackOfficeCacheHeadersTests
         });
     }
 
+    // Every build reuses these names, so a response served mid-deployment can mix two builds' files.
+    [TestCase("packages/ufm/index.js")]
+    [TestCase("packages/ufm/index.js.map")]
+    [TestCase("packages/ufm/umbraco-package.js")]
+    [TestCase("assets/lang/en.js")]
+    [TestCase("css/high-contrast.css")]
+    [TestCase("assets/fonts/LatoLatin-Regular.woff2")]
+    public async Task ProductionMode_FileNameWithoutContentHash_SetsRevalidate(string asset)
+    {
+        using var host = await StartHostAsync(isDebug: false);
+
+        using var response = await host.GetTestClient().GetAsync($"{Prefix}/{asset}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(GetCacheControl(response), Is.EqualTo(RevalidateValue));
+        });
+    }
+
     [Test]
-    public async Task DebugMode_AssetUnderPrefix_SetsNoCache()
+    public async Task DebugMode_FileNameWithContentHash_SetsNoCache()
     {
         using var host = await StartHostAsync(isDebug: true);
 
-        using var response = await host.GetTestClient().GetAsync($"{Prefix}/css/app.css");
+        using var response = await host.GetTestClient().GetAsync(ContentHashedAsset);
 
         Assert.That(GetCacheControl(response), Is.EqualTo("no-cache"));
     }
@@ -65,8 +91,9 @@ public class UseUmbracoBackOfficeCacheHeadersTests
         });
     }
 
-    [Test]
-    public async Task NotModifiedResponseUnderPrefix_SetsImmutable()
+    [TestCase(ContentHashedAsset, ImmutableValue)]
+    [TestCase(StableAsset, RevalidateValue)]
+    public async Task NotModifiedResponseUnderPrefix_SetsSameValueAsFullResponse(string asset, string expected)
     {
         // CDNs/proxies use Cache-Control on a 304 response to update freshness for the
         // cached body, so we deliberately include 304 alongside 2xx.
@@ -76,12 +103,12 @@ public class UseUmbracoBackOfficeCacheHeadersTests
             return Task.CompletedTask;
         });
 
-        using var response = await host.GetTestClient().GetAsync($"{Prefix}/css/app.css");
+        using var response = await host.GetTestClient().GetAsync(asset);
 
         Assert.Multiple(() =>
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
-            Assert.That(GetCacheControl(response), Is.EqualTo(ImmutableValue));
+            Assert.That(GetCacheControl(response), Is.EqualTo(expected));
         });
     }
 
@@ -91,7 +118,7 @@ public class UseUmbracoBackOfficeCacheHeadersTests
         using var host = await StartHostAsync(isDebug: false);
 
         using var response = await host.GetTestClient().SendAsync(
-            new HttpRequestMessage(HttpMethod.Head, $"{Prefix}/css/app.css"));
+            new HttpRequestMessage(HttpMethod.Head, ContentHashedAsset));
 
         Assert.That(GetCacheControl(response), Is.EqualTo(ImmutableValue));
     }

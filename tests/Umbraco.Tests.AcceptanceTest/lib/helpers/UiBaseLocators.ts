@@ -242,6 +242,7 @@ export class UiBaseLocators extends BasePage {
   // Workspace & Action
   public readonly workspaceAction: Locator;
   public readonly workspaceActionMenuBtn: Locator;
+  public readonly workspaceNameTxt: Locator;
   public readonly entityAction: Locator;
   public readonly openEntityAction: Locator;
 
@@ -632,6 +633,7 @@ export class UiBaseLocators extends BasePage {
     this.workspaceActionMenuBtn = page.getByTestId(
       "workspace:action-menu-button",
     );
+    this.workspaceNameTxt = page.locator("#name-input #input");
     this.entityAction = page.locator(
       "umb-entity-action-list umb-entity-action",
     );
@@ -941,7 +943,7 @@ export class UiBaseLocators extends BasePage {
   // The folder modal loads its repository lazily and drops a submit made before that has arrived,
   // so the submit is repeated until the modal closes.
   // TODO: replace with a single click once #23789 is fixed.
-  private async submitFolderModal(submitButton: Locator) {
+  protected async submitFolderModal(submitButton: Locator) {
     await this.waitForVisible(submitButton);
     await expect(async () => {
       if (await submitButton.isVisible()) {
@@ -1769,12 +1771,19 @@ export class UiBaseLocators extends BasePage {
     await this.hover(dragFromSelector);
     await this.page.mouse.down();
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    const startLocation = await dragFromSelector.boundingBox();
+    await this.page.mouse.move(
+      (startLocation!.x + startLocation!.width / 2 + elementCenterX + horizontalOffset) / 2,
+      (startLocation!.y + startLocation!.height / 2 + elementCenterY + verticalOffset) / 2,
+    );
+    await this.page.evaluate(() => new Promise(requestAnimationFrame));
     await this.page.mouse.move(
       elementCenterX + horizontalOffset,
       elementCenterY + verticalOffset,
       { steps: steps },
     );
     await this.page.waitForTimeout(ConstantHelper.wait.debounce);
+    await this.page.mouse.move(elementCenterX + horizontalOffset, elementCenterY + verticalOffset);
     await this.page.mouse.up();
   }
 
@@ -2192,6 +2201,11 @@ export class UiBaseLocators extends BasePage {
   // Workspace Action Methods
   async clickWorkspaceActionMenuButton() {
     await this.click(this.workspaceActionMenuBtn);
+  }
+
+  // TODO: remove this method and its calls once #25175 is fixed.
+  async waitForWorkspaceNameToBeFocused() {
+    await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
   }
 
   // Pagination Methods
