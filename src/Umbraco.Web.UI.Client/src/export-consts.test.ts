@@ -65,7 +65,7 @@ describe('Export consts', () => {
 });
 
 async function validatePackage(constants: Array<string>, packagePath: string) {
-	const contentOfPackage = await import(packagePath);
+	const contentOfPackage = await import(/* @vite-ignore */ packagePath);
 
 	return validateConstants(constants, contentOfPackage, packagePath);
 }
