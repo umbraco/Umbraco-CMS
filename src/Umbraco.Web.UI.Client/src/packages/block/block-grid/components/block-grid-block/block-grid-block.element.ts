@@ -69,7 +69,7 @@ export class UmbBlockGridBlockElement extends UmbBlockRefNameSlotMixin(UmbLitEle
 			}
 
 			uui-tag {
-				margin-left: 0.5em;
+				margin-inline-start: 0.5em;
 				margin-bottom: -0.3em;
 				margin-top: -0.3em;
 				vertical-align: text-top;

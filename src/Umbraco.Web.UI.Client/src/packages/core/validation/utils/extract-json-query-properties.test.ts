@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { extractJsonQueryProps } from './extract-json-query-properties.function.js';
 
 describe('UmbJsonPathFunctions', () => {

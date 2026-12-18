@@ -1,5 +1,5 @@
 import { manifests } from './manifests.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('Document Picker property editor UI manifests', () => {
 	describe('clear', () => {

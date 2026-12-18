@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { sanitizeHTML } from './sanitize-html.function.js';
 
 describe('sanitizeHTML', () => {

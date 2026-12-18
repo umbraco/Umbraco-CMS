@@ -1,6 +1,7 @@
 import { UmbDocumentTableTreeViewElement } from './document-table-tree-view.element.js';
 import type { UmbDocumentTreeItemModel } from '../types.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 

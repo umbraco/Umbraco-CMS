@@ -1,5 +1,6 @@
 import { UmbTextStyles } from './text-style.style.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbTextStyles', () => {
 	let code: HTMLElement;
