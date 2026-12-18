@@ -66,6 +66,7 @@ export class UmbElementPublishingWorkspaceContext extends UmbContextBase impleme
 	#eventContext?: typeof UMB_ACTION_EVENT_CONTEXT.TYPE;
 	#publishingRepository = new UmbElementPublishingRepository(this);
 	#publishedElementData?: UmbElementDetailModel;
+	#loadingPublishedData = false;
 	#currentUnique?: UmbEntityUnique;
 	#notificationContext?: typeof UMB_NOTIFICATION_CONTEXT.TYPE;
 	readonly #localize = new UmbLocalizationController(this);
@@ -548,13 +549,22 @@ export class UmbElementPublishingWorkspaceContext extends UmbContextBase impleme
 
 		this.observe(
 			this.#elementWorkspaceContext.persistedData,
-			() => this.#processPendingChanges(),
+			() => {
+				// The unique observer fires before the variants load, so load the published data once they have.
+				if (!this.#publishedElementData && this.#hasPublishedVariant()) {
+					this.#loadAndProcessLastPublished().catch(() => undefined);
+				} else {
+					this.#processPendingChanges();
+				}
+			},
 			'umbPersistedDataObserver',
 		);
 	}
 
 	#hasPublishedVariant() {
-		const variants = this.#elementWorkspaceContext?.getVariants();
+		// Persisted data first: the persistedData observer can run before the current data is set.
+		const variants =
+			this.#elementWorkspaceContext?.getPersistedData()?.variants ?? this.#elementWorkspaceContext?.getVariants();
 		return (
 			variants?.some(
 				(variant) =>
@@ -580,9 +590,17 @@ export class UmbElementPublishingWorkspaceContext extends UmbContextBase impleme
 		const hasPublishedVariant = this.#hasPublishedVariant();
 		if (!hasPublishedVariant) return;
 
-		const { data } = await this.#publishingRepository.published(unique);
-		this.#publishedElementData = data;
-		this.#processPendingChanges();
+		// Both the persistedData observer and save-and-publish can start a load at the same time.
+		if (this.#loadingPublishedData) return;
+		this.#loadingPublishedData = true;
+
+		try {
+			const { data } = await this.#publishingRepository.published(unique);
+			this.#publishedElementData = data;
+			this.#processPendingChanges();
+		} finally {
+			this.#loadingPublishedData = false;
+		}
 	}
 
 	#processPendingChanges() {

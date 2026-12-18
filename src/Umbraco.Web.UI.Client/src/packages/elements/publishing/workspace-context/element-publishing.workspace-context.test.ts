@@ -1,4 +1,4 @@
-import { aTimeout, expect } from '@open-wc/testing';
+import { aTimeout, expect, waitUntil } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import { UmbElementPublishingWorkspaceContext } from './element-publishing.workspace-context.js';
@@ -192,5 +192,64 @@ describe('UmbElementPublishingWorkspaceContext', () => {
 			const opened = await runSaveAndPublishTrackingModal(() => publishingContext.saveAndPublish());
 			expect(opened, 'modal opened').to.be.true;
 		});
+	});
+});
+
+describe('UmbElementPublishingWorkspaceContext published pending changes', () => {
+	let context: UmbElementWorkspaceContext;
+	let publishingContext: UmbElementPublishingWorkspaceContext;
+	let publishedRequests: Array<string>;
+	let restore: () => void;
+
+	before(() => {
+		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
+	});
+
+	after(() => {
+		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
+	});
+
+	beforeEach(async () => {
+		publishedRequests = [];
+		const original = UmbElementPublishingServerDataSource.prototype.published;
+		restore = () => {
+			UmbElementPublishingServerDataSource.prototype.published = original;
+		};
+		// Serves a published version whose values differ from the saved version.
+		UmbElementPublishingServerDataSource.prototype.published = async function (unique) {
+			publishedRequests.push(unique);
+			const response = await original.call(this, unique);
+			if (!response.data) return response;
+			return {
+				...response,
+				data: { ...response.data, values: response.data.values.map((v) => ({ ...v, value: 'Published value' })) },
+			};
+		};
+
+		await useMockSet('default');
+		const hostElement = new UmbTestElementWorkspaceHostElement();
+		document.body.appendChild(hostElement);
+		await hostElement.init();
+		context = new UmbElementWorkspaceContext(hostElement);
+		publishingContext = new UmbElementPublishingWorkspaceContext(context);
+	});
+
+	afterEach(() => {
+		restore();
+		document.body.innerHTML = '';
+	});
+
+	it('loads the published version when a published element is opened, and reports its pending changes', async () => {
+		await context.load('element-with-pending-changes-id');
+
+		await waitUntil(
+			() => publishingContext.publishedPendingChanges.getVariantsWithChanges().length > 0,
+			'pending changes were not detected',
+		);
+
+		expect(publishedRequests).to.deep.equal(['element-with-pending-changes-id']);
+		expect(
+			publishingContext.publishedPendingChanges.getVariantsWithChanges().map((x) => x.variantId.toString()),
+		).to.deep.equal(['invariant']);
 	});
 });
