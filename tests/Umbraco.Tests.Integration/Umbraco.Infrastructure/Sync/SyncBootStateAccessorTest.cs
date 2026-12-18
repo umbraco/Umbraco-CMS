@@ -43,7 +43,7 @@ public class SyncBootStateAccessorTest : UmbracoIntegrationTest
     {
         // Arrange - create a cache instruction (ID is auto-incremented starting at 1)
         // and save the last synced external id matching it
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider);
             repo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));

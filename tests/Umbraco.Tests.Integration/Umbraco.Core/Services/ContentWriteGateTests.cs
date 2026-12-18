@@ -124,7 +124,7 @@ internal sealed class ContentWriteGateTests : UmbracoIntegrationTestWithContent
         var requestAdmitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<(bool FirstSucceeded, bool SecondSucceeded, TimeSpan SecondTook)> batch = Task.Run(async () =>
         {
-            using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+            await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
 
             Attempt<ContentUpdateResult, ContentEditingOperationStatus> first =
                 await ContentEditingService.UpdateAsync(Subpage.Key, Rename("batch first"), Constants.Security.SuperUserKey);

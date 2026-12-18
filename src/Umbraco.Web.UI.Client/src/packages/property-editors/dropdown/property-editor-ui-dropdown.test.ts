@@ -1,5 +1,6 @@
 import { UmbPropertyEditorUIDropdownElement } from './property-editor-ui-dropdown.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import {
 	setupBasicStringConfig,

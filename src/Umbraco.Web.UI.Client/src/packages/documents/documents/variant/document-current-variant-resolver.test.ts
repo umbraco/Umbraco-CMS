@@ -1,6 +1,6 @@
 import { UmbDocumentCurrentVariantResolver } from './document-current-variant-resolver.js';
 import { UmbDocumentVariantState } from '../variant-state.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from 'lit/decorators.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbVariantContext } from '@umbraco-cms/backoffice/variant';

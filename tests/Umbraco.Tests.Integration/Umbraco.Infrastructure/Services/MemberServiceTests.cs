@@ -418,7 +418,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
     {
         MemberService.AddRole("MyTestRole1");
         int roleId;
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             roleId = ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(
                 "SELECT id from umbracoNode where [text] = 'MyTestRole1'");
@@ -432,7 +432,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         var member2 = MemberBuilder.CreateSimpleMember(memberType, "test2", "test2@test.com", "pass", "test2");
         MemberService.Save(member2);
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             ScopeAccessor.AmbientScope.Database.Insert(new Member2MemberGroupDto
             {
@@ -658,7 +658,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         MemberService.Save(member);
 
         // Inserting 2 external logins into the database.
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var database = ScopeAccessor.AmbientScope.Database;
             InsertLoginRecord(member, database, 1);
@@ -696,7 +696,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
         int permissionsBefore;
         int granularPermissionsBefore;
 
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             var quotedUserGroupTable = scope.SqlContext.SqlSyntax.GetQuotedTableName(UserGroupDto.TableName);
             var supportsIdentityInsert = scope.SqlContext.SqlSyntax.SupportsIdentityInsert();
@@ -747,7 +747,7 @@ internal sealed class MemberServiceTests : UmbracoIntegrationTest
 
         int permissionsAfter;
         int granularPermissionsAfter;
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             permissionsAfter = CountPermissions(scope, UserGroup2PermissionDto.TableName, userGroupKey);
             granularPermissionsAfter = CountPermissions(scope, UserGroup2GranularPermissionDto.TableName, userGroupKey);

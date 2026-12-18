@@ -1,11 +1,13 @@
 import type { ManifestCollectionView } from './collection-view.extension.js';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbCollectionViewManager } from './collection-view.manager.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbInteractionMemoryManager } from '@umbraco-cms/backoffice/interaction-memory';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 const CURRENT_VIEW_MEMORY_UNIQUE = 'UmbCollectionCurrentView';
 
@@ -88,16 +90,17 @@ describe('UmbCollectionViewManager', () => {
 			expect(manager.getCurrentView()?.alias).to.equal(views[0].alias);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setCurrentView(views[0]);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setCurrentView(views[0]);
 
-			manager.currentView.subscribe((value) => {
-				setTimeout(() => {
-					expect(value).to.deep.equal(views[0]);
-					done();
-				}, 60);
-			});
-		});
+				manager.currentView.subscribe((value) => {
+					setTimeout(() => {
+						expect(value).to.deep.equal(views[0]);
+						done();
+					}, 60);
+				});
+			}));
 	});
 
 	describe('Interaction memory', () => {

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { attachLinkInterceptor } from './link-interceptor.function.js';
 
 type WindowOpenSpy = {
@@ -21,10 +21,19 @@ function spyOnWindowOpen(): WindowOpenSpy {
 	};
 }
 
-function clickAnchor(anchor: HTMLAnchorElement): MouseEvent {
-	const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-	anchor.dispatchEvent(event);
-	return event;
+// Reports whether the interceptor cancelled the click, then cancels it so the browser never follows the link.
+function clickAnchor(element: Element, init: MouseEventInit = {}): Pick<MouseEvent, 'defaultPrevented'> {
+	const view = element.ownerDocument.defaultView!;
+	let defaultPrevented: boolean | undefined;
+	const settle = (event: Event) => {
+		defaultPrevented = event.defaultPrevented;
+		event.preventDefault();
+	};
+	view.addEventListener('click', settle);
+	const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+	element.dispatchEvent(event);
+	view.removeEventListener('click', settle);
+	return { defaultPrevented: defaultPrevented ?? event.defaultPrevented };
 }
 
 describe('attachLinkInterceptor', () => {
@@ -138,17 +147,15 @@ describe('attachLinkInterceptor', () => {
 	});
 
 	describe('non-matching links', () => {
-		it('does not intercept a plain HTML link', () => {
-			const anchor = appendAnchor({ href: '/about' });
-
-			const event = clickAnchor(anchor);
-
-			expect(event.defaultPrevented).to.be.false;
-			expect(openSpy.calls).to.have.lengthOf(0);
-		});
-
-		it('does not intercept a link to a .html page', () => {
-			const anchor = appendAnchor({ href: '/contact.html' });
+		it.each([
+			{ name: 'does not intercept a plain HTML link', href: '/about' },
+			{ name: 'does not intercept a link to a .html page', href: '/contact.html' },
+			// window.open('mailto:...') would spawn a blank tab — let the browser hand
+			// these off to the system mail client instead.
+			{ name: 'does not intercept mailto: links so the OS handler still fires', href: 'mailto:hello@example.com' },
+			{ name: 'does not intercept tel: links', href: 'tel:+15555550100' },
+		])('$name', ({ href }) => {
+			const anchor = appendAnchor({ href });
 
 			const event = clickAnchor(anchor);
 
@@ -160,7 +167,7 @@ describe('attachLinkInterceptor', () => {
 			const div = iframe.contentDocument!.createElement('div');
 			iframe.contentDocument!.body.appendChild(div);
 
-			const event = clickAnchor(div as unknown as HTMLAnchorElement);
+			const event = clickAnchor(div);
 
 			expect(event.defaultPrevented).to.be.false;
 			expect(openSpy.calls).to.have.lengthOf(0);
@@ -187,26 +194,6 @@ describe('attachLinkInterceptor', () => {
 
 		it('does not intercept same-origin links with a named target', () => {
 			const anchor = appendAnchor({ href: '/about', target: 'main-content' });
-
-			const event = clickAnchor(anchor);
-
-			expect(event.defaultPrevented).to.be.false;
-			expect(openSpy.calls).to.have.lengthOf(0);
-		});
-
-		it('does not intercept mailto: links so the OS handler still fires', () => {
-			// window.open('mailto:...') would spawn a blank tab — let the browser hand
-			// these off to the system mail client instead.
-			const anchor = appendAnchor({ href: 'mailto:hello@example.com' });
-
-			const event = clickAnchor(anchor);
-
-			expect(event.defaultPrevented).to.be.false;
-			expect(openSpy.calls).to.have.lengthOf(0);
-		});
-
-		it('does not intercept tel: links', () => {
-			const anchor = appendAnchor({ href: 'tel:+15555550100' });
 
 			const event = clickAnchor(anchor);
 
@@ -329,10 +316,8 @@ describe('attachLinkInterceptor', () => {
 		}
 
 		// Real user clicks are composed, so they cross shadow boundaries and reach the document.
-		function userClick(element: Element): MouseEvent {
-			const event = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
-			element.dispatchEvent(event);
-			return event;
+		function userClick(element: Element) {
+			return clickAnchor(element, { composed: true });
 		}
 
 		it('intercepts a PDF link with target="_blank" inside an open shadow root', () => {
