@@ -44,6 +44,7 @@ export { default as UmbTiptapUnderlineExtensionApi } from './underline/underline
 export { default as UmbTiptapWordCountExtensionApi } from './word-count/word-count.tiptap-api.js';
 
 // Toolbar APIs
+export { default as UmbTiptapToolbarListStyleExtensionApi } from './list-style/list-style.tiptap-toolbar-api.js';
 export { default as UmbTiptapToolbarAnchorExtensionApi } from './anchor/anchor.tiptap-toolbar-api.js';
 export { default as UmbTiptapBlockPickerToolbarExtension } from './block/block.tiptap-toolbar-api.js';
 export { default as UmbTiptapToolbarBlockquoteExtensionApi } from './blockquote/blockquote.tiptap-toolbar-api.js';

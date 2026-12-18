@@ -24,4 +24,25 @@ export const manifests: Array<UmbExtensionManifest> = [
 			label: '#buttons_listBullet',
 		},
 	},
+	{
+		type: 'tiptapToolbarExtension',
+		kind: 'menu',
+		alias: 'Umb.Tiptap.Toolbar.BulletListStyles',
+		name: 'Bullet List Styles Tiptap Toolbar Extension',
+		api: () =>
+			import('../extension-apis.bundle.js').then((m) => ({ default: m.UmbTiptapToolbarListStyleExtensionApi })),
+		forExtensions: ['Umb.Tiptap.BulletList', 'Umb.Tiptap.HtmlAttributeStyle'],
+		items: [
+			{ label: 'Default', data: '' },
+			{ label: 'Disc', data: 'disc' },
+			{ label: 'Circle', data: 'circle' },
+			{ label: 'Square', data: 'square' },
+		],
+		meta: {
+			alias: 'bulletListStyles',
+			icon: 'icon-bulleted-list',
+			label: 'Bullet List styles',
+			look: 'icon',
+		},
+	},
 ];
