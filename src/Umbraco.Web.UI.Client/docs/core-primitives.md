@@ -167,18 +167,6 @@ host.removeUmbController(ctrl) → ctrl.destroy()
 
 A controller added to a host that has never been connected receives neither call until the host connects. A controller added to a host that has disconnected receives `hostDisconnected()`, so it ends in the same state as the controllers that were present when the host disconnected. As a result, `hostDisconnected()` can run without an earlier `hostConnected()`, and implementations must handle that.
 
-### Controller Aliases
-
-When a controller is added with an alias that already exists on the host, the **old controller is destroyed and replaced**. This is how `observe()` avoids duplicate subscriptions when called multiple times:
-
-```typescript
-// First call: creates observer with alias '_observeItems'
-this.observe(context.items, (items) => { ... }, '_observeItems');
-
-// Second call: destroys previous '_observeItems' observer, creates new one
-this.observe(context.items, (items) => { ... }, '_observeItems');
-```
-
 
 
 ---
