@@ -24,6 +24,9 @@ public class ElementVersionMapDefinition : ContentMapDefinition<IElement, Elemen
     {
     }
 
+    /// <inheritdoc />
+    protected override bool IncludeInvariantVariantForCultureVaryingContent => true;
+
     /// <summary>
     /// Configures object-object mappings for converting element content entities to their version response models.
     /// </summary>

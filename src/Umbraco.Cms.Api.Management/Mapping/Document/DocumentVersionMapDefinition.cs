@@ -26,6 +26,9 @@ public class DocumentVersionMapDefinition : ContentMapDefinition<IContent, Docum
     {
     }
 
+    /// <inheritdoc />
+    protected override bool IncludeInvariantVariantForCultureVaryingContent => true;
+
     /// <summary>
     /// Configures object-object mappings for converting document content entities to their version response models.
     /// </summary>

@@ -22,6 +22,9 @@ public class ElementMapDefinition : ContentMapDefinition<IElement, ElementValueR
     {
     }
 
+    /// <inheritdoc />
+    protected override bool IncludeInvariantVariantForCultureVaryingContent => true;
+
     /// <summary>
     /// Configures the object mappings for element-related models in the Umbraco CMS API.
     /// This method registers mappings between <see cref="IElement"/> and <see cref="ElementResponseModel"/>,

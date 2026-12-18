@@ -237,7 +237,7 @@ internal sealed class ContentPublishingService : ContentPublishingServiceBase<IC
         var defaultCulture = await _languageService.GetDefaultIsoCodeAsync();
         return cultures
             .Select(culture => culture == Constants.System.InvariantCulture ? defaultCulture : culture)
-            .Where(culture => forceRepublish || content.IsCulturePublished(culture) is false || content.IsCultureEdited(culture))
+            .Where(culture => forceRepublish || content.IsCulturePublished(culture) is false || content.IsCultureEdited(culture) || content.InvariantEdited)
             .Distinct(StringComparer.InvariantCultureIgnoreCase)
             .ToArray();
     }
