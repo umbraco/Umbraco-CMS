@@ -6,7 +6,8 @@ import { UmbTableDeselectedEvent, UmbTableSelectedEvent } from '@umbraco-cms/bac
 import type { UmbTableElement } from '@umbraco-cms/backoffice/components';
 import { UmbDefaultCollectionContext } from '@umbraco-cms/backoffice/collection';
 import type { UmbCollectionConfiguration } from '@umbraco-cms/backoffice/collection';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 

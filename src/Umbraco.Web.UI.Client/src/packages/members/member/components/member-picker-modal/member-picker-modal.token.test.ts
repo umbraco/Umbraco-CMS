@@ -1,6 +1,6 @@
 import { UMB_MEMBER_PICKER_MODAL } from './member-picker-modal.token.js';
 import { UMB_MEMBER_COLLECTION_ALIAS } from '../../collection/manifests.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UMB_MEMBER_PICKER_MODAL', () => {
 	it('opens the collection item picker', () => {
