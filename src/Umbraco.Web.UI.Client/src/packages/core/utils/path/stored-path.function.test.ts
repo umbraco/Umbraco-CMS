@@ -1,5 +1,5 @@
 import { retrieveStoredPath, setStoredPath, UMB_STORAGE_REDIRECT_URL } from './stored-path.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('retrieveStoredPath', () => {
 	beforeEach(() => {

@@ -14,7 +14,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		alias: UMB_MEDIA_MENU_ITEM_ALIAS,
 		name: 'Media Menu Item',
 		element: () => import('./media-menu-item.element.js'),
-		weight: 100,
+		weight: 200,
 		meta: {
 			label: 'Media',
 			menus: [UMB_MEDIA_MENU_ALIAS],

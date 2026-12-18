@@ -275,8 +275,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     }
 
     // L1/L2 probe without a database hit (same primitive GetNodeAsync uses). An entry holding a null
-    // node accounts for its key and is not passed on to the database read; GetNodeAsync does not write
-    // those for media, but honouring one costs nothing and keeps the two paths in step. Keys are probed
+    // node accounts for its key and is not passed on to the database read. Keys are probed
     // one at a time, and the probe is not free even on a hit: TryGetValueAsync takes a per-key lock and
     // goes through GetOrCreateAsync, which on a miss creates and then removes a local entry. With a
     // distributed L2 (e.g. Redis) configured that is a serial round-trip per key, plus a delete for
@@ -288,14 +287,15 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
 
         foreach (Guid key in keys)
         {
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key), CancellationToken.None);
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key), GetEntryOptions(key), CancellationToken.None);
             if (exists is false)
             {
                 pending.Add(key);
                 continue;
             }
 
-            if (node is not null)
+            // An entry of another entity type means the key identifies no media item; it is accounted for, as a null is.
+            if (node is not null && node.IsOtherEntityType(ContentCacheDataSerializerEntityType.Media) is false)
             {
                 idKeyPairs.Add((node.Id, node.Key));
                 ResolveNode(key, node, generation, resolved);
@@ -331,7 +331,37 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
                 await _hybridCache.SetAsync(GetCacheKey(node.Key), node, GetEntryOptions(node.Key), GenerateTags(node));
             }
         }
+
+        await CacheNullsForKeysNotReturnedAsync(keys, coldNodes, generation);
     }
+
+    // Keys the database returned nothing for (e.g. deleted or trashed media) resolve to nothing until a
+    // refresh says otherwise, so a reference to removed media doesn't re-read the database on every request.
+    private async Task CacheNullsForKeysNotReturnedAsync(List<Guid> keys, IReadOnlyCollection<ContentCacheNode> returnedNodes, long generation)
+    {
+        if (IsCacheGenerationCurrent(generation) is false)
+        {
+            return;
+        }
+
+        var returnedKeys = returnedNodes.Select(node => node.Key).ToHashSet();
+        Guid[] keysNotReturned = keys.Where(key => returnedKeys.Contains(key) is false).ToArray();
+        if (keysNotReturned.Length == 0)
+        {
+            return;
+        }
+
+        ISet<Guid> keysSharedWithOtherEntityTypes = GetKeysSharingCacheKeysWithOtherEntityTypes(keysNotReturned);
+        foreach (Guid key in keysNotReturned.Where(key => keysSharedWithOtherEntityTypes.Contains(key) is false))
+        {
+            await _hybridCache.SetAsync(GetCacheKey(key), (ContentCacheNode?)null, GetEntryOptions(key), GenerateTags(null));
+        }
+    }
+
+    // A null cached under a key that another cache also reads would hide that cache's item. Documents read the
+    // published key that media uses.
+    private ISet<Guid> GetKeysSharingCacheKeysWithOtherEntityTypes(IReadOnlyCollection<Guid> keys)
+        => _databaseCacheRepository.GetKeysOfEntityTypes(keys, ContentCacheDataSerializerEntityType.Document);
 
     // Converts a resolved cache node to IPublishedContent, writes it into the resolved set and — when
     // our snapshot is still current — populates L0. Returns whether conversion succeeded, so a caller
@@ -375,7 +405,13 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
         }
 
         string cacheKey = GetCacheKey(key);
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key), CancellationToken.None);
+
+        // The entry is another entity type's, so the key identifies no media item.
+        if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Media) is true)
+        {
+            return null;
+        }
 
         // A value found in the backing store is already current, so it can always populate the caches
         // below; only a value built from the read-through DB fetch needs the generation guard.
@@ -388,12 +424,12 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
             // memory permanently stale until a full clear).
             long generation = Interlocked.Read(ref _cacheGeneration);
 
-            contentCacheNode = await GetContentCacheNodeFromRepo();
+            bool cacheable;
+            (contentCacheNode, cacheable) = await GetContentCacheNodeFromRepo();
             snapshotIsCurrent = IsCacheGenerationCurrent(generation);
 
-            // We don't want to cache removed items, this may cause issues if the L2 serializer changes.
             // Skip the write when the generation moved — a refresh has superseded this snapshot.
-            if (contentCacheNode is not null && snapshotIsCurrent)
+            if (cacheable && snapshotIsCurrent)
             {
                 await _hybridCache.SetAsync(
                     cacheKey,
@@ -428,9 +464,12 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
 
         return result;
 
-        async Task<ContentCacheNode?> GetContentCacheNodeFromRepo()
+        async Task<(ContentCacheNode? Node, bool Cacheable)> GetContentCacheNodeFromRepo()
         {
-            return await readMediaSource(key);
+            ContentCacheNode? mediaCacheNode = await readMediaSource(key);
+            return mediaCacheNode is null
+                ? (null, GetKeysSharingCacheKeysWithOtherEntityTypes([key]).Count == 0)
+                : (mediaCacheNode, true);
         }
     }
 
@@ -450,7 +489,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
             return false;
         }
 
-        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result), CancellationToken.None);
+        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result), GetEntryOptions(keyAttempt.Result), CancellationToken.None);
     }
 
     /// <inheritdoc />
@@ -479,7 +518,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     /// <inheritdoc />
     public async Task RefreshMediaAsync(IMedia media)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         if (media.Trashed)
         {
@@ -499,7 +538,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     /// <inheritdoc />
     public async Task DeleteItemAsync(IContentBase media)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _databaseCacheRepository.DeleteContentItemAsync(media.Id);
         scope.Complete();
     }
@@ -522,7 +561,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
                     break;
                 }
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key), CancellationToken.None);
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key), GetEntryOptions(key), CancellationToken.None);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);
@@ -536,7 +575,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
                 continue;
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             // Materialized because the repository defers deserialization of each node until it is enumerated,
             // and the sequence is walked more than once below.
@@ -578,7 +617,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     /// <inheritdoc />
     public async Task RefreshMemoryCacheAsync(Guid key)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         ContentCacheNode? publishedNode = await _databaseCacheRepository.GetMediaSourceAsync(key);
         if (publishedNode is not null)
@@ -662,11 +701,11 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     public IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Media);
+        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Media).ToList();
         scope.Complete();
 
         return nodes
-            .Select(x => _publishedContentFactory.ToIPublishedContent(x, x.IsDraft).CreateModel(_publishedModelFactory))
+            .Select(x => _publishedContentFactory.ToIPublishedMedia(x).CreateModel(_publishedModelFactory))
             .WhereNotNull();
     }
 
@@ -701,9 +740,24 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
 
     private static string GetCacheKey(Guid key) => $"{key}";
 
-    // Generates the cache tags for a given CacheNode.
-    // We use the tags to be able to clear all cache entries that are related to a given content item.
-    private static HashSet<string> GenerateTags(ContentCacheNode? cacheNode) => cacheNode is null ? [] : [Constants.Cache.Tags.Media, MediaTypeIdTag(cacheNode.ContentTypeId)];
+    /// <summary>
+    /// Generates the cache tags for a given <see cref="ContentCacheNode"/>.
+    /// </summary>
+    /// <param name="cacheNode">The cache node to generate tags for, or <c>null</c> for a negative-cache entry.</param>
+    /// <returns>
+    /// A set of tags that always includes <see cref="Constants.Cache.Tags.Media"/>.
+    /// When <paramref name="cacheNode"/> is non-null, the media type ID tag is also included.
+    /// </returns>
+    /// <remarks>
+    /// Tags are used to clear all cache entries related to a given media item or type.
+    /// The <see cref="Constants.Cache.Tags.Media"/> tag is always included — even for null entries — so
+    /// that <see cref="ClearMemoryCacheAsync"/> (which clears by this tag) can evict negative-cache entries.
+    /// Without this, null entries survive tag-based cache clears and become permanently stale.
+    /// </remarks>
+    private static HashSet<string> GenerateTags(ContentCacheNode? cacheNode) =>
+        cacheNode is null
+            ? [Constants.Cache.Tags.Media]
+            : [Constants.Cache.Tags.Media, MediaTypeIdTag(cacheNode.ContentTypeId)];
 
     private async Task ClearPublishedCacheAsync(Guid key)
     {

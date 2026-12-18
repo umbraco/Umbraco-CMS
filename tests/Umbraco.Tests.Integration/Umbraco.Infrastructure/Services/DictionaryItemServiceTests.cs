@@ -104,7 +104,7 @@ internal sealed class DictionaryItemServiceTests : UmbracoIntegrationTest
     [Test]
     public async Task Can_Get_Dictionary_Item_Descendants()
     {
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var en = await LanguageService.GetAsync("en-GB");
             var dk = await LanguageService.GetAsync("da-DK");
