@@ -70,6 +70,7 @@ export class UmbDocumentBlueprintItemRefElement extends UmbLitElement {
 		return html`
 			<uui-ref-node
 				name=${this.item.name}
+				detail=${this.localize.term('blueprints_itemRefDetail')}
 				href=${ifDefined(link?.href)}
 				target=${ifDefined(link?.target)}
 				?readonly=${this.readonly || !this._userHasSectionAccess}
