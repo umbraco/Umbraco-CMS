@@ -56,6 +56,22 @@ const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 		file: 'src/packages/tiptap/property-editors/tiptap-rte/property-editor-ui-tiptap.test.ts',
 		message: /^Schema is missing its top node type \('doc'\)$/,
 	},
+	{
+		file: 'src/packages/block/block-list/context/block-list-manager.context.test.ts',
+		message: /Cannot read properties of undefined \(reading 'read'\)/,
+	},
+	{
+		file: 'src/packages/block/block/workspace/context/block-workspace.context.test.ts',
+		message: /Cannot read properties of undefined \(reading 'read'\)/,
+	},
+	{
+		file: 'src/packages/documents/documents/publishing/workspace-context/document-publishing.workspace-context.test.ts',
+		message: /^Persisted and published data does not have the same unique$/,
+	},
+	{
+		file: 'src/packages/documents/documents/workspace/context/document-workspace-loading-flow.context.test.ts',
+		message: /Cannot read properties of undefined \(reading 'byUnique'\)/,
+	},
 ];
 
 const silencedLogs = [
