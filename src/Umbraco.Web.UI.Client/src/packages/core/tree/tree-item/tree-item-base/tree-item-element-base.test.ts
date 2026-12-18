@@ -1,6 +1,7 @@
 import { UmbTreeItemElementBase } from './tree-item-element-base.js';
 import { UmbTreeItemContextBase } from './tree-item-context-base.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbTreeItemModel, UmbTreeRootModel } from '../../types.js';

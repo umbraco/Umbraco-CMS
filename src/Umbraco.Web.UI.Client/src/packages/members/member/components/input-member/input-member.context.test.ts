@@ -4,7 +4,8 @@ import type { UmbMemberDetailModel } from '../../types.js';
 import type { UmbMemberSearchItemModel } from '../../search/types.js';
 import type { UmbMemberPickerModalData } from '../member-picker-modal/member-picker-modal.token.js';
 import { UmbMemberPickerInputContext } from './input-member.context.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -39,11 +40,11 @@ describe('UmbMemberPickerInputContext', () => {
 	let context: UmbMemberPickerInputContext;
 	let openedWith: Array<UmbMemberPickerModalData>;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 

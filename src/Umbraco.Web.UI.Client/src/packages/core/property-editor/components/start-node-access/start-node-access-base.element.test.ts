@@ -1,5 +1,6 @@
 import { UmbStartNodeAccessPropertyEditorUiElementBase } from './start-node-access-base.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 
 @customElement('umb-test-start-node-access')

@@ -1,5 +1,6 @@
 import { UmbSeparatorElement } from './separator.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbSeparatorElement', () => {
 	it('is defined with its own instance', async () => {

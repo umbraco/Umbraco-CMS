@@ -1,5 +1,6 @@
 import { UmbPropertyEditorUIEyeDropperElement } from './property-editor-ui-eye-dropper.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbPropertyEditorUIEyeDropperElement', () => {

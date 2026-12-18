@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { levenshteinDistance, levenshteinSimilarity } from './levenshtein.function.js';
 
 describe('levenshteinDistance', () => {

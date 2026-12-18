@@ -11,6 +11,10 @@ import { UMB_DOCUMENT_TYPE_ENTITY_TYPE, UMB_DOCUMENT_TYPE_DETAIL_REPOSITORY_ALIA
 import { UmbDocumentTypeTemplateRepository } from '../../repository/template/document-type-template.repository.js';
 import { UMB_DOCUMENT_TYPE_FOLDER_ENTITY_TYPE } from '../../tree/folder/entity.js';
 import { UMB_EDIT_DOCUMENT_TYPE_FOLDER_WORKSPACE_PATH_PATTERN } from '../../tree/folder/workspace/paths.js';
+import {
+	UMB_DOCUMENT_TYPE_PERMISSION_CREATE,
+	UMB_DOCUMENT_TYPE_PERMISSION_UPDATE,
+} from '../../permissions/constants.js';
 import { UMB_DOCUMENT_TYPE_WORKSPACE_ALIAS } from './constants.js';
 import { UmbDocumentTypeWorkspaceEditorElement } from './document-type-workspace-editor.element.js';
 import { CompositionTypeModel } from '@umbraco-cms/backoffice/external/backend-api';
@@ -19,6 +23,7 @@ import { UmbRequestReloadChildrenOfEntityEvent } from '@umbraco-cms/backoffice/e
 import {
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { UMB_TEMPLATE_ROOT_ENTITY_TYPE } from '@umbraco-cms/backoffice/template';
@@ -47,6 +52,11 @@ export class UmbDocumentTypeWorkspaceContext
 			workspaceAlias: UMB_DOCUMENT_TYPE_WORKSPACE_ALIAS,
 			entityType: UMB_DOCUMENT_TYPE_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_DOCUMENT_TYPE_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_DOCUMENT_TYPE_PERMISSION_CREATE,
+			update: UMB_DOCUMENT_TYPE_PERMISSION_UPDATE,
 		});
 
 		// Document type specific:

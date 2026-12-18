@@ -2,7 +2,8 @@ import { manifests as itemRepositoryManifests } from '../../item/repository/mani
 import type { UmbMemberDetailModel } from '../../types.js';
 import type { UmbMemberPickerModalData } from '../member-picker-modal/member-picker-modal.token.js';
 import { UmbInputMemberElement } from './input-member.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -25,11 +26,11 @@ describe('UmbInputMemberElement', () => {
 		return openedWith[0];
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 

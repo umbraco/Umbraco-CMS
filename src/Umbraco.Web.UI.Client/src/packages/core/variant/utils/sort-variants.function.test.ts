@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { sortVariants } from './sort-variants.function.js';
 import { UmbPublishableVariantState } from '../constants.js';
 import type { UmbEntityVariantOptionModel } from '../types.js';

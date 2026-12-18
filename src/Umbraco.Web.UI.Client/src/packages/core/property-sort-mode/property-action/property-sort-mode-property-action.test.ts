@@ -1,6 +1,6 @@
 import { UmbPropertySortModePropertyAction } from './property-sort-mode-property-action.js';
 import { UmbPropertySortModeContext } from '../property-context/property-sort-mode.context.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 

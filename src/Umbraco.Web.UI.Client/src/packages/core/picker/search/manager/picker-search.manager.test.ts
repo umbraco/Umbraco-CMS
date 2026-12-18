@@ -1,5 +1,6 @@
 import { UmbPickerSearchManager } from './picker-search.manager.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -36,7 +37,7 @@ const searchAndWait = async (manager: UmbPickerSearchManager) => {
 describe('UmbPickerSearchManager failing to search', () => {
 	let manager: UmbPickerSearchManager;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'searchProvider',
 			alias: PROVIDER_ALIAS,
@@ -45,7 +46,7 @@ describe('UmbPickerSearchManager failing to search', () => {
 		} as never);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(PROVIDER_ALIAS);
 	});
 
