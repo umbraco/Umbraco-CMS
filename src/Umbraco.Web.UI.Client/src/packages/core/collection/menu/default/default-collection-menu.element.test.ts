@@ -1,5 +1,6 @@
 import type { UmbDefaultCollectionMenuElement } from './default-collection-menu.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbArrayState, UmbBasicState, UmbNumberState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 import './default-collection-menu.element.js';

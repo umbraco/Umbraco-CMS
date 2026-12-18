@@ -1,6 +1,6 @@
 import { batchImagingRequest, clearImagingCache, clearAllImagingCache } from './imaging-request-batcher.js';
 import type { UmbImagingResizeModel } from './types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 interface BatchedItem {
 	unique: string;

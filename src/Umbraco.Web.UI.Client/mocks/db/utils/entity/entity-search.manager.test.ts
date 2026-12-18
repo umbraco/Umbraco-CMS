@@ -1,6 +1,6 @@
 import type { UmbMockDBBase } from '../mock-db-base.js';
 import { UmbMockEntitySearchManager } from './entity-search.manager.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 type TestItem = { id: string; name: string };
 

@@ -1,5 +1,5 @@
 import { getLoginReturnPath, isReturnableRoute } from './returnable-route.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('isReturnableRoute', () => {
 	// Only routes behind the auth guard are worth returning to. `upgrade` matters as much as the

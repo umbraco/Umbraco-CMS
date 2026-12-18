@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -17,6 +17,7 @@ import {
 } from '@umbraco-cms/backoffice/document';
 import type { UmbDocumentUserPermissionConditionConfig } from './types.js';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -71,7 +72,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 	const deprecationWarnings: Array<string> = [];
 	const consoleWarn = console.warn;
 
-	before(async () => {
+	beforeAll(async () => {
 		console.warn = (...args: Array<unknown>) => {
 			const message = String(args[0]);
 			if (message.includes('Umb.Condition.UserPermission.Document')) deprecationWarnings.push(message);
@@ -80,7 +81,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 		await useMockSet('userPermissions');
 	});
 
-	after(() => {
+	afterAll(() => {
 		console.warn = consoleWarn;
 	});
 
@@ -95,7 +96,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 	});
 
 	describe('Specific permissions', () => {
-		it('should return true if a user has permissions', (done) => {
+		it('should return true if a user has permissions', () => withDone((done) => {
 			// Sets the current entity data
 			hostElement.setEntity({
 				unique: 'permissions-document-id',
@@ -123,11 +124,11 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Inherited permissions', () => {
-		it('should inherit permissions from closest ancestor with specific permissions set', (done) => {
+		it('should inherit permissions from closest ancestor with specific permissions set', () => withDone((done) => {
 			// Sets the current entity data
 			hostElement.setEntity({
 				unique: 'permissions-document-1-id',
@@ -155,11 +156,11 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Fallback Permissions', () => {
-		it('should use the fallback permissions if no specific permissions are set for the entity or ancestors', (done) => {
+		it('should use the fallback permissions if no specific permissions are set for the entity or ancestors', () => withDone((done) => {
 			// Sets the current entity to a document without permissions
 			hostElement.setEntity({
 				unique: 'no-permissions-document-id',
@@ -190,11 +191,11 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Start node access', () => {
-		it('is permitted when the document is within the users start-node subtree', (done) => {
+		it('is permitted when the document is within the users start-node subtree', () => withDone((done) => {
 			// User without root access, scoped to the "permissions-document-id" subtree
 			hostElement.setDocumentStartNodeAccess(false, ['permissions-document-id']);
 
@@ -219,9 +220,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					done();
 				},
 			});
-		});
+		}));
 
-		it('is not permitted when the document is outside the users start-node subtree', (done) => {
+		it('is not permitted when the document is outside the users start-node subtree', () => withDone((done) => {
 			// User without root access, scoped to the "permissions-document-id" subtree
 			hostElement.setDocumentStartNodeAccess(false, ['permissions-document-id']);
 
@@ -249,9 +250,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				condition.hostDisconnected();
 				done();
 			}, 200);
-		});
+		}));
 
-		it('is not permitted when the user has no start nodes and no root access', (done) => {
+		it('is not permitted when the user has no start nodes and no root access', () => withDone((done) => {
 			hostElement.setDocumentStartNodeAccess(false, []);
 
 			hostElement.setEntity({
@@ -275,9 +276,9 @@ describe('UmbDocumentUserPermissionCondition', () => {
 				condition.hostDisconnected();
 				done();
 			}, 200);
-		});
+		}));
 
-		it('is permitted with ignorerUserStartNodes:true even when outside start-node subtree', (done) => {
+		it('is permitted with ignorerUserStartNodes:true even when outside start-node subtree', () => withDone((done) => {
 			hostElement.setDocumentStartNodeAccess(false, ['permissions-document-id']);
 			hostElement.setEntity({ unique: 'no-permissions-document-id', entityType: UMB_DOCUMENT_ENTITY_TYPE });
 			hostElement.setEntityAncestors([
@@ -302,7 +303,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Rules', () => {
@@ -487,7 +488,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 		});
 
 		describe('Current user changes', () => {
-			it('updates when the current user is reloaded with other permissions', (done) => {
+			it('updates when the current user is reloaded with other permissions', () => withDone((done) => {
 				hostElement.setPermissions(ALL_VERBS, []);
 				setDocument('document');
 
@@ -506,7 +507,7 @@ describe('UmbDocumentUserPermissionCondition', () => {
 						}
 					},
 				});
-			});
+			}));
 		});
 	});
 

@@ -1,10 +1,11 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UMB_MODAL_CONTEXT } from '../../context/modal.context-token.js';
 import { UmbInModalCondition } from './in-modal.condition.js';
 import { UMB_IN_MODAL_CONDITION_ALIAS } from './constants.js';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-controller-host-in-modal')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -29,7 +30,7 @@ describe('UmbInModalCondition', () => {
 	});
 
 	describe('match: true (default)', () => {
-		it('should return true when modal context is available', (done) => {
+		it('should return true when modal context is available', () => withDone((done) => {
 			// Create a mock modal context with required getHostElement method
 			const mockModalContext = {
 				getHostElement: () => hostElement,
@@ -54,7 +55,7 @@ describe('UmbInModalCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 
 		it('should return false when modal context is not available', async () => {
 			let callbackCount = 0;
@@ -81,7 +82,7 @@ describe('UmbInModalCondition', () => {
 	});
 
 	describe('match: false', () => {
-		it('should return true when modal context is not available', (done) => {
+		it('should return true when modal context is not available', () => withDone((done) => {
 			let callbackCount = 0;
 			let permittedValue: boolean | undefined;
 
@@ -103,9 +104,9 @@ describe('UmbInModalCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 
-		it('should return false when modal context is available', (done) => {
+		it('should return false when modal context is available', () => withDone((done) => {
 			// Create a mock modal context with required getHostElement method
 			const mockModalContext = {
 				getHostElement: () => hostElement,
@@ -131,6 +132,6 @@ describe('UmbInModalCondition', () => {
 					}
 				},
 			});
-		});
+		}));
 	});
 });

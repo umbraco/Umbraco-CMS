@@ -1,6 +1,7 @@
 import { UmbWorkspaceActionMenuElement } from './workspace-action-menu.element.js';
 import type { ManifestWorkspaceActionMenuItem } from '../../extensions/types.js';
-import { expect, fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing-helpers';
 import type { UmbExtensionElementAndApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { readActionGroupList } from '@umbraco-cms/internal/test-utils';

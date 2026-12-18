@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExpandVariantIdsWithSegmentOptions } from './expand-variant-ids-with-segment-options.function.js';
 import { UmbVariantId } from '../variant-id.class.js';
 import type { UmbEntityVariantOptionModel } from '../types.js';

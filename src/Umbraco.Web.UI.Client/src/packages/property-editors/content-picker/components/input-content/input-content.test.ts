@@ -1,5 +1,6 @@
 import { UmbInputContentElement } from './input-content.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import type { UmbTestRunnerWindow } from '@umbraco-cms/internal/test-utils';
 

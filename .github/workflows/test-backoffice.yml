@@ -70,5 +70,5 @@ jobs:
           cache: npm
           cache-dependency-path: ./src/Umbraco.Web.UI.Client/package-lock.json
       - run: npm ci --no-audit --no-fund --prefer-offline
-      - run: npx playwright install --with-deps
+      - run: npx playwright install --with-deps chromium
       - run: npm test

@@ -1,6 +1,7 @@
 import type { UmbLanguageItemModel } from '../types.js';
 import { UmbLanguageItemRefElement } from './langauge-item-ref.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbLanguageItemRefElement', () => {
 	let element: UmbLanguageItemRefElement;
