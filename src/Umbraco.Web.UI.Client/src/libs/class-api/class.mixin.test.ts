@@ -1,5 +1,6 @@
 import { UmbClassMixin } from './class.mixin.js';
-import { aTimeout, expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import {
 	UmbControllerHostElementMixin,

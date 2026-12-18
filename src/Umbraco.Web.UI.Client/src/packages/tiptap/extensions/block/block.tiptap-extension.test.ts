@@ -1,7 +1,7 @@
 import { Document, Editor, Paragraph, Text } from '../../externals.js';
 import { UMB_BLOCK_RTE_DATA_CONTENT_KEY } from '@umbraco-cms/backoffice/rte';
 import { umbRteBlock, umbRteBlockInline } from './block.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('block.tiptap-extension', () => {
 	let editor: Editor;

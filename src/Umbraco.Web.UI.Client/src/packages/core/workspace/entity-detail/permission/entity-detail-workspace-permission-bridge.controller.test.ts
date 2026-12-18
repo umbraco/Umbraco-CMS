@@ -4,7 +4,8 @@ import {
 	type UmbEntityDetailWorkspacePermissionBridgeControllerArgs,
 } from './entity-detail-workspace-permission-bridge.controller.js';
 import { createTestEvaluatorClass, waitFor } from '../../../permission/registry/permission.test-utils.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

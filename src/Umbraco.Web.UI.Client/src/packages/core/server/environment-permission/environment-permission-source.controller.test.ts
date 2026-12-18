@@ -1,13 +1,18 @@
 import { UMB_SERVER_CONTEXT } from '../server.context-token.js';
 import { UmbEnvironmentPermissionSourceController } from './environment-permission-source.controller.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { ServerInformationResponseModel } from '@umbraco-cms/backoffice/external/backend-api';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
-import { UMB_GLOBAL_PERMISSION_TYPE, umbPermissionRegistry, type UmbPermission } from '@umbraco-cms/backoffice/permission';
+import {
+	UMB_GLOBAL_PERMISSION_TYPE,
+	umbPermissionRegistry,
+	type UmbPermission,
+} from '@umbraco-cms/backoffice/permission';
 
 const REASON = { title: '#environmentPermissions_deniedTitle', detail: '#environmentPermissions_deniedDetail' };
 
@@ -81,7 +86,9 @@ describe('UmbEnvironmentPermissionSourceController', () => {
 
 		host.setDenied(['Umb.Script.Update']);
 
-		expect(permissions).to.deep.equal([{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: ['Umb.Script.Update'], denyReason: REASON }]);
+		expect(permissions).to.deep.equal([
+			{ type: UMB_GLOBAL_PERMISSION_TYPE, deny: ['Umb.Script.Update'], denyReason: REASON },
+		]);
 	});
 
 	it('removes its denies when destroyed', async () => {

@@ -1,6 +1,7 @@
 import { UmbCollectionItemPickerModalElement } from './collection-item-picker-modal.element.js';
 import type { UmbCollectionItemPickerModalData } from './types.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';

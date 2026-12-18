@@ -1,6 +1,6 @@
 import { UmbWorkspaceSplitViewManager } from './workspace-split-view-manager.controller.js';
 import { UMB_WORKSPACE_PATH_VARIANT_DELIMITER } from './constants.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 
 describe('UmbWorkspaceSplitViewManager', () => {
