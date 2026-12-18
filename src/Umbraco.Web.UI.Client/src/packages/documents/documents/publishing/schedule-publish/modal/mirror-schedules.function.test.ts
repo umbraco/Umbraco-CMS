@@ -1,6 +1,6 @@
 import { mirrorSchedule } from './mirror-schedules.function.js';
 import type { UmbDocumentScheduleSelectionModel } from './document-schedule-modal.token.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const PUBLISH = '2099-01-01T10:00:00.000Z';
 const UNPUBLISH = '2099-02-01T10:00:00.000Z';

@@ -1,7 +1,7 @@
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbCurrentUserContext } from '../current-user.context.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { isCurrentUser } from './is-current-user.function.js';
 import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 import { UmbCurrentUserStore } from '../repository/index.js';
@@ -25,14 +25,14 @@ class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLEle
 describe('isCurrentUser', async () => {
 	let hostElement: UmbTestControllerHostElement;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('userPermissions');
 		hostElement = new UmbTestControllerHostElement();
 		document.body.appendChild(hostElement);
 		await hostElement.init();
 	});
 
-	after(() => {
+	afterAll(() => {
 		document.body.innerHTML = '';
 	});
 

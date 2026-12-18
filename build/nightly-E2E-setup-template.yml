@@ -16,6 +16,12 @@ parameters:
     default: ''
 
 steps:
+  - checkout: self
+    submodules: false
+    lfs: false
+    fetchDepth: 1
+    fetchFilter: tree:0
+
   - task: DownloadPipelineArtifact@2
     displayName: Download NuGet artifacts
     inputs:

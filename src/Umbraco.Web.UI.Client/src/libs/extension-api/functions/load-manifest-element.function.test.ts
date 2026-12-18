@@ -1,5 +1,5 @@
 import { loadManifestElement } from './load-manifest-element.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 

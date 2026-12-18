@@ -35,12 +35,16 @@ export class UmbMemberSearchServerDataSource implements UmbSearchDataSource<
 	async search(
 		args: UmbMemberSearchRequestArgs,
 	): Promise<UmbDataSourceResponse<UmbPagedModel<UmbMemberSearchItemModel>>> {
+		const allowedMemberTypeIds = args.allowedContentTypes?.map((memberReference) => memberReference.unique) ?? [];
+
+		// Searches the member collection, so searching is subject to the same access as listing members.
 		const { data, error } = await tryExecute(
 			this.#host,
-			MemberService.getItemMemberSearch({
+			MemberService.getFilterMember({
 				query: {
-					query: args.query,
-					allowedMemberTypes: args.allowedContentTypes?.map((memberReference) => memberReference.unique),
+					filter: args.query,
+					// The collection filters on a single member type, so with several the results include members of other types.
+					memberTypeId: allowedMemberTypeIds.length === 1 ? allowedMemberTypeIds[0] : undefined,
 					skip: args.paging?.skip,
 					take: args.paging?.take,
 				},

@@ -101,7 +101,9 @@ public class PackagingService : IPackagingService
 
         // Trigger the Importing Package Notification and stop execution if event/user is cancelling it
         var importingPackageNotification = new ImportingPackageNotification(compiledPackage.Name);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (_eventAggregator.PublishCancelable(importingPackageNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return new InstallationSummary(compiledPackage.Name);
         }
@@ -117,7 +119,9 @@ public class PackagingService : IPackagingService
             $"Package data installed for package '{compiledPackage.Name}'.").GetAwaiter().GetResult();
 
         // trigger the ImportedPackage event
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(new ImportedPackageNotification(summary).WithStateFrom(importingPackageNotification));
+#pragma warning restore CS0618 // Type or member is obsolete
 
         return summary;
     }
@@ -146,7 +150,7 @@ public class PackagingService : IPackagingService
     /// <inheritdoc/>
     public async Task<Attempt<PackageDefinition?, PackageOperationStatus>> DeleteCreatedPackageAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         PackageDefinition? package = await GetCreatedPackageByKeyAsync(key);
         if (package == null)
         {
@@ -199,7 +203,7 @@ public class PackagingService : IPackagingService
     /// <inheritdoc/>
     public async Task<Attempt<PackageDefinition, PackageOperationStatus>> CreateCreatedPackageAsync(PackageDefinition package, Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (_createdPackages.SavePackage(package) == false)
         {
             if (string.IsNullOrEmpty(package.Name))
@@ -224,7 +228,7 @@ public class PackagingService : IPackagingService
     /// <inheritdoc/>
     public async Task<Attempt<PackageDefinition, PackageOperationStatus>> UpdateCreatedPackageAsync(PackageDefinition package, Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (_createdPackages.SavePackage(package) == false)
         {
             return Attempt.FailWithStatus(PackageOperationStatus.NotFound, package);
@@ -268,7 +272,7 @@ public class PackagingService : IPackagingService
     /// <returns>A task that represents the asynchronous operation. The task result contains a collection of <see cref="InstalledPackage"/> objects representing all installed packages.</returns>
     public async Task<IEnumerable<InstalledPackage>> GetAllInstalledPackagesAsync()
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true);
 
         IReadOnlyDictionary<string, string?>? keyValues = _keyValueService.FindByKeyPrefix(Constants.Conventions.Migrations.KeyValuePrefix);
 

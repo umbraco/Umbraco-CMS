@@ -8,7 +8,30 @@ import type { UmbClassInterface } from '@umbraco-cms/backoffice/class-api';
 import type { UmbContextConsumerController, UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbVariantHint } from '@umbraco-cms/backoffice/hint';
+import type { UmbLocalizationSetKey } from '@umbraco-cms/backoffice/localization-api';
 import type { UmbVariantId } from '@umbraco-cms/backoffice/variant';
+
+/**
+ * Tells its view when the localizations change, because a view is not an element that renders again.
+ */
+class UmbViewLocalizationController extends UmbLocalizationController {
+	#onChange: () => void;
+
+	constructor(host: UmbControllerHost, onChange: () => void) {
+		super(host);
+		this.#onChange = onChange;
+	}
+
+	override documentUpdate() {
+		super.documentUpdate();
+		this.#onChange();
+	}
+
+	override keysChanged(changedKeys: Set<UmbLocalizationSetKey>) {
+		super.keysChanged(changedKeys);
+		this.#onChange();
+	}
+}
 
 /**
  *
@@ -26,7 +49,7 @@ export class UmbViewController extends UmbControllerBase {
 	#providerCtrl?: UmbContextProviderController;
 	#consumeParentCtrl?: UmbContextConsumerController<typeof UMB_VIEW_CONTEXT.TYPE>;
 	#currentProvideHost?: UmbClassInterface;
-	#localize = new UmbLocalizationController(this);
+	#localize = new UmbViewLocalizationController(this, () => this.#localizationChanged());
 
 	// State used to know if the context can be auto activated when attached.
 	#autoActivate = true;
@@ -160,6 +183,8 @@ export class UmbViewController extends UmbControllerBase {
 		this.#attached = true;
 		super.hostConnected();
 		if (!wasAttached) {
+			// The localizations can have changed while this view was not attached.
+			this.#computeTitle();
 			this.#parentView?._internal_addChild(this);
 		}
 		// Check that we have a providerController, otherwise this is not provided. [NL]
@@ -328,6 +353,15 @@ export class UmbViewController extends UmbControllerBase {
 		return this.#computedTitle.getValue();
 	}
 
+	#localizationChanged() {
+		const previousTitle = this.getComputedTitle();
+		this.#computeTitle();
+		// A view that is not provided is not the one that is shown, so it does not set the browser title.
+		if (this.#providerCtrl && this.getComputedTitle() !== previousTitle) {
+			this.#updateTitle();
+		}
+	}
+
 	#children: UmbViewController[] = [];
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	public _internal_addChild(child: UmbViewController) {
@@ -349,7 +383,7 @@ export class UmbViewController extends UmbControllerBase {
 			} else if (this.#providerCtrl && this.#attached) {
 				// If we're not active but should be (no active children, attached, and provided),
 				// reactivate to restore the title
-				this._internal_activate();
+				this._internal_requestActivate();
 			}
 		}
 	}

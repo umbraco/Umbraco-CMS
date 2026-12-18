@@ -1,12 +1,14 @@
 import { UmbUserGroupCollectionRepository } from '../../collection/repository/index.js';
 import type { UmbUserGroupDetailModel } from '../../types.js';
 import type { UMB_USER_GROUP_PICKER_MODAL } from './user-group-picker-modal.token.js';
-import { css, customElement, html, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
-import { debounce, UmbSelectionManager } from '@umbraco-cms/backoffice/utils';
+import { css, customElement, html, nothing, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
+import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
+import { debounce, UmbDeprecation, UmbSelectionManager } from '@umbraco-cms/backoffice/utils';
 import { umbFocus } from '@umbraco-cms/backoffice/lit-element';
 import { UmbDeselectedEvent, UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import type { UUIInputEvent, UUIMenuItemEvent } from '@umbraco-cms/backoffice/external/uui';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 import '../../components/user-group-ref/user-group-ref.element.js';
 
@@ -20,6 +22,9 @@ export class UmbUserGroupPickerModalElement extends UmbModalBaseElement<
 
 	@state()
 	private _userGroups: Array<UmbUserGroupDetailModel> = [];
+
+	@state()
+	private _loadError?: Error;
 
 	#debouncedFilter = debounce((filter: string) => {
 		this._filteredItems = filter
@@ -50,9 +55,25 @@ export class UmbUserGroupPickerModalElement extends UmbModalBaseElement<
 		this.observe(this.#selectionManager.selection, (selection) => this.updateValue({ selection }), 'selectionObserver');
 	}
 
+	protected override willUpdate(_changedProperties: PropertyValues): void {
+		super.willUpdate(_changedProperties);
+
+		// eslint-disable-next-line @typescript-eslint/no-deprecated
+		if (_changedProperties.has('data') && this.data?.filter) {
+			new UmbDeprecation({
+				deprecated: 'The `filter` option of the user group picker modal data has no effect.',
+				removeInVersion: '21.0.0',
+				solution: 'Use `pickableFilter` to prevent user groups from being picked instead.',
+			}).warn();
+		}
+	}
+
 	async #observeUserGroups() {
 		const { error, asObservable } = await this.#userGroupCollectionRepository.requestAllItems();
-		if (error) return;
+		if (error) {
+			if (!UmbCancelError.isUmbCancelError(error)) this._loadError = error;
+			return;
+		}
 
 		this.observe(asObservable(), (items) => (this._userGroups = this._filteredItems = items), 'umbUserGroupsObserver');
 	}
@@ -77,6 +98,10 @@ export class UmbUserGroupPickerModalElement extends UmbModalBaseElement<
 		this.modalContext?.dispatchEvent(new UmbDeselectedEvent(item.unique));
 	}
 
+	#isPickable(userGroup: UmbUserGroupDetailModel) {
+		return this.data?.pickableFilter ? this.data.pickableFilter(userGroup) : true;
+	}
+
 	#onFilterInput(event: UUIInputEvent) {
 		const query = (event.target.value as string) || '';
 		this.#debouncedFilter(query.toLowerCase());
@@ -85,6 +110,12 @@ export class UmbUserGroupPickerModalElement extends UmbModalBaseElement<
 	#onSubmit() {
 		this.updateValue({ selection: this.#selectionManager.getSelection() });
 		this._submitModal();
+	}
+
+	#renderLoadError() {
+		if (!this._loadError) return nothing;
+		const forbidden = UmbApiError.isUmbApiError(this._loadError) && this._loadError.status === 403;
+		return html`<p>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</p>`;
 	}
 
 	override render() {
@@ -100,6 +131,7 @@ export class UmbUserGroupPickerModalElement extends UmbModalBaseElement<
 						${umbFocus()}>
 						<uui-icon name="search" slot="prepend" id="filter-icon"></uui-icon>
 					</uui-input>
+					${this.#renderLoadError()}
 					${repeat(
 						this._filteredItems,
 						(userGroup) => userGroup.alias,
@@ -107,7 +139,8 @@ export class UmbUserGroupPickerModalElement extends UmbModalBaseElement<
 							<umb-user-group-ref
 								.name=${userGroup.name}
 								select-only
-								selectable
+								?selectable=${this.#isPickable(userGroup)}
+								?disabled=${!this.#isPickable(userGroup)}
 								?selected=${this.#selectionManager.isSelected(userGroup.unique)}
 								?documentRootAccess=${userGroup.documentRootAccess}
 								.documentStartNode=${!userGroup.documentRootAccess ? userGroup.documentStartNode?.unique : null}

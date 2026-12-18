@@ -1113,6 +1113,8 @@ internal sealed class DatabaseDataCreator
         _database.Insert(Constants.DatabaseSchema.Tables.Lock, "id", false, new LockDto { Id = Constants.Locks.DistributedJobs, Name = "DistributedJobs" });
         _database.Insert(Constants.DatabaseSchema.Tables.Lock, "id", false, new LockDto { Id = Constants.Locks.CacheVersion, Name = "CacheVersion" });
         _database.Insert(Constants.DatabaseSchema.Tables.Lock, "id", false, new LockDto { Id = Constants.Locks.DocumentUrlAliases, Name = "DocumentUrlAliases" });
+        _database.Insert(Constants.DatabaseSchema.Tables.Lock, "id", false, new LockDto { Id = Constants.Locks.Relations, Name = "Relations" });
+        _database.Insert(Constants.DatabaseSchema.Tables.Lock, "id", false, new LockDto { Id = Constants.Locks.Users, Name = "Users" });
     }
 
     private void CreateContentTypeData()
@@ -2741,6 +2743,12 @@ internal sealed class DatabaseDataCreator
             "key",
             false,
             new KeyValueDto { Key = stateValueKey, Value = finalState, UpdateDate = DateTime.UtcNow });
+
+        _database.Insert(
+            Constants.DatabaseSchema.Tables.KeyValue,
+            "key",
+            false,
+            new KeyValueDto { Key = Constants.Telemetry.EnvironmentIdentifierKey, Value = Guid.NewGuid().ToString(), UpdateDate = DateTime.UtcNow });
     }
 
     private void CreateLogViewerQueryData()

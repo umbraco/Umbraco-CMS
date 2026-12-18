@@ -34,6 +34,9 @@ export interface UmbTreeContext<
 	readonly drillable?: Observable<boolean>;
 
 	selectableFilter?(item: TreeItemType): boolean;
+	/**
+	 * @deprecated Deprecated since v17. The built-in tree does not apply this option. Use `selectableFilter` to prevent items from being selected instead. Scheduled for removal in Umbraco 21.
+	 */
 	filter?(item: TreeItemType): boolean;
 
 	readonly selection: UmbSelectionManager;
@@ -49,6 +52,10 @@ export interface UmbTreeContext<
 	readonly foldersOnly: Observable<boolean>;
 	readonly additionalRequestArgs: Observable<Partial<RequestArgsType> | object>;
 	readonly isLoading?: Observable<boolean>;
+	/**
+	 * The error of the latest request for the children, or `undefined` when it succeeded.
+	 */
+	readonly error?: Observable<Error | undefined>;
 	readonly isLoadingPrevChildren: Observable<boolean>;
 	readonly isLoadingNextChildren: Observable<boolean>;
 

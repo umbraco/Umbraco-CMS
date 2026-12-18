@@ -79,7 +79,7 @@ internal class HealthCheckNotifierJob : IDistributedBackgroundJob
             // Ensure we use an explicit scope since we are running on a background thread and plugin health
             // checks can be making service/database calls so we want to ensure the CallContext/Ambient scope
             // isn't used since that can be problematic.
-            using (ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true))
+            await using (ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true))
             {
                 // Don't notify for any checks that are disabled, nor for any disabled just for notifications.
                 Guid[] disabledCheckIds = _healthChecksSettings.Notification.DisabledChecks
@@ -98,7 +98,7 @@ internal class HealthCheckNotifierJob : IDistributedBackgroundJob
 
             // Published and sent once the checks' transaction has ended: handlers write (for example, webhook
             // requests) and sending can be slow, so neither should run inside a transaction that has already read.
-            _eventAggregator.Publish(new HealthCheckCompletedNotification(results));
+            await _eventAggregator.PublishAsync(new HealthCheckCompletedNotification(results));
 
             // Send using registered notification methods that are enabled.
             foreach (IHealthCheckNotificationMethod notificationMethod in _notifications.Where(x => x.Enabled))

@@ -23,6 +23,11 @@ export const treeHandlers = [
 		return HttpResponse.json(response);
 	}),
 
+	http.get(umbracoPath(`/tree${UMB_SLUG}/ancestors/batch`), ({ request }) => {
+		const ids = new URL(request.url).searchParams.getAll('id');
+		return HttpResponse.json(umbDocumentMockDb.tree.getAncestorsOfBatch({ ids }));
+	}),
+
 	http.get(umbracoPath(`/tree${UMB_SLUG}/ancestors`), ({ request }) => {
 		const url = new URL(request.url);
 		const descendantId = url.searchParams.get('descendantId');
@@ -39,6 +44,12 @@ export const treeHandlers = [
 		const after = Number(url.searchParams.get('after'));
 		const response = umbDocumentMockDb.tree.getSiblingsOf({ targetId, before, after });
 		if (!response) return new HttpResponse(null, { status: 404, statusText: 'target not found' });
+		return HttpResponse.json(response);
+	}),
+
+	http.get(umbracoPath(`/tree${UMB_SLUG}/batch`), ({ request }) => {
+		const ids = new URL(request.url).searchParams.getAll('id');
+		const response = umbDocumentMockDb.tree.getItems({ ids });
 		return HttpResponse.json(response);
 	}),
 ];

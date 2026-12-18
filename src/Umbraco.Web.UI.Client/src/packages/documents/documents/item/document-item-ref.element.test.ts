@@ -4,7 +4,8 @@ import { UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN } from '../paths.js';
 import { UmbDocumentVariantState } from '../variant-state.js';
 import type { UmbDocumentItemModel } from './types.js';
 import type { UmbDocumentSearchItemModel } from '../search/types.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from 'lit/decorators.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -50,7 +51,7 @@ describe('UmbDocumentItemRefElement', () => {
 		return element;
 	}
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Section User Permission Condition',
@@ -59,7 +60,7 @@ describe('UmbDocumentItemRefElement', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS);
 	});
 
@@ -114,7 +115,10 @@ describe('UmbDocumentItemRefElement', () => {
 	});
 
 	describe('ancestor path', () => {
-		const createAncestor = (unique: string, variants: Array<{ culture: string | null; name: string }>) => ({
+		const createAncestor = (
+			unique: string,
+			variants: Array<{ culture: string | null; name: string }>,
+		): UmbDocumentItemModel => ({
 			entityType: UMB_DOCUMENT_ENTITY_TYPE,
 			unique,
 			documentType: { unique: 'dt-1', icon: 'icon-document', collection: null },

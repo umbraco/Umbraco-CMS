@@ -21,17 +21,17 @@ export interface UmbDataTypeFilterOptions {
 	orderBy: string;
 	orderDirection: string;
 	editorUiAlias?: string;
-	filter?: string;
+	name?: string;
 }
 
 const editorUiAliasFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockDataTypeModel) =>
-	item.editorUiAlias === filterOptions.editorUiAlias;
+	!filterOptions.editorUiAlias || item.editorUiAlias === filterOptions.editorUiAlias;
 
-const dataQueryFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockDataTypeModel) =>
-	queryFilter(filterOptions.filter ?? '', item.name);
+const nameFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockDataTypeModel) =>
+	queryFilter(filterOptions.name ?? '', item.name);
 
 class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
-	tree = new UmbMockEntityTreeManager<UmbMockDataTypeModel>(this, treeItemMapper);
+	tree = new UmbMockEntityTreeManager<UmbMockDataTypeModel>(this, (item) => treeItemMapper(item, this));
 	folder = new UmbMockEntityFolderManager<UmbMockDataTypeModel>(this, createFolderMockMapper);
 	item = new UmbMockEntityNamedItemManager<UmbMockDataTypeModel>(this, itemResponseMapper);
 	detail = new UmbMockEntityDetailManager<UmbMockDataTypeModel>(this, createDetailMockMapper, detailResponseMapper);
@@ -49,11 +49,11 @@ class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 			orderBy: options.orderBy || 'name',
 			orderDirection: options.orderDirection || 'asc',
 			editorUiAlias: options.editorUiAlias,
-			filter: options.filter,
+			name: options.name,
 		};
 
 		const filteredItems = allItems.filter(
-			(item) => editorUiAliasFilter(filterOptions, item) && dataQueryFilter(filterOptions, item),
+			(item) => !item.isFolder && editorUiAliasFilter(filterOptions, item) && nameFilter(filterOptions, item),
 		);
 		const totalItems = filteredItems.length;
 
@@ -63,12 +63,13 @@ class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 	}
 }
 
-const treeItemMapper = (model: UmbMockDataTypeModel): DataTypeTreeItemResponseModel => {
+const treeItemMapper = (model: UmbMockDataTypeModel, db: UmbDataTypeMockDB): DataTypeTreeItemResponseModel => {
 	return {
 		name: model.name,
 		hasChildren: model.hasChildren,
 		id: model.id,
 		parent: model.parent,
+		parentIsFolder: model.parent ? (db.read(model.parent.id)?.isFolder ?? false) : false,
 		isFolder: model.isFolder,
 		editorUiAlias: model.editorUiAlias,
 		isDeletable: model.isDeletable,

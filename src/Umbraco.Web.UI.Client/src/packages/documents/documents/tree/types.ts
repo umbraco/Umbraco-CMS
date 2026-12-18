@@ -1,8 +1,10 @@
 import type { UmbDocumentEntityType, UmbDocumentRootEntityType } from '../entity.js';
 import type { UmbDocumentVariantState } from '../variant-state.js';
 import type {
+	UmbAncestorsOfTreeItemsRequestArgs,
 	UmbTreeChildrenOfRequestArgs,
 	UmbTreeItemModel,
+	UmbTreeItemsRequestArgs,
 	UmbTreeRootItemsRequestArgs,
 	UmbTreeRootModel,
 } from '@umbraco-cms/backoffice/tree';
@@ -53,6 +55,18 @@ export interface UmbDocumentTreeRootItemsRequestArgs extends UmbTreeRootItemsReq
 }
 
 export interface UmbDocumentTreeChildrenOfRequestArgs extends UmbTreeChildrenOfRequestArgs {
+	dataType?: {
+		unique: string;
+	};
+}
+
+export interface UmbDocumentTreeItemsRequestArgs extends UmbTreeItemsRequestArgs {
+	dataType?: {
+		unique: string;
+	};
+}
+
+export interface UmbAncestorsOfDocumentTreeItemsRequestArgs extends UmbAncestorsOfTreeItemsRequestArgs {
 	dataType?: {
 		unique: string;
 	};

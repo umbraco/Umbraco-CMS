@@ -70,8 +70,9 @@ public class HealthCheckNotifierJobTests
         bool? publishedAfterScopeEnded = null;
         bool? sentAfterScopeEnded = null;
         _mockEventAggregator
-            .Setup(x => x.Publish(It.IsAny<HealthCheckCompletedNotification>()))
-            .Callback(() => publishedAfterScopeEnded = _scopeDisposed);
+            .Setup(x => x.PublishAsync(It.IsAny<HealthCheckCompletedNotification>(), It.IsAny<CancellationToken>()))
+            .Callback(() => publishedAfterScopeEnded = _scopeDisposed)
+            .Returns(Task.CompletedTask);
         _mockNotificationMethod
             .Setup(x => x.SendAsync(It.IsAny<HealthCheckResults>()))
             .Callback(() => sentAfterScopeEnded = _scopeDisposed)
@@ -112,6 +113,7 @@ public class HealthCheckNotifierJobTests
         _scopeDisposed = false;
         var mockScope = new Mock<ICoreScope>();
         mockScope.Setup(x => x.Dispose()).Callback(() => _scopeDisposed = true);
+        mockScope.Setup(x => x.DisposeAsync()).Callback(() => _scopeDisposed = true).Returns(ValueTask.CompletedTask);
         var mockScopeProvider = new Mock<ICoreScopeProvider>();
         mockScopeProvider
             .Setup(x => x.CreateCoreScope(

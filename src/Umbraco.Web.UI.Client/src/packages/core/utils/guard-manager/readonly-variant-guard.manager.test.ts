@@ -1,9 +1,10 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbReadOnlyVariantGuardManager } from './readonly-variant-guard.manager.js';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -34,124 +35,131 @@ describe('UmbReadOnlyVariantGuardManager', () => {
 			expect(manager.getRules()[1].variantId?.compare(invariantVariant)).to.be.false;
 		});
 
-		it('is not permitted for a variant when no rules', (done) => {
-			manager
-				.isPermittedForVariant(invariantVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+		it('is not permitted for a variant when no rules', () =>
+			withDone((done) => {
+				manager
+					.isPermittedForVariant(invariantVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is permitted for present variant', (done) => {
-			manager.addRule(ruleEn);
+		it('is permitted for present variant', () =>
+			withDone((done) => {
+				manager.addRule(ruleEn);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.true;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.true;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted for incompatible variant', (done) => {
-			manager.addRule(ruleInv);
+		it('is not permitted for incompatible variant', () =>
+			withDone((done) => {
+				manager.addRule(ruleInv);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is permitted by generic rule', (done) => {
-			manager.addRule(rulePlain);
+		it('is permitted by generic rule', () =>
+			withDone((done) => {
+				manager.addRule(rulePlain);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.true;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.true;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted when specific permitted does not permit', (done) => {
-			manager.addRule(rulePlain);
-			manager.addRule(ruleNoEn);
+		it('is not permitted when specific permitted does not permit', () =>
+			withDone((done) => {
+				manager.addRule(rulePlain);
+				manager.addRule(ruleNoEn);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted when generic permitted does not permit', (done) => {
-			manager.addRule(ruleNoPlain);
+		it('is not permitted when generic permitted does not permit', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted despite a specific rule permits', (done) => {
-			manager.addRule(ruleNoPlain);
-			manager.addRule(ruleEn);
+		it('is not permitted despite a specific rule permits', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
+				manager.addRule(ruleEn);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a negative specific rule wins', (done) => {
-			manager.addRule(ruleNoPlain);
-			manager.addRule(ruleEn);
-			manager.addRule(ruleNoEn);
+		it('a negative specific rule wins', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
+				manager.addRule(ruleEn);
+				manager.addRule(ruleNoEn);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a negative general rule wins', (done) => {
-			manager.addRule(ruleNoPlain);
-			manager.addRule(rulePlain);
+		it('a negative general rule wins', () =>
+			withDone((done) => {
+				manager.addRule(ruleNoPlain);
+				manager.addRule(rulePlain);
 
-			manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForVariant(englishVariant)
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Fallback', () => {
 		it('isPermittedForVariant reacts to late fallback updates when no rules match', () => {
 			const emitted: boolean[] = [];
-			const subscription = manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => emitted.push(value));
+			const subscription = manager.isPermittedForVariant(englishVariant).subscribe((value) => emitted.push(value));
 
 			manager.fallbackToPermitted();
 			manager.fallbackToNotPermitted();
@@ -165,9 +173,7 @@ describe('UmbReadOnlyVariantGuardManager', () => {
 		it('isPermittedForVariant is stable when a matching rule determines the result', () => {
 			manager.addRule(ruleEn);
 			const emitted: boolean[] = [];
-			const subscription = manager
-				.isPermittedForVariant(englishVariant)
-				.subscribe((value) => emitted.push(value));
+			const subscription = manager.isPermittedForVariant(englishVariant).subscribe((value) => emitted.push(value));
 
 			manager.fallbackToPermitted();
 			manager.fallbackToNotPermitted();
@@ -180,9 +186,7 @@ describe('UmbReadOnlyVariantGuardManager', () => {
 		it('isPermittedForVariant uses late fallback updates for variants without a matching rule', () => {
 			manager.addRule(ruleEn);
 			const emitted: boolean[] = [];
-			const subscription = manager
-				.isPermittedForVariant(invariantVariant)
-				.subscribe((value) => emitted.push(value));
+			const subscription = manager.isPermittedForVariant(invariantVariant).subscribe((value) => emitted.push(value));
 
 			manager.fallbackToPermitted();
 

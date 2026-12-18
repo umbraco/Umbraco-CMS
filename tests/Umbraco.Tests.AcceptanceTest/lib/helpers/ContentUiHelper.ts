@@ -41,6 +41,7 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly dropdown: Locator;
   private readonly setADateTxt: Locator;
   private readonly chooseMediaPickerBtn: Locator;
+  private readonly focalPointImg: Locator;
   private readonly chooseMemberPickerBtn: Locator;
   private readonly numericTxt: Locator;
   private readonly decimalTxt: Locator;
@@ -109,7 +110,9 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly selectErrorPageDocument: Locator;
   private readonly rollbackItem: Locator;
   private readonly activeRollbackItem: Locator;
+  private readonly rollbackLastPaginationBtn: Locator;
   private readonly actionsMenu: Locator;
+  private readonly contentRootActions: Locator;
   private readonly linkToDocumentBtn: Locator;
   private readonly linkToMediaBtn: Locator;
   private readonly linkToManualBtn: Locator;
@@ -209,6 +212,9 @@ export class ContentUiHelper extends UiBaseLocators {
   private readonly cardContentNode: Locator;
   private readonly documentPickerModal: Locator;
   private readonly collectionCardInDocumentPickerModal: Locator;
+  private readonly documentLinkPickerModal: Locator;
+  private readonly collectionCardInDocumentLinkPickerModal: Locator;
+  private readonly collectionFilterInDocumentLinkPickerModal: Locator;
   private readonly treeViewSwitchBtnInPickerModal: Locator;
   private readonly treeViewClassicOptionBtnInPickerModal: Locator;
   private readonly treeViewTableOptionBtnInPickerModal: Locator;
@@ -249,6 +255,7 @@ export class ContentUiHelper extends UiBaseLocators {
     this.splitView = page.locator('#splitViews');
     this.setADateTxt = page.getByLabel('Set a date…');
     this.chooseMediaPickerBtn = page.locator('umb-property-editor-ui-media-picker #btn-add');
+    this.focalPointImg = page.locator("umb-image-cropper-focus-setter #image");
     this.chooseMemberPickerBtn = page.locator('umb-property-editor-ui-member-picker #btn-add');
     this.numericTxt = page.locator('umb-property-editor-ui-number input');
     this.decimalTxt = page.locator('umb-property-editor-ui-decimal input');
@@ -342,7 +349,8 @@ export class ContentUiHelper extends UiBaseLocators {
     this.selectLoginPageDocument = page.locator('.select-item').filter({hasText: 'Login Page'}).locator('umb-input-document').locator('#button');
     this.selectErrorPageDocument = page.locator('.select-item').filter({hasText: 'Error Page'}).locator('umb-input-document').locator('#button');
     this.rollbackItem = page.locator('.rollback-item');
-    this.actionsMenu = page.locator('uui-scroll-container');
+    this.actionsMenu = page.locator('#action-modal[open] umb-entity-action-list');
+    this.contentRootActions = page.locator('umb-section-sidebar-menu-with-entity-actions #header > umb-entity-actions-bundle');
     this.linkToDocumentBtn = this.linkPickerModal.getByTestId('action:document').locator('#button');
     this.linkToMediaBtn = this.linkPickerModal.getByTestId('action:media').locator('#button');
     this.linkToManualBtn = this.linkPickerModal.getByTestId('action:external').locator('#button');
@@ -351,6 +359,7 @@ export class ContentUiHelper extends UiBaseLocators {
     this.publishModalBtn = this.backofficeModalContainer.getByLabel('Publish', {exact: true});
     this.unpublishModalBtn = this.backofficeModalContainer.getByLabel('Unpublish', {exact: true});
     this.activeRollbackItem = page.locator('.rollback-item.active');
+    this.rollbackLastPaginationBtn = page.locator('umb-content-rollback-modal uui-pagination').getByLabel('Last', {exact: true});
     //Block Grid - Block List
     this.blockListEditor = page.locator('umb-property-editor-ui-block-list');
     this.blockGridEditor = page.locator('umb-property-editor-ui-block-grid');
@@ -455,14 +464,17 @@ export class ContentUiHelper extends UiBaseLocators {
     this.cardContentNode = this.cardCollectionView.locator('uui-card-content-node');
     this.documentPickerModal = page.locator('umb-document-picker-modal');
     this.collectionCardInDocumentPickerModal = this.documentPickerModal.locator('uui-card-content-node');
+    this.documentLinkPickerModal = page.locator('umb-document-link-picker-modal');
+    this.collectionCardInDocumentLinkPickerModal = this.documentLinkPickerModal.locator('uui-card-content-node');
+    this.collectionFilterInDocumentLinkPickerModal = this.documentLinkPickerModal.locator('umb-collection-filter-field').locator('#input');
     // Tree View (Browse tab of a picker, not a collection)
     this.treeViewSwitchBtnInPickerModal = this.sidebarModal.locator('[data-mark="tree:switch-view"]');
     // The alias suffix (Classic/Table) is stable across entity types, but the entity segment isn't, so match on suffix only.
     this.treeViewClassicOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Classic"]');
     this.treeViewTableOptionBtnInPickerModal = this.sidebarModal.locator('[data-mark^="tree:switch-view:"][data-mark$=".Table"]');
-    this.treeTableViewInPickerModal = this.sidebarModal.locator('umb-table-tree-view');
-    this.treeTableRowInPickerModal = this.sidebarModal.locator('umb-table-tree-view uui-table-row');
-    this.selectableTreeTableRowInPickerModal = this.sidebarModal.locator('umb-table-tree-view uui-table-row[selectable]');
+    this.treeTableViewInPickerModal = this.sidebarModal.getByTestId('tree:view:table');
+    this.treeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row');
+    this.selectableTreeTableRowInPickerModal = this.treeTableViewInPickerModal.locator('uui-table-row[selectable]');
     // Public Access
     this.containerSetupBtn = this.container.getByLabel('Setup');
     this.containerEditBtn = this.container.getByLabel('Edit');
@@ -535,12 +547,7 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async openContentCaretButtonForName(name: string) {
-    const menuItem = this.menuItemTree.filter({hasText: name}).last()
-    const isCaretButtonOpen = await menuItem.getAttribute('show-children');
-
-    if (isCaretButtonOpen === null) {
-      await this.clickCaretButtonForContentName(name);
-    }
+    await this.openCaretButtonForName(name);
   }
 
   async clickCaretButtonForContentName(name: string) {
@@ -836,6 +843,14 @@ export class ContentUiHelper extends UiBaseLocators {
     return await this.isVisible(this.sidebarModal.getByText(contentName), isVisible);
   }
 
+  async areContentRootActionsVisible(isVisible: boolean = true) {
+    await this.isVisible(this.contentRootActions.locator('uui-action-bar'), isVisible);
+  }
+
+  async isContentRootActionVisible(actionAlias: string, isVisible: boolean = true) {
+    await this.isVisible(this.contentRootActions.getByTestId(`entity-action:${actionAlias}`), isVisible);
+  }
+
   async isContentInTreeVisible(name: string, isVisible: boolean = true) {
     await this.isVisible(this.documentTreeItem.getByLabel(name, {exact: true}).first(), isVisible);
   }
@@ -902,8 +917,17 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async setFocalPoint(widthPercentage: number = 50, heightPercentage: number = 50) {
-    await this.page.waitForTimeout(ConstantHelper.wait.medium);
-    const element = await this.page.locator('#image').boundingBox();
+    await expect(this.focalPointImg).toBeVisible();
+    let previousWidth = -1;
+    await expect.poll(async () => {
+      const box = await this.focalPointImg.boundingBox();
+      const width = box?.width ?? 0;
+      const settled = width > 0 && width === previousWidth;
+      previousWidth = width;
+      return settled;
+    }, {timeout: ConstantHelper.timeout.medium}).toBeTruthy();
+
+    const element = await this.focalPointImg.boundingBox();
     if (!element) {
       throw new Error('Element not found');
     }
@@ -1379,6 +1403,20 @@ export class ContentUiHelper extends UiBaseLocators {
     await expect(this.rollbackItem).not.toHaveCount(0);
   }
 
+  async goToLastRollbackPage() {
+    // Wait for the modal's async pre-selection of the current version, otherwise it clobbers our pick.
+    await expect(this.activeRollbackItem).toBeVisible();
+    const firstVersionDate = await this.rollbackItem.first().locator('umb-localize-date').getAttribute('date');
+    await this.click(this.rollbackLastPaginationBtn);
+    await expect(this.rollbackItem.first().locator('umb-localize-date')).not.toHaveAttribute('date', firstVersionDate ?? '');
+  }
+
+  async clickOldestRollbackItemOnPage() {
+    const oldestVersion = this.rollbackItem.last();
+    await this.click(oldestVersion);
+    await expect(oldestVersion).toHaveClass(/active/);
+  }
+
   async clickRollbackCancelButton() {
     await this.click(this.rollbackCancelBtn);
   }
@@ -1575,7 +1613,7 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async clickEditBlockListEntryWithName(blockListElementName: string) {
-    await this.click(this.blockListEntry.filter({hasText: blockListElementName}).getByLabel('edit'), {force: true});
+    await this.click(this.blockListEntry.filter({hasText: blockListElementName}).getByLabel('edit'));
   }
 
   async clickEditBlockGridEntryWithName(blockGridElementName: string) {
@@ -1954,9 +1992,9 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async clickBlockCardWithName(name: string, toForce: boolean = false) {
-    const blockWithNameLocator = this.page.locator('uui-card-block-type', {
-      hasText: name,
-    });
+    const blockWithNameLocator = this.page
+      .locator('umb-block-catalogue-modal')
+      .locator('umb-figure-card', {hasText: name});
     // The card can sit below the fold in the nested-block picker; scrollIntoView brings it in and, unlike
     // the raw scrollIntoViewIfNeeded, waits for visibility first so a missing card fails fast.
     await this.scrollIntoView(blockWithNameLocator);
@@ -2222,6 +2260,19 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async clickCollectionCardInPickerModal(name: string) {
     await this.click(this.collectionCardInDocumentPickerModal.filter({hasText: name}));
+  }
+
+  async enterFilterKeywordInLinkPickerCollection(keyword: string) {
+    await this.enterText(this.collectionFilterInDocumentLinkPickerModal, keyword);
+    await this.pressKey(this.collectionFilterInDocumentLinkPickerModal, 'Enter');
+  }
+
+  async isCollectionCardInLinkPickerModalVisible(name: string, isVisible: boolean = true) {
+    await this.isVisible(this.collectionCardInDocumentLinkPickerModal.filter({has: this.page.getByText(name, {exact: true})}), isVisible);
+  }
+
+  async clickCollectionCardInLinkPickerModal(name: string) {
+    await this.click(this.collectionCardInDocumentLinkPickerModal.filter({has: this.page.getByText(name, {exact: true})}));
   }
 
   async changeTreeToTableView() {
