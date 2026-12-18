@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -53,7 +53,7 @@ describe('UmbEntityReferenceCountManager', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let manager: UmbEntityReferenceCountManager;
 
-	before(() => {
+	beforeAll(() => {
 		const manifest: ManifestApi<UmbTestReferenceRepository> = {
 			type: 'my-test-type',
 			alias: TEST_REPOSITORY_ALIAS,
@@ -63,7 +63,7 @@ describe('UmbEntityReferenceCountManager', () => {
 		umbExtensionsRegistry.register(manifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_REPOSITORY_ALIAS);
 	});
 

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -11,6 +11,7 @@ import { UMB_ELEMENT_OR_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS } from '.
 import { UMB_USER_PERMISSION_ELEMENT_READ } from '../constants.js';
 import { UMB_USER_PERMISSION_ELEMENT_FOLDER_READ } from '../../folder/user-permissions/constants.js';
 import { UMB_ELEMENT_ENTITY_TYPE } from '../../entity.js';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-controller-host-combined-permission')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -48,7 +49,7 @@ describe('UmbElementOrElementFolderUserPermissionCondition', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let condition: UmbElementOrElementFolderUserPermissionCondition;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('userPermissions');
 	});
 
@@ -63,7 +64,7 @@ describe('UmbElementOrElementFolderUserPermissionCondition', () => {
 	});
 
 	describe('Element read only', () => {
-		it('should be permitted when user has element read but not folder read', (done) => {
+		it('should be permitted when user has element read but not folder read', () => withDone((done) => {
 			hostElement.setEntity({ unique: 'permissions-element-read-only-id', entityType: UMB_ELEMENT_ENTITY_TYPE });
 			hostElement.setEntityAncestors([]);
 
@@ -76,11 +77,11 @@ describe('UmbElementOrElementFolderUserPermissionCondition', () => {
 					done();
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Folder read only', () => {
-		it('should be permitted when user has folder read but not element read', (done) => {
+		it('should be permitted when user has folder read but not element read', () => withDone((done) => {
 			hostElement.setEntity({ unique: 'permissions-folder-read-only-id', entityType: UMB_ELEMENT_ENTITY_TYPE });
 			hostElement.setEntityAncestors([]);
 
@@ -93,11 +94,11 @@ describe('UmbElementOrElementFolderUserPermissionCondition', () => {
 					done();
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Both read', () => {
-		it('should be permitted when user has both element read and folder read', (done) => {
+		it('should be permitted when user has both element read and folder read', () => withDone((done) => {
 			hostElement.setEntity({ unique: 'permissions-both-read-id', entityType: UMB_ELEMENT_ENTITY_TYPE });
 			hostElement.setEntityAncestors([]);
 
@@ -110,11 +111,11 @@ describe('UmbElementOrElementFolderUserPermissionCondition', () => {
 					done();
 				},
 			});
-		});
+		}));
 	});
 
 	describe('Neither read', () => {
-		it('should not be permitted when user has neither element read nor folder read', (done) => {
+		it('should not be permitted when user has neither element read nor folder read', () => withDone((done) => {
 			hostElement.setEntity({ unique: 'permissions-neither-read-id', entityType: UMB_ELEMENT_ENTITY_TYPE });
 			hostElement.setEntityAncestors([]);
 
@@ -138,6 +139,6 @@ describe('UmbElementOrElementFolderUserPermissionCondition', () => {
 				condition.hostDisconnected();
 				done();
 			}, 200);
-		});
+		}));
 	});
 });

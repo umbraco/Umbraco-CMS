@@ -1,6 +1,7 @@
 import { onInit, onUnload } from './entry-point.js';
 import { UmbTestCurrentUserDefaultPermissionHostElement } from './user-permission/current-user/current-user-default-permission.test-utils.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';

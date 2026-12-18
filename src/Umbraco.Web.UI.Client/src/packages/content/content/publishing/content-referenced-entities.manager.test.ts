@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -74,7 +74,7 @@ describe('UmbContentReferencedEntitiesManager', () => {
 	let host: UmbTestControllerHostElement;
 	let manager: UmbContentReferencedEntitiesManager;
 
-	before(() => {
+	beforeAll(() => {
 		const entityReferenceManifest: ManifestPropertyValueEntityReference = {
 			type: 'propertyValueEntityReference',
 			name: 'Test Entity Reference Resolver',
@@ -109,7 +109,7 @@ describe('UmbContentReferencedEntitiesManager', () => {
 		umbExtensionsRegistry.register(publishAwarenessManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister('Umb.Test.ReferencedEntitiesManager.EntityReferenceResolver');
 		umbExtensionsRegistry.unregister('Umb.Test.ReferencedEntitiesManager.UnawareEntityReferenceResolver');
 		umbExtensionsRegistry.unregister(TEST_ITEM_REPOSITORY_ALIAS);

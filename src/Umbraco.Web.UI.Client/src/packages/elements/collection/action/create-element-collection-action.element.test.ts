@@ -1,6 +1,7 @@
 import { UmbCreateElementCollectionActionElement } from './create-element-collection-action.element.js';
 import { UMB_ELEMENT_FOLDER_ENTITY_TYPE } from '../../entity.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -66,12 +67,12 @@ describe('UmbCreateElementCollectionActionElement', () => {
 		await element.updateComplete;
 	};
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('userPermissions');
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((manifest) => manifest.alias));
 	});
 

@@ -1,5 +1,6 @@
 import { UmbInputRichMediaElement } from './input-rich-media.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbClipboardCopyRequestEvent } from '@umbraco-cms/backoffice/clipboard';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 

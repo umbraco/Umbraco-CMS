@@ -1,5 +1,6 @@
 import { UmbViewController } from './view.controller.js';
-import { expect, nextFrame } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { nextFrame } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { umbLocalizationManager } from '@umbraco-cms/backoffice/localization-api';

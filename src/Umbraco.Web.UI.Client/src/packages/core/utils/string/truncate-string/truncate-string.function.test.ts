@@ -1,5 +1,5 @@
 import { truncateString } from './truncate-string.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('truncateString', () => {
 	it('returns an empty string when no input is given', () => {

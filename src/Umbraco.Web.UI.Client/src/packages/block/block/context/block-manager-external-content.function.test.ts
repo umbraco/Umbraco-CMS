@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { findExternalContentVariant } from './block-manager-external-content.function.js';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 

@@ -1,7 +1,7 @@
 import type { ManifestActionGroupBase } from './action-group.extension.js';
 import type { UmbActionGroupBlock, UmbGroupableAction } from './order-actions-by-group.function.js';
 import { umbOrderActionsByGroup } from './order-actions-by-group.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const action = (alias: string, weight: number, group?: string): UmbGroupableAction => ({
 	alias,

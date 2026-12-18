@@ -1,5 +1,6 @@
 import { UmbAuthContext, type UmbAuthSession } from './auth.context.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 
@@ -774,9 +775,8 @@ describe('UmbAuthContext', () => {
 			expect(userChanges).to.equal(0);
 		});
 
-		it('treats a signed-in user that cannot be determined as a different user', async function () {
-			// Every lookup attempt fails, so this waits for all retries
-			this.timeout(6000);
+		// Every lookup attempt fails, so this waits for all retries
+		it('treats a signed-in user that cannot be determined as a different user', { timeout: 6000 }, async function () {
 			respondToUserCall = () => Promise.reject(new TypeError('Failed to fetch'));
 			context.timeOut();
 

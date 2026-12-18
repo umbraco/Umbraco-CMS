@@ -1,5 +1,5 @@
 import { stringOrStringArrayContains } from './string-or-string-array-contains.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('stringOrStringArrayContains', () => {
 	it('returns true if a string matches a search string', () => {

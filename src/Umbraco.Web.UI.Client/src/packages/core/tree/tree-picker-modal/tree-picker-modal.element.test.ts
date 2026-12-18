@@ -1,7 +1,8 @@
 import { UmbTreePickerModalElement } from './tree-picker-modal.element.js';
 import type { UmbTreePickerModalData } from './types.js';
 import type { UmbTreeItemModelBase } from '../types.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
 import { UmbTreeItemOpenEvent } from '../tree-item/events/tree-item-open.event.js';

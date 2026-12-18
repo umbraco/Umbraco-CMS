@@ -1,7 +1,8 @@
 import { UmbAuthContext } from '../auth.context.js';
 import type { UmbModalAuthTimeoutConfig } from '../modals/umb-auth-timeout-modal.token.js';
 import { UmbAuthSessionTimeoutController } from './auth-session-timeout.controller.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
@@ -80,7 +81,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 	it('opens the timeout modal when the session enters the warning zone', async () => {
 		await injectSession(10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		expect(openedModals[0].remainingTimeInSeconds).to.be.greaterThan(0);
 		expect(openedModals[0].remainingTimeInSeconds).to.be.at.most(10);
 		expect(timeOutCalls).to.equal(0);
@@ -90,7 +91,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 		context.keepAlive = async () => true;
 		await injectSession(10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		openedModals[0].onContinue();
 		await aTimeout(10);
 
@@ -101,11 +102,10 @@ describe('UmbAuthSessionTimeoutController', () => {
 		context.keepAlive = async () => false;
 		await injectSession(10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		openedModals[0].onContinue();
-		await aTimeout(10);
 
-		expect(timeOutCalls).to.equal(1);
+		await vi.waitFor(() => expect(timeOutCalls).to.equal(1));
 	});
 
 	// A missing expiry means the server did not say when the session ends. Scheduling a warning
@@ -120,21 +120,23 @@ describe('UmbAuthSessionTimeoutController', () => {
 		expect(timeOutCalls).to.equal(0);
 	});
 
-	it('times out instead of opening the modal when the warning timer fires after the session expired (e.g. after system sleep)', async function () {
-		this.timeout(5000);
+	it(
+		'times out instead of opening the modal when the warning timer fires after the session expired (e.g. after system sleep)',
+		{ timeout: 5000 },
+		async function () {
+			// Session expires in 17s, warning buffer is 15s, so the warning timer is scheduled 2s out.
+			await injectSession(17);
+			expect(openedModals).to.have.lengthOf(0);
 
-		// Session expires in 17s, warning buffer is 15s, so the warning timer is scheduled 2s out.
-		await injectSession(17);
-		expect(openedModals).to.have.lengthOf(0);
+			// Simulate system sleep / background-tab throttling: the wall clock jumps past the
+			// session expiry while the scheduled timer has not fired yet.
+			Date.now = () => realDateNow() + 60_000;
 
-		// Simulate system sleep / background-tab throttling: the wall clock jumps past the
-		// session expiry while the scheduled timer has not fired yet.
-		Date.now = () => realDateNow() + 60_000;
+			// Wait for the real 2s timer to fire (with slack for slow CI agents).
+			await aTimeout(2500);
 
-		// Wait for the real 2s timer to fire (with slack for slow CI agents).
-		await aTimeout(2500);
-
-		expect(openedModals).to.have.lengthOf(0);
-		expect(timeOutCalls).to.equal(1);
-	});
+			expect(openedModals).to.have.lengthOf(0);
+			expect(timeOutCalls).to.equal(1);
+		},
+	);
 });

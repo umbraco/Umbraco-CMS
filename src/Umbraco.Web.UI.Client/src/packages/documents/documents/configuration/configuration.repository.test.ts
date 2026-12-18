@@ -2,7 +2,7 @@ import { useMockHandlers, resetMockHandlers } from '../../../../../mocks/index.j
 import { _resetDocumentConfigurationCacheForTesting } from './configuration.cache.js';
 import { UmbDocumentConfigurationRepository } from './configuration.repository.js';
 import type { UmbDocumentConfigurationModel } from './types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';

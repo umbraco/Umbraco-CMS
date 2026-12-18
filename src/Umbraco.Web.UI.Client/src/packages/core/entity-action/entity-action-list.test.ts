@@ -1,7 +1,8 @@
 import { UmbEntityActionListElement } from './entity-action-list.element.js';
 import type { ManifestEntityAction } from './entity-action.extension.js';
 import { UmbEntityActionBase } from './entity-action-base.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement, html as litHtml } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
