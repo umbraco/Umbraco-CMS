@@ -302,6 +302,11 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
 
     protected void MapBlockValueToEditor(IProperty property, TValue blockValue, string? culture, string? segment)
     {
+        // A block value read without a culture may still be nested inside a culture specific property value (an
+        // invariant nested block property within a culture variant block property). In that case its culture variant
+        // contents belong to the enclosing culture, so align to that rather than falling back to the default language.
+        culture ??= BlockEditorEnclosingCulture.Current;
+
         MapBlockItemDataToEditor(property, blockValue.ContentData, culture, segment);
         MapBlockItemDataToEditor(property, blockValue.SettingsData, culture, segment);
         _blockEditorVarianceHandler.AlignExposeVariance(blockValue, culture);
@@ -364,7 +369,13 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
                 var tempProp = new Property(propertyType);
                 tempProp.SetValue(blockPropertyValue.Value, blockPropertyValue.Culture, blockPropertyValue.Segment);
 
-                var editorValue = valueEditor.ToEditor(tempProp, blockPropertyValue.Culture, blockPropertyValue.Segment);
+                // The value is read with its own culture, which is null for an invariant property. Any block value it
+                // contains must still align to the culture of this level, so make it available as the enclosing culture.
+                object? editorValue;
+                using (blockPropertyValue.Culture is null ? BlockEditorEnclosingCulture.Use(culture) : null)
+                {
+                    editorValue = valueEditor.ToEditor(tempProp, blockPropertyValue.Culture, blockPropertyValue.Segment);
+                }
 
                 // update the raw value since this is what will get serialized out
                 blockPropertyValue.Value = editorValue;
