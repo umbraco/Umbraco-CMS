@@ -1,6 +1,7 @@
 import type { UmbEntityCreateOptionActionListModalData } from './entity-create-option-action-list-modal.token.js';
 import { UmbEntityCreateOptionActionListModalElement } from './entity-create-option-action-list-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbEntityCreateOptionActionBase } from '@umbraco-cms/backoffice/entity-create-option-action';
 import type { UmbRefItemElement } from '@umbraco-cms/backoffice/components';

@@ -1,7 +1,8 @@
 import type { UmbFolderModel } from '../types.js';
 import type { UmbFolderCreateModalData } from './folder-create-modal.token.js';
 import { UmbFolderCreateModalElement } from './folder-create-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
 

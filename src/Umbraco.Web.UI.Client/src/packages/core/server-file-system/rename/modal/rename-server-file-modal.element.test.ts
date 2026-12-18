@@ -1,6 +1,7 @@
 import type { UmbRenameModalData } from './rename-server-file-modal.token.js';
 import { UmbRenameModalElement } from './rename-server-file-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
 
