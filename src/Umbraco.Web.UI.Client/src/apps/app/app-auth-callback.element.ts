@@ -10,8 +10,9 @@ import { ensureLocalPath } from '@umbraco-cms/backoffice/utils';
  * cookie and redirected here; the boot probe + `authorized` broadcast also already ran (`auth-callback`
  * isn't in `UmbAppElement#setup`'s skip list). So this element only waits for `isAuthorized` to settle:
  * on success it returns to the backoffice, and on failure it reports, rather than returning on a session
- * that never arrived. It never closes its own window: a script may close any tab another page opened, and
- * only the window that opened a sign-in popup can tell it is one, so that window closes it.
+ * that never arrived. A script may close any tab another page opened, and only the window that opened a
+ * sign-in popup can tell it is one. So that window closes it, and this element closes its own window only
+ * when that window claims it, which it does when the identity provider cut the popup off from it.
  */
 @customElement('umb-app-auth-callback')
 export class UmbAppAuthCallbackElement extends UmbLitElement {
@@ -19,6 +20,7 @@ export class UmbAppAuthCallbackElement extends UmbLitElement {
 	private _failed = false;
 
 	#backofficePath = '/umbraco';
+	#authContext?: typeof UMB_AUTH_CONTEXT.TYPE;
 	#returnTimeout?: ReturnType<typeof setTimeout>;
 
 	constructor() {
@@ -29,11 +31,12 @@ export class UmbAppAuthCallbackElement extends UmbLitElement {
 		});
 
 		this.consumeContext(UMB_AUTH_CONTEXT, (authContext) => {
+			this.#authContext = authContext;
 			this.observe(
 				authContext?.isAuthorized,
 				(isAuthorized) => {
 					if (isAuthorized) {
-						this.#return();
+						void this.#return();
 						return;
 					}
 
@@ -52,7 +55,13 @@ export class UmbAppAuthCallbackElement extends UmbLitElement {
 		clearTimeout(this.#returnTimeout);
 	}
 
-	#return(): void {
+	async #return(): Promise<void> {
+		// A browser may refuse the close, so the return below still applies until window.closed says otherwise.
+		if (await this.#authContext?.isSignInPopup()) {
+			window.close();
+		}
+		if (!this.isConnected) return;
+
 		// Give the window that opened a sign-in popup time to close it, before loading the backoffice in it.
 		// Return to the server-carried returnUrl (re-validated local), else the backoffice root.
 		this.#returnTimeout = setTimeout(() => {
