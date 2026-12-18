@@ -1009,8 +1009,13 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 	 * @returns {Promise<DetailModelType>}  {Promise<DetailModelType>}
 	 * @memberof UmbContentDetailWorkspaceContextBase
 	 */
-	public constructSaveData(variantIds: Array<UmbVariantId>): Promise<DetailModelType> {
-		return this._data.constructData(variantIds);
+	public async constructSaveData(variantIds: Array<UmbVariantId>): Promise<DetailModelType> {
+		const data = await this._data.constructData(variantIds);
+		const cultures = new Set(data.variants.map((variant) => variant.culture));
+
+		// Presets can populate values before a culture has been created.
+		data.values = data.values.filter((value) => value.culture === null || cultures.has(value.culture));
+		return data;
 	}
 
 	protected async _handleSubmit(): Promise<void> {
