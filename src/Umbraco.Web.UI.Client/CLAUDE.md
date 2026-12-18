@@ -17,6 +17,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 - **[Repositories](./docs/repositories.md)** - Repository categories (detail, item, tree, collection, action-specific), file structure, naming, extension registration, data source delegation
 - **[Package Development](./docs/package-development.md)** - Package & module structure, folder structure conventions, localization, organizational rules
 - **[Value Type](./docs/value-type.md)** - Compile-time type map (`UmbValueTypeMap`); declaring typed value type constants via declaration merging
+- **[Permissions](./docs/permissions.md)** - Permission registry: verbs, sources, types, evaluators, decision rules, `Umb.Condition.Permission`, workspace bridge
 - **[Value Summary](./docs/value-summary.md)** - `valueSummary` extension type; rendering compact values in collection views, batch resolver pattern, coordinator
 
 ### Development
@@ -59,6 +60,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Build, style, or write copy for any UI        | [docs/design-choices.md](./docs/design-choices.md) — default to no icon, no colour, terse contextual copy                     |
 | Create a repository or data source            | [docs/repositories.md](./docs/repositories.md) + [docs/data-flow.md](./docs/data-flow.md)                                     |
 | Add error handling or debugging               | [docs/error-handling.md](./docs/error-handling.md)                                                                            |
+| Gate UI with permission verbs, or add a user permission, permission source or evaluator | [docs/permissions.md](./docs/permissions.md) |
 | Write or modify tests                         | [docs/testing.md](./docs/testing.md)                                                                                          |
 | Work with auth or security                    | [docs/security.md](./docs/security.md) + [docs/edge-cases.md](./docs/edge-cases.md#auth--cross-tab-coordination)             |
 | Scaffold a new package or module              | [docs/package-development.md](./docs/package-development.md)                                                                  |
@@ -90,6 +92,9 @@ This is not optional. Skipping these leads to convention violations that are cau
 | Create a new extension type                                   | [`general-create-extension-type`](./.claude/skills/general-create-extension-type/SKILL.md)       |
 | Create a kind (reusable defaults for an extension type)       | [`general-create-kind`](./.claude/skills/general-create-kind/SKILL.md)                           |
 | Create an extension condition                                 | [`general-create-condition`](./.claude/skills/general-create-condition/SKILL.md)                 |
+| Gate UI with permission verbs (`Umb.Condition.Permission`, `globalPermission`, workspace bridge) | [`general-add-permission`](./.claude/skills/general-add-permission/SKILL.md) |
+| Add user permissions admins assign in user groups, per entity included (`entityUserPermission`, granular permissions) | [`general-add-user-permission`](./.claude/skills/general-add-user-permission/SKILL.md) |
+| Push permissions from runtime state, or add a permission type and evaluator | [`general-create-permission-source`](./.claude/skills/general-create-permission-source/SKILL.md) |
 | Add user-facing, translatable text                            | [`general-add-localization`](./.claude/skills/general-add-localization/SKILL.md)                 |
 | Declare a value type                                          | [`general-add-value-type`](./.claude/skills/general-add-value-type/SKILL.md)                     |
 | Render a value compactly in collection views                  | [`general-add-value-summary`](./.claude/skills/general-add-value-summary/SKILL.md)               |

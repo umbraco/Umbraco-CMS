@@ -141,6 +141,7 @@ Adds entity detail CRUD lifecycle on top of submittable:
 - `delete(unique)` — delete entity via repository
 - `validationContext` — base validation context (always present)
 - `loading` / `forbidden` state managers
+- Permission verbs reach `readOnlyGuard` and `forbidden` through `UmbEntityDetailWorkspacePermissionBridgeController`, which each concrete workspace context creates in its constructor (the base classes don't) — see [Permissions — Consuming](./permissions.md#consuming)
 - Navigation-away guard (unsaved changes modal)
 - Event dispatching for tree refresh after create/update
 
