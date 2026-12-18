@@ -534,7 +534,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
 
         // Act
         Guid? result;
-        using (ScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
 #pragma warning disable CS0618 // Type or member is obsolete
             result = await GetRequiredService<IDynamicRootRepository>().NearestAncestorOrSelfAsync(origins, queryStep);
@@ -565,7 +565,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
 
         // Act
         Guid? result;
-        using (ScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
 #pragma warning disable CS0618 // Type or member is obsolete
             result = await GetRequiredService<IDynamicRootRepository>().FurthestAncestorOrSelfAsync(origins, queryStep);

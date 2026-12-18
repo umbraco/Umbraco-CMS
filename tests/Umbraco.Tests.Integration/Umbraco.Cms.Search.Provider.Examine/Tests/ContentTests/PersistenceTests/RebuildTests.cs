@@ -83,7 +83,7 @@ public class RebuildTests : UmbracoIntegrationTest
         await CreateContentWithPersistence(publish);
         var indexAlias = GetIndexAlias(publish);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document exists in database (from initial indexing)
             IndexDocument? rootDocInitial = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -100,7 +100,7 @@ public class RebuildTests : UmbracoIntegrationTest
         // Trigger rebuild
         ContentIndexingService.Rebuild(indexAlias, TestBase.DefaultOrigin);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document now exists in database again (rebuilt from content)
             IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -117,7 +117,7 @@ public class RebuildTests : UmbracoIntegrationTest
         var indexAlias = GetIndexAlias(publish);
 
         IndexField[] rootFieldsBefore;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document exists in database
             IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -129,7 +129,7 @@ public class RebuildTests : UmbracoIntegrationTest
         // Trigger rebuild
         ContentIndexingService.Rebuild(indexAlias, TestBase.DefaultOrigin);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document still exists and fields are the same (fetched from DB, not recalculated)
             IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -147,7 +147,7 @@ public class RebuildTests : UmbracoIntegrationTest
         await CreateContentWithPersistence(publish);
         var indexAlias = GetIndexAlias(publish);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document exists in database with original name
             IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -168,7 +168,7 @@ public class RebuildTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the database now has the updated name
             IndexDocument? rootDocUpdated = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -181,7 +181,7 @@ public class RebuildTests : UmbracoIntegrationTest
         // Trigger rebuild with useDatabase=false (should recalculate, not use stale DB data)
         ContentIndexingService.Rebuild(indexAlias, TestBase.DefaultOrigin);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the database now has fresh recalculated fields with the actual content name
             IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);

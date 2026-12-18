@@ -514,7 +514,7 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
         var dataTypeService = GetRequiredService<IDataTypeService>();
         var templateService = GetRequiredService<ITemplateService>();
 
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var templateRepository = CreateRepository(provider);
             var globalSettings = new GlobalSettings();

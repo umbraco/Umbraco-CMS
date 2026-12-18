@@ -1,8 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -179,7 +177,7 @@ internal sealed class RelationRepositoryTest : UmbracoIntegrationTest
     {
         var (createdContent, createdMembers, createdMedia) = await CreateTestDataForPagingTests();
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var repository = CreateRepository(ScopeProvider, out var relationTypeRepository);
 
@@ -255,7 +253,7 @@ internal sealed class RelationRepositoryTest : UmbracoIntegrationTest
         var relType = RelationService.GetRelationTypeByAlias(Constants.Conventions.RelationTypes.RelatedMediaAlias);
         RelationService.Relate(media.Id, media.Id, relType);
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var repository = CreateRepository(ScopeProvider, out var relationTypeRepository);
 
@@ -276,7 +274,7 @@ internal sealed class RelationRepositoryTest : UmbracoIntegrationTest
     {
         var (createdContent, createdMembers, _) = await CreateTestDataForPagingTests();
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var repository = CreateRepository(ScopeProvider, out _);
 
@@ -572,7 +570,7 @@ internal sealed class RelationRepositoryTest : UmbracoIntegrationTest
             new Guid("A2CB7800-F571-4787-9638-BC48539A0EFB"),
             false);
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var accessor = (IScopeAccessor)ScopeProvider;
             var relationTypeRepository = new RelationTypeRepository(accessor, AppCaches.Disabled, Mock.Of<ILogger<RelationTypeRepository>>(), Mock.Of<IRepositoryCacheVersionService>(), Mock.Of<ICacheSyncService>());
