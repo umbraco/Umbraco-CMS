@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Primitives;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.DeliveryApi;
 
 namespace Umbraco.Cms.Api.Delivery.Caching;
 
@@ -26,4 +27,7 @@ internal sealed class DeliveryApiOutputCacheMediaPolicy : DeliveryApiOutputCache
 
     /// <inheritdoc />
     protected override string AllItemsTag => Constants.DeliveryApi.OutputCache.AllMediaTag;
+
+    /// <inheritdoc />
+    protected override bool HasAccess(IApiAccessService apiAccessService) => apiAccessService.HasMediaAccess();
 }

@@ -264,8 +264,11 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
                 HandleRouting(payload);
             }
 
-            HandleNavigation(payload);
+            // Update publish status before navigation: once navigation places a node under new ancestors, the
+            // published-ancestor check reads their status, so it must already be current. Publish status is read
+            // from the database, so it doesn't depend on navigation having run.
             HandlePublished(payload);
+            HandleNavigation(payload);
 
             HandleMemoryCache(payload);
 
@@ -305,8 +308,8 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             // There's no other way to detect trashed content as the change type is only Remove when deleted permanently
             var isTrashed = x.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) && x.PublishedCultures is null && x.UnpublishedCultures is null;
 
-            // Skip blueprints and only clear the partial cache for removals or refreshes with changes
-            return x.Blueprint == false && (isTrashed || (isRelevantChangeType && hasChanges));
+            // Skip blueprints and only clear the partial cache for removals, restores or refreshes with changes
+            return x.Blueprint == false && (isTrashed || IsRestoreOfUnpublishedRoot(x) || (isRelevantChangeType && hasChanges));
         });
     }
 
@@ -535,7 +538,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         {
             _publishStatusManagementService.AddOrUpdateStatus(payload.Key.Value);
         }
-        else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) && HasPublishStatusUpdates(payload))
+        else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) && (HasPublishStatusUpdates(payload) || IsRestoreOfUnpublishedRoot(payload)))
         {
             _publishStatusManagementService.AddOrUpdateStatusWithDescendants(payload.Key.Value);
         }
@@ -544,6 +547,13 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
     private static bool HasPublishStatusUpdates(JsonPayload payload) =>
         (payload.PublishedCultures is not null && payload.PublishedCultures.Length > 0) ||
         (payload.UnpublishedCultures is not null && payload.UnpublishedCultures.Length > 0);
+
+    // An empty, rather than null, set of unpublished cultures on a branch refresh marks the restore of a root that
+    // was already unpublished: no culture changed, but the publish status held for the branch can be stale.
+    private static bool IsRestoreOfUnpublishedRoot(JsonPayload payload) =>
+        payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch) &&
+        payload.PublishedCultures is null &&
+        payload.UnpublishedCultures is { Length: 0 };
 
     private void HandleIdKeyMap(JsonPayload payload)
     {

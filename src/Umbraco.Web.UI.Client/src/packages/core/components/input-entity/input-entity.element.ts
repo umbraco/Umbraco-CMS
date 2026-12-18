@@ -7,6 +7,7 @@ import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbPickerInputContext } from '@umbraco-cms/backoffice/picker-input';
 import { isAboveZeroAndBelowMinimum, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
 import { getItemFallbackName, type UmbItemModel } from '@umbraco-cms/backoffice/entity-item';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes } from '@umbraco-cms/backoffice/external/uui';
 
 @customElement('umb-input-entity')
 export class UmbInputEntityElement extends UmbFormControlMixin<string | undefined, typeof UmbLitElement>(
@@ -54,13 +55,13 @@ export class UmbInputEntityElement extends UmbFormControlMixin<string | undefine
 	#min: number = 0;
 
 	/**
-	 * Min validation message.
+	 * Min validation message. When not set, a localized message stating the minimum and how many more items are needed is used.
 	 * @type {string}
 	 * @attr
-	 * @default
+	 * @default undefined
 	 */
 	@property({ type: String, attribute: 'min-message' })
-	minMessage = 'This field needs more items';
+	minMessage?: string;
 
 	/**
 	 * This is a maximum amount of selected items in this input.
@@ -86,13 +87,13 @@ export class UmbInputEntityElement extends UmbFormControlMixin<string | undefine
 	#max: number = Infinity;
 
 	/**
-	 * Max validation message.
+	 * Max validation message. When not set, a localized message stating the maximum and how many items are over it is used.
 	 * @type {string}
 	 * @attr
-	 * @default
+	 * @default undefined
 	 */
 	@property({ type: String, attribute: 'max-message' })
-	maxMessage = 'This field exceeds the allowed amount of items';
+	maxMessage?: string;
 
 	@property({ type: Array })
 	public set selection(uniques: Array<string>) {
@@ -131,13 +132,25 @@ export class UmbInputEntityElement extends UmbFormControlMixin<string | undefine
 
 		this.addValidator(
 			'rangeUnderflow',
-			() => this.minMessage,
+			() =>
+				this.minMessage ||
+				this.localize.term(
+					'validation_entriesShort',
+					this.min,
+					(this.min ?? 0) - (this.#pickerContext?.getSelection().length ?? 0),
+				),
 			() => isAboveZeroAndBelowMinimum(this.#pickerContext?.getSelection().length ?? 0, this.min),
 		);
 
 		this.addValidator(
 			'rangeOverflow',
-			() => this.maxMessage,
+			() =>
+				this.maxMessage ||
+				this.localize.term(
+					'validation_entriesExceed',
+					this.max,
+					(this.#pickerContext?.getSelection().length ?? 0) - (this.max ?? 0),
+				),
 			() => !!this.max && (this.#pickerContext?.getSelection().length ?? 0) > this.max,
 		);
 	}
@@ -208,9 +221,47 @@ export class UmbInputEntityElement extends UmbFormControlMixin<string | undefine
 	}
 
 	static override styles = [
+		UUIBlinkKeyframes,
 		css`
 			#btn-add {
 				width: 100%;
+			}
+
+			uui-ref-node::after {
+				content: '';
+				position: absolute;
+				z-index: 1;
+				pointer-events: none;
+				inset: 0;
+				border: 1px solid transparent;
+				border-radius: var(--uui-border-radius);
+
+				transition: border-color 240ms ease-in;
+			}
+
+			uui-ref-node[drag-placeholder] {
+				--uui-color-focus: transparent;
+				color: transparent;
+			}
+
+			uui-ref-node[drag-placeholder]::after {
+				display: block;
+				border-width: 2px;
+				border-color: var(--uui-color-interactive-emphasis);
+				animation: ${UUIBlinkAnimationValue};
+			}
+			uui-ref-node[drag-placeholder]::before {
+				content: '';
+				position: absolute;
+				pointer-events: none;
+				inset: 0;
+				border-radius: var(--uui-border-radius);
+				background-color: var(--uui-color-interactive-emphasis);
+				opacity: 0.12;
+			}
+			uui-ref-node[drag-placeholder] > * {
+				transition: opacity 50ms 16ms;
+				opacity: 0;
 			}
 		`,
 	];

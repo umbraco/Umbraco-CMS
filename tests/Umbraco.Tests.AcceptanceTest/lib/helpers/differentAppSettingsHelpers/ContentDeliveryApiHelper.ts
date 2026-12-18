@@ -1,5 +1,8 @@
 ﻿import {expect} from "@playwright/test";
 import {ApiHelpers} from "../ApiHelpers";
+import {ConstantHelper} from '../ConstantHelper';
+
+export type ContentQueryResult = {total: number; items: {name: string}[]};
 
 export class ContentDeliveryApiHelper {
   api: ApiHelpers
@@ -62,6 +65,36 @@ export class ContentDeliveryApiHelper {
     }
 
     return await this.api.get(this.api.baseUrl + '/umbraco/delivery/api/v2/content' + query, undefined, extraHeaders);
+  }
+
+  async waitUntilContentQueryReturnsNames(filter: string | undefined, sort: string | undefined, expectedNames: string[], expectedTotal?: number, extraHeaders?: { [key: string]: string; }): Promise<ContentQueryResult> {
+    const take = 100;
+    expect(expectedNames.length).toBeGreaterThan(0);
+    let contentItemsJson: ContentQueryResult | undefined;
+    await expect
+      .poll(
+        async () => {
+          const response = await this.getContentItemsFromAQuery(extraHeaders, undefined, filter, sort, 0, take);
+          if (!response.ok()) {
+            return [`query failed with status ${response.status()}`];
+          }
+          contentItemsJson = await response.json();
+          if (contentItemsJson.total > take) {
+            return [`page does not hold every match: total ${contentItemsJson.total} exceeds take ${take}`];
+          }
+          const returnedNames = contentItemsJson.items.map((item: {name: string}) => item.name);
+          const missing = expectedNames.filter((name) => !returnedNames.includes(name));
+          if (missing.length > 0) {
+            return missing;
+          }
+          return expectedTotal === undefined || contentItemsJson.total === expectedTotal
+            ? []
+            : [`expected total ${expectedTotal}, got ${contentItemsJson.total}`];
+        },
+        {timeout: ConstantHelper.timeout.pageLoad},
+      )
+      .toEqual([]);
+    return contentItemsJson!;
   }
 
   async verifyBasicPropertiesForContentItem(contentName: string, contentItemJson) {

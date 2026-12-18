@@ -1,5 +1,5 @@
 import { loadManifestPlainJs } from './load-manifest-plain-js.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 interface TestModule {
 	value: string;

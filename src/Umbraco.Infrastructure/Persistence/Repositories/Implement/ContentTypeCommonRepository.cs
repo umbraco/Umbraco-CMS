@@ -10,6 +10,7 @@ using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Factories;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
+using IScope = Umbraco.Cms.Infrastructure.Scoping.IScope;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 
@@ -55,10 +56,24 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
     public IEnumerable<IContentTypeComposition>? GetAllTypes() =>
 
         // use a sliding cache - same as FullDataSet cache policy
-        _appCaches.RuntimeCache.GetCacheItem(CacheKey, GetAllTypesInternal, RepositoryCacheConstants.DefaultCacheDuration, true);
+        GetCache().GetCacheItem(CacheKey, GetAllTypesInternal, RepositoryCacheConstants.DefaultCacheDuration, true);
 
     /// <inheritdoc />
-    public void ClearCache() => _appCaches.RuntimeCache.Clear(CacheKey);
+    public void ClearCache()
+    {
+        // Cache refreshers call this after the scope has exited, so always clear the global cache
+        _appCaches.RuntimeCache.Clear(CacheKey);
+
+        IAppPolicyCache cache = GetCache();
+        if (cache != _appCaches.RuntimeCache)
+        {
+            cache.Clear(CacheKey);
+        }
+    }
+
+    private IAppPolicyCache GetCache() => AmbientScope is { } scope
+        ? RepositoryCacheSelector.Select<IContentTypeComposition>(scope, _appCaches.RuntimeCache)
+        : _appCaches.RuntimeCache;
 
     private IEnumerable<IContentTypeComposition> GetAllTypesInternal()
     {

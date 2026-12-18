@@ -1,4 +1,5 @@
 import { manifests as coreManifests } from './manifests.js';
+import { UmbGlobalPermissionManifestSource } from './permission/global-permission/global-permission-manifest.source.js';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import {
 	UmbBackofficeNotificationContainerElement,
@@ -42,4 +43,5 @@ export const onInit: UmbEntryPointOnInit = (host, extensionRegistry) => {
 	new UmbModalManagerContext(host);
 	new UmbActionEventContext(host);
 	new UmbInteractionMemoryContext(host);
+	new UmbGlobalPermissionManifestSource(host);
 };
