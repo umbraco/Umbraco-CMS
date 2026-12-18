@@ -1,6 +1,7 @@
 import { UmbUfmRenderContext } from '../ufm-render/ufm-render.context.js';
 import { UmbUfmLinkElement } from './link.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 
