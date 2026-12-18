@@ -27,7 +27,7 @@ Each project has targets that run only when an input file is newer than the targ
 - **The login depends on the backoffice source.** Its `tsc` compiles against the backoffice `src/` through the tsconfig paths, and needs the backoffice `node_modules` for `lit`, `rxjs` and UUI. That is why `BuildLogin` restores the backoffice and lists its source as inputs.
 - **A skipped build says so.** `Report…UpToDate` prints "The backoffice is up to date, skipping its build" when the build target was skipped. Rebuild the project to force a build.
 - **Deleted files don't trigger a build.** The check compares timestamps only, so removing a source file leaves the output looking current. Rebuild after deleting files.
-- **CI.** The pipeline builds the backoffice and login in their own steps before the .NET build, so these targets find the outputs up to date and skip.
+- **CI.** The pipeline builds the backoffice and login projects in their own steps before the solution build, so a frontend failure shows in its own step log, and the solution build finds them up to date and skips.
 
 ## Clean and Preserve Markers
 

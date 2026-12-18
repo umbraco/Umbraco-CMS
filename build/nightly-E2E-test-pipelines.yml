@@ -63,6 +63,10 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
+          - script: dotnet build src/Umbraco.Web.UI.Client/Umbraco.Web.UI.Client.esproj --configuration $(buildConfiguration)
+            displayName: Build Backoffice
+          - script: dotnet build src/Umbraco.Web.UI.Login/Umbraco.Web.UI.Login.esproj --configuration $(buildConfiguration)
+            displayName: Build Login
           - task: DotNetCoreCLI@2
             displayName: Run dotnet restore
             inputs:
