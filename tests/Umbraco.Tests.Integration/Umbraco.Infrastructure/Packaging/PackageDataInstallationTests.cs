@@ -1,8 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
@@ -11,7 +9,6 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Packaging;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Packaging;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Attributes;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -151,7 +148,7 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
 
         // Assert
         var mRBasePage = contentTypes.First(x => x.Alias == "MRBasePage");
-        using var scope = ScopeProvider.CreateScope();
+        await using var scope = ScopeProvider.CreateScope();
         foreach (var propertyType in mRBasePage.PropertyTypes)
         {
             var propertyTypeDto =
