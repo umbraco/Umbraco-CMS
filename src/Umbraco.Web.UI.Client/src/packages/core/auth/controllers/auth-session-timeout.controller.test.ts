@@ -1,7 +1,7 @@
 import { UmbAuthContext } from '../auth.context.js';
 import type { UmbModalAuthTimeoutConfig } from '../modals/umb-auth-timeout-modal.token.js';
 import { UmbAuthSessionTimeoutController } from './auth-session-timeout.controller.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { aTimeout, expect, waitUntil } from '@open-wc/testing';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
@@ -77,8 +77,17 @@ describe('UmbAuthSessionTimeoutController', () => {
 		await aTimeout(50);
 	}
 
+	/**
+	 * Waits for the controller to open the timeout modal. Opening it involves a dynamic import and a
+	 * context lookup, so it is not guaranteed to have happened within the fixed delay of `injectSession`.
+	 */
+	async function waitForTimeoutModal() {
+		await waitUntil(() => openedModals.length > 0, 'The timeout modal was not opened.', { timeout: 1500 });
+	}
+
 	it('opens the timeout modal when the session enters the warning zone', async () => {
 		await injectSession(10);
+		await waitForTimeoutModal();
 
 		expect(openedModals).to.have.lengthOf(1);
 		expect(openedModals[0].remainingTimeInSeconds).to.be.greaterThan(0);
@@ -89,6 +98,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 	it('does not time out when "Stay logged in" successfully renews the session', async () => {
 		context.keepAlive = async () => true;
 		await injectSession(10);
+		await waitForTimeoutModal();
 
 		expect(openedModals).to.have.lengthOf(1);
 		openedModals[0].onContinue();
@@ -100,6 +110,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 	it('times out when "Stay logged in" fails to renew the session', async () => {
 		context.keepAlive = async () => false;
 		await injectSession(10);
+		await waitForTimeoutModal();
 
 		expect(openedModals).to.have.lengthOf(1);
 		openedModals[0].onContinue();
