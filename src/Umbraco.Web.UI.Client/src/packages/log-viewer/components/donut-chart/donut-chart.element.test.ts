@@ -1,7 +1,8 @@
 import { UmbDonutChartElement } from './donut-chart.element.js';
 import type { UmbDonutSliceElement } from './donut-slice.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
-import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
+import { userEvent } from 'vitest/browser';
 import {
 	type UmbTestRunnerWindow,
 	contrastRatio,
@@ -131,7 +132,7 @@ async function tabStopsBetween(first: HTMLElement, last: HTMLElement): Promise<A
 	first.focus();
 	const stops: Array<string> = [];
 	for (let i = 0; i < 10; i++) {
-		await sendKeys({ press: 'Tab' });
+		await userEvent.keyboard('{Tab}');
 		const active = document.activeElement;
 		if (active === last) return stops;
 		const inner = active?.shadowRoot?.activeElement;
@@ -462,7 +463,7 @@ describe('UmbDonutChartElement', () => {
 			expect(stops).to.deep.equal(['path A: 3 (60%)', 'path B: 2 (40%)']);
 
 			container.querySelector<HTMLElement>('#first')!.focus();
-			await sendKeys({ press: 'Tab' });
+			await userEvent.keyboard('{Tab}');
 			await chart.updateComplete;
 			expect(detailsText(chart)).to.equal('A 3 (60%)');
 			expect(svgOf(chart).querySelectorAll('.focus-ring path')).to.have.lengthOf(2);
@@ -479,8 +480,11 @@ describe('UmbDonutChartElement', () => {
 
 			const [linkA, linkB] = [...svgOf(element).querySelectorAll('a')];
 			expect(linkA.getAttribute('aria-label')).to.equal('Open A');
-			expect(linkA.querySelector('desc')?.textContent).to.equal('A: 1 items (25%)');
+			const descriptionId = linkA.getAttribute('aria-describedby')!;
+			expect(svgOf(element).querySelector(`[id="${descriptionId}"]`)?.textContent).to.equal('A: 1 items (25%)');
+			expect(linkA.textContent?.trim()).to.equal('');
 			expect(linkB.getAttribute('aria-label')).to.equal('B: 3 items (75%)');
+			expect(linkB.hasAttribute('aria-describedby')).to.be.false;
 		});
 
 		if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
@@ -488,6 +492,7 @@ describe('UmbDonutChartElement', () => {
 				const element = await fixture<UmbDonutChartElement>(html`
 					<umb-donut-chart description="Fruit">
 						<umb-donut-slice name="Apples" amount="3" href="#apples"></umb-donut-slice>
+						<umb-donut-slice name="Plums" amount="2" href="#plums" label="Open plums"></umb-donut-slice>
 						<umb-donut-slice name="Pears" amount="1"></umb-donut-slice>
 					</umb-donut-chart>
 				`);
@@ -645,10 +650,11 @@ describe('UmbDonutChartElement', () => {
 			element.borderSize = 45;
 			await settle(element);
 			const chart = svgOf(element).getBoundingClientRect();
+			const host = element.getBoundingClientRect();
 			const x = Math.round(chart.left + chart.width / 2);
 			let y = Math.round(chart.top + chart.height * 0.95 - 4);
 			try {
-				await sendMouse({ type: 'move', position: [x, y] });
+				await userEvent.hover(element, { position: { x: x - host.left, y: y - host.top }, force: true });
 				await element.updateComplete;
 				expect(detailsText(element)).to.exist;
 
@@ -656,12 +662,12 @@ describe('UmbDonutChartElement', () => {
 				const target = panel.getBoundingClientRect().top + 4;
 				while (y < target) {
 					y += 1;
-					await sendMouse({ type: 'move', position: [x, y] });
+					await userEvent.hover(element, { position: { x: x - host.left, y: y - host.top }, force: true });
 					await element.updateComplete;
 					expect(detailsText(element), `pointer at y=${y}`).to.exist;
 				}
 			} finally {
-				await resetMouse();
+				await userEvent.unhover(element);
 			}
 		});
 
@@ -694,7 +700,7 @@ describe('UmbDonutChartElement', () => {
 			await element.updateComplete;
 			expect(detailsText(element)).to.exist;
 
-			await sendKeys({ press: 'Escape' });
+			await userEvent.keyboard('{Escape}');
 			await element.updateComplete;
 
 			expect(detailsText(element)).to.be.undefined;
@@ -717,13 +723,13 @@ describe('UmbDonutChartElement', () => {
 			await chart.updateComplete;
 			expect(detailsText(chart)).to.exist;
 
-			await sendKeys({ press: 'Escape' });
+			await userEvent.keyboard('{Escape}');
 			await chart.updateComplete;
 
 			expect(detailsText(chart)).to.be.undefined;
 			expect(dialog.open).to.be.true;
 
-			await sendKeys({ press: 'Escape' });
+			await userEvent.keyboard('{Escape}');
 			expect(dialog.open).to.be.false;
 		});
 
@@ -743,7 +749,7 @@ describe('UmbDonutChartElement', () => {
 			hover(element, 1);
 			await element.updateComplete;
 
-			await sendKeys({ press: 'Escape' });
+			await userEvent.keyboard('{Escape}');
 			leave(element);
 			await element.updateComplete;
 

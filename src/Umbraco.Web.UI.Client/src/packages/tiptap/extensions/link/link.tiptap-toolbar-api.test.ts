@@ -1,7 +1,7 @@
 import { Bold, Document, Editor, Paragraph, Text } from '../../externals.js';
 import UmbTiptapToolbarLinkExtensionApi from './link.tiptap-toolbar-api.js';
 import { UmbLink } from './link.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbModalManagerContext } from '@umbraco-cms/backoffice/modal';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

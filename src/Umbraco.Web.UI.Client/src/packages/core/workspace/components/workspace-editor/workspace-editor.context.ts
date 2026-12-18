@@ -66,20 +66,21 @@ export class UmbWorkspaceEditorContext extends UmbContextBase {
 			return keep;
 		});
 
-		const hasDiff = contextsToKeep.length !== manifests.length;
+		const newManifests = manifests.filter(
+			(manifest) => !contextsToKeep.some((x) => x.manifest.alias === manifest.alias),
+		);
+		const hasDiff = contextsToKeep.length !== contexts.length || newManifests.length > 0;
 		if (hasDiff) {
 			contexts = [...contextsToKeep];
 
 			// Add ones that are new:
-			manifests
-				.filter((manifest) => !contextsToKeep.some((x) => x.manifest.alias === manifest.alias))
-				.forEach((manifest) => {
-					const context = new UmbWorkspaceViewController(this, manifest);
-					context.setVariantId(this.#variantId);
-					context.setTitle(manifest.meta.label);
-					context.inherit();
-					contexts.push(context);
-				});
+			newManifests.forEach((manifest) => {
+				const context = new UmbWorkspaceViewController(this, manifest);
+				context.setVariantId(this.#variantId);
+				context.setTitle(manifest.meta.label);
+				context.inherit();
+				contexts.push(context);
+			});
 		}
 
 		// Apply overrides:

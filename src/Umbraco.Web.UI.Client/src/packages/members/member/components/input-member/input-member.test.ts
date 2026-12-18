@@ -1,10 +1,12 @@
 import { UMB_MEMBER_SEARCH_PROVIDER_ALIAS } from '../../search/constants.js';
 import { manifests as itemRepositoryManifests } from '../../item/repository/manifests.js';
 import type { UmbMemberDetailModel } from '../../types.js';
+import type { UmbMemberSearchItemModel } from '../../search/types.js';
 import type { UmbMemberPickerModalData } from '../member-picker-modal/member-picker-modal.token.js';
 import { UmbInputMemberElement } from './input-member.element.js';
 import { UMB_MEMBER_ITEM_REPOSITORY_ALIAS } from '../../item/repository/manifests.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import {
 	type UmbTestRunnerWindow,
 	defaultA11yConfig,
@@ -15,12 +17,21 @@ import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 
-const browseRow = (name: string): UmbMemberDetailModel =>
+const browseRow = (name: string, memberTypeUnique = 'member-type'): UmbMemberDetailModel =>
 	({
 		unique: name,
-		memberType: { unique: 'member-type' },
+		memberType: { unique: memberTypeUnique },
 		variants: [{ name, culture: null }],
 	}) as UmbMemberDetailModel;
+
+const searchResult = (name: string, memberTypeUnique = 'member-type'): UmbMemberSearchItemModel =>
+	({
+		unique: name,
+		name,
+		href: '',
+		memberType: { unique: memberTypeUnique },
+		variants: [{ name, culture: null }],
+	}) as UmbMemberSearchItemModel;
 
 describe('UmbInputMemberElement', () => {
 	let element: UmbInputMemberElement;
@@ -32,11 +43,11 @@ describe('UmbInputMemberElement', () => {
 		return openedWith[0];
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 
@@ -79,14 +90,25 @@ describe('UmbInputMemberElement', () => {
 			expect(pickableFilter!(browseRow('Rejected'))).to.be.false;
 		});
 
-		it('passes the search pickable filter to the member search', async () => {
-			const searchPickableFilter = () => true;
-			element.searchPickableFilter = searchPickableFilter;
+		it('prevents members rejected by the search pickable filter from being picked from the member search', async () => {
+			element.searchPickableFilter = (item) => item.name !== 'Rejected';
 
 			const { search } = await openPicker();
 
 			expect(search?.providerAlias).to.equal(UMB_MEMBER_SEARCH_PROVIDER_ALIAS);
-			expect(search?.pickableFilter).to.equal(searchPickableFilter);
+			expect(search!.pickableFilter!(searchResult('Accepted'))).to.be.true;
+			expect(search!.pickableFilter!(searchResult('Rejected'))).to.be.false;
+		});
+
+		it('only lets members of the allowed member types be picked, when browsing and when searching', async () => {
+			element.allowedContentTypeIds = ['allowed-type'];
+
+			const { pickableFilter, search } = await openPicker();
+
+			expect(pickableFilter!(browseRow('Member', 'allowed-type'))).to.be.true;
+			expect(pickableFilter!(browseRow('Member', 'other-type'))).to.be.false;
+			expect(search!.pickableFilter!(searchResult('Member', 'allowed-type'))).to.be.true;
+			expect(search!.pickableFilter!(searchResult('Member', 'other-type'))).to.be.false;
 		});
 
 		it('passes the deprecated filter to the picker', async () => {

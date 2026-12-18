@@ -5,11 +5,13 @@ import { UMB_EDIT_WEBHOOK_WORKSPACE_PATH_PATTERN } from '../paths.js';
 import { UMB_WEBHOOK_ROOT_WORKSPACE_PATH } from '../../webhook-root/paths.js';
 import type { UmbWebhookDetailModel } from '../types.js';
 import type { UmbWebhookEventModel } from '../../webhook-event/types.js';
+import { UMB_WEBHOOK_PERMISSION_CREATE, UMB_WEBHOOK_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UmbWebhookWorkspaceEditorElement } from './webhook-workspace-editor.element.js';
 import {
 	UmbEntityNamedDetailWorkspaceContextBase,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbSubmittableWorkspaceContext, UmbRoutableWorkspaceContext } from '@umbraco-cms/backoffice/workspace';
@@ -32,6 +34,11 @@ export class UmbWebhookWorkspaceContext
 			workspaceAlias: UMB_WEBHOOK_WORKSPACE_ALIAS,
 			entityType: UMB_WEBHOOK_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_WEBHOOK_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_WEBHOOK_PERMISSION_CREATE,
+			update: UMB_WEBHOOK_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

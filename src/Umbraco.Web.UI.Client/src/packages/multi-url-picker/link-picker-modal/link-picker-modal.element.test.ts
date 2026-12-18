@@ -6,7 +6,8 @@ import type {
 import type { UmbLinkPickerLink } from './types.js';
 import { UmbLinkPickerModalElement } from './link-picker-modal.element.js';
 import { UMB_DOCUMENT_LINK_PICKER_MODAL } from '../document-link-picker-modal/document-link-picker-modal.token.js';
-import { aTimeout, expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbObjectState, UmbStringState } from '@umbraco-cms/backoffice/observable-api';

@@ -181,12 +181,16 @@ export class UmbDocumentItemRefElement extends UmbLitElement {
 
 	#renderIsTrashed() {
 		if (!this._isTrashed) return nothing;
-		return html`<uui-tag size="s" slot="tag" color="danger">Trashed</uui-tag>`;
+		return html`<uui-tag size="s" slot="tag" color="danger"
+			><umb-localize key="content_trashed">Trashed</umb-localize></uui-tag
+		>`;
 	}
 
 	#renderIsDraft() {
 		if (!this._isDraft) return nothing;
-		return html`<uui-tag size="s" slot="tag" look="secondary" color="default">Draft</uui-tag>`;
+		return html`<uui-tag size="s" slot="tag" look="secondary" color="default"
+			><umb-localize key="content_draft">Draft</umb-localize></uui-tag
+		>`;
 	}
 
 	static override styles = [

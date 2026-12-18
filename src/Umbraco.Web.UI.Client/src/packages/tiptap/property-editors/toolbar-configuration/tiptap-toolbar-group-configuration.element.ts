@@ -161,7 +161,7 @@ export class UmbTiptapToolbarGroupConfigurationElement<
 					}
 
 					uui-symbol-expand {
-						margin-left: var(--uui-size-space-2);
+						margin-inline-start: var(--uui-size-space-2);
 					}
 				}
 			}

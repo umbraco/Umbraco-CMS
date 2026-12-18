@@ -3,7 +3,8 @@ import type { UmbLanguageItemModel } from '../../types.js';
 import type { UmbLanguagePickerModalData } from '../../modals/language-picker/language-picker-modal.token.js';
 import { UmbInputLanguageElement } from './input-language.element.js';
 import { UMB_LANGUAGE_ITEM_REPOSITORY_ALIAS } from '../../repository/item/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
@@ -21,11 +22,11 @@ describe('UmbInputLanguageElement', () => {
 		return openedWith[0];
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 

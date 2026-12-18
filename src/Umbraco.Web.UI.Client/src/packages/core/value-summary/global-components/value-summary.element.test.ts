@@ -1,6 +1,7 @@
 import './value-summary.element.js';
 import { UmbValueSummaryExtensionElement } from './value-summary.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbValueSummaryExtensionElement', () => {
 	let element: UmbValueSummaryExtensionElement;

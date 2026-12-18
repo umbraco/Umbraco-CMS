@@ -2,7 +2,8 @@ import type { UmbAppAuthModalElement } from './umb-app-auth-modal.element.js';
 import { UMB_AUTH_CONTEXT } from '../auth.context.token.js';
 import type { UmbAuthViewElement } from '../components/umb-auth-view.element.js';
 import './umb-app-auth-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbBooleanState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 

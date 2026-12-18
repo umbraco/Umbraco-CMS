@@ -1,6 +1,7 @@
 import { UmbInputEntityDataElement } from './input-entity-data.element.js';
 import { UMB_ENTITY_DATA_PICKER_ITEM_REPOSITORY_ALIAS } from '../picker-item/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import {
 	type UmbTestRunnerWindow,
 	defaultA11yConfig,

@@ -239,6 +239,8 @@ export default {
 	},
 	collection: {
 		noItemsTitle: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 		addCollectionConfiguration: 'Add collection',
 		cardViewLabel: 'Cards',
 		gridViewLabel: 'Grid',
@@ -384,6 +386,7 @@ export default {
 		sharedAcrossCultures: 'Shared across cultures',
 		sharedAcrossSegments: 'Shared across segments',
 		shared: 'Shared',
+		draft: 'Draft',
 	},
 	blueprints: {
 		createBlueprintFrom: "Create a new Document Blueprint from '%0%'",
@@ -689,6 +692,7 @@ export default {
 		linkedToService: 'Your account is linked to this service',
 		selectEditor: 'Select editor',
 		selectEditorConfiguration: 'Select configuration',
+		selectEditorConfigurationEmptyMessage: 'No configurations available',
 		selectSnippet: 'Select snippet',
 		variantdeletewarning:
 			'This will delete the node and all its languages. If you only want to delete one language, you should unpublish the node in that language instead.',
@@ -1123,6 +1127,7 @@ export default {
 		text: 'Text',
 	},
 	globalSearch: {
+		documentsLabel: 'Documents',
 		navigateSearchProviders: 'Navigate search providers',
 		navigateSearchResults: 'Navigate search results',
 	},
@@ -1488,6 +1493,7 @@ export default {
 		updateEditCrop: 'Done',
 		undoEditCrop: 'Undo edits',
 		customCrop: 'User defined',
+		zoom: 'Zoom',
 	},
 	rollback: {
 		changes: 'Changes',
@@ -1508,6 +1514,8 @@ export default {
 		versions: 'Versions',
 		currentDraftVersion: 'Current draft version',
 		currentPublishedVersion: 'Current published version',
+		noSelectedVersionMessage: 'No selected version',
+		noVersionsAvailableMessage: 'No versions available',
 	},
 	scripts: {
 		editscript: 'Edit script file',
@@ -2131,11 +2139,15 @@ export default {
 		tableViewLabel: 'Table',
 		children: 'Children',
 		noItems: 'No items',
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	picker: {
 		browseTab: 'Browse',
 		searchTab: 'Search',
 		selectedCount: (count: number) => `${count} ${count === 1 ? 'item' : 'items'} selected`,
+		loadForbiddenMessage: "You don't have access to these items.",
+		loadErrorMessage: 'The items could not be loaded.',
 	},
 	update: {
 		updateAvailable: 'New update ready',
@@ -2962,6 +2974,10 @@ export default {
 		FileWriting: 'File writing',
 		MediaFolderCreation: 'Media folder creation',
 	},
+	environmentPermissions: {
+		deniedTitle: 'Not available in this environment',
+		deniedDetail: "This environment doesn't allow this change.",
+	},
 	treeSearch: {
 		searchResult: 'item returned',
 		searchResults: 'items returned',
@@ -2971,10 +2987,12 @@ export default {
 		analyticsLevelSavedSuccess: 'Telemetry level saved!',
 		analyticsDescription:
 			'In order to improve Umbraco and add new functionality based on as relevant information as possible, we would like to collect system- and usage information from your installation.<br>Aggregate data will be shared on a regular basis as well as learnings from these metrics.<br>Hopefully, you will help us collect some valuable data.<br><br>We <strong>WILL NOT</strong> collect any personal data such as content, code, user information, and all data will be fully anonymised.',
-		minimalLevelDescription: 'We will only send an anonymised site ID to let us know that the site exists.',
-		basicLevelDescription: 'We will send an anonymised site ID, Umbraco version, and packages installed',
+		minimalLevelDescription:
+			'We will only send an anonymised site ID and environment ID to let us know that the site exists.',
+		basicLevelDescription:
+			'We will send an anonymised site ID and environment ID, Umbraco version, and packages installed',
 		detailedLevelDescription:
-			'We will send: <ul><li>Anonymised site ID, Umbraco version, and packages installed.</li><li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Hostnames, User Group, Users, Members, Backoffice external login providers, and Property Editors in use.</li><li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li><li>Configuration settings: ModelsBuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li></ul> <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.<br>By choosing "Detailed" you agree to current and future anonymised information being collected.</em>',
+			'We will send: <ul><li>Anonymised site ID and environment ID, Umbraco version, and packages installed.</li><li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Hostnames, User Group, Users, Members, Backoffice external login providers, and Property Editors in use.</li><li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li><li>Configuration settings: ModelsBuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li></ul> <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.<br>By choosing "Detailed" you agree to current and future anonymised information being collected.</em>',
 	},
 	routing: {
 		routeNotFoundTitle: 'Not found',
@@ -3122,6 +3140,7 @@ export default {
 		fr: 'Français',
 		'fr-fr': 'Français (France)',
 		'fr-ch': 'Français (Suisse)',
+		'fr-ca': 'Français (Canada)',
 		he: 'עברית',
 		'he-il': 'עברית (ישראל)',
 		hr: 'Hrvatski',

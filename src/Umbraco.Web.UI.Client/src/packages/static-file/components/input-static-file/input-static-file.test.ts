@@ -3,7 +3,8 @@ import type { UmbStaticFileItemModel } from '../../repository/item/types.js';
 import type { UmbStaticFilePickerModalData } from '../../modals/index.js';
 import { UmbInputStaticFileElement } from './input-static-file.element.js';
 import { UMB_STATIC_FILE_ITEM_REPOSITORY_ALIAS } from '../../repository/item/constants.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import {
 	type UmbTestRunnerWindow,
 	defaultA11yConfig,
@@ -26,11 +27,11 @@ describe('UmbInputStaticFileElement', () => {
 		return openedWith[0];
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 
