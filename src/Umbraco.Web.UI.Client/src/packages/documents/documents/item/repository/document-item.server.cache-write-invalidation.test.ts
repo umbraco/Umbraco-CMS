@@ -5,7 +5,7 @@ import { UmbMoveDocumentServerDataSource } from '../../entity-actions/move-to/re
 import { UmbDocumentRecycleBinServerDataSource } from '../../recycle-bin/repository/document-recycle-bin.server.data-source.js';
 import { UmbRollbackServerDataSource } from '../../rollback/repository/rollback.server.data-source.js';
 import { resetMockHandlers, useMockHandlers } from '../../../../../../mocks/index.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
