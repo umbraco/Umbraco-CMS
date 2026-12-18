@@ -222,12 +222,8 @@ public class BackOfficeSignInManagerTests
         Assert.AreEqual("cannot create", ((AutoLinkSignInResult)actual).Errors.Single());
     }
 
-    /// <remarks>
-    ///     A user that could not be linked is left behind in an inconsistent state, so the back office
-    ///     deletes it again. This differs from members, which are disapproved rather than deleted.
-    /// </remarks>
     [Test]
-    public async Task Can_Delete_Auto_Linked_User_When_Linking_The_External_Login_Fails()
+    public async Task Linking_Failure_Does_Not_Delete_An_Existing_User()
     {
         // Arrange
         BackOfficeSignInManager sut = CreateSut();
@@ -245,32 +241,99 @@ public class BackOfficeSignInManagerTests
         // Assert
         Assert.IsInstanceOf<AutoLinkSignInResult>(actual);
         Assert.AreEqual("cannot link", ((AutoLinkSignInResult)actual).Errors.Single());
-        _userManager.Verify(x => x.DeleteAsync(existingUser), Times.Once);
+        _userManager.Verify(x => x.DeleteAsync(It.IsAny<BackOfficeIdentityUser>()), Times.Never);
     }
 
     [Test]
-    public async Task Can_Report_Both_Failures_When_Deleting_An_Unlinkable_User_Also_Fails()
+    public async Task Linking_Failure_Deletes_The_User_Created_For_It()
     {
         // Arrange
         BackOfficeSignInManager sut = CreateSut();
-        BackOfficeIdentityUser existingUser = CreateUser();
-        _userManager.Setup(x => x.FindByEmailAsync(TestEmail)).ReturnsAsync(existingUser);
-        _userManager.Setup(x => x.GetLoginsAsync(existingUser)).ReturnsAsync([]);
+        SetupUserCreation();
+        _userManager.Setup(x => x.GetLoginsAsync(It.IsAny<BackOfficeIdentityUser>())).ReturnsAsync([]);
         _userManager
-            .Setup(x => x.AddLoginAsync(existingUser, It.IsAny<UserLoginInfo>()))
+            .Setup(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "cannot link" }));
+        _userManager.Setup(x => x.DeleteAsync(It.IsAny<BackOfficeIdentityUser>())).ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        Assert.IsInstanceOf<AutoLinkSignInResult>(actual);
+        Assert.AreEqual("cannot link", ((AutoLinkSignInResult)actual).Errors.Single());
+        _userManager.Verify(x => x.DeleteAsync(It.Is<BackOfficeIdentityUser>(u => u.Email == TestEmail)), Times.Once);
+    }
+
+    [Test]
+    public async Task Can_Report_Both_Failures_When_Deleting_An_Unlinkable_Created_User_Also_Fails()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut();
+        SetupUserCreation();
+        _userManager.Setup(x => x.GetLoginsAsync(It.IsAny<BackOfficeIdentityUser>())).ReturnsAsync([]);
+        _userManager
+            .Setup(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()))
             .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "cannot link" }));
         _userManager
-            .Setup(x => x.DeleteAsync(existingUser))
+            .Setup(x => x.DeleteAsync(It.IsAny<BackOfficeIdentityUser>()))
             .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "cannot delete" }));
 
         // Act
-        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
 
         // Assert
         Assert.IsInstanceOf<AutoLinkSignInResult>(actual);
         CollectionAssert.AreEquivalent(
             new[] { "cannot link", "cannot delete" },
             ((AutoLinkSignInResult)actual).Errors);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_To_A_Locked_Out_User()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut();
+        BackOfficeIdentityUser existingUser = CreateUser();
+        _userManager.Setup(x => x.FindByEmailAsync(TestEmail)).ReturnsAsync(existingUser);
+        _userManager.Setup(x => x.SupportsUserLockout).Returns(true);
+        _userManager.Setup(x => x.IsLockedOutAsync(existingUser)).ReturnsAsync(true);
+        _userManager.Setup(x => x.GetLoginsAsync(existingUser)).ReturnsAsync([]);
+        _userManager
+            .Setup(x => x.AddLoginAsync(existingUser, It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+        _userManager.Setup(x => x.DeleteAsync(existingUser)).ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+
+        // Assert
+        Assert.AreSame(SignInResult.LockedOut, actual);
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_To_A_Disabled_User()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(
+            identityOptions: new IdentityOptions { SignIn = { RequireConfirmedAccount = true } },
+            confirmation: new UmbracoUserConfirmation<BackOfficeIdentityUser>());
+        BackOfficeIdentityUser existingUser = CreateUser();
+        existingUser.IsApproved = false;
+        _userManager.Setup(x => x.FindByEmailAsync(TestEmail)).ReturnsAsync(existingUser);
+        _userManager.Setup(x => x.GetLoginsAsync(existingUser)).ReturnsAsync([]);
+        _userManager
+            .Setup(x => x.AddLoginAsync(existingUser, It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+        _userManager.Setup(x => x.DeleteAsync(existingUser)).ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+
+        // Assert
+        Assert.AreSame(SignInResult.NotAllowed, actual);
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
     }
 
     [Test]
@@ -293,6 +356,107 @@ public class BackOfficeSignInManagerTests
             Times.Once);
     }
 
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_To_An_Existing_User_When_Email_Is_Not_Confirmed()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+        SetupLinkableExistingUser();
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+
+        // Assert
+        Assert.AreSame(AutoLinkSignInResult.FailedEmailNotConfirmed, actual);
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Cannot_Create_User_From_External_Login_When_Email_Is_Not_Confirmed()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        Assert.AreSame(AutoLinkSignInResult.FailedEmailNotConfirmed, actual);
+        _userManager.Verify(x => x.CreateAsync(It.IsAny<BackOfficeIdentityUser>()), Times.Never);
+    }
+
+    [TestCase("true")]
+    [TestCase("True")]
+    public async Task Can_Auto_Link_External_Login_When_Email_Verified_Claim_Confirms_The_Email(string emailVerified)
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+        SetupLinkableExistingUser();
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(new Claim("email_verified", emailVerified)), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Cannot_Auto_Link_External_Login_When_Email_Verified_Claim_Is_False()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true) { RequireConfirmedEmail = true });
+        SetupLinkableExistingUser();
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(new Claim("email_verified", "false")), false);
+
+        // Assert
+        Assert.AreSame(AutoLinkSignInResult.FailedEmailNotConfirmed, actual);
+    }
+
+    [Test]
+    public async Task Can_Auto_Link_External_Login_When_Callback_Confirms_The_Email()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut(new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true)
+        {
+            RequireConfirmedEmail = true,
+            IsEmailConfirmed = loginInfo => loginInfo.Principal.HasClaim("xms_edov", "1"),
+        });
+        SetupLinkableExistingUser();
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(new Claim("xms_edov", "1")), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Can_Auto_Link_External_Login_With_Unconfirmed_Email_When_Confirmation_Is_Not_Required()
+    {
+        // Arrange
+        BackOfficeSignInManager sut = CreateSut();
+        SetupLinkableExistingUser();
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithEmail(), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+    }
+
+    private BackOfficeIdentityUser SetupLinkableExistingUser()
+    {
+        BackOfficeIdentityUser existingUser = CreateUser();
+        _userManager.Setup(x => x.FindByEmailAsync(TestEmail)).ReturnsAsync(existingUser);
+        _userManager.Setup(x => x.GetLoginsAsync(existingUser)).ReturnsAsync([]);
+        _userManager
+            .Setup(x => x.AddLoginAsync(existingUser, It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+        return existingUser;
+    }
+
     private IUser SetupUserCreation()
     {
         var createdKey = Guid.NewGuid();
@@ -305,7 +469,10 @@ public class BackOfficeSignInManagerTests
         return createdUser;
     }
 
-    private BackOfficeSignInManager CreateSut(ExternalSignInAutoLinkOptions? autoLinkOptions = null)
+    private BackOfficeSignInManager CreateSut(
+        ExternalSignInAutoLinkOptions? autoLinkOptions = null,
+        IdentityOptions? identityOptions = null,
+        IUserConfirmation<BackOfficeIdentityUser>? confirmation = null)
     {
         _userManager = MockUserManager();
         _userService = new Mock<IUserService>();
@@ -315,11 +482,11 @@ public class BackOfficeSignInManagerTests
             Mock.Of<IHttpContextAccessor>(),
             MockExternalLoginProviders(autoLinkOptions),
             Mock.Of<IUserClaimsPrincipalFactory<BackOfficeIdentityUser>>(),
-            Options.Create(new IdentityOptions()),
+            Options.Create(identityOptions ?? new IdentityOptions()),
             Options.Create(new GlobalSettings()),
             Mock.Of<ILogger<SignInManager<BackOfficeIdentityUser>>>(),
             Mock.Of<IAuthenticationSchemeProvider>(),
-            Mock.Of<IUserConfirmation<BackOfficeIdentityUser>>(),
+            confirmation ?? Mock.Of<IUserConfirmation<BackOfficeIdentityUser>>(),
             Mock.Of<IEventAggregator>(),
             Options.Create(new SecuritySettings()),
             Options.Create(new BackOfficeAuthenticationTypeSettings()),
