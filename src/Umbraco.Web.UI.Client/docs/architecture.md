@@ -154,13 +154,7 @@ To create a kind, use the `general-create-kind` skill.
 
 ### Context API, Observable State & Controllers
 
-These core primitives are documented in detail in **[Core Primitives](./core-primitives.md)** (the Context API and Observable State go deeper in **[Context API](./context-api.md)** and **[State System](./state-system.md)**). In brief:
-
-- **Context API** — DOM-event-based dependency injection. Providers expose typed contexts to descendant elements via `provideContext()`, consumers access them via `consumeContext()` or `getContext()`.
-- **Observable State** — Reactive state containers (`UmbStringState`, `UmbArrayState`, `UmbObjectState`, etc.). Elements subscribe via `this.observe()` which handles lifecycle automatically.
-- **Controllers** — `UmbControllerBase` for logic not tied to rendering. Attach to a host element and participate in its lifecycle.
-
-**Important**: Avoid using RxJS operators (`map`, `filter`, `combineLatest`, `switchMap`) directly. Use UmbState classes and `observe()` — they handle subscription lifecycle automatically. RxJS is an implementation detail.
+See **[Core Primitives](./core-primitives.md)**, **[Context API](./context-api.md)** and **[State System](./state-system.md)**. RxJS is an implementation detail: use `Umb*State` classes and `observe()`, not RxJS operators.
 
 ### Repository Pattern & Data Flow
 
