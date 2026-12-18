@@ -723,6 +723,7 @@ internal partial class UserService : RepositoryService, IUserService
         // that serializes writers, such as SQLite, that would block every other write for the duration).
         await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             performingUser = await GetAsync(performingUserKey);
 
             if (performingUser is null)
@@ -811,6 +812,7 @@ internal partial class UserService : RepositoryService, IUserService
         // The transaction ends before the invitation is sent, for the same reason as in InviteAsync.
         await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             performingUser = await GetAsync(performingUserKey);
             if (performingUser == null)
             {

@@ -10,6 +10,7 @@ using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
@@ -26,7 +27,8 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Core.Services;
 /// The harness's shared-cache in-memory SQLite database uses table locks rather than WAL snapshots, so it cannot
 /// produce the conflict these tests are about. The fixture copies the test database to a file in WAL mode - the way
 /// Umbraco creates SQLite databases - and runs against that. The concurrent write is committed from the saving
-/// notification, which every write under test publishes after it has read and before it writes.
+/// notification, which every write under test publishes after it has read and before it writes. Where a write
+/// doesn't read before publishing it, the fixture reads from the notification first, as a handler may.
 /// </remarks>
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest, Logger = UmbracoTestOptions.Logger.Mock)]
@@ -62,6 +64,9 @@ internal sealed class UserAndUserGroupConcurrentWriteTests : UmbracoIntegrationT
 
         builder.Services.AddUnique<IUmbracoDatabaseFactory>(services =>
             new WalFileDatabaseFactory(services.GetRequiredService<TestUmbracoDatabaseFactoryProvider>().Create()));
+
+        builder.Services.AddUnique<IUserInviteSender, NoOpUserInviteSender>();
+        builder.Services.AddUnique<IInviteUriProvider, TestInviteUriProvider>();
 
         builder
             .AddNotificationHandler<UserGroupSavingNotification, ConcurrentWriteOnSavingHandler>()
@@ -153,6 +158,54 @@ internal sealed class UserAndUserGroupConcurrentWriteTests : UmbracoIntegrationT
         Assert.AreEqual(lastLoginDate, (await UserService.GetAsync(Constants.Security.SuperUserKey))!.LastLoginDate);
     }
 
+    [Test]
+    public async Task Saving_A_User_Succeeds_When_A_Saving_Handler_Reads_And_Another_Connection_Commits_A_Write()
+    {
+        IUser user = (await UserService.GetAsync(Constants.Security.SuperUserKey))!;
+        user.Name = "Saved while another connection writes";
+
+        _concurrentWriter.Arm(readFirst: true);
+        UserService.Save(user);
+
+        await AssertConcurrentWriteCommitted();
+        Assert.AreEqual("Saved while another connection writes", (await UserService.GetAsync(user.Key))!.Name);
+    }
+
+    [Test]
+    public async Task Inviting_A_User_Succeeds_When_Another_Connection_Commits_A_Write_While_It_Runs()
+    {
+        _concurrentWriter.Arm();
+        var result = await UserService.InviteAsync(Constants.Security.SuperUserKey, CreateInviteModel());
+
+        Assert.IsTrue(result.Success, $"Inviting the user failed with status {result.Status}.");
+        await AssertConcurrentWriteCommitted();
+        Assert.IsNotNull(UserService.GetByEmail("invited@test.com"));
+    }
+
+    [Test]
+    public async Task Resending_An_Invitation_Succeeds_When_Another_Connection_Commits_A_Write_While_It_Runs()
+    {
+        var inviteResult = await UserService.InviteAsync(Constants.Security.SuperUserKey, CreateInviteModel());
+        Assert.IsTrue(inviteResult.Success, $"Inviting the user failed with status {inviteResult.Status}.");
+        IUser invitedUser = inviteResult.Result.InvitedUser!;
+
+        _concurrentWriter.Arm();
+        var result = await UserService.ResendInvitationAsync(
+            Constants.Security.SuperUserKey,
+            new UserResendInviteModel { InvitedUserKey = invitedUser.Key });
+
+        Assert.IsTrue(result.Success, $"Resending the invitation failed with status {result.Status}.");
+        await AssertConcurrentWriteCommitted();
+    }
+
+    private static UserInviteModel CreateInviteModel() => new()
+    {
+        Email = "invited@test.com",
+        UserName = "invited@test.com",
+        Name = "Concurrent Write Invite",
+        UserGroupKeys = new HashSet<Guid> { Constants.Security.EditorGroupKey },
+    };
+
     private async Task AssertConcurrentWriteCommitted()
     {
         Assert.IsNotNull(_concurrentWriter.Write, "The concurrent write was not triggered, so the test proves nothing.");
@@ -173,17 +226,24 @@ internal sealed class UserAndUserGroupConcurrentWriteTests : UmbracoIntegrationT
 
         private bool _armed;
 
+        private bool _readFirst;
+
         public Task? Write { get; private set; }
 
         public string? WrittenValue { get; private set; }
 
         public IKeyValueService? KeyValueService { get; set; }
 
-        public void Arm() => _armed = true;
+        public void Arm(bool readFirst = false)
+        {
+            _armed = true;
+            _readFirst = readFirst;
+        }
 
         public void Reset()
         {
             _armed = false;
+            _readFirst = false;
             Write = null;
             WrittenValue = null;
             KeyValueService = null;
@@ -199,6 +259,12 @@ internal sealed class UserAndUserGroupConcurrentWriteTests : UmbracoIntegrationT
             _armed = false;
             IKeyValueService keyValueService = KeyValueService
                 ?? throw new InvalidOperationException("The concurrent writer has not been given a key value service.");
+
+            if (_readFirst)
+            {
+                // Reads in the saving transaction, as a handler of the notification may.
+                keyValueService.GetValue(Key);
+            }
 
             var value = Guid.NewGuid().ToString();
             WrittenValue = value;
@@ -224,6 +290,19 @@ internal sealed class UserAndUserGroupConcurrentWriteTests : UmbracoIntegrationT
         public void Handle(UserGroupSavingNotification notification) => _concurrentWriter.OnSaving();
 
         public void Handle(UserSavingNotification notification) => _concurrentWriter.OnSaving();
+    }
+
+    private sealed class NoOpUserInviteSender : IUserInviteSender
+    {
+        public Task InviteUser(UserInvitationMessage invite) => Task.CompletedTask;
+
+        public bool CanSendInvites() => true;
+    }
+
+    private sealed class TestInviteUriProvider : IInviteUriProvider
+    {
+        public Task<Attempt<Uri, UserOperationStatus>> CreateInviteUriAsync(IUser invitee)
+            => Task.FromResult(Attempt.SucceedWithStatus(UserOperationStatus.Success, new Uri("https://localhost/invite")));
     }
 
     /// <summary>
