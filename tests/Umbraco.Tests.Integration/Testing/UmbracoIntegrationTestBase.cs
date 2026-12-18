@@ -56,9 +56,16 @@ public abstract class UmbracoIntegrationTestBase
     [OneTimeTearDown]
     public void FixtureTearDown()
     {
-        foreach (var a in _fixtureTeardown)
+        try
         {
-            a();
+            foreach (var a in _fixtureTeardown)
+            {
+                a();
+            }
+        }
+        finally
+        {
+            TestHelper.ConsoleLoggerFactory.Dispose();
         }
     }
 
@@ -121,9 +128,7 @@ public abstract class UmbracoIntegrationTestBase
         var databaseFactory = serviceProvider.GetRequiredService<IUmbracoDatabaseFactory>();
         var connectionStrings = serviceProvider.GetRequiredService<IOptionsMonitor<ConnectionStrings>>();
 
-        var db = GetOrCreateDatabase(
-            serviceProvider.GetRequiredService<ILoggerFactory>(),
-            serviceProvider.GetRequiredService<TestUmbracoDatabaseFactoryProvider>());
+        var db = GetOrCreateDatabase(serviceProvider.GetRequiredService<TestUmbracoDatabaseFactoryProvider>());
 
         TestDbMeta meta = TestOptions.Database switch
         {
@@ -161,7 +166,7 @@ public abstract class UmbracoIntegrationTestBase
         return _fixtureDbMeta;
     }
 
-    private ITestDatabase GetOrCreateDatabase(ILoggerFactory loggerFactory, TestUmbracoDatabaseFactoryProvider dbFactory)
+    private ITestDatabase GetOrCreateDatabase(TestUmbracoDatabaseFactoryProvider dbFactory)
     {
         lock (_dbLocker)
         {
@@ -183,7 +188,9 @@ public abstract class UmbracoIntegrationTestBase
 
             Directory.CreateDirectory(settings.FilesPath);
 
-            _dbInstance = TestDatabaseFactory.Create(settings, dbFactory, loggerFactory);
+            // The test database outlives the host of the test that creates it, so it cannot log through that host's logger
+            // factory, which is disposed with the host.
+            _dbInstance = TestDatabaseFactory.Create(settings, dbFactory.WithLoggerFactory(NullLoggerFactory.Instance), NullLoggerFactory.Instance);
 
             return _dbInstance;
         }
