@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbScopeMapperForJsonPaths } from './scope-mapper-json-paths.function.js';
 
 describe('umbScopeMapperForJsonPaths', () => {

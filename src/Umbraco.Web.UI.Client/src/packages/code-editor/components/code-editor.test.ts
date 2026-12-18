@@ -1,5 +1,6 @@
 import { UmbCodeEditorElement } from './code-editor.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbCodeEditorElement', () => {
 	it('lays out the editor left to right in a right-to-left document', async () => {

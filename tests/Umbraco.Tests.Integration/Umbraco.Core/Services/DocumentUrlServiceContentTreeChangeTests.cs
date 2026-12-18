@@ -319,7 +319,7 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
             new EventMessages());
 
         var publisher = new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(EventAggregator);
-        using (ICoreScope scope = CoreScopeProvider.CreateCoreScope(scopedNotificationPublisher: publisher))
+        await using (ICoreScope scope = CoreScopeProvider.CreateCoreScope(scopedNotificationPublisher: publisher))
         {
             scope.Notifications.Publish(notification);
             scope.Complete();

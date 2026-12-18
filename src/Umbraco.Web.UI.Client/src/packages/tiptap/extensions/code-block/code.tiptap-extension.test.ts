@@ -1,7 +1,7 @@
 import { Bold, Document, Editor, Paragraph, Text } from '../../externals.js';
 import { UmbLink } from '../link/link.tiptap-extension.js';
 import { UmbCode } from './code.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbCode', () => {
 	let editor: Editor;

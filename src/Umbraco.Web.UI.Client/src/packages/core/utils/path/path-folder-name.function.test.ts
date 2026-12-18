@@ -1,5 +1,5 @@
 import { pathFolderName } from './path-folder-name.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('pathFolderName', () => {
 	it('produces a camelCase folder name from a multi-word title', () => {

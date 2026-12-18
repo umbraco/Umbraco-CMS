@@ -1,6 +1,6 @@
 import { umbLayoutDonutSlices } from './layout-donut-slices.function.js';
 import type { UmbDonutSliceLayout, UmbDonutSliceLayoutOptions } from './layout-donut-slices.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const OPTIONS: UmbDonutSliceLayoutOptions = { minSweep: 3.6, gap: 1.5 };
 const EPSILON = 1e-9;

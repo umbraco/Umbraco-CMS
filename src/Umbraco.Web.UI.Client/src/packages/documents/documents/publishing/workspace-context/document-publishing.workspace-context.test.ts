@@ -1,4 +1,5 @@
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
@@ -99,19 +100,17 @@ function holdPublishedResponseOf(unique: string): { release: () => void; restore
 	return { release, restore: () => (UmbDocumentPublishingServerDataSource.prototype.published = originalPublished) };
 }
 
-describe('UmbDocumentPublishingWorkspaceContext', function () {
-	// The publish-with-descendants mock polls once with a one second delay before completing.
-	this.timeout(10000);
-
+// The publish-with-descendants mock polls once with a one second delay before completing.
+describe('UmbDocumentPublishingWorkspaceContext', { timeout: 10000 }, function () {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	let context: UmbDocumentWorkspaceContext;
 	let publishingContext: UmbDocumentPublishingWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 
