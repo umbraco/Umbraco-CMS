@@ -1,6 +1,7 @@
 import { UmbCreateElementCollectionActionElement } from './create-element-collection-action.element.js';
 import { UMB_ELEMENT_FOLDER_ENTITY_TYPE } from '../../entity.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -9,7 +10,10 @@ import { UmbAncestorsEntityContext, UmbEntityContext, type UmbEntityModel } from
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
-import { manifests as userPermissionConditionManifests } from '../../user-permissions/conditions/manifests.js';
+import { manifests as elementPermissionManifests } from '../../permissions/manifests.js';
+import { ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS } from '../../permissions/element-permission.test-utils.js';
+import { UmbCurrentUserElementPermissionSourceController } from '../../permissions/current-user/current-user-element-permission-source.controller.js';
+import { manifests as permissionConditionManifests } from '../../../core/permission/condition/manifests.js';
 
 @customElement('test-create-element-collection-action-host')
 class UmbTestCreateElementCollectionActionHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -21,6 +25,7 @@ class UmbTestCreateElementCollectionActionHostElement extends UmbControllerHostE
 		super();
 		new UmbNotificationContext(this);
 		new UmbCurrentUserStore(this);
+		new UmbCurrentUserElementPermissionSourceController(this);
 	}
 
 	async init() {
@@ -33,6 +38,12 @@ class UmbTestCreateElementCollectionActionHostElement extends UmbControllerHostE
 		this.ancestorsContext.setAncestors([]);
 	}
 }
+
+const TEST_MANIFESTS = [
+	...permissionConditionManifests,
+	...elementPermissionManifests,
+	...ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS,
+];
 
 /**
  * The permission fixtures below come from the `userPermissions` mock set:
@@ -56,13 +67,13 @@ describe('UmbCreateElementCollectionActionElement', () => {
 		await element.updateComplete;
 	};
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('userPermissions');
-		umbExtensionsRegistry.registerMany(userPermissionConditionManifests);
+		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
-		userPermissionConditionManifests.forEach((manifest) => umbExtensionsRegistry.unregister(manifest.alias));
+	afterAll(() => {
+		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((manifest) => manifest.alias));
 	});
 
 	beforeEach(async () => {
@@ -82,7 +93,9 @@ describe('UmbCreateElementCollectionActionElement', () => {
 			await renderForFolder('permissions-folder-read-only-id');
 		});
 
-		it('offers the allowed element types', () => {
+		it('offers the allowed element types', async () => {
+			// The permission decision and the allowed element types arrive asynchronously, so wait for the button.
+			await waitUntil(() => anyButton() !== null, 'no create button was rendered', { timeout: 5000 });
 			expect(anyButton()).to.exist;
 			expect(anyButton()!.hasAttribute('disabled')).to.be.false;
 		});

@@ -193,7 +193,7 @@ internal sealed class ElementIndexingNotificationHandler : IndexingNotificationH
             // and re-use the stale snapshot instead of re-collecting property values (see IIndexDocumentService).
             // This has to wait until the ambient scope completes, same as the reindex call itself - running it
             // eagerly, while the triggering save/publish request's own scope is still open, deadlocks.
-            _indexDocumentService.DeleteAsync(documentKeys, true).GetAwaiter().GetResult();
+            _indexDocumentService.DeleteAsync(documentKeys, true, CancellationToken.None).GetAwaiter().GetResult();
             _contentIndexingService.Handle(changes, origin);
         });
     }

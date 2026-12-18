@@ -19,6 +19,11 @@ public sealed class IndexDocumentDto
     public const string PrimaryKeyColumnName = "id";
 
     /// <summary>
+    /// The name of the index that documents are looked up by.
+    /// </summary>
+    public const string KeyPublishedIndexName = "IX_" + TableName + "_Key_Published";
+
+    /// <summary>
     /// Gets or sets the unique identifier for the index document.
     /// </summary>
     [Column(PrimaryKeyColumnName)]
@@ -29,6 +34,7 @@ public sealed class IndexDocumentDto
     /// Gets or sets the key of the content item the document was indexed for.
     /// </summary>
     [Column("key")]
+    [Index(IndexTypes.NonClustered, Name = KeyPublishedIndexName, ForColumns = "key,published")]
     public required Guid Key { get; set; }
 
     /// <summary>

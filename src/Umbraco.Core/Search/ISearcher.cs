@@ -24,6 +24,7 @@ public interface ISearcher
     /// <param name="skip">The number of results to skip, for pagination.</param>
     /// <param name="take">The maximum number of results to return.</param>
     /// <param name="maxSuggestions">The maximum number of query suggestions to return, if supported.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The matching documents, total count, and any computed facet results.</returns>
     Task<SearchResult> SearchAsync(
         string indexAlias,
@@ -36,5 +37,6 @@ public interface ISearcher
         AccessContext? accessContext = null,
         int skip = 0,
         int take = 10,
-        int maxSuggestions = 0);
+        int maxSuggestions = 0,
+        CancellationToken cancellationToken = default);
 }

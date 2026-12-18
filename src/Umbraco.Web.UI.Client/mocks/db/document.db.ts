@@ -1,8 +1,10 @@
 import type { UmbMockDocumentModel } from '../data/mock-data-set.types.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityVariantUrlManager } from './utils/entity/entity-variant-url.manager.js';
+import { umbMockManager } from '../mock-manager.js';
 import { umbDocumentTypeMockDb } from './document-type.db.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
@@ -23,9 +25,17 @@ import type {
 
 type UmbDocumentVariantState = DocumentVariantResponseModel['state'];
 
+const defaultConfiguration: DocumentConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+	disableUnpublishWhenReferenced: true,
+};
+
 export class UmbDocumentMockDB extends UmbEntityMockDbBase<UmbMockDocumentModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockDocumentModel>(this, treeItemMapper);
-	item = new UmbMockEntityVariantItemManager<UmbMockDocumentModel>(this, itemMapper);
+	item = new UmbMockEntityItemManager<UmbMockDocumentModel>(this, itemMapper);
+	search = new UmbMockContentSearchManager<UmbMockDocumentModel>(this, {
+		getContentTypeId: (item) => item.documentType.id,
+	});
 	detail = new UmbMockEntityDetailManager<UmbMockDocumentModel>(this, createMockDocumentMapper, detailResponseMapper);
 	recycleBin = new UmbEntityRecycleBin<UmbMockDocumentModel>(this, treeItemMapper);
 	publishing = new UmbMockDocumentPublishingManager(this);
@@ -47,36 +57,25 @@ export class UmbDocumentMockDB extends UmbEntityMockDbBase<UmbMockDocumentModel>
 	}
 
 	getConfiguration(): DocumentConfigurationResponseModel {
-		return {
-			disableDeleteWhenReferenced: true,
-			disableUnpublishWhenReferenced: true,
-		};
+		return umbMockManager.getDataSet().documentConfiguration ?? defaultConfiguration;
 	}
 }
 
-const documentTypeReference = (model: UmbMockDocumentModel) => {
-	const documentType = umbDocumentTypeMockDb.read(model.documentType.id);
+export const documentTypeReference = (id: string) => {
+	const documentType = umbDocumentTypeMockDb.read(id);
+	if (!documentType) throw new Error(`Document type with id ${id} not found`);
 
 	return {
-		id: model.documentType.id,
-		alias: documentType?.alias ?? '',
-		icon: documentType?.icon ?? model.documentType.icon,
-		collection: documentType ? documentType.collection : model.documentType.collection,
+		icon: documentType.icon,
+		id: documentType.id,
+		collection: documentType.collection,
 	};
 };
 
-const treeItemMapper = (model: UmbMockDocumentModel): DocumentTreeItemResponseModel => {
-	const documentType = umbDocumentTypeMockDb.read(model.documentType.id);
-	if (!documentType) throw new Error(`Document type with id ${model.documentType.id} not found`);
-
+const treeItemMapper = (model: UmbMockDocumentModel): Omit<DocumentTreeItemResponseModel, 'hasChildren'> => {
 	return {
-		ancestors: model.ancestors,
-		documentType: {
-			icon: documentType.icon,
-			id: documentType.id,
-			collection: documentType.collection,
-		},
-		hasChildren: model.hasChildren,
+		ancestors: umbDocumentMockDb.tree.getAncestorIds(model.id),
+		documentType: documentTypeReference(model.documentType.id),
 		id: model.id,
 		isProtected: model.isProtected,
 		isTrashed: model.isTrashed,
@@ -92,30 +91,10 @@ const createMockDocumentMapper = (request: CreateDocumentRequestModel): UmbMockD
 	const documentType = umbDocumentTypeMockDb.read(request.documentType.id);
 	if (!documentType) throw new Error(`Document type with id ${request.documentType.id} not found`);
 
-	const isRoot = request.parent === null || request.parent === undefined;
-	let ancestors: Array<{ id: string }> = [];
-
-	if (!isRoot) {
-		const parentId = request.parent!.id;
-
-		const parentAncestors = umbDocumentMockDb.tree.getAncestorsOf({ descendantId: parentId }).map((ancestor) => {
-			return {
-				id: ancestor.id,
-			};
-		});
-		ancestors = [...parentAncestors, { id: parentId }];
-	}
-
 	const now = new Date().toString();
 
 	return {
-		ancestors,
-		documentType: {
-			id: documentType.id,
-			icon: documentType.icon,
-			collection: documentType.collection,
-		},
-		hasChildren: false,
+		documentType: { id: documentType.id },
 		id: request.id ? request.id : UmbId.new(),
 		createDate: now,
 		isProtected: false,
@@ -141,10 +120,8 @@ const createMockDocumentMapper = (request: CreateDocumentRequestModel): UmbMockD
 };
 
 const detailResponseMapper = (model: UmbMockDocumentModel): DocumentResponseModel => {
-	const { id, icon, collection } = documentTypeReference(model);
-
 	return {
-		documentType: { id, icon, collection },
+		documentType: documentTypeReference(model.documentType.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		template: model.template,
@@ -155,11 +132,9 @@ const detailResponseMapper = (model: UmbMockDocumentModel): DocumentResponseMode
 };
 
 const itemMapper = (model: UmbMockDocumentModel): DocumentItemResponseModel => {
-	const { id, icon, collection } = documentTypeReference(model);
-
 	return {
-		documentType: { collection, icon, id },
-		hasChildren: model.hasChildren,
+		documentType: documentTypeReference(model.documentType.id),
+		hasChildren: umbDocumentMockDb.tree.hasChildren(model.id),
 		id: model.id,
 		isProtected: model.isProtected,
 		isTrashed: model.isTrashed,
@@ -170,10 +145,18 @@ const itemMapper = (model: UmbMockDocumentModel): DocumentItemResponseModel => {
 };
 
 const collectionMapper = (model: UmbMockDocumentModel): DocumentCollectionResponseModel => {
+	const documentType = umbDocumentTypeMockDb.read(model.documentType.id);
+	if (!documentType) throw new Error(`Document type with id ${model.documentType.id} not found`);
+
 	return {
-		ancestors: model.ancestors,
+		ancestors: umbDocumentMockDb.tree.getAncestorIds(model.id),
 		creator: null,
-		documentType: documentTypeReference(model),
+		documentType: {
+			id: documentType.id,
+			alias: documentType.alias,
+			icon: documentType.icon,
+			collection: documentType.collection,
+		},
 		id: model.id,
 		isProtected: model.isProtected,
 		isTrashed: model.isTrashed,
@@ -182,7 +165,7 @@ const collectionMapper = (model: UmbMockDocumentModel): DocumentCollectionRespon
 		values: model.values,
 		variants: model.variants,
 		flags: model.flags,
-		hasChildren: model.hasChildren,
+		hasChildren: umbDocumentMockDb.tree.hasChildren(model.id),
 	};
 };
 

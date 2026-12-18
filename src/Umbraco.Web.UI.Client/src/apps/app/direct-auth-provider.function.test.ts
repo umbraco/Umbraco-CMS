@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { directAuthProvider } from './direct-auth-provider.function.js';
 import type { ManifestAuthProvider } from '@umbraco-cms/backoffice/auth';
 

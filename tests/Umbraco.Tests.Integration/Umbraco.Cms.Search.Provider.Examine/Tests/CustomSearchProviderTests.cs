@@ -84,7 +84,8 @@ public class CustomSearchProviderTests
                         Culture: null,
                         Segment: null),
                 ],
-                null);
+                null,
+                CancellationToken.None);
         }
 
         await Task.Delay(3000);
@@ -355,7 +356,7 @@ public class CustomSearchProviderTests
     private async Task EnsureIndex() => await DeleteIndex();
 
     private async Task DeleteIndex()
-        => await GetRequiredService<IIndexer>().ResetAsync(IndexAlias);
+        => await GetRequiredService<IIndexer>().ResetAsync(IndexAlias, CancellationToken.None);
 
     private IIndex GetPhysicalIndex(string indexAlias)
     {

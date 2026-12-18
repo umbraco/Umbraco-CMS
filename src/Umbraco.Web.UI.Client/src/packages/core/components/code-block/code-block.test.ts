@@ -1,5 +1,6 @@
 import { UmbCodeBlockElement } from './code-block.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbCodeBlockElement', () => {
 	it('lays out code left to right in a right-to-left document', async () => {
@@ -8,9 +9,10 @@ describe('UmbCodeBlockElement', () => {
 				<umb-code-block><span>{ "id": 1 },</span></umb-code-block>
 			</div>`,
 		);
-		await container.querySelector<UmbCodeBlockElement>('umb-code-block')!.updateComplete;
+		const element = container.querySelector<UmbCodeBlockElement>('umb-code-block')!;
+		await element.updateComplete;
 
-		expect(getComputedStyle(container.querySelector('span')!).direction).to.equal('ltr');
+		expect(getComputedStyle(element.shadowRoot!.querySelector('#code')!).direction).to.equal('ltr');
 	});
 
 	it('lays out the language label in the direction of its own text', async () => {

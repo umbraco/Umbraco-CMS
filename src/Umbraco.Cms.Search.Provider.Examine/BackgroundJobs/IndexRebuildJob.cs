@@ -114,7 +114,23 @@ internal sealed class IndexRebuildJob : RecurringBackgroundJobBase
     }
 
     // An alias whose active physical index isn't a registered Examine index isn't rebuilt from here.
-    private static bool IsMissing(string indexAlias, IExamineManager examineManager, IActiveIndexManager activeIndexManager)
+    private bool IsMissing(string indexAlias, IExamineManager examineManager, IActiveIndexManager activeIndexManager)
         => examineManager.TryGetIndex(activeIndexManager.ResolveActiveIndexName(indexAlias), out IIndex? index)
-           && index.IndexExists() is false;
+           && IndexExists(index, indexAlias) is false;
+
+    // Opening the index directory can fail transiently, e.g. while a previous instance still holds the index
+    // files during an overlapping restart. Examine retries the directory on next access, so skip the index
+    // (null) rather than let the exception abort the remaining indexes and fail application startup.
+    private bool? IndexExists(IIndex index, string indexAlias)
+    {
+        try
+        {
+            return index.IndexExists();
+        }
+        catch (IOException ex)
+        {
+            _logger.LogWarning(ex, "Could not determine whether index {IndexAlias} exists, skipping rebuild check.", indexAlias);
+            return null;
+        }
+    }
 }

@@ -1,5 +1,6 @@
 import { UmbEntityActionsBundleElement } from './entity-actions-bundle.element.js';
-import { expect, fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement, html as litHtml } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';

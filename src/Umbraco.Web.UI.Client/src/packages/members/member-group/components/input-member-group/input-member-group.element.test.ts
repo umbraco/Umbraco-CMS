@@ -4,7 +4,8 @@ import { UmbMemberGroupItemStore } from '../../repository/item/member-group-item
 import type { UmbMemberGroupItemModel } from '../../types.js';
 import type { UmbMemberGroupPickerModalData } from '../member-group-picker-modal/member-group-picker-modal.token.js';
 import { UmbInputMemberGroupElement } from './input-member-group.element.js';
-import { expect, fixture, html, nextFrame, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, nextFrame, waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
@@ -57,11 +58,11 @@ describe('UmbInputMemberGroupElement', () => {
 		return (itemRef as HTMLElement).draggable;
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 

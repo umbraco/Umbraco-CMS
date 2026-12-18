@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { useMockSet, umbMockManager } from '@umbraco-cms/internal/mock-manager';
@@ -13,7 +13,7 @@ describe('UmbElementServerDataSource', () => {
 	let dataSource: UmbElementServerDataSource;
 	let elementIds: Array<string>;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('default');
 
 		// The default mock set doesn't have more than the batch size worth of elements, so seed

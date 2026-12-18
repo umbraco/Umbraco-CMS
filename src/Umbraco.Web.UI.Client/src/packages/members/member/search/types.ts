@@ -7,5 +7,9 @@ export interface UmbMemberSearchItemModel extends UmbMemberItemModel {
 }
 
 export interface UmbMemberSearchRequestArgs extends UmbSearchRequestArgs {
+	/**
+	 * Narrows the results to the member type when one is given. With several, the results can include members of
+	 * other types, so a picker should still check the member type of each result.
+	 */
 	allowedContentTypes?: Array<{ unique: string; entityType: UmbMemberTypeEntityType }>;
 }

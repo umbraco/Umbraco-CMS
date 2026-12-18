@@ -1,5 +1,6 @@
 import { UmbEntityFrameElement } from './entity-frame.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbEntityFrameElement', () => {
@@ -43,6 +44,16 @@ describe('UmbEntityFrameElement', () => {
 		expect(assigned.length).to.be.greaterThan(0);
 		const projected = assigned.find((node): node is HTMLElement => node instanceof HTMLElement);
 		expect(projected?.textContent?.trim()).to.equal('Slotted');
+	});
+
+	it('keeps the tab click-through unless the consumer opts in', () => {
+		const tab = element.shadowRoot!.querySelector('.tab')!;
+		expect(getComputedStyle(element).pointerEvents).to.equal('none');
+		expect(getComputedStyle(tab).pointerEvents).to.equal('none');
+
+		element.style.setProperty('--umb-entity-frame-tab-pointer-events', 'auto');
+		expect(getComputedStyle(element).pointerEvents).to.equal('none');
+		expect(getComputedStyle(tab).pointerEvents).to.equal('auto');
 	});
 
 	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {

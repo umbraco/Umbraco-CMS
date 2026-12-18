@@ -17,25 +17,29 @@ public interface IIndexer
     /// <param name="variations">The culture/segment variations to index.</param>
     /// <param name="fields">The fields to write.</param>
     /// <param name="protection">The public access restrictions to attach to the document, if any.</param>
-    Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes the document(s) for the given items from the index.
     /// </summary>
     /// <param name="indexAlias">The alias of the index to delete from.</param>
     /// <param name="ids">The keys of the items to remove.</param>
-    Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>
     /// Clears the index of all documents.
     /// </summary>
     /// <param name="indexAlias">The alias of the index to reset.</param>
-    Task ResetAsync(string indexAlias);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task ResetAsync(string indexAlias, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets metadata (e.g. health, document count) for the index.
     /// </summary>
     /// <param name="indexAlias">The alias of the index to inspect.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The index's metadata.</returns>
-    Task<IndexMetadata> GetMetadataAsync(string indexAlias);
+    Task<IndexMetadata> GetMetadataAsync(string indexAlias, CancellationToken cancellationToken);
 }

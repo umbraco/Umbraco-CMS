@@ -1,5 +1,6 @@
 import { UmbAppAuthCallbackElement } from './app-auth-callback.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
 import { UMB_AUTH_CONTEXT } from '@umbraco-cms/backoffice/auth';

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
@@ -8,6 +9,7 @@ using Umbraco.Cms.Core.Search.Indexing;
 using Umbraco.Cms.Core.Search.Indexing.Collection;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Infrastructure.Extensions;
 using Umbraco.Extensions;
 using IndexValue = Umbraco.Cms.Core.Search.Indexing.IndexValue;
 
@@ -68,7 +70,23 @@ internal abstract class BlockEditorPropertyValueHandler : IPropertyValueHandler
     /// <inheritdoc />
     public virtual IEnumerable<IndexField> GetIndexFields(IProperty property, string? culture, string? segment, bool published, IContentBase contentContext)
     {
-        BlockValue? blockValue = ParseBlockValue(property, culture, segment, published);
+        BlockValue? blockValue;
+        try
+        {
+            blockValue = ParseBlockValue(property, culture, segment, published);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to deserialize block value for property {PropertyAlias} of content {ContentKey} (Culture: {Culture}, Segment: {Segment}) - skipped indexing of property value.",
+                property.Alias,
+                contentContext.Key,
+                culture,
+                segment);
+            return [];
+        }
+
         if (blockValue is null)
         {
             return [];
@@ -318,24 +336,6 @@ internal abstract class BlockEditorPropertyValueHandler : IPropertyValueHandler
             .WhereNotNull()
             .ToArray();
 
-    /// <summary>
-    /// Recursively flattens a set of layout items and any layout items they themselves contain (e.g. block grid areas).
-    /// </summary>
-    /// <param name="layoutItems">The layout items to flatten.</param>
-    /// <returns>The layout items and all of their contained layout items.</returns>
-    private static IEnumerable<IBlockLayoutItem> FlattenLayoutItems(IEnumerable<IBlockLayoutItem> layoutItems)
-    {
-        foreach (IBlockLayoutItem layoutItem in layoutItems)
-        {
-            yield return layoutItem;
-
-            foreach (IBlockLayoutItem containedLayoutItem in FlattenLayoutItems(layoutItem.GetContainedLayouts()))
-            {
-                yield return containedLayoutItem;
-            }
-        }
-    }
-
     private string?[] GetPropertyCultures(IPropertyType propertyType, string? requestedCulture, bool published, IContentBase contentContext)
     {
         // block level variance can cause invariant culture to expand into multiple concrete cultures
@@ -393,7 +393,7 @@ internal abstract class BlockEditorPropertyValueHandler : IPropertyValueHandler
             return;
         }
 
-        Guid[] externalContentKeys = FlattenLayoutItems(blockValue.Layout.Values.SelectMany(layoutItems => layoutItems))
+        Guid[] externalContentKeys = blockValue.Layout.Values.SelectMany(layoutItems => layoutItems).FlattenLayoutItems()
             .Where(layoutItem => layoutItem.IsExternalContent)
             .Select(layoutItem => layoutItem.ContentKey)
             .Distinct()

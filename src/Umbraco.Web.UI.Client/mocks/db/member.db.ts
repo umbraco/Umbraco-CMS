@@ -1,7 +1,8 @@
 import { objectArrayFilter, queryFilter } from '../utils.js';
 import type { UmbMockMemberModel } from '../data/mock-data-set.types.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
-import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { umbMemberTypeMockDb } from './member-type.db.js';
 import { UmbMockContentCollectionManager } from './utils/content/content-collection.manager.js';
@@ -29,11 +30,20 @@ const memberGroupFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemb
 	objectArrayFilter(filterOptions.memberGroupIds, item.groups, 'id');
 const memberTypeFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemberModel) =>
 	queryFilter(filterOptions.memberTypeId, item.memberType.id);
-const memberQueryFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemberModel) =>
-	queryFilter(filterOptions.filter, item.username);
+// Matches the name, email or username, like the server's member filter.
+const memberQueryFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemberModel) => {
+	if (!filterOptions.filter) return true;
+	const query = filterOptions.filter.toLowerCase();
+	return [item.variants[0]?.name, item.email, item.username].some((value) => value?.toLowerCase().includes(query));
+};
 
 class UmbMemberMockDB extends UmbEntityMockDbBase<UmbMockMemberModel> {
-	item = new UmbMockEntityVariantItemManager<UmbMockMemberModel>(this, itemResponseMapper);
+	item = new UmbMockEntityItemManager<UmbMockMemberModel>(this, itemResponseMapper);
+	/** Free text also matches the email and username, like the server's member index. */
+	search = new UmbMockContentSearchManager<UmbMockMemberModel>(this, {
+		getContentTypeId: (item) => item.memberType.id,
+		getSearchableText: (item) => [item.email, item.username],
+	});
 	detail = new UmbMockEntityDetailManager<UmbMockMemberModel>(this, createDetailMockMapper, detailResponseMapper);
 	collection = new UmbMockContentCollectionManager(this, collectionItemResponseMapper);
 
@@ -64,9 +74,16 @@ class UmbMemberMockDB extends UmbEntityMockDbBase<UmbMockMemberModel> {
 
 		const paginatedItems = filteredItems.slice(filterOptions.skip, filterOptions.skip + filterOptions.take);
 
-		return { total: totalItems, items: paginatedItems };
+		return { total: totalItems, items: paginatedItems.map(detailResponseMapper) };
 	}
 }
+
+const memberTypeReference = (id: string) => {
+	const memberType = umbMemberTypeMockDb.read(id);
+	if (!memberType) throw new Error(`Member type with id ${id} not found`);
+
+	return { id: memberType.id, icon: memberType.icon };
+};
 
 const createDetailMockMapper = (request: CreateMemberRequestModel): UmbMockMemberModel => {
 	const memberType = umbMemberTypeMockDb.read(request.memberType.id);
@@ -86,10 +103,7 @@ const createDetailMockMapper = (request: CreateMemberRequestModel): UmbMockMembe
 		lastLoginDate: null,
 		lastPasswordChangeDate: null,
 		kind: MemberKindModel.DEFAULT,
-		memberType: {
-			id: memberType.id,
-			icon: memberType.icon,
-		},
+		memberType: { id: memberType.id },
 		username: request.username,
 		values: request.values as MemberValueResponseModel[],
 		flags: [],
@@ -117,7 +131,7 @@ const detailResponseMapper = (item: UmbMockMemberModel): MemberResponseModel => 
 		lastLockoutDate: item.lastLockoutDate,
 		lastLoginDate: item.lastLoginDate,
 		lastPasswordChangeDate: item.lastPasswordChangeDate,
-		memberType: item.memberType,
+		memberType: memberTypeReference(item.memberType.id),
 		username: item.username,
 		values: item.values,
 		variants: item.variants,
@@ -129,7 +143,7 @@ const itemResponseMapper = (item: UmbMockMemberModel): MemberItemResponseModel =
 	return {
 		id: item.id,
 		kind: item.kind,
-		memberType: item.memberType,
+		memberType: memberTypeReference(item.memberType.id),
 		variants: item.variants,
 		flags: item.flags,
 	};

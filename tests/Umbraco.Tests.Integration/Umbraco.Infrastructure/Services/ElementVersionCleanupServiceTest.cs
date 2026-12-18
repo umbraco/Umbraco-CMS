@@ -1,8 +1,12 @@
-﻿using NUnit.Framework;
+﻿using Microsoft.Extensions.DependencyInjection;
+using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
+using Umbraco.Cms.Tests.Integration.Attributes;
 using Umbraco.Cms.Tests.Integration.Testing;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
@@ -159,6 +163,79 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
         {
             Assert.Contains(retainedVersionId, allVersionIds);
         }
+    }
+
+    public static void ConfigureSmallCapWithShortGlobalRetention(IUmbracoBuilder builder)
+    {
+        builder.Services.Configure<ContentSettings>(settings =>
+        {
+            settings.ContentVersionCleanupPolicy.MaxVersionsToDeletePerRun = 5;
+            settings.ContentVersionCleanupPolicy.KeepAllVersionsNewerThanDays = 1;
+            settings.ContentVersionCleanupPolicy.KeepLatestVersionPerDayForDays = 0;
+        });
+    }
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureSmallCapWithShortGlobalRetention))]
+    public async Task PerformElementVersionCleanup_VersionsKeptByPolicy_DoNotBlockCleanupOfOtherVersions()
+    {
+        var keptType = ContentTypeBuilder.CreateSimpleElementType("keptType", "keptType");
+        keptType.HistoryCleanup!.PreventCleanup = true;
+        await ContentTypeService.CreateAsync(keptType, Constants.Security.SuperUserKey);
+
+        var cleanableType = ContentTypeBuilder.CreateSimpleElementType("cleanableType", "cleanableType");
+        cleanableType.HistoryCleanup!.KeepAllVersionsNewerThanDays = 0;
+        cleanableType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        await ContentTypeService.CreateAsync(cleanableType, Constants.Security.SuperUserKey);
+
+        var keptElementId = CreateElementWithHistoricVersions(keptType, 6);
+        var cleanableElementId = CreateElementWithHistoricVersions(cleanableType, 3);
+        BackdateVersions(keptElementId, DateTime.UtcNow.AddDays(-10));
+        BackdateVersions(cleanableElementId, DateTime.UtcNow.AddDays(-5));
+
+        var deleted = ElementVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(3, deleted.Count);
+            Assert.AreEqual(2, CountVersions(cleanableElementId), "Only the current draft and published versions should remain.");
+            Assert.AreEqual(8, CountVersions(keptElementId), "No versions kept by policy should be deleted.");
+        });
+    }
+
+    private int CreateElementWithHistoricVersions(IContentType elementType, int historicVersions)
+    {
+        var element = ElementBuilder.CreateSimpleElement(elementType);
+        ElementService.Save(element);
+        ElementService.Publish(element, []);
+
+        for (var i = 0; i < historicVersions; i++)
+        {
+            ElementService.Publish(element, []);
+        }
+
+        return element.Id;
+    }
+
+    private void BackdateVersions(int elementId, DateTime versionDate)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var db = ScopeAccessor.AmbientScope!.Database;
+        var syntax = db.SqlContext.SqlSyntax;
+        db.Execute(
+            $"UPDATE {syntax.GetQuotedTableName("umbracoContentVersion")} SET {syntax.GetQuotedColumnName("versionDate")} = @0 WHERE {syntax.GetQuotedColumnName("nodeId")} = @1",
+            versionDate,
+            elementId);
+    }
+
+    private int CountVersions(int elementId)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var db = ScopeAccessor.AmbientScope!.Database;
+        var syntax = db.SqlContext.SqlSyntax;
+        return db.Single<int>(
+            $"SELECT count(1) FROM {syntax.GetQuotedTableName("umbracoContentVersion")} WHERE {syntax.GetQuotedColumnName("nodeId")} = @0",
+            elementId);
     }
 
     private Report GetReport()

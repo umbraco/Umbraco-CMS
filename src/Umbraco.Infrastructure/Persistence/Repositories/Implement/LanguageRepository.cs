@@ -357,6 +357,8 @@ internal sealed class LanguageRepository : EntityRepositoryBase<int, ILanguage>,
 
     protected override void PersistUpdatedItem(ILanguage entity)
     {
+        MarkVariantsWritten();
+
         // validate iso code and culture name
         if (entity.IsoCode.IsNullOrWhiteSpace() || entity.CultureName.IsNullOrWhiteSpace())
         {
@@ -428,6 +430,8 @@ internal sealed class LanguageRepository : EntityRepositoryBase<int, ILanguage>,
 
     protected override void PersistDeletedItem(ILanguage entity)
     {
+        MarkVariantsWritten();
+
         // validate that the entity is not the default language.
         // safe (no race cond) because the service locks languages
         Sql<ISqlContext> selectDefaultId = Sql()
@@ -483,6 +487,16 @@ internal sealed class LanguageRepository : EntityRepositoryBase<int, ILanguage>,
         }
 
         return fallbackLanguageId;
+    }
+
+    // Dictionary translations, domains and content variants are built with their languages
+    private void MarkVariantsWritten()
+    {
+        MarkCacheWritten<IDictionaryItem>();
+        MarkCacheWritten<IDomain>();
+        MarkCacheWritten<IContent>();
+        MarkCacheWritten<IElement>();
+        MarkCacheWritten<PublicAccessEntry>();
     }
 
     #endregion

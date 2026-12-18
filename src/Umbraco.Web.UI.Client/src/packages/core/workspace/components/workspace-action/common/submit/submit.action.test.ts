@@ -1,6 +1,7 @@
 import { UMB_SUBMITTABLE_WORKSPACE_CONTEXT } from '../../../../contexts/tokens/index.js';
 import { UmbSubmitWorkspaceAction } from './submit.action.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';

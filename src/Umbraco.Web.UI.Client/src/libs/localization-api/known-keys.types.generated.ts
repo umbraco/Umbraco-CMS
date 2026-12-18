@@ -479,6 +479,8 @@ declare global {
 		collection_cardViewLabel: string;
 		collection_gridViewLabel: string;
 		collection_listViewLabel: string;
+		collection_loadErrorMessage: string;
+		collection_loadForbiddenMessage: string;
 		collection_noItemsTitle: string;
 		collection_tableViewLabel: string;
 		colorpicker_noColors: string;
@@ -517,6 +519,7 @@ declare global {
 		content_createEmpty: string;
 		content_createFromClipboard: string;
 		content_documentType: string;
+		content_draft: string;
 		content_editing: string;
 		content_expireDate: string;
 		content_getUrlException: string;
@@ -916,6 +919,7 @@ declare global {
 		defaultdialogs_selectContentType: string;
 		defaultdialogs_selectEditor: string;
 		defaultdialogs_selectEditorConfiguration: string;
+		defaultdialogs_selectEditorConfigurationEmptyMessage: string;
 		defaultdialogs_selectEvent: string;
 		defaultdialogs_selectIcon: string;
 		defaultdialogs_selectItem: string;
@@ -1026,6 +1030,8 @@ declare global {
 		entityDetail_forbiddenTitle: (entityType: string) => string;
 		entityDetail_notFoundDescription: (entityType: string) => string;
 		entityDetail_notFoundTitle: (entityType: string) => string;
+		environmentPermissions_deniedDetail: string;
+		environmentPermissions_deniedTitle: string;
 		errorHandling_errorButDataWasSaved: string;
 		errorHandling_errorChangingProviderPassword: string;
 		errorHandling_errorExistsWithoutTab: string;
@@ -1756,6 +1762,8 @@ declare global {
 		permissions_FolderCreation: string;
 		permissions_MediaFolderCreation: string;
 		picker_browseTab: string;
+		picker_loadErrorMessage: string;
+		picker_loadForbiddenMessage: string;
 		picker_searchTab: string;
 		picker_selectedCount: (count: number) => string;
 		placeholders_a11yCreateItem: string;
@@ -1971,6 +1979,8 @@ declare global {
 		rollback_headline: string;
 		rollback_htmlHelp: string;
 		rollback_noDiff: string;
+		rollback_noSelectedVersionMessage: string;
+		rollback_noVersionsAvailableMessage: string;
 		rollback_pagination: string;
 		rollback_rollbackTo: string;
 		rollback_selectVersion: string;
@@ -2438,6 +2448,8 @@ declare global {
 		tree_cardViewLabel: string;
 		tree_children: string;
 		tree_classicViewLabel: string;
+		tree_loadErrorMessage: string;
+		tree_loadForbiddenMessage: string;
 		tree_noItems: string;
 		tree_tableViewLabel: string;
 		treeHeaders_advancedGroup: string;
@@ -2501,6 +2513,7 @@ declare global {
 		uiCulture_es: string;
 		'uiCulture_es-es': string;
 		uiCulture_fr: string;
+		'uiCulture_fr-ca': string;
 		'uiCulture_fr-ch': string;
 		'uiCulture_fr-fr': string;
 		uiCulture_he: string;

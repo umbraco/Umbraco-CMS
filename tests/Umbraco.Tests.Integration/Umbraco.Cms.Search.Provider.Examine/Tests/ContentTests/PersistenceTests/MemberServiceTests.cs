@@ -73,8 +73,8 @@ public class MemberServiceTests : UmbracoIntegrationTest
     public async Task AddsEntryToDatabaseAfterIndexing()
     {
         await TestSetup();
-        using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-        IndexDocument? doc = await IndexDocumentRepository.GetAsync(_member.Key, false);
+        await using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
+        IndexDocument? doc = await IndexDocumentRepository.GetAsync(_member.Key, false, CancellationToken.None);
         Assert.That(doc, Is.Not.Null);
     }
 
@@ -84,10 +84,10 @@ public class MemberServiceTests : UmbracoIntegrationTest
         await TestSetup();
 
         IndexField[] initialFields;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify initial document exists
-            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_member.Key, false);
+            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_member.Key, false, CancellationToken.None);
             Assert.That(initialDoc, Is.Not.Null);
             initialFields = initialDoc!.Fields;
         }
@@ -101,10 +101,10 @@ public class MemberServiceTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was updated
-            IndexDocument? updatedDoc = await IndexDocumentRepository.GetAsync(_member.Key, false);
+            IndexDocument? updatedDoc = await IndexDocumentRepository.GetAsync(_member.Key, false, CancellationToken.None);
             Assert.That(updatedDoc, Is.Not.Null);
             Assert.That(updatedDoc!.Fields, Is.Not.EqualTo(initialFields));
             Assert.That(FieldsContainText(updatedDoc.Fields, "Updated Member Name"), Is.True);
@@ -116,10 +116,10 @@ public class MemberServiceTests : UmbracoIntegrationTest
     {
         await TestSetup();
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify initial document exists
-            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_member.Key, false);
+            IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_member.Key, false, CancellationToken.None);
             Assert.That(initialDoc, Is.Not.Null);
         }
 
@@ -127,10 +127,10 @@ public class MemberServiceTests : UmbracoIntegrationTest
         MemberService.Delete(_member);
         await Task.Delay(4000);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was removed
-            IndexDocument? deletedDoc = await IndexDocumentRepository.GetAsync(_member.Key, false);
+            IndexDocument? deletedDoc = await IndexDocumentRepository.GetAsync(_member.Key, false, CancellationToken.None);
             Assert.That(deletedDoc, Is.Null);
         }
     }

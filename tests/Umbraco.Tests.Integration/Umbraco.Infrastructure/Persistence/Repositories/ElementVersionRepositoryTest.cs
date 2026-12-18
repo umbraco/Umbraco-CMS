@@ -35,7 +35,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
         ElementService.Publish(content, Array.Empty<string>());
         // At this point content has 3 versions, a historic version, a draft version and a published version.
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var sut = new ElementVersionRepository(ScopeAccessor);
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(1), null);
@@ -67,7 +67,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
         var allVersions = ElementService.GetVersions(content.Id);
         Debug.Assert(allVersions.Count() == 5); // Sanity check
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             ScopeAccessor.AmbientScope.Database.Update<ContentVersionDto>("set preventCleanup = 1 where id in (1,3)");
 
@@ -100,7 +100,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
         ElementService.Publish(content, Array.Empty<string>());
         ElementService.Publish(content, Array.Empty<string>());
         ElementService.Publish(content, Array.Empty<string>());
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var query = ScopeAccessor.AmbientScope.SqlContext.Sql();
 
@@ -133,7 +133,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
         ElementService.Publish(content, Array.Empty<string>()); // Draft + Published
         ElementService.Publish(content, Array.Empty<string>()); // New Draft
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var sut = new ElementVersionRepository((IScopeAccessor)ScopeProvider);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total);
@@ -168,7 +168,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
         ElementService.Publish(content, new[] { "en-US" }); // Draft + Published
         ElementService.Publish(content, new[] { "en-US" }); // New Draft
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var sut = new ElementVersionRepository((IScopeAccessor)ScopeProvider);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total, 1);

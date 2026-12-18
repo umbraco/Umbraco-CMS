@@ -2,7 +2,8 @@ import type { UmbTrashWithRelationConfirmModalElement } from './trash-with-relat
 import './trash-with-relation-modal.element.js';
 import type { UmbTrashWithRelationConfirmModalData } from './trash-with-relation-modal.token.js';
 import type { UmbEntityReferenceRepository } from '../../../reference/types.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbItemRepository } from '@umbraco-cms/backoffice/repository';
@@ -54,7 +55,7 @@ class UmbTestItemRepository implements UmbItemRepository<{ unique: string; entit
 describe('UmbTrashWithRelationConfirmModalElement', () => {
 	let element: UmbTrashWithRelationConfirmModalElement;
 
-	before(() => {
+	beforeAll(() => {
 		const referenceManifest: ManifestApi<UmbTestReferenceRepository> = {
 			type: 'my-test-type',
 			alias: REFERENCE_REPOSITORY_ALIAS,
@@ -72,7 +73,7 @@ describe('UmbTrashWithRelationConfirmModalElement', () => {
 		umbExtensionsRegistry.register(itemManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(REFERENCE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(ITEM_REPOSITORY_ALIAS);
 	});

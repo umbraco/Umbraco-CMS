@@ -1,5 +1,6 @@
 import { UmbBlockGridEntryElement } from './block-grid-entry.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbBlockGridEntryElement', () => {
 	let container: HTMLElement;

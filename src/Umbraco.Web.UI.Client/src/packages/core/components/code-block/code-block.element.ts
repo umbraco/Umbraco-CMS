@@ -1,10 +1,17 @@
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import { css, customElement, html, property, state, when } from '@umbraco-cms/backoffice/external/lit';
+import {
+	css,
+	customElement,
+	html,
+	property,
+	state,
+	when,
+	createRef,
+	ref,
+	type Ref,
+} from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import type { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
-import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-
-//TODO consider adding a highlight prop to the code block, that could spin up/access monaco instance and highlight the code
+import { UMB_NOTIFICATION_CONTEXT, type UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 
 /**
  *  A simple styled box for showing code-based error messages or blocks od code.
@@ -21,6 +28,10 @@ export class UmbCodeBlockElement extends UmbLitElement {
 	@state()
 	private _copyState: 'idle' | 'success' = 'idle';
 
+	private _codeRef: Ref<HTMLElement> = createRef();
+	private _rawCode = '';
+	private _lastSignature = '';
+
 	#notificationContext?: UmbNotificationContext;
 
 	constructor() {
@@ -28,18 +39,31 @@ export class UmbCodeBlockElement extends UmbLitElement {
 		this.consumeContext(UMB_NOTIFICATION_CONTEXT, (instance) => (this.#notificationContext = instance));
 	}
 
+	get codeLang() {
+		const lang = this.language.toLowerCase();
+
+		switch (lang) {
+			case 'c#':
+			case 'csharp':
+				return 'csharp';
+			case 'js':
+			case 'javascript':
+				return 'javascript';
+			case 'ts':
+			case 'typescript':
+				return 'typescript';
+			default:
+				return lang || 'plaintext';
+		}
+	}
+
 	async copyCode() {
-		const text = this.textContent;
-		if (!text) return;
+		if (!this._rawCode) return;
 
 		try {
-			// navigator.clipboard only exists in secure contexts (https or localhost) and the
-			// write can also be denied by permissions policy, so failures must be surfaced.
-			await navigator.clipboard.writeText(text);
+			await navigator.clipboard.writeText(this._rawCode);
 			this._copyState = 'success';
-			setTimeout(() => {
-				this._copyState = 'idle';
-			}, 2000);
+			setTimeout(() => (this._copyState = 'idle'), 2000);
 		} catch {
 			this.#notificationContext?.peek('danger', {
 				data: { message: this.localize.term('speechBubbles_cannotCopyToClipboard') },
@@ -50,8 +74,70 @@ export class UmbCodeBlockElement extends UmbLitElement {
 	override render() {
 		return html`
 			${this.#renderHeader()}
-			<pre dir="ltr"><uui-scroll-container><code><slot></slot></code></uui-scroll-container></pre>
+			<pre dir="ltr"><uui-scroll-container><code id="code" data-lang=${this.codeLang} ${ref(
+				this._codeRef,
+			)}></code></uui-scroll-container></pre>
+			<slot @slotchange=${this.#onSlotChanged} style="display:none;"></slot>
 		`; // Avoid breaks between elements of <pre></pre>
+	}
+
+	async #onSlotChanged(event: Event) {
+		const slot = event.target as HTMLSlotElement;
+
+		const nodes = slot.assignedNodes({ flatten: true });
+
+		this._rawCode = nodes.map((n) => n.textContent ?? '').join('');
+
+		await this.updateComplete;
+		this.#highlight();
+	}
+
+	async #highlight() {
+		const el = this._codeRef.value;
+		if (!el || !this._rawCode) return;
+
+		const signature = `${this.codeLang}:${this._rawCode}`;
+
+		// Skip if nothing changed
+		if (this._lastSignature === signature) {
+			return;
+		}
+
+		el.textContent = this._rawCode;
+
+		const { monaco } = await import('@umbraco-cms/backoffice/external/monaco-editor');
+
+		// Apply highlighting
+		await monaco.editor.colorizeElement(el, {
+			mimeType: this.#mapToMime(this.codeLang),
+		});
+
+		// Store new state
+		this._lastSignature = signature;
+	}
+
+	#mapToMime(lang: string) {
+		switch (lang) {
+			case 'css':
+				return 'text/css';
+			case 'json':
+				return 'application/json';
+			case 'javascript':
+				return 'text/javascript';
+			case 'typescript':
+				return 'text/typescript';
+			case 'csharp':
+				return 'text/x-csharp';
+			default:
+				return 'text/plain';
+		}
+	}
+
+	// Re-highlight if language changes
+	protected override updated(changed: Map<string, unknown>) {
+		if (changed.has('language')) {
+			this.updateComplete.then(() => this.#highlight());
+		}
 	}
 
 	#renderHeader() {
@@ -120,7 +206,7 @@ export class UmbCodeBlockElement extends UmbLitElement {
 			}
 
 			#header uui-button {
-				margin-right: var(--uui-size-space-1);
+				margin-inline-end: var(--uui-size-space-1);
 			}
 
 			#lang {

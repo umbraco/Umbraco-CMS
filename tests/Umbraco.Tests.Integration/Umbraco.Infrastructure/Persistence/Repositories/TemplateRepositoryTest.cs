@@ -23,7 +23,6 @@ using Umbraco.Cms.Infrastructure.Serialization;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
-using Umbraco.Cms.Tests.Integration.Implementations;
 using Umbraco.Cms.Tests.Integration.Testing;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repositories;
@@ -35,8 +34,6 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
     [TearDown]
     public new void TearDown()
     {
-        var testHelper = new TestHelper();
-
         // Delete all files
         var fsViews = new PhysicalFileSystem(
             IOHelper,
@@ -58,6 +55,14 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
     private IViewHelper ViewHelper => GetRequiredService<IViewHelper>();
 
     private IOptionsMonitor<RuntimeSettings> RuntimeSettings => GetRequiredService<IOptionsMonitor<RuntimeSettings>>();
+
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((Scope)ScopeAccessor.AmbientScope).GetRepositoryCache<T>(globalCache).Clear();
+    }
 
     private ITemplateRepository CreateRepository(IScopeProvider provider, AppCaches? appCaches = null) =>
         new TemplateRepository((IScopeAccessor)provider, appCaches ?? AppCaches.Disabled, LoggerFactory.CreateLogger<TemplateRepository>(), LoggerFactory, FileSystems, ShortStringHelper, ViewHelper, RuntimeSettings, Mock.Of<IRepositoryCacheVersionService>(), Mock.Of<ICacheSyncService>());
@@ -108,7 +113,7 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for ITemplate so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<ITemplate>();
+        ClearIsolatedCache<ITemplate>(realCache);
 
         // Initial request by Id should hit the database.
         repository.Get(template.Id);
@@ -143,7 +148,7 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for ITemplate so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<ITemplate>();
+        ClearIsolatedCache<ITemplate>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(template.Key);
@@ -211,7 +216,7 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for ITemplate so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<ITemplate>();
+        ClearIsolatedCache<ITemplate>(realCache);
 
         // Initial request by ID should hit the database.
         repository.Get(template.Id);
@@ -249,7 +254,7 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for ITemplate so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<ITemplate>();
+        ClearIsolatedCache<ITemplate>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(template.Key);
@@ -509,7 +514,7 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
         var dataTypeService = GetRequiredService<IDataTypeService>();
         var templateService = GetRequiredService<ITemplateService>();
 
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var templateRepository = CreateRepository(provider);
             var globalSettings = new GlobalSettings();

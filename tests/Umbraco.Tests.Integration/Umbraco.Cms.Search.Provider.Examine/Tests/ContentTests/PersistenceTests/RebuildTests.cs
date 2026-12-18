@@ -83,27 +83,27 @@ public class RebuildTests : UmbracoIntegrationTest
         await CreateContentWithPersistence(publish);
         var indexAlias = GetIndexAlias(publish);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document exists in database (from initial indexing)
-            IndexDocument? rootDocInitial = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocInitial = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocInitial, Is.Not.Null);
 
             // Delete the database entry to simulate a fresh state (e.g., after migration or database restore)
-            await IndexDocumentRepository.DeleteAsync([_rootDocument.Key], publish);
+            await IndexDocumentRepository.DeleteAsync([_rootDocument.Key], publish, CancellationToken.None);
 
             // Verify document no longer exists in database
-            IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocBefore, Is.Null);
         }
 
         // Trigger rebuild
         ContentIndexingService.Rebuild(indexAlias, TestBase.DefaultOrigin);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document now exists in database again (rebuilt from content)
-            IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocAfter, Is.Not.Null);
             Assert.That(FieldsContainText(rootDocAfter!.Fields, "Root Document"), Is.True);
         }
@@ -117,10 +117,10 @@ public class RebuildTests : UmbracoIntegrationTest
         var indexAlias = GetIndexAlias(publish);
 
         IndexField[] rootFieldsBefore;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document exists in database
-            IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocBefore, Is.Not.Null);
 
             rootFieldsBefore = rootDocBefore!.Fields;
@@ -129,10 +129,10 @@ public class RebuildTests : UmbracoIntegrationTest
         // Trigger rebuild
         ContentIndexingService.Rebuild(indexAlias, TestBase.DefaultOrigin);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document still exists and fields are the same (fetched from DB, not recalculated)
-            IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
 
             Assert.That(rootDocAfter, Is.Not.Null);
             Assert.That(rootDocAfter.Fields.Length, Is.GreaterThan(0));
@@ -147,10 +147,10 @@ public class RebuildTests : UmbracoIntegrationTest
         await CreateContentWithPersistence(publish);
         var indexAlias = GetIndexAlias(publish);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify document exists in database with original name
-            IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocBefore = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocBefore, Is.Not.Null);
             Assert.That(FieldsContainText(rootDocBefore!.Fields, "Root Document"), Is.True);
         }
@@ -168,23 +168,23 @@ public class RebuildTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the database now has the updated name
-            IndexDocument? rootDocUpdated = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocUpdated = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocUpdated, Is.Not.Null);
             Assert.That(FieldsContainText(rootDocUpdated!.Fields, "Updated Document Name"), Is.True);
 
-            await IndexDocumentRepository.DeleteAsync([_rootDocument.Key], publish);
+            await IndexDocumentRepository.DeleteAsync([_rootDocument.Key], publish, CancellationToken.None);
         }
 
         // Trigger rebuild with useDatabase=false (should recalculate, not use stale DB data)
         ContentIndexingService.Rebuild(indexAlias, TestBase.DefaultOrigin);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the database now has fresh recalculated fields with the actual content name
-            IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish);
+            IndexDocument? rootDocAfter = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(rootDocAfter, Is.Not.Null);
             Assert.That(FieldsContainText(rootDocAfter!.Fields, "Updated Document Name"), Is.True);
             Assert.That(FieldsContainText(rootDocAfter.Fields, "Root Document"), Is.False);

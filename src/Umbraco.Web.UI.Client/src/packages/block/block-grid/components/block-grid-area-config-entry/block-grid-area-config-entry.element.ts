@@ -121,7 +121,7 @@ export class UmbBlockGridAreaConfigEntryElement extends UmbLitElement implements
 			uui-action-bar {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 			}
 
 			.alias {

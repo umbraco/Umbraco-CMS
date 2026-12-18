@@ -1,8 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
-using System.Linq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
@@ -61,7 +59,7 @@ internal sealed class EntityRepositoryTest : UmbracoIntegrationTest
         memberService.Save(createdMembers);
 
         var provider = ScopeProvider;
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var repo = CreateRepository((IScopeAccessor)provider);
 

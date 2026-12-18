@@ -55,7 +55,7 @@ export class UmbTrashedElementNameTableColumnElement extends UmbLitElement imple
 	static override styles = [
 		css`
 			uui-button {
-				text-align: left;
+				text-align: start;
 			}
 		`,
 	];

@@ -67,7 +67,9 @@ jobs:
             /k:"$SONAR_PROJECT_KEY" \
             /o:"$SONAR_ORGANIZATION" \
             /d:sonar.token="$SONAR_TOKEN" \
-            /d:sonar.scanner.skipJreProvisioning=true
+            /d:sonar.scanner.skipJreProvisioning=true \
+            /d:sonar.scanner.socketTimeout=300 \
+            /d:sonar.scanner.responseTimeout=300
 
       - name: Restore
         run: dotnet restore umbraco.sln

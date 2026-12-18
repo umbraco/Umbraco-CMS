@@ -271,6 +271,17 @@ export class DocumentApiHelper {
     return await this.create(document);
   }
 
+  async createPublishedDocumentsWithParent(documentNamePrefix: string, amount: number, documentTypeId: string, parentId: string, firstNumber: number = 1) {
+    const documentNames: string[] = [];
+    for (let i = firstNumber; i < firstNumber + amount; i++) {
+      const documentName = documentNamePrefix + i;
+      const documentId = await this.createDefaultDocumentWithParent(documentName, documentTypeId, parentId);
+      await this.publish(documentId);
+      documentNames.push(documentName);
+    }
+    return documentNames;
+  }
+
   async createDocumentWithTemplate(documentName: string, documentTypeId: string, templateId: string) {
     await this.ensureNameNotExists(documentName);
 
@@ -524,6 +535,26 @@ export class DocumentApiHelper {
       builder.addVariant()
         .withName(variant.name)
         .withCulture(variant.culture)
+        .done();
+    }
+
+    return await this.create(builder.build());
+  }
+
+  async createDocumentWithCultureNames(documentTypeId: string, cultureVariants: {isoCode: string, name: string}[], parentId?: string) {
+    for (const variant of cultureVariants) {
+      await this.ensureNameNotExists(variant.name);
+    }
+
+    const builder = new DocumentBuilder()
+      .withDocumentTypeId(documentTypeId);
+    if (parentId) {
+      builder.withParentId(parentId);
+    }
+    for (const variant of cultureVariants) {
+      builder.addVariant()
+        .withName(variant.name)
+        .withCulture(variant.isoCode)
         .done();
     }
 

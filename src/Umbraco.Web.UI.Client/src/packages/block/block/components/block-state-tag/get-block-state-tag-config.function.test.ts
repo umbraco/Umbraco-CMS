@@ -1,5 +1,5 @@
 import { getBlockStateTagConfig } from './get-block-state-tag-config.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbElementVariantState } from '@umbraco-cms/backoffice/element';
 
 describe('getBlockStateTagConfig', () => {

@@ -97,7 +97,7 @@ export class UmbWorkspaceBreadcrumbElement extends UmbLitElement {
 			:host {
 				overflow: hidden;
 				min-width: 0;
-				margin-left: var(--uui-size-layout-1);
+				margin-inline-start: var(--uui-size-layout-1);
 			}
 		`,
 	];

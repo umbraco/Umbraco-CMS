@@ -6,7 +6,7 @@ import type {
 	UmbManagementApiTreeSiblingsFromRequestArgs,
 } from './types.js';
 import { UmbManagementApiInFlightRequestCache } from '../inflight-request/cache.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbError, type UmbApiResponse } from '@umbraco-cms/backoffice/resources';

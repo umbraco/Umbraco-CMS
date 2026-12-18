@@ -44,7 +44,7 @@ export class UmbElementTableColumnNameElement extends UmbLitElement implements U
 	static override styles = [
 		css`
 			uui-button {
-				text-align: left;
+				text-align: start;
 			}
 		`,
 	];

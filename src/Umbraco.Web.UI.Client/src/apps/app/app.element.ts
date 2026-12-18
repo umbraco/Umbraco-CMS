@@ -258,7 +258,7 @@ export class UmbAppElement extends UmbLitElement {
 			await this.observe(entryPointInitializer.loaded).asPromise();
 
 			// Initialise the router
-			this.#redirect();
+			await this.#redirect();
 		} catch (error) {
 			// If the auth flow fails, there is most likely something wrong with the connection to the backend server
 			// and we should redirect to the error page
@@ -331,7 +331,7 @@ export class UmbAppElement extends UmbLitElement {
 		});
 	}
 
-	#redirect() {
+	async #redirect() {
 		const pathname = pathWithoutBasePath({ start: true, end: false });
 
 		// If we are on the error page, we should not redirect
@@ -368,6 +368,8 @@ export class UmbAppElement extends UmbLitElement {
 					history.replaceState(null, '', '/');
 					break;
 				}
+
+				if (await this.#authController.redirectToReturnUrl()) break;
 
 				// Keep the current path but replace state anyway to initialize the router
 				// because the router will not initialize a wildcard route by itself

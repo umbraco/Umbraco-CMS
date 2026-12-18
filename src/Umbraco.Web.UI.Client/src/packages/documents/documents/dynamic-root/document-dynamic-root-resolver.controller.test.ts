@@ -5,7 +5,7 @@ import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controlle
 import { UmbDynamicRootRepository } from '@umbraco-cms/backoffice/dynamic-root';
 import { UmbParentEntityContext } from '@umbraco-cms/backoffice/entity';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbDynamicRoot } from '@umbraco-cms/backoffice/dynamic-root';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 

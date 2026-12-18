@@ -118,5 +118,11 @@ public interface IElementCacheService : IContentCacheService
     /// </summary>
     /// <param name="contentType">The published content type to filter by.</param>
     /// <returns>A collection of published elements of the specified type.</returns>
+    /// <remarks>
+    ///     Items are read from the database on every call rather than from the cache. To get elements of a type from
+    ///     the cache, find the keys with
+    ///     <see cref="Umbraco.Cms.Core.Services.Navigation.IElementNavigationQueryService" /> and get the items from
+    ///     <see cref="IPublishedElementCache" />.
+    /// </remarks>
     IEnumerable<IPublishedElement> GetByContentType(IPublishedContentType contentType);
 }

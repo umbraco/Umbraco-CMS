@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Changes;
@@ -13,7 +14,8 @@ namespace Umbraco.Cms.Api.Delivery.Caching;
 
 /// <summary>
 ///     Handles <see cref="ElementCacheRefresherNotification"/> to evict Delivery API output cache entries
-///     for content that references the changed element via picker properties (umbElement relations).
+///     for content that references the changed element via picker properties (umbElement relations)
+///     or external block references (umbExternalBlockElement relations).
 /// </summary>
 internal sealed class DeliveryApiElementOutputCacheEvictionHandler
     : RelationOutputCacheEvictionHandlerBase, INotificationAsyncHandler<ElementCacheRefresherNotification>
@@ -56,10 +58,14 @@ internal sealed class DeliveryApiElementOutputCacheEvictionHandler
             }
         }
 
-        // Evict content that references the changed elements via picker properties.
-        await EvictRelatedContentAsync(
+        // Elements can embed other elements, so climb through referencing elements to every document above them.
+        await EvictTransitivelyRelatedContentAsync(
             payloads.Select(p => p.Id),
-            Constants.Conventions.RelationTypes.RelatedElementAlias,
+            [
+                Constants.Conventions.RelationTypes.RelatedElementAlias,
+                Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias,
+            ],
+            UmbracoObjectTypes.Element,
             Constants.DeliveryApi.OutputCache.ContentTagPrefix,
             _logger,
             cancellationToken);

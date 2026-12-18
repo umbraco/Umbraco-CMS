@@ -1,6 +1,6 @@
 import { createObservablePart } from './create-observable-part.function.js';
 import { umbIsStatefulObservable, umbMarkAsStatefulObservable } from './stateful-observable.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { BehaviorSubject, Subject } from '@umbraco-cms/backoffice/external/rxjs';
 
 describe('createObservablePart', () => {

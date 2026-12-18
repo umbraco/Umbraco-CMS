@@ -1,7 +1,8 @@
 import { UMB_USER_WORKSPACE_CONTEXT } from '../../user-workspace.context-token.js';
 import { UMB_USER_ENTITY_TYPE } from '../../../../entity.js';
 import { UmbUserWorkspaceAssignAccessElement } from './user-workspace-assign-access.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { firstValueFrom } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';

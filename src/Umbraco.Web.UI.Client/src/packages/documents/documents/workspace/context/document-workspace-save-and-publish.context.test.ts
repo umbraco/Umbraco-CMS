@@ -1,9 +1,9 @@
+import { expect } from 'vitest';
 import { umbDocumentMockDb } from '../../../../../../mocks/db/document.db.js';
 import type {
 	UpdateAndPublishDocumentRequestModel,
 	UpdateDocumentRequestModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
-import { expect } from '@open-wc/testing';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbPreviewController } from '@umbraco-cms/backoffice/preview';
 import { UmbVariantId, umbExpandVariantIdsWithSegmentOptions } from '@umbraco-cms/backoffice/variant';
@@ -75,11 +75,11 @@ describe('UmbDocumentWorkspaceContext (save & publish data state)', () => {
 	let context: UmbDocumentWorkspaceContext;
 	let publishingDataSource: UmbDocumentPublishingServerDataSource;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

@@ -40,6 +40,8 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
 
     private ISqlContext SqlContext => GetRequiredService<ISqlContext>();
 
+    private IPublishedContentTypeCache PublishedContentTypeCache => GetRequiredService<IPublishedContentTypeCache>();
+
     [Test]
     public async Task Can_Get_Draft_Element_By_Key()
     {
@@ -108,7 +110,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (_, element) = publish ? await CreateSaveAndPublishElement() : await CreateAndSaveElement();
         IDatabaseCacheRepository repository = GetRequiredService<IDatabaseCacheRepository>();
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         ContentCacheNode? expected = await repository.GetElementSourceAsync(element.Key, preview);
         ContentCacheNode? actual = repository.GetElementSource(element.Key, preview);
 
@@ -138,7 +140,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (elementType, element) = await CreateSaveAndPublishElement();
 
         // Clear existing cache records
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var deleteSql = SqlContext.Sql()
                 .Delete<ContentNuDto>()
@@ -150,7 +152,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         ElementCacheService.Rebuild([elementType.Id]);
 
         // Assert
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -172,7 +174,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (elementType, element) = await CreateSaveAndPublishElement();
 
         // Clear and rebuild
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var deleteSql = SqlContext.Sql()
                 .Delete<ContentNuDto>()
@@ -183,7 +185,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         ElementCacheService.Rebuild([elementType.Id]);
 
         // Assert
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -208,7 +210,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         await ElementCacheService.DeleteItemAsync(element);
 
         // Assert
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -229,7 +231,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
 
         // Act — RefreshElementAsync is called automatically by the notification handler
         // Verify the draft cmsContentNu record exists
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -249,7 +251,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (elementType, element) = await CreateSaveAndPublishElement();
 
         // Assert — both draft and published records should exist
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -261,6 +263,40 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
             Assert.That(dtos.Any(x => x.Published == false), Is.True, "Draft cache record should exist");
             Assert.That(dtos.Any(x => x.Published == true), Is.True, "Published cache record should exist after publish");
         }
+    }
+
+    [Test]
+    public async Task GetByContentType_Result_Can_Be_Enumerated_Without_An_Ambient_Scope()
+    {
+        var (elementType, element) = await CreateSaveAndPublishElement();
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Element, elementType.Key);
+        Assert.That(ScopeAccessor.AmbientScope, Is.Null);
+
+        IEnumerable<IPublishedElement> result = ElementCacheService.GetByContentType(publishedContentType);
+
+        Assert.That(result.Select(x => x.Key), Does.Contain(element.Key));
+    }
+
+    [Test]
+    public async Task GetByContentType_Returns_Only_Published_Elements()
+    {
+        var (elementType, published) = await CreateSaveAndPublishElement();
+
+        var neverPublished = new Element("Never Published", elementType);
+        ElementService.Save(neverPublished);
+
+        var editedAfterPublishing = new Element("Published Name", elementType);
+        ElementService.Save(editedAfterPublishing);
+        ElementService.Publish(editedAfterPublishing, ["*"]);
+        editedAfterPublishing.Name = "Edited after publishing";
+        ElementService.Save(editedAfterPublishing);
+
+        IPublishedContentType publishedContentType = PublishedContentTypeCache.Get(PublishedItemType.Element, elementType.Key);
+
+        IPublishedElement[] result = ElementCacheService.GetByContentType(publishedContentType).ToArray();
+
+        Assert.That(result.Select(x => x.Key), Is.EquivalentTo(new[] { published.Key, editedAfterPublishing.Key }));
+        Assert.That(result.Single(x => x.Key == editedAfterPublishing.Key).Name, Is.EqualTo("Published Name"));
     }
 
     private static (int Id, Guid Key, bool IsDraft, string? Name)? Describe(ContentCacheNode? node)

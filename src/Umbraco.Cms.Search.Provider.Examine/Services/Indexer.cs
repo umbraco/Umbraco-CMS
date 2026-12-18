@@ -57,7 +57,8 @@ public class Indexer : IExamineIndexer
         UmbracoObjectTypes objectType,
         IEnumerable<Variation> variations,
         IEnumerable<IndexField> fields,
-        ContentProtection? protection)
+        ContentProtection? protection,
+        CancellationToken cancellationToken)
     {
         IIndex index = GetWriteTargetIndex(indexAlias);
 
@@ -154,7 +155,7 @@ public class Indexer : IExamineIndexer
     }
 
     /// <inheritdoc />
-    public Task ResetAsync(string indexAlias)
+    public Task ResetAsync(string indexAlias, CancellationToken cancellationToken)
     {
         var physicalName = ResolveWriteTargetName(indexAlias);
 
@@ -169,7 +170,7 @@ public class Indexer : IExamineIndexer
     }
 
     /// <inheritdoc />
-    public Task<IndexMetadata> GetMetadataAsync(string indexAlias)
+    public Task<IndexMetadata> GetMetadataAsync(string indexAlias, CancellationToken cancellationToken)
     {
         if (_activeIndexManager.IsRebuilding(indexAlias))
         {
@@ -231,7 +232,7 @@ public class Indexer : IExamineIndexer
     }
 
     /// <inheritdoc />
-    public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids)
+    public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
         IIndex index = GetWriteTargetIndex(indexAlias);
         var idsToDelete = new HashSet<string>();

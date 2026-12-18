@@ -33,10 +33,11 @@ public class GetAllIndexesApiController : SearchControllerBase
     /// <summary>
     /// Gets all registered content indexes.
     /// </summary>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A paged model of index view models.</returns>
     [HttpGet("indexes")]
     [ProducesResponseType<PagedViewModel<IndexResponseModel>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Indexes()
+    public async Task<IActionResult> Indexes(CancellationToken cancellationToken)
     {
         List<IndexResponseModel> indexes = [];
         foreach (ContentIndexRegistration indexRegistration in _options.GetContentIndexRegistrations())
@@ -48,7 +49,7 @@ public class GetAllIndexesApiController : SearchControllerBase
                 continue;
             }
 
-            IndexMetadata indexMetadata = await indexer.GetMetadataAsync(indexRegistration.IndexAlias);
+            IndexMetadata indexMetadata = await indexer.GetMetadataAsync(indexRegistration.IndexAlias, cancellationToken);
 
             indexes.Add(
                 new IndexResponseModel
