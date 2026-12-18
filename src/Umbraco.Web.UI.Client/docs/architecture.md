@@ -6,20 +6,15 @@
 
 ### Technology Stack
 
-> Exact versions are in `package.json` (root and workspace packages). Only major versions that affect API usage are listed here.
+Versions are in `package.json`.
 
-- **Runtime**: Node.js >=24.13, npm >=11 (see `engines` in `package.json`)
-- **Language**: TypeScript 5.x (strict mode, ESM — all imports must use `.js` extensions)
-- **Framework**: **Lit 3** — Web Components with reactive templates, decorators, and `html`/`css` tagged template literals
-- **UI Library**: **@umbraco-ui/uui 1.x** — 80+ Web Components (`<uui-button>`, `<uui-input>`, `<uui-box>`, etc.). Always prefer UUI components over native HTML or custom implementations.
-- **Rich Text**: **TipTap 3** — ProseMirror-based editor (see `src/packages/tiptap/`)
-- **Build**: Vite 7 (config in `vite.config.ts`)
-- **State**: RxJS 7 wrapped by UmbState classes — see [Core Primitives](./core-primitives.md)
-- **Context/DI**: DOM-event-based Context API — see [Context API](./context-api.md)
-- **Testing**: @web/test-runner + Playwright, @open-wc/testing — see [Testing](./testing.md)
-- **Mocking**: MSW 2 — see [Testing](./testing.md)
-- **Code Quality**: ESLint 9 (flat config), Prettier
-- **Key Libraries**: Luxon 3, Monaco Editor (code editing), DOMPurify 3 (sanitization — see [Security](./security.md)), Marked (Markdown→HTML), SignalR (real-time server events)
+- **Language**: TypeScript, strict mode, ESM — all imports must use `.js` extensions
+- **Components**: Lit Web Components. Always prefer **@umbraco-ui/uui** components (`<uui-button>`, `<uui-input>`, `<uui-box>`) over native HTML or custom implementations.
+- **State**: `Umb*State` classes — see [State System](./state-system.md)
+- **Context/DI**: see [Context API](./context-api.md)
+- **Testing and mocking**: see [Testing](./testing.md)
+- **Sanitization**: DOMPurify — see [Security](./security.md)
+- **Rich Text**: TipTap — see the [Tiptap guide](../src/packages/tiptap/CLAUDE.md)
 
 ### Application Type
 
