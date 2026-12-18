@@ -39,15 +39,6 @@ const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 		file: 'src/packages/documents/documents/components/input-document/input-document.context.test.ts',
 		message: /_subject is undefined/,
 	},
-	// The code editor is removed while Monaco loads, so its container is gone when the editor is created.
-	{
-		file: 'src/packages/code-editor/components/code-editor.test.ts',
-		message: /^Container not found$/,
-	},
-	{
-		file: 'src/packages/markdown-editor/property-editors/markdown-editor/property-editor-ui-markdown-editor.test.ts',
-		message: /^Container not found$/,
-	},
 	{
 		file: 'src/packages/members/member/components/member-picker-modal/member-picker-modal.element.test.ts',
 		message: /^Value cannot be undefined$/,
