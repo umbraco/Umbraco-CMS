@@ -44,7 +44,7 @@ internal sealed class BackOfficeRedirectUriValidationHandler
     public ValueTask HandleAsync(OpenIddictServerEvents.ValidateAuthorizationRequestContext context)
     {
         var clientId = context.ClientId ?? context.Request.ClientId;
-        if (clientId is not (Constants.OAuthClientIds.BackOffice or Constants.OAuthClientIds.OpenApiUi))
+        if (IsRestrictedClient(clientId) is false)
         {
             return ValueTask.CompletedTask;
         }
@@ -72,8 +72,12 @@ internal sealed class BackOfficeRedirectUriValidationHandler
     /// <inheritdoc/>
     public ValueTask HandleAsync(OpenIddictServerEvents.ValidateEndSessionRequestContext context)
     {
+        // Only an explicit client_id makes OpenIddict match the URI against that client's own registration.
+        // It is optional here, so a request without one is still restricted.
+        var clientId = context.Request.ClientId;
         if (context.Request.PostLogoutRedirectUri.IsNullOrWhiteSpace()
-            || IsBackOfficeEndSessionRequest() is false)
+            || IsBackOfficeEndSessionRequest() is false
+            || (clientId.IsNullOrWhiteSpace() is false && IsRestrictedClient(clientId) is false))
         {
             return ValueTask.CompletedTask;
         }
@@ -87,6 +91,9 @@ internal sealed class BackOfficeRedirectUriValidationHandler
 
         return ValueTask.CompletedTask;
     }
+
+    private static bool IsRestrictedClient(string? clientId)
+        => clientId is Constants.OAuthClientIds.BackOffice or Constants.OAuthClientIds.OpenApiUi;
 
     private bool IsBackOfficeEndSessionRequest()
         => _httpContextAccessor.HttpContext?.Request.Path.Equals(Paths.BackOfficeApi.LogoutEndpoint, StringComparison.OrdinalIgnoreCase) is true;
