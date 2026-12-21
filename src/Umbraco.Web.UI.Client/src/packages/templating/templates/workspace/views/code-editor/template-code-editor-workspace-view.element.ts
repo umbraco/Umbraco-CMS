@@ -27,6 +27,10 @@ export class UmbTemplateCodeEditorWorkspaceViewElement extends UmbLitElement imp
 	@state()
 	private _isReadOnly = false;
 
+	// The editor drops inserted text until it has loaded
+	@state()
+	private _isCodeEditorLoaded = false;
+
 	@query('umb-code-editor')
 	private _codeEditor?: UmbCodeEditorElement;
 
@@ -150,17 +154,19 @@ export class UmbTemplateCodeEditorWorkspaceViewElement extends UmbLitElement imp
 	}
 
 	override render() {
+		const isInsertDisabled = this._isReadOnly || !this._isCodeEditorLoaded;
+
 		return html`
 			<uui-box>
 				<div slot="header" id="code-editor-menu-container">${this.#renderLayoutTemplatePicker()}</div>
 				<div slot="header-actions">
-					<umb-templating-insert-menu @insert=${this.#insertSnippet} ?disabled=${this._isReadOnly}>
+					<umb-templating-insert-menu @insert=${this.#insertSnippet} ?disabled=${isInsertDisabled}>
 					</umb-templating-insert-menu>
 					<uui-button
 						look="secondary"
 						id="query-builder-button"
 						label=${this.localize.term('template_queryBuilder')}
-						?disabled=${this._isReadOnly}
+						?disabled=${isInsertDisabled}
 						@click=${this.#openQueryBuilder}>
 						<uui-icon name="icon-wand"></uui-icon> ${this.localize.term('template_queryBuilder')}
 					</uui-button>
@@ -168,7 +174,7 @@ export class UmbTemplateCodeEditorWorkspaceViewElement extends UmbLitElement imp
 						look="secondary"
 						id="sections-button"
 						label=${this.localize.term('template_insertSections')}
-						?disabled=${this._isReadOnly}
+						?disabled=${isInsertDisabled}
 						@click=${this.#openInsertSectionModal}>
 						<uui-icon name="icon-indent"></uui-icon> ${this.localize.term('template_insertSections')}
 					</uui-button>
@@ -186,6 +192,7 @@ export class UmbTemplateCodeEditorWorkspaceViewElement extends UmbLitElement imp
 				language="razor"
 				.code=${this._content ?? ''}
 				?readonly=${this._isReadOnly}
+				@loaded=${() => (this._isCodeEditorLoaded = true)}
 				@input=${this.#onCodeEditorInput}></umb-code-editor>
 		`;
 	}
