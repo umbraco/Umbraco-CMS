@@ -1,6 +1,6 @@
 import type { UmbBlockLayoutBaseModel, UmbBlockValueType } from '../types.js';
 import { UmbBlockPropertyValueEntityReferenceResolver } from './block-property-value-entity-reference.resolver.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type {
 	ManifestPropertyValueEntityReference,
 	UmbPropertyValueData,

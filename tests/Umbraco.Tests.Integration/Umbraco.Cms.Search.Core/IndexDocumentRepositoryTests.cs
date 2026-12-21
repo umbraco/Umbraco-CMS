@@ -22,7 +22,7 @@ internal sealed class IndexDocumentRepositoryTests : UmbracoIntegrationTest
         Guid deletedKey = Guid.NewGuid();
         Guid retainedKey = Guid.NewGuid();
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             await repository.AddAsync(CreateDocument(deletedKey, published: true), CancellationToken.None);
             await repository.AddAsync(CreateDocument(retainedKey, published: true), CancellationToken.None);

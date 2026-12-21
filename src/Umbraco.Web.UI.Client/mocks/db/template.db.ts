@@ -1,7 +1,8 @@
 import type { UmbMockTemplateModel } from '../data/mock-data-set.types.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityNamedItemManager } from './utils/entity/entity-named-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockEntitySearchManager } from './utils/entity/entity-search.manager.js';
 import { UmbMockTemplateDetailManager } from './template-detail.manager.js';
 import { UmbMockTemplateQueryManager } from './template-query.manager.js';
 import type {
@@ -11,7 +12,8 @@ import type {
 
 class UmbTemplateMockDB extends UmbEntityMockDbBase<UmbMockTemplateModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockTemplateModel>(this, treeItemMapper);
-	item = new UmbMockEntityNamedItemManager<UmbMockTemplateModel>(this, itemMapper);
+	item = new UmbMockEntityItemManager<UmbMockTemplateModel>(this, itemMapper);
+	search = new UmbMockEntitySearchManager<UmbMockTemplateModel>(this, (item) => [item.name]);
 	detail = new UmbMockTemplateDetailManager(this);
 	query = new UmbMockTemplateQueryManager();
 
@@ -20,10 +22,9 @@ class UmbTemplateMockDB extends UmbEntityMockDbBase<UmbMockTemplateModel> {
 	}
 }
 
-const treeItemMapper = (model: UmbMockTemplateModel): NamedEntityTreeItemResponseModel => {
+const treeItemMapper = (model: UmbMockTemplateModel): Omit<NamedEntityTreeItemResponseModel, 'hasChildren'> => {
 	return {
 		name: model.name,
-		hasChildren: model.hasChildren,
 		id: model.id,
 		parent: model.parent,
 		flags: model.flags,

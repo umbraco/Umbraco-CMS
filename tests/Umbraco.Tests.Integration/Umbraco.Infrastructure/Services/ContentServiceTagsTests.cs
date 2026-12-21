@@ -871,7 +871,7 @@ internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
         // Assert
         var propertyTypeId = contentType.PropertyTypes.Single(x => x.Alias == "tags").Id;
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             Assert.AreEqual(4, ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM cmsTagRelationship WHERE nodeId=@nodeId AND propertyTypeId=@propTypeId",
@@ -932,7 +932,7 @@ internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
 
         // but the database still contains the initial two tags
         var propertyTypeId = contentType.PropertyTypes.Single(x => x.Alias == "tags").Id;
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             Assert.AreEqual(4, ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM cmsTagRelationship WHERE nodeId=@nodeId AND propertyTypeId=@propTypeId",
@@ -972,7 +972,7 @@ internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
         // Assert
         Assert.AreEqual(4, content.Properties["tags"].GetValue().ToString().Split(',').Distinct().Count());
         var propertyTypeId = contentType.PropertyTypes.Single(x => x.Alias == "tags").Id;
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             Assert.AreEqual(4, ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM cmsTagRelationship WHERE nodeId=@nodeId AND propertyTypeId=@propTypeId",
@@ -1022,7 +1022,7 @@ internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
         // Assert
         Assert.AreEqual(5, content.Properties["tags"].GetValue().ToString().Split(',').Distinct().Count());
         var propertyTypeId = contentType.PropertyTypes.Single(x => x.Alias == "tags").Id;
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             Assert.AreEqual(5, ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM cmsTagRelationship WHERE nodeId=@nodeId AND propertyTypeId=@propTypeId",
@@ -1065,7 +1065,7 @@ internal sealed class ContentServiceTagsTests : UmbracoIntegrationTest
         // Assert
         Assert.AreEqual(2, content.Properties["tags"].GetValue().ToString().Split(',').Distinct().Count());
         var propertyTypeId = contentType.PropertyTypes.Single(x => x.Alias == "tags").Id;
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             Assert.AreEqual(2, ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(
                 "SELECT COUNT(*) FROM cmsTagRelationship WHERE nodeId=@nodeId AND propertyTypeId=@propTypeId",

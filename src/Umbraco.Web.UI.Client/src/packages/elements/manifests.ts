@@ -20,6 +20,7 @@ import { manifests as searchManifests } from './search/manifests.js';
 import { manifests as treeManifests } from './tree/manifests.js';
 import { manifests as workspaceManifests } from './workspace/manifests.js';
 import { manifests as userPermissionsManifests } from './user-permissions/manifests.js';
+import { manifests as permissionManifests } from './permissions/manifests.js';
 import * as entryPointModule from './entry-point.js';
 
 const backofficeEntryPoint: UmbExtensionManifest = {
@@ -53,4 +54,5 @@ export const manifests: Array<UmbExtensionManifest> = [
 	...treeManifests,
 	...workspaceManifests,
 	...userPermissionsManifests,
+	...permissionManifests,
 ];

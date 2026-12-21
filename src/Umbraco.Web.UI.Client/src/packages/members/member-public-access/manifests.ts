@@ -1,8 +1,9 @@
 import { UMB_MEMBER_MANAGEMENT_SECTION_ALIAS } from '../section/constants.js';
 import { UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/section';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
-import { UMB_DOCUMENT_ENTITY_TYPE, UMB_USER_PERMISSION_DOCUMENT_PUBLIC_ACCESS } from '@umbraco-cms/backoffice/document';
+import { UMB_DOCUMENT_ENTITY_TYPE, UMB_DOCUMENT_PERMISSION_PUBLIC_ACCESS } from '@umbraco-cms/backoffice/document';
 import { UMB_ENTITY_ACTION_GROUP_ROUTING } from '@umbraco-cms/backoffice/entity-action';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -21,8 +22,8 @@ export const manifests: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_PUBLIC_ACCESS],
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
+				allOf: [UMB_DOCUMENT_PERMISSION_PUBLIC_ACCESS],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,

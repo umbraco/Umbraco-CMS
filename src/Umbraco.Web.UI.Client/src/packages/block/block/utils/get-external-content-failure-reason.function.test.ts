@@ -1,5 +1,5 @@
 import { getExternalContentFailureReason } from './get-external-content-failure-reason.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 const createApiError = (status: number) =>

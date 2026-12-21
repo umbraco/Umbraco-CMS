@@ -1,5 +1,6 @@
 import type { UmbLogViewerLogTypesChartElement } from './log-viewer-log-types-chart.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { contrastRatio, useUuiTheme } from '@umbraco-cms/internal/test-utils';
 import type { UmbDonutSliceElement } from '../../../../components/donut-chart/index.js';

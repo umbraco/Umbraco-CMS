@@ -1,7 +1,8 @@
 import { UmbCollectionWorkspaceViewElement } from './collection-workspace-view.element.js';
 import type { ManifestWorkspaceViewCollectionKind } from './types.js';
 import type { UmbCollectionElement } from '../collection.element.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbEntityContext } from '@umbraco-cms/backoffice/entity';

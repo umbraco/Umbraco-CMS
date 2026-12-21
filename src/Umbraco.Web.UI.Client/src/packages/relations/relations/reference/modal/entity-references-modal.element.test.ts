@@ -2,7 +2,8 @@ import type { UmbEntityReferencesModalElement } from './entity-references-modal.
 import type { UmbEntityReferencesModalData } from './types.js';
 import './entity-references-modal.element.js';
 import type { UmbEntityReferenceRepository } from '../types.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
@@ -47,7 +48,7 @@ describe('UmbEntityReferencesModalElement', () => {
 		return Array.from(element.shadowRoot?.querySelectorAll('umb-localize') ?? []).map((x) => x.getAttribute('key'));
 	}
 
-	before(() => {
+	beforeAll(() => {
 		const manifest: ManifestApi<UmbTestReferenceRepository> = {
 			type: 'my-test-type',
 			alias: REFERENCE_REPOSITORY_ALIAS,
@@ -57,7 +58,7 @@ describe('UmbEntityReferencesModalElement', () => {
 		umbExtensionsRegistry.register(manifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(REFERENCE_REPOSITORY_ALIAS);
 	});
 

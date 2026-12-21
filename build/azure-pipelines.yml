@@ -5,41 +5,22 @@ parameters:
     displayName: Run SQL Server Integration Tests
     type: boolean
     default: false
+  # Pull requests always run the SQL Server acceptance tests on Linux; this adds them to other builds
   - name: sqlServerLinuxAcceptanceTests
     displayName: Run SQL Server Linux Acceptance Tests
     type: boolean
     default: false
-    # Skipped due to DB locks, the tests are still being run on the Nightly build
+  # Skipped due to DB locks, the tests are still being run on the Nightly build
   - name: sqliteAcceptanceTests
     displayName: Run SQLite Acceptance Tests
-    type: boolean
-    default: false
-  - name: myGetDeploy
-    displayName: Deploy to MyGet
-    type: boolean
-    default: false
-  - name: nuGetDeploy
-    displayName: Deploy to NuGet
-    type: boolean
-    default: false
-  - name: npmDeploy
-    displayName: Deploy to Npm
     type: boolean
     default: false
   - name: buildApiDocs
     displayName: Build API docs
     type: boolean
     default: false
-  - name: uploadApiDocs
-    displayName: Upload API docs
-    type: boolean
-    default: false
   - name: buildDependencyTrack
     displayName: Generate BOMs for Dependency Track
-    type: boolean
-    default: false
-  - name: uploadDependencyTrack
-    displayName: Upload BOMs to Dependency Track
     type: boolean
     default: false
   - name: forceReleaseTestFilter
@@ -63,7 +44,7 @@ parameters:
     type: string
     default: " "
   - name: isNightly
-    displayName: "Is nightly build (used for MyGet feed)"
+    displayName: "Is nightly build (tags the run for the nightly MyGet release)"
     type: boolean
     default: false
 
@@ -93,6 +74,29 @@ stages:
             submodules: false
             lfs: false,
             fetchDepth: 500
+          # A pull request build checks out the merge of the pull request into its target branch, so comparing that
+          # merge to its first parent lists the files the pull request changes. Anything outside the folders that no
+          # .NET test depends on counts as a backend change, as does a build where the comparison is not possible.
+          - pwsh: |
+              $backendChanged = $true
+              git rev-parse --quiet --verify "HEAD^2" | Out-Null
+              if ($env:BUILD_REASON -eq "PullRequest" -and $LASTEXITCODE -eq 0) {
+                $changedFiles = git diff --name-only --no-renames "HEAD^1" HEAD
+                if ($LASTEXITCODE -eq 0 -and $changedFiles) {
+                  $notBackend = '^(src/Umbraco\.Web\.UI\.(Client|Login)/|tests/Umbraco\.Tests\.AcceptanceTest/|\.github/|\.claude/|(?!tests/|.*/EmbeddedResources/).*\.md$)'
+                  $backendFiles = @($changedFiles | Where-Object { $_ -notmatch $notBackend })
+                  $backendChanged = $backendFiles.Count -gt 0
+                  Write-Host ("{0} changed files, {1} of them backend" -f @($changedFiles).Count, $backendFiles.Count)
+                  $backendFiles | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" }
+                }
+              }
+              Write-Host "Backend changed: $backendChanged"
+              Write-Host "##vso[task.setvariable variable=backendChanged;isOutput=true]$backendChanged"
+              exit 0
+            name: changes
+            displayName: Detect changed areas
+            # Without the output variable the Unit and Integration stages run, so an error here must not fail the build
+            continueOnError: true
           - template: templates/backoffice-install.yml
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
@@ -156,6 +160,8 @@ stages:
         displayName: Build Test Helpers Package
         pool:
           vmImage: "ubuntu-latest"
+        variables:
+          npm_config_cache: $(Pipeline.Workspace)/.npm_e2e
         steps:
           - checkout: self
             submodules: false
@@ -163,7 +169,7 @@ stages:
             fetchDepth: 500
           - template: templates/e2e-install.yml
             parameters:
-              npm_config_cache: ${{ variables.npm_config_cache }}
+              npm_config_cache: $(npm_config_cache)
           - template: templates/set-npm-version.yml
             parameters:
               workingDirectory: tests/Umbraco.Tests.AcceptanceTest
@@ -247,7 +253,7 @@ stages:
 
       # js API Reference
       - job:
-        displayName: Build js API Reference
+        displayName: Build Storybook
         pool:
           vmImage: "ubuntu-latest"
         variables:
@@ -259,6 +265,8 @@ stages:
             fetchDepth: 1
             fetchFilter: tree:0
           - template: templates/backoffice-install.yml
+            parameters:
+              setNpmVersion: false
           - script: npm run storybook:build
             displayName: Build Storybook
             env:
@@ -278,6 +286,20 @@ stages:
             inputs:
               targetPath: $(Build.ArtifactStagingDirectory)/ui-docs.zip
               artifact: ui-docs
+
+      - job:
+        displayName: Build UI API Reference
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - checkout: self
+            submodules: false
+            lfs: false
+            fetchDepth: 1
+            fetchFilter: tree:0
+          - template: templates/backoffice-install.yml
+            parameters:
+              setNpmVersion: false
           - script: npm run generate:ui-api-docs
             displayName: Generate API Docs
             workingDirectory: $(Build.SourcesDirectory)/src/Umbraco.Web.UI.Client
@@ -299,6 +321,8 @@ stages:
   - stage: Unit
     displayName: Unit Tests
     dependsOn: Build
+    # Skipped for pull requests that change no backend code
+    condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     jobs:
       # Unit Tests
       - job:
@@ -309,8 +333,10 @@ stages:
               vmImage: "windows-latest"
             Linux:
               vmImage: "ubuntu-latest"
-            macOS:
-              vmImage: "macOS-latest"
+            # macOS runs on branch and nightly builds only, to keep the number of agents per pull request down
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+              macOS:
+                vmImage: "macOS-latest"
         pool:
           vmImage: $(vmImage)
         steps:
@@ -339,8 +365,11 @@ stages:
   - stage: Integration
     displayName: Integration Tests
     dependsOn: Build
+    # Skipped for pull requests that change no backend code
+    condition: and(succeeded(), ne(dependencies.Build.outputs['A.changes.backendChanged'], 'False'))
     variables:
-      releaseTestFilter: eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True')
+      # Pull requests leave out the long running and non-critical tests; every other build runs all of them.
+      isReleaseTestRun: $[ or(ne(variables['Build.Reason'], 'PullRequest'), eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq('${{ parameters.forceReleaseTestFilter }}', 'True')) ]
     jobs:
       # Integration Tests (SQLite)
       - job:
@@ -350,31 +379,31 @@ stages:
           matrix:
             #            Windows:
             #              vmImage: 'windows-latest'
-            # We split the tests into 3 parts for each OS to reduce the time it takes to run them on the pipeline
-            LinuxPart1Of3:
+            # The tests are split into parts per OS to reduce the time it takes to run them on the pipeline.
+            # Umbraco.Search runs in its own job and ManagementApi runs only in the nightly E2E pipeline.
+            # Linux, macOS and the SQL Server jobs below split the same tests differently, so a namespace change must be
+            # reflected in all three.
+            LinuxPart1Of2:
               vmImage: "ubuntu-latest"
-              # Filter tests that are not part of any of the namespaces the other parts run (Umbraco.Search runs in its own job; ManagementApi runs only in the nightly E2E pipeline)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
-            LinuxPart2Of3:
+              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service) | (FullyQualifiedName~Umbraco.Infrastructure.PropertyEditors) | (FullyQualifiedName~Umbraco.PublishedCache)"
+            LinuxPart2Of2:
               vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
-            LinuxPart3Of3:
-              vmImage: "ubuntu-latest"
-              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
-              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
-            macOSPart1Of3:
-              vmImage: "macOS-latest"
-              # Filter tests that are not part of any of the namespaces the other parts run (Umbraco.Search runs in its own job; ManagementApi runs only in the nightly E2E pipeline)
-              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
-            macOSPart2Of3:
-              vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
-              testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
-            macOSPart3Of3:
-              vmImage: "macOS-latest"
-              # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
-              testFilter: "((FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache))"
+              # Everything not run by part 1
+              testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Infrastructure.PropertyEditors) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+            # macOS runs on branch and nightly builds only, to keep the number of agents per pull request down
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+              macOSPart1Of3:
+                vmImage: "macOS-latest"
+                # Filter tests that are not part of any of the namespaces the other parts run
+                testFilter: "(FullyQualifiedName!~Umbraco.Infrastructure.Service) & (FullyQualifiedName!~Umbraco.Core.Services) & (FullyQualifiedName!~Umbraco.PublishedCache) & (FullyQualifiedName!~ManagementApi) & (FullyQualifiedName!~Umbraco.Search)"
+              macOSPart2Of3:
+                vmImage: "macOS-latest"
+                # Filter tests that are part of the Umbraco.Infrastructure.Service namespace
+                testFilter: "(FullyQualifiedName~Umbraco.Infrastructure.Service)"
+              macOSPart3Of3:
+                vmImage: "macOS-latest"
+                # Filter tests that are part of the Umbraco.Core.Services or Umbraco.PublishedCache namespaces
+                testFilter: "(FullyQualifiedName~Umbraco.Core.Services) | (FullyQualifiedName~Umbraco.PublishedCache)"
         pool:
           vmImage: $(vmImage)
         variables:
@@ -397,6 +426,12 @@ stages:
             inputs:
               useGlobalJson: true
 
+          - template: templates/integration-test-filter.yml
+            parameters:
+              isReleaseTestRun: $(isReleaseTestRun)
+              windowsNonReleaseTestFilter: ${{ parameters.integrationNonReleaseTestFilter }}
+              nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
+
           # Test
           - task: DotNetCoreCLI@2
             displayName: Run dotnet test
@@ -404,14 +439,7 @@ stages:
               command: test
               projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
               testRunTitle: Integration Tests SQLite - $(Agent.OS)
-              ${{ if and(eq(variables['Agent.OS'],'Windows_NT'), or(variables.releaseTestFilter, parameters.forceReleaseTestFilter)) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif eq(variables['Agent.OS'],'Windows_NT') }}:
-                arguments: '--filter "$(testFilter) & ${{parameters.integrationNonReleaseTestFilter}}" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif or(variables.releaseTestFilter, parameters.forceReleaseTestFilter) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
-              ${{ else }}:
-                arguments: '--filter "$(testFilter) & ${{parameters.nonWindowsIntegrationNonReleaseTestFilter}}" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
+              arguments: '--filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
       # Search Integration Tests (SQLite)
       # Only runs in the nightly build to keep PR builds short
       - job:
@@ -549,6 +577,12 @@ stages:
             displayName: Start SQL Server LocalDB (Windows)
             condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
 
+          - template: templates/integration-test-filter.yml
+            parameters:
+              isReleaseTestRun: $(isReleaseTestRun)
+              windowsNonReleaseTestFilter: ${{ parameters.integrationNonReleaseTestFilter }}
+              nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
+
           # Test
           - task: DotNetCoreCLI@2
             displayName: Run dotnet test
@@ -556,14 +590,7 @@ stages:
               command: test
               projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
               testRunTitle: Integration Tests SQL Server - $(Agent.OS)
-              ${{ if and(eq(variables['Agent.OS'],'Windows_NT'), or(variables.releaseTestFilter, parameters.forceReleaseTestFilter)) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif eq(variables['Agent.OS'],'Windows_NT') }}:
-                arguments: '--filter "$(testFilter) & ${{parameters.integrationNonReleaseTestFilter}}" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
-              ${{ elseif or(variables.releaseTestFilter, parameters.forceReleaseTestFilter) }}:
-                arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
-              ${{ else }}:
-                arguments: '--filter "$(testFilter) & ${{parameters.nonWindowsIntegrationNonReleaseTestFilter}}" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
+              arguments: '--filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
 
           # Stop SQL Server
           - pwsh: docker stop mssql
@@ -763,36 +790,35 @@ stages:
           SA_PASSWORD: $(UMBRACO__CMS__UNATTENDED__UNATTENDEDUSERPASSWORD)
           DatabaseType: SQLServer
           additionalEnvironmentVariables: false
+          smokeTestArguments: DefaultConfig --grep "@smoke"
         strategy:
           matrix:
-            ${{ if eq(parameters.sqlServerLinuxAcceptanceTests, True) }}:
-              LinuxPart1Of3:
-                testCommand: "npm run smokeTest -- --shard=1/3"
+            # Pull requests run on Linux, where the tests are faster. Every other build, including a manual one, runs on
+            # Windows, and also on Linux when sqlServerLinuxAcceptanceTests is set.
+            ${{ if or(eq(parameters.sqlServerLinuxAcceptanceTests, True), eq(variables['Build.Reason'], 'PullRequest')) }}:
+              LinuxPart1Of2:
+                testCommand: 'npm run build && node shard.js 1/2 ${{ variables.smokeTestArguments }}'
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              LinuxPart2Of3:
-                testCommand: "npm run smokeTest -- --shard=2/3"
+              LinuxPart2Of2:
+                testCommand: 'npm run build && node shard.js 2/2 ${{ variables.smokeTestArguments }}'
                 vmImage: "ubuntu-latest"
                 testFolder: "DefaultConfig"
                 CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-              LinuxPart3Of3:
-                testCommand: "npm run smokeTest -- --shard=3/3"
-                vmImage: "ubuntu-latest"
+            ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+              WindowsPart1Of3:
+                vmImage: "windows-latest"
                 testFolder: "DefaultConfig"
-                CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
-            WindowsPart1Of3:
-              vmImage: "windows-latest"
-              testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=1/3"
-            WindowsPart2Of3:
-              vmImage: "windows-latest"
-              testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=2/3"
-            WindowsPart3Of3:
-              vmImage: "windows-latest"
-              testFolder: "DefaultConfig"
-              testCommand: "npm run smokeTest -- --shard=3/3"
+                testCommand: 'npm run build && node shard.js 1/3 ${{ variables.smokeTestArguments }}'
+              WindowsPart2Of3:
+                vmImage: "windows-latest"
+                testFolder: "DefaultConfig"
+                testCommand: 'npm run build && node shard.js 2/3 ${{ variables.smokeTestArguments }}'
+              WindowsPart3Of3:
+                vmImage: "windows-latest"
+                testFolder: "DefaultConfig"
+                testCommand: 'npm run build && node shard.js 3/3 ${{ variables.smokeTestArguments }}'
         pool:
           vmImage: $(vmImage)
         steps:
@@ -835,13 +861,7 @@ stages:
   - stage: Dependency_Track
     displayName: Dependency Track
     dependsOn: Build
-    condition: and(succeeded(), or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.buildDependencyTrack}}, ${{parameters.uploadDependencyTrack}}))
-    variables:
-      uploadToDependencyTrack: $[ or(eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq('${{ parameters.uploadDependencyTrack }}', 'True')) ]
-      # Determine Umbraco version based on whether it's a public release or not. If public release, use major version, else use full NuGet package version.
-      umbracoVersion: $[ iif(eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), stageDependencies.Build.A.outputs['build.NBGV_VersionMajor'], stageDependencies.Build.A.outputs['build.NBGV_NuGetPackageVersion']) ]
-      # A stable public release may become the latest version; the template confirms it is a release of main's major.
-      isStableRelease: $[ and(eq(stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'], 'True'), eq(stageDependencies.Build.A.outputs['build.NBGV_PrereleaseVersionNoLeadingHyphen'], '')) ]
+    condition: and(succeeded(), or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.buildDependencyTrack}}))
     jobs:
       - job: Dotnet_BOM
         displayName: Generate Backend BOM
@@ -884,6 +904,8 @@ stages:
             fetchDepth: 1
             fetchFilter: tree:0
           - template: templates/backoffice-install.yml
+            parameters:
+              setNpmVersion: false
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
             inputs:
@@ -935,6 +957,8 @@ stages:
         displayName: Generate E2E Tests BOM
         pool:
           vmImage: "ubuntu-latest"
+        variables:
+          npm_config_cache: $(Pipeline.Workspace)/.npm_e2e
         steps:
           - checkout: self
             submodules: false
@@ -943,7 +967,7 @@ stages:
             fetchFilter: tree:0
           - template: templates/e2e-install.yml
             parameters:
-              npm_config_cache: ${{ variables.npm_config_cache }}
+              npm_config_cache: $(npm_config_cache)
           - task: UseDotNet@2
             displayName: Use .NET SDK from global.json
             inputs:
@@ -958,243 +982,64 @@ stages:
             artifact: bom-e2e
             displayName: Publish E2E BOM
 
-      - template: templates/dependency-track.yml
-        parameters:
-          dependsOn: [Dotnet_BOM, Backoffice_BOM, Login_BOM, E2E_BOM]
-          condition: and(succeeded(), eq(variables['uploadToDependencyTrack'], 'True'))
-          projectName: "Umbraco-CMS"
-          umbracoVersion: $(umbracoVersion)
-          isLatestCandidate: $(isStableRelease)
-          latestVersionFileUrl: "https://raw.githubusercontent.com/umbraco/Umbraco-CMS/main/version.json"
-          projects:
-            - name: "Backend"
-              artifact: "bom-backend"
-              bomFilePath: "bom-dotnet.xml"
-            - name: "Login"
-              artifact: "bom-login"
-              bomFilePath: "bom-login.xml"
-            - name: "Backoffice"
-              artifact: "bom-backoffice"
-              bomFilePath: "bom-backoffice.xml"
-            - name: "E2E"
-              artifact: "bom-e2e"
-              bomFilePath: "bom-e2e.xml"
-
   ###############################################
   ## Release
   ###############################################
-  - stage: Deploy_MyGet
-    displayName: MyGet pre-release
+  # Releasing happens in azure-pipelines-release.yml, which triggers on successful runs carrying the `release` tag and reads the release-metadata artifact.
+  - stage: Prepare_Release
+    displayName: Prepare release
     dependsOn:
+      - Build
       - Unit
       - Integration
       - E2E
-    condition: and(succeeded(), or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.myGetDeploy}}))
-    jobs:
-      - job:
-        pool:
-          vmImage: "windows-latest" # NuGetCommand@2 is no longer supported on Ubuntu 24.04 so we'll use windows until an alternative is available.
-        displayName: Push to pre-release feed
-        steps:
-          - checkout: none
-          - task: DownloadPipelineArtifact@2
-            displayName: Download nupkg
-            inputs:
-              artifact: nupkg
-              path: $(Build.ArtifactStagingDirectory)/nupkg
-          - task: NuGetCommand@2
-            displayName: NuGet push
-            inputs:
-              command: "push"
-              packagesToPush: $(Build.ArtifactStagingDirectory)/**/*.nupkg
-              nuGetFeedType: "external"
-              ${{ if eq(parameters.isNightly, true) }}:
-                publishFeedCredentials: "MyGet - Umbraco Nightly"
-              ${{ else }}:
-                publishFeedCredentials: "MyGet - Pre-releases"
-      # Pre-release/nightly feeds: keep the `latest` dist-tag default (no `next` split).
-      - job:
-        displayName: Push to pre-release feed (npm)
-        steps:
-          - template: templates/npm-publish.yml
-            parameters:
-              artifactName: npm
-              customEndpoint: "MyGet (npm) - Umbracoprereleases, MyGet (npm) - Umbraconightly"
-              displayName: Push to npm (MyGet)
-              ${{ if eq(parameters.isNightly, true) }}:
-                registry: https://www.myget.org/F/umbraconightly/npm/
-              ${{ else }}:
-                registry: https://www.myget.org/F/umbracoprereleases/npm/
-      - job: PublishTestHelpersNpm
-        displayName: Push TestHelpers to pre-release feed (npm)
-        steps:
-          - template: templates/npm-publish.yml
-            parameters:
-              artifactName: npm-testhelpers
-              customEndpoint: "MyGet (npm) - Umbracoprereleases, MyGet (npm) - Umbraconightly"
-              displayName: Push test helpers to npm (MyGet)
-              ${{ if eq(parameters.isNightly, true) }}:
-                registry: https://www.myget.org/F/umbraconightly/npm/
-              ${{ else }}:
-                registry: https://www.myget.org/F/umbracoprereleases/npm/
-
-  - stage: Deploy_NuGet
-    displayName: NuGet release
-    dependsOn: Deploy_MyGet
-    # Run only when Deploy_MyGet actually ran (succeeded or failed) — not when it was skipped due to an upstream test failure.
-    # Inspect Deploy_MyGet's direct result rather than succeeded()/failed(), which are transitive across the full ancestor graph.
-    # Approval is required every run via the WaitForApproval job below.
-    condition: and(in(dependencies.Deploy_MyGet.result, 'Succeeded', 'SucceededWithIssues', 'Failed'), or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.nuGetDeploy}}))
-    jobs:
-      - job: WaitForApproval
-        displayName: Wait for manual approval
-        pool: server
-        steps:
-          - task: ManualValidation@1
-            displayName: Manual approval to push to NuGet
-            timeoutInMinutes: 4320 # 3 days
-            inputs:
-              notifyUsers: ''
-              instructions: 'Approve to push the NuGet release.'
-              onTimeout: 'reject'
-      - job: Push
-        displayName: Push to NuGet
-        dependsOn: WaitForApproval
-        pool:
-          vmImage: "windows-latest" # NuGetCommand@2 is no longer supported on Ubuntu 24.04 so we'll use windows until an alternative is available.
-        steps:
-          - checkout: none
-          - task: DownloadPipelineArtifact@2
-            displayName: Download nupkg
-            inputs:
-              artifact: nupkg
-              path: $(Build.ArtifactStagingDirectory)/nupkg
-          - task: NuGetCommand@2
-            displayName: NuGet push
-            inputs:
-              command: "push"
-              packagesToPush: $(Build.ArtifactStagingDirectory)/**/*.nupkg
-              nuGetFeedType: "external"
-              publishFeedCredentials: "NuGet - Umbraco.*"
-
-  - stage: Deploy_Npm
-    displayName: Npm release
-    # Inspect Deploy_NuGet.result directly so a MyGet failure (which is in the transitive ancestor graph)
-    # doesn't cascade-skip this stage via succeeded(). Deploy_NuGet must itself have succeeded — a NuGet
-    # failure deliberately blocks the npm release.
-    condition: and(in(dependencies.Deploy_NuGet.result, 'Succeeded', 'SucceededWithIssues'), or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.npmDeploy}}))
-    dependsOn:
-      - Deploy_NuGet
+      - Build_Docs
+      - Dependency_Track
+    condition: |
+      and(
+        eq(dependencies.Build.result, 'Succeeded'),
+        eq(dependencies.Unit.result, 'Succeeded'),
+        eq(dependencies.Integration.result, 'Succeeded'),
+        eq(dependencies.E2E.result, 'Succeeded'),
+        in(dependencies.Build_Docs.result, 'Succeeded', 'SucceededWithIssues', 'Failed', 'Skipped'),
+        in(dependencies.Dependency_Track.result, 'Succeeded', 'SucceededWithIssues', 'Failed', 'Skipped'),
+        or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.isNightly}})
+      )
     variables:
-      # `latest` for stable releases, `next` for prereleases.
-      npmDistTag: $[ iif(eq(stageDependencies.Build.A.outputs['build.NBGV_PrereleaseVersionNoLeadingHyphen'], ''), 'latest', 'next') ]
+      publicRelease: $[ stageDependencies.Build.A.outputs['build.NBGV_PublicRelease'] ]
+      nugetPackageVersion: $[ stageDependencies.Build.A.outputs['build.NBGV_NuGetPackageVersion'] ]
+      versionMajor: $[ stageDependencies.Build.A.outputs['build.NBGV_VersionMajor'] ]
+      prerelease: $[ stageDependencies.Build.A.outputs['build.NBGV_PrereleaseVersionNoLeadingHyphen'] ]
     jobs:
       - job: Publish
-        displayName: Push to NPM
-        steps:
-          - template: templates/npm-publish.yml
-            parameters:
-              artifactName: npm
-              registry: https://registry.npmjs.org/
-              customEndpoint: "NPM - Umbraco Backoffice"
-              displayName: Push to npm
-              npmTag: $(npmDistTag)
-      - job: PublishTestHelpers
-        displayName: Push Test Helpers to NPM
-        steps:
-          - template: templates/npm-publish.yml
-            parameters:
-              artifactName: npm-testhelpers
-              registry: https://registry.npmjs.org/
-              customEndpoint: "NPM - Umbraco Backoffice"
-              displayName: Push test helpers to npm
-              npmTag: $(npmDistTag)
-
-  - stage: Upload_API_Docs
-    pool:
-      vmImage: "windows-latest" # Apparently AzureFileCopy is windows only :(
-    variables:
-      umbracoMajorVersion: $[ stageDependencies.Build.A.outputs['build.NBGV_VersionMajor'] ]
-    displayName: Upload API Documentation
-    dependsOn:
-      - Build
-      - Build_Docs
-      - Deploy_NuGet
-    # Build_Docs must have produced artifacts (we won't upload anything otherwise) and Deploy_NuGet must
-    # have succeeded — a NuGet failure deliberately blocks the docs upload. Direct result checks avoid
-    # transitive succeeded()/failed() which would cascade-skip on a MyGet failure.
-    condition: and(in(dependencies.Build_Docs.result, 'Succeeded', 'SucceededWithIssues'), in(dependencies.Deploy_NuGet.result, 'Succeeded', 'SucceededWithIssues'), or(eq(dependencies.Build.outputs['A.build.NBGV_PublicRelease'], 'True'), ${{parameters.uploadApiDocs}}))
-    jobs:
-      - job:
-        displayName: Upload C# Docs
+        displayName: Tag run and publish release metadata
+        pool:
+          vmImage: "ubuntu-latest"
         steps:
           - checkout: none
-          - task: DownloadPipelineArtifact@2
-            displayName: Download artifact
-            inputs:
-              artifact: csharp-docs
-              path: $(Build.SourcesDirectory)
-          - task: ExtractFiles@1
-            inputs:
-              archiveFilePatterns: $(Build.SourcesDirectory)/csharp-docs.zip
-              destinationFolder: $(Build.ArtifactStagingDirectory)/csharp-docs
-              overwriteExistingFiles: true
-          - task: AzureFileCopy@6
-            displayName: "Copy C# Docs to blob storage"
-            inputs:
-              SourcePath: "$(Build.ArtifactStagingDirectory)/csharp-docs/*"
-              azureSubscription: umbraco-storage-wif
-              Destination: AzureBlob
-              storage: umbracoapidocs
-              ContainerName: "$web"
-              BlobPrefix: v$(umbracoMajorVersion)/csharp
-              CleanTargetBeforeCopy: true
-      - job:
-        displayName: Upload Storybook
-        steps:
-          - checkout: none
-          - task: DownloadPipelineArtifact@2
-            displayName: Download artifact
-            inputs:
-              artifact: ui-docs
-              path: $(Build.SourcesDirectory)
-          - task: ExtractFiles@1
-            inputs:
-              archiveFilePatterns: $(Build.SourcesDirectory)/ui-docs.zip
-              destinationFolder: $(Build.ArtifactStagingDirectory)/ui-docs
-              overwriteExistingFiles: true
-          - task: AzureFileCopy@6
-            displayName: "Copy Storybook to blob storage"
-            inputs:
-              SourcePath: "$(Build.ArtifactStagingDirectory)/ui-docs/*"
-              azureSubscription: umbraco-storage-wif
-              Destination: AzureBlob
-              storage: umbracoapidocs
-              ContainerName: "$web"
-              BlobPrefix: v$(umbracoMajorVersion)/ui
-              CleanTargetBeforeCopy: true
-      - job:
-        displayName: Upload UI API Docs
-        steps:
-          - checkout: none
-          - task: DownloadPipelineArtifact@2
-            displayName: Download artifact
-            inputs:
-              artifact: ui-api-docs
-              path: $(Build.SourcesDirectory)
-          - task: ExtractFiles@1
-            inputs:
-              archiveFilePatterns: $(Build.SourcesDirectory)/ui-api-docs.zip
-              destinationFolder: $(Build.ArtifactStagingDirectory)/ui-api-docs
-              overwriteExistingFiles: true
-          - task: AzureFileCopy@6
-            displayName: "Copy UI API Docs to blob storage"
-            inputs:
-              SourcePath: "$(Build.ArtifactStagingDirectory)/ui-api-docs/*"
-              azureSubscription: umbraco-storage-wif
-              Destination: AzureBlob
-              storage: umbracoapidocs
-              ContainerName: "$web"
-              BlobPrefix: v$(umbracoMajorVersion)/ui-api
-              CleanTargetBeforeCopy: true
-
+          - script: echo "##vso[build.addbuildtag]release"
+            displayName: Add release tag
+          - script: echo "##vso[build.addbuildtag]nightly"
+            displayName: Add nightly tag
+            condition: and(succeeded(), ${{ parameters.isNightly }})
+          - pwsh: |
+              $directory = "$(Build.ArtifactStagingDirectory)/release-metadata"
+              New-Item -ItemType Directory -Path $directory -Force | Out-Null
+              $kind = if ($env:IS_NIGHTLY -eq 'True') { 'nightly' } elseif ($env:PUBLIC_RELEASE -eq 'True') { 'public' } else { throw 'The run is neither a nightly nor a public release.' }
+              [ordered]@{
+                kind         = $kind
+                version      = $env:NUGET_PACKAGE_VERSION
+                versionMajor = $env:VERSION_MAJOR
+                isPrerelease = ($env:PRERELEASE -ne '')
+              } | ConvertTo-Json | Set-Content -Path "$directory/release-metadata.json"
+              Get-Content "$directory/release-metadata.json"
+            displayName: Write release metadata
+            env:
+              IS_NIGHTLY: ${{ parameters.isNightly }}
+              PUBLIC_RELEASE: $(publicRelease)
+              NUGET_PACKAGE_VERSION: $(nugetPackageVersion)
+              VERSION_MAJOR: $(versionMajor)
+              PRERELEASE: $(prerelease)
+          - publish: $(Build.ArtifactStagingDirectory)/release-metadata
+            artifact: release-metadata
+            displayName: Publish release metadata

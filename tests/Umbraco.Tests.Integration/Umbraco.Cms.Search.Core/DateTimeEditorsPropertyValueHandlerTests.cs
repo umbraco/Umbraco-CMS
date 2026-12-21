@@ -102,20 +102,31 @@ public class DateTimeEditorsPropertyValueHandlerTests : PropertyValueHandlerTest
     [Test]
     public void MalformedValue_IsNotIndexed()
     {
+        // NOTE: only saved (draft index), not published - a stored value that isn't JSON fails property
+        //       validation on publish, so the document would never reach the published index.
         Content content = new ContentBuilder()
             .WithContentType(GetContentType())
             .WithName("Date Time Editors")
             .WithPropertyValues(new
             {
-                dateOnlyValue = "this is not valid JSON"
+                dateOnlyValue = "this is not valid JSON",
+                dateTimeUnspecifiedValue = JsonSerializer.Serialize(new DateTimeValueConverterBase.DateTimeDto
+                {
+                    Date = new DateTimeOffset(2004, 05, 06, 07, 08, 09, TimeSpan.Zero)
+                })
             })
             .Build();
 
         ContentService.Save(content);
-        ContentService.Publish(content, ["*"]);
 
-        TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.PublishedContent).Single();
-        Assert.That(document.Fields.Any(f => f.FieldName == "dateOnlyValue"), Is.False);
+        TestIndexDocument document = IndexerAndSearcher.Dump(IndexAliases.DraftContent).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.Fields.Any(f => f.FieldName == "dateOnlyValue"), Is.False);
+
+            DateTimeOffset? dateTimeUnspecifiedValue = document.Fields.FirstOrDefault(f => f.FieldName == "dateTimeUnspecifiedValue")?.Value.DateTimeOffsets?.SingleOrDefault();
+            Assert.That(dateTimeUnspecifiedValue, Is.EqualTo(new DateTimeOffset(2004, 05, 06, 07, 08, 09, TimeSpan.Zero)));
+        });
     }
 
     [Test]

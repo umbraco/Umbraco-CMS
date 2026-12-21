@@ -1,5 +1,5 @@
 import { compareExtensionsByWeight } from './compare-extensions-by-weight.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('compareExtensionsByWeight', () => {
 	it('sorts the highest weight first', () => {

@@ -1,5 +1,6 @@
 import { UmbWorkspaceVariantOptionsController } from './workspace-variant-options.controller.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbControllerHostElementMixin, type UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

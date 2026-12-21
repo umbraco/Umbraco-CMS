@@ -1,7 +1,7 @@
 import { UmbTableTreeViewRowController } from './table-tree-view-row.controller.js';
 import type { UmbTreeItemModel } from '../../types.js';
 import { UMB_TREE_ITEM_BASE_CONTEXT } from '../../tree-item/tree-item.context.token.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UMB_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';

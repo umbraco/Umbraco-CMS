@@ -82,7 +82,7 @@ internal sealed class MemberCacheServiceTests : UmbracoIntegrationTestWithConten
     public async Task FullRebuild_Removes_Existing_Member_Database_Cache_Records()
     {
         // Arrange - a record left behind by a version that cached members
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             ScopeAccessor.AmbientScope!.Database.Insert(new ContentNuDto
             {

@@ -28,7 +28,6 @@ const documentTypeDefaults = {
 	allowedInLibrary: false,
 	variesBySegment: false,
 	isElement: false,
-	hasChildren: false,
 	parent: null,
 	isFolder: false,
 	containers: [],

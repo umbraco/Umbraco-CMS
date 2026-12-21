@@ -1,5 +1,6 @@
 import { UMB_STYLESHEET_FOLDER_REPOSITORY_ALIAS, type UmbStylesheetFolderRepository } from '../repository/index.js';
 import { UMB_STYLESHEET_FOLDER_ENTITY_TYPE } from '../../../entity.js';
+import { UMB_STYLESHEET_PERMISSION_CREATE, UMB_STYLESHEET_PERMISSION_UPDATE } from '../../../permissions/constants.js';
 import { UMB_EDIT_STYLESHEET_FOLDER_WORKSPACE_PATH_PATTERN } from './paths.js';
 import { UMB_STYLESHEET_FOLDER_WORKSPACE_ALIAS } from './constants.js';
 import { UmbStylesheetFolderWorkspaceEditorElement } from './stylesheet-folder-workspace-editor.element.js';
@@ -8,6 +9,7 @@ import {
 	UmbEntityNamedDetailWorkspaceContextBase,
 	type UmbRoutableWorkspaceContext,
 	type UmbSubmittableWorkspaceContext,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { IRoutingInfo, PageComponent } from '@umbraco-cms/backoffice/router';
 import type { UmbFolderModel } from '@umbraco-cms/backoffice/tree';
@@ -23,6 +25,11 @@ export class UmbStylesheetFolderWorkspaceContext
 			workspaceAlias: UMB_STYLESHEET_FOLDER_WORKSPACE_ALIAS,
 			entityType: UMB_STYLESHEET_FOLDER_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_STYLESHEET_FOLDER_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_STYLESHEET_PERMISSION_CREATE,
+			update: UMB_STYLESHEET_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

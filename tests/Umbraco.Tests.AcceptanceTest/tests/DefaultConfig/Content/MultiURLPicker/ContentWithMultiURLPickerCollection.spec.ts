@@ -1,7 +1,7 @@
 import {AliasHelper, ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
 import {expect} from "@playwright/test";
 
-const dataTypeName = 'Multi URL Picker';
+const dataTypeName = 'URL Picker';
 const contentName = 'TestContent';
 const danishContentName = 'TestContentDa';
 const documentTypeName = 'TestDocumentTypeForContent';

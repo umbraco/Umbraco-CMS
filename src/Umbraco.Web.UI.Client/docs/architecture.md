@@ -1,5 +1,7 @@
 # Architecture
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 ---
 
 ### Technology Stack
@@ -14,7 +16,7 @@
 - **Build**: Vite 7 (config in `vite.config.ts`)
 - **State**: RxJS 7 wrapped by UmbState classes — see [Core Primitives](./core-primitives.md)
 - **Context/DI**: DOM-event-based Context API — see [Context API](./context-api.md)
-- **Testing**: @web/test-runner + Playwright, @open-wc/testing — see [Testing](./testing.md)
+- **Testing**: Vitest browser mode (Playwright, Chromium) — see [Testing](./testing.md)
 - **Mocking**: MSW 2 — see [Testing](./testing.md)
 - **Code Quality**: ESLint 9 (flat config), Prettier
 - **Key Libraries**: Luxon 3, Monaco Editor (code editing), DOMPurify 3 (sanitization — see [Security](./security.md)), Marked (Markdown→HTML), SignalR (real-time server events)
@@ -49,7 +51,7 @@ src/
 
 *Note: The extension-first mindset is the guiding principle, and the frontend fully embraces this by treating all features as manifest-registered, replaceable extensions.*
 
-Extension-first also constrains how shared code is written: it must serve any implementation of an extension point, not only the one that prompted the change. See [General-Purpose by Default](../../../CLAUDE.md#2-general-purpose-by-default).
+Extension-first also constrains how shared code is written: it must serve any implementation of an extension point, not only the one that prompted the change. See [General-Purpose by Default](../../../CLAUDE.md#general-purpose-by-default).
 
 ---
 
@@ -148,6 +150,8 @@ export const manifest: UmbExtensionManifestKind = {
 - Kinds can extend other kinds by spreading their manifest: `manifest: { ...UMB_ENTITY_ACTION_DEFAULT_KIND_MANIFEST.manifest, kind: 'delete', ... }`.
 - **Changing a kind affects all extensions that use it.** Treat kind implementations (element, api, meta shape) as a shared contract — changes have a wide blast radius across packages.
 
+To create a kind, use the `general-create-kind` skill.
+
 ### Context API, Observable State & Controllers
 
 These core primitives are documented in detail in **[Core Primitives](./core-primitives.md)** (the Context API and Observable State go deeper in **[Context API](./context-api.md)** and **[State System](./state-system.md)**). In brief:
@@ -164,7 +168,7 @@ No element or context should call the Management API directly. All data flows th
 
 `Element` → observes → `Context` → calls → `Repository` → delegates to → `Data Source` → calls → `Generated API Client`
 
-See **[Data Flow](./data-flow.md)** for the complete implementation pattern with base classes, `tryExecute()`, and a worked example.
+See **[Data Flow](./data-flow.md)** for the complete implementation pattern with base classes and `tryExecute()`. To scaffold the layers for a detail entity, use the `general-create-repository` and `general-create-workspace` skills.
 
 ### Separation of Concerns Between Web Components
 

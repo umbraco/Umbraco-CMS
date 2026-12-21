@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry, UmbConditionBase } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -82,9 +82,7 @@ class UmbTestLoadingFlowWorkspaceViewElement extends UmbLitElement {
 const WORKSPACE_ALIAS = 'Test.Workspace.LoadingFlow';
 const EXTENSION_TYPE = 'workspaceContext';
 
-describe('Document workspace loading flow, with extensions taking part in the loading hook', function () {
-	this.timeout(6000);
-
+describe('Document workspace loading flow, with extensions taking part in the loading hook', { timeout: 6000 }, () => {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	const registeredAliases: Array<string> = [];
 
@@ -117,7 +115,7 @@ describe('Document workspace loading flow, with extensions taking part in the lo
 		return renderedContext;
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany([
 			...TEST_MANIFESTS,
 			...workspaceConditionManifests,
@@ -133,7 +131,7 @@ describe('Document workspace loading flow, with extensions taking part in the lo
 		] as unknown as Array<UmbExtensionManifest>);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany([
 			...TEST_MANIFESTS.map((m) => m.alias),
 			...workspaceConditionManifests.map((m) => m.alias),

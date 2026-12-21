@@ -110,7 +110,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (_, element) = publish ? await CreateSaveAndPublishElement() : await CreateAndSaveElement();
         IDatabaseCacheRepository repository = GetRequiredService<IDatabaseCacheRepository>();
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         ContentCacheNode? expected = await repository.GetElementSourceAsync(element.Key, preview);
         ContentCacheNode? actual = repository.GetElementSource(element.Key, preview);
 
@@ -140,7 +140,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (elementType, element) = await CreateSaveAndPublishElement();
 
         // Clear existing cache records
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var deleteSql = SqlContext.Sql()
                 .Delete<ContentNuDto>()
@@ -152,7 +152,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         ElementCacheService.Rebuild([elementType.Id]);
 
         // Assert
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -174,7 +174,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (elementType, element) = await CreateSaveAndPublishElement();
 
         // Clear and rebuild
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var deleteSql = SqlContext.Sql()
                 .Delete<ContentNuDto>()
@@ -185,7 +185,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         ElementCacheService.Rebuild([elementType.Id]);
 
         // Assert
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -210,7 +210,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         await ElementCacheService.DeleteItemAsync(element);
 
         // Assert
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -231,7 +231,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
 
         // Act — RefreshElementAsync is called automatically by the notification handler
         // Verify the draft cmsContentNu record exists
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -251,7 +251,7 @@ internal sealed class ElementCacheServiceTests : UmbracoIntegrationTest
         var (elementType, element) = await CreateSaveAndPublishElement();
 
         // Assert — both draft and published records should exist
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()

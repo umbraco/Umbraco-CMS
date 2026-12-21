@@ -80,7 +80,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
     public async Task CanRunMigration()
     {
         await TestSetup(false);
-        using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
         IEnumerable<string> tables = scope.Database.SqlContext.SqlSyntax.GetTablesInSchema(scope.Database);
         var result = tables.Any(x => x.InvariantEquals(Constants.Persistence.IndexDocumentTableName));
         Assert.That(result, Is.True);
@@ -91,7 +91,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
     public async Task AddsEntryToDatabaseAfterIndexing(bool publish)
     {
         await TestSetup(publish);
-        using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
         IndexDocument? doc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
         Assert.That(doc, Is.Not.Null);
     }
@@ -105,7 +105,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
 
         IndexField[] initialFields;
         // Verify initial document exists
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(initialDoc, Is.Not.Null);
@@ -127,7 +127,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was updated
             IndexDocument? updatedDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
@@ -145,7 +145,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
         var indexAlias = GetIndexAlias(publish);
 
         // Verify initial document exists
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             IndexDocument? initialDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);
             Assert.That(initialDoc, Is.Not.Null);
@@ -158,7 +158,7 @@ public class ContentServiceTests : UmbracoIntegrationTest
             return Task.CompletedTask;
         });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // Verify the document was removed
             IndexDocument? deletedDoc = await IndexDocumentRepository.GetAsync(_rootDocument.Key, publish, CancellationToken.None);

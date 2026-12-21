@@ -1,6 +1,7 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.Entities;
@@ -271,7 +272,7 @@ public class DefaultRepositoryCachePolicy<TEntity, TId> : RepositoryCachePolicyB
     /// <inheritdoc />
     public override void ClearAll() => Cache.ClearByKey(EntityTypeCacheKey);
 
-    protected string GetEntityCacheKey(int id) => EntityTypeCacheKey + id;
+    protected string GetEntityCacheKey(int id) => string.Create(CultureInfo.InvariantCulture, $"{EntityTypeCacheKey}{id}");
 
     protected string GetEntityCacheKey(TId? id)
     {
@@ -282,7 +283,7 @@ public class DefaultRepositoryCachePolicy<TEntity, TId> : RepositoryCachePolicyB
 
         if (typeof(TId).IsValueType)
         {
-            return EntityTypeCacheKey + id;
+            return string.Create(CultureInfo.InvariantCulture, $"{EntityTypeCacheKey}{id}");
         }
 
         return EntityTypeCacheKey + id?.ToString()?.ToUpperInvariant();
