@@ -593,6 +593,9 @@ export class UmbContentRollbackModalElement extends UmbModalBaseElement<
 				border-top: 1px solid var(--uui-color-border);
 				border-inline-start: 1px solid var(--uui-color-border);
 			}
+			uui-table-cell:last-child {
+				overflow-wrap: anywhere;
+			}
 			uui-table-row:last-child uui-table-cell {
 				border-bottom: 1px solid var(--uui-color-border);
 			}
