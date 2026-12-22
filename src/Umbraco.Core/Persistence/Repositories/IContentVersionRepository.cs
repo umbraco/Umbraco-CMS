@@ -20,39 +20,74 @@ public interface IContentVersionRepository : IRepository
     /// </summary>
     /// <remarks>
     ///     Versions of content types whose policy prevents cleanup are excluded, and each content type's own
-    ///     keep-all period is applied. Implementations should apply both in the query, before <paramref name="maxCount" />,
-    ///     so that versions kept by policy cannot fill the result and hold back the cleanup of other versions.
-    ///     The default implementation applies the policies after <paramref name="maxCount" />, so versions kept by
-    ///     policy can still fill the result; override it to apply them in the query instead.
+    ///     <see cref="ContentVersionRetentionRules.KeepWithin" /> window is applied. Implementations should apply both in the
+    ///     query, before <paramref name="maxCount" />, so that versions kept by policy cannot fill the result and hold back the
+    ///     cleanup of other versions. Only the policies returned by <see cref="GetCleanupPolicies" />, the values saved in the
+    ///     backoffice, are applied; per content type settings from configuration or code are not.
     /// </remarks>
     /// <param name="asAtDate">The date the keep-all periods are measured back from.</param>
     /// <param name="defaultKeepAllVersionsNewerThanDays">The keep-all period, in days, for content types whose policy does not set one.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
     /// <returns>The eligible content versions, oldest first.</returns>
-    // TODO (V20): Remove the default implementation.
-    IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
+    [Obsolete("Cleanup now loads whole content items through GetCleanupCandidates and GetVersionsForCleanup. Scheduled for removal in Umbraco 21.")]
+    IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount);
+
+    // TODO (V21): Remove the default implementations of both GetCleanupCandidates overloads and GetVersionsForCleanup when GetContentVersionsEligibleForCleanup(DateTime, int?) is removed.
+
+    /// <summary>
+    ///     Gets content items that have a version that is not the current draft, not published, not pinned and dated on or
+    ///     before <paramref name="cutoff" />, in content id order.
+    /// </summary>
+    /// <param name="afterContentId">Only items with a higher id are returned.</param>
+    /// <param name="cutoff">Only versions dated on or before this make an item a candidate.</param>
+    /// <param name="maxCount">The maximum number of items to return.</param>
+    /// <returns>The candidate items, lowest content id first.</returns>
+    IReadOnlyCollection<ContentVersionCleanupCandidate> GetCleanupCandidates(int afterContentId, DateTime cutoff, int maxCount)
+#pragma warning disable CS0618 // Type or member is obsolete
+        => GetContentVersionsEligibleForCleanup(cutoff == DateTime.MaxValue ? cutoff : cutoff.AddTicks(1), null)
+#pragma warning restore CS0618 // Type or member is obsolete
+            .Where(x => x.ContentId > afterContentId)
+            .Select(x => new ContentVersionCleanupCandidate(x.ContentId, x.ContentTypeId))
+            .Distinct()
+            .OrderBy(x => x.ContentId)
+            .Take(maxCount)
+            .ToArray();
+
+    /// <summary>
+    ///     Gets content items that match <paramref name="filter" />, in content id order.
+    /// </summary>
+    /// <remarks>
+    ///     Every version counts for the filter, including the current draft, published and pinned versions, as a new version of
+    ///     any kind can make older ones deletable. The default implementation ignores the version dates, so it can return more
+    ///     items than match.
+    /// </remarks>
+    /// <param name="afterContentId">Only items with a higher id are returned.</param>
+    /// <param name="filter">The content types and version dates to look for.</param>
+    /// <param name="maxCount">The maximum number of items to return.</param>
+    /// <returns>The candidate items, lowest content id first.</returns>
+    IReadOnlyCollection<ContentVersionCleanupCandidate> GetCleanupCandidates(int afterContentId, ContentVersionCleanupFilter filter, int maxCount)
+        => GetCleanupCandidates(afterContentId, DateTime.MaxValue, int.MaxValue)
+            .Where(x => filter.ContentTypeIds.Contains(x.ContentTypeId))
+            .Take(maxCount)
+            .ToArray();
+
+    /// <summary>
+    ///     Gets every version of the given content items, including the current draft, published and pinned versions.
+    /// </summary>
+    /// <remarks>
+    ///     The default implementation only returns the versions that <c>GetContentVersionsEligibleForCleanup</c> returns, without
+    ///     the current draft, published and pinned versions, so the retention rules can keep more versions than they would with
+    ///     every version.
+    /// </remarks>
+    /// <param name="contentIds">The ids of the content items.</param>
+    /// <returns>The versions of the items.</returns>
+    IReadOnlyCollection<ContentVersionMeta> GetVersionsForCleanup(IReadOnlyCollection<int> contentIds)
     {
-        var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
-
-        DateTime GetCutoff(ContentVersionCleanupPolicySettings? policy)
+        var ids = contentIds.ToHashSet();
 #pragma warning disable CS0618 // Type or member is obsolete
-            => asAtDate.AddDays(-(policy?.KeepAllVersionsNewerThanDays ?? defaultKeepAllVersionsNewerThanDays));
+        return GetContentVersionsEligibleForCleanup(DateTime.MaxValue.Date, null)
 #pragma warning restore CS0618 // Type or member is obsolete
-
-        DateTime latestCutoff = policies.Values
-            .Where(x => !x.PreventCleanup)
-            .Select(GetCutoff)
-            .Append(GetCutoff(null))
-            .Max();
-
-#pragma warning disable CS0618 // Type or member is obsolete
-        return GetContentVersionsEligibleForCleanup(latestCutoff, maxCount)
-#pragma warning restore CS0618 // Type or member is obsolete
-            .Where(version =>
-            {
-                policies.TryGetValue(version.ContentTypeId, out ContentVersionCleanupPolicySettings? policy);
-                return policy?.PreventCleanup is not true && version.VersionDate < GetCutoff(policy);
-            })
+            .Where(x => ids.Contains(x.ContentId))
             .ToArray();
     }
 

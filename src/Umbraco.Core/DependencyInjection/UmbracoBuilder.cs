@@ -325,7 +325,10 @@ namespace Umbraco.Cms.Core.DependencyInjection
             Services.AddUnique<IElementPublishingService, ElementPublishingService>();
             Services.AddUnique<IContentValidationService, ContentValidationService>();
             Services.AddUnique<IElementValidationService, ElementValidationService>();
-            Services.AddUnique<IContentVersionCleanupPolicy, DefaultContentVersionCleanupPolicy>();
+            Services.AddUnique<IContentVersionCleanupPolicy>(factory => new DefaultContentVersionCleanupPolicy(
+                factory.GetRequiredService<IOptionsMonitor<ContentSettings>>(),
+                factory.GetRequiredService<IContentTypeService>(),
+                factory.GetRequiredService<IOptionsFactory<ContentTypeVersionCleanupPolicySettings>>()));
             Services.AddTransient<IOptionsFactory<ContentTypeVersionCleanupPolicySettings>, ContentTypeVersionCleanupPolicySettingsFactory>();
             Services.AddUnique<IMemberService, MemberService>();
             Services.AddUnique<IExternalMemberService, ExternalMemberService>();

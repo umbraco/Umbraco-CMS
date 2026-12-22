@@ -201,7 +201,6 @@ internal sealed class ContentTypeRepository : ContentTypeRepositoryBase<IContent
     protected override IEnumerable<string> GetDeleteClauses()
     {
         var l = (List<string>)base.GetDeleteClauses(); // we know it's a list
-        l.Add($"DELETE FROM {QuoteTableName(ContentVersionCleanupPolicyDto.TableName)} WHERE {QuoteColumnName(ContentVersionCleanupPolicyDto.PrimaryKeyColumnName)} = @id");
         l.Add($"DELETE FROM {QuoteTableName(ContentTypeTemplateDto.TableName)} WHERE {QuoteColumnName(ContentTypeTemplateDto.ContentTypeNodeIdColumnName)} = @id");
         l.Add($"DELETE FROM {QuoteTableName(ContentTypeDto.TableName)} WHERE {QuoteColumnName(ContentTypeDto.NodeIdColumnName)} = @id");
         l.Add($"DELETE FROM {QuoteTableName(NodeDto.TableName)} WHERE {QuoteColumnName(NodeDto.PrimaryKeyColumnName)} = @id");
@@ -267,7 +266,6 @@ internal sealed class ContentTypeRepository : ContentTypeRepositoryBase<IContent
 
         PersistNewBaseContentType(entity);
         PersistTemplates(entity, false);
-        PersistHistoryCleanup(entity);
 
         entity.ResetDirtyProperties();
     }
@@ -333,30 +331,7 @@ internal sealed class ContentTypeRepository : ContentTypeRepositoryBase<IContent
 
         PersistUpdatedBaseContentType(entity);
         PersistTemplates(entity, true);
-        PersistHistoryCleanup(entity);
 
         entity.ResetDirtyProperties();
-    }
-
-    private void PersistHistoryCleanup(IContentType entity)
-    {
-        // historyCleanup property is not mandatory for api endpoint, handle the case where it's not present.
-        // DocumentTypeSave doesn't handle this for us like ContentType constructors do.
-        if (entity is IContentType entityWithHistoryCleanup)
-        {
-            var dto = new ContentVersionCleanupPolicyDto
-            {
-                ContentTypeId = entity.Id,
-                Updated = DateTime.UtcNow,
-                PreventCleanup = entityWithHistoryCleanup.HistoryCleanup?.PreventCleanup ?? false,
-                KeepAllVersionsNewerThanDays =
-#pragma warning disable CS0618 // Type or member is obsolete
-                    entityWithHistoryCleanup.HistoryCleanup?.KeepAllVersionsNewerThanDays,
-                KeepLatestVersionPerDayForDays =
-                    entityWithHistoryCleanup.HistoryCleanup?.KeepLatestVersionPerDayForDays,
-#pragma warning restore CS0618 // Type or member is obsolete
-            };
-            Database.InsertOrUpdate(dto);
-        }
     }
 }

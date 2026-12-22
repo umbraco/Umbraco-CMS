@@ -1,15 +1,18 @@
 using NPoco;
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
+using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 
-namespace Umbraco.Cms.Infrastructure.Persistence.Dtos;
+namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_20_0_0;
 
+/// <summary>
+///     The row of the legacy <c>umbracoContentVersionCleanupPolicy</c> table.
+/// </summary>
 [TableName(TableName)]
 [PrimaryKey(PrimaryKeyColumnName, AutoIncrement = false)]
 [ExplicitColumns]
-internal sealed class ContentVersionCleanupPolicyDto
+internal sealed class LegacyContentVersionCleanupPolicyDto
 {
-    public const string TableName = Constants.DatabaseSchema.Tables.ContentVersionCleanupPolicy;
+    public const string TableName = "umbracoContentVersionCleanupPolicy";
     public const string PrimaryKeyColumnName = "contentTypeId";
 
     /// <summary>

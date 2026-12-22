@@ -43,7 +43,6 @@ internal sealed partial class ContentTypeEditingServiceTests
     }
 
     [Test]
-    [Ignore("Retention rules are not persisted yet.")]
     public async Task Can_Assign_History_Cleanup_Retention_Rules()
     {
         var createModel = ContentTypeCreateModel("Test", "test");

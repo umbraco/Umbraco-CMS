@@ -1730,6 +1730,29 @@ internal sealed partial class ContentTypeEditingServiceTests
     }
 
     [Test]
+    public async Task Can_Update_History_Cleanup_Retention_Rules()
+    {
+        var createModel = ContentTypeCreateModel("Test", "test");
+        createModel.Cleanup = new ContentTypeCleanup
+        {
+            Rules = new ContentVersionRetentionRules { KeepLast = 10, KeepWithinWeekly = new CalendarDuration(months: 6) },
+        };
+        var contentType = (await ContentTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey)).Result!;
+
+        var updateModel = ContentTypeUpdateModel("Test", "test");
+        updateModel.Cleanup = new ContentTypeCleanup
+        {
+            Rules = new ContentVersionRetentionRules { KeepLast = 3, KeepMonthly = -1 },
+        };
+
+        var result = await ContentTypeEditingService.UpdateAsync(contentType, updateModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(result.Success);
+
+        contentType = await ContentTypeService.GetAsync(result.Result!.Key);
+        Assert.That(contentType!.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules { KeepLast = 3, KeepMonthly = -1 }));
+    }
+
+    [Test]
     public async Task Can_Reapply_Compositions_For_Content_Type_With_Children()
     {
         var compositionContentType = (await ContentTypeEditingService.CreateAsync(ContentTypeCreateModel("Composition"), Constants.Security.SuperUserKey)).Result!;

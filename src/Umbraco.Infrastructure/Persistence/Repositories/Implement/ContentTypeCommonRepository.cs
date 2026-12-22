@@ -3,7 +3,6 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Exceptions;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -161,7 +160,6 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         MapTemplates(contentTypes);
         MapComposition(contentTypes);
         MapGroupsAndProperties(contentTypes);
-        MapHistoryCleanup(contentTypes);
 
         // finalize
         foreach (IContentTypeComposition contentType in contentTypes.Values)
@@ -170,49 +168,6 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         }
 
         return contentTypes.Values;
-    }
-
-    private void MapHistoryCleanup(Dictionary<int, IContentTypeComposition> contentTypes)
-    {
-        if (SqlContext is null)
-        {
-            return;
-        }
-
-        // get templates
-        Sql<ISqlContext> sql1 = SqlContext.Sql()
-            .Select<ContentVersionCleanupPolicyDto>()
-            .From<ContentVersionCleanupPolicyDto>()
-            .OrderBy<ContentVersionCleanupPolicyDto>(x => x.ContentTypeId);
-
-        List<ContentVersionCleanupPolicyDto>? contentVersionCleanupPolicyDtos =
-            Database?.Fetch<ContentVersionCleanupPolicyDto>(sql1);
-
-        var contentVersionCleanupPolicyDictionary =
-            contentVersionCleanupPolicyDtos?.ToDictionary(x => x.ContentTypeId);
-        foreach (IContentTypeComposition c in contentTypes.Values)
-        {
-            if (!(c is ContentType contentType))
-            {
-                continue;
-            }
-
-            var historyCleanup = new HistoryCleanup();
-
-            if (contentVersionCleanupPolicyDictionary is not null &&
-                contentVersionCleanupPolicyDictionary.TryGetValue(
-                    contentType.Id,
-                    out ContentVersionCleanupPolicyDto? versionCleanup))
-            {
-                historyCleanup.PreventCleanup = versionCleanup.PreventCleanup;
-#pragma warning disable CS0618 // Type or member is obsolete
-                historyCleanup.KeepAllVersionsNewerThanDays = versionCleanup.KeepAllVersionsNewerThanDays;
-                historyCleanup.KeepLatestVersionPerDayForDays = versionCleanup.KeepLatestVersionPerDayForDays;
-#pragma warning restore CS0618 // Type or member is obsolete
-            }
-
-            contentType.HistoryCleanup = historyCleanup;
-        }
     }
 
     private void MapTemplates(Dictionary<int, IContentTypeComposition> contentTypes)

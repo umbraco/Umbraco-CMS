@@ -1,6 +1,8 @@
 using NPoco;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Cms.Infrastructure.Persistence.Factories;
 using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
@@ -39,57 +41,120 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
             return [];
         }
 
-        return FetchEligibleForCleanup(ambientScope, GetEligibleForCleanupQuery(ambientScope.SqlContext), olderThan, maxCount);
+        return FetchEligibleForCleanup(ambientScope, GetVersionMetaQuery(ambientScope.SqlContext), olderThan, maxCount);
     }
 
     /// <inheritdoc />
+    [Obsolete("Cleanup now loads whole content items through GetCleanupCandidates and GetVersionsForCleanup. Scheduled for removal in Umbraco 21.")]
     public IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
     {
+        var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
+
+        DateTime GetCutoff(ContentVersionCleanupPolicySettings? policy)
+            => policy?.Rules.KeepWithin is CalendarDuration keepWithin
+                ? keepWithin.SubtractFrom(asAtDate)
+                : asAtDate.AddDays(-defaultKeepAllVersionsNewerThanDays);
+
+        DateTime latestCutoff = policies.Values
+            .Where(x => !x.PreventCleanup)
+            .Select(GetCutoff)
+            .Append(GetCutoff(null))
+            .Max();
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        return GetContentVersionsEligibleForCleanup(latestCutoff, maxCount)
+#pragma warning restore CS0618 // Type or member is obsolete
+            .Where(version =>
+            {
+                policies.TryGetValue(version.ContentTypeId, out ContentVersionCleanupPolicySettings? policy);
+                return policy?.PreventCleanup is not true && version.VersionDate < GetCutoff(policy);
+            })
+            .ToArray();
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<ContentVersionCleanupCandidate> GetCleanupCandidates(int afterContentId, DateTime cutoff, int maxCount)
+    {
         IScope? ambientScope = _scopeAccessor.AmbientScope;
-        if (ambientScope is null)
+        if (ambientScope is null || maxCount <= 0)
         {
             return [];
         }
 
-        ISqlSyntaxProvider syntax = ambientScope.SqlContext.SqlSyntax;
-        var policyContentTypeId = syntax.GetFieldName<ContentVersionCleanupPolicyDto>(x => x.ContentTypeId);
-        var policyPreventCleanup = syntax.GetFieldName<ContentVersionCleanupPolicyDto>(x => x.PreventCleanup);
-        var policyKeepAll = syntax.GetFieldName<ContentVersionCleanupPolicyDto>(x => x.KeepAllVersionsNewerThanDays);
+        Sql<ISqlContext> query = GetCleanupCandidatesQuery(ambientScope.SqlContext)
+            .InnerJoin<TContentVersionDto>()
+            .On<ContentVersionDto, TContentVersionDto>(left => left.Id, right => right.Id)
+            .Where<ContentVersionDto>(x => !x.Current && !x.PreventCleanup && x.VersionDate <= cutoff && x.NodeId > afterContentId)
+            .Where<TContentVersionDto>(x => !x.Published);
 
-        // Content types without a policy, or whose policy doesn't prevent cleanup and whose keep-all period is unset or equal to the default.
-        Sql<ISqlContext> defaultRetentionQuery = GetEligibleForCleanupQuery(ambientScope.SqlContext)
-            .LeftJoin<ContentVersionCleanupPolicyDto>()
-            .On<ContentDto, ContentVersionCleanupPolicyDto>(left => left.ContentTypeId, right => right.ContentTypeId)
-            .Where(
-                $"({policyContentTypeId} IS NULL OR ({policyPreventCleanup} = @0 AND ({policyKeepAll} IS NULL OR {policyKeepAll} = @1)))",
-                false,
-                defaultKeepAllVersionsNewerThanDays);
+        return FetchCleanupCandidates(ambientScope, query, maxCount);
+    }
 
-        var results = new List<ContentVersionMeta>(
-            FetchEligibleForCleanup(ambientScope, defaultRetentionQuery, asAtDate.AddDays(-defaultKeepAllVersionsNewerThanDays), maxCount));
-
-        IEnumerable<int> ownKeepAllPeriods = GetCleanupPolicies()
-#pragma warning disable CS0618 // Type or member is obsolete
-            .Where(x => !x.PreventCleanup && x.KeepAllVersionsNewerThanDays.HasValue && x.KeepAllVersionsNewerThanDays != defaultKeepAllVersionsNewerThanDays)
-            .Select(x => x.KeepAllVersionsNewerThanDays!.Value)
-#pragma warning restore CS0618 // Type or member is obsolete
-            .Distinct();
-
-        foreach (var keepAllVersionsNewerThanDays in ownKeepAllPeriods)
+    /// <inheritdoc />
+    public IReadOnlyCollection<ContentVersionCleanupCandidate> GetCleanupCandidates(int afterContentId, ContentVersionCleanupFilter filter, int maxCount)
+    {
+        IScope? ambientScope = _scopeAccessor.AmbientScope;
+        if (ambientScope is null || maxCount <= 0 || filter.ContentTypeIds.Count == 0 || filter.VersionDates.Count == 0)
         {
-            Sql<ISqlContext> ownRetentionQuery = GetEligibleForCleanupQuery(ambientScope.SqlContext)
-                .InnerJoin<ContentVersionCleanupPolicyDto>()
-                .On<ContentDto, ContentVersionCleanupPolicyDto>(left => left.ContentTypeId, right => right.ContentTypeId)
-                .Where<ContentVersionCleanupPolicyDto>(x => !x.PreventCleanup && x.KeepAllVersionsNewerThanDays == keepAllVersionsNewerThanDays);
-
-            results.AddRange(FetchEligibleForCleanup(ambientScope, ownRetentionQuery, asAtDate.AddDays(-keepAllVersionsNewerThanDays), maxCount));
+            return [];
         }
 
-        IEnumerable<ContentVersionMeta> oldestFirst = results
-            .OrderBy(x => x.VersionDate)
-            .ThenBy(x => x.VersionId);
+        var versionDate = ambientScope.SqlContext.SqlSyntax.GetFieldName<ContentVersionDto>(x => x.VersionDate);
+        var dateClause = string.Join(" OR ", filter.VersionDates.Select((_, index) => $"({versionDate} > @{index * 2} AND {versionDate} <= @{(index * 2) + 1})"));
+        object[] dates = filter.VersionDates.SelectMany(x => new object[] { x.After, x.UpTo }).ToArray();
 
-        return (maxCount.HasValue ? oldestFirst.Take(maxCount.Value) : oldestFirst).ToList();
+        var results = new List<ContentVersionCleanupCandidate>();
+        foreach (IEnumerable<int> group in filter.ContentTypeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            Sql<ISqlContext> query = GetCleanupCandidatesQuery(ambientScope.SqlContext)
+                .Where<ContentVersionDto>(x => x.NodeId > afterContentId)
+                .Where($"({dateClause})", dates)
+                .WhereIn<ContentDto>(x => x.ContentTypeId, group.ToArray());
+            results.AddRange(FetchCleanupCandidates(ambientScope, query, maxCount));
+        }
+
+        return results.OrderBy(x => x.ContentId).Take(maxCount).ToArray();
+    }
+
+    private static Sql<ISqlContext> GetCleanupCandidatesQuery(ISqlContext sqlContext)
+    {
+        ISqlSyntaxProvider syntax = sqlContext.SqlSyntax;
+        return sqlContext.Sql()
+            .Select($"{syntax.GetFieldName<ContentDto>(x => x.NodeId)} AS {syntax.GetQuotedColumnName("contentId")}, {syntax.GetFieldName<ContentDto>(x => x.ContentTypeId)} AS {syntax.GetQuotedColumnName("contentTypeId")}")
+            .From<TContentDto>()
+            .InnerJoin<ContentDto>()
+            .On<TContentDto, ContentDto>(left => left.NodeId, right => right.NodeId)
+            .InnerJoin<ContentVersionDto>()
+            .On<ContentDto, ContentVersionDto>(left => left.NodeId, right => right.NodeId);
+    }
+
+    private static ContentVersionCleanupCandidate[] FetchCleanupCandidates(IScope ambientScope, Sql<ISqlContext> query, int maxCount)
+        => ambientScope.Database.Fetch<CleanupCandidateDto>(query
+                .GroupBy<ContentDto>(x => x.NodeId, x => x.ContentTypeId)
+                .OrderBy<ContentDto>(x => x.NodeId)
+                .SelectTop(maxCount))
+            .Select(x => new ContentVersionCleanupCandidate(x.ContentId, x.ContentTypeId))
+            .ToArray();
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<ContentVersionMeta> GetVersionsForCleanup(IReadOnlyCollection<int> contentIds)
+    {
+        IScope? ambientScope = _scopeAccessor.AmbientScope;
+        if (ambientScope is null || contentIds.Count == 0)
+        {
+            return [];
+        }
+
+        var results = new List<ContentVersionMeta>();
+        foreach (IEnumerable<int> group in contentIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        {
+            Sql<ISqlContext> query = GetVersionMetaQuery(ambientScope.SqlContext)
+                .WhereIn<ContentVersionDto>(x => x.NodeId, group.ToArray());
+            results.AddRange(ambientScope.Database.Fetch<ContentVersionMeta>(query));
+        }
+
+        EnsureUtcDates(results);
+        return results;
     }
 
     private static List<ContentVersionMeta> FetchEligibleForCleanup(IScope ambientScope, Sql<ISqlContext> query, DateTime olderThan, int? maxCount)
@@ -112,7 +177,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
         return results;
     }
 
-    private Sql<ISqlContext> GetEligibleForCleanupQuery(ISqlContext sqlContext) =>
+    private Sql<ISqlContext> GetVersionMetaQuery(ISqlContext sqlContext) =>
         sqlContext.Sql()
             .Select(GetQuotedSelectColumns(sqlContext.SqlSyntax))
             .From<TContentDto>()
@@ -141,17 +206,24 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
     /// <inheritdoc />
     public IReadOnlyCollection<ContentVersionCleanupPolicySettings> GetCleanupPolicies()
     {
-        if (_scopeAccessor.AmbientScope is null)
+        IScope? ambientScope = _scopeAccessor.AmbientScope;
+        if (ambientScope is null)
         {
             return [];
         }
 
-        Sql<ISqlContext> query = _scopeAccessor.AmbientScope.SqlContext.Sql();
+        Sql<ISqlContext> query = ambientScope.SqlContext.Sql()
+            .Select<ContentTypeDto>(x => x.NodeId, x => x.VersionCleanupPolicy)
+            .From<ContentTypeDto>()
+            .WhereNotNull<ContentTypeDto>(x => x.VersionCleanupPolicy);
 
-        query.Select<ContentVersionCleanupPolicyDto>()
-            .From<ContentVersionCleanupPolicyDto>();
-
-        return _scopeAccessor.AmbientScope.Database.Fetch<ContentVersionCleanupPolicySettings>(query);
+        return ambientScope.Database.Fetch<ContentTypeDto>(query)
+            .Select(dto =>
+            {
+                ContentVersionRetentionRules rules = ContentVersionCleanupPolicySerializer.Deserialize(dto.VersionCleanupPolicy, dto.NodeId, out var preventCleanup);
+                return new ContentVersionCleanupPolicySettings { ContentTypeId = dto.NodeId, PreventCleanup = preventCleanup, Rules = rules };
+            })
+            .ToArray();
     }
 
     /// <inheritdoc />
@@ -297,5 +369,14 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
         {
             version.EnsureUtc();
         }
+    }
+
+    private sealed class CleanupCandidateDto
+    {
+        [Column("contentId")]
+        public int ContentId { get; set; }
+
+        [Column("contentTypeId")]
+        public int ContentTypeId { get; set; }
     }
 }

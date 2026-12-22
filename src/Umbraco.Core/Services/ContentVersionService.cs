@@ -29,6 +29,7 @@ internal sealed class ContentVersionService : ContentVersionServiceBase<IContent
     /// <param name="contentService">The content service.</param>
     /// <param name="userIdKeyResolver">The user ID key resolver.</param>
     /// <param name="contentSettings">The content settings.</param>
+    /// <param name="keyValueService">The key value service, used to store where the next cleanup run continues.</param>
     public ContentVersionService(
         ILogger<ContentVersionService> logger,
         IDocumentVersionRepository contentVersionRepository,
@@ -40,7 +41,8 @@ internal sealed class ContentVersionService : ContentVersionServiceBase<IContent
         IEntityService entityService,
         IContentService contentService,
         IUserIdKeyResolver userIdKeyResolver,
-        IOptionsMonitor<ContentSettings> contentSettings)
+        IOptionsMonitor<ContentSettings> contentSettings,
+        IKeyValueService keyValueService)
         : base(
             logger,
             contentVersionRepository,
@@ -52,7 +54,8 @@ internal sealed class ContentVersionService : ContentVersionServiceBase<IContent
             entityService,
             contentService,
             userIdKeyResolver,
-            contentSettings)
+            contentSettings,
+            keyValueService)
     {
     }
 

@@ -7,6 +7,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Integration.Attributes;
 
@@ -18,13 +19,17 @@ internal sealed partial class ContentTypeServiceTests
     public async Task VersionCleanupPolicySettings_FromTheContainer_StartFromTheBackofficeValue()
     {
         var contentType = ContentTypeBuilder.CreateBasicContentType("cleanupSettings", "Cleanup Settings");
-        contentType.HistoryCleanup = new() { PreventCleanup = true };
+        contentType.HistoryCleanup = new() { PreventCleanup = true, Rules = new ContentVersionRetentionRules { KeepLast = 7 } };
         await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
 
         ContentTypeVersionCleanupPolicySettings settings = GetRequiredService<IOptionsFactory<ContentTypeVersionCleanupPolicySettings>>()
             .Create("cleanupSettings");
 
-        Assert.That(settings.PreventCleanup, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(settings.PreventCleanup, Is.True);
+            Assert.That(settings.KeepLast, Is.EqualTo(7));
+        });
     }
 
     [Test]
