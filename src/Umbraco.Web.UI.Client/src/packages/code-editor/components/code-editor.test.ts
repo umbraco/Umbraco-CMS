@@ -2,6 +2,27 @@ import { UmbCodeEditorElement } from './code-editor.element.js';
 import { expect } from 'vitest';
 import { aTimeout, fixture, html, oneEvent } from '@open-wc/testing-helpers';
 
+/**
+ * Lists the visible characters of a rendered line with their column and their box on the screen.
+ * Spaces are left out: the caret beside a space between two text directions can belong to either side.
+ * @param {HTMLElement} viewLine The rendered line.
+ * @yields {{ character: string, column: number, box: DOMRect }} Each visible character.
+ */
+function* visibleCharacters(viewLine: HTMLElement) {
+	const textNodes = document.createTreeWalker(viewLine, NodeFilter.SHOW_TEXT);
+	const range = document.createRange();
+	let column = 1;
+	while (textNodes.nextNode()) {
+		const text = textNodes.currentNode as Text;
+		for (let i = 0; i < text.length; i++, column++) {
+			range.setStart(text, i);
+			range.setEnd(text, i + 1);
+			const character = text.data[i];
+			if (character.trim()) yield { character, column, box: range.getBoundingClientRect() };
+		}
+	}
+}
+
 describe('UmbCodeEditorElement', () => {
 	it('lays out the editor left to right in a right-to-left document', async () => {
 		const container = await fixture<HTMLDivElement>(html`<div dir="rtl"><umb-code-editor></umb-code-editor></div>`);
@@ -27,24 +48,11 @@ describe('UmbCodeEditorElement', () => {
 		expect(viewLines.length).to.equal(lines.length);
 
 		viewLines.forEach((viewLine, lineIndex) => {
-			const characters = document.createTreeWalker(viewLine, NodeFilter.SHOW_TEXT);
-			let column = 1;
-			while (characters.nextNode()) {
-				const text = characters.currentNode as Text;
-				for (let i = 0; i < text.length; i++, column++) {
-					// The caret beside a space between two text directions can belong to either side.
-					if (!text.data[i].trim()) continue;
-
-					const range = document.createRange();
-					range.setStart(text, i);
-					range.setEnd(text, i + 1);
-					const { left, top, width, height } = range.getBoundingClientRect();
-
-					for (const x of [left + width / 4, left + (width * 3) / 4]) {
-						const position = monacoEditor.getTargetAtClientPoint(x, top + height / 2)?.position;
-						expect(position?.lineNumber).to.equal(lineIndex + 1);
-						expect(position?.column, `"${text.data[i]}" in "${lines[lineIndex]}"`).to.be.oneOf([column, column + 1]);
-					}
+			for (const { character, column, box } of visibleCharacters(viewLine)) {
+				for (const x of [box.left + box.width / 4, box.left + (box.width * 3) / 4]) {
+					const position = monacoEditor.getTargetAtClientPoint(x, box.top + box.height / 2)?.position;
+					expect(position?.lineNumber).to.equal(lineIndex + 1);
+					expect(position?.column, `"${character}" in "${lines[lineIndex]}"`).to.be.oneOf([column, column + 1]);
 				}
 			}
 		});
