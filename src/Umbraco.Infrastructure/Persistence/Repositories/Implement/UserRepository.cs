@@ -730,6 +730,12 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
             @$"DELETE FROM {QuoteTableName(ExternalLoginTokenDto.TableName)} WHERE {QuoteColumnName("externalLoginId")} =
                 (SELECT id FROM {QuoteTableName(ExternalLoginDto.TableName)} WHERE {QuoteColumnName("userOrMemberKey")} = @key)",
             $"DELETE FROM {QuoteTableName(ExternalLoginDto.TableName)} WHERE {QuoteColumnName("userOrMemberKey")} = @key",
+
+            // Content and audit entries outlive the user who made them, so only the reference is removed.
+            $"UPDATE {QuoteTableName(NodeDto.TableName)} SET {QuoteColumnName(NodeDto.UserIdColumnName)} = NULL WHERE {QuoteColumnName(NodeDto.UserIdColumnName)} = @id",
+            $"UPDATE {QuoteTableName(ContentVersionDto.TableName)} SET {userColName} = NULL WHERE {userColName} = @id",
+            $"UPDATE {QuoteTableName(ContentVersionCultureVariationDto.TableName)} SET {QuoteColumnName("availableUserId")} = NULL WHERE {QuoteColumnName("availableUserId")} = @id",
+            $"UPDATE {QuoteTableName(LogDto.TableName)} SET {userColName} = NULL WHERE {userColName} = @id",
             $"DELETE FROM {QuoteTableName(Constants.DatabaseSchema.Tables.User)} WHERE id = @id",
         };
         return list;
