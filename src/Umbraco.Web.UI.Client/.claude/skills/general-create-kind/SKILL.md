@@ -158,7 +158,7 @@ Extensions reference the kind and only specify what differs:
 }
 ```
 
-The registry merges the kind defaults with the extension manifest — see the merge rules in [Architecture — Kinds](../../../docs/architecture.md#kinds).
+The registry merges the kind defaults with the extension manifest — see the merge rules in [Manifests & Aliases — Kinds](../../../docs/manifests.md#kinds).
 
 ## Extending an existing kind
 
