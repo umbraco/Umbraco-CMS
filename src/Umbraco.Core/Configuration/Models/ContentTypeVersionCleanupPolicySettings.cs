@@ -88,6 +88,89 @@ public class ContentTypeVersionCleanupPolicySettings
         KeepWithinYearly = KeepWithinYearly,
     };
 
+    /// <summary>
+    ///     Replaces every setting with the value of the global policy, so none of them can be changed in the backoffice.
+    /// </summary>
+    /// <param name="policy">The global policy to copy the retention rules from.</param>
+    /// <remarks>
+    ///     <para>
+    ///         A setting that is <c>null</c> also uses the global value, but can still be changed in the backoffice. After this
+    ///         call no setting is <c>null</c>: a rule the global policy leaves unset is turned off, and
+    ///         <see cref="PreventCleanup" />, which has no global value, is set to <c>false</c>.
+    ///     </para>
+    ///     <para>
+    ///         Values from the backoffice, the configuration section of the content type and earlier <c>Configure</c> calls are
+    ///         overwritten, so set the values that differ from the global policy after this call. They can't be changed in the
+    ///         backoffice either.
+    ///     </para>
+    ///     <para>
+    ///         Only the retention rules are copied. <see cref="ContentVersionCleanupPolicySettings.EnableCleanup" /> and
+    ///         <see cref="ContentVersionCleanupPolicySettings.MaxVersionsToDeletePerRun" /> always apply globally.
+    ///     </para>
+    /// </remarks>
+    /// <example>
+    ///     <code>
+    ///     builder.Services.AddOptions&lt;ContentTypeVersionCleanupPolicySettings&gt;("article")
+    ///         .Configure&lt;IOptionsMonitor&lt;ContentSettings&gt;&gt;((settings, contentSettings) =&gt;
+    ///         {
+    ///             settings.CopyFrom(contentSettings.CurrentValue.ContentVersionCleanupPolicy);
+    ///             settings.KeepLast = 10;
+    ///         });
+    ///     </code>
+    /// </example>
+    public void CopyFrom(ContentVersionCleanupPolicySettings policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+
+        KeepNone();
+        OverrideWith(null, policy.GetRetentionRules());
+    }
+
+    /// <summary>
+    ///     Turns every retention rule off, so no versions are kept except by the rules set after this call, and none of the
+    ///     settings can be changed in the backoffice.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         <b>Set at least one rule after this call.</b> Otherwise the cleanup deletes every version except the current draft,
+    ///         published and pinned versions. To keep every version instead, set <see cref="PreventCleanup" /> to <c>true</c>.
+    ///     </para>
+    ///     <para>
+    ///         Counts are set to <c>0</c>, durations to <c>P0D</c> and <see cref="PreventCleanup" /> to <c>false</c>. This differs
+    ///         from <c>null</c>, which uses the global value and can be changed in the backoffice.
+    ///     </para>
+    ///     <para>
+    ///         Values from the backoffice, the configuration section of the content type and earlier <c>Configure</c> calls are
+    ///         overwritten.
+    ///     </para>
+    /// </remarks>
+    /// <example>
+    ///     Keep only the 10 newest versions, whatever the global rules are:
+    ///     <code>
+    ///     builder.Services.Configure&lt;ContentTypeVersionCleanupPolicySettings&gt;("article", settings =&gt;
+    ///     {
+    ///         settings.KeepNone();
+    ///         settings.KeepLast = 10;
+    ///     });
+    ///     </code>
+    /// </example>
+    public void KeepNone()
+    {
+        PreventCleanup = false;
+        KeepLast = 0;
+        KeepHourly = 0;
+        KeepDaily = 0;
+        KeepWeekly = 0;
+        KeepMonthly = 0;
+        KeepYearly = 0;
+        KeepWithin = default(CalendarDuration);
+        KeepWithinHourly = default(CalendarDuration);
+        KeepWithinDaily = default(CalendarDuration);
+        KeepWithinWeekly = default(CalendarDuration);
+        KeepWithinMonthly = default(CalendarDuration);
+        KeepWithinYearly = default(CalendarDuration);
+    }
+
     internal void OverrideWith(bool? preventCleanup, ContentVersionRetentionRules rules)
     {
         PreventCleanup = preventCleanup ?? PreventCleanup;
