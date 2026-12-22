@@ -181,7 +181,7 @@ export class UmbImportDictionaryModalLayout extends UmbModalBaseElement<
 	#renderNavigate() {
 		return html`<div id="nav">
 			<uui-button label=${this.localize.term('general_import')} look="secondary" @click=${this.#onClear}>
-				<uui-icon name="icon-arrow-left"></uui-icon>
+				<uui-icon name="icon-arrow-back"></uui-icon>
 				${this.localize.term('general_back')}
 			</uui-button>
 			<uui-button

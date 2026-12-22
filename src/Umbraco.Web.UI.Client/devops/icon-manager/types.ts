@@ -5,6 +5,7 @@ export interface IconEntry {
 	groups?: string[];
 	legacy?: boolean;
 	internal?: boolean;
+	mirrorInRtl?: boolean;
 }
 
 export interface IconDictionary {
@@ -30,6 +31,7 @@ export interface ManagedIcon {
 	groups: string[];
 	legacy: boolean;
 	internal: boolean;
+	mirrorInRtl: boolean;
 	svgMarkup: string;
 	lucideTags: string[];
 	isNew: boolean;
