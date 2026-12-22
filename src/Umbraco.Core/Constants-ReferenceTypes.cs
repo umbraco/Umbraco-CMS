@@ -21,6 +21,11 @@ public static partial class Constants
         public const string Document = UdiEntityType.Document;
 
         /// <summary>
+        ///     The reference type for document blueprint entities.
+        /// </summary>
+        public const string DocumentBlueprint = UdiEntityType.DocumentBlueprint;
+
+        /// <summary>
         ///     The reference type for media entities.
         /// </summary>
         public const string Media = UdiEntityType.Media;

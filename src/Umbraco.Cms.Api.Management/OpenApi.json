@@ -44628,6 +44628,41 @@
         },
         "additionalProperties": false
       },
+      "DocumentBlueprintReferenceResponseModel": {
+        "required": [
+          "$type",
+          "documentType",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "$type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentType": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TrackedReferenceDocumentTypeModel"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "discriminator": {
+          "propertyName": "$type",
+          "mapping": {
+            "DocumentBlueprintReferenceResponseModel": "#/components/schemas/DocumentBlueprintReferenceResponseModel"
+          }
+        }
+      },
       "DocumentBlueprintResponseModel": {
         "required": [
           "documentType",
@@ -50288,6 +50323,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/DefaultReferenceResponseModel"
+                },
+                {
+                  "$ref": "#/components/schemas/DocumentBlueprintReferenceResponseModel"
                 },
                 {
                   "$ref": "#/components/schemas/DocumentReferenceResponseModel"
