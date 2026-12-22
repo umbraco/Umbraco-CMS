@@ -2523,6 +2523,9 @@ export default {
 		restoreToTitle: 'Restore to',
 		selectRestoreLocation: 'Select location',
 		wasRestored: 'was restored under',
+		restoreNotAllowed: 'Cannot restore this item to the selected location',
+		restoreNotAllowedHelpText: (to: string) =>
+			`You don't have permission to restore this item to ${to}. You can select a new location below.`,
 	},
 	relationType: {
 		direction: 'Direction',

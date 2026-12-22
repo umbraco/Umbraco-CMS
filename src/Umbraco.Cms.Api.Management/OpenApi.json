@@ -12975,7 +12975,7 @@
           "Document"
         ],
         "summary": "Restores a document from the recycle bin.",
-        "description": "Restores a document from the recycle bin to its original location or a specified parent.",
+        "description": "Restores a document from the recycle bin to the specified parent, or to the root if no parent is specified.",
         "operationId": "PutRecycleBinDocumentByIdRestore",
         "parameters": [
           {
