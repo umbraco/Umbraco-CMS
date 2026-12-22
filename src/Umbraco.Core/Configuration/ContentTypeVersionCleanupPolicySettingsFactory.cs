@@ -39,14 +39,21 @@ internal sealed class ContentTypeVersionCleanupPolicySettingsFactory : OptionsFa
             settings.OverrideWith(stored.PreventCleanup, stored.Rules);
         }
 
-        ContentTypeVersionCleanupPolicySettings? configured = _contentSettings.CurrentValue.ContentVersionCleanupPolicy.ContentTypes
+        ApplyConfigurationSection(settings, _contentSettings.CurrentValue, name);
+        return settings;
+    }
+
+    /// <summary>
+    ///     Applies the <c>ContentVersionCleanupPolicy:ContentTypes:{alias}</c> section to the settings of a content type.
+    /// </summary>
+    internal static void ApplyConfigurationSection(ContentTypeVersionCleanupPolicySettings settings, ContentSettings contentSettings, string name)
+    {
+        ContentTypeVersionCleanupPolicySettings? configured = contentSettings.ContentVersionCleanupPolicy.ContentTypes
             .FirstOrDefault(x => string.Equals(x.Key, name, StringComparison.OrdinalIgnoreCase))
             .Value;
         if (configured is not null)
         {
             settings.OverrideWith(configured.PreventCleanup, configured.GetRetentionRules());
         }
-
-        return settings;
     }
 }

@@ -11188,6 +11188,48 @@
         ]
       }
     },
+    "/umbraco/management/api/v1/document-type/cleanup-configuration": {
+      "get": {
+        "tags": [
+          "Document Type"
+        ],
+        "summary": "Gets the history cleanup configuration of a document type.",
+        "description": "Gets the global history cleanup settings and the rules that configuration or code enforce for the document type with the provided alias.",
+        "operationId": "GetDocumentTypeCleanupConfiguration",
+        "parameters": [
+          {
+            "name": "alias",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTypeCleanupConfigurationResponseModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The resource is protected and requires an authentication token"
+          },
+          "403": {
+            "description": "The authenticated user does not have access to this resource"
+          }
+        },
+        "security": [
+          {
+            "Backoffice-User": [ ]
+          }
+        ]
+      }
+    },
     "/umbraco/management/api/v1/document-type/configuration": {
       "get": {
         "tags": [
@@ -45662,6 +45704,25 @@
           }
         }
       },
+      "DocumentTypeCleanupConfigurationResponseModel": {
+        "required": [
+          "enableCleanup",
+          "global",
+          "configured"
+        ],
+        "type": "object",
+        "properties": {
+          "enableCleanup": {
+            "type": "boolean"
+          },
+          "global": {
+            "$ref": "#/components/schemas/DocumentTypeCleanupRulesModel"
+          },
+          "configured": {
+            "$ref": "#/components/schemas/DocumentTypeCleanupRulesModel"
+          }
+        }
+      },
       "DocumentTypeCleanupModel": {
         "required": [
           "preventCleanup"
@@ -45780,6 +45841,95 @@
           },
           "keepWithinYearly": {
             "pattern": "^P(?=T?[0-9])(?:[0-9]{1,10}Y)?(?:[0-9]{1,10}M)?(?:[0-9]{1,10}D)?(?:T(?=[0-9])(?:[0-9]{1,10}H)?)?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DocumentTypeCleanupRulesModel": {
+        "type": "object",
+        "properties": {
+          "preventCleanup": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "keepLast": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "keepHourly": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "keepDaily": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "keepWeekly": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "keepMonthly": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "keepYearly": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "keepWithin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keepWithinHourly": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keepWithinDaily": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keepWithinWeekly": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keepWithinMonthly": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keepWithinYearly": {
             "type": [
               "null",
               "string"
