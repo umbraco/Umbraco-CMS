@@ -449,6 +449,10 @@ declare global {
 		buttons_tableInsert: string;
 		buttons_undo: string;
 		buttons_viewSystemDetails: string;
+		calendarDuration_days: string;
+		calendarDuration_hours: string;
+		calendarDuration_months: string;
+		calendarDuration_years: string;
 		clipboard_confirmClearDescription: string;
 		clipboard_confirmDeleteDescription: string;
 		clipboard_confirmDeleteHeadline: string;

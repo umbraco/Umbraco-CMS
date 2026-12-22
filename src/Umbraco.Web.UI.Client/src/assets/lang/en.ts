@@ -259,6 +259,12 @@ export default {
 		smallContentVersionEnableCleanup: 'Save',
 		historyIncludingVariants: 'History (all variants)',
 	},
+	calendarDuration: {
+		years: 'Years',
+		months: 'Months',
+		days: 'Days',
+		hours: 'Hours',
+	},
 	codefile: {
 		createFolderIllegalChars: 'The folder name cannot contain illegal characters.',
 		deleteItemFailed: 'Failed to delete item: %0%',
