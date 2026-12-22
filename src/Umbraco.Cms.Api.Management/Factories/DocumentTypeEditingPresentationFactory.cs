@@ -82,8 +82,10 @@ internal sealed class DocumentTypeEditingPresentationFactory : ContentTypeEditin
         => model.Cleanup = new ContentTypeCleanup
         {
             PreventCleanup = cleanup.PreventCleanup,
+#pragma warning disable CS0618 // Type or member is obsolete
             KeepAllVersionsNewerThanDays = cleanup.KeepAllVersionsNewerThanDays,
             KeepLatestVersionPerDayForDays = cleanup.KeepLatestVersionPerDayForDays
+#pragma warning restore CS0618 // Type or member is obsolete
         };
 
     private IEnumerable<ContentTypeSort> MapAllowedContentTypes(IEnumerable<DocumentTypeSort> allowedDocumentTypes)

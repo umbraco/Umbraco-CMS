@@ -205,8 +205,10 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
                     out ContentVersionCleanupPolicyDto? versionCleanup))
             {
                 historyCleanup.PreventCleanup = versionCleanup.PreventCleanup;
+#pragma warning disable CS0618 // Type or member is obsolete
                 historyCleanup.KeepAllVersionsNewerThanDays = versionCleanup.KeepAllVersionsNewerThanDays;
                 historyCleanup.KeepLatestVersionPerDayForDays = versionCleanup.KeepLatestVersionPerDayForDays;
+#pragma warning restore CS0618 // Type or member is obsolete
             }
 
             contentType.HistoryCleanup = historyCleanup;

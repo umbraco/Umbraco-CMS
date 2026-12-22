@@ -35,7 +35,9 @@ public interface IContentVersionRepository : IRepository
         var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
 
         DateTime GetCutoff(ContentVersionCleanupPolicySettings? policy)
+#pragma warning disable CS0618 // Type or member is obsolete
             => asAtDate.AddDays(-(policy?.KeepAllVersionsNewerThanDays ?? defaultKeepAllVersionsNewerThanDays));
+#pragma warning restore CS0618 // Type or member is obsolete
 
         DateTime latestCutoff = policies.Values
             .Where(x => !x.PreventCleanup)

@@ -56,9 +56,11 @@ public class DefaultContentVersionCleanupPolicy : IContentVersionCleanupPolicy
 
                 ContentVersionCleanupPolicySettings? overrides = GetOverridePolicy(version, policyOverrides);
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 var keepAll = overrides?.KeepAllVersionsNewerThanDays ?? globalPolicy.KeepAllVersionsNewerThanDays;
                 var keepLatest = overrides?.KeepLatestVersionPerDayForDays ??
                                  globalPolicy.KeepLatestVersionPerDayForDays;
+#pragma warning restore CS0618 // Type or member is obsolete
                 var preventCleanup = overrides?.PreventCleanup ?? false;
 
                 if (preventCleanup)

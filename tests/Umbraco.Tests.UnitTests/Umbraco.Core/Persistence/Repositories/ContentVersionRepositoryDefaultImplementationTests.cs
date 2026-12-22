@@ -3,6 +3,8 @@ using NUnit.Framework;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 
+#pragma warning disable CS0618 // Type or member is obsolete
+
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Persistence.Repositories;
 
 [TestFixture]

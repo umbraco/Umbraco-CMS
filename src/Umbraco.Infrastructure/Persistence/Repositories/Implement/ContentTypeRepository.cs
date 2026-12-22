@@ -350,9 +350,11 @@ internal sealed class ContentTypeRepository : ContentTypeRepositoryBase<IContent
                 Updated = DateTime.UtcNow,
                 PreventCleanup = entityWithHistoryCleanup.HistoryCleanup?.PreventCleanup ?? false,
                 KeepAllVersionsNewerThanDays =
+#pragma warning disable CS0618 // Type or member is obsolete
                     entityWithHistoryCleanup.HistoryCleanup?.KeepAllVersionsNewerThanDays,
                 KeepLatestVersionPerDayForDays =
                     entityWithHistoryCleanup.HistoryCleanup?.KeepLatestVersionPerDayForDays,
+#pragma warning restore CS0618 // Type or member is obsolete
             };
             Database.InsertOrUpdate(dto);
         }

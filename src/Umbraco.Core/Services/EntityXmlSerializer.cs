@@ -693,6 +693,7 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
             "HistoryCleanupPolicy",
             new XAttribute("preventCleanup", cleanupPolicy.PreventCleanup));
 
+#pragma warning disable CS0618 // Type or member is obsolete
         if (cleanupPolicy.KeepAllVersionsNewerThanDays.HasValue)
         {
             element.Add(new XAttribute("keepAllVersionsNewerThanDays", cleanupPolicy.KeepAllVersionsNewerThanDays));
@@ -702,6 +703,7 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
         {
             element.Add(new XAttribute("keepLatestVersionPerDayForDays", cleanupPolicy.KeepLatestVersionPerDayForDays));
         }
+#pragma warning restore CS0618 // Type or member is obsolete
 
         return element;
     }

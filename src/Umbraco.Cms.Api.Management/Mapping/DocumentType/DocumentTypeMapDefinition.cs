@@ -72,8 +72,10 @@ public class DocumentTypeMapDefinition : ContentTypeMapDefinition<IContentType, 
             target.Cleanup = new DocumentTypeCleanup
             {
                 PreventCleanup = source.HistoryCleanup.PreventCleanup,
+#pragma warning disable CS0618 // Type or member is obsolete
                 KeepAllVersionsNewerThanDays = source.HistoryCleanup.KeepAllVersionsNewerThanDays,
                 KeepLatestVersionPerDayForDays = source.HistoryCleanup.KeepLatestVersionPerDayForDays
+#pragma warning restore CS0618 // Type or member is obsolete
             };
         }
     }

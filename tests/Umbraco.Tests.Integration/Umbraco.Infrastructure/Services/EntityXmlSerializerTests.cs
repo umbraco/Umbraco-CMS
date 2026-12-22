@@ -223,8 +223,10 @@ internal sealed class EntityXmlSerializerTests : UmbracoIntegrationTest
         contentType.HistoryCleanup = new HistoryCleanup
         {
             PreventCleanup = true,
+#pragma warning disable CS0618 // Type or member is obsolete
             KeepAllVersionsNewerThanDays = 1,
             KeepLatestVersionPerDayForDays = 2
+#pragma warning restore CS0618 // Type or member is obsolete
         };
 
         await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);

@@ -9,6 +9,8 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.UnitTests.AutoFixture;
 using ContentVersionCleanupPolicySettings = Umbraco.Cms.Core.Models.ContentVersionCleanupPolicySettings;
 
+#pragma warning disable CS0618 // Type or member is obsolete
+
 namespace Umbraco.Tests.Services;
 
 [TestFixture]

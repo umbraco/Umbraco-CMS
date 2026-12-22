@@ -751,8 +751,10 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
         {
             Assert.NotNull(contentTypes.Single().HistoryCleanup);
             Assert.IsTrue(contentTypes.Single().HistoryCleanup.PreventCleanup);
+#pragma warning disable CS0618 // Type or member is obsolete
             Assert.AreEqual(1, contentTypes.Single().HistoryCleanup.KeepAllVersionsNewerThanDays);
             Assert.AreEqual(2, contentTypes.Single().HistoryCleanup.KeepLatestVersionPerDayForDays);
+#pragma warning restore CS0618 // Type or member is obsolete
         });
     }
 
@@ -777,13 +779,17 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
         {
             Assert.NotNull(contentTypes.Single().HistoryCleanup);
             Assert.IsTrue(contentTypes.Single().HistoryCleanup.PreventCleanup);
+#pragma warning disable CS0618 // Type or member is obsolete
             Assert.AreEqual(1, contentTypes.Single().HistoryCleanup.KeepAllVersionsNewerThanDays);
             Assert.AreEqual(2, contentTypes.Single().HistoryCleanup.KeepLatestVersionPerDayForDays);
+#pragma warning restore CS0618 // Type or member is obsolete
 
             Assert.NotNull(contentTypesUpdated.Single().HistoryCleanup);
             Assert.IsTrue(contentTypesUpdated.Single().HistoryCleanup.PreventCleanup);
+#pragma warning disable CS0618 // Type or member is obsolete
             Assert.AreEqual(1, contentTypes.Single().HistoryCleanup.KeepAllVersionsNewerThanDays);
             Assert.AreEqual(2, contentTypes.Single().HistoryCleanup.KeepLatestVersionPerDayForDays);
+#pragma warning restore CS0618 // Type or member is obsolete
         });
     }
 

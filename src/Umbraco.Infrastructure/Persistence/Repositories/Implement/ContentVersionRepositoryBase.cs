@@ -69,8 +69,10 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
             FetchEligibleForCleanup(ambientScope, defaultRetentionQuery, asAtDate.AddDays(-defaultKeepAllVersionsNewerThanDays), maxCount));
 
         IEnumerable<int> ownKeepAllPeriods = GetCleanupPolicies()
+#pragma warning disable CS0618 // Type or member is obsolete
             .Where(x => !x.PreventCleanup && x.KeepAllVersionsNewerThanDays.HasValue && x.KeepAllVersionsNewerThanDays != defaultKeepAllVersionsNewerThanDays)
             .Select(x => x.KeepAllVersionsNewerThanDays!.Value)
+#pragma warning restore CS0618 // Type or member is obsolete
             .Distinct();
 
         foreach (var keepAllVersionsNewerThanDays in ownKeepAllPeriods)

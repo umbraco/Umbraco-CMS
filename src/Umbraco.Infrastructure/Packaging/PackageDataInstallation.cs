@@ -1351,6 +1351,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
                 withCleanup.HistoryCleanup.PreventCleanup = preventCleanup;
             }
 
+#pragma warning disable CS0618 // Type or member is obsolete
             if (int.TryParse(element.Attribute("keepAllVersionsNewerThanDays")?.Value, out var keepAll))
             {
                 withCleanup.HistoryCleanup.KeepAllVersionsNewerThanDays = keepAll;
@@ -1368,6 +1369,7 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             {
                 withCleanup.HistoryCleanup.KeepLatestVersionPerDayForDays = null;
             }
+#pragma warning restore CS0618 // Type or member is obsolete
         }
 
         private void UpdateContentTypesAllowedTemplates(

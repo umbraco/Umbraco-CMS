@@ -193,8 +193,10 @@ internal class ContentVersionCleanupServiceTest
             ContentVersionCleanupPolicy = new Umbraco.Cms.Core.Configuration.Models.ContentVersionCleanupPolicySettings
             {
                 EnableCleanup = true,
+#pragma warning disable CS0618 // Type or member is obsolete
                 KeepAllVersionsNewerThanDays = 7,
                 KeepLatestVersionPerDayForDays = 0,
+#pragma warning restore CS0618 // Type or member is obsolete
                 MaxVersionsToDeletePerRun = 100,
             },
         });
