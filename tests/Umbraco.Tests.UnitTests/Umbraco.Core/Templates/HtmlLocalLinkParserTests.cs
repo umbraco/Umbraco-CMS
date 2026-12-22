@@ -110,6 +110,7 @@ public class HtmlLocalLinkParserTests
     [TestCase("<a itemtype=\"document\" href=\"/{localLink:eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f}\">itemtype only</a>")]
     [TestCase("<abbr type=\"document\" href=\"/{localLink:eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f}\">not an anchor</abbr>")]
     [TestCase("<a href=\"/other\" type=\"document\">other</a> <a href=\"/{localLink:eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f}\">type on a preceding tag</a>")]
+    [TestCase("<a data-mce-href=\"/{localLink:eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f}\" href=\"https://example.com\" type=\"document\">local link outside the href attribute</a>")]
     public void Returns_No_Udis_From_Unresolvable_LocalLinks(string input)
     {
         var parser = new HtmlLocalLinkParser(Mock.Of<IPublishedUrlProvider>());
@@ -128,6 +129,9 @@ public class HtmlLocalLinkParserTests
     [TestCase(
         "<a type=\"media\" href=\"/{localLink:eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f}\">media</a>",
         "umb://media/eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f")]
+    [TestCase(
+        "<a data-mce-href=\"/{localLink:eed5fc6b-96fd-45a5-a0f1-b1adfb483c2f}\" href=\"/{localLink:7e21a725-b905-4c5f-86dc-8c41ec116e39}\" type=\"document\">the href attribute wins</a>",
+        "umb://document/7e21a725-b905-4c5f-86dc-8c41ec116e39")]
     public void Returns_Udi_From_Resolvable_LocalLink(string input, string expectedUdi)
     {
         var parser = new HtmlLocalLinkParser(Mock.Of<IPublishedUrlProvider>());
@@ -234,6 +238,29 @@ public class HtmlLocalLinkParserTests
     [TestCase(
         "<a itemtype=\"media\" type=\"document\" href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" title=\"world\">world</a>",
         "<a itemtype=\"media\" href=\"/my-test-url\" title=\"world\">world</a>")]
+
+    // an attribute whose name merely ends with "href" is not the href attribute, wherever it sits in the tag
+    [TestCase(
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" type=\"document\">world</a>",
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"/my-test-url\">world</a>")]
+    [TestCase(
+        "<a type=\"media\" data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\">world</a>",
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"/media/1001/my-image.jpg\">world</a>")]
+    [TestCase(
+        "<a href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" type=\"document\">world</a>",
+        "<a href=\"/my-test-url\" data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\">world</a>")]
+    [TestCase(
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"https://example.com\" type=\"document\">world</a>",
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"https://example.com\" type=\"document\">world</a>")]
+    [TestCase(
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}#section\" href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}#section\" target=\"_blank\" rel=\"noopener\" type=\"document\">world</a>",
+        "<a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}#section\" href=\"/my-test-url#section\" target=\"_blank\" rel=\"noopener\">world</a>")]
+    [TestCase(
+        "<a data-mce-href=\"/%7BlocalLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E%7D\" href=\"/%7BlocalLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E%7D\" type=\"document\">world</a>",
+        "<a data-mce-href=\"/%7BlocalLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E%7D\" href=\"/my-test-url\">world</a>")]
+    [TestCase(
+        "<p><a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" type=\"document\">one</a> and <a data-mce-href=\"/{localLink:7e21a725-b905-4c5f-86dc-8c41ec116e39}\" href=\"/{localLink:7e21a725-b905-4c5f-86dc-8c41ec116e39}\" type=\"media\">two</a></p>",
+        "<p><a data-mce-href=\"/{localLink:9931BDE0-AAC3-4BAB-B838-909A7B47570E}\" href=\"/my-test-url\">one</a> and <a data-mce-href=\"/{localLink:7e21a725-b905-4c5f-86dc-8c41ec116e39}\" href=\"/media/1001/my-image.jpg\">two</a></p>")]
 
     // such an attribute also survives untouched when an unrelated local link elsewhere in the value resolves.
     [TestCase(
