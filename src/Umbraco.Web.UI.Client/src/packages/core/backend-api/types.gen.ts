@@ -886,6 +886,18 @@ export type DocumentTypeCleanupModel = {
     preventCleanup: boolean;
     keepAllVersionsNewerThanDays?: null | number;
     keepLatestVersionPerDayForDays?: null | number;
+    keepLast?: null | number;
+    keepHourly?: null | number;
+    keepDaily?: null | number;
+    keepWeekly?: null | number;
+    keepMonthly?: null | number;
+    keepYearly?: null | number;
+    keepWithin?: null | string;
+    keepWithinHourly?: null | string;
+    keepWithinDaily?: null | string;
+    keepWithinWeekly?: null | string;
+    keepWithinMonthly?: null | string;
+    keepWithinYearly?: null | string;
 };
 
 export type DocumentTypeCollectionReferenceResponseModel = {

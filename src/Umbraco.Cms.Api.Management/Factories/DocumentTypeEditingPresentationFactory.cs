@@ -84,9 +84,27 @@ internal sealed class DocumentTypeEditingPresentationFactory : ContentTypeEditin
             PreventCleanup = cleanup.PreventCleanup,
 #pragma warning disable CS0618 // Type or member is obsolete
             KeepAllVersionsNewerThanDays = cleanup.KeepAllVersionsNewerThanDays,
-            KeepLatestVersionPerDayForDays = cleanup.KeepLatestVersionPerDayForDays
+            KeepLatestVersionPerDayForDays = cleanup.KeepLatestVersionPerDayForDays,
 #pragma warning restore CS0618 // Type or member is obsolete
+            Rules = new ContentVersionRetentionRules
+            {
+                KeepLast = cleanup.KeepLast,
+                KeepHourly = cleanup.KeepHourly,
+                KeepDaily = cleanup.KeepDaily,
+                KeepWeekly = cleanup.KeepWeekly,
+                KeepMonthly = cleanup.KeepMonthly,
+                KeepYearly = cleanup.KeepYearly,
+                KeepWithin = ParseDuration(cleanup.KeepWithin),
+                KeepWithinHourly = ParseDuration(cleanup.KeepWithinHourly),
+                KeepWithinDaily = ParseDuration(cleanup.KeepWithinDaily),
+                KeepWithinWeekly = ParseDuration(cleanup.KeepWithinWeekly),
+                KeepWithinMonthly = ParseDuration(cleanup.KeepWithinMonthly),
+                KeepWithinYearly = ParseDuration(cleanup.KeepWithinYearly),
+            },
         };
+
+    private static CalendarDuration? ParseDuration(string? value)
+        => value is null ? null : CalendarDuration.Parse(value, ContentVersionRetentionRules.DurationUnits);
 
     private IEnumerable<ContentTypeSort> MapAllowedContentTypes(IEnumerable<DocumentTypeSort> allowedDocumentTypes)
         => MapAllowedContentTypes(allowedDocumentTypes
