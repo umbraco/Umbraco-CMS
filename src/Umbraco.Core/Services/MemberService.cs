@@ -458,6 +458,16 @@ namespace Umbraco.Cms.Core.Services
         }
 
         /// <inheritdoc />
+        public IEnumerable<IMember> GetBatchAfterId(int afterId, int batchSize)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+
+            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+            scope.ReadLock(Constants.Locks.MemberTree);
+            return _memberRepository.GetBatchAfterId(afterId, batchSize);
+        }
+
+        /// <inheritdoc />
         public IEnumerable<IMember> GetAll(
             int skip,
             int take,
