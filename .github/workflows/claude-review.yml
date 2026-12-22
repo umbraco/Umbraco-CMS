@@ -83,6 +83,12 @@ jobs:
             Frame feedback as suggestions where possible.
             Reserve firm language for genuine Critical issues only.
 
-            Run fully autonomously. Do NOT ask questions.
+            Run fully autonomously. Do not ask questions.
             Only review changed files. Do not flag pre-existing issues.
             Do not suggest changes that would themselves introduce breaking changes.
+
+            If the environment or the task is broken (a command fails for
+            reasons unrelated to the PR, `gh` is not authenticated, a file the
+            review procedure points to is missing), say so in the summary
+            comment and name what failed, so a partial review is not read as
+            a complete one.

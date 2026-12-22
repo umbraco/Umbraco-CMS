@@ -70,8 +70,14 @@ jobs:
             If the message is empty or just whitespace, treat it as `review`
             when on a PR, or `help` when on an issue.
 
-            If none of these match, read the user's message carefully and respond
-            to what they actually asked for.
+            If none of these match, respond to what the user actually asked for.
+
+            ## Budget
+
+            You have 50 turns, and the run stops when they are used up. A
+            `fix` that builds and tests needs most of them, so plan for it to
+            finish inside that. If it can't, stop in time to push what works
+            and comment with what is left.
 
             ## Labeling
 
@@ -96,5 +102,10 @@ jobs:
 
             ## Constraints
 
-            - Run fully autonomously. Do NOT ask questions.
+            - Run fully autonomously. Do not ask questions.
             - Do not suggest changes that would introduce breaking changes.
+            - If the environment or the task is broken (a command fails for
+              reasons unrelated to the change, `gh` is not authenticated, a
+              build or test cannot run, a file you were pointed at is missing),
+              say so in a comment and name what failed, instead of posting a
+              partial result as if it were complete.
