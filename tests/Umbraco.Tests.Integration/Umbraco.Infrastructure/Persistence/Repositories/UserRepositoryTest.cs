@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
@@ -190,6 +191,37 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             // Assert
             Assert.That(resolved, Is.Null);
         }
+    }
+
+    [Test]
+    public async Task Can_Delete_User_Referenced_By_Content()
+    {
+        // Arrange: a user that has never logged in, but that content was saved and published as.
+        var userService = GetRequiredService<IUserService>();
+        var contentTypeService = GetRequiredService<IContentTypeService>();
+        var contentService = GetRequiredService<IContentService>();
+
+        var user = UserBuilderInstance.Build();
+        userService.Save(user);
+
+        var contentType = ContentTypeBuilder.CreateBasicContentType();
+        contentType.AllowedAsRoot = true;
+        contentType.Variations = ContentVariation.Culture;
+        await contentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+
+        var content = new Content("Imported page", Constants.System.Root, contentType);
+        content.SetCultureName("Imported page", "en-US");
+        contentService.Save(content, user.Id);
+        contentService.Publish(content, ["en-US"], user.Id);
+
+        // Act
+        userService.Delete(user, true);
+
+        // Assert
+        Assert.That(userService.GetUserById(user.Id), Is.Null);
+
+        var saved = contentService.GetById(content.Key);
+        Assert.That(saved, Is.Not.Null);
     }
 
     [Test]
