@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using StackExchange.Profiling.Data;
 using Umbraco.Cms.Core;
@@ -20,6 +21,18 @@ public static class DbConnectionExtensions
     /// <returns>True if the connection is available and can be opened; otherwise, false.</returns>
     public static bool IsConnectionAvailable(string? connectionString, DbProviderFactory? factory)
     {
+        return IsConnectionAvailable(connectionString, factory, out _);
+    }
+
+    /// <summary>
+    /// Determines whether a database connection can be successfully opened using the specified connection string and provider factory.
+    /// </summary>
+    /// <param name="connectionString">The connection string used to establish the database connection.</param>
+    /// <param name="factory">The database provider factory used to create the connection.</param>
+    /// <param name="exception">When this method returns <c>false</c>, contains the exception thrown while opening or closing the connection; otherwise, <c>null</c>.</param>
+    /// <returns>True if the connection is available and can be opened; otherwise, false.</returns>
+    public static bool IsConnectionAvailable(string? connectionString, DbProviderFactory? factory, [NotNullWhen(false)] out DbException? exception)
+    {
         DbConnection? connection = factory?.CreateConnection();
 
         if (connection == null)
@@ -30,7 +43,7 @@ public static class DbConnectionExtensions
         connection.ConnectionString = connectionString;
         using (connection)
         {
-            return connection.IsAvailable();
+            return connection.IsAvailable(out exception);
         }
     }
 
@@ -43,6 +56,19 @@ public static class DbConnectionExtensions
     /// </returns>
     public static bool IsAvailable(this IDbConnection connection)
     {
+        return IsAvailable(connection, out _);
+    }
+
+    /// <summary>
+    /// Checks whether the specified database connection is available by attempting to open and close it.
+    /// </summary>
+    /// <param name="connection">The <see cref="IDbConnection"/> to test for availability.</param>
+    /// <param name="exception">When this method returns <c>false</c>, contains the exception thrown while opening or closing the connection; otherwise, <c>null</c>.</param>
+    /// <returns>
+    /// <c>true</c> if the connection can be opened and closed without throwing a <see cref="DbException"/>; otherwise, <c>false</c>.
+    /// </returns>
+    public static bool IsAvailable(this IDbConnection connection, [NotNullWhen(false)] out DbException? exception)
+    {
         try
         {
             connection.Open();
@@ -52,9 +78,11 @@ public static class DbConnectionExtensions
         {
             // Don't swallow this error, the exception is super handy for knowing "why" its not available
             StaticApplicationLogging.Logger.LogWarning(e, "Configured database is reporting as not being available.");
+            exception = e;
             return false;
         }
 
+        exception = null;
         return true;
     }
 

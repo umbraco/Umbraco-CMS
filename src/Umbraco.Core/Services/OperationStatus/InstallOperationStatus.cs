@@ -34,4 +34,19 @@ public enum InstallOperationStatus
     ///     The installation process failed.
     /// </summary>
     InstallFailed,
+
+    /// <summary>
+    ///     The database login failed.
+    /// </summary>
+    DatabaseLoginFailed,
+
+    /// <summary>
+    ///     The database is not accessible.
+    /// </summary>
+    DatabaseNotAccessible,
+
+    /// <summary>
+    ///     The database server is unreachable.
+    /// </summary>
+    DatabaseServerUnreachable,
 }

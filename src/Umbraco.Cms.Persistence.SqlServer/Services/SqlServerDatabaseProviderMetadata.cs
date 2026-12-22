@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Runtime.Serialization;
 using Microsoft.Data.SqlClient;
 using Umbraco.Cms.Core.Install.Models;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Extensions;
 
@@ -74,6 +75,9 @@ public class SqlServerDatabaseProviderMetadata : IDatabaseProviderMetadata
             return false;
         }
     }
+
+    /// <inheritdoc />
+    public InstallOperationStatus GetConnectionFailureStatus(DbException exception) => SqlConnectionFailure.GetStatus(exception);
 
     /// <inheritdoc />
     public string GenerateConnectionString(DatabaseModel databaseModel)
