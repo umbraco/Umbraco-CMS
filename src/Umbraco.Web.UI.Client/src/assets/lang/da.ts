@@ -1909,8 +1909,6 @@ export default {
 		usingEditor: 'using this editor will get updated with the new settings.',
 		historyCleanupHeading: 'Historikoprydning',
 		historyCleanupDescription: 'Tilsidesæt de globale indstillinger for historikoprydning.',
-		historyCleanupKeepAllVersionsNewerThanDays: 'Behold alle versioner nyere end antal dage',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Behold den seneste version pr. dag i antal dage',
 		historyCleanupPreventCleanup: 'Forhindre oprydning',
 		historyCleanupEnableCleanup: 'Aktivér oprydning',
 		historyCleanupGloballyDisabled:

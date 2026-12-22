@@ -20,8 +20,22 @@ export interface UmbDocumentTypeDetailModel extends UmbContentTypeDetailModel {
 
 export type UmbDocumentTypeCleanupModel = {
 	preventCleanup: boolean;
+	/** @deprecated Use `keepWithin` instead. Scheduled for removal in Umbraco 21. */
 	keepAllVersionsNewerThanDays?: number | null;
+	/** @deprecated Use `keepWithinDaily` instead. Scheduled for removal in Umbraco 21. */
 	keepLatestVersionPerDayForDays?: number | null;
+	keepLast?: number | null;
+	keepHourly?: number | null;
+	keepDaily?: number | null;
+	keepWeekly?: number | null;
+	keepMonthly?: number | null;
+	keepYearly?: number | null;
+	keepWithin?: string | null;
+	keepWithinHourly?: string | null;
+	keepWithinDaily?: string | null;
+	keepWithinWeekly?: string | null;
+	keepWithinMonthly?: string | null;
+	keepWithinYearly?: string | null;
 };
 
 export interface UmbDocumentTypeAvailableCompositionRequestModel extends UmbContentTypeAvailableCompositionRequestModel {

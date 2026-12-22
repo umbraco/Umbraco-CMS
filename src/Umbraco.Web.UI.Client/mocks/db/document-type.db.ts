@@ -14,6 +14,7 @@ import {
 	type CreateDocumentTypeRequestModel,
 	type CreateFolderRequestModel,
 	type DocumentTypeAllowedParentsResponseModel,
+	type DocumentTypeCleanupConfigurationResponseModel,
 	type DocumentTypeConfigurationResponseModel,
 	type DocumentTypeItemResponseModel,
 	type DocumentTypeResponseModel,
@@ -78,7 +79,29 @@ class UmbDocumentTypeMockDB extends UmbEntityMockDbBase<UmbMockDocumentTypeModel
 	getConfiguration(): DocumentTypeConfigurationResponseModel {
 		return umbMockManager.getDataSet().documentTypeConfiguration ?? defaultConfiguration;
 	}
+
+	getCleanupConfiguration(alias: string): DocumentTypeCleanupConfigurationResponseModel {
+		return {
+			enableCleanup: true,
+			global: {
+				keepLast: 0,
+				keepHourly: 0,
+				keepDaily: 0,
+				keepWeekly: 0,
+				keepMonthly: 0,
+				keepYearly: 0,
+				keepWithin: 'P7D',
+				keepWithinDaily: 'P90D',
+			},
+			configured: configuredCleanup[alias] ?? {},
+		};
+	}
 }
+
+const configuredCleanup: Record<string, DocumentTypeCleanupConfigurationResponseModel['configured']> = {
+	article: { keepWeekly: 4, keepMonthly: 0, keepWithinMonthly: 'P6M', keepWithinYearly: 'P1Y6M' },
+	product: { preventCleanup: true },
+};
 
 const createMockDocumentTypeFolderMapper = (request: CreateFolderRequestModel): UmbMockDocumentTypeModel => {
 	return {
