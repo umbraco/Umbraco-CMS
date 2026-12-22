@@ -684,28 +684,37 @@ internal sealed class EntityXmlSerializer : IEntityXmlSerializer
     /// <returns>An <see cref="XElement" /> containing the XML representation of the cleanup policy.</returns>
     private XElement SerializeCleanupPolicy(HistoryCleanup cleanupPolicy)
     {
-        if (cleanupPolicy == null)
-        {
-            throw new ArgumentNullException(nameof(cleanupPolicy));
-        }
+        ArgumentNullException.ThrowIfNull(cleanupPolicy);
 
-        var element = new XElement(
-            "HistoryCleanupPolicy",
-            new XAttribute("preventCleanup", cleanupPolicy.PreventCleanup));
+        ContentVersionRetentionRules rules = cleanupPolicy.Rules;
+        var element = new XElement("HistoryCleanupPolicy", new XAttribute("preventCleanup", cleanupPolicy.PreventCleanup));
 
 #pragma warning disable CS0618 // Type or member is obsolete
-        if (cleanupPolicy.KeepAllVersionsNewerThanDays.HasValue)
-        {
-            element.Add(new XAttribute("keepAllVersionsNewerThanDays", cleanupPolicy.KeepAllVersionsNewerThanDays));
-        }
-
-        if (cleanupPolicy.KeepLatestVersionPerDayForDays.HasValue)
-        {
-            element.Add(new XAttribute("keepLatestVersionPerDayForDays", cleanupPolicy.KeepLatestVersionPerDayForDays));
-        }
+        AddIfSet(element, "keepAllVersionsNewerThanDays", cleanupPolicy.KeepAllVersionsNewerThanDays);
+        AddIfSet(element, "keepLatestVersionPerDayForDays", cleanupPolicy.KeepLatestVersionPerDayForDays);
 #pragma warning restore CS0618 // Type or member is obsolete
+        AddIfSet(element, "keepLast", rules.KeepLast);
+        AddIfSet(element, "keepHourly", rules.KeepHourly);
+        AddIfSet(element, "keepDaily", rules.KeepDaily);
+        AddIfSet(element, "keepWeekly", rules.KeepWeekly);
+        AddIfSet(element, "keepMonthly", rules.KeepMonthly);
+        AddIfSet(element, "keepYearly", rules.KeepYearly);
+        AddIfSet(element, "keepWithin", rules.KeepWithin);
+        AddIfSet(element, "keepWithinHourly", rules.KeepWithinHourly);
+        AddIfSet(element, "keepWithinDaily", rules.KeepWithinDaily);
+        AddIfSet(element, "keepWithinWeekly", rules.KeepWithinWeekly);
+        AddIfSet(element, "keepWithinMonthly", rules.KeepWithinMonthly);
+        AddIfSet(element, "keepWithinYearly", rules.KeepWithinYearly);
 
         return element;
+
+        static void AddIfSet(XElement element, string name, object? value)
+        {
+            if (value is not null)
+            {
+                element.Add(new XAttribute(name, Convert.ToString(value, CultureInfo.InvariantCulture)!));
+            }
+        }
     }
 
     /// <summary>

@@ -250,6 +250,31 @@ internal sealed class EntityXmlSerializerTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Serialize_ForContentTypeWithRetentionRules_OutputsEachRuleThatIsSet()
+    {
+        var template = TemplateBuilder.CreateTextPageTemplate();
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var contentType = ContentTypeBuilder.CreateTextPageContentType(defaultTemplateId: template.Id);
+        contentType.HistoryCleanup = new HistoryCleanup
+        {
+            Rules = new ContentVersionRetentionRules { KeepLast = 10, KeepWithin = CalendarDuration.FromDays(7), KeepWithinMonthly = new CalendarDuration(years: 2) },
+        };
+        await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+
+        XElement policy = Serializer.Serialize(contentType).Element("HistoryCleanupPolicy")!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(policy.Attribute("keepLast")!.Value, Is.EqualTo("10"));
+            Assert.That(policy.Attribute("keepWithin")!.Value, Is.EqualTo("P7D"));
+            Assert.That(policy.Attribute("keepWithinMonthly")!.Value, Is.EqualTo("P2Y"));
+            Assert.That(policy.Attribute("keepAllVersionsNewerThanDays")!.Value, Is.EqualTo("7"));
+            Assert.That(policy.Attribute("keepHourly"), Is.Null);
+        });
+    }
+
+    [Test]
     public async Task Serialize_ForContentTypeWithNullHistoryCleanupPolicy_DoesNotOutputSerializedDefaultPolicy()
     {
         // Arrange

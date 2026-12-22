@@ -759,6 +759,72 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
     }
 
     [Test]
+    public void ImportDocumentType_WithRetentionRules_ImportsEachRule()
+    {
+        var element = XElement.Parse(ImportResources.SingleDocType_WithRetentionRules);
+
+        IContentType contentType = PackageDataInstallation.ImportDocumentType(element, -1).OfType<IContentType>().Single();
+
+        Assert.That(contentType.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules
+        {
+            KeepLast = 5,
+            KeepWithin = CalendarDuration.FromDays(14),
+            KeepWithinWeekly = new CalendarDuration(months: 6),
+        }));
+    }
+
+    [Test]
+    public void ImportDocumentType_WithOnlyLegacyCleanupDays_ImportsThemAsDurationRules()
+    {
+        var element = XElement.Parse(ImportResources.SingleDocType_WithCleanupPolicy);
+
+        IContentType contentType = PackageDataInstallation.ImportDocumentType(element, -1).OfType<IContentType>().Single();
+
+        Assert.That(contentType.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules
+        {
+            KeepWithin = CalendarDuration.FromDays(1),
+            KeepWithinDaily = CalendarDuration.FromDays(2),
+        }));
+    }
+
+    [Test]
+    public void ImportDocumentType_WithInvalidRetentionValues_SkipsThemAndKeepsTheRest()
+    {
+        var element = XElement.Parse(ImportResources.SingleDocType_WithRetentionRules);
+        XElement policy = element.Element("HistoryCleanupPolicy")!;
+        policy.SetAttributeValue("keepLast", "many");
+        policy.SetAttributeValue("keepWithin", "soon");
+        policy.SetAttributeValue("keepWithinHourly", "PT30M");
+        policy.SetAttributeValue("keepDaily", "3");
+
+        IContentType contentType = PackageDataInstallation.ImportDocumentType(element, -1).OfType<IContentType>().Single();
+
+        Assert.That(contentType.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules
+        {
+            KeepDaily = 3,
+            KeepWithinWeekly = new CalendarDuration(months: 6),
+        }));
+    }
+
+    [Test]
+    public void ImportDocumentType_WithCountsBelowMinusOne_SkipsThem()
+    {
+        var element = XElement.Parse(ImportResources.SingleDocType_WithRetentionRules);
+        XElement policy = element.Element("HistoryCleanupPolicy")!;
+        policy.SetAttributeValue("keepLast", "-5");
+        policy.SetAttributeValue("keepMonthly", "-1");
+
+        IContentType contentType = PackageDataInstallation.ImportDocumentType(element, -1).OfType<IContentType>().Single();
+
+        Assert.That(contentType.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules
+        {
+            KeepMonthly = -1,
+            KeepWithin = CalendarDuration.FromDays(14),
+            KeepWithinWeekly = new CalendarDuration(months: 6),
+        }));
+    }
+
+    [Test]
     public void ImportDocumentType_ExistingTypeWithOmittedHistoryCleanupPolicy_DoesNotOverwriteDatabaseContent()
     {
         // Arrange
