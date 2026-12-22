@@ -73,6 +73,14 @@ export class UmbTableView extends TableView {
 		return !isInsideTable || super.ignoreMutation(mutation);
 	}
 
+	// The grips and their popover menus live in the controls container, which is inside the editor's
+	// contenteditable. Without this, ProseMirror handles a mousedown on a menu item as a click in the
+	// document and moves the selection out of the table before the menu action runs, so actions such
+	// as Delete row do nothing.
+	stopEvent(event: Event): boolean {
+		return this.#controlsContainer.contains(event.target as Node);
+	}
+
 	override update(node: ProseMirrorNode): boolean {
 		if (!super.update(node)) return false;
 		this.#updateTableStyle(node);
