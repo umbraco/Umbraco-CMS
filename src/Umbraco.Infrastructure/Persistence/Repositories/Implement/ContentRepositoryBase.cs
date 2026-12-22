@@ -872,16 +872,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 throw new ArgumentNullException(nameof(ordering));
             }
 
-            // start with base query, and apply the supplied IQuery
-            if (query == null)
-            {
-                query = Query<TEntity>();
-            }
-
-            Sql<ISqlContext> sql = new SqlTranslator<TEntity>(GetBaseQuery(QueryType.Many), query).Translate();
-
-            // sort and filter
-            sql = PreparePageSql(sql, filter, ordering);
+            Sql<ISqlContext> sql = GetPageSql(query, filter, ordering);
 
             // get a page of DTOs and the total count
             Page<TDto>? pagedResult = Database.Page<TDto>(pageIndex + 1, pageSize, sql);
@@ -889,6 +880,38 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
 
             // map the DTOs and return
             return mapDtos(pagedResult.Items);
+        }
+
+        // here, filter can be null
+        protected IEnumerable<TEntity> GetBatchAfterId<TDto>(
+            IQuery<TEntity>? query,
+            int afterId,
+            int batchSize,
+            Func<List<TDto>, IEnumerable<TEntity>> mapDtos,
+            Sql<ISqlContext>? filter)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+
+            // seek past the previous batch on the primary key, rather than skipping it, so the batch costs the same wherever it is
+            Sql<ISqlContext> afterIdFilter = Sql().Append($"AND ({SqlSyntax.GetFieldName<NodeDto>(x => x.NodeId)} > @0)", afterId);
+            if (filter is not null)
+            {
+                afterIdFilter.Append(filter);
+            }
+
+            Sql<ISqlContext> sql = GetPageSql(query, afterIdFilter, Ordering.By("id"));
+
+            return mapDtos(Database.Fetch<TDto>(SqlSyntax.SelectTop(sql, batchSize)));
+        }
+
+        private Sql<ISqlContext> GetPageSql(IQuery<TEntity>? query, Sql<ISqlContext>? filter, Ordering ordering)
+        {
+            // start with base query, and apply the supplied IQuery
+            query ??= Query<TEntity>();
+            Sql<ISqlContext> sql = new SqlTranslator<TEntity>(GetBaseQuery(QueryType.Many), query).Translate();
+
+            // sort and filter
+            return PreparePageSql(sql, filter, ordering);
         }
 
         /// <summary>

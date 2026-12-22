@@ -2,6 +2,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Persistence.Repositories;
 
@@ -121,6 +122,38 @@ public interface IContentRepository<in TId, TEntity> : IReadWriteQueryRepository
         Ordering? ordering)
         => GetPage(query, pageIndex, pageSize, out totalRecords, filter, ordering);
 #pragma warning restore CS0618 // Type or member is obsolete
+
+    /// <summary>
+    ///     Gets a batch of content items in identifier order, starting after the content item with the given identifier.
+    /// </summary>
+    /// <param name="query">The base query for content items.</param>
+    /// <param name="afterId">
+    ///     The identifier of the last content item of the previous batch, or <see cref="int.MinValue" /> to start with
+    ///     the first content item.
+    /// </param>
+    /// <param name="batchSize">The maximum number of content items to get.</param>
+    /// <param name="propertyAliases">
+    ///     Optional array of property aliases to load. If null, all properties are loaded.
+    ///     If empty array, no custom properties are loaded (only system properties).
+    /// </param>
+    /// <param name="filter">Optional filter query.</param>
+    /// <returns>The content items of the batch, in identifier order.</returns>
+    /// <remarks>
+    ///     Unlike a page, a batch doesn't skip the content items before it and isn't counted, so its cost doesn't grow
+    ///     with its position. Use it to enumerate many content items, passing the identifier of the last content item of
+    ///     each batch to get the next.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is zero or negative.</exception>
+    // TODO (V19): Remove the default implementation.
+    // It is inefficient, as it loads all content items for each batch, but returns the correct data for custom
+    // implementations that don't provide this method.
+    IEnumerable<TEntity> GetBatchAfterId(
+        IQuery<TEntity>? query,
+        int afterId,
+        int batchSize,
+        string[]? propertyAliases,
+        IQuery<TEntity>? filter)
+        => GetPage(query, 0, int.MaxValue, out _, propertyAliases, filter, Ordering.By("id")).TakeBatchAfterId(afterId, batchSize);
 
     /// <summary>
     ///     Checks the data integrity of content items.

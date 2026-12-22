@@ -92,8 +92,6 @@ public class MediaIndexPopulator : IndexPopulator<IUmbracoContentIndex>
             return;
         }
 
-        var pageIndex = 0;
-
         var mediaParentId = -1;
 
         if (_parentId.HasValue && _parentId.Value > 0)
@@ -101,16 +99,16 @@ public class MediaIndexPopulator : IndexPopulator<IUmbracoContentIndex>
             mediaParentId = _parentId.Value;
         }
 
-        IMedia[] media;
+        var batchSize = _indexingSettings.BatchSize;
+        IMedia[] media = [];
 
+        // seek past each batch rather than skipping to the next page, so that every batch costs the same
         do
         {
-            media = _mediaService.GetPagedDescendants(mediaParentId, pageIndex, _indexingSettings.BatchSize, out _).ToArray();
+            media = _mediaService.GetDescendantsAfterId(mediaParentId, media.LastOrDefault()?.Id ?? int.MinValue, batchSize).ToArray();
 
             ValueSetIndexer.IndexItems(indexes, _mediaValueSetBuilder.GetValueSets(media));
-
-            pageIndex++;
         }
-        while (media.Length == _indexingSettings.BatchSize);
+        while (media.Length == batchSize);
     }
 }

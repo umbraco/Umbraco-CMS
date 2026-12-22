@@ -978,22 +978,47 @@ public class ContentService : RepositoryService, IContentService
         {
             scope.ReadLock(Constants.Locks.ContentTree);
 
-            // if the id is System Root, then just get all
-            if (id != Constants.System.Root)
+            if (TryGetDescendantQuery(id, out IQuery<IContent>? query) is false)
             {
-                TreeEntityPath[] contentPath =
-                    _entityRepository.GetAllPaths(Constants.ObjectTypes.Document, id).ToArray();
-                if (contentPath.Length == 0)
-                {
-                    totalRecords = 0;
-                    return Enumerable.Empty<IContent>();
-                }
-
-                return GetPagedLocked(GetPagedDescendantQuery(contentPath[0].Path), pageIndex, pageSize, out totalRecords, filter, ordering, propertyAliases);
+                totalRecords = 0;
+                return Enumerable.Empty<IContent>();
             }
 
-            return GetPagedLocked(null, pageIndex, pageSize, out totalRecords, filter, ordering, propertyAliases);
+            return GetPagedLocked(query, pageIndex, pageSize, out totalRecords, filter, ordering, propertyAliases);
         }
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<IContent> GetDescendantsAfterId(int id, int afterId, int batchSize, string[]? propertyAliases, IQuery<IContent>? filter)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        scope.ReadLock(Constants.Locks.ContentTree);
+
+        return TryGetDescendantQuery(id, out IQuery<IContent>? query)
+            ? _documentRepository.GetBatchAfterId(query, afterId, batchSize, propertyAliases, filter)
+            : [];
+    }
+
+    // gets the query for the descendants of a document: null for all documents if the id is the system root,
+    // or false if there is no such document
+    private bool TryGetDescendantQuery(int id, out IQuery<IContent>? query)
+    {
+        query = null;
+        if (id == Constants.System.Root)
+        {
+            return true;
+        }
+
+        TreeEntityPath? contentPath = _entityRepository.GetAllPaths(Constants.ObjectTypes.Document, id).FirstOrDefault();
+        if (contentPath is null)
+        {
+            return false;
+        }
+
+        query = GetPagedDescendantQuery(contentPath.Path);
+        return true;
     }
 
     private IQuery<IContent>? GetPagedDescendantQuery(string contentPath)
