@@ -11,6 +11,45 @@ describe('UmbCodeEditorElement', () => {
 		expect(getComputedStyle(element.shadowRoot!.querySelector('#editor-container')!).direction).to.equal('ltr');
 	});
 
+	it('finds the character under the pointer in left-to-right, right-to-left and mixed text', async () => {
+		const lines = ['Hello world', 'مرحبا بكم', 'مرحبا world'];
+		const element = await fixture<UmbCodeEditorElement>(
+			html`<umb-code-editor style="width: 600px; --editor-height: 200px" .code=${lines.join('\n')}></umb-code-editor>`,
+		);
+		if (!element.editor) await oneEvent(element, 'loaded');
+		const monacoEditor = element.editor!.monacoEditor!;
+		await element.updateComplete;
+		monacoEditor.render(true);
+
+		const viewLines = [...element.shadowRoot!.querySelectorAll<HTMLElement>('.view-line')].sort(
+			(a, b) => a.offsetTop - b.offsetTop,
+		);
+		expect(viewLines.length).to.equal(lines.length);
+
+		viewLines.forEach((viewLine, lineIndex) => {
+			const characters = document.createTreeWalker(viewLine, NodeFilter.SHOW_TEXT);
+			let column = 1;
+			while (characters.nextNode()) {
+				const text = characters.currentNode as Text;
+				for (let i = 0; i < text.length; i++, column++) {
+					// The caret beside a space between two text directions can belong to either side.
+					if (!text.data[i].trim()) continue;
+
+					const range = document.createRange();
+					range.setStart(text, i);
+					range.setEnd(text, i + 1);
+					const { left, top, width, height } = range.getBoundingClientRect();
+
+					for (const x of [left + width / 4, left + (width * 3) / 4]) {
+						const position = monacoEditor.getTargetAtClientPoint(x, top + height / 2)?.position;
+						expect(position?.lineNumber).to.equal(lineIndex + 1);
+						expect(position?.column, `"${text.data[i]}" in "${lines[lineIndex]}"`).to.be.oneOf([column, column + 1]);
+					}
+				}
+			}
+		});
+	});
+
 	it('creates the editor on the next connect when removed while loading', async () => {
 		const rejections: unknown[] = [];
 		const onRejection = (event: PromiseRejectionEvent) => rejections.push(event.reason);
