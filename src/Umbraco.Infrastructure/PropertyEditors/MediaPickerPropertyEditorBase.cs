@@ -313,6 +313,10 @@ public abstract class MediaPickerPropertyEditorBase : DataEditor, IValueSchemaPr
             {
                 // handle temporary media uploads
                 mediaWithCropsDtos = HandleTemporaryMediaUploads(mediaWithCropsDtos, configuration);
+
+                // Clients leave the media type alias empty for newly picked media, whereas ToEditor() always populates it.
+                // Store the populated alias, so re-saving an untouched value yields the same JSON (and no pending changes).
+                mediaWithCropsDtos = UpdateMediaTypeAliases(mediaWithCropsDtos);
             }
 
             foreach (MediaWithCropsDto mediaWithCropsDto in mediaWithCropsDtos)
