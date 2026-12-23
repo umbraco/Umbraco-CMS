@@ -8,6 +8,8 @@ import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbPropertyContext, UMB_PROPERTY_DATASET_CONTEXT } from '@umbraco-cms/backoffice/property';
+import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
+import { UmbStandardBlockValueResolver } from '@umbraco-cms/backoffice/block';
 import type {
 	UmbClipboardCopyPropertyValueTranslator,
 	UmbClipboardPastePropertyValueTranslator,
@@ -95,6 +97,48 @@ const propertyEditorManifest = {
 		propertyEditorSchemaAlias: 'Umbraco.TextBox',
 	},
 };
+
+const TEST_BLOCK_EDITOR_UI_ALIAS = 'testBlockEditorUiAlias';
+const TEST_BLOCK_EDITOR_SCHEMA_ALIAS = 'testBlockEditorSchemaAlias';
+const TEST_BLOCK_CLIPBOARD_ENTRY_VALUE_TYPE = 'testBlockClipboardEntryValueType';
+
+class UmbTestBlockClipboardPastePropertyValueTranslator
+	extends UmbControllerBase
+	implements UmbClipboardPastePropertyValueTranslator<unknown, unknown>
+{
+	async translate(clipboardEntryValue: unknown): Promise<unknown> {
+		return clipboardEntryValue;
+	}
+}
+
+const blockManifests = [
+	{
+		type: 'propertyEditorUi',
+		alias: TEST_BLOCK_EDITOR_UI_ALIAS,
+		name: 'Test Block Editor UI',
+		meta: {
+			label: 'Test Block Editor',
+			icon: 'document',
+			group: 'Common',
+			propertyEditorSchemaAlias: TEST_BLOCK_EDITOR_SCHEMA_ALIAS,
+		},
+	},
+	{
+		type: 'clipboardPastePropertyValueTranslator',
+		alias: 'Test.ClipboardPastePropertyValueTranslator.Block',
+		name: 'Test Block Clipboard Paste Property Value Translator',
+		api: UmbTestBlockClipboardPastePropertyValueTranslator,
+		fromClipboardEntryValueType: TEST_BLOCK_CLIPBOARD_ENTRY_VALUE_TYPE,
+		toPropertyEditorUi: TEST_BLOCK_EDITOR_UI_ALIAS,
+	},
+	{
+		type: 'propertyValueResolver',
+		alias: 'Test.PropertyValueResolver.Block',
+		name: 'Test Block Property Value Resolver',
+		api: UmbStandardBlockValueResolver,
+		forEditorAlias: TEST_BLOCK_EDITOR_SCHEMA_ALIAS,
+	},
+];
 
 @customElement('test-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -446,6 +490,128 @@ describe('UmbClipboardPropertyContext', () => {
 
 				// Round-tripped through the copy translator on write and the paste translator on read.
 				expect(propertyValues).to.deep.equal(['hello property value']);
+			});
+		});
+
+		describe('culture of pasted values', () => {
+			beforeEach(() => {
+				umbExtensionsRegistry.registerMany(blockManifests);
+			});
+
+			function textValue(alias: string, culture: string | null, value: string, segment: string | null = null) {
+				return { alias, culture, segment, editorAlias: 'Umbraco.TextBox', value };
+			}
+
+			function nestedValue(culture: string | null, value: unknown) {
+				return { alias: 'items', culture, segment: null, editorAlias: TEST_BLOCK_EDITOR_SCHEMA_ALIAS, value };
+			}
+
+			function blockValue(key: string, values: Array<unknown>, settingsValues?: Array<unknown>) {
+				return {
+					layout: {},
+					contentData: [{ key, contentTypeKey: 'element-type', values }],
+					settingsData: settingsValues
+						? [{ key: `${key}-settings`, contentTypeKey: 'settings-type', values: settingsValues }]
+						: [],
+					expose: [{ contentKey: key, culture: 'en-US', segment: null }],
+				};
+			}
+
+			async function paste(value: unknown, destinationCulture: string | null) {
+				const propertyContext = providePropertyContext({ alias: TEST_BLOCK_EDITOR_UI_ALIAS });
+				provideDatasetContext();
+				const context = await createContext();
+				// Set last, as the property context takes over the variant of the dataset context when that arrives.
+				propertyContext.setVariantId(UmbVariantId.Create({ culture: destinationCulture, segment: null }));
+
+				const clipboard = new UmbClipboardContext(hostElement);
+				const entry = await clipboard.write({
+					name: 'Block entry',
+					values: [{ type: TEST_BLOCK_CLIPBOARD_ENTRY_VALUE_TYPE, value }],
+				});
+
+				const [propertyValue] = await context.readMultiple<any>([entry!.unique]);
+				return propertyValue;
+			}
+
+			it('moves block content, settings and nested block values to the culture of the property', async () => {
+				const nested = blockValue('inner', [textValue('title', 'en-US', 'Inner title')]);
+				const value = blockValue(
+					'outer',
+					[textValue('heading', 'en-US', 'Outer heading'), nestedValue('en-US', nested)],
+					[textValue('theme', 'en-US', 'dark')],
+				);
+
+				const result = await paste(value, 'da-DK');
+
+				const [heading, items] = result.contentData[0].values;
+				expect(heading).to.deep.equal(textValue('heading', 'da-DK', 'Outer heading'));
+				expect(items.culture).to.equal('da-DK');
+				expect(items.value.contentData[0].values).to.deep.equal([textValue('title', 'da-DK', 'Inner title')]);
+				expect(result.settingsData[0].values).to.deep.equal([textValue('theme', 'da-DK', 'dark')]);
+			});
+
+			it('moves values nested inside an invariant value', async () => {
+				const nested = blockValue('inner', [textValue('title', 'en-US', 'Inner title')]);
+				const value = blockValue('outer', [nestedValue(null, nested)]);
+
+				const result = await paste(value, 'da-DK');
+
+				const [items] = result.contentData[0].values;
+				expect(items.culture).to.be.null;
+				expect(items.value.contentData[0].values).to.deep.equal([textValue('title', 'da-DK', 'Inner title')]);
+			});
+
+			it('keeps invariant values invariant and preserves segments', async () => {
+				const value = blockValue('outer', [
+					textValue('sku', null, '1234'),
+					textValue('heading', 'en-US', 'Segmented', 'vip'),
+				]);
+
+				const result = await paste(value, 'da-DK');
+
+				expect(result.contentData[0].values).to.deep.equal([
+					textValue('sku', null, '1234'),
+					textValue('heading', 'da-DK', 'Segmented', 'vip'),
+				]);
+			});
+
+			it('leaves the exposed variants untouched', async () => {
+				const nested = blockValue('inner', [textValue('title', 'en-US', 'Inner title')]);
+				const value = blockValue('outer', [nestedValue('en-US', nested)]);
+
+				const result = await paste(value, 'da-DK');
+
+				expect(result.expose).to.deep.equal(value.expose);
+				expect(result.contentData[0].values[0].value.expose).to.deep.equal(nested.expose);
+			});
+
+			const nestedInEnglish = blockValue('inner', [textValue('title', 'en-US', 'Inner title')]);
+			[
+				{
+					title: 'when the property is invariant',
+					culture: null,
+					values: [textValue('heading', 'en-US', 'Heading'), nestedValue('en-US', nestedInEnglish)],
+				},
+				{
+					title: 'when the values already have the culture of the property',
+					culture: 'en-US',
+					values: [textValue('heading', 'en-US', 'Heading'), nestedValue('en-US', nestedInEnglish)],
+				},
+				{
+					title: 'when a block holds values for several cultures',
+					culture: 'da-DK',
+					values: [
+						textValue('heading', 'en-US', 'Heading'),
+						textValue('heading', 'da-DK', 'Overskrift'),
+						nestedValue('en-US', nestedInEnglish),
+					],
+				},
+			].forEach(({ title, culture, values }) => {
+				it(`leaves the values untouched ${title}`, async () => {
+					const result = await paste(blockValue('outer', values), culture);
+					expect(result.contentData[0].values).to.deep.equal(values);
+				});
 			});
 		});
 
