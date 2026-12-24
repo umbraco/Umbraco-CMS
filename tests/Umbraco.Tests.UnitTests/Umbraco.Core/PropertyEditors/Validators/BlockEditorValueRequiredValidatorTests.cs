@@ -37,7 +37,7 @@ public class BlockEditorValueRequiredValidatorTests
     {
         var result = Validate<BlockListValue>("{ \"contentData\": [ {} ], \"settingsData\": [] }");
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase("{ \"contentData\": [], \"settingsData\": [] }")]
@@ -54,7 +54,7 @@ public class BlockEditorValueRequiredValidatorTests
     {
         var result = Validate<BlockGridValue>("{ \"contentData\": [ {} ], \"settingsData\": [] }");
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase("{ \"contentData\": [], \"settingsData\": [] }")]
@@ -71,7 +71,7 @@ public class BlockEditorValueRequiredValidatorTests
     {
         var result = Validate<SingleBlockValue>("{ \"contentData\": [ {} ], \"settingsData\": [] }");
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     private static IEnumerable<ValidationResult> Validate<TValue>(string? value)
@@ -84,7 +84,7 @@ public class BlockEditorValueRequiredValidatorTests
 
     private static void AssertValidationFailed(IEnumerable<ValidationResult> result, string expectedMessage = Constants.Validation.ErrorMessages.Properties.Empty)
     {
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(expectedMessage, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(expectedMessage));
     }
 }

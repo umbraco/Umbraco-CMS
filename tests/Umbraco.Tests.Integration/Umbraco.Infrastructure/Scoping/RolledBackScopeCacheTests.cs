@@ -51,12 +51,12 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
             if (readInScope)
             {
                 _ = ContentTypeService.GetAll().ToArray();
-                Assert.IsTrue(IdKeyMap.GetIdForKey(key, UmbracoObjectTypes.DocumentType).Success);
+                Assert.That(IdKeyMap.GetIdForKey(key, UmbracoObjectTypes.DocumentType).Success, Is.True);
             }
         }
 
-        Assert.IsNull(await ContentTypeService.GetAsync(key));
-        Assert.IsFalse(IdKeyMap.GetIdForKey(key, UmbracoObjectTypes.DocumentType).Success);
+        Assert.That(await ContentTypeService.GetAsync(key), Is.Null);
+        Assert.That(IdKeyMap.GetIdForKey(key, UmbracoObjectTypes.DocumentType).Success, Is.False);
     }
 
     [TestCase(RepositoryCacheMode.Default)]
@@ -74,7 +74,7 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
             _ = ContentTypeService.GetAll().ToArray();
         }
 
-        Assert.IsNull(await ContentTypeService.GetAsync(key));
+        Assert.That(await ContentTypeService.GetAsync(key), Is.Null);
     }
 
     [TestCase(RepositoryCacheMode.Default)]
@@ -87,21 +87,21 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
         using (ScopeProvider.CreateScope(repositoryCacheMode: repositoryCacheMode))
         {
             IContentType? inScope = await ContentTypeService.GetAsync(key);
-            Assert.IsNotNull(inScope);
+            Assert.That(inScope, Is.Not.Null);
             inScope!.Name = "Renamed in rolled back scope";
-            Assert.IsTrue((await ContentTypeService.UpdateAsync(inScope, Constants.Security.SuperUserKey)).Success);
+            Assert.That((await ContentTypeService.UpdateAsync(inScope, Constants.Security.SuperUserKey)).Success, Is.True);
 
             _ = ContentTypeService.GetAll().ToArray();
         }
 
         IContentType? contentType = await ContentTypeService.GetAsync(key);
-        Assert.IsNotNull(contentType);
-        Assert.AreEqual("Created", contentType!.Name);
+        Assert.That(contentType, Is.Not.Null);
+        Assert.That(contentType!.Name, Is.EqualTo("Created"));
 
         contentType.Name = "Renamed";
         var updateResult = await ContentTypeService.UpdateAsync(contentType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(updateResult.Success, updateResult.Result.ToString());
-        Assert.AreEqual("Renamed", (await ContentTypeService.GetAsync(key))!.Name);
+        Assert.That(updateResult.Success, Is.True, updateResult.Result.ToString());
+        Assert.That((await ContentTypeService.GetAsync(key))!.Name, Is.EqualTo("Renamed"));
     }
 
     private async Task CreateContentType(Guid key)
@@ -114,6 +114,6 @@ internal sealed class RolledBackScopeCacheTests : UmbracoIntegrationTest
         };
 
         var createResult = await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success, createResult.Result.ToString());
+        Assert.That(createResult.Success, Is.True, createResult.Result.ToString());
     }
 }

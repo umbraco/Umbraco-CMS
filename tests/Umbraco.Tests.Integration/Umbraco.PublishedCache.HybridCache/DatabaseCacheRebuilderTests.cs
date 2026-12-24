@@ -16,7 +16,7 @@ using Umbraco.Cms.Tests.Integration.Testing;
 namespace Umbraco.Cms.Tests.Integration.Umbraco.PublishedCache.HybridCache;
 
 [TestFixture]
-[Timeout(180000)]
+[CancelAfter(180000)]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
 internal sealed class DatabaseCacheRebuilderTests : UmbracoIntegrationTest
 {

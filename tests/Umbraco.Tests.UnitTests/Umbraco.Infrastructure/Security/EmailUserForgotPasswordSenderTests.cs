@@ -18,7 +18,7 @@ public class EmailUserForgotPasswordSenderTests
         emailSenderMock.Setup(x => x.IsEmailAvailableAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
         var sender = CreateSender(allowPasswordReset: false, emailSenderMock.Object);
 
-        Assert.IsFalse(await sender.IsPasswordResetAvailableAsync());
+        Assert.That(await sender.IsPasswordResetAvailableAsync(), Is.False);
         emailSenderMock.Verify(x => x.IsEmailAvailableAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -30,7 +30,7 @@ public class EmailUserForgotPasswordSenderTests
         emailSenderMock.Setup(x => x.IsEmailAvailableAsync(It.IsAny<CancellationToken>())).ReturnsAsync(isEmailAvailable);
         var sender = CreateSender(allowPasswordReset: true, emailSenderMock.Object);
 
-        Assert.AreEqual(isEmailAvailable, await sender.IsPasswordResetAvailableAsync());
+        Assert.That(await sender.IsPasswordResetAvailableAsync(), Is.EqualTo(isEmailAvailable));
     }
 
     private static EmailUserForgotPasswordSender CreateSender(bool allowPasswordReset, IEmailSender emailSender)

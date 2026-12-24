@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Infrastructure.Serialization;
 
@@ -24,7 +24,7 @@ public class JsonTolerantNumberConverterFactoryTests
         MultiUrlPickerConfiguration? configuration =
             _serializer.Deserialize<MultiUrlPickerConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.ValidationLimit.Min, Is.EqualTo(0));
@@ -41,7 +41,7 @@ public class JsonTolerantNumberConverterFactoryTests
         MultiUrlPickerConfiguration? configuration =
             _serializer.Deserialize<MultiUrlPickerConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.ValidationLimit.Min, Is.Null);
@@ -57,7 +57,7 @@ public class JsonTolerantNumberConverterFactoryTests
         MultiNodePickerConfiguration? configuration =
             _serializer.Deserialize<MultiNodePickerConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.ValidationLimit.Min, Is.EqualTo(0));
@@ -72,7 +72,7 @@ public class JsonTolerantNumberConverterFactoryTests
 
         SliderConfiguration? configuration = _serializer.Deserialize<SliderConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.ValidationRange.Min, Is.EqualTo(0m));
@@ -89,8 +89,8 @@ public class JsonTolerantNumberConverterFactoryTests
 
         TextAreaConfiguration? configuration = _serializer.Deserialize<TextAreaConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
-        Assert.AreEqual(0, configuration.MaxChars);
+        Assert.That(configuration, Is.Not.Null);
+        Assert.That(configuration.MaxChars, Is.EqualTo(0));
     }
 
     [TestCase("\"5\"", 5)]
@@ -102,7 +102,7 @@ public class JsonTolerantNumberConverterFactoryTests
         MultiUrlPickerConfiguration? configuration =
             _serializer.Deserialize<MultiUrlPickerConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.ValidationLimit.Min, Is.EqualTo(expected));
@@ -120,7 +120,7 @@ public class JsonTolerantNumberConverterFactoryTests
         MultiUrlPickerConfiguration? configuration =
             _serializer.Deserialize<MultiUrlPickerConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.ValidationLimit.Min, Is.EqualTo(0));
@@ -136,7 +136,7 @@ public class JsonTolerantNumberConverterFactoryTests
 
         SliderConfiguration? configuration = _serializer.Deserialize<SliderConfiguration>(json);
 
-        Assert.IsNotNull(configuration);
+        Assert.That(configuration, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(configuration!.Step, Is.EqualTo(0.5m));
@@ -154,9 +154,9 @@ public class JsonTolerantNumberConverterFactoryTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(serialized.Contains("\"validationLimit\":"), serialized);
-            Assert.IsTrue(serialized.Contains("\"min\":2"), serialized);
-            Assert.IsTrue(serialized.Contains("\"max\":5"), serialized);
+            Assert.That(serialized, Does.Contain("\"validationLimit\":"), serialized);
+            Assert.That(serialized, Does.Contain("\"min\":2"), serialized);
+            Assert.That(serialized, Does.Contain("\"max\":5"), serialized);
         });
     }
 }

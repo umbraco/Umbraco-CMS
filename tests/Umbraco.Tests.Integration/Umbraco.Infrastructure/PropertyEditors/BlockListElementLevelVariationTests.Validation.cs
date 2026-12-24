@@ -34,8 +34,8 @@ internal partial class BlockListElementLevelVariationTests
 
         var isValid = GetRequiredService<IPropertyValidationService>().IsPropertyDataValid(content, out IProperty[] invalidProperties, CultureImpact.All);
 
-        Assert.AreEqual(expectedValid, isValid);
-        Assert.AreEqual(expectedValid ? 0 : 1, invalidProperties.Length);
+        Assert.That(isValid, Is.EqualTo(expectedValid));
+        Assert.That(invalidProperties.Length, Is.EqualTo(expectedValid ? 0 : 1));
 
         BlockProperty BlockPropertyForSegment(string? segment, string valueInDanish)
         {
@@ -95,11 +95,11 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(3, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"));
+            Assert.That(errors.Length, Is.EqualTo(3));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"), Is.Not.Null);
         });
     }
 
@@ -195,19 +195,19 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(9, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
+            Assert.That(errors.Length, Is.EqualTo(9));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
 
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[0].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[2].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.settingsData[0].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[3].value"));
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[0].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[2].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.settingsData[0].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[3].value"), Is.Not.Null);
 
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.contentData[0].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[0].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[2].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[2].value"));
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.contentData[0].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[0].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[2].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[2].value"), Is.Not.Null);
         });
     }
 
@@ -262,15 +262,15 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(includeInvariantValues ? 2 : 1, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
+            Assert.That(errors.Length, Is.EqualTo(includeInvariantValues ? 2 : 1));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
 
             // The "Invalid settings value in English" should be flagged for en-US.
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"));
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"), Is.Not.Null);
             if (includeInvariantValues)
             {
                 // The "Invalid invariant content value" should also be flagged when including invariant values.
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"));
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"), Is.Not.Null);
             }
         });
 
@@ -284,15 +284,15 @@ internal partial class BlockListElementLevelVariationTests
         errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(includeInvariantValues ? 2 : 1, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
+            Assert.That(errors.Length, Is.EqualTo(includeInvariantValues ? 2 : 1));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
 
             // The "Invalid content value in Danish" should be flagged for da-DK.
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"));
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"), Is.Not.Null);
             if (includeInvariantValues)
             {
                 // The "Invalid invariant content value" should also be flagged when including invariant values.
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"));
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"), Is.Not.Null);
             }
         });
     }
@@ -343,11 +343,11 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(3, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"));
+            Assert.That(errors.Length, Is.EqualTo(3));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"), Is.Not.Null);
         });
     }
 
@@ -402,11 +402,11 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(3, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'variantText' && @.culture == 'en-US' && @.segment == null)].value"));
+            Assert.That(errors.Length, Is.EqualTo(3));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'variantText' && @.culture == 'en-US' && @.segment == null)].value"), Is.Not.Null);
         });
     }
 
@@ -537,29 +537,29 @@ internal partial class BlockListElementLevelVariationTests
         {
             Assert.Multiple(() =>
             {
-                Assert.AreEqual(6, errors.Length);
-                Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
+                Assert.That(errors.Length, Is.EqualTo(6));
+                Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
 
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"));
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
 
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"));
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"));
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
             });
         }
         else
         {
             Assert.Multiple(() =>
             {
-                Assert.AreEqual(3, errors.Length);
-                Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
+                Assert.That(errors.Length, Is.EqualTo(3));
+                Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
 
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value.contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
 
-                Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"));
+                Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value.settingsData[0].values[?(@.alias == 'variantText' && @.culture == 'da-DK' && @.segment == null)].value"), Is.Not.Null);
             });
         }
     }
@@ -611,7 +611,7 @@ internal partial class BlockListElementLevelVariationTests
             contentType,
             ["da-DK"]);
 
-        Assert.IsEmpty(result.ValidationErrors);
+        Assert.That(result.ValidationErrors, Is.Empty);
     }
 
     [Test]
@@ -680,10 +680,10 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(2, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[1].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[1].values[1].value"));
+            Assert.That(errors.Length, Is.EqualTo(2));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[1].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[1].values[1].value"), Is.Not.Null);
         });
     }
 
@@ -737,10 +737,10 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(2, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == "en-US" && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value"));
+            Assert.That(errors.Length, Is.EqualTo(2));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == "en-US" && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[0].value"), Is.Not.Null);
         });
     }
 
@@ -792,10 +792,10 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(2, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == "en-US" && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'variantText' && @.culture == null && @.segment == null)].value"));
+            Assert.That(errors.Length, Is.EqualTo(2));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == "en-US" && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'invariantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'variantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
         });
     }
 
@@ -857,8 +857,9 @@ internal partial class BlockListElementLevelVariationTests
 
         // "segmentText" is culture invariant and has a value for the default segment. Segment "s1" is only
         // populated for a da-DK value, so there is no "s1" override of the invariant values to validate.
-        Assert.IsEmpty(
+        Assert.That(
             errors,
+            Is.Empty,
             "Expected no validation errors, got: "
             + string.Join(", ", errors.Select(error => $"[culture={error.Culture ?? "null"}, segment={error.Segment ?? "null"}, path={error.JsonPath}]")));
     }
@@ -940,12 +941,12 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(4, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[3].value"));
+            Assert.That(errors.Length, Is.EqualTo(4));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[3].value"), Is.Not.Null);
         });
     }
 
@@ -1002,15 +1003,15 @@ internal partial class BlockListElementLevelVariationTests
         var errors = result.ValidationErrors.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(7, errors.Length);
-            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[4].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[6].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[3].value"));
-            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[5].value"));
+            Assert.That(errors.Length, Is.EqualTo(7));
+            Assert.That(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null), Is.True);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[0].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[2].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[4].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[6].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[1].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[3].value"), Is.Not.Null);
+            Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[5].value"), Is.Not.Null);
         });
     }
 
@@ -1060,9 +1061,9 @@ internal partial class BlockListElementLevelVariationTests
             contentType);
 
         var errors = result.ValidationErrors.ToArray();
-        Assert.AreEqual(2, errors.Length);
-        Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == null && @.segment == null)].value"));
-        Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'variantText' && @.culture == null && @.segment == null)].value"));
+        Assert.That(errors.Length, Is.EqualTo(2));
+        Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".contentData[0].values[?(@.alias == 'variantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
+        Assert.That(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[0].values[?(@.alias == 'variantText' && @.culture == null && @.segment == null)].value"), Is.Not.Null);
     }
 
     [Test]
@@ -1106,6 +1107,6 @@ internal partial class BlockListElementLevelVariationTests
             },
             contentType);
 
-        Assert.IsEmpty(result.ValidationErrors);
+        Assert.That(result.ValidationErrors, Is.Empty);
     }
 }

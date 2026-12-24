@@ -87,12 +87,10 @@ public class SqliteRetryingExecutionStrategyTests : UmbracoIntegrationTest
         // so without the retry strategy the operation must surface a SqliteException to the caller.
         // Both reads and writes route through EF Core's IExecutionStrategy when expressed via DbSet
         // (which is how OpenIddict's token store accesses umbracoOpenIddictTokens in the real failure).
-        SqliteException? ex = Assert.ThrowsAsync<SqliteException>(
-            async () => await ExecuteAsync(context.UmbracoLocks, operation));
-
-        Assert.That(
-            ex!.SqliteErrorCode,
-            Is.AnyOf(raw.SQLITE_BUSY, raw.SQLITE_LOCKED),
+        await Assert.ThatAsync(
+            async () => await ExecuteAsync(context.UmbracoLocks, operation),
+            Throws.TypeOf<SqliteException>()
+                .With.Property(nameof(SqliteException.SqliteErrorCode)).AnyOf(raw.SQLITE_BUSY, raw.SQLITE_LOCKED),
             "Expected the failure to be a transient SQLite lock error — if this is something else, the test no longer reproduces issue #22939.");
     }
 
@@ -112,7 +110,7 @@ public class SqliteRetryingExecutionStrategyTests : UmbracoIntegrationTest
         // With SqliteRetryingExecutionStrategy in place, the first attempt fails with BUSY/LOCKED
         // (same as the baseline), the strategy backs off and retries, and once the blocker releases
         // the operation succeeds — no exception bubbles out.
-        Assert.DoesNotThrowAsync(async () => await ExecuteAsync(context.UmbracoLocks, operation));
+        await Assert.ThatAsync(async () => await ExecuteAsync(context.UmbracoLocks, operation), Throws.Nothing);
     }
 
     /// <summary>

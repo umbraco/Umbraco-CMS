@@ -75,7 +75,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         HttpResponseMessage response = await Client.GetAsync(VersionHistoryUrl(_inaccessibleElementKey));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -83,7 +83,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         HttpResponseMessage response = await Client.GetAsync(VersionHistoryUrl(_accessibleElementKey));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -91,7 +91,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         HttpResponseMessage response = await Client.GetAsync(VersionUrl(_inaccessibleVersionId));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         HttpResponseMessage response = await Client.GetAsync(VersionUrl(_accessibleVersionId));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -107,7 +107,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         HttpResponseMessage response = await Client.PutAsync(PreventCleanupUrl(_inaccessibleVersionId), null);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -115,7 +115,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         HttpResponseMessage response = await Client.PutAsync(PreventCleanupUrl(_accessibleVersionId), null);
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     private string VersionHistoryUrl(Guid elementId) =>
@@ -134,7 +134,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
             Guid.NewGuid().ToString(),
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the element container: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the element container: {attempt.Status}");
 
         return attempt.Result!;
     }
@@ -149,7 +149,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
         };
 
         var attempt = await ElementEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the element: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the element: {attempt.Status}");
 
         return attempt.Result!.Content!.Key;
     }
@@ -158,7 +158,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
     {
         Attempt<PagedModel<ContentVersionMeta>?, ContentVersionOperationStatus> attempt =
             await ElementVersionService.GetPagedContentVersionsAsync(elementKey, null, 0, 10);
-        Assert.IsTrue(attempt.Success, $"Could not read the element versions: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not read the element versions: {attempt.Status}");
 
         // Version identifiers are surfaced to the API as the integer version id reinterpreted as a Guid.
         return attempt.Result!.Items.First().VersionId.ToGuid();
@@ -179,7 +179,7 @@ public class ElementVersionStartNodeAccessTests : ManagementApiTest<AllElementVe
 
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         var email = $"{alias}@umbraco.com";
 

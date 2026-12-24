@@ -25,9 +25,9 @@ public class SqlServerDatabaseCreatorTests
     {
         var dataFileName = Path.Combine("umbraco", "Data", "Umbraco.mdf");
 
-        Assert.AreEqual(
-            Path.Combine("umbraco", "Data", "Umbraco_log.ldf"),
-            SqlServerDatabaseCreator.GetLogFileName(dataFileName));
+        Assert.That(
+            SqlServerDatabaseCreator.GetLogFileName(dataFileName),
+            Is.EqualTo(Path.Combine("umbraco", "Data", "Umbraco_log.ldf")));
     }
 
     [Test]
@@ -39,9 +39,9 @@ public class SqlServerDatabaseCreatorTests
         // error 3.
         var dataFileName = Path.Combine("repo", ".tools", "wt", "umbraco", "Data", "Umbraco.mdf");
 
-        Assert.AreEqual(
-            Path.Combine("repo", ".tools", "wt", "umbraco", "Data", "Umbraco_log.ldf"),
-            SqlServerDatabaseCreator.GetLogFileName(dataFileName));
+        Assert.That(
+            SqlServerDatabaseCreator.GetLogFileName(dataFileName),
+            Is.EqualTo(Path.Combine("repo", ".tools", "wt", "umbraco", "Data", "Umbraco_log.ldf")));
     }
 
     [Test]
@@ -55,14 +55,14 @@ public class SqlServerDatabaseCreatorTests
 
         var logFileName = SqlServerDatabaseCreator.GetLogFileName(dataFileName);
 
-        Assert.AreEqual(
-            Path.GetDirectoryName(Path.GetFullPath(dataFileName)),
-            Path.GetDirectoryName(Path.GetFullPath(logFileName)));
+        Assert.That(
+            Path.GetDirectoryName(Path.GetFullPath(logFileName)),
+            Is.EqualTo(Path.GetDirectoryName(Path.GetFullPath(dataFileName))));
     }
 
     [Test]
     public void Can_Derive_The_Log_File_When_The_Data_File_Has_No_Directory()
-        => Assert.AreEqual("Umbraco_log.ldf", SqlServerDatabaseCreator.GetLogFileName("Umbraco.mdf"));
+        => Assert.That(SqlServerDatabaseCreator.GetLogFileName("Umbraco.mdf"), Is.EqualTo("Umbraco_log.ldf"));
 
     [Test]
     public void Can_Derive_A_Log_File_Whose_Name_Matches_The_Log_Name()
@@ -70,8 +70,8 @@ public class SqlServerDatabaseCreatorTests
         // The two are used together in a single CREATE DATABASE statement, so they must agree.
         var dataFileName = Path.Combine("umbraco", "Data", "My.Site.mdf");
 
-        Assert.AreEqual(
-            SqlServerDatabaseCreator.GetLogName(dataFileName) + ".ldf",
-            Path.GetFileName(SqlServerDatabaseCreator.GetLogFileName(dataFileName)));
+        Assert.That(
+            Path.GetFileName(SqlServerDatabaseCreator.GetLogFileName(dataFileName)),
+            Is.EqualTo(SqlServerDatabaseCreator.GetLogName(dataFileName) + ".ldf"));
     }
 }

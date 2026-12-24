@@ -38,7 +38,7 @@ public class AncestorsDocumentBlueprintTreeControllerTests : ManagementApiUserGr
             $"Test Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(folder.Success, $"Failed to create the folder: {folder.Status}");
+        Assert.That(folder.Success, Is.True, $"Failed to create the folder: {folder.Status}");
         _folderKey = folder.Result!.Key;
 
         var blueprint = await ContentBlueprintEditingService.CreateAsync(
@@ -49,7 +49,7 @@ public class AncestorsDocumentBlueprintTreeControllerTests : ManagementApiUserGr
                 Variants = [new VariantModel { Name = $"Blueprint {Guid.NewGuid()}" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(blueprint.Success, $"Failed to create the blueprint: {blueprint.Status}");
+        Assert.That(blueprint.Success, Is.True, $"Failed to create the blueprint: {blueprint.Status}");
         _blueprintKey = blueprint.Result.Content!.Key;
     }
 

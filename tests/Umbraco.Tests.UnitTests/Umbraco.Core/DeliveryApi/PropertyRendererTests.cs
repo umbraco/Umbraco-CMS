@@ -21,7 +21,7 @@ public class PropertyRendererTests : DeliveryApiTests
         var property = SetupProperty(value, true);
         var renderer = new ApiPropertyRenderer(new NoopPublishedValueFallback());
 
-        Assert.AreEqual(value, renderer.GetPropertyValue(property, false));
+        Assert.That(renderer.GetPropertyValue(property, false), Is.EqualTo(value));
     }
 
     [TestCase(123)]
@@ -33,7 +33,7 @@ public class PropertyRendererTests : DeliveryApiTests
         var property = SetupProperty(value, false);
         var renderer = new ApiPropertyRenderer(new NoopPublishedValueFallback());
 
-        Assert.AreEqual(null, renderer.GetPropertyValue(property, false));
+        Assert.That(renderer.GetPropertyValue(property, false), Is.EqualTo(null));
     }
 
     [TestCase(123)]
@@ -50,7 +50,7 @@ public class PropertyRendererTests : DeliveryApiTests
             .Returns(true);
         var renderer = new ApiPropertyRenderer(customPublishedValueFallback.Object);
 
-        Assert.AreEqual("Default value", renderer.GetPropertyValue(property, false));
+        Assert.That(renderer.GetPropertyValue(property, false), Is.EqualTo("Default value"));
     }
 
     // The property has no value for the segment it resolves, whether or not the variation context segment is set.
@@ -65,7 +65,7 @@ public class PropertyRendererTests : DeliveryApiTests
             Mock.Of<IPropertyRenderingContextAccessor>());
         var renderer = new ApiPropertyRenderer(publishedValueFallback);
 
-        Assert.AreEqual("Default segment Delivery API value", renderer.GetPropertyValue(property, false));
+        Assert.That(renderer.GetPropertyValue(property, false), Is.EqualTo("Default segment Delivery API value"));
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class PropertyRendererTests : DeliveryApiTests
         var customPublishedValueFallback = new Mock<IPublishedValueFallback>();
         var renderer = new ApiPropertyRenderer(customPublishedValueFallback.Object);
 
-        Assert.AreEqual("Default segment Delivery API value", renderer.GetPropertyValue(property, false));
+        Assert.That(renderer.GetPropertyValue(property, false), Is.EqualTo("Default segment Delivery API value"));
         object? value;
         customPublishedValueFallback.Verify(
             p => p.TryGetValue(It.IsAny<IPublishedProperty>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<Fallback>(), It.IsAny<object?>(), out value),

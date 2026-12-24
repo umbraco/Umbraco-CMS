@@ -73,7 +73,7 @@ public class BatchElementsControllerTests : ManagementApiUserGroupTestBase<Batch
             ])
             .Build();
         var createGroupResult = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createGroupResult.Success, $"Failed to create user group with status {createGroupResult.Status}.");
+        Assert.That(createGroupResult.Success, Is.True, $"Failed to create user group with status {createGroupResult.Status}.");
 
         await AuthenticateClientAsync(Client, $"{Guid.NewGuid()}@test.com", UserPassword, userGroup.Key);
 
@@ -82,8 +82,8 @@ public class BatchElementsControllerTests : ManagementApiUserGroupTestBase<Batch
         var body = await response.Content.ReadFromJsonAsync<BatchResponseModel<ElementResponseModel>>(JsonSerializerOptions);
 
         // Assert
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
-        Assert.AreEqual(1, body!.Total);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+        Assert.That(body!.Total, Is.EqualTo(1));
         Assert.That(body.Items.Select(i => i.Id), Is.EquivalentTo(new[] { accessibleElementKey }));
     }
 
@@ -105,7 +105,7 @@ public class BatchElementsControllerTests : ManagementApiUserGroupTestBase<Batch
             ])
             .Build();
         var createGroupResult = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createGroupResult.Success, $"Failed to create user group with status {createGroupResult.Status}.");
+        Assert.That(createGroupResult.Success, Is.True, $"Failed to create user group with status {createGroupResult.Status}.");
 
         await AuthenticateClientAsync(Client, $"{Guid.NewGuid()}@test.com", UserPassword, userGroup.Key);
 
@@ -114,8 +114,8 @@ public class BatchElementsControllerTests : ManagementApiUserGroupTestBase<Batch
         var body = await response.Content.ReadFromJsonAsync<BatchResponseModel<ElementResponseModel>>(JsonSerializerOptions);
 
         // Assert
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
-        Assert.AreEqual(1, body!.Total);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+        Assert.That(body!.Total, Is.EqualTo(1));
         Assert.That(body.Items.Select(i => i.Id), Is.EquivalentTo(new[] { accessibleElementKey }));
     }
 
@@ -136,7 +136,7 @@ public class BatchElementsControllerTests : ManagementApiUserGroupTestBase<Batch
             Variants = [new VariantModel { Name = name }],
         };
         var response = await ElementEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(response.Success, $"Failed to create element: {response.Status}");
+        Assert.That(response.Success, Is.True, $"Failed to create element: {response.Status}");
         return response.Result!.Content!.Key;
     }
 }

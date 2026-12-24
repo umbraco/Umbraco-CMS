@@ -36,7 +36,7 @@ public class ScaffoldDocumentBlueprintControllerTests : ManagementApiUserGroupTe
                 Variants = [new VariantModel { Name = $"Blueprint {Guid.NewGuid()}" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the blueprint: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the blueprint: {result.Status}");
         _documentBlueprintKey = result.Result.Content!.Key;
     }
 

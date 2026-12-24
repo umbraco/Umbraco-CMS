@@ -297,18 +297,18 @@ internal sealed class PickerValueConvertersColdReadTests : UmbracoIntegrationTes
         GetRequiredService<IVariationContextAccessor>().VariationContext = new VariationContext(DefaultCulture);
 
         IPublishedContent? publishedHost = await PublishedContentCache.GetByIdAsync(host.Key);
-        Assert.IsNotNull(publishedHost);
+        Assert.That(publishedHost, Is.Not.Null);
 
         // Sanity-check the precondition: the picked items are genuinely cold, so a passing test cannot be a false green
         // from a warm cache.
         foreach (Guid key in documentKeys)
         {
-            Assert.IsFalse(DocumentCacheService.TryGetCached(key, false, out _), "Picked documents must not be cached before the conversion.");
+            Assert.That(DocumentCacheService.TryGetCached(key, false, out _), Is.False, "Picked documents must not be cached before the conversion.");
         }
 
         foreach (Guid key in mediaKeys)
         {
-            Assert.IsFalse(MediaCacheService.TryGetCached(key, out _), "Picked media must not be cached before the conversion.");
+            Assert.That(MediaCacheService.TryGetCached(key, out _), Is.False, "Picked media must not be cached before the conversion.");
         }
 
         _countingRepository.Reset();

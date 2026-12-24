@@ -30,14 +30,14 @@ public class EntityDataPickerPropertyValueEditorTests
         var result = editor.Validate(serializedValue, false, null, PropertyValidationContext.Empty());
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(1));
 
             var validationResult = result.First();
-            Assert.AreEqual("validation_entriesShort", validationResult.ErrorMessage);
+            Assert.That(validationResult.ErrorMessage, Is.EqualTo("validation_entriesShort"));
         }
     }
 
@@ -56,14 +56,14 @@ public class EntityDataPickerPropertyValueEditorTests
         var result = editor.Validate(serializedValue, false, null, PropertyValidationContext.Empty());
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(1));
 
             var validationResult = result.First();
-            Assert.AreEqual("validation_entriesExceed", validationResult.ErrorMessage);
+            Assert.That(validationResult.ErrorMessage, Is.EqualTo("validation_entriesExceed"));
         }
     }
 
@@ -75,7 +75,7 @@ public class EntityDataPickerPropertyValueEditorTests
 
         var result = editor.Validate(value, false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase(null, Constants.Validation.ErrorMessages.Properties.Missing)]
@@ -86,8 +86,8 @@ public class EntityDataPickerPropertyValueEditorTests
 
         var result = editor.Validate(value, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(expectedErrorMessage, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(expectedErrorMessage));
     }
 
     [Test]
@@ -97,7 +97,7 @@ public class EntityDataPickerPropertyValueEditorTests
 
         var result = editor.Validate("{\"ids\":[\"1\",\"2\"]}", true, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     private static EntityDataPickerPropertyEditor.EntityDataPickerPropertyValueEditor CreateValueEditor()

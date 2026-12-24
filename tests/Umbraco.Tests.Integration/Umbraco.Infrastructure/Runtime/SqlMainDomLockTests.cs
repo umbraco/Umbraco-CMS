@@ -19,7 +19,7 @@ using ICoreScope = Umbraco.Cms.Core.Scoping.ICoreScope;
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Runtime;
 
 [TestFixture]
-[Timeout(120000)]
+[CancelAfter(120000)]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
 internal sealed class SqlMainDomLockTests : UmbracoIntegrationTest
 {

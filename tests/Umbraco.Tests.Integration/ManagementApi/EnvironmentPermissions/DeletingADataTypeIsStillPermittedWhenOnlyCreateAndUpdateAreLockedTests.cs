@@ -43,7 +43,7 @@ internal sealed class DeletingADataTypeIsStillPermittedWhenOnlyCreateAndUpdateAr
                 .Done()
             .Build();
         var result = await DataTypeService.CreateAsync(dataType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         _dataTypeKey = result.Result.Key;
 
         MethodSelector = x => x.Delete(CancellationToken.None, _dataTypeKey);
@@ -54,8 +54,8 @@ internal sealed class DeletingADataTypeIsStillPermittedWhenOnlyCreateAndUpdateAr
     {
         var response = await Client.DeleteAsync(Url);
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-        Assert.IsNull(DataTypeService.GetAsync(_dataTypeKey).GetAwaiter().GetResult());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(DataTypeService.GetAsync(_dataTypeKey).GetAwaiter().GetResult(), Is.Null);
     }
 
     /// <summary>

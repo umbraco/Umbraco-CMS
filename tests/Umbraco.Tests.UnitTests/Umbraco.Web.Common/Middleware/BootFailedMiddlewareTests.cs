@@ -37,7 +37,7 @@ public class BootFailedMiddlewareTests
         var bootException = new BootFailedException("Test failure");
         var middleware = CreateMiddleware(RuntimeLevel.BootFailed, isDebug: true, bootFailedException: bootException);
 
-        Assert.ThrowsAsync<BootFailedException>(() => middleware.InvokeAsync(context, _ => Task.CompletedTask));
+        await Assert.ThatAsync(() => middleware.InvokeAsync(context, _ => Task.CompletedTask), Throws.TypeOf<BootFailedException>());
     }
 
     [TestCase(RuntimeLevel.Run)]

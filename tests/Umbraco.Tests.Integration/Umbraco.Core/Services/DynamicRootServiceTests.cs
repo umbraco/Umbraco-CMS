@@ -207,8 +207,8 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
-            CollectionAssert.Contains(result, startNodeSelector.Context.CurrentKey.Value);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result, Has.Member(startNodeSelector.Context.CurrentKey.Value));
         });
     }
 
@@ -241,7 +241,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(0, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(0));
         });
     }
 
@@ -278,7 +278,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(0, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(0));
         });
     }
 
@@ -328,8 +328,8 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
-            CollectionAssert.Contains(result, ContentActs2022.Key);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result, Has.Member(ContentActs2022.Key));
         });
     }
 
@@ -377,8 +377,8 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
-            CollectionAssert.Contains(result, contentNewActs.Key);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result, Has.Member(contentNewActs.Key));
         });
     }
 
@@ -421,7 +421,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = (await DynamicRootService.GetDynamicRootsAsync(startNodeSelector)).ToList();
 
         // Assert
-        CollectionAssert.AreEqual(expected.Select(x => x.Key), result);
+        Assert.That(result, Is.EqualTo(expected.Select(x => x.Key)).AsCollection);
     }
 
     /// <summary>
@@ -460,7 +460,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = (await DynamicRootService.GetDynamicRootsAsync(startNodeSelector)).ToList();
 
         // Assert - Ran-D resolves to Acts and the two stages to Stages, where previously a single one was picked
-        CollectionAssert.AreEquivalent(new[] { ContentActs2022.Key, ContentStages2022.Key }, result);
+        Assert.That(result, Is.EquivalentTo(new[] { ContentActs2022.Key, ContentStages2022.Key }));
     }
 
     /// <summary>
@@ -512,9 +512,9 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = (await DynamicRootService.GetDynamicRootsAsync(startNodeSelector)).ToList();
 
         // Assert
-        CollectionAssert.AreEquivalent(
-            new[] { ContentStage2022Red.Key, ContentStage2022Blue.Key, deepStage2023.Key },
-            result);
+        Assert.That(
+            result,
+            Is.EquivalentTo(new[] { ContentStage2022Red.Key, ContentStage2022Blue.Key, deepStage2023.Key }));
     }
 
     /// <summary>
@@ -542,7 +542,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         }
 
         // Assert
-        Assert.AreEqual(ContentActs2022.Key, result);
+        Assert.That(result, Is.EqualTo(ContentActs2022.Key));
     }
 
     /// <summary>
@@ -573,7 +573,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         }
 
         // Assert
-        Assert.AreEqual(stages2024.Key, result);
+        Assert.That(result, Is.EqualTo(stages2024.Key));
     }
 
     // More origins than fit the parameters of a single statement, so the two given origins are queried separately.
@@ -614,8 +614,8 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
-            CollectionAssert.Contains(result, ContentStages2022.Key);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result, Has.Member(ContentStages2022.Key));
         });
     }
 
@@ -647,8 +647,8 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
-            CollectionAssert.Contains(result, startNodeSelector.Context.CurrentKey.Value);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result, Has.Member(startNodeSelector.Context.CurrentKey.Value));
         });
     }
 
@@ -673,8 +673,8 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
-            CollectionAssert.Contains(result, startNodeSelector.Context.ParentKey);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result, Has.Member(startNodeSelector.Context.ParentKey));
         });
     }
 
@@ -720,7 +720,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = (await DynamicRootService.GetDynamicRootsAsync(startNodeSelector)).ToList();
 
         // Assert
-        Assert.AreEqual(0, result.Count());
+        Assert.That(result.Count(), Is.EqualTo(0));
     }
 
     /// <summary>
@@ -761,7 +761,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         // Assert - should resolve the same as if editing existing content at the same tree position
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(1));
             Assert.That(result, Has.Member(ContentStages2022.Key));
         });
     }
@@ -784,7 +784,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(selector.Context.ParentKey, result);
+        Assert.That(result, Is.EqualTo(selector.Context.ParentKey));
     }
 
     /// <summary>
@@ -805,7 +805,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(selector.Context.CurrentKey, result);
+        Assert.That(result, Is.EqualTo(selector.Context.CurrentKey));
     }
 
     /// <summary>
@@ -827,7 +827,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     /// <summary>
@@ -849,7 +849,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(ContentYears.Key, result);
+        Assert.That(result, Is.EqualTo(ContentYears.Key));
     }
 
     /// <summary>
@@ -873,7 +873,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(ContentYears.Key, result);
+        Assert.That(result, Is.EqualTo(ContentYears.Key));
     }
 
     /// <summary>
@@ -898,7 +898,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(Constants.System.RootSystemKey, result);
+        Assert.That(result, Is.EqualTo(Constants.System.RootSystemKey));
     }
 
     /// <summary>
@@ -932,7 +932,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(origin.Key, result);
+        Assert.That(result, Is.EqualTo(origin.Key));
     }
 
     /// <summary>
@@ -966,7 +966,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(ContentYears.Key, result);
+        Assert.That(result, Is.EqualTo(ContentYears.Key));
     }
 
     /// <summary>
@@ -991,7 +991,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.AreEqual(ContentYears.Key, result);
+        Assert.That(result, Is.EqualTo(ContentYears.Key));
     }
 
     /// <summary>
@@ -1017,7 +1017,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     /// <summary>
@@ -1043,7 +1043,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
     }
 
     /// <summary>
@@ -1069,7 +1069,7 @@ internal sealed class DynamicRootServiceTests : UmbracoIntegrationTest
         var result = DynamicRootService.FindOriginKey(selector);
 
         // Assert
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     private static ContentTypeSort CreateContentTypeSort(ContentType contentType, int sortOrder)

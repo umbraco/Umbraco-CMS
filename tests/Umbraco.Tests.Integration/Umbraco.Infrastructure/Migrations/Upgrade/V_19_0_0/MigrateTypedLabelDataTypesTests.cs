@@ -118,7 +118,7 @@ internal sealed class MigrateTypedLabelDataTypesTests : UmbracoIntegrationTest
         // A clean install seeds these already on the typed editors, so this covers DatabaseDataCreator rather than
         // the migration - see Moves_The_Built_In_Label_Data_Types_From_The_Legacy_Shape for the upgrade path. They
         // back the built-in media and member properties, so neither route may leave them behind.
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That(
                 (await DataTypeService.GetAsync(Constants.DataTypes.Guids.LabelIntGuid))?.EditorAlias,
@@ -164,7 +164,7 @@ internal sealed class MigrateTypedLabelDataTypesTests : UmbracoIntegrationTest
 
         await ExecuteMigration();
 
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             foreach ((Guid key, var valueType, var expectedEditorAlias) in legacyShape)
             {

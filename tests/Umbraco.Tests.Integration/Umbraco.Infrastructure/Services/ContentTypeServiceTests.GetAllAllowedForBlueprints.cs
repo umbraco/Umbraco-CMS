@@ -20,9 +20,9 @@ internal sealed partial class ContentTypeServiceTests
 
         var result = await ContentTypeService.GetAllAllowedForBlueprintsAsync(null, 0, 100);
 
-        Assert.AreEqual(1, result.Total);
-        Assert.AreEqual(1, result.Items.Count());
-        Assert.AreEqual("documentType", result.Items.First().Alias);
+        Assert.That(result.Total, Is.EqualTo(1));
+        Assert.That(result.Items.Count(), Is.EqualTo(1));
+        Assert.That(result.Items.First().Alias, Is.EqualTo("documentType"));
     }
 
     [Test]
@@ -36,8 +36,8 @@ internal sealed partial class ContentTypeServiceTests
 
         var result = await ContentTypeService.GetAllAllowedForBlueprintsAsync(null, 0, 100);
 
-        Assert.AreEqual(1, result.Total);
-        Assert.AreEqual("documentType", result.Items.First().Alias);
+        Assert.That(result.Total, Is.EqualTo(1));
+        Assert.That(result.Items.First().Alias, Is.EqualTo("documentType"));
     }
 
     [Test]
@@ -50,12 +50,12 @@ internal sealed partial class ContentTypeServiceTests
         }
 
         var firstPage = await ContentTypeService.GetAllAllowedForBlueprintsAsync(null, 0, 2);
-        Assert.AreEqual(3, firstPage.Total);
-        Assert.AreEqual(2, firstPage.Items.Count());
+        Assert.That(firstPage.Total, Is.EqualTo(3));
+        Assert.That(firstPage.Items.Count(), Is.EqualTo(2));
 
         var secondPage = await ContentTypeService.GetAllAllowedForBlueprintsAsync(null, 2, 2);
-        Assert.AreEqual(3, secondPage.Total);
-        Assert.AreEqual(1, secondPage.Items.Count());
+        Assert.That(secondPage.Total, Is.EqualTo(3));
+        Assert.That(secondPage.Items.Count(), Is.EqualTo(1));
     }
 
     [Test]
@@ -70,8 +70,8 @@ internal sealed partial class ContentTypeServiceTests
 
         var result = await ContentTypeService.GetAllAllowedForBlueprintsAsync(null, 0, 100);
 
-        Assert.AreEqual(1, result.Total);
-        Assert.AreEqual("otherDocumentType", result.Items.First().Alias);
+        Assert.That(result.Total, Is.EqualTo(1));
+        Assert.That(result.Items.First().Alias, Is.EqualTo("otherDocumentType"));
     }
 
     [Test]
@@ -86,8 +86,8 @@ internal sealed partial class ContentTypeServiceTests
         var parentKey = Guid.NewGuid();
         await ContentTypeService.GetAllAllowedForBlueprintsAsync(parentKey, 0, 100);
 
-        Assert.IsTrue(ContentTypeFilterCapturingBlueprintParentKey.WasCalled);
-        Assert.AreEqual(parentKey, ContentTypeFilterCapturingBlueprintParentKey.LastParentKey);
+        Assert.That(ContentTypeFilterCapturingBlueprintParentKey.WasCalled, Is.True);
+        Assert.That(ContentTypeFilterCapturingBlueprintParentKey.LastParentKey, Is.EqualTo(parentKey));
     }
 
     [Test]
@@ -101,8 +101,8 @@ internal sealed partial class ContentTypeServiceTests
 
         await ContentTypeService.GetAllAllowedForBlueprintsAsync(null, 0, 100);
 
-        Assert.IsTrue(ContentTypeFilterCapturingBlueprintParentKey.WasCalled);
-        Assert.IsNull(ContentTypeFilterCapturingBlueprintParentKey.LastParentKey);
+        Assert.That(ContentTypeFilterCapturingBlueprintParentKey.WasCalled, Is.True);
+        Assert.That(ContentTypeFilterCapturingBlueprintParentKey.LastParentKey, Is.Null);
     }
 
     public static void ConfigureContentTypeFilterExcludingFromBlueprints(IUmbracoBuilder builder)

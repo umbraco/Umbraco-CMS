@@ -30,7 +30,7 @@ public class ServerInformationServiceTests
     {
         ServerInformation result = CreateSut(runtimeMode: runtimeMode).GetServerInformation();
 
-        Assert.AreEqual(runtimeMode, result.RuntimeMode);
+        Assert.That(result.RuntimeMode, Is.EqualTo(runtimeMode));
     }
 
     [Test]
@@ -40,7 +40,7 @@ public class ServerInformationServiceTests
 
         ServerInformation result = CreateSut(semVersion: semVersion).GetServerInformation();
 
-        Assert.AreEqual(semVersion, result.SemVersion);
+        Assert.That(result.SemVersion, Is.EqualTo(semVersion));
     }
 
     [Test]
@@ -48,7 +48,7 @@ public class ServerInformationServiceTests
     {
         ServerInformation result = CreateSut().GetServerInformation();
 
-        Assert.AreEqual(TestTimeZone, result.TimeZoneInfo);
+        Assert.That(result.TimeZoneInfo, Is.EqualTo(TestTimeZone));
     }
 
     [Test]

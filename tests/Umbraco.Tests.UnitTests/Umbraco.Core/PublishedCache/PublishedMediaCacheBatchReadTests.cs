@@ -28,6 +28,6 @@ public class PublishedMediaCacheBatchReadTests
     {
         var cache = new Mock<IPublishedMediaCache> { CallBase = true };
 
-        Assert.IsEmpty(cache.Object.GetByIds([]));
+        Assert.That(cache.Object.GetByIds([]), Is.Empty);
     }
 }

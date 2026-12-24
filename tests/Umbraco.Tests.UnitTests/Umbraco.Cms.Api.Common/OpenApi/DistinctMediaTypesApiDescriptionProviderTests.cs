@@ -23,10 +23,10 @@ public class DistinctMediaTypesApiDescriptionProviderTests
 
         new DistinctMediaTypesApiDescriptionProvider().OnProvidersExecuted(context);
 
-        CollectionAssert.AreEqual(
-            new[] { "application/json", "text/json" },
-            responseType.ApiResponseFormats.Select(f => f.MediaType));
-        Assert.AreSame(first, responseType.ApiResponseFormats[0].Formatter);
+        Assert.That(
+            responseType.ApiResponseFormats.Select(f => f.MediaType),
+            Is.EqualTo(new[] { "application/json", "text/json" }).AsCollection);
+        Assert.That(responseType.ApiResponseFormats[0].Formatter, Is.SameAs(first));
     }
 
     [Test]
@@ -41,9 +41,9 @@ public class DistinctMediaTypesApiDescriptionProviderTests
 
         new DistinctMediaTypesApiDescriptionProvider().OnProvidersExecuted(context);
 
-        CollectionAssert.AreEqual(
-            new[] { "application/json", "multipart/form-data" },
-            context.Results[0].SupportedRequestFormats.Select(f => f.MediaType));
+        Assert.That(
+            context.Results[0].SupportedRequestFormats.Select(f => f.MediaType),
+            Is.EqualTo(new[] { "application/json", "multipart/form-data" }).AsCollection);
     }
 
     [Test]
@@ -56,7 +56,7 @@ public class DistinctMediaTypesApiDescriptionProviderTests
 
         new DistinctMediaTypesApiDescriptionProvider().OnProvidersExecuted(context);
 
-        Assert.AreEqual(2, responseType.ApiResponseFormats.Count);
+        Assert.That(responseType.ApiResponseFormats, Has.Count.EqualTo(2));
     }
 
     private static ApiDescriptionProviderContext ContextWith(Action<ApiDescription> configure)

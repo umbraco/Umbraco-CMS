@@ -25,16 +25,16 @@ public class ContentMapDefinitionTests
             .Select(value => (value.Culture, value.Segment, value.Alias))
             .ToArray();
 
-        CollectionAssert.AreEqual(
-            new (string?, string?, string)[]
+        Assert.That(
+            values,
+            Is.EqualTo(new (string?, string?, string)[]
             {
                 (null, null, "body"),
                 ("da-DK", null, "body"),
                 ("da-DK", "segment-b", "title"),
                 ("en-US", null, "title"),
                 ("en-US", "segment-a", "body"),
-            },
-            values);
+            }).AsCollection);
     }
 
     [Test]
@@ -48,7 +48,7 @@ public class ContentMapDefinitionTests
             .Select(variant => variant.Culture)
             .ToArray();
 
-        CollectionAssert.AreEqual(new string?[] { "da-DK", "en-US" }, variants);
+        Assert.That(variants, Is.EqualTo(new string?[] { "da-DK", "en-US" }).AsCollection);
     }
 
     internal static IContent CreateContent(string[] cultures, params IProperty[] properties)

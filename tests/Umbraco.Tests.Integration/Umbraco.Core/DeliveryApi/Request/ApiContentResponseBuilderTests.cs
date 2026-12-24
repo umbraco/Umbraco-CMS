@@ -89,17 +89,17 @@ public class ApiContentResponseBuilderTests : UmbracoIntegrationTest
         UmbracoContextAccessor.Clear();
         var umbracoContext = UmbracoContextFactory.EnsureUmbracoContext().UmbracoContext;
         var publishedContent = umbracoContext.Content.GetById(content.Key);
-        Assert.IsNotNull(publishedContent);
+        Assert.That(publishedContent, Is.Not.Null);
 
         VariationContextAccessor.VariationContext = new VariationContext(culture: "en-US");
         var enResult = ApiContentResponseBuilder.Build(publishedContent);
-        Assert.IsNotNull(enResult);
+        Assert.That(enResult, Is.Not.Null);
 
         VariationContextAccessor.VariationContext = new VariationContext(culture: "da-DK");
         var daResult = ApiContentResponseBuilder.Build(publishedContent);
-        Assert.IsNotNull(daResult);
+        Assert.That(daResult, Is.Not.Null);
 
-        Assert.GreaterOrEqual((daResult.UpdateDate - enResult.UpdateDate).TotalMilliseconds, 200);
+        Assert.That((daResult.UpdateDate - enResult.UpdateDate).TotalMilliseconds, Is.GreaterThanOrEqualTo(200));
     }
 
     [TestCase("en-US", "nl-NL", false)]
@@ -199,7 +199,13 @@ public class ApiContentResponseBuilderTests : UmbracoIntegrationTest
             new() { ChangeTypes = TreeChangeTypes.RefreshAll }
         ];
 
-        refresher.RefreshInternal(payloads);
-        refresher.Refresh(payloads);
+        // Refreshing blocks on asynchronous work. An async test runs on a synchronization context that only
+        // pumps continuations while its single thread is idle, so blocking that thread would deadlock against
+        // the continuations being waited on. A thread-pool thread carries no such context.
+        Task.Run(() =>
+        {
+            refresher.RefreshInternal(payloads);
+            refresher.Refresh(payloads);
+        }).GetAwaiter().GetResult();
     }
 }

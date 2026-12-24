@@ -57,7 +57,7 @@ public class DocumentPreviewUrlStartNodeAccessTests : ManagementApiTest<Document
     {
         HttpResponseMessage response = await Client.GetAsync(PreviewUrl(_inaccessibleDocument.Key));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -65,7 +65,7 @@ public class DocumentPreviewUrlStartNodeAccessTests : ManagementApiTest<Document
     {
         HttpResponseMessage response = await Client.GetAsync(PreviewUrl(_accessibleDocument.Key));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     // GetManagementApiUrl requires the action to take a CancellationToken, which this one doesn't.
@@ -83,7 +83,7 @@ public class DocumentPreviewUrlStartNodeAccessTests : ManagementApiTest<Document
 
         Attempt<ContentCreateResult, ContentEditingOperationStatus> attempt =
             await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the document: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the document: {attempt.Status}");
 
         return attempt.Result.Content;
     }
@@ -103,7 +103,7 @@ public class DocumentPreviewUrlStartNodeAccessTests : ManagementApiTest<Document
 
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         var email = $"{alias}@umbraco.com";
 

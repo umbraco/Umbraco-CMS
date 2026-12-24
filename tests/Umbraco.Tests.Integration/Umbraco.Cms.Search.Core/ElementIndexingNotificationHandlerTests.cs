@@ -566,12 +566,12 @@ public class ElementIndexingNotificationHandlerTests : PropertyValueHandlerTests
         {
             foreach (var absentText in absent)
             {
-                CollectionAssert.DoesNotContain(publishedValue.Texts, absentText);
+                Assert.That(publishedValue.Texts, Has.No.Member(absentText));
             }
 
             foreach (var presentText in present)
             {
-                CollectionAssert.Contains(publishedValue.Texts, presentText);
+                Assert.That(publishedValue.Texts, Has.Member(presentText));
             }
         });
     }
@@ -604,7 +604,7 @@ public class ElementIndexingNotificationHandlerTests : PropertyValueHandlerTests
         Assert.That(publishedValue, Is.Not.Null);
         foreach (var expectedText in expectedTexts)
         {
-            CollectionAssert.Contains(publishedValue.Texts, expectedText);
+            Assert.That(publishedValue.Texts, Has.Member(expectedText));
         }
     }
 

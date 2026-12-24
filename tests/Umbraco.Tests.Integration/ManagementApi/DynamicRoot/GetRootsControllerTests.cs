@@ -28,7 +28,7 @@ public class GetRootsControllerTests : ManagementApiTest<GetRootsController>
     {
         DynamicRootResponseModel result = await QueryAsync("ContentRoot", null, Guid.Empty, null);
 
-        Assert.IsEmpty(result.Roots);
+        Assert.That(result.Roots, Is.Empty);
     }
 
     [Test]
@@ -36,7 +36,7 @@ public class GetRootsControllerTests : ManagementApiTest<GetRootsController>
     {
         DynamicRootResponseModel result = await QueryAsync("ByKey", Constants.System.RootSystemKey, Guid.Empty, null);
 
-        Assert.IsEmpty(result.Roots);
+        Assert.That(result.Roots, Is.Empty);
     }
 
     [Test]
@@ -51,7 +51,7 @@ public class GetRootsControllerTests : ManagementApiTest<GetRootsController>
             null,
             new DynamicRootQueryStepRequestModel { Alias = "NearestDescendantOrSelf", DocumentTypeIds = [contentType.Key] });
 
-        CollectionAssert.AreEqual(new[] { root.Key }, result.Roots);
+        Assert.That(result.Roots, Is.EqualTo(new[] { root.Key }).AsCollection);
     }
 
     [Test]
@@ -61,7 +61,7 @@ public class GetRootsControllerTests : ManagementApiTest<GetRootsController>
 
         DynamicRootResponseModel result = await QueryAsync("Site", null, root.Key, child.Key);
 
-        CollectionAssert.AreEqual(new[] { root.Key }, result.Roots);
+        Assert.That(result.Roots, Is.EqualTo(new[] { root.Key }).AsCollection);
     }
 
     private async Task<(IContentType ContentType, IContent Root, IContent Child)> CreateContentAsync()
@@ -103,10 +103,10 @@ public class GetRootsControllerTests : ManagementApiTest<GetRootsController>
         };
 
         HttpResponseMessage response = await Client.PostAsync(Url, JsonContent.Create(requestModel));
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         DynamicRootResponseModel? result = await response.Content.ReadFromJsonAsync<DynamicRootResponseModel>();
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
         return result!;
     }
 }

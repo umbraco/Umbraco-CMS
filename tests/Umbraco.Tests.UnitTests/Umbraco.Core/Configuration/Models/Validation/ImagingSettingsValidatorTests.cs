@@ -17,7 +17,7 @@ public class ImagingSettingsValidatorTests
     {
         ValidateOptionsResult result = Validate(new ImagingMemorySettings());
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
     }
 
     [Test]
@@ -31,7 +31,7 @@ public class ImagingSettingsValidatorTests
             MaximumDecodedImageMegabytes = 0,
         });
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class ImagingSettingsValidatorTests
             MaximumDecodedImageMegabytes = 512,
         });
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
     }
 
     [Test]
@@ -89,7 +89,7 @@ public class ImagingSettingsValidatorTests
             MaximumPoolSizeMegabytes = ImagingMemorySettings.MaximumConfigurablePoolSizeMegabytes,
         });
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class ImagingSettingsValidatorTests
         // asking for no throttle, so it is not treated as a mistake.
         ValidateOptionsResult result = Validate(new ImagingMemorySettings { MaximumConcurrentProcessing = int.MaxValue });
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
     }
 
     private static void AssertFailureNames(ValidateOptionsResult result, string setting)

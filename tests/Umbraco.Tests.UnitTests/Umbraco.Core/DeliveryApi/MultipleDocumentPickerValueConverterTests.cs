@@ -21,8 +21,8 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(typeof(IEnumerable<IPublishedContent>), valueConverter.GetPropertyValueType(PropertyType()));
-            Assert.AreEqual(typeof(IEnumerable<IApiContent>), valueConverter.GetDeliveryApiPropertyValueType(PropertyType()));
+            Assert.That(valueConverter.GetPropertyValueType(PropertyType()), Is.EqualTo(typeof(IEnumerable<IPublishedContent>)));
+            Assert.That(valueConverter.GetDeliveryApiPropertyValueType(PropertyType()), Is.EqualTo(typeof(IEnumerable<IApiContent>)));
         });
     }
 
@@ -38,9 +38,9 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
             Serialize(PublishedContent.Key),
             false) as IEnumerable<IPublishedContent>;
 
-        Assert.NotNull(result);
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(PublishedContent.Key, result.First().Key);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().Key, Is.EqualTo(PublishedContent.Key));
     }
 
     [Test]
@@ -55,9 +55,9 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
             Serialize(PublishedContent.Key, Guid.NewGuid()),
             false) as IEnumerable<IPublishedContent>;
 
-        Assert.NotNull(result);
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(PublishedContent.Key, result.First().Key);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().Key, Is.EqualTo(PublishedContent.Key));
     }
 
     [Test]
@@ -94,8 +94,8 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
             Serialize(PublishedMedia.Key),
             false) as IEnumerable<IPublishedContent>;
 
-        Assert.NotNull(result);
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase(null)]
@@ -112,8 +112,8 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
             inter,
             false) as IEnumerable<IPublishedContent>;
 
-        Assert.NotNull(result);
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result, Is.Empty);
     }
 
     [Test]
@@ -129,11 +129,11 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
             false,
             false) as IEnumerable<IApiContent>;
 
-        Assert.NotNull(result);
+        Assert.That(result, Is.Not.Null);
         var content = result.Single();
-        Assert.AreEqual("The page", content.Name);
-        Assert.AreEqual(PublishedContent.Key, content.Id);
-        Assert.AreEqual("TheContentType", content.ContentType);
+        Assert.That(content.Name, Is.EqualTo("The page"));
+        Assert.That(content.Id, Is.EqualTo(PublishedContent.Key));
+        Assert.That(content.ContentType, Is.EqualTo("TheContentType"));
     }
 
     [Test]
@@ -153,8 +153,8 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
             false,
             false) as IEnumerable<IApiContent>;
 
-        Assert.NotNull(result);
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase("nl-NL", new[] { "nl-NL", "invariant" })]

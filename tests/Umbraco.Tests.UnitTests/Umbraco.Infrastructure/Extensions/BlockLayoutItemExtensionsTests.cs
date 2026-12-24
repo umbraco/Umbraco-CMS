@@ -21,9 +21,9 @@ public class BlockLayoutItemExtensionsTests
     {
         Guid[] keys = CreateNestedLayout().FlattenLayoutItems().Select(item => item.ContentKey).ToArray();
 
-        CollectionAssert.AreEquivalent(
-            new[] { _rootContainerKey, _nestedSiblingKey, _nestedContainerKey, _deepestKey, _rootSiblingKey },
-            keys);
+        Assert.That(
+            keys,
+            Is.EquivalentTo(new[] { _rootContainerKey, _nestedSiblingKey, _nestedContainerKey, _deepestKey, _rootSiblingKey }));
     }
 
     [Test]
@@ -31,14 +31,14 @@ public class BlockLayoutItemExtensionsTests
     {
         Guid[] keys = CreateNestedLayout().FlattenLayoutItems().Select(item => item.ContentKey).ToArray();
 
-        CollectionAssert.AreEqual(
-            new[] { _rootContainerKey, _nestedSiblingKey, _nestedContainerKey, _deepestKey, _rootSiblingKey },
-            keys);
+        Assert.That(
+            keys,
+            Is.EqualTo(new[] { _rootContainerKey, _nestedSiblingKey, _nestedContainerKey, _deepestKey, _rootSiblingKey }).AsCollection);
     }
 
     [Test]
     public void Returns_Empty_For_Empty_Input()
-        => CollectionAssert.IsEmpty(Array.Empty<IBlockLayoutItem>().FlattenLayoutItems());
+        => Assert.That(Array.Empty<IBlockLayoutItem>().FlattenLayoutItems(), Is.Empty);
 
     [Test]
     public void Returns_Layout_Items_Without_Contained_Layouts_As_Is()
@@ -46,7 +46,7 @@ public class BlockLayoutItemExtensionsTests
         var first = new BlockListLayoutItem(_rootContainerKey);
         var second = new BlockListLayoutItem(_rootSiblingKey);
 
-        CollectionAssert.AreEqual(new IBlockLayoutItem[] { first, second }, new IBlockLayoutItem[] { first, second }.FlattenLayoutItems());
+        Assert.That(new IBlockLayoutItem[] { first, second }.FlattenLayoutItems(), Is.EqualTo(new IBlockLayoutItem[] { first, second }).AsCollection);
     }
 
     private static IBlockLayoutItem[] CreateNestedLayout()

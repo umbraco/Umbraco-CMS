@@ -64,7 +64,7 @@ public class PublishedRouterTests
                 .CleanedUmbracoUrl);
         var result = publishedRouter.BuildRequest(request);
 
-        Assert.IsFalse(result.Success());
+        Assert.That(result.Success(), Is.False);
     }
 
     [Test]
@@ -81,7 +81,7 @@ public class PublishedRouterTests
         request.SetRedirect("/hello");
         var result = publishedRouter.BuildRequest(request);
 
-        Assert.IsFalse(result.Success());
+        Assert.That(result.Success(), Is.False);
     }
 
     [Test]
@@ -94,8 +94,8 @@ public class PublishedRouterTests
             hasPublishedAncestorPath: true,
             isInPreview: false);
 
-        Assert.IsTrue(router.FindAndSetDomain(request));
-        Assert.AreEqual("da-DK", request.Domain?.Culture);
+        Assert.That(router.FindAndSetDomain(request), Is.True);
+        Assert.That(request.Domain?.Culture, Is.EqualTo("da-DK"));
     }
 
     [TestCase(false, true)]
@@ -110,7 +110,7 @@ public class PublishedRouterTests
             hasPublishedAncestorPath: hasPublishedAncestorPath,
             isInPreview: false);
 
-        Assert.IsFalse(router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.False);
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class PublishedRouterTests
             isInPreview: false,
             keyResolves: false);
 
-        Assert.IsFalse(router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.False);
     }
 
     [TestCase(true, true)]
@@ -139,7 +139,7 @@ public class PublishedRouterTests
             isInPreview: false,
             isPublishedInAnyCulture: isPublishedInAnyCulture);
 
-        Assert.AreEqual(expectedResolved, router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.EqualTo(expectedResolved));
     }
 
     [Test]
@@ -153,7 +153,7 @@ public class PublishedRouterTests
             isInPreview: false,
             isPublishedInAnyCulture: true);
 
-        Assert.IsFalse(router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.False);
     }
 
     [Test]
@@ -166,7 +166,7 @@ public class PublishedRouterTests
             hasPublishedAncestorPath: false,
             isInPreview: true);
 
-        Assert.IsTrue(router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.True);
         contentCache.Verify(x => x.GetById(1234), Times.Once);
     }
 
@@ -182,7 +182,7 @@ public class PublishedRouterTests
             isInPreview: true,
             umbracoContextInPreviewMode: false);
 
-        Assert.IsTrue(router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.True);
         contentCache.Verify(x => x.GetById(1234), Times.Once);
     }
 
@@ -198,7 +198,7 @@ public class PublishedRouterTests
             isInPreview: false,
             umbracoContextInPreviewMode: true);
 
-        Assert.IsTrue(router.FindAndSetDomain(request));
+        Assert.That(router.FindAndSetDomain(request), Is.True);
     }
 
     private async Task<(PublishedRouter Router, IPublishedRequestBuilder Request, Mock<IPublishedContentCache> ContentCache)> SetUpDomainRoutingAsync(

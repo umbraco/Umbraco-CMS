@@ -26,7 +26,7 @@ public class SecurityTokenCredentialsProviderTests : UmbracoTestServerTestBase
     {
         HttpResponseMessage response = await Client.GetAsync("/.well-known/jwks");
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         using JsonDocument jwks = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         string[] publishedModuli = jwks.RootElement

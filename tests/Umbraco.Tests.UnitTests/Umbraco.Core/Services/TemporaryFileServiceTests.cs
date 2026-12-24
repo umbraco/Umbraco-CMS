@@ -28,7 +28,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = "no-extension" });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.FileExtensionNotAllowed, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.FileExtensionNotAllowed));
     }
 
     [Test]
@@ -43,7 +43,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = "image.png" });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.Success, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.Success));
     }
 
     // '/' is invalid in a file name on every platform, unlike ':' which is only invalid on Windows.
@@ -60,7 +60,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = fileName });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.InvalidFileName, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.InvalidFileName));
     }
 
     [Test]
@@ -71,7 +71,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = "file.cshtml" });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.FileExtensionNotAllowed, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.FileExtensionNotAllowed));
     }
 
     // A trailing period is discarded when the file is created, so the name comes to rest carrying the disallowed
@@ -84,7 +84,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = "file.cshtml." });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.FileExtensionNotAllowed, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.FileExtensionNotAllowed));
     }
 
     [TestCase("image.png.")]
@@ -96,7 +96,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = fileName });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.InvalidFileName, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.InvalidFileName));
     }
 
     [TestCase("image.png")]
@@ -108,7 +108,7 @@ public class TemporaryFileServiceTests
         Attempt<TemporaryFileModel?, TemporaryFileOperationStatus> result =
             await service.CreateAsync(new CreateTemporaryFileModel { Key = Guid.NewGuid(), FileName = fileName });
 
-        Assert.AreEqual(TemporaryFileOperationStatus.Success, result.Status);
+        Assert.That(result.Status, Is.EqualTo(TemporaryFileOperationStatus.Success));
     }
 
     [TestCase("file.cshtml", "file.cshtml")] // nothing to trim
@@ -130,7 +130,7 @@ public class TemporaryFileServiceTests
     {
         var result = TemporaryFileService.TrimTrailingPeriodsAndWhitespace(input);
 
-        Assert.AreEqual(expected, result);
+        Assert.That(result, Is.EqualTo(expected));
     }
 
     [Test]
@@ -138,7 +138,7 @@ public class TemporaryFileServiceTests
     {
         var input = "file.cshtml";
 
-        Assert.AreSame(input, TemporaryFileService.TrimTrailingPeriodsAndWhitespace(input));
+        Assert.That(TemporaryFileService.TrimTrailingPeriodsAndWhitespace(input), Is.SameAs(input));
     }
 
     private static ContentSettings DisallowedExtensionContentSettings() => new()

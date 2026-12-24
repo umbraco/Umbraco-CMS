@@ -31,7 +31,7 @@ public class ModelsBuilderNotificationHandlerTests
 
         CreateSut(modelsMode, liveFactoryEnabled: true).Handle(CreateNotification(template));
 
-        Assert.AreEqual(TypedMarkup, template.Content);
+        Assert.That(template.Content, Is.EqualTo(TypedMarkup));
     }
 
     [TestCase(Constants.ModelsBuilder.ModelsModes.SourceCodeAuto)]
@@ -42,7 +42,7 @@ public class ModelsBuilderNotificationHandlerTests
 
         CreateSut(modelsMode, liveFactoryEnabled: false).Handle(CreateNotification(template));
 
-        Assert.AreEqual(TypedMarkup, template.Content);
+        Assert.That(template.Content, Is.EqualTo(TypedMarkup));
     }
 
     [Test]

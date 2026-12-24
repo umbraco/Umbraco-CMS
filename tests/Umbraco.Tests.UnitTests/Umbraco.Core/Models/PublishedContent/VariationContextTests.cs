@@ -16,7 +16,7 @@ public class VariationContextTests
 
         var segment = context.GetSegment(1, "title", () => null);
 
-        Assert.AreEqual("legacy-segment", segment);
+        Assert.That(segment, Is.EqualTo("legacy-segment"));
     }
 
     private class LegacyVariationContext : VariationContext

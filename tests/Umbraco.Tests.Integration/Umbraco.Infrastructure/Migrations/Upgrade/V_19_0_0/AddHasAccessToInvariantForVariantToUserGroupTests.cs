@@ -48,11 +48,11 @@ internal sealed class AddHasAccessToInvariantForVariantToUserGroupTests : Umbrac
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(GetColumnValue(Constants.Security.AdminGroupKey), "admin group");
-            Assert.IsTrue(GetColumnValue(groups.AllLanguages), "group with access to all languages");
-            Assert.IsTrue(GetColumnValue(groups.DefaultLanguage), "group with access to the default language");
-            Assert.IsFalse(GetColumnValue(groups.NonDefaultLanguage), "group with access to a non-default language only");
-            Assert.IsFalse(GetColumnValue(groups.NoLanguages), "group without language access");
+            Assert.That(GetColumnValue(Constants.Security.AdminGroupKey), Is.True, "admin group");
+            Assert.That(GetColumnValue(groups.AllLanguages), Is.True, "group with access to all languages");
+            Assert.That(GetColumnValue(groups.DefaultLanguage), Is.True, "group with access to the default language");
+            Assert.That(GetColumnValue(groups.NonDefaultLanguage), Is.False, "group with access to a non-default language only");
+            Assert.That(GetColumnValue(groups.NoLanguages), Is.False, "group without language access");
         });
     }
 
@@ -65,11 +65,11 @@ internal sealed class AddHasAccessToInvariantForVariantToUserGroupTests : Umbrac
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(GetColumnValue(Constants.Security.AdminGroupKey), "admin group");
-            Assert.IsTrue(GetColumnValue(groups.AllLanguages), "group with access to all languages");
-            Assert.IsTrue(GetColumnValue(groups.DefaultLanguage), "group with access to the default language");
-            Assert.IsTrue(GetColumnValue(groups.NonDefaultLanguage), "group with access to a non-default language only");
-            Assert.IsTrue(GetColumnValue(groups.NoLanguages), "group without language access");
+            Assert.That(GetColumnValue(Constants.Security.AdminGroupKey), Is.True, "admin group");
+            Assert.That(GetColumnValue(groups.AllLanguages), Is.True, "group with access to all languages");
+            Assert.That(GetColumnValue(groups.DefaultLanguage), Is.True, "group with access to the default language");
+            Assert.That(GetColumnValue(groups.NonDefaultLanguage), Is.True, "group with access to a non-default language only");
+            Assert.That(GetColumnValue(groups.NoLanguages), Is.True, "group without language access");
         });
     }
 
@@ -86,7 +86,7 @@ internal sealed class AddHasAccessToInvariantForVariantToUserGroupTests : Umbrac
                 .To<AddHasAccessToInvariantForVariantToUserGroup>("done"),
             string.Empty);
 
-        Assert.IsTrue(GetColumnValue(Constants.Security.AdminGroupKey), "admin group");
+        Assert.That(GetColumnValue(Constants.Security.AdminGroupKey), Is.True, "admin group");
     }
 
     private async Task<(Guid AllLanguages, Guid DefaultLanguage, Guid NonDefaultLanguage, Guid NoLanguages)> CreateUserGroupsAsync()
@@ -109,7 +109,7 @@ internal sealed class AddHasAccessToInvariantForVariantToUserGroupTests : Umbrac
         configure(userGroup);
 
         var result = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Could not create user group {suffix}: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Could not create user group {suffix}: {result.Status}");
         return userGroup.Key;
     }
 

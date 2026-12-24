@@ -32,15 +32,15 @@ public class DocumentTypeTreeParentTests : ManagementApiTest<ChildrenDocumentTyp
         var suffix = Guid.NewGuid().ToString("N");
 
         _folderKey = Guid.NewGuid();
-        Assert.IsTrue((await ContentTypeContainerService.CreateAsync(_folderKey, $"Folder {suffix}", null, Constants.Security.SuperUserKey)).Success);
+        Assert.That((await ContentTypeContainerService.CreateAsync(_folderKey, $"Folder {suffix}", null, Constants.Security.SuperUserKey)).Success, Is.True);
 
         _inFolderKey = Guid.NewGuid();
-        Assert.IsTrue((await ContentTypeEditingService.CreateAsync(
+        Assert.That((await ContentTypeEditingService.CreateAsync(
             new ContentTypeCreateModel { Key = _inFolderKey, Name = $"In Folder {suffix}", Alias = $"inFolder{suffix}", ContainerKey = _folderKey },
-            Constants.Security.SuperUserKey)).Success);
+            Constants.Security.SuperUserKey)).Success, Is.True);
 
         _inheritingKey = Guid.NewGuid();
-        Assert.IsTrue((await ContentTypeEditingService.CreateAsync(
+        Assert.That((await ContentTypeEditingService.CreateAsync(
             new ContentTypeCreateModel
             {
                 Key = _inheritingKey,
@@ -48,12 +48,12 @@ public class DocumentTypeTreeParentTests : ManagementApiTest<ChildrenDocumentTyp
                 Alias = $"inheriting{suffix}",
                 Compositions = [new Composition { Key = _inFolderKey, CompositionType = CompositionType.Inheritance }],
             },
-            Constants.Security.SuperUserKey)).Success);
+            Constants.Security.SuperUserKey)).Success, Is.True);
 
         _atRootKey = Guid.NewGuid();
-        Assert.IsTrue((await ContentTypeEditingService.CreateAsync(
+        Assert.That((await ContentTypeEditingService.CreateAsync(
             new ContentTypeCreateModel { Key = _atRootKey, Name = $"At Root {suffix}", Alias = $"atRoot{suffix}" },
-            Constants.Security.SuperUserKey)).Success);
+            Constants.Security.SuperUserKey)).Success, Is.True);
 
         await AuthenticateClientAsync(Client, "admin@umbraco.com", UserPassword, isAdmin: true);
     }
@@ -76,8 +76,8 @@ public class DocumentTypeTreeParentTests : ManagementApiTest<ChildrenDocumentTyp
         JsonNode item = FindItem(root["items"]!, _atRootKey);
         Assert.Multiple(() =>
         {
-            Assert.IsNull(item["parent"]);
-            Assert.AreEqual(false, item["parentIsFolder"]?.GetValue<bool>());
+            Assert.That(item["parent"], Is.Null);
+            Assert.That(item["parentIsFolder"]?.GetValue<bool>(), Is.EqualTo(false));
         });
     }
 
@@ -86,7 +86,7 @@ public class DocumentTypeTreeParentTests : ManagementApiTest<ChildrenDocumentTyp
     {
         JsonNode ancestors = await GetAsync<AncestorsDocumentTypeTreeController>(x => x.Ancestors(CancellationToken.None, _inheritingKey));
 
-        Assert.IsNull(FindItem(ancestors, _folderKey)["parent"]);
+        Assert.That(FindItem(ancestors, _folderKey)["parent"], Is.Null);
         AssertParent(FindItem(ancestors, _inFolderKey), _folderKey, true);
         AssertParent(FindItem(ancestors, _inheritingKey), _inFolderKey, false);
     }
@@ -127,25 +127,25 @@ public class DocumentTypeTreeParentTests : ManagementApiTest<ChildrenDocumentTyp
     {
         HttpResponseMessage response = await Client.GetAsync(url);
         var body = await response.Content.ReadAsStringAsync();
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, body);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), body);
         return JsonNode.Parse(body)!;
     }
 
     private static JsonNode FindItem(JsonNode items, Guid id)
     {
         JsonNode? item = items.AsArray().SingleOrDefault(x => x!["id"]!.GetValue<Guid>() == id);
-        Assert.IsNotNull(item, $"Item {id} was not found in the response.");
+        Assert.That(item, Is.Not.Null, $"Item {id} was not found in the response.");
         return item!;
     }
 
     private static void AssertParent(JsonNode item, Guid expectedId, bool expectedIsFolder)
     {
         JsonNode? parent = item["parent"];
-        Assert.IsNotNull(parent);
+        Assert.That(parent, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(expectedId, parent!["id"]!.GetValue<Guid>());
-            Assert.AreEqual(expectedIsFolder, item["parentIsFolder"]?.GetValue<bool>());
+            Assert.That(parent!["id"]!.GetValue<Guid>(), Is.EqualTo(expectedId));
+            Assert.That(item["parentIsFolder"]?.GetValue<bool>(), Is.EqualTo(expectedIsFolder));
         });
     }
 }

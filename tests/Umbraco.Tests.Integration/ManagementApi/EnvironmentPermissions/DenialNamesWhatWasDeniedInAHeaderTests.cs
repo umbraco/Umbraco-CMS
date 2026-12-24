@@ -23,7 +23,7 @@ internal sealed class DenialNamesWhatWasDeniedInAHeaderTests : EnvironmentPermis
     {
         HttpResponseMessage response = await Client.DeleteAsync(Url);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(
             response.Headers.GetValues(Constants.Headers.DeniedPermission),
             Is.EqualTo(new[] { Constants.Permissions.Entities.DataType.Delete }));

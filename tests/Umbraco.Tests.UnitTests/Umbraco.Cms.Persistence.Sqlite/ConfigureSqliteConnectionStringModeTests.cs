@@ -18,9 +18,9 @@ public class ConfigureSqliteConnectionStringModeTests
     {
         ConnectionStrings options = PostConfigure(out _);
 
-        Assert.AreEqual(
-            SqliteOpenMode.ReadWrite,
-            new SqliteConnectionStringBuilder(options.ConnectionString).Mode);
+        Assert.That(
+            new SqliteConnectionStringBuilder(options.ConnectionString).Mode,
+            Is.EqualTo(SqliteOpenMode.ReadWrite));
     }
 
     [Test]
@@ -28,9 +28,9 @@ public class ConfigureSqliteConnectionStringModeTests
     {
         ConnectionStrings options = PostConfigure(out _, providerName: "microsoft.data.sqlite");
 
-        Assert.AreEqual(
-            SqliteOpenMode.ReadWrite,
-            new SqliteConnectionStringBuilder(options.ConnectionString).Mode);
+        Assert.That(
+            new SqliteConnectionStringBuilder(options.ConnectionString).Mode,
+            Is.EqualTo(SqliteOpenMode.ReadWrite));
     }
 
     [Test]
@@ -39,9 +39,9 @@ public class ConfigureSqliteConnectionStringModeTests
         // ReadWriteCreate is the default, so a connection string without an explicit mode creates as well.
         ConnectionStrings options = PostConfigure(out _, "Data Source=x.db;Foreign Keys=True;Pooling=True");
 
-        Assert.AreEqual(
-            SqliteOpenMode.ReadWrite,
-            new SqliteConnectionStringBuilder(options.ConnectionString).Mode);
+        Assert.That(
+            new SqliteConnectionStringBuilder(options.ConnectionString).Mode,
+            Is.EqualTo(SqliteOpenMode.ReadWrite));
     }
 
     [TestCase("Data Source=x.db;Mode=ReadOnly")]
@@ -50,7 +50,7 @@ public class ConfigureSqliteConnectionStringModeTests
     {
         ConnectionStrings options = PostConfigure(out _, connectionString);
 
-        Assert.AreEqual(connectionString, options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.EqualTo(connectionString));
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class ConfigureSqliteConnectionStringModeTests
             sqlServerConnectionString,
             providerName: "Microsoft.Data.SqlClient");
 
-        Assert.AreEqual(sqlServerConnectionString, options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.EqualTo(sqlServerConnectionString));
     }
 
     [Test]
@@ -71,7 +71,7 @@ public class ConfigureSqliteConnectionStringModeTests
     {
         ConnectionStrings options = PostConfigure(out _, string.Empty);
 
-        Assert.AreEqual(string.Empty, options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.Empty);
     }
 
     [Test]
@@ -83,9 +83,9 @@ public class ConfigureSqliteConnectionStringModeTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(unparseableConnectionString, options.ConnectionString);
-            Assert.AreEqual(1, logger.LogEntries.Count);
-            Assert.AreEqual(LogLevel.Warning, logger.LogEntries[0].Level);
+            Assert.That(options.ConnectionString, Is.EqualTo(unparseableConnectionString));
+            Assert.That(logger.LogEntries, Has.Count.EqualTo(1));
+            Assert.That(logger.LogEntries[0].Level, Is.EqualTo(LogLevel.Warning));
         });
     }
 

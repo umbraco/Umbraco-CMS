@@ -103,7 +103,7 @@ public class DocumentUrlServiceContentTreeChangeNotificationHandlerTests
             ],
             new EventMessages());
 
-        Assert.DoesNotThrowAsync(() => handler.HandleAsync(notification, CancellationToken.None));
+        await Assert.ThatAsync(() => handler.HandleAsync(notification, CancellationToken.None), Throws.Nothing);
         urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(other.Key), Times.Once);
     }
 }

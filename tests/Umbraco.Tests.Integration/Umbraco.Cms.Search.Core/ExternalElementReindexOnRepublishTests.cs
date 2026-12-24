@@ -67,7 +67,7 @@ public class ExternalElementReindexOnRepublishTests : PropertyValueHandlerTestsB
         TestIndexDocument initialDocument = IndexerAndSearcher.Dump(IndexAliases.PublishedContent).Single();
         IndexValue? initialValue = initialDocument.Fields.FirstOrDefault(f => f.FieldName == "blocks")?.Value;
         Assert.That(initialValue, Is.Not.Null);
-        CollectionAssert.Contains(initialValue.Texts, "Original element text");
+        Assert.That(initialValue.Texts, Has.Member("Original element text"));
 
         // republish the already-referenced element with different text - the referencing document's own
         // content is untouched, so its index entry must be refreshed purely as a result of the element change.
@@ -79,7 +79,7 @@ public class ExternalElementReindexOnRepublishTests : PropertyValueHandlerTestsB
         TestIndexDocument updatedDocument = IndexerAndSearcher.Dump(IndexAliases.PublishedContent).Single();
         IndexValue? updatedValue = updatedDocument.Fields.FirstOrDefault(f => f.FieldName == "blocks")?.Value;
         Assert.That(updatedValue, Is.Not.Null);
-        CollectionAssert.Contains(updatedValue.Texts, "Updated element text");
-        CollectionAssert.DoesNotContain(updatedValue.Texts, "Original element text");
+        Assert.That(updatedValue.Texts, Has.Member("Updated element text"));
+        Assert.That(updatedValue.Texts, Has.No.Member("Original element text"));
     }
 }

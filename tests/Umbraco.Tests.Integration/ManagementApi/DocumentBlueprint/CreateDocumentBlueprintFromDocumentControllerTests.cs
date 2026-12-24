@@ -76,7 +76,7 @@ public class CreateDocumentBlueprintFromDocumentControllerTests
                 Variants = [new VariantModel { Name = $"Document {Guid.NewGuid()}" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(documentResult.Success, $"Failed to create the document: {documentResult.Status}");
+        Assert.That(documentResult.Success, Is.True, $"Failed to create the document: {documentResult.Status}");
         _documentKey = documentResult.Result.Content!.Key;
 
         var scopedFolder = await ContentBlueprintContainerService.CreateAsync(
@@ -84,7 +84,7 @@ public class CreateDocumentBlueprintFromDocumentControllerTests
             $"Scoped Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(scopedFolder.Success, $"Failed to create the scoped folder: {scopedFolder.Status}");
+        Assert.That(scopedFolder.Success, Is.True, $"Failed to create the scoped folder: {scopedFolder.Status}");
         _scopedFolderKey = scopedFolder.Result!.Key;
         _scopedFolderId = scopedFolder.Result.Id;
 
@@ -93,7 +93,7 @@ public class CreateDocumentBlueprintFromDocumentControllerTests
             $"Other Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(otherFolder.Success, $"Failed to create the other folder: {otherFolder.Status}");
+        Assert.That(otherFolder.Success, Is.True, $"Failed to create the other folder: {otherFolder.Status}");
         _otherFolderKey = otherFolder.Result!.Key;
     }
 
@@ -104,7 +104,7 @@ public class CreateDocumentBlueprintFromDocumentControllerTests
 
         var response = await PostCreateFromDocument(_scopedFolderKey);
 
-        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -114,7 +114,7 @@ public class CreateDocumentBlueprintFromDocumentControllerTests
 
         var response = await PostCreateFromDocument(_otherFolderKey);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class CreateDocumentBlueprintFromDocumentControllerTests
 
         var response = await PostCreateFromDocument(null);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     private async Task AuthenticateAsScopedUser()

@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using AutoFixture.NUnit3;
+using AutoFixture.NUnit4;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
@@ -48,7 +48,7 @@ internal class ContentVersionCleanupServiceTest
                     It.IsAny<ContentDeletingVersionsNotification>()),
                 Times.Exactly(someHistoricVersions.Count));
 #pragma warning restore CS0618 // Type or member is obsolete
-            Assert.AreEqual(0, report.Count);
+            Assert.That(report.Count, Is.EqualTo(0));
         });
     }
 
@@ -104,8 +104,8 @@ internal class ContentVersionCleanupServiceTest
 
         Assert.Multiple(() =>
         {
-            Assert.Greater(report.Count, 0);
-            Assert.AreEqual(someHistoricVersions.Count, report.Count);
+            Assert.That(report.Count, Is.GreaterThan(0));
+            Assert.That(report, Has.Count.EqualTo(someHistoricVersions.Count));
         });
     }
 
@@ -139,7 +139,7 @@ internal class ContentVersionCleanupServiceTest
         Assert.Multiple(() =>
         {
             policy.Verify(x => x.Apply(aDateTime, someHistoricVersions), Times.Once);
-            Assert.AreEqual(someHistoricVersions.First(), report.Single());
+            Assert.That(report.Single(), Is.EqualTo(someHistoricVersions.First()));
         });
     }
 

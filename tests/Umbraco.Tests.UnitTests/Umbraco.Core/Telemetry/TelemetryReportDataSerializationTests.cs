@@ -16,8 +16,8 @@ public class TelemetryReportDataSerializationTests
 
         JsonNode? json = JsonNode.Parse(serializer.Serialize(data));
 
-        Assert.AreEqual(TelemetryReportData.CurrentSchemaVersion, json?["schemaVersion"]?.GetValue<int>());
-        Assert.AreEqual("19.0.0", json?["version"]?.GetValue<string>());
+        Assert.That(json?["schemaVersion"]?.GetValue<int>(), Is.EqualTo(TelemetryReportData.CurrentSchemaVersion));
+        Assert.That(json?["version"]?.GetValue<string>(), Is.EqualTo("19.0.0"));
     }
 
     [Test]
@@ -29,7 +29,7 @@ public class TelemetryReportDataSerializationTests
 
         JsonNode? json = JsonNode.Parse(serializer.Serialize(data));
 
-        Assert.AreEqual(environmentIdentifier.ToString(), json?["environmentId"]?.GetValue<string>());
+        Assert.That(json?["environmentId"]?.GetValue<string>(), Is.EqualTo(environmentIdentifier.ToString()));
     }
 
     [Test]
@@ -40,8 +40,8 @@ public class TelemetryReportDataSerializationTests
 
         JsonObject? json = JsonNode.Parse(serializer.Serialize(data))?.AsObject();
 
-        Assert.IsNotNull(json);
-        Assert.IsTrue(json!.TryGetPropertyValue("environmentId", out JsonNode? environmentId));
-        Assert.IsNull(environmentId);
+        Assert.That(json, Is.Not.Null);
+        Assert.That(json!.TryGetPropertyValue("environmentId", out JsonNode? environmentId), Is.True);
+        Assert.That(environmentId, Is.Null);
     }
 }

@@ -79,7 +79,7 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         IPublishedElement? element = _mockedCache.GetById(true, _element.Key);
 
-        Assert.AreEqual(_element.Key, element?.Key);
+        Assert.That(element?.Key, Is.EqualTo(_element.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSource(_element.Key, true), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourceAsync(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
     }
@@ -97,8 +97,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         Task<IPublishedElement?> task = ((ElementCacheService)_elementCacheService).GetByKeyWithSynchronousReadsAsync(_element.Key, preview);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(_element.Key, (await task)?.Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task)?.Key, Is.EqualTo(_element.Key));
     }
 
     [Test]
@@ -112,8 +112,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         Task<IPublishedElement?> task = refusingCacheService.GetByKeyWithSynchronousReadsAsync(_element.Key, true);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(_element.Key, (await task)?.Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task)?.Key, Is.EqualTo(_element.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSource(_element.Key, false), Times.Once);
     }
 
@@ -124,8 +124,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         IReadOnlyList<IPublishedElement> result = _mockedCache.GetByIds(false, [_element.Key, Guid.NewGuid()]);
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(_element.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(_element.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSource(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
@@ -139,8 +139,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         IReadOnlyList<IPublishedElement> result = refusingCacheService.GetByKeys([_element.Key], true);
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(_element.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(_element.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSources(It.IsAny<IEnumerable<Guid>>(), true), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
@@ -154,8 +154,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         Task<IReadOnlyList<IPublishedElement>> task = ((ElementCacheService)_elementCacheService).GetByKeysWithSynchronousReadsAsync([_element.Key], preview);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(_element.Key, (await task).Single().Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task).Single().Key, Is.EqualTo(_element.Key));
     }
 
     [Test]
@@ -166,8 +166,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         Task<IReadOnlyList<IPublishedElement>> task = refusingCacheService.GetByKeysWithSynchronousReadsAsync([_element.Key], true);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(_element.Key, (await task).Single().Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task).Single().Key, Is.EqualTo(_element.Key));
     }
 
     [Test]
@@ -177,8 +177,8 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         IReadOnlyList<IPublishedElement> result = await _elementCacheService.GetByKeysAsync([_element.Key, Guid.NewGuid(), Guid.NewGuid()], false);
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(_element.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(_element.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourceAsync(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
     }
@@ -190,12 +190,12 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
         Guid coldKey = Guid.NewGuid();
 
         // Warms the element into the caches, so only the other key is left to read.
-        Assert.AreEqual(1, (await _elementCacheService.GetByKeysAsync([_element.Key], false)).Count);
+        Assert.That((await _elementCacheService.GetByKeysAsync([_element.Key], false)).Count, Is.EqualTo(1));
         _mockDatabaseCacheRepository.Invocations.Clear();
 
         IReadOnlyList<IPublishedElement> result = await _elementCacheService.GetByKeysAsync([coldKey, _element.Key], false);
 
-        Assert.AreEqual(_element.Key, result.Single().Key);
+        Assert.That(result.Single().Key, Is.EqualTo(_element.Key));
         _mockDatabaseCacheRepository.Verify(
             x => x.GetElementSourcesAsync(It.Is<IEnumerable<Guid>>(keys => keys.SequenceEqual(new[] { coldKey })), false),
             Times.Once);
@@ -216,7 +216,7 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
         IReadOnlyList<IPublishedElement> result = await _elementCacheService.GetByKeysAsync([secondKey, missingKey, _element.Key, secondKey], false);
 
         // A repeated key resolves at every occurrence, as it would from repeated single lookups.
-        CollectionAssert.AreEqual(new[] { secondKey, _element.Key, secondKey }, result.Select(x => x.Key));
+        Assert.That(result.Select(x => x.Key), Is.EqualTo(new[] { secondKey, _element.Key, secondKey }).AsCollection);
     }
 
     [Test]
@@ -226,9 +226,9 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
 
         _ = await _elementCacheService.GetByKeysAsync([_element.Key], false);
 
-        Assert.IsTrue(_elementCacheService.TryGetCached(_element.Key, false, out IPublishedElement? cached));
-        Assert.IsNotNull(cached);
-        Assert.IsNotNull(await _mockedCache.GetByIdAsync(_element.Key, false));
+        Assert.That(_elementCacheService.TryGetCached(_element.Key, false, out IPublishedElement? cached), Is.True);
+        Assert.That(cached, Is.Not.Null);
+        Assert.That(await _mockedCache.GetByIdAsync(_element.Key, false), Is.Not.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourceAsync(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
     }
@@ -239,9 +239,9 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
         Guid missingKey = Guid.NewGuid();
         _mockDatabaseCacheRepository.Setup(x => x.GetElementSourceAsync(missingKey, false)).ReturnsAsync((ContentCacheNode?)null);
 
-        Assert.IsNull(await _elementCacheService.GetByKeyAsync(missingKey, false));
+        Assert.That(await _elementCacheService.GetByKeyAsync(missingKey, false), Is.Null);
 
-        Assert.IsEmpty(await _elementCacheService.GetByKeysAsync([missingKey], false));
+        Assert.That(await _elementCacheService.GetByKeysAsync([missingKey], false), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
     }
 
@@ -250,12 +250,12 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
     {
         Guid unpublishedKey = Guid.NewGuid();
 
-        Assert.IsEmpty(_elementCacheService.GetByKeys([unpublishedKey], false));
+        Assert.That(_elementCacheService.GetByKeys([unpublishedKey], false), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
 
         // The batched read caches the null as the single read-through does, so neither goes back to the database.
-        Assert.IsEmpty(_elementCacheService.GetByKeys([unpublishedKey], false));
-        Assert.IsNull(await _elementCacheService.GetByKeyAsync(unpublishedKey, false));
+        Assert.That(_elementCacheService.GetByKeys([unpublishedKey], false), Is.Empty);
+        Assert.That(await _elementCacheService.GetByKeyAsync(unpublishedKey, false), Is.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetElementSourceAsync(unpublishedKey, It.IsAny<bool>()), Times.Never);
     }
@@ -263,7 +263,7 @@ internal sealed class ElementHybridCacheMockTests : UmbracoIntegrationTest
     [Test]
     public async Task GetByKeysAsync_Does_Not_Read_The_Database_For_An_Empty_Key_Set()
     {
-        Assert.IsEmpty(await _elementCacheService.GetByKeysAsync([], false));
+        Assert.That(await _elementCacheService.GetByKeysAsync([], false), Is.Empty);
         _mockDatabaseCacheRepository.VerifyNoOtherCalls();
     }
 

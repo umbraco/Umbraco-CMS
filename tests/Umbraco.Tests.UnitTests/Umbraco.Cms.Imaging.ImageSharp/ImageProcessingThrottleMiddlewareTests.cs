@@ -125,8 +125,9 @@ public class ImageProcessingThrottleMiddlewareTests
         // than reaching the guarded assertion below.
         for (var i = 0; i < Limit; i++)
         {
-            Assert.ThrowsAsync<InvalidOperationException>(
-                () => middleware.InvokeAsync(CreateContext(ImagePath, ("width", "400"))));
+            await Assert.ThatAsync(
+                () => middleware.InvokeAsync(CreateContext(ImagePath, ("width", "400"))),
+                Throws.TypeOf<InvalidOperationException>());
         }
 
         shouldThrow = false;

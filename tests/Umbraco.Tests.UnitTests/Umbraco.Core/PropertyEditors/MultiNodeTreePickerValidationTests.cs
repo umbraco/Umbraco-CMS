@@ -49,7 +49,7 @@ public class MultiNodeTreePickerValidationTests
 
         var result = valueEditor.Validate(value, false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     // The editor value is a JSON array of entity references, but the persisted value is a comma separated list of
@@ -63,7 +63,7 @@ public class MultiNodeTreePickerValidationTests
 
         var result = valueEditor.Validate(value, true, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase(null)]
@@ -75,23 +75,23 @@ public class MultiNodeTreePickerValidationTests
 
         var result = valueEditor.Validate(value, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(
-            value is null
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(
+            result.First().ErrorMessage,
+            Is.EqualTo(value is null
                 ? Constants.Validation.ErrorMessages.Properties.Missing
-                : Constants.Validation.ErrorMessages.Properties.Empty,
-            result.First().ErrorMessage);
+                : Constants.Validation.ErrorMessages.Properties.Empty));
     }
 
     private static void TestShouldSucceed(bool shouldSucceed, IEnumerable<ValidationResult> result)
     {
         if (shouldSucceed)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.IsNotEmpty(result);
+            Assert.That(result, Is.Not.Empty);
         }
     }
 

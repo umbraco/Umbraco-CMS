@@ -70,9 +70,9 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
         SignInResult result = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(), false);
 
         // Assert
-        Assert.AreSame(ExternalLoginSignInResult.NotAllowed, result);
-        Assert.IsNull(UserService.GetByEmail(Email));
-        Assert.AreEqual(userCountBefore, UserService.GetCount(MemberCountType.All));
+        Assert.That(result, Is.SameAs(ExternalLoginSignInResult.NotAllowed));
+        Assert.That(UserService.GetByEmail(Email), Is.Null);
+        Assert.That(UserService.GetCount(MemberCountType.All), Is.EqualTo(userCountBefore));
     }
 
     [Test]
@@ -86,8 +86,8 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
         SignInResult result = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(), false);
 
         // Assert
-        Assert.AreSame(ExternalLoginSignInResult.NotAllowed, result);
-        Assert.AreEqual(existingUser.Id, UserService.GetByEmail(Email)?.Id);
+        Assert.That(result, Is.SameAs(ExternalLoginSignInResult.NotAllowed));
+        Assert.That(UserService.GetByEmail(Email)?.Id, Is.EqualTo(existingUser.Id));
     }
 
     [Test]
@@ -103,8 +103,8 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
         SignInResult result = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(), false);
 
         // Assert
-        Assert.AreSame(ExternalLoginSignInResult.NotAllowed, result);
-        Assert.AreEqual(existingUser.Id, UserService.GetByEmail(Email)?.Id);
+        Assert.That(result, Is.SameAs(ExternalLoginSignInResult.NotAllowed));
+        Assert.That(UserService.GetByEmail(Email)?.Id, Is.EqualTo(existingUser.Id));
     }
 
     [Test]
@@ -118,9 +118,9 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
         SignInResult result = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, result);
-        Assert.IsNull(MemberService.GetByEmail(Email));
-        Assert.AreEqual(memberCountBefore, MemberService.GetCount(MemberCountType.All));
+        Assert.That(result, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
+        Assert.That(MemberService.GetByEmail(Email), Is.Null);
+        Assert.That(MemberService.GetCount(MemberCountType.All), Is.EqualTo(memberCountBefore));
     }
 
     [Test]
@@ -134,8 +134,8 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
         SignInResult result = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, result);
-        Assert.AreEqual(existingMember.Key, MemberService.GetByEmail(Email)?.Key);
+        Assert.That(result, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
+        Assert.That(MemberService.GetByEmail(Email)?.Key, Is.EqualTo(existingMember.Key));
     }
 
     [Test]
@@ -151,8 +151,8 @@ internal sealed class ExternalLoginAutoLinkRefusalTests : UmbracoIntegrationTest
         SignInResult result = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, result);
-        Assert.AreEqual(existingMember.Key, MemberService.GetByEmail(Email)?.Key);
+        Assert.That(result, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
+        Assert.That(MemberService.GetByEmail(Email)?.Key, Is.EqualTo(existingMember.Key));
     }
 
     private IUser CreateUser()

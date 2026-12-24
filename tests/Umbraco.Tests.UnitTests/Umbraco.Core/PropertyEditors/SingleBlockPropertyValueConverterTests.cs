@@ -30,7 +30,7 @@ public class SingleBlockPropertyValueConverterTests : BlockPropertyValueConverte
 
         Type valueType = editor.GetPropertyValueType(propertyType);
 
-        Assert.AreEqual(typeof(BlockListItem), valueType);
+        Assert.That(valueType, Is.EqualTo(typeof(BlockListItem)));
     }
 
     /// <summary>
@@ -50,7 +50,7 @@ public class SingleBlockPropertyValueConverterTests : BlockPropertyValueConverte
 
         Type valueType = editor.GetPropertyValueType(propertyType);
 
-        Assert.AreEqual(typeof(BlockListItem), valueType);
+        Assert.That(valueType, Is.EqualTo(typeof(BlockListItem)));
     }
 
     [Test]
@@ -61,7 +61,7 @@ public class SingleBlockPropertyValueConverterTests : BlockPropertyValueConverte
 
         Type valueType = editor.GetPropertyValueType(propertyType);
 
-        Assert.AreEqual(typeof(BlockListItem), valueType);
+        Assert.That(valueType, Is.EqualTo(typeof(BlockListItem)));
     }
 
     /// <summary>
@@ -99,8 +99,8 @@ public class SingleBlockPropertyValueConverterTests : BlockPropertyValueConverte
         var converted = editor.ConvertIntermediateToObject(
             GetPublishedElement(), propertyType, PropertyCacheLevel.None, json, false) as BlockListItem;
 
-        Assert.IsNotNull(converted);
-        Assert.AreEqual(ContentAlias1, converted.Content.ContentType.Alias);
+        Assert.That(converted, Is.Not.Null);
+        Assert.That(converted.Content.ContentType.Alias, Is.EqualTo(ContentAlias1));
     }
 
     private static SingleBlockConfiguration ConfigFor(

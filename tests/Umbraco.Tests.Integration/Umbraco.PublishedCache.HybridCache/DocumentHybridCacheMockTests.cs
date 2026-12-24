@@ -213,8 +213,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         IReadOnlyList<IPublishedContent> result = _documentCacheService.GetByKeys([Textpage.Key, Guid.NewGuid()], false);
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(Textpage.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(Textpage.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
     }
@@ -231,8 +231,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         IReadOnlyList<IPublishedContent> result = refusingCacheService.GetByKeys([Textpage.Key], true);
 
         // The refused draft is replaced by the published version, and both reads stay synchronous.
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(Textpage.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(Textpage.Key));
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSources(It.IsAny<IEnumerable<Guid>>(), true), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
@@ -251,8 +251,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         Task<IPublishedContent?> task = ((DocumentCacheService)_documentCacheService).GetByKeyWithSynchronousReadsAsync(Textpage.Key, preview);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(Textpage.Key, (await task)?.Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task)?.Key, Is.EqualTo(Textpage.Key));
     }
 
     [Test]
@@ -266,8 +266,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         Task<IPublishedContent?> task = refusingCacheService.GetByKeyWithSynchronousReadsAsync(Textpage.Key, true);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(Textpage.Key, (await task)?.Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task)?.Key, Is.EqualTo(Textpage.Key));
     }
 
     [TestCase(true)]
@@ -280,8 +280,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         Task<IReadOnlyList<IPublishedContent>> task = ((DocumentCacheService)_documentCacheService).GetByKeysWithSynchronousReadsAsync([Textpage.Key], preview);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(Textpage.Key, (await task).Single().Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task).Single().Key, Is.EqualTo(Textpage.Key));
     }
 
     [Test]
@@ -295,8 +295,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         Task<IReadOnlyList<IPublishedContent>> task = refusingCacheService.GetByKeysWithSynchronousReadsAsync([Textpage.Key], true);
 
-        Assert.IsTrue(task.IsCompleted);
-        Assert.AreEqual(Textpage.Key, (await task).Single().Key);
+        Assert.That(task.IsCompleted, Is.True);
+        Assert.That((await task).Single().Key, Is.EqualTo(Textpage.Key));
     }
 
     private DocumentCacheService CreateDraftRefusingCacheService()
@@ -332,7 +332,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         };
 
         var publishResult = await ContentPublishingService.PublishAsync(Textpage.Key, [schedule], Constants.Security.SuperUserKey);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
         Textpage.Published = true;
         await _documentCacheService.DeleteItemAsync(Textpage);
 
@@ -355,7 +355,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         };
 
         var publishResult = await ContentPublishingService.PublishAsync(Textpage.Key, [schedule], Constants.Security.SuperUserKey);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
         Textpage.Published = true;
         await _documentCacheService.DeleteItemAsync(Textpage);
 
@@ -406,8 +406,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         IReadOnlyList<IPublishedContent> result = await _documentCacheService.GetByKeysAsync(keys, false);
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(Textpage.Key, result[0].Key);
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(Textpage.Key));
 
         // The single batched query is used; the per-item single query is never called.
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
@@ -424,12 +424,12 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
 
         // Now served from the in-memory (L0) cache — the sync fast path hits.
-        Assert.IsTrue(_documentCacheService.TryGetCached(Textpage.Key, false, out IPublishedContent? cached));
-        Assert.IsNotNull(cached);
+        Assert.That(_documentCacheService.TryGetCached(Textpage.Key, false, out IPublishedContent? cached), Is.True);
+        Assert.That(cached, Is.Not.Null);
 
         // And a further retrieval makes no additional database call.
         var again = await _mockedCache.GetByIdAsync(Textpage.Key, false);
-        Assert.IsNotNull(again);
+        Assert.That(again, Is.Not.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourceAsync(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
     }
@@ -445,7 +445,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             .Setup(x => x.GetDocumentSourcesAsync(It.Is<IEnumerable<Guid>>(keys => keys.Contains(missingKey)), false))
             .ReturnsAsync(Array.Empty<ContentCacheNode>());
 
-        Assert.IsNull(await _documentCacheService.GetByKeyAsync(missingKey, false));
+        Assert.That(await _documentCacheService.GetByKeyAsync(missingKey, false), Is.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourceAsync(missingKey, false), Times.Once);
 
         IReadOnlyList<IPublishedContent> result = await _documentCacheService.GetByKeysAsync([missingKey], false);
@@ -453,7 +453,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         // A cached null means "already known to resolve to nothing", so the batched path has to serve it
         // from the cache as the per-key path does. Re-reading such a key on every request is the
         // regression reported in #18869.
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
     }
 
@@ -467,15 +467,15 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             .Setup(x => x.GetDocumentSourcesAsync(It.Is<IEnumerable<Guid>>(keys => keys.Contains(unpublishedKey)), false))
             .ReturnsAsync(Array.Empty<ContentCacheNode>());
 
-        Assert.IsEmpty(await _documentCacheService.GetByKeysAsync([unpublishedKey], false));
+        Assert.That(await _documentCacheService.GetByKeysAsync([unpublishedKey], false), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
 
         // The batched read caches the null itself, as the per-key read-through does, so neither path
         // goes back to the database for this key.
-        Assert.IsEmpty(await _documentCacheService.GetByKeysAsync([unpublishedKey], false));
+        Assert.That(await _documentCacheService.GetByKeysAsync([unpublishedKey], false), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
 
-        Assert.IsNull(await _documentCacheService.GetByKeyAsync(unpublishedKey, false));
+        Assert.That(await _documentCacheService.GetByKeyAsync(unpublishedKey, false), Is.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourceAsync(unpublishedKey, It.IsAny<bool>()), Times.Never);
     }
 
@@ -488,15 +488,15 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             .Setup(x => x.GetDocumentSources(It.Is<IEnumerable<Guid>>(keys => keys.Contains(unpublishedKey)), false))
             .Returns(Array.Empty<ContentCacheNode>());
 
-        Assert.IsEmpty(_documentCacheService.GetByKeys([unpublishedKey], false));
+        Assert.That(_documentCacheService.GetByKeys([unpublishedKey], false), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
 
         // The synchronous batched read caches the null as the asynchronous one does, so neither path goes back
         // to the database for this key.
-        Assert.IsEmpty(_documentCacheService.GetByKeys([unpublishedKey], false));
+        Assert.That(_documentCacheService.GetByKeys([unpublishedKey], false), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSources(It.IsAny<IEnumerable<Guid>>(), false), Times.Once);
 
-        Assert.IsNull(_documentCacheService.GetByKey(unpublishedKey, false));
+        Assert.That(_documentCacheService.GetByKey(unpublishedKey, false), Is.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSource(unpublishedKey, It.IsAny<bool>()), Times.Never);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
     }
@@ -510,19 +510,19 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         long convertedCountBefore = reporter.GetApproximateCount();
 
         IReadOnlyList<IPublishedContent> result = await _documentCacheService.GetByKeysAsync([Textpage.Key], true);
-        Assert.AreEqual(1, result.Count);
+        Assert.That(result.Count, Is.EqualTo(1));
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), true), Times.Once);
 
         // The draft is cached as the per-key read-through caches it, so neither path goes back to the database.
         result = await _documentCacheService.GetByKeysAsync([Textpage.Key], true);
-        Assert.AreEqual(1, result.Count);
+        Assert.That(result.Count, Is.EqualTo(1));
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), true), Times.Once);
 
-        Assert.IsNotNull(await _mockedCache.GetByIdAsync(Textpage.Key, true));
+        Assert.That(await _mockedCache.GetByIdAsync(Textpage.Key, true), Is.Not.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourceAsync(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
 
         // Drafts are held in the HybridCache only; the converted (L0) cache stays published-only.
-        Assert.AreEqual(convertedCountBefore, reporter.GetApproximateCount());
+        Assert.That(reporter.GetApproximateCount(), Is.EqualTo(convertedCountBefore));
     }
 
     [Test]
@@ -534,13 +534,13 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             .Setup(x => x.GetDocumentSourcesAsync(It.Is<IEnumerable<Guid>>(keys => keys.Contains(missingKey)), true))
             .ReturnsAsync(Array.Empty<ContentCacheNode>());
 
-        Assert.IsEmpty(await _documentCacheService.GetByKeysAsync([missingKey], true));
+        Assert.That(await _documentCacheService.GetByKeysAsync([missingKey], true), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), true), Times.Once);
 
-        Assert.IsEmpty(await _documentCacheService.GetByKeysAsync([missingKey], true));
+        Assert.That(await _documentCacheService.GetByKeysAsync([missingKey], true), Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), true), Times.Once);
 
-        Assert.IsNull(await _documentCacheService.GetByKeyAsync(missingKey, true));
+        Assert.That(await _documentCacheService.GetByKeyAsync(missingKey, true), Is.Null);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourceAsync(missingKey, It.IsAny<bool>()), Times.Never);
     }
 
@@ -554,13 +554,13 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         await hybridCache.RemoveAsync($"{Textpage.Key}");
 
         // The database returns the node but the ancestor check fails, so the batched read resolves nothing.
-        Assert.IsEmpty(await controlledCacheService.GetByKeysAsync([Textpage.Key], false));
+        Assert.That(await controlledCacheService.GetByKeysAsync([Textpage.Key], false), Is.Empty);
 
         // Once the ancestor check passes the node must be found: no null was cached by the first read.
         ancestorCheckReturnsTrue = true;
         IReadOnlyList<IPublishedContent> result = await controlledCacheService.GetByKeysAsync([Textpage.Key], false);
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(Textpage.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(Textpage.Key));
     }
 
     [Test]
@@ -578,13 +578,13 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         // The database returns the node during seeding but the ancestor check fails, so nothing is cached.
         await controlledCacheService.SeedAsync(CancellationToken.None);
-        Assert.IsFalse(await controlledCacheService.HasContentByIdAsync(Textpage.Id));
+        Assert.That(await controlledCacheService.HasContentByIdAsync(Textpage.Id), Is.False);
 
         // Once the ancestor check passes the node must be found: seeding must not cache null.
         ancestorCheckReturnsTrue = true;
         IReadOnlyList<IPublishedContent> result = await controlledCacheService.GetByKeysAsync([Textpage.Key], false);
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(Textpage.Key, result[0].Key);
+        Assert.That(result.Count, Is.EqualTo(1));
+        Assert.That(result[0].Key, Is.EqualTo(Textpage.Key));
     }
 
     private DocumentCacheService CreateControllableCacheService(
@@ -618,7 +618,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
     {
         IReadOnlyList<IPublishedContent> result = await _documentCacheService.GetByKeysAsync(Array.Empty<Guid>(), false);
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourcesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<bool>()), Times.Never);
         _mockDatabaseCacheRepository.Verify(x => x.GetDocumentSourceAsync(It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never);
     }
@@ -635,9 +635,9 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         IReadOnlyList<IPublishedContent> result = await _documentCacheService.GetByKeysAsync(keys, false);
 
-        Assert.AreEqual(2, result.Count);
-        Assert.AreEqual(Textpage.Key, result[0].Key);
-        Assert.AreEqual(Textpage.Key, result[1].Key);
+        Assert.That(result, Has.Count.EqualTo(2));
+        Assert.That(result[0].Key, Is.EqualTo(Textpage.Key));
+        Assert.That(result[1].Key, Is.EqualTo(Textpage.Key));
 
         _mockDatabaseCacheRepository.Verify(
             x => x.GetDocumentSourcesAsync(It.Is<IEnumerable<Guid>>(k => k.Count() == 1 && k.Contains(Textpage.Key)), false),
@@ -673,7 +673,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         Guid[] requestOrder = [Subpage2.Key, Subpage.Key, Textpage.Key];
         IReadOnlyList<IPublishedContent> result = await _documentCacheService.GetByKeysAsync(requestOrder, false);
 
-        CollectionAssert.AreEqual(requestOrder, result.Select(x => x.Key));
+        Assert.That(result.Select(x => x.Key), Is.EqualTo(requestOrder).AsCollection);
     }
 
     [Test]
@@ -703,10 +703,10 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
         var draftPage = await _mockedCache.GetByIdAsync(Textpage.Key, true);
         var publishedPage = await _mockedCache.GetByIdAsync(Textpage.Key, false);
 
-        Assert.IsNotNull(draftPage);
-        Assert.IsNotNull(publishedPage);
-        Assert.AreEqual(Textpage.Name, draftPage.Name);
-        Assert.AreEqual(Textpage.Name, publishedPage.Name);
+        Assert.That(draftPage, Is.Not.Null);
+        Assert.That(publishedPage, Is.Not.Null);
+        Assert.That(draftPage.Name, Is.EqualTo(Textpage.Name));
+        Assert.That(publishedPage.Name, Is.EqualTo(Textpage.Name));
 
         // Verify no additional repository calls were made (content served from cache).
         _mockDatabaseCacheRepository.Verify(
@@ -753,7 +753,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         // Act 1 - ancestor check returns false, so GetByKeyAsync should return null.
         var firstResult = await controlledCache.GetByIdAsync(Textpage.Key, false);
-        Assert.IsNull(firstResult, "First call should return null when ancestor check fails");
+        Assert.That(firstResult, Is.Null, "First call should return null when ancestor check fails");
 
         // Act 2 - now the ancestor check returns true.
         ancestorCheckReturnsTrue = true;
@@ -761,7 +761,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         // Assert - the null from step 1 should NOT have been cached, so step 2 should
         // hit the database again and return the content.
-        Assert.IsNotNull(secondResult, "Second call should return content because null should not have been cached when ancestor check failed");
+        Assert.That(secondResult, Is.Not.Null, "Second call should return content because null should not have been cached when ancestor check failed");
     }
 
     private static ContentCacheNode BuildCacheNode(Content content) =>
@@ -790,9 +790,9 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
     {
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(textPage);
-            Assert.AreEqual(Textpage.Name, textPage.Name);
-            Assert.AreEqual(Textpage.Published, textPage.IsPublished());
+            Assert.That(textPage, Is.Not.Null);
+            Assert.That(textPage.Name, Is.EqualTo(Textpage.Name));
+            Assert.That(textPage.IsPublished(), Is.EqualTo(Textpage.Published));
         });
         AssertProperties(Textpage.Properties, textPage.Properties);
     }
@@ -809,8 +809,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
     {
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(property.Alias, publishedProperty.Alias);
-            Assert.AreEqual(property.PropertyType.Alias, publishedProperty.PropertyType.Alias);
+            Assert.That(publishedProperty.Alias, Is.EqualTo(property.Alias));
+            Assert.That(publishedProperty.PropertyType.Alias, Is.EqualTo(property.PropertyType.Alias));
         });
     }
 }

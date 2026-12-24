@@ -82,7 +82,7 @@ public class ElementReferencesStartNodeAccessTests : StartNodeAccessTestBase<Ref
     {
         HttpResponseMessage response = await Client.GetAsync(url);
 
-        Assert.AreEqual(expected, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(expected), await response.Content.ReadAsStringAsync());
     }
 
     private string ReferencedByUrl(Guid id) =>
@@ -97,7 +97,7 @@ public class ElementReferencesStartNodeAccessTests : StartNodeAccessTestBase<Ref
     private async Task<EntityContainer> CreateFolderAsync()
     {
         var attempt = await ElementContainerService.CreateAsync(null, Guid.NewGuid().ToString(), null, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the folder: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the folder: {attempt.Status}");
 
         return attempt.Result!;
     }
@@ -112,7 +112,7 @@ public class ElementReferencesStartNodeAccessTests : StartNodeAccessTestBase<Ref
         };
 
         var attempt = await ElementEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the element: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the element: {attempt.Status}");
 
         return attempt.Result.Content!.Key;
     }

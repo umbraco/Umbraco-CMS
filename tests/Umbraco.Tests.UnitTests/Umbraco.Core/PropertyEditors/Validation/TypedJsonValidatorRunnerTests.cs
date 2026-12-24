@@ -17,8 +17,8 @@ public class TypedJsonValidatorRunnerTests
 
         var result = Run(validator, "{\"myProperty\":\"value\"}");
 
-        Assert.IsTrue(validator.WasRun);
-        Assert.IsEmpty(result);
+        Assert.That(validator.WasRun, Is.True);
+        Assert.That(result, Is.Empty);
     }
 
     [Test]
@@ -28,8 +28,8 @@ public class TypedJsonValidatorRunnerTests
 
         var result = Run(validator, null);
 
-        Assert.IsTrue(validator.WasRun);
-        Assert.IsEmpty(result);
+        Assert.That(validator.WasRun, Is.True);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase("[]")]
@@ -40,9 +40,9 @@ public class TypedJsonValidatorRunnerTests
 
         var result = Run(validator, value).ToArray();
 
-        Assert.IsFalse(validator.WasRun);
-        Assert.AreEqual(1, result.Length);
-        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Invalid, result.First().ErrorMessage);
+        Assert.That(validator.WasRun, Is.False);
+        Assert.That(result.Length, Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(Constants.Validation.ErrorMessages.Properties.Invalid));
     }
 
     [Test]
@@ -54,8 +54,8 @@ public class TypedJsonValidatorRunnerTests
 
         var result = Run(validator, "umb://document/8f1ef1e8bb2d4f2d9a2c9e2b0f1a3c4d");
 
-        Assert.IsFalse(validator.WasRun);
-        Assert.IsEmpty(result);
+        Assert.That(validator.WasRun, Is.False);
+        Assert.That(result, Is.Empty);
     }
 
     private static IEnumerable<ValidationResult> Run(TestValidator validator, object? value)

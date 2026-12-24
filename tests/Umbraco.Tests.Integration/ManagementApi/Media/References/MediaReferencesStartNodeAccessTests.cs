@@ -61,7 +61,7 @@ public class MediaReferencesStartNodeAccessTests : StartNodeAccessTestBase<Refer
     {
         HttpResponseMessage response = await Client.GetAsync(url);
 
-        Assert.AreEqual(expected, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(expected), await response.Content.ReadAsStringAsync());
     }
 
     private string ReferencedByUrl(Guid id) =>

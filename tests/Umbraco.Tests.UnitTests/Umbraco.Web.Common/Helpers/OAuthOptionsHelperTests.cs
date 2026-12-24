@@ -65,8 +65,8 @@ public class OAuthOptionsHelperTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("access_denied", redirectQuery.GetValueOrDefault("error").ToString());
-            Assert.AreEqual(description, redirectQuery.GetValueOrDefault("error_description").ToString());
+            Assert.That(redirectQuery.GetValueOrDefault("error").ToString(), Is.EqualTo("access_denied"));
+            Assert.That(redirectQuery.GetValueOrDefault("error_description").ToString(), Is.EqualTo(description));
         });
     }
 
@@ -82,9 +82,9 @@ public class OAuthOptionsHelperTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("external-login", redirectQuery["flow"].ToString());
-            Assert.IsFalse(redirectQuery.ContainsKey("error"));
-            Assert.IsFalse(redirectQuery.ContainsKey("error_description"));
+            Assert.That(redirectQuery["flow"].ToString(), Is.EqualTo("external-login"));
+            Assert.That(redirectQuery.ContainsKey("error"), Is.False);
+            Assert.That(redirectQuery.ContainsKey("error_description"), Is.False);
         });
     }
 
@@ -96,7 +96,7 @@ public class OAuthOptionsHelperTests
 
         helper.SetUmbracoRedirectWithFilteredParams(context, "Test Provider", "OnAccessDenied");
 
-        Assert.AreEqual(StatusCodes.Status302Found, httpContext.Response.StatusCode);
+        Assert.That(httpContext.Response.StatusCode, Is.EqualTo(StatusCodes.Status302Found));
         // Resolve the location as a browser would, so a raw '#' starts the fragment.
         var location = new Uri(new Uri("https://localhost"), httpContext.Response.Headers.Location.ToString());
         return QueryHelpers.ParseQuery(location.Query);
@@ -105,12 +105,12 @@ public class OAuthOptionsHelperTests
     private static void AssertForwardsErrorParamsOnly(Dictionary<string, StringValues> redirectQuery)
         => Assert.Multiple(() =>
         {
-            Assert.AreEqual("external-login", redirectQuery["flow"].ToString());
-            Assert.AreEqual("Test Provider", redirectQuery["provider"].ToString());
-            Assert.AreEqual("OnAccessDenied", redirectQuery["callback-event"].ToString());
-            Assert.AreEqual("access_denied", redirectQuery.GetValueOrDefault("error").ToString());
-            Assert.AreEqual("The user denied access", redirectQuery.GetValueOrDefault("error_description").ToString());
-            Assert.IsFalse(redirectQuery.ContainsKey("error_uri"));
-            Assert.IsFalse(redirectQuery.ContainsKey("state"));
+            Assert.That(redirectQuery["flow"].ToString(), Is.EqualTo("external-login"));
+            Assert.That(redirectQuery["provider"].ToString(), Is.EqualTo("Test Provider"));
+            Assert.That(redirectQuery["callback-event"].ToString(), Is.EqualTo("OnAccessDenied"));
+            Assert.That(redirectQuery.GetValueOrDefault("error").ToString(), Is.EqualTo("access_denied"));
+            Assert.That(redirectQuery.GetValueOrDefault("error_description").ToString(), Is.EqualTo("The user denied access"));
+            Assert.That(redirectQuery.ContainsKey("error_uri"), Is.False);
+            Assert.That(redirectQuery.ContainsKey("state"), Is.False);
         });
 }

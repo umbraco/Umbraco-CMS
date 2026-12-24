@@ -86,7 +86,7 @@ internal sealed class ContentWriteGateTests : UmbracoIntegrationTestWithContent
             releaseFirst.Set();
         }
 
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That((await first.WaitAsync(Patience)).Success, Is.True);
             Assert.That((await second.WaitAsync(Patience)).Success, Is.True);

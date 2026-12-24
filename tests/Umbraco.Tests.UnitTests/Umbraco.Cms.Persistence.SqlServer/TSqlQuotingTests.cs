@@ -18,7 +18,7 @@ public class TSqlQuotingTests
     [TestCase('[')]
     [TestCase(']')]
     public void Can_Quote_An_Identifier_With_Either_Bracket(char quote)
-        => Assert.AreEqual("[Umbraco]", TSqlQuoting.QuotedName("Umbraco", quote));
+        => Assert.That(TSqlQuoting.QuotedName("Umbraco", quote), Is.EqualTo("[Umbraco]"));
 
     [Test]
     [TestCase("a]b", ExpectedResult = "[a]]b]")]

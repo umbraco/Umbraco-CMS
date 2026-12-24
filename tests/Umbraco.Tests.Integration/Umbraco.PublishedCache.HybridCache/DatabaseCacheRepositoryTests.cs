@@ -206,8 +206,8 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         ContentCacheNode? source = await DatabaseCacheRepository.GetDocumentSourceAsync(Textpage.Key);
 
-        Assert.IsNotNull(source);
-        Assert.AreEqual(Textpage.Key, source!.Key);
+        Assert.That(source, Is.Not.Null);
+        Assert.That(source!.Key, Is.EqualTo(Textpage.Key));
     }
 
     [Test]
@@ -217,8 +217,8 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         ContentCacheNode? source = DatabaseCacheRepository.GetDocumentSource(Textpage.Key);
 
-        Assert.IsNotNull(source);
-        Assert.AreEqual(Textpage.Key, source!.Key);
+        Assert.That(source, Is.Not.Null);
+        Assert.That(source!.Key, Is.EqualTo(Textpage.Key));
     }
 
     [Test]
@@ -236,8 +236,8 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         ContentCacheNode? source = await DatabaseCacheRepository.GetMediaSourceAsync(MediaItem1.Key);
 
-        Assert.IsNotNull(source);
-        Assert.AreEqual(MediaItem1.Key, source!.Key);
+        Assert.That(source, Is.Not.Null);
+        Assert.That(source!.Key, Is.EqualTo(MediaItem1.Key));
     }
 
     [Test]
@@ -276,8 +276,8 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         ContentCacheNode? source = DatabaseCacheRepository.GetMediaSource(MediaItem1.Key);
 
-        Assert.IsNotNull(source);
-        Assert.AreEqual(MediaItem1.Key, source!.Key);
+        Assert.That(source, Is.Not.Null);
+        Assert.That(source!.Key, Is.EqualTo(MediaItem1.Key));
     }
 
     [Test]
@@ -349,11 +349,11 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
                 .Delete<ContentNuDto>()
                 .Where<ContentNuDto>(x => x.NodeId == Textpage.Id && x.Published));
 
-            Assert.IsNull(await DatabaseCacheRepository.GetDocumentSourceAsync(Textpage.Key));
+            Assert.That(await DatabaseCacheRepository.GetDocumentSourceAsync(Textpage.Key), Is.Null);
         }
 
         // The scope was not completed, so the published source is back.
-        Assert.IsNotNull(await DatabaseCacheRepository.GetDocumentSourceAsync(Textpage.Key));
+        Assert.That(await DatabaseCacheRepository.GetDocumentSourceAsync(Textpage.Key), Is.Not.Null);
     }
 
     [Test]
@@ -391,8 +391,8 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         ContentCacheNode? source = await DatabaseCacheRepository.GetElementSourceAsync(elementKey);
 
-        Assert.IsNotNull(source);
-        Assert.AreEqual(elementKey, source!.Key);
+        Assert.That(source, Is.Not.Null);
+        Assert.That(source!.Key, Is.EqualTo(elementKey));
     }
 
     [Test]
@@ -402,8 +402,8 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         ContentCacheNode? source = DatabaseCacheRepository.GetElementSource(elementKey);
 
-        Assert.IsNotNull(source);
-        Assert.AreEqual(elementKey, source!.Key);
+        Assert.That(source, Is.Not.Null);
+        Assert.That(source!.Key, Is.EqualTo(elementKey));
     }
 
     [Test]
@@ -414,7 +414,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         var sources = (await DatabaseCacheRepository.GetElementSourcesAsync([elementKey1, elementKey2])).ToList();
 
-        CollectionAssert.AreEquivalent(new[] { elementKey1, elementKey2 }, sources.Select(x => x.Key));
+        Assert.That(sources.Select(x => x.Key), Is.EquivalentTo(new[] { elementKey1, elementKey2 }));
     }
 
     [Test]
@@ -430,7 +430,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         var sources = (await DatabaseCacheRepository.GetElementSourcesAsync(requestedKeys)).ToList();
 
-        CollectionAssert.AreEquivalent(new[] { elementKey1, elementKey2 }, sources.Select(x => x.Key));
+        Assert.That(sources.Select(x => x.Key), Is.EquivalentTo(new[] { elementKey1, elementKey2 }));
     }
 
     [Test]
@@ -441,7 +441,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         var sources = DatabaseCacheRepository.GetElementSources([elementKey1, elementKey2, Guid.NewGuid()]).ToList();
 
-        CollectionAssert.AreEquivalent(new[] { elementKey1, elementKey2 }, sources.Select(x => x.Key));
+        Assert.That(sources.Select(x => x.Key), Is.EquivalentTo(new[] { elementKey1, elementKey2 }));
     }
 
     [Test]
@@ -456,7 +456,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         var sources = DatabaseCacheRepository.GetElementSources(requestedKeys).ToList();
 
-        CollectionAssert.AreEquivalent(new[] { elementKey1, elementKey2 }, sources.Select(x => x.Key));
+        Assert.That(sources.Select(x => x.Key), Is.EquivalentTo(new[] { elementKey1, elementKey2 }));
     }
 
     [TestCase(true)]
@@ -492,7 +492,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
                 .Select(x => x.Key)]
             : [.. (await repository.GetElementSourcesAsync([corruptKey, healthyKey])).Select(x => x.Key)];
 
-        CollectionAssert.AreEqual(new[] { healthyKey }, returnedKeys);
+        Assert.That(returnedKeys, Is.EqualTo(new[] { healthyKey }).AsCollection);
         logger.Verify(
             l => l.Log(
                 LogLevel.Warning,
@@ -513,7 +513,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
         var repository = ActivatorUtilities.CreateInstance<DatabaseCacheRepository>(Services, logger.Object);
 
-        Assert.IsEmpty(repository.GetElementSources([corruptKey]));
+        Assert.That(repository.GetElementSources([corruptKey]), Is.Empty);
         logger.Verify(
             l => l.Log(
                 LogLevel.Warning,
@@ -582,11 +582,11 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
                 .Delete<ContentNuDto>()
                 .Where<ContentNuDto>(x => x.NodeId == elementId && x.Published));
 
-            Assert.IsNull(await DatabaseCacheRepository.GetElementSourceAsync(elementKey));
+            Assert.That(await DatabaseCacheRepository.GetElementSourceAsync(elementKey), Is.Null);
         }
 
         // The scope was not completed, so the published source is back.
-        Assert.IsNotNull(await DatabaseCacheRepository.GetElementSourceAsync(elementKey));
+        Assert.That(await DatabaseCacheRepository.GetElementSourceAsync(elementKey), Is.Not.Null);
     }
 
     [Test]

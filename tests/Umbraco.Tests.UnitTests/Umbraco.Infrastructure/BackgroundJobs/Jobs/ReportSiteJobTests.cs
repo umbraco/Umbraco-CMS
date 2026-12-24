@@ -25,8 +25,8 @@ public class ReportSiteJobTests
 
         // Subscribers share the environment's database, so reporting from them duplicates the environment's report.
         // Unknown stays so a server whose role can't be determined still reports.
-        CollectionAssert.AreEquivalent(
-            new[] { ServerRole.Single, ServerRole.SchedulingPublisher, ServerRole.Unknown },
-            sut.ServerRoles);
+        Assert.That(
+            sut.ServerRoles,
+            Is.EquivalentTo(new[] { ServerRole.Single, ServerRole.SchedulingPublisher, ServerRole.Unknown }));
     }
 }

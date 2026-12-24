@@ -38,7 +38,7 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
 
         await SignOutAsync();
 
-        Assert.AreNotEqual(stampBeforeSignout, GetUser(email).SecurityStamp);
+        Assert.That(GetUser(email).SecurityStamp, Is.Not.EqualTo(stampBeforeSignout));
     }
 
     [Test]
@@ -47,11 +47,11 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
         const string email = "signout-session@umbraco.com";
         await AuthenticateClientAsync(Client, email, UserPassword, Constants.Security.EditorGroupKey);
         var userId = GetUser(email).Id;
-        Assert.IsNotEmpty(GetLoginSessions(userId).Where(session => session.LoggedOut is null));
+        Assert.That(GetLoginSessions(userId).Where(session => session.LoggedOut is null), Is.Not.Empty);
 
         await SignOutAsync();
 
-        Assert.IsEmpty(GetLoginSessions(userId).Where(session => session.LoggedOut is null));
+        Assert.That(GetLoginSessions(userId).Where(session => session.LoggedOut is null), Is.Empty);
     }
 
     /// <summary>
@@ -86,12 +86,12 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
         HttpResponseMessage loginResponse = await cookielessClient.PostAsync(
             GetManagementApiUrl<BackOfficeController>(x => x.Login(CancellationToken.None, null)),
             JsonContent.Create(new LoginRequestModel { Username = email, Password = UserPassword }));
-        Assert.AreEqual(HttpStatusCode.OK, loginResponse.StatusCode, await loginResponse.Content.ReadAsStringAsync());
+        Assert.That(loginResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await loginResponse.Content.ReadAsStringAsync());
         var authCookie = GetAuthCookie(loginResponse);
 
         // Before sign-out the cookie must be accepted. Without this check, the final assertion could pass
         // because the cookie never worked, rather than because sign-out invalidated it.
-        Assert.IsTrue(await AuthCookieIsAcceptedAsync(cookielessClient, authCookie));
+        Assert.That(await AuthCookieIsAcceptedAsync(cookielessClient, authCookie), Is.True);
 
         // Sign out, authenticated by the cookie alone, as the backoffice does once it has revoked its tokens.
         // This rotates the user's security stamp and ends the login session the cookie belongs to.
@@ -101,7 +101,7 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
 
         // Replay the same cookie. Its security stamp no longer matches the user's, so the cookie is rejected
         // and the authorize endpoint sends the client to the login screen instead of issuing a code.
-        Assert.IsFalse(await AuthCookieIsAcceptedAsync(cookielessClient, authCookie));
+        Assert.That(await AuthCookieIsAcceptedAsync(cookielessClient, authCookie), Is.False);
     }
 
     // Mirrors the backoffice logout: the tokens are revoked before the sign-out endpoint is requested,
@@ -116,7 +116,7 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
                 ["token"] = "[redacted]",
                 ["token_type_hint"] = "access_token",
             }));
-        Assert.IsTrue(revokeResponse.IsSuccessStatusCode, await revokeResponse.Content.ReadAsStringAsync());
+        Assert.That(revokeResponse.IsSuccessStatusCode, Is.True, await revokeResponse.Content.ReadAsStringAsync());
 
         await Client.GetAsync(Url);
     }
@@ -134,7 +134,7 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
         var authCookieName = GetRequiredService<IOptions<SecuritySettings>>().Value.AuthCookieName;
         var setCookieHeader = response.Headers.GetValues("Set-Cookie")
             .FirstOrDefault(header => header.StartsWith($"{authCookieName}=", StringComparison.Ordinal));
-        Assert.IsNotNull(setCookieHeader, $"The response did not set the {authCookieName} cookie.");
+        Assert.That(setCookieHeader, Is.Not.Null, $"The response did not set the {authCookieName} cookie.");
         return setCookieHeader!.Split(';')[0];
     }
 
@@ -172,7 +172,7 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
         authorizeRequest.Headers.Add("Cookie", authCookie);
         HttpResponseMessage authorizeResponse = await client.SendAsync(authorizeRequest);
 
-        Assert.AreEqual(HttpStatusCode.Found, authorizeResponse.StatusCode, await authorizeResponse.Content.ReadAsStringAsync());
+        Assert.That(authorizeResponse.StatusCode, Is.EqualTo(HttpStatusCode.Found), await authorizeResponse.Content.ReadAsStringAsync());
         var location = new Uri(client.BaseAddress!, authorizeResponse.Headers.Location!);
         return HttpUtility.ParseQueryString(location.Query).Get("code") is not null;
     }
@@ -180,7 +180,7 @@ public class BackOfficeControllerSignoutTests : ManagementApiTest<BackOfficeCont
     private IUser GetUser(string email)
     {
         IUser? user = UserService.GetByEmail(email);
-        Assert.IsNotNull(user);
+        Assert.That(user, Is.Not.Null);
         return user!;
     }
 

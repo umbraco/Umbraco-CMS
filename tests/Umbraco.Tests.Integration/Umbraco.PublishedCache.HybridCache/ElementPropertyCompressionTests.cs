@@ -96,7 +96,7 @@ internal sealed class ElementPropertyCompressionTests : UmbracoIntegrationTest
         EnableCompression();
         await UpdateAndPublishElement(resavedKey);
 
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That(await ReadStoredValue(resavedKey), Is.InstanceOf<LazyCompressedString>(), "Saved again");
             Assert.That(await ReadStoredValue(untouchedKey), Is.EqualTo(PropertyValue), "Not saved again");

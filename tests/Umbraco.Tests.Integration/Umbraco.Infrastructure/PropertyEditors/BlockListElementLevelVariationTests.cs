@@ -200,7 +200,7 @@ internal sealed partial class BlockListElementLevelVariationTests : BlockEditorE
         var userService = GetRequiredService<IUserService>();
 
         var danish = await LanguageService.GetAsync("da-DK");
-        Assert.IsNotNull(danish);
+        Assert.That(danish, Is.Not.Null);
 
         var user = UserBuilder.CreateUser();
         userService.Save(user);
@@ -211,7 +211,7 @@ internal sealed partial class BlockListElementLevelVariationTests : BlockEditorE
         group.HasAccessToInvariantForVariant = hasAccessToInvariantForVariant;
 
         var userGroupResult = await userGroupService.CreateAsync(group, Constants.Security.SuperUserKey, [user.Key]);
-        Assert.IsTrue(userGroupResult.Success);
+        Assert.That(userGroupResult.Success, Is.True);
 
         return user;
     }

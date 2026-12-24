@@ -90,10 +90,10 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
         var valueEditor = await GetValueEditor(blockListContentType);
 
         var references = valueEditor.GetReferences(content.GetValue("blocks")).ToArray();
-        Assert.AreEqual(1, references.Length);
+        Assert.That(references, Has.Length.EqualTo(1));
         var reference = references.First();
-        Assert.AreEqual(Constants.Conventions.RelationTypes.RelatedDocumentAlias, reference.RelationTypeAlias);
-        Assert.AreEqual(textPage.GetUdi(), reference.Udi);
+        Assert.That(reference.RelationTypeAlias, Is.EqualTo(Constants.Conventions.RelationTypes.RelatedDocumentAlias));
+        Assert.That(reference.Udi, Is.EqualTo(textPage.GetUdi()));
     }
 
     [Test]
@@ -149,10 +149,10 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
         var valueEditor = await GetValueEditor(blockListContentType);
 
         var tags = valueEditor.GetTags(content.GetValue("blocks"), null, null).ToArray();
-        Assert.AreEqual(3, tags.Length);
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag One" && tag.LanguageId == null));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag Two" && tag.LanguageId == null));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag Three" && tag.LanguageId == null));
+        Assert.That(tags, Has.Length.EqualTo(3));
+        Assert.That(tags.Single(tag => tag.Text == "Tag One" && tag.LanguageId == null), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag Two" && tag.LanguageId == null), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag Three" && tag.LanguageId == null), Is.Not.Null);
     }
 
     [Test]
@@ -160,7 +160,7 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
     {
         var result = await LanguageService.CreateAsync(
             new Language("da-DK", "Danish"), Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var daDkId = result.Result.Id;
 
         var elementType = ContentTypeBuilder.CreateAllTypesContentType("myElementType", "My Element Type");
@@ -226,13 +226,13 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
         var valueEditor = await GetValueEditor(blockListContentType);
 
         var tags = valueEditor.GetTags(content.GetValue("blocks"), null, null).ToArray();
-        Assert.AreEqual(6, tags.Length);
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag One EN" && tag.LanguageId == 1));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag Two EN" && tag.LanguageId == 1));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag Three EN" && tag.LanguageId == 1));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag One DA" && tag.LanguageId == daDkId));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag Two DA" && tag.LanguageId == daDkId));
-        Assert.IsNotNull(tags.Single(tag => tag.Text == "Tag Three DA" && tag.LanguageId == daDkId));
+        Assert.That(tags, Has.Length.EqualTo(6));
+        Assert.That(tags.Single(tag => tag.Text == "Tag One EN" && tag.LanguageId == 1), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag Two EN" && tag.LanguageId == 1), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag Three EN" && tag.LanguageId == 1), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag One DA" && tag.LanguageId == daDkId), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag Two DA" && tag.LanguageId == daDkId), Is.Not.Null);
+        Assert.That(tags.Single(tag => tag.Text == "Tag Three DA" && tag.LanguageId == daDkId), Is.Not.Null);
     }
 
     [Test]
@@ -294,25 +294,25 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
 
         var valueEditor = await GetValueEditor(blockListContentType);
         var toEditorValue = valueEditor.ToEditor(content.Properties["blocks"]!) as BlockListValue;
-        Assert.IsNotNull(toEditorValue);
-        Assert.AreEqual(1, toEditorValue.ContentData.Count);
+        Assert.That(toEditorValue, Is.Not.Null);
+        Assert.That(toEditorValue.ContentData, Has.Count.EqualTo(1));
 
         var properties = toEditorValue.ContentData.First().Values;
-        Assert.AreEqual(1, properties.Count);
+        Assert.That(properties, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
             var property = properties.First();
-            Assert.AreEqual("singleLineText", property.Alias);
-            Assert.AreEqual("The single line text", property.Value);
-            Assert.AreEqual("en-US", property.Culture);
+            Assert.That(property.Alias, Is.EqualTo("singleLineText"));
+            Assert.That(property.Value, Is.EqualTo("The single line text"));
+            Assert.That(property.Culture, Is.EqualTo("en-US"));
         });
 
-        Assert.AreEqual(1, toEditorValue.Expose.Count);
+        Assert.That(toEditorValue.Expose, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
             var itemVariation = toEditorValue.Expose[0];
-            Assert.AreEqual(contentElementKey, itemVariation.ContentKey);
-            Assert.AreEqual("en-US", itemVariation.Culture);
+            Assert.That(itemVariation.ContentKey, Is.EqualTo(contentElementKey));
+            Assert.That(itemVariation.Culture, Is.EqualTo("en-US"));
         });
     }
 
@@ -378,25 +378,25 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
 
         var valueEditor = await GetValueEditor(blockListContentType);
         var toEditorValue = valueEditor.ToEditor(content.Properties["blocks"]!) as BlockListValue;
-        Assert.IsNotNull(toEditorValue);
-        Assert.AreEqual(1, toEditorValue.ContentData.Count);
+        Assert.That(toEditorValue, Is.Not.Null);
+        Assert.That(toEditorValue.ContentData, Has.Count.EqualTo(1));
 
         var properties = toEditorValue.ContentData.First().Values;
-        Assert.AreEqual(1, properties.Count);
+        Assert.That(properties, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
             var property = properties.First();
-            Assert.AreEqual("singleLineText", property.Alias);
-            Assert.AreEqual("The single line text", property.Value);
-            Assert.AreEqual(null, property.Culture);
+            Assert.That(property.Alias, Is.EqualTo("singleLineText"));
+            Assert.That(property.Value, Is.EqualTo("The single line text"));
+            Assert.That(property.Culture, Is.EqualTo(null));
         });
 
-        Assert.AreEqual(1, toEditorValue.Expose.Count);
+        Assert.That(toEditorValue.Expose, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
             var itemVariation = toEditorValue.Expose[0];
-            Assert.AreEqual(contentElementKey, itemVariation.ContentKey);
-            Assert.AreEqual(null, itemVariation.Culture);
+            Assert.That(itemVariation.ContentKey, Is.EqualTo(contentElementKey));
+            Assert.That(itemVariation.Culture, Is.EqualTo(null));
         });
     }
 
@@ -446,12 +446,12 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
 
         var valueEditor = await GetValueEditor(blockListContentType);
         var toEditorValue = valueEditor.ToEditor(content.Properties["blocks"]!) as BlockListValue;
-        Assert.IsNotNull(toEditorValue);
+        Assert.That(toEditorValue, Is.Not.Null);
 
         var blockListLayoutItems = toEditorValue!.GetLayouts().ToArray();
-        Assert.IsNotNull(blockListLayoutItems);
-        Assert.AreEqual(1, blockListLayoutItems.Length);
-        Assert.AreEqual(useLayoutKey ? layoutKey : contentElementKey, blockListLayoutItems.First().Key);
+        Assert.That(blockListLayoutItems, Is.Not.Null);
+        Assert.That(blockListLayoutItems, Has.Length.EqualTo(1));
+        Assert.That(blockListLayoutItems.First().Key, Is.EqualTo(useLayoutKey ? layoutKey : contentElementKey));
     }
 
     [Test]
@@ -499,24 +499,24 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
 
         var valueEditor = await GetValueEditor(blockListContentType);
         var toEditorValue = valueEditor.ToEditor(content.Properties["blocks"]!) as BlockListValue;
-        Assert.IsNotNull(toEditorValue);
+        Assert.That(toEditorValue, Is.Not.Null);
 
         var layoutItems = toEditorValue.GetLayouts()?.ToArray();
-        Assert.IsNotNull(layoutItems);
-        Assert.AreEqual(1, layoutItems.Length);
-        Assert.AreEqual(contentElementKey, layoutItems[0].ContentKey);
+        Assert.That(layoutItems, Is.Not.Null);
+        Assert.That(layoutItems.Length, Is.EqualTo(1));
+        Assert.That(layoutItems[0].ContentKey, Is.EqualTo(contentElementKey));
 
-        Assert.AreEqual(1, toEditorValue.ContentData.Count);
+        Assert.That(toEditorValue.ContentData.Count, Is.EqualTo(1));
         var property = toEditorValue.ContentData.First().Values.Single();
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("singleLineText", property.Alias);
-            Assert.AreEqual("The single line text", property.Value);
+            Assert.That(property.Alias, Is.EqualTo("singleLineText"));
+            Assert.That(property.Value, Is.EqualTo("The single line text"));
         });
 
         // saving the value back stores it in the block list format
         var savedValue = valueEditor.FromEditor(new ContentPropertyData(JsonSerializer.Serialize(toEditorValue), null), null) as string;
-        Assert.IsNotNull(savedValue);
+        Assert.That(savedValue, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(savedValue, Does.Contain($"\"{Constants.PropertyEditors.Aliases.BlockList}\""));
@@ -586,19 +586,19 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
 
         var valueEditor = await GetValueEditor(blockListContentType);
         var toEditorValue = valueEditor.ToEditor(content.Properties["blocks"]!) as BlockListValue;
-        Assert.IsNotNull(toEditorValue);
+        Assert.That(toEditorValue, Is.Not.Null);
 
         Assert.Multiple(() =>
         {
-            CollectionAssert.AreEqual(
-                new[] { "multilineText", "singleLineText" },
-                toEditorValue.ContentData.First(c => c.Key == firstContentKey).Values.Select(v => v.Alias));
-            CollectionAssert.AreEqual(
-                new[] { secondContentKey, firstContentKey },
-                toEditorValue.Expose.Select(e => e.ContentKey));
-            CollectionAssert.AreEqual(
-                new[] { firstContentKey, secondContentKey },
+            Assert.That(
+                toEditorValue.ContentData.First(c => c.Key == firstContentKey).Values.Select(v => v.Alias),
+                Is.EqualTo(new[] { "multilineText", "singleLineText" }).AsCollection);
+            Assert.That(
+                toEditorValue.Expose.Select(e => e.ContentKey),
+                Is.EqualTo(new[] { secondContentKey, firstContentKey }).AsCollection);
+            Assert.That(
                 toEditorValue.ContentData.Select(c => c.Key),
+                Is.EqualTo(new[] { firstContentKey, secondContentKey }).AsCollection,
                 "Block order is defined by the layout and must not be changed.");
         });
     }
@@ -714,24 +714,24 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
 
         var valueEditor = await GetValueEditor(blockListContentType);
         var toEditorValue = valueEditor.ToEditor(content.Properties["blocks"]!) as BlockListValue;
-        Assert.IsNotNull(toEditorValue);
+        Assert.That(toEditorValue, Is.Not.Null);
 
         IList<BlockPropertyValue> rootValues = toEditorValue.ContentData.Single().Values;
         var nestedToEditorValue = rootValues.Single(v => v.Alias == "nestedBlocks").Value as BlockListValue;
-        Assert.IsNotNull(nestedToEditorValue);
+        Assert.That(nestedToEditorValue, Is.Not.Null);
 
         Assert.Multiple(() =>
         {
-            CollectionAssert.AreEqual(new[] { "nestedBlocks", "title" }, rootValues.Select(v => v.Alias));
-            CollectionAssert.AreEqual(
-                new[] { "multilineText", "singleLineText" },
-                nestedToEditorValue.ContentData.First(c => c.Key == firstNestedContentKey).Values.Select(v => v.Alias));
-            CollectionAssert.AreEqual(
-                new[] { secondNestedContentKey, firstNestedContentKey },
-                nestedToEditorValue.Expose.Select(e => e.ContentKey));
-            CollectionAssert.AreEqual(
-                new[] { firstNestedContentKey, secondNestedContentKey },
+            Assert.That(rootValues.Select(v => v.Alias), Is.EqualTo(new[] { "nestedBlocks", "title" }).AsCollection);
+            Assert.That(
+                nestedToEditorValue.ContentData.First(c => c.Key == firstNestedContentKey).Values.Select(v => v.Alias),
+                Is.EqualTo(new[] { "multilineText", "singleLineText" }).AsCollection);
+            Assert.That(
+                nestedToEditorValue.Expose.Select(e => e.ContentKey),
+                Is.EqualTo(new[] { secondNestedContentKey, firstNestedContentKey }).AsCollection);
+            Assert.That(
                 nestedToEditorValue.ContentData.Select(c => c.Key),
+                Is.EqualTo(new[] { firstNestedContentKey, secondNestedContentKey }).AsCollection,
                 "Block order is defined by the layout and must not be changed.");
         });
     }
@@ -781,9 +781,9 @@ internal sealed class BlockListPropertyEditorTests : UmbracoIntegrationTest
     private async Task<BlockListPropertyEditorBase.BlockListEditorPropertyValueEditor> GetValueEditor(IContentType contentType)
     {
         var dataType = await DataTypeService.GetAsync(contentType.PropertyTypes.First(propertyType => propertyType.Alias == "blocks").DataTypeKey);
-        Assert.IsNotNull(dataType?.Editor);
+        Assert.That(dataType?.Editor, Is.Not.Null);
         var valueEditor = dataType.Editor.GetValueEditor() as BlockListPropertyEditorBase.BlockListEditorPropertyValueEditor;
-        Assert.IsNotNull(valueEditor);
+        Assert.That(valueEditor, Is.Not.Null);
 
         return valueEditor;
     }

@@ -55,7 +55,7 @@ public class MediaFileManagerTests
         MediaFileManager manager = CreateManager(new CombinedGuidsMediaPathScheme());
         var ownPath = manager.GetMediaPath("file.txt", _itemA, _propertyType);
 
-        Assert.IsTrue(manager.IsFileOwnedBy(ownPath, _itemA, _propertyType));
+        Assert.That(manager.IsFileOwnedBy(ownPath, _itemA, _propertyType), Is.True);
     }
 
     [Test]
@@ -66,7 +66,7 @@ public class MediaFileManagerTests
         // The path was minted for item B; item A must not be considered its owner even for the same filename.
         var otherItemsPath = manager.GetMediaPath("secret.txt", _itemB, _propertyType);
 
-        Assert.IsFalse(manager.IsFileOwnedBy(otherItemsPath, _itemA, _propertyType));
+        Assert.That(manager.IsFileOwnedBy(otherItemsPath, _itemA, _propertyType), Is.False);
     }
 
     [Test]
@@ -76,7 +76,7 @@ public class MediaFileManagerTests
         var ownPath = manager.GetMediaPath("file.txt", _itemA, _propertyType);
         var otherPropertyType = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        Assert.IsFalse(manager.IsFileOwnedBy(ownPath, _itemA, otherPropertyType));
+        Assert.That(manager.IsFileOwnedBy(ownPath, _itemA, otherPropertyType), Is.False);
     }
 
     [Test]
@@ -86,7 +86,7 @@ public class MediaFileManagerTests
         var ownPath = manager.GetMediaPath("file.txt", _itemA, _propertyType);
         var asUrl = "/media/" + ownPath;
 
-        Assert.IsTrue(manager.IsFileOwnedBy(asUrl, _itemA, _propertyType));
+        Assert.That(manager.IsFileOwnedBy(asUrl, _itemA, _propertyType), Is.True);
     }
 
     [Test]
@@ -98,8 +98,8 @@ public class MediaFileManagerTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(manager.IsFileOwnedBy(ownPath, _itemA, _propertyType));
-            Assert.IsFalse(manager.IsFileOwnedBy(otherItemsPath, _itemA, _propertyType));
+            Assert.That(manager.IsFileOwnedBy(ownPath, _itemA, _propertyType), Is.True);
+            Assert.That(manager.IsFileOwnedBy(otherItemsPath, _itemA, _propertyType), Is.False);
         });
     }
 
@@ -110,7 +110,7 @@ public class MediaFileManagerTests
     {
         MediaFileManager manager = CreateManager(new CombinedGuidsMediaPathScheme());
 
-        Assert.IsFalse(manager.IsFileOwnedBy(path, _itemA, _propertyType));
+        Assert.That(manager.IsFileOwnedBy(path, _itemA, _propertyType), Is.False);
     }
 
     [Test]
@@ -120,7 +120,7 @@ public class MediaFileManagerTests
         MediaFileManager manager = CreateManager(scheme);
         var ownPath = manager.GetMediaPath("file.txt", _itemA, _propertyType);
 
-        Assert.IsTrue(scheme.IsFilePathOwnedBy(manager, ownPath, _itemA, _propertyType));
+        Assert.That(scheme.IsFilePathOwnedBy(manager, ownPath, _itemA, _propertyType), Is.True);
     }
 
     [Test]
@@ -130,7 +130,7 @@ public class MediaFileManagerTests
         MediaFileManager manager = CreateManager(scheme);
         var foreignPath = manager.GetMediaPath("secret.txt", _itemB, _propertyType);
 
-        Assert.IsFalse(scheme.IsFilePathOwnedBy(manager, foreignPath, _itemA, _propertyType));
+        Assert.That(scheme.IsFilePathOwnedBy(manager, foreignPath, _itemA, _propertyType), Is.False);
     }
 
     [Test]
@@ -139,7 +139,7 @@ public class MediaFileManagerTests
         IMediaPathScheme scheme = new CombinedGuidsMediaPathScheme();
         MediaFileManager manager = CreateManager(scheme);
 
-        Assert.IsFalse(scheme.IsFilePathOwnedBy(manager, "folder/", _itemA, _propertyType));
+        Assert.That(scheme.IsFilePathOwnedBy(manager, "folder/", _itemA, _propertyType), Is.False);
     }
 
     [Test]
@@ -149,7 +149,7 @@ public class MediaFileManagerTests
         MediaFileManager manager = CreateManager(new OwnershipOverridingMediaPathScheme(ownsEverything: false));
         var ownPath = manager.GetMediaPath("file.txt", _itemA, _propertyType);
 
-        Assert.IsFalse(manager.IsFileOwnedBy(ownPath, _itemA, _propertyType));
+        Assert.That(manager.IsFileOwnedBy(ownPath, _itemA, _propertyType), Is.False);
     }
 
     private sealed class OwnershipOverridingMediaPathScheme : IMediaPathScheme
