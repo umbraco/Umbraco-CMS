@@ -354,12 +354,15 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.UnitTests/Umbraco.Tests.UnitTests.csproj --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.UnitTests/Umbraco.Tests.UnitTests.csproj"
-              arguments: "--configuration $(buildConfiguration) --no-build"
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Unit Tests - $(Agent.OS)
 
   - stage: Integration
@@ -433,13 +436,16 @@ stages:
               nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
 
           # Test
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Integration Tests SQLite - $(Agent.OS)
-              arguments: '--filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
       # Search Integration Tests (SQLite)
       # Only runs in the nightly build to keep PR builds short
       - job:
@@ -471,12 +477,15 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
-              arguments: '--filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Search Integration Tests SQLite - $(Agent.OS)
       # Integration Tests (SQL Server)
       - job:
@@ -584,13 +593,16 @@ stages:
               nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
 
           # Test
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Integration Tests SQL Server - $(Agent.OS)
-              arguments: '--filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
 
           # Stop SQL Server
           - pwsh: docker stop mssql
@@ -665,12 +677,15 @@ stages:
             displayName: Start SQL Server LocalDB (Windows)
             condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
 
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
-              arguments: '--filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Search Integration Tests SQL Server - $(Agent.OS)
 
           - pwsh: docker stop mssql
