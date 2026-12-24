@@ -24,24 +24,24 @@ internal sealed partial class PublishStatusServiceTests
         Content unpublished = ContentBuilder.CreateSimpleContent(ContentType, "Unpublished", Textpage.Id);
         ContentService.Save(unpublished);
 
-        Assert.IsFalse(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture));
+        Assert.That(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture), Is.False);
 
         await LanguageService.CreateAsync(new Language(UnusedCulture, "Danish"), Constants.Security.SuperUserKey);
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture));
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(Subpage.Key, UnusedCulture));
-            Assert.IsTrue(PublishStatusQueryService.HasPublishedAncestorPath(Subpage.Key, UnusedCulture));
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(unpublished.Key, UnusedCulture));
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(Trashed.Key, UnusedCulture));
+            Assert.That(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture), Is.True);
+            Assert.That(PublishStatusQueryService.IsPublished(Subpage.Key, UnusedCulture), Is.True);
+            Assert.That(PublishStatusQueryService.HasPublishedAncestorPath(Subpage.Key, UnusedCulture), Is.True);
+            Assert.That(PublishStatusQueryService.IsPublished(unpublished.Key, UnusedCulture), Is.False);
+            Assert.That(PublishStatusQueryService.IsPublished(Trashed.Key, UnusedCulture), Is.False);
         });
 
         IPublishedContent[] available = GetRequiredService<IPublishedContentStatusFilteringService>()
             .FilterAvailable([Subpage.Key], UnusedCulture)
             .ToArray();
-        Assert.AreEqual(1, available.Length);
-        Assert.AreEqual(Subpage.Key, available[0].Key);
+        Assert.That(available.Length, Is.EqualTo(1));
+        Assert.That(available[0].Key, Is.EqualTo(Subpage.Key));
     }
 
     [Test]
@@ -58,22 +58,22 @@ internal sealed partial class PublishStatusServiceTests
                 Variants = [new() { Name = "Element" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
         Guid elementKey = createResult.Result.Content!.Key;
 
         var publishResult = await GetRequiredService<IElementPublishingService>().PublishAsync(
             elementKey,
             [new CulturePublishScheduleModel { Culture = "*", Schedule = null }],
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         await GetRequiredService<IElementPublishStatusManagementService>().InitializeAsync(CancellationToken.None);
         IElementPublishStatusQueryService elementPublishStatusQueryService = GetRequiredService<IElementPublishStatusQueryService>();
-        Assert.IsFalse(elementPublishStatusQueryService.IsPublished(elementKey, UnusedCulture));
+        Assert.That(elementPublishStatusQueryService.IsPublished(elementKey, UnusedCulture), Is.False);
 
         await LanguageService.CreateAsync(new Language(UnusedCulture, "Danish"), Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(elementPublishStatusQueryService.IsPublished(elementKey, UnusedCulture));
+        Assert.That(elementPublishStatusQueryService.IsPublished(elementKey, UnusedCulture), Is.True);
     }
 
     [Test]
@@ -91,9 +91,9 @@ internal sealed partial class PublishStatusServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(Textpage.Key, changedIsoCode));
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(Subpage.Key, changedIsoCode));
-            Assert.IsTrue(PublishStatusQueryService.HasPublishedAncestorPath(Subpage.Key, changedIsoCode));
+            Assert.That(PublishStatusQueryService.IsPublished(Textpage.Key, changedIsoCode), Is.True);
+            Assert.That(PublishStatusQueryService.IsPublished(Subpage.Key, changedIsoCode), Is.True);
+            Assert.That(PublishStatusQueryService.HasPublishedAncestorPath(Subpage.Key, changedIsoCode), Is.True);
         });
     }
 
@@ -117,7 +117,7 @@ internal sealed partial class PublishStatusServiceTests
         ContentService.Save(document);
         ContentService.Publish(document, [DefaultCulture]);
 
-        Assert.IsTrue(PublishStatusQueryService.IsPublished(document.Key, string.Empty));
+        Assert.That(PublishStatusQueryService.IsPublished(document.Key, string.Empty), Is.True);
 
         ILanguage language = (await LanguageService.GetAsync(UnusedCulture))!;
         language.IsDefault = true;
@@ -125,8 +125,8 @@ internal sealed partial class PublishStatusServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(document.Key, string.Empty));
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(document.Key, DefaultCulture));
+            Assert.That(PublishStatusQueryService.IsPublished(document.Key, string.Empty), Is.False);
+            Assert.That(PublishStatusQueryService.IsPublished(document.Key, DefaultCulture), Is.True);
         });
     }
 
@@ -164,20 +164,20 @@ internal sealed partial class PublishStatusServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, UnusedCulture));
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, DefaultCulture));
-            Assert.IsFalse(PublishStatusQueryService.IsPublishedInAnyCulture(publishedInDeletedCultureOnly.Key));
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture));
+            Assert.That(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, UnusedCulture), Is.False);
+            Assert.That(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, DefaultCulture), Is.True);
+            Assert.That(PublishStatusQueryService.IsPublishedInAnyCulture(publishedInDeletedCultureOnly.Key), Is.False);
+            Assert.That(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture), Is.False);
         });
 
         await LanguageService.CreateAsync(new Language(UnusedCulture, "Danish"), Constants.Security.SuperUserKey);
 
         Assert.Multiple(() =>
         {
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, UnusedCulture));
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, DefaultCulture));
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(publishedInDeletedCultureOnly.Key, UnusedCulture));
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture));
+            Assert.That(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, UnusedCulture), Is.False);
+            Assert.That(PublishStatusQueryService.IsPublished(publishedInBothCultures.Key, DefaultCulture), Is.True);
+            Assert.That(PublishStatusQueryService.IsPublished(publishedInDeletedCultureOnly.Key, UnusedCulture), Is.False);
+            Assert.That(PublishStatusQueryService.IsPublished(Textpage.Key, UnusedCulture), Is.True);
         });
     }
 
@@ -212,8 +212,8 @@ internal sealed partial class PublishStatusServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(PublishStatusQueryService.IsPublished(document.Key, changedIsoCode));
-            Assert.IsFalse(PublishStatusQueryService.IsPublished(document.Key, UnusedCulture));
+            Assert.That(PublishStatusQueryService.IsPublished(document.Key, changedIsoCode), Is.True);
+            Assert.That(PublishStatusQueryService.IsPublished(document.Key, UnusedCulture), Is.False);
         });
     }
 
@@ -255,6 +255,6 @@ internal sealed partial class PublishStatusServiceTests
             scope.Complete();
         }
 
-        CollectionAssert.AreEquivalent(new[] { Textpage.Key, publishedInCulture.Key }, publishedKeys);
+        Assert.That(publishedKeys, Is.EquivalentTo(new[] { Textpage.Key, publishedInCulture.Key }));
     }
 }

@@ -30,7 +30,7 @@ internal sealed class CreatingADocumentTypeIsForbiddenTests : EnvironmentPermiss
 
         var response = await Client.PostAsync(Url, JsonContent.Create(createModel));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     /// <summary>

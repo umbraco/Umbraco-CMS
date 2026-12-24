@@ -81,9 +81,9 @@ public class PublishedUrlInfoProviderTests
     {
         ISet<UrlInfo> result = await CreateSut().GetAllAsync(CreateContent(variesByCulture: true));
 
-        Assert.AreEqual(2, result.Count);
-        CollectionAssert.AreEquivalent(_installedCultures, result.Select(x => x.Culture));
-        Assert.IsTrue(result.All(x => x.Url is not null));
+        Assert.That(result, Has.Count.EqualTo(2));
+        Assert.That(result.Select(x => x.Culture), Is.EquivalentTo(_installedCultures));
+        Assert.That(result.All(x => x.Url is not null), Is.True);
     }
 
     [Test]
@@ -91,8 +91,8 @@ public class PublishedUrlInfoProviderTests
     {
         ISet<UrlInfo> result = await CreateSut().GetAllAsync(CreateContent(variesByCulture: true), "da-DK");
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual("da-DK", result.Single().Culture);
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result.Single().Culture, Is.EqualTo("da-DK"));
     }
 
     [Test]
@@ -100,8 +100,8 @@ public class PublishedUrlInfoProviderTests
     {
         ISet<UrlInfo> result = await CreateSut().GetAllAsync(CreateContent(variesByCulture: true), "DA-dk");
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual("da-DK", result.Single().Culture, "The installed culture's casing should be used.");
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result.Single().Culture, Is.EqualTo("da-DK"), "The installed culture's casing should be used.");
     }
 
     [Test]
@@ -109,7 +109,7 @@ public class PublishedUrlInfoProviderTests
     {
         ISet<UrlInfo> result = await CreateSut().GetAllAsync(CreateContent(variesByCulture: true), "xx-XX");
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
         _urlProvider.Verify(
             x => x.GetUrl(It.IsAny<Guid>(), It.IsAny<UrlMode>(), It.IsAny<string?>(), It.IsAny<Uri?>()),
             Times.Never);
@@ -122,8 +122,8 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.IsNull(info.Url);
-        Assert.AreEqual("getUrlException", info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(info.Message, Is.EqualTo("getUrlException"));
     }
 
     [Test]
@@ -133,8 +133,8 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.IsNull(info.Url);
-        Assert.AreEqual("routeErrorNoDomainForCulture:Danish", info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(info.Message, Is.EqualTo("routeErrorNoDomainForCulture:Danish"));
     }
 
     [Test]
@@ -144,7 +144,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK", CreateContent(variesByCulture: true, publishedCultures: ["en-US"]));
 
-        Assert.AreEqual("itemNotPublished", info.Message);
+        Assert.That(info.Message, Is.EqualTo("itemNotPublished"));
     }
 
     [Test]
@@ -157,7 +157,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.AreEqual("parentNotPublished:Parent Page", info.Message);
+        Assert.That(info.Message, Is.EqualTo("parentNotPublished:Parent Page"));
     }
 
     [Test]
@@ -170,7 +170,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.AreEqual("parentCultureNotPublished:Forældreside", info.Message);
+        Assert.That(info.Message, Is.EqualTo("parentCultureNotPublished:Forældreside"));
     }
 
     [Test]
@@ -180,7 +180,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("en-US");
 
-        Assert.AreEqual("parentNotPublishedAnomaly", info.Message);
+        Assert.That(info.Message, Is.EqualTo("parentNotPublishedAnomaly"));
     }
 
     [Test]
@@ -191,7 +191,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.AreEqual("parentNotPublishedAnomaly", info.Message);
+        Assert.That(info.Message, Is.EqualTo("parentNotPublishedAnomaly"));
     }
 
     [Test]
@@ -204,8 +204,8 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.IsNull(info.Url);
-        Assert.AreEqual("routeError:Root > Colliding", info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(info.Message, Is.EqualTo("routeError:Root > Colliding"));
     }
 
     [Test]
@@ -217,7 +217,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.AreEqual("routeError:Kolliderende", info.Message);
+        Assert.That(info.Message, Is.EqualTo("routeError:Kolliderende"));
     }
 
     [Test]
@@ -229,7 +229,7 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.AreEqual("routeError:Colliding", info.Message);
+        Assert.That(info.Message, Is.EqualTo("routeError:Colliding"));
     }
 
     [Test]
@@ -240,8 +240,8 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.IsNull(info.Url);
-        Assert.AreEqual("routeErrorCannotRoute", info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(info.Message, Is.EqualTo("routeErrorCannotRoute"));
     }
 
     [Test]
@@ -252,8 +252,8 @@ public class PublishedUrlInfoProviderTests
 
         UrlInfo info = await GetSingleAsync("da-DK");
 
-        Assert.IsNotNull(info.Url);
-        Assert.AreEqual("da-DK", info.Culture);
+        Assert.That(info.Url, Is.Not.Null);
+        Assert.That(info.Culture, Is.EqualTo("da-DK"));
     }
 
     [Test]
@@ -266,7 +266,7 @@ public class PublishedUrlInfoProviderTests
         ISet<UrlInfo> result = await CreateSut().GetAllAsync(CreateContent(variesByCulture: true, trashed: true), "da-DK");
 
         _urlProvider.Verify(x => x.GetOtherUrls(It.IsAny<int>()), Times.Never);
-        Assert.IsFalse(result.Any(x => x.Url is not null && x.Url.ToString().Contains("/other/")));
+        Assert.That(result.Any(x => x.Url is not null && x.Url.ToString().Contains("/other/")), Is.False);
     }
 
     [Test]
@@ -282,8 +282,8 @@ public class PublishedUrlInfoProviderTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(result.Any(x => x.Url is not null && x.Url.ToString().Contains("/other-da/")));
-            Assert.IsFalse(result.Any(x => x.Url is not null && x.Url.ToString().Contains("/other-en/")));
+            Assert.That(result.Any(x => x.Url is not null && x.Url.ToString().Contains("/other-da/")), Is.True);
+            Assert.That(result.Any(x => x.Url is not null && x.Url.ToString().Contains("/other-en/")), Is.False);
         });
     }
 

@@ -46,8 +46,8 @@ public class BatchDictionaryTreeItemsTests : ManagementApiTest<BatchDictionaryTr
     {
         BatchResponseModel<NamedEntityTreeItemResponseModel> result = await GetBatchAsync(_childKey, Guid.NewGuid(), _parentKey);
 
-        Assert.AreEqual(2, result.Total);
-        Assert.AreEqual(new[] { _childKey, _parentKey }, result.Items.Select(item => item.Id).ToArray());
+        Assert.That(result.Total, Is.EqualTo(2));
+        Assert.That(result.Items.Select(item => item.Id).ToArray(), Is.EqualTo(new[] { _childKey, _parentKey }));
     }
 
     [Test]
@@ -56,8 +56,8 @@ public class BatchDictionaryTreeItemsTests : ManagementApiTest<BatchDictionaryTr
         BatchResponseModel<NamedEntityTreeItemResponseModel> result = await GetBatchAsync(_childKey, _parentKey);
 
         NamedEntityTreeItemResponseModel[] items = result.Items.ToArray();
-        Assert.AreEqual(_parentKey, items[0].Parent?.Id);
-        Assert.IsNull(items[1].Parent);
+        Assert.That(items[0].Parent?.Id, Is.EqualTo(_parentKey));
+        Assert.That(items[1].Parent, Is.Null);
     }
 
     private async Task<Guid> CreateDictionaryItemAsync(Guid? parentKey)
@@ -73,11 +73,11 @@ public class BatchDictionaryTreeItemsTests : ManagementApiTest<BatchDictionaryTr
         HttpResponseMessage response = await Client.GetAsync(
             $"/umbraco/management/api/v1/tree/dictionary/batch?{string.Join("&", ids.Select(id => $"id={id}"))}");
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         BatchResponseModel<NamedEntityTreeItemResponseModel>? result =
             await response.Content.ReadFromJsonAsync<BatchResponseModel<NamedEntityTreeItemResponseModel>>(BackOfficeJsonSerializerOptions);
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
         return result!;
     }
 }

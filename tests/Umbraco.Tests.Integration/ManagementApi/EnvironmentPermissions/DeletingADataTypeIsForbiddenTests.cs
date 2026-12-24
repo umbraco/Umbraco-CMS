@@ -23,7 +23,7 @@ internal sealed class DeletingADataTypeIsForbiddenTests : EnvironmentPermissions
     {
         var response = await Client.DeleteAsync(Url);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     /// <summary>

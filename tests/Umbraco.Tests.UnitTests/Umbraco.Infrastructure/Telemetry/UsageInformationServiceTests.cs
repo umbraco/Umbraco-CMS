@@ -22,8 +22,8 @@ public class UsageInformationServiceTests
 
         UsageInformation[] result = service.GetDetailed()!.ToArray();
 
-        Assert.AreEqual(1, result.Length);
-        Assert.AreEqual("Working", result[0].Name);
+        Assert.That(result.Length, Is.EqualTo(1));
+        Assert.That(result[0].Name, Is.EqualTo("Working"));
         VerifyWarningLogged(logger);
     }
 
@@ -38,8 +38,8 @@ public class UsageInformationServiceTests
 
         UsageInformation[] result = service.GetDetailed()!.ToArray();
 
-        Assert.AreEqual(1, result.Length);
-        Assert.AreEqual("Working", result[0].Name);
+        Assert.That(result.Length, Is.EqualTo(1));
+        Assert.That(result[0].Name, Is.EqualTo("Working"));
         VerifyWarningLogged(logger);
     }
 
@@ -48,7 +48,7 @@ public class UsageInformationServiceTests
     {
         var service = CreateService(TelemetryLevel.Basic, CreateProvider("Working", 1));
 
-        Assert.IsNull(service.GetDetailed());
+        Assert.That(service.GetDetailed(), Is.Null);
     }
 
     private static void VerifyWarningLogged(Mock<ILogger<UsageInformationService>> logger)

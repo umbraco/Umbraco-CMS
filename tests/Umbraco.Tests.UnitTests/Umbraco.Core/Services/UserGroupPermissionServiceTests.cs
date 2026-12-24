@@ -41,7 +41,7 @@ public class UserGroupPermissionServiceTests
 
         UserGroupAuthorizationStatus result = await CreateService().AuthorizeUpdateAsync(user, userGroup);
 
-        Assert.AreEqual(expectedStatus, result);
+        Assert.That(result, Is.EqualTo(expectedStatus));
     }
 
     [TestCase(Constants.System.Root, UserGroupAuthorizationStatus.UnauthorizedMissingDocumentBlueprintStartNodeAccess)]
@@ -56,7 +56,7 @@ public class UserGroupPermissionServiceTests
 
         UserGroupAuthorizationStatus result = await CreateService().AuthorizeCreateAsync(user, userGroup);
 
-        Assert.AreEqual(expectedStatus, result);
+        Assert.That(result, Is.EqualTo(expectedStatus));
     }
 
     [Test]
@@ -67,7 +67,7 @@ public class UserGroupPermissionServiceTests
 
         UserGroupAuthorizationStatus result = await CreateService().AuthorizeUpdateAsync(user, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -79,7 +79,7 @@ public class UserGroupPermissionServiceTests
         UserGroupAuthorizationStatus result = await CreateService(persistedUserGroup: CreateUserGroup(1234))
             .AuthorizeUpdateAsync(user, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     private static UserGroupPermissionService CreateService(IUserGroup? persistedUserGroup = null)

@@ -42,9 +42,9 @@ public class MigrationColumnHelperTests
 
         var added = migration.AddColumn<TestDto>(ColumnsWithoutTestColumn, "testColumn");
 
-        Assert.IsTrue(added);
-        Assert.AreEqual(1, database.Operations.Count);
-        Assert.AreEqual("ALTER TABLE [testTable] ADD [testColumn] INTEGER NOT NULL", database.Operations[0].Sql);
+        Assert.That(added, Is.True);
+        Assert.That(database.Operations, Has.Count.EqualTo(1));
+        Assert.That(database.Operations[0].Sql, Is.EqualTo("ALTER TABLE [testTable] ADD [testColumn] INTEGER NOT NULL"));
     }
 
     [Test]
@@ -54,8 +54,8 @@ public class MigrationColumnHelperTests
 
         var added = migration.AddColumn<TestDto>(ColumnsWithTestColumn, "testColumn");
 
-        Assert.IsFalse(added);
-        Assert.IsEmpty(database.Operations);
+        Assert.That(added, Is.False);
+        Assert.That(database.Operations, Is.Empty);
     }
 
     [Test]
@@ -65,9 +65,9 @@ public class MigrationColumnHelperTests
 
         var added = migration.AddColumn<TestDto>(ColumnsWithoutTestColumn, "otherTable", "testColumn");
 
-        Assert.IsTrue(added);
-        Assert.AreEqual(1, database.Operations.Count);
-        Assert.AreEqual("ALTER TABLE [otherTable] ADD [testColumn] INTEGER NOT NULL", database.Operations[0].Sql);
+        Assert.That(added, Is.True);
+        Assert.That(database.Operations, Has.Count.EqualTo(1));
+        Assert.That(database.Operations[0].Sql, Is.EqualTo("ALTER TABLE [otherTable] ADD [testColumn] INTEGER NOT NULL"));
     }
 
     [Test]
@@ -77,8 +77,8 @@ public class MigrationColumnHelperTests
 
         var added = migration.AddColumn<TestDto>(ColumnsWithTestColumn, TableName, "testColumn");
 
-        Assert.IsFalse(added);
-        Assert.IsEmpty(database.Operations);
+        Assert.That(added, Is.False);
+        Assert.That(database.Operations, Is.Empty);
     }
 
     [Test]
@@ -88,8 +88,8 @@ public class MigrationColumnHelperTests
 
         var added = migration.AddColumn<TestDto>(ColumnsWithTestColumn, "TESTCOLUMN");
 
-        Assert.IsFalse(added);
-        Assert.IsEmpty(database.Operations);
+        Assert.That(added, Is.False);
+        Assert.That(database.Operations, Is.Empty);
     }
 
     [Test]
@@ -99,9 +99,9 @@ public class MigrationColumnHelperTests
 
         var added = migration.AddColumn<TestDto>(ColumnsWithoutTestColumn, "TESTCOLUMN");
 
-        Assert.IsTrue(added);
-        Assert.AreEqual(1, database.Operations.Count);
-        Assert.AreEqual("ALTER TABLE [testTable] ADD [testColumn] INTEGER NOT NULL", database.Operations[0].Sql);
+        Assert.That(added, Is.True);
+        Assert.That(database.Operations, Has.Count.EqualTo(1));
+        Assert.That(database.Operations[0].Sql, Is.EqualTo("ALTER TABLE [testTable] ADD [testColumn] INTEGER NOT NULL"));
     }
 
     [Test]
@@ -112,7 +112,7 @@ public class MigrationColumnHelperTests
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => migration.AddColumn<TestDto>(ColumnsWithoutTestColumn, "unknownColumn"));
 
         Assert.That(exception.Message, Does.Contain("testTable").And.Contain("unknownColumn"));
-        Assert.IsEmpty(database.Operations);
+        Assert.That(database.Operations, Is.Empty);
     }
 
     [Test]
@@ -122,8 +122,8 @@ public class MigrationColumnHelperTests
 
         migration.AddColumnIfNotExists<TestDto>(ColumnsWithoutTestColumn, "testColumn");
 
-        Assert.AreEqual(1, database.Operations.Count);
-        Assert.AreEqual("ALTER TABLE [testTable] ADD [testColumn] INTEGER NOT NULL", database.Operations[0].Sql);
+        Assert.That(database.Operations, Has.Count.EqualTo(1));
+        Assert.That(database.Operations[0].Sql, Is.EqualTo("ALTER TABLE [testTable] ADD [testColumn] INTEGER NOT NULL"));
     }
 
     [Test]
@@ -133,7 +133,7 @@ public class MigrationColumnHelperTests
 
         migration.AddColumnIfNotExists<TestDto>(ColumnsWithTestColumn, "testColumn");
 
-        Assert.IsEmpty(database.Operations);
+        Assert.That(database.Operations, Is.Empty);
     }
 
     [Test]
@@ -143,9 +143,9 @@ public class MigrationColumnHelperTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(migration.ColumnExists(ColumnsWithTestColumn, "TESTTABLE", "TESTCOLUMN"));
-            Assert.IsFalse(migration.ColumnExists(ColumnsWithoutTestColumn, TableName, "testColumn"));
-            Assert.IsFalse(migration.ColumnExists(ColumnsWithTestColumn, TableName, "unknownColumn"));
+            Assert.That(migration.ColumnExists(ColumnsWithTestColumn, "TESTTABLE", "TESTCOLUMN"), Is.True);
+            Assert.That(migration.ColumnExists(ColumnsWithoutTestColumn, TableName, "testColumn"), Is.False);
+            Assert.That(migration.ColumnExists(ColumnsWithTestColumn, TableName, "unknownColumn"), Is.False);
         });
     }
 
@@ -156,8 +156,8 @@ public class MigrationColumnHelperTests
 
         migration.AlterColumn<TestDto>("testColumn");
 
-        Assert.AreEqual(1, database.Operations.Count);
-        Assert.AreEqual("ALTER TABLE [testTable] ALTER COLUMN [testColumn] INTEGER NOT NULL", database.Operations[0].Sql);
+        Assert.That(database.Operations, Has.Count.EqualTo(1));
+        Assert.That(database.Operations[0].Sql, Is.EqualTo("ALTER TABLE [testTable] ALTER COLUMN [testColumn] INTEGER NOT NULL"));
     }
 
     [Test]
@@ -167,9 +167,9 @@ public class MigrationColumnHelperTests
 
         migration.ReplaceColumn<TestDto>("oldColumn", "testColumn");
 
-        Assert.AreEqual(2, database.Operations.Count);
-        Assert.AreEqual("sp_rename 'testTable.oldColumn', 'testColumn', 'COLUMN'", database.Operations[0].Sql);
-        Assert.AreEqual("ALTER TABLE [testTable] ALTER COLUMN [testColumn] INTEGER NOT NULL", database.Operations[1].Sql);
+        Assert.That(database.Operations, Has.Count.EqualTo(2));
+        Assert.That(database.Operations[0].Sql, Is.EqualTo("sp_rename 'testTable.oldColumn', 'testColumn', 'COLUMN'"));
+        Assert.That(database.Operations[1].Sql, Is.EqualTo("ALTER TABLE [testTable] ALTER COLUMN [testColumn] INTEGER NOT NULL"));
     }
 
     private static TestMigration CreateMigration(out TestDatabase database)

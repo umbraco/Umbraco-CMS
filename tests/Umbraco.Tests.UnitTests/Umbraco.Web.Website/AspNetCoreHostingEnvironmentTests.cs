@@ -27,7 +27,7 @@ public class AspNetCoreHostingEnvironmentTests
         else
         {
             var result = sut.ToAbsolute(input);
-            Assert.AreEqual(expected, result);
+            Assert.That(result, Is.EqualTo(expected));
         }
     }
 
@@ -35,9 +35,9 @@ public class AspNetCoreHostingEnvironmentTests
     public void EnsurePathIsApplicationRootPrefixed()
     {
         // Assert
-        Assert.AreEqual("~/Views/Template.cshtml", PathUtility.EnsurePathIsApplicationRootPrefixed("Views/Template.cshtml"));
-        Assert.AreEqual("~/Views/Template.cshtml", PathUtility.EnsurePathIsApplicationRootPrefixed("/Views/Template.cshtml"));
-        Assert.AreEqual("~/Views/Template.cshtml", PathUtility.EnsurePathIsApplicationRootPrefixed("~/Views/Template.cshtml"));
+        Assert.That(PathUtility.EnsurePathIsApplicationRootPrefixed("Views/Template.cshtml"), Is.EqualTo("~/Views/Template.cshtml"));
+        Assert.That(PathUtility.EnsurePathIsApplicationRootPrefixed("/Views/Template.cshtml"), Is.EqualTo("~/Views/Template.cshtml"));
+        Assert.That(PathUtility.EnsurePathIsApplicationRootPrefixed("~/Views/Template.cshtml"), Is.EqualTo("~/Views/Template.cshtml"));
     }
 
     [Test]
@@ -46,7 +46,7 @@ public class AspNetCoreHostingEnvironmentTests
         var sut = CreateWithDefaultConfig(ApplicationUrlDetection.FirstRequest);
         var url = new Uri("http://localhost:5000");
         sut.EnsureApplicationMainUrl(url);
-        Assert.AreEqual(sut.ApplicationMainUrl, url);
+        Assert.That(url, Is.EqualTo(sut.ApplicationMainUrl));
     }
 
     /// <summary>
@@ -88,15 +88,15 @@ public class AspNetCoreHostingEnvironmentTests
 
         // Step 1: Normal traffic sets the URL
         sut.EnsureApplicationMainUrl(legitimateUrl);
-        Assert.AreEqual(legitimateUrl, sut.ApplicationMainUrl, "Initial legitimate URL should be set");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(legitimateUrl), "Initial legitimate URL should be set");
 
         // Step 2: Attacker sends request with forged Host header — must be ignored
         sut.EnsureApplicationMainUrl(attackerUrl);
-        Assert.AreEqual(legitimateUrl, sut.ApplicationMainUrl, "Attacker URL must not overwrite the legitimate URL");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(legitimateUrl), "Attacker URL must not overwrite the legitimate URL");
 
         // Step 3: Legitimate traffic continues — URL remains stable
         sut.EnsureApplicationMainUrl(legitimateUrl);
-        Assert.AreEqual(legitimateUrl, sut.ApplicationMainUrl, "Legitimate URL is retained");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(legitimateUrl), "Legitimate URL is retained");
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri("https://evil1.com"));
         sut.EnsureApplicationMainUrl(new Uri("https://evil2.com"));
 
-        Assert.AreEqual(legitimateUrl, sut.ApplicationMainUrl, "First URL is locked, all subsequent URLs are ignored");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(legitimateUrl), "First URL is locked, all subsequent URLs are ignored");
     }
 
     [Test]
@@ -122,7 +122,7 @@ public class AspNetCoreHostingEnvironmentTests
 
         var url = new Uri("https://legit-site.com");
         sut.EnsureApplicationMainUrl(url);
-        Assert.AreEqual(url, sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(url));
     }
 
     [TestCase("http://localhost:5000", "https://legit-site.com")]
@@ -135,7 +135,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri(loopback));
         sut.EnsureApplicationMainUrl(new Uri(replacement));
 
-        Assert.AreEqual(new Uri(replacement), sut.ApplicationMainUrl, "A loopback URL is never useful as the public URL and is replaced");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri(replacement)), "A loopback URL is never useful as the public URL and is replaced");
     }
 
     [Test]
@@ -147,7 +147,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(first);
         sut.EnsureApplicationMainUrl(new Uri("http://127.0.0.1:5000"));
 
-        Assert.AreEqual(first, sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(first));
     }
 
     [Test]
@@ -160,7 +160,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(legitimateUrl);
         sut.EnsureApplicationMainUrl(new Uri("https://non-configured-site.com"));
 
-        Assert.AreEqual(legitimateUrl, sut.ApplicationMainUrl, "Once a non-loopback URL is set, other hosts are ignored");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(legitimateUrl), "Once a non-loopback URL is set, other hosts are ignored");
     }
 
     [TestCase("http://legit-site.com", "https://legit-site.com")]
@@ -177,7 +177,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri(http));
         sut.EnsureApplicationMainUrl(new Uri(https));
 
-        Assert.AreEqual(new Uri(https), sut.ApplicationMainUrl, "HTTPS for the same host and path replaces HTTP");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri(https)), "HTTPS for the same host and path replaces HTTP");
     }
 
     [TestCase("http://legit-site.com", "https://non-configured-site.com")]
@@ -191,7 +191,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(locked);
         sut.EnsureApplicationMainUrl(new Uri(other));
 
-        Assert.AreEqual(locked, sut.ApplicationMainUrl, "The upgrade path must not let a request change the host or path");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(locked), "The upgrade path must not let a request change the host or path");
     }
 
     [TestCase("http://legit-site.com", "https://legit-site.com:8443")]
@@ -204,7 +204,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(locked);
         sut.EnsureApplicationMainUrl(new Uri(nonDefaultPort));
 
-        Assert.AreEqual(locked, sut.ApplicationMainUrl, "A URL already reachable on the default port must not be moved to a port taken from a request host header");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(locked), "A URL already reachable on the default port must not be moved to a port taken from a request host header");
     }
 
     [Test]
@@ -216,7 +216,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(https);
         sut.EnsureApplicationMainUrl(new Uri("http://legit-site.com"));
 
-        Assert.AreEqual(https, sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(https));
     }
 
     [Test]
@@ -239,8 +239,8 @@ public class AspNetCoreHostingEnvironmentTests
             sut.ApplicationMainUrl,
             Is.EqualTo(new Uri("https://legit-site.com")).Or.EqualTo(new Uri("https://non-configured-site.com")),
             "The first non-loopback host wins the lock; a same-host HTTPS request may then upgrade it, and no request may downgrade it or change the host afterwards");
-        Assert.AreEqual(Uri.UriSchemeHttps, sut.ApplicationMainUrl!.Scheme);
-        Assert.IsFalse(sut.ApplicationMainUrl.IsLoopback);
+        Assert.That(sut.ApplicationMainUrl!.Scheme, Is.EqualTo(Uri.UriSchemeHttps));
+        Assert.That(sut.ApplicationMainUrl.IsLoopback, Is.False);
     }
 
     [Test]
@@ -250,7 +250,7 @@ public class AspNetCoreHostingEnvironmentTests
 
         sut.EnsureApplicationMainUrl(new Uri("https://legit-site.com"));
 
-        Assert.IsNull(sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.Null);
     }
 
     [Test]
@@ -278,7 +278,7 @@ public class AspNetCoreHostingEnvironmentTests
             webHostEnvironment.Object);
 
         // Explicit config is set in the constructor, not via auto-detection
-        Assert.AreEqual(new Uri("https://configured-site.com"), sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri("https://configured-site.com")));
     }
 
     [Test]
@@ -290,10 +290,10 @@ public class AspNetCoreHostingEnvironmentTests
         var url2 = new Uri("https://site-b.com");
 
         sut.EnsureApplicationMainUrl(url1);
-        Assert.AreEqual(url1, sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(url1));
 
         sut.EnsureApplicationMainUrl(url2);
-        Assert.AreEqual(url2, sut.ApplicationMainUrl, "New URL should overwrite in EveryRequest mode");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(url2), "New URL should overwrite in EveryRequest mode");
     }
 
     [Test]
@@ -305,7 +305,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(url);
         sut.EnsureApplicationMainUrl(url);
 
-        Assert.AreEqual(url, sut.ApplicationMainUrl, "Repeated same URL is a no-op");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(url), "Repeated same URL is a no-op");
     }
 
     [TestCase("https://site-a.com", "http://site-a.com")]
@@ -317,7 +317,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri(https));
         sut.EnsureApplicationMainUrl(new Uri(http));
 
-        Assert.AreEqual(new Uri(https), sut.ApplicationMainUrl, "An HTTPS URL is never replaced by an HTTP one");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri(https)), "An HTTPS URL is never replaced by an HTTP one");
     }
 
     [Test]
@@ -329,7 +329,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri("http://site-a.com"));
         sut.EnsureApplicationMainUrl(upgraded);
 
-        Assert.AreEqual(upgraded, sut.ApplicationMainUrl, "EveryRequest keeps switching hosts; only downgrades are refused");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(upgraded), "EveryRequest keeps switching hosts; only downgrades are refused");
     }
 
     [TestCase("http://site-a.com", "http://localhost")]
@@ -342,7 +342,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri(real));
         sut.EnsureApplicationMainUrl(new Uri(loopback));
 
-        Assert.AreEqual(new Uri(real), sut.ApplicationMainUrl, "A loopback URL is never useful as the public URL");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri(real)), "A loopback URL is never useful as the public URL");
     }
 
     [TestCase("http://localhost:5000", "https://site-a.com")]
@@ -354,7 +354,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri(loopback));
         sut.EnsureApplicationMainUrl(new Uri(real));
 
-        Assert.AreEqual(new Uri(real), sut.ApplicationMainUrl, "Leaving loopback wins even when the scheme goes from HTTPS to HTTP");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri(real)), "Leaving loopback wins even when the scheme goes from HTTPS to HTTP");
     }
 
     [Test]
@@ -366,7 +366,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(https);
         sut.EnsureApplicationMainUrl(new Uri("http://localhost:5000"));
 
-        Assert.AreEqual(https, sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(https));
     }
 
     [Test]
@@ -378,7 +378,7 @@ public class AspNetCoreHostingEnvironmentTests
         sut.EnsureApplicationMainUrl(new Uri("http://localhost:5000"));
         sut.EnsureApplicationMainUrl(second);
 
-        Assert.AreEqual(second, sut.ApplicationMainUrl, "Between two loopback URLs the legacy host switch still applies");
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(second), "Between two loopback URLs the legacy host switch still applies");
     }
 
     [Test]
@@ -397,9 +397,9 @@ public class AspNetCoreHostingEnvironmentTests
 
         Parallel.For(0, 1000, i => sut.EnsureApplicationMainUrl(candidates[i % candidates.Length]));
 
-        Assert.AreEqual(
-            new Uri("https://site-b.com"),
+        Assert.That(
             sut.ApplicationMainUrl,
+            Is.EqualTo(new Uri("https://site-b.com")),
             "Once an HTTPS non-loopback host has been applied, no interleaving may apply an HTTP or loopback candidate over it");
     }
 
@@ -427,14 +427,14 @@ public class AspNetCoreHostingEnvironmentTests
             webRoutingSettingsMonitor,
             webHostEnvironment.Object);
 
-        Assert.AreEqual(new Uri("https://configured-site.com"), sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri("https://configured-site.com")));
 
         // Attempt to overwrite via auto-detection
         sut.EnsureApplicationMainUrl(new Uri("https://non-configured-site.com"));
 
-        Assert.AreEqual(
-            new Uri("https://configured-site.com"),
+        Assert.That(
             sut.ApplicationMainUrl,
+            Is.EqualTo(new Uri("https://configured-site.com")),
             "Explicit config prevents auto-detection overwrite");
     }
 
@@ -462,15 +462,15 @@ public class AspNetCoreHostingEnvironmentTests
             webRoutingSettingsMonitor,
             webHostEnvironment.Object);
 
-        Assert.AreEqual(new Uri("https://configured-site.com"), sut.ApplicationMainUrl);
+        Assert.That(sut.ApplicationMainUrl, Is.EqualTo(new Uri("https://configured-site.com")));
 
         // Attempt override.
         sut.EnsureApplicationMainUrl(new Uri("https://non-configured-site.com"));
 
         // Should remain configured value.
-        Assert.AreEqual(
-            new Uri("https://configured-site.com"),
+        Assert.That(
             sut.ApplicationMainUrl,
+            Is.EqualTo(new Uri("https://configured-site.com")),
             "Explicit config prevents host header poisoning");
     }
 }

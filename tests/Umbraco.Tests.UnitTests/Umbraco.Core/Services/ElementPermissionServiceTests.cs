@@ -443,7 +443,7 @@ public class ElementPermissionServiceTests
         ISet<Guid> result = await _sut.FilterAuthorizedAccessAsync(user, [keyA, keyB], new HashSet<string> { "A" });
 
         // Assert - keyB's path (under an unrelated node) is denied before permissions are even considered.
-        CollectionAssert.AreEquivalent(new[] { keyA }, result);
+        Assert.That(result, Is.EquivalentTo(new[] { keyA }));
     }
 
     [Test]
@@ -474,7 +474,7 @@ public class ElementPermissionServiceTests
         ISet<Guid> result = await _sut.FilterAuthorizedAccessAsync(user, [keyA, keyB], new HashSet<string> { "F" });
 
         // Assert - keyB has path access (default user has root access) but lacks the "F" permission.
-        CollectionAssert.AreEquivalent(new[] { keyA }, result);
+        Assert.That(result, Is.EquivalentTo(new[] { keyA }));
     }
 
     [Test]
@@ -495,7 +495,7 @@ public class ElementPermissionServiceTests
         ISet<Guid> result = await _sut.FilterAuthorizedAccessAsync(user, [keyA, bogusKey], new HashSet<string> { "A" });
 
         // Assert
-        CollectionAssert.AreEquivalent(new[] { keyA }, result);
+        Assert.That(result, Is.EquivalentTo(new[] { keyA }));
     }
 
     [Test]

@@ -35,8 +35,8 @@ public class BackOfficeControllerAuthorizeTests : ManagementApiTest<BackOfficeCo
 
         HttpResponseMessage response = await Client.GetAsync(AuthorizeUrl());
 
-        Assert.AreEqual(HttpStatusCode.Found, response.StatusCode);
-        Assert.IsNotNull(AuthorizationCode(response));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
+        Assert.That(AuthorizationCode(response), Is.Not.Null);
     }
 
     [Test]
@@ -45,11 +45,11 @@ public class BackOfficeControllerAuthorizeTests : ManagementApiTest<BackOfficeCo
         IUser user = await LoginAsNewUserAsync("disabled@umbraco.com");
 
         UserOperationStatus status = await UserService.DisableAsync(Constants.Security.SuperUserKey, new HashSet<Guid> { user.Key });
-        Assert.AreEqual(UserOperationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserOperationStatus.Success));
 
         HttpResponseMessage response = await Client.GetAsync(AuthorizeUrl());
 
-        Assert.IsNull(AuthorizationCode(response), "A disabled user was issued an authorization code.");
+        Assert.That(AuthorizationCode(response), Is.Null, "A disabled user was issued an authorization code.");
         AssertRedirectedToLogin(response);
         AssertBackOfficeCookieCleared(response);
     }
@@ -64,7 +64,7 @@ public class BackOfficeControllerAuthorizeTests : ManagementApiTest<BackOfficeCo
 
         HttpResponseMessage response = await Client.GetAsync(AuthorizeUrl());
 
-        Assert.IsNull(AuthorizationCode(response), "A locked out user was issued an authorization code.");
+        Assert.That(AuthorizationCode(response), Is.Null, "A locked out user was issued an authorization code.");
         AssertRedirectedToLogin(response);
         AssertBackOfficeCookieCleared(response);
     }
@@ -81,8 +81,8 @@ public class BackOfficeControllerAuthorizeTests : ManagementApiTest<BackOfficeCo
 
         HttpResponseMessage response = await Client.GetAsync(AuthorizeUrl());
 
-        Assert.AreEqual(HttpStatusCode.Found, response.StatusCode);
-        Assert.IsNotNull(AuthorizationCode(response));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
+        Assert.That(AuthorizationCode(response), Is.Not.Null);
     }
 
     private async Task<IUser> LoginAsNewUserAsync(string email)
@@ -131,16 +131,17 @@ public class BackOfficeControllerAuthorizeTests : ManagementApiTest<BackOfficeCo
 
     private static void AssertRedirectedToLogin(HttpResponseMessage response)
     {
-        Assert.AreEqual(HttpStatusCode.Found, response.StatusCode);
-        StringAssert.Contains("/umbraco/login", response.Headers.Location?.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
+        Assert.That(response.Headers.Location?.OriginalString, Does.Contain("/umbraco/login"));
     }
 
     private void AssertBackOfficeCookieCleared(HttpResponseMessage response)
     {
         var cookieName = GetRequiredService<IOptions<SecuritySettings>>().Value.AuthCookieName;
-        Assert.IsTrue(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies), "No cookies were set.");
-        Assert.IsTrue(
+        Assert.That(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies), Is.True, "No cookies were set.");
+        Assert.That(
             cookies!.Any(c => c.StartsWith($"{cookieName}=;") && c.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase)),
+            Is.True,
             "The back-office cookie was not cleared.");
     }
 }

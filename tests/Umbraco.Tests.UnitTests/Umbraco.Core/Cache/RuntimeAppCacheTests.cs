@@ -21,8 +21,8 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(now, AppCache.GetCacheItem<DateTime>("DateTimeTest"));
-            Assert.AreEqual(now, AppCache.GetCacheItem<DateTime?>("DateTimeTest"));
+            Assert.That(AppCache.GetCacheItem<DateTime>("DateTimeTest"), Is.EqualTo(now));
+            Assert.That(AppCache.GetCacheItem<DateTime?>("DateTimeTest"), Is.EqualTo(now));
         });
     }
 
@@ -36,14 +36,14 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
             () => AppCache.GetCacheItem<DateTime>("DateTimeTest"),
             Is.EqualTo(default(DateTime)).After(5000, 20),
             "The cache entry did not expire.");
-        Assert.IsNull(AppCache.GetCacheItem<DateTime?>("DateTimeTest"));
+        Assert.That(AppCache.GetCacheItem<DateTime?>("DateTimeTest"), Is.Null);
     }
 
     [Test]
     public async Task Can_Get_With_Async_Factory()
     {
         var value = await AppPolicyCache.GetCacheItemAsync("AsyncFactoryGetTest", async () => await GetValueAsync(5), TimeSpan.FromMilliseconds(100));
-        Assert.AreEqual(50, value);
+        Assert.That(value, Is.EqualTo(50));
     }
 
     [Test]
@@ -51,7 +51,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
     {
         await AppPolicyCache.InsertCacheItemAsync("AsyncFactoryInsertTest", async () => await GetValueAsync(10), TimeSpan.FromMilliseconds(100));
         var value = AppPolicyCache.GetCacheItem<int>("AsyncFactoryInsertTest");
-        Assert.AreEqual(100, value);
+        Assert.That(value, Is.EqualTo(100));
     }
 
     [Test]
@@ -69,7 +69,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
             },
             TimeSpan.FromMinutes(1)));
 
-        Assert.AreEqual(1, factoryCalls);
+        Assert.That(factoryCalls, Is.EqualTo(1));
     }
 
     // Concurrent misses on the same key must only run the factory once, as the synchronous GetCacheItem does.
@@ -99,7 +99,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, factoryCalls);
+            Assert.That(factoryCalls, Is.EqualTo(1));
             Assert.That(values, Is.All.EqualTo("value"));
         });
     }
@@ -130,7 +130,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, factoryCalls);
+            Assert.That(factoryCalls, Is.EqualTo(1));
             Assert.That(values, Is.All.Null);
         });
     }
@@ -154,11 +154,11 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
             () => Task.FromResult<string?>("other"),
             TimeSpan.FromMinutes(1));
 
-        Assert.AreEqual("other", other);
-        Assert.IsFalse(blocked.IsCompleted);
+        Assert.That(other, Is.EqualTo("other"));
+        Assert.That(blocked.IsCompleted, Is.False);
 
         gate.SetResult();
-        Assert.AreEqual("blocked", await blocked);
+        Assert.That(await blocked, Is.EqualTo("blocked"));
     }
 
     [Test]
@@ -174,7 +174,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
             () => Task.FromResult<string?>("value"),
             TimeSpan.FromMinutes(1));
 
-        Assert.AreEqual("value", value);
+        Assert.That(value, Is.EqualTo("value"));
     }
 
     // A factory that requests its own key would otherwise wait on the lock it is running under. Throw instead,
@@ -192,7 +192,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
 
         var completed = await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(5)));
 
-        Assert.AreSame(call, completed, "Recursive call deadlocked.");
+        Assert.That(completed, Is.SameAs(call), "Recursive call deadlocked.");
         Assert.ThrowsAsync<InvalidOperationException>(() => call);
     }
 
@@ -207,7 +207,7 @@ public abstract class RuntimeAppCacheTests : AppCacheTests
                 TimeSpan.FromMinutes(1)),
             TimeSpan.FromMinutes(1));
 
-        Assert.AreEqual("inner", value);
+        Assert.That(value, Is.EqualTo("inner"));
     }
 
     private static async Task<int> GetValueAsync(int value)

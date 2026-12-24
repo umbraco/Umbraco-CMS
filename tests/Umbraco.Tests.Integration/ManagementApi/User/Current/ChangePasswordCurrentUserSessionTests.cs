@@ -77,20 +77,20 @@ public class ChangePasswordCurrentUserSessionTests(bool allowConcurrentLogins)
             Url,
             cookie,
             JsonContent.Create(new ChangePasswordCurrentUserRequestModel { OldPassword = UserPassword, NewPassword = NewPassword }));
-        Assert.AreEqual(HttpStatusCode.OK, changeStatusCode);
-        Assert.AreNotEqual(cookie, renewedCookie, "The password change did not re-issue the cookie.");
-        Assert.AreEqual(
-            loginNotificationsBeforeChange,
+        Assert.That(changeStatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(renewedCookie, Is.Not.EqualTo(cookie), "The password change did not re-issue the cookie.");
+        Assert.That(
             Volatile.Read(ref _loginNotificationCount),
+            Is.EqualTo(loginNotificationsBeforeChange),
             "Re-issuing the cookie was handled as a login.");
 
         _clock.Advance(ValidationInterval + TimeSpan.FromSeconds(1));
 
         (HttpStatusCode ownStatusCode, _) = await SendAsync(client, HttpMethod.Get, CurrentUserUrl, renewedCookie);
-        Assert.AreEqual(HttpStatusCode.OK, ownStatusCode, "The user was signed out on the device changing the password.");
+        Assert.That(ownStatusCode, Is.EqualTo(HttpStatusCode.OK), "The user was signed out on the device changing the password.");
 
         (HttpStatusCode otherStatusCode, _) = await SendAsync(client, HttpMethod.Get, CurrentUserUrl, cookieOfOtherDevice);
-        Assert.AreEqual(HttpStatusCode.Unauthorized, otherStatusCode, "Another session of the user survived the password change.");
+        Assert.That(otherStatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Another session of the user survived the password change.");
     }
 
     private async Task<HttpClient> CreateCookielessClientAsync(string email)
@@ -110,7 +110,7 @@ public class ChangePasswordCurrentUserSessionTests(bool allowConcurrentLogins)
         HttpResponseMessage loginResponse = await client.PostAsync(
             GetManagementApiUrl<BackOfficeController>(x => x.Login(CancellationToken.None, null)),
             JsonContent.Create(new LoginRequestModel { Username = email, Password = UserPassword }));
-        Assert.AreEqual(HttpStatusCode.OK, loginResponse.StatusCode, await loginResponse.Content.ReadAsStringAsync());
+        Assert.That(loginResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await loginResponse.Content.ReadAsStringAsync());
         return GetRenewedAuthCookie(loginResponse) ?? throw new AssertionException("The login did not set the auth cookie.");
     }
 

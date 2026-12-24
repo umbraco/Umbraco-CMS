@@ -155,7 +155,7 @@ public class MemberSignInManagerTests
         var actual = await sut.PasswordSignInAsync(fakeUser, password, isPersistent, lockoutOnFailure);
 
         // Assert
-        Assert.IsTrue(actual.Succeeded);
+        Assert.That(actual.Succeeded, Is.True);
     }
 
     [Test]
@@ -172,7 +172,7 @@ public class MemberSignInManagerTests
         var actual = await sut.PasswordSignInAsync(fakeUser, password, isPersistent, lockoutOnFailure);
 
         // Assert
-        Assert.IsFalse(actual.Succeeded);
+        Assert.That(actual.Succeeded, Is.False);
     }
 
     [Test]
@@ -299,7 +299,7 @@ public class MemberSignInManagerTests
         var actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfo(provider), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.AutoLinkSignInResult.FailedNoEmail, actual);
+        Assert.That(actual, Is.SameAs(MemberSignInManager.AutoLinkSignInResult.FailedNoEmail));
     }
 
     [Test]
@@ -317,7 +317,7 @@ public class MemberSignInManagerTests
         var actual = await sut.ExternalLoginSignInAsync(loginInfo, false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.AutoLinkSignInResult.FailedNoName, actual);
+        Assert.That(actual, Is.SameAs(MemberSignInManager.AutoLinkSignInResult.FailedNoName));
     }
 
     [Test]
@@ -337,7 +337,7 @@ public class MemberSignInManagerTests
         var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        Assert.That(actual, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
         _memberManager.Verify(
             x => x.DeleteAsync(It.Is<MemberIdentityUser>(m => m.Email == "test@example.com")),
             Times.Once);
@@ -357,7 +357,7 @@ public class MemberSignInManagerTests
         var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        Assert.That(actual, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
         _memberManager.Verify(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()), Times.Never);
     }
 
@@ -375,7 +375,7 @@ public class MemberSignInManagerTests
         var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        Assert.That(actual, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
         _memberManager.Verify(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()), Times.Never);
     }
 
@@ -396,7 +396,7 @@ public class MemberSignInManagerTests
         var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
 
         // Assert
-        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        Assert.That(actual, Is.SameAs(MemberSignInManager.ExternalLoginSignInResult.NotAllowed));
     }
 
     private static MemberExternalSignInAutoLinkOptions RefusingAutoLinkOptions()

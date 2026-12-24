@@ -30,6 +30,6 @@ public class PublishedContentCacheBatchReadTests
     {
         var cache = new Mock<IPublishedContentCache> { CallBase = true };
 
-        Assert.IsEmpty(cache.Object.GetByIds(false, []));
+        Assert.That(cache.Object.GetByIds(false, []), Is.Empty);
     }
 }

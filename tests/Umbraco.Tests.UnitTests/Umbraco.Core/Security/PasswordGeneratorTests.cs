@@ -26,10 +26,10 @@ public class PasswordGeneratorTests
         {
             var password = generator.GeneratePassword();
 
-            Assert.IsTrue(password.Any(char.IsDigit), $"No digit in '{password}'");
-            Assert.IsTrue(password.Any(c => c is >= 'a' and <= 'z'), $"No lowercase letter in '{password}'");
-            Assert.IsTrue(password.Any(c => c is >= 'A' and <= 'Z'), $"No uppercase letter in '{password}'");
-            Assert.IsTrue(password.Any(c => !char.IsLetterOrDigit(c)), $"No non-alphanumeric character in '{password}'");
+            Assert.That(password.Any(char.IsDigit), Is.True, $"No digit in '{password}'");
+            Assert.That(password.Any(c => c is >= 'a' and <= 'z'), Is.True, $"No lowercase letter in '{password}'");
+            Assert.That(password.Any(c => c is >= 'A' and <= 'Z'), Is.True, $"No uppercase letter in '{password}'");
+            Assert.That(password.Any(c => !char.IsLetterOrDigit(c)), Is.True, $"No non-alphanumeric character in '{password}'");
         }
     }
 
@@ -50,7 +50,7 @@ public class PasswordGeneratorTests
         {
             var password = generator.GeneratePassword();
 
-            Assert.IsTrue(password.All(c => c is >= '!' and <= '~'), $"Unexpected character in '{password}'");
+            Assert.That(password.All(c => c is >= '!' and <= '~'), Is.True, $"Unexpected character in '{password}'");
         }
     }
 }

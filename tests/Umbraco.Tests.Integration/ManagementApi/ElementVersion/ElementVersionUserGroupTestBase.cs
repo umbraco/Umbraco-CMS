@@ -46,13 +46,13 @@ public abstract class ElementVersionUserGroupTestBase<T> : ManagementApiUserGrou
         };
 
         var createAttempt = await ElementEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createAttempt.Success, $"Could not create the element: {createAttempt.Status}");
+        Assert.That(createAttempt.Success, Is.True, $"Could not create the element: {createAttempt.Status}");
 
         ElementKey = createAttempt.Result!.Content!.Key;
 
         Attempt<PagedModel<ContentVersionMeta>?, ContentVersionOperationStatus> versionAttempt =
             await ElementVersionService.GetPagedContentVersionsAsync(ElementKey, null, 0, 10);
-        Assert.IsTrue(versionAttempt.Success, $"Could not read the element versions: {versionAttempt.Status}");
+        Assert.That(versionAttempt.Success, Is.True, $"Could not read the element versions: {versionAttempt.Status}");
 
         // Version identifiers are surfaced to the API as the integer version id reinterpreted as a Guid.
         VersionId = versionAttempt.Result!.Items.First().VersionId.ToGuid();

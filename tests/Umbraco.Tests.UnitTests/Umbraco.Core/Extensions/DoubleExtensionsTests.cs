@@ -17,13 +17,13 @@ public class DoubleExtensionsTests
     [TestCase(0, "0")]
     [TestCase(123456789, "123456789")]
     public void ToShortestDecimal_Uses_The_Shortest_Representation_Of_A_Double(double value, string expected)
-        => Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), value.ToShortestDecimal());
+        => Assert.That(value.ToShortestDecimal(), Is.EqualTo(decimal.Parse(expected, CultureInfo.InvariantCulture)));
 
     [TestCase(1.65f, "1.65")]
     [TestCase(123.45f, "123.45")]
     [TestCase(-0.5f, "-0.5")]
     public void ToShortestDecimal_Uses_The_Shortest_Representation_Of_A_Float(float value, string expected)
-        => Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), value.ToShortestDecimal());
+        => Assert.That(value.ToShortestDecimal(), Is.EqualTo(decimal.Parse(expected, CultureInfo.InvariantCulture)));
 
     [TestCase(double.NaN)]
     [TestCase(double.PositiveInfinity)]

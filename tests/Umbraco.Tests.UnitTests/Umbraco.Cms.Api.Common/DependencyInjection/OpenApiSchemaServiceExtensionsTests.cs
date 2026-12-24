@@ -25,12 +25,12 @@ internal sealed class OpenApiSchemaServiceExtensionsTests
         // Assert — exactly one registration is keyed by the document name and it is the factory-based replacement,
         // while any registration shared between documents is left untouched.
         ServiceDescriptor replacement = SchemaServiceDescriptors(services).Single(sd => Equals(sd.ServiceKey, documentName));
-        Assert.IsNotNull(replacement.KeyedImplementationFactory);
-        Assert.IsNull(replacement.KeyedImplementationInstance);
-        Assert.IsNull(replacement.KeyedImplementationType);
-        CollectionAssert.AreEqual(
-            sharedBefore,
-            SchemaServiceDescriptors(services).Where(sd => Equals(sd.ServiceKey, KeyedService.AnyKey)).ToList());
+        Assert.That(replacement.KeyedImplementationFactory, Is.Not.Null);
+        Assert.That(replacement.KeyedImplementationInstance, Is.Null);
+        Assert.That(replacement.KeyedImplementationType, Is.Null);
+        Assert.That(
+            SchemaServiceDescriptors(services).Where(sd => Equals(sd.ServiceKey, KeyedService.AnyKey)).ToList(),
+            Is.EqualTo(sharedBefore).AsCollection);
     }
 
     [Test]
@@ -48,7 +48,7 @@ internal sealed class OpenApiSchemaServiceExtensionsTests
 
         // Assert — still exactly one registration for the document, and it is the newer one.
         ServiceDescriptor second = SchemaServiceDescriptors(services).Single(sd => Equals(sd.ServiceKey, documentName));
-        Assert.AreNotSame(first, second);
+        Assert.That(second, Is.Not.SameAs(first));
     }
 
     [Test]
@@ -71,10 +71,10 @@ internal sealed class OpenApiSchemaServiceExtensionsTests
 
         // Act + Assert — the other document still gets the stock service; the target gets the replacement.
         provider.GetRequiredKeyedService(schemaServiceType, otherDocument);
-        Assert.IsFalse(replacementResolved);
+        Assert.That(replacementResolved, Is.False);
 
         provider.GetRequiredKeyedService(schemaServiceType, targetDocument);
-        Assert.IsTrue(replacementResolved);
+        Assert.That(replacementResolved, Is.True);
     }
 
     [Test]
@@ -86,8 +86,8 @@ internal sealed class OpenApiSchemaServiceExtensionsTests
         // Act + Assert
         InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
             () => services.ReplaceOpenApiSchemaService("missing-doc", "json-opts"))!;
-        StringAssert.Contains(OpenApiSchemaServiceExtensions.OpenApiSchemaServiceFullName, ex.Message);
-        StringAssert.Contains("missing-doc", ex.Message);
+        Assert.That(ex.Message, Does.Contain(OpenApiSchemaServiceExtensions.OpenApiSchemaServiceFullName));
+        Assert.That(ex.Message, Does.Contain("missing-doc"));
     }
 
     private static IEnumerable<ServiceDescriptor> SchemaServiceDescriptors(IServiceCollection services)

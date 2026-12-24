@@ -106,7 +106,7 @@ public class PublishedContentTests
         IPublishedProperty[] reference = observed[0];
         for (var i = 1; i < threadCount; i++)
         {
-            Assert.That(observed[i].Length, Is.EqualTo(reference.Length));
+            Assert.That(observed[i], Has.Length.EqualTo(reference.Length));
             for (var j = 0; j < reference.Length; j++)
             {
                 // Reference equality: every thread observes the same canonical PublishedProperty
@@ -141,7 +141,7 @@ public class PublishedContentTests
             1,
             new ContentOptions { Variation = ContentVariation.Culture, CultureInfos = cultureInfos });
 
-        Assert.That(content.Cultures.Count, Is.EqualTo(2));
+        Assert.That(content.Cultures, Has.Count.EqualTo(2));
         foreach (PublishedCultureInfo culture in content.Cultures.Values)
         {
             Assert.That(culture.Date.Kind, Is.EqualTo(DateTimeKind.Utc));

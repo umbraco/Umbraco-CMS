@@ -41,7 +41,7 @@ internal sealed class SerializerTypeCacheRefresherTests : UmbracoIntegrationTest
         refresher.RefreshInternal(payloads);
         refresher.Refresh(payloads);
 
-        Assert.Greater(SerializerFactory.ClearCount, clearsBefore);
+        Assert.That(SerializerFactory.ClearCount, Is.GreaterThan(clearsBefore));
     }
 
     [Test]
@@ -57,7 +57,7 @@ internal sealed class SerializerTypeCacheRefresherTests : UmbracoIntegrationTest
         refresher.RefreshInternal(payloads);
         refresher.Refresh(payloads);
 
-        Assert.Greater(SerializerFactory.ClearCount, clearsBefore);
+        Assert.That(SerializerFactory.ClearCount, Is.GreaterThan(clearsBefore));
     }
 
     [Test]
@@ -67,7 +67,7 @@ internal sealed class SerializerTypeCacheRefresherTests : UmbracoIntegrationTest
 
         await GetRequiredService<IDocumentCacheService>().RebuildMemoryCacheByContentTypeAsync([ContentType.Id]);
 
-        Assert.Greater(SerializerFactory.ClearCount, clearsBefore);
+        Assert.That(SerializerFactory.ClearCount, Is.GreaterThan(clearsBefore));
     }
 
     [Test]
@@ -77,7 +77,7 @@ internal sealed class SerializerTypeCacheRefresherTests : UmbracoIntegrationTest
 
         await GetRequiredService<IMediaCacheService>().RebuildMemoryCacheByContentTypeAsync([MediaTypeId]);
 
-        Assert.Greater(SerializerFactory.ClearCount, clearsBefore);
+        Assert.That(SerializerFactory.ClearCount, Is.GreaterThan(clearsBefore));
     }
 
     [Test]
@@ -93,7 +93,7 @@ internal sealed class SerializerTypeCacheRefresherTests : UmbracoIntegrationTest
         refresher.RefreshInternal(payloads);
         refresher.Refresh(payloads);
 
-        Assert.Greater(SerializerFactory.ClearCount, clearsBefore);
+        Assert.That(SerializerFactory.ClearCount, Is.GreaterThan(clearsBefore));
     }
 
     private sealed class CountingSerializerFactory : IContentCacheDataSerializerFactory

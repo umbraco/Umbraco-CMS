@@ -47,21 +47,21 @@ public class ByKeyDocumentTypeContainersControllerTests : ManagementApiTest<ByKe
             ],
         };
         var createResult = await ContentTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success, createResult.Status.ToString());
+        Assert.That(createResult.Success, Is.True, createResult.Status.ToString());
 
         await AuthenticateClientAsync(Client, "admin@umbraco.com", UserPassword, isAdmin: true);
         HttpResponseMessage response = await Client.GetAsync(Url);
         var body = await response.Content.ReadAsStringAsync();
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, body);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), body);
 
         using JsonDocument document = JsonDocument.Parse(body);
         JsonElement[] containers = document.RootElement.GetProperty("containers").EnumerateArray().ToArray();
         JsonElement groupContainer = containers.Single(c => c.GetProperty("id").GetGuid() == group.Key);
         JsonElement tabContainer = containers.Single(c => c.GetProperty("id").GetGuid() == tab.Key);
 
-        Assert.AreEqual(JsonValueKind.Null, tabContainer.GetProperty("parent").ValueKind);
+        Assert.That(tabContainer.GetProperty("parent").ValueKind, Is.EqualTo(JsonValueKind.Null));
         JsonElement groupParent = groupContainer.GetProperty("parent");
-        Assert.AreEqual(JsonValueKind.Object, groupParent.ValueKind);
-        Assert.AreEqual(tab.Key, groupParent.GetProperty("id").GetGuid());
+        Assert.That(groupParent.ValueKind, Is.EqualTo(JsonValueKind.Object));
+        Assert.That(groupParent.GetProperty("id").GetGuid(), Is.EqualTo(tab.Key));
     }
 }

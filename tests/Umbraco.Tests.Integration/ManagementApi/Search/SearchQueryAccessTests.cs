@@ -36,7 +36,7 @@ public class SearchQueryAccessTests : ManagementApiTest<SearchApiController>
 
         HttpResponseMessage response = await Client.PostAsJsonAsync(Url, CreateRequest(indexAlias));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [TestCase(Constants.Search.IndexAliases.DraftContent)]
@@ -47,7 +47,7 @@ public class SearchQueryAccessTests : ManagementApiTest<SearchApiController>
 
         HttpResponseMessage response = await Client.PostAsJsonAsync(Url, CreateRequest(indexAlias));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -58,7 +58,7 @@ public class SearchQueryAccessTests : ManagementApiTest<SearchApiController>
         HttpResponseMessage response = await Client.GetAsync(
             $"/umbraco/examine/api/v1/{Constants.Search.IndexAliases.DraftContent}/document/{Guid.NewGuid()}");
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class SearchQueryAccessTests : ManagementApiTest<SearchApiController>
 
         HttpResponseMessage response = await Client.GetAsync("/umbraco/management/api/v1/search/indexes");
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     private Task AuthenticateWithAllSectionsNotAdminAsync(string groupAliasSuffix)

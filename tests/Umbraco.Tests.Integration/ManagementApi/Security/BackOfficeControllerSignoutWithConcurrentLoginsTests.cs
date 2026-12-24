@@ -24,5 +24,5 @@ public class BackOfficeControllerSignoutWithConcurrentLoginsTests : BackOfficeCo
     /// </summary>
     [Test]
     public void Security_Stamp_Validation_Is_Deferred()
-        => Assert.Greater(GetRequiredService<IOptions<BackOfficeSecurityStampValidatorOptions>>().Value.ValidationInterval, TimeSpan.Zero);
+        => Assert.That(GetRequiredService<IOptions<BackOfficeSecurityStampValidatorOptions>>().Value.ValidationInterval, Is.GreaterThan(TimeSpan.Zero));
 }

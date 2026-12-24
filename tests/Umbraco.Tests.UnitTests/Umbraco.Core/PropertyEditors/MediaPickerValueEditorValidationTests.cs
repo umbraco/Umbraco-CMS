@@ -247,7 +247,7 @@ internal class MediaPickerValueEditorValidationTests
 
         var result = valueEditor.Validate(value, false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase(null, Constants.Validation.ErrorMessages.Properties.Missing)]
@@ -260,8 +260,8 @@ internal class MediaPickerValueEditorValidationTests
 
         var result = valueEditor.Validate(value, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(expectedErrorMessage, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(expectedErrorMessage));
     }
 
     [TestCase("[ {\n  \" key\" : \"20266ebe-1f7e-4cf3-a694-7a5fb210223b\",\n  \"mediaKey\" : \"7AD39018-0920-4818-89D3-26F47DBCE62E\",\n  \"mediaTypeAlias\" : \"\",\n  \"crops\" : [ ],\n  \"focalPoint\" : null\n} ]", 1, true)]
@@ -285,7 +285,7 @@ internal class MediaPickerValueEditorValidationTests
     {
         if (succeed)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {

@@ -57,8 +57,8 @@ internal sealed partial class UserServiceCrudTests
 
         var createExistingUser = await userService.CreateAsync(Constants.Security.SuperUserKey, createUserModel, true);
 
-        Assert.IsTrue(createExistingUser.Success);
-        Assert.IsNotNull(createExistingUser.Result.CreatedUser);
+        Assert.That(createExistingUser.Success, Is.True);
+        Assert.That(createExistingUser.Result.CreatedUser, Is.Not.Null);
 
         var savedUser = createExistingUser.Result.CreatedUser;
         var updateModel = await MapUserToUpdateModel(savedUser);
@@ -86,16 +86,16 @@ internal sealed partial class UserServiceCrudTests
 
         if (shouldSucceed is false)
         {
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(UserOperationStatus.EmailCannotBeChanged, result.Status);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(UserOperationStatus.EmailCannotBeChanged));
             return;
         }
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         // We'll get the user again to ensure that the changes has been persisted
         var updatedUser = await userService.GetAsync(result.Result.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.AreEqual(updatedEmail, updatedUser.Email);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.Email, Is.EqualTo(updatedEmail));
     }
 
     [Test]
@@ -115,16 +115,16 @@ internal sealed partial class UserServiceCrudTests
 
         if (shouldSucceed is false)
         {
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(UserOperationStatus.UserNameIsNotEmail, result.Status);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(UserOperationStatus.UserNameIsNotEmail));
             return;
         }
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.AreEqual(userName, updatedUser.Username);
-        Assert.AreEqual(email, updatedUser.Email);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.Username, Is.EqualTo(userName));
+        Assert.That(updatedUser.Email, Is.EqualTo(email));
     }
 
     [Test]
@@ -143,14 +143,14 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(updatedUser);
-            Assert.AreEqual(userName, updatedUser.Username);
-            Assert.AreEqual(email, updatedUser.Email);
-            Assert.AreEqual(name, updatedUser.Name);
+            Assert.That(updatedUser, Is.Not.Null);
+            Assert.That(updatedUser.Username, Is.EqualTo(userName));
+            Assert.That(updatedUser.Email, Is.EqualTo(email));
+            Assert.That(updatedUser.Name, Is.EqualTo(name));
         });
     }
 
@@ -172,13 +172,13 @@ internal sealed partial class UserServiceCrudTests
 
         if (shouldSucceed is false)
         {
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(UserOperationStatus.InvalidUserName, result.Status);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(UserOperationStatus.InvalidUserName));
             return;
         }
 
-        Assert.IsTrue(result.Success);
-        Assert.AreEqual(userName, result.Result!.Username);
+        Assert.That(result.Success, Is.True);
+        Assert.That(result.Result!.Username, Is.EqualTo(userName));
     }
 
     [Test]
@@ -192,8 +192,8 @@ internal sealed partial class UserServiceCrudTests
 
         var updateAttempt = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsFalse(updateAttempt.Success);
-        Assert.AreEqual(UserOperationStatus.NoUserGroup, updateAttempt.Status);
+        Assert.That(updateAttempt.Success, Is.False);
+        Assert.That(updateAttempt.Status, Is.EqualTo(UserOperationStatus.NoUserGroup));
     }
 
     [Test]
@@ -213,7 +213,7 @@ internal sealed partial class UserServiceCrudTests
 
         var createExisting = await userService.CreateAsync(Constants.Security.SuperUserKey, createModel, true);
 
-        Assert.IsTrue(createExisting.Success);
+        Assert.That(createExisting.Success, Is.True);
 
         var (updateModel, _) = await CreateUserForUpdate(userService);
 
@@ -222,8 +222,8 @@ internal sealed partial class UserServiceCrudTests
 
         var updateAttempt = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsFalse(updateAttempt.Success);
-        Assert.AreEqual(UserOperationStatus.DuplicateEmail, updateAttempt.Status);
+        Assert.That(updateAttempt.Success, Is.False);
+        Assert.That(updateAttempt.Status, Is.EqualTo(UserOperationStatus.DuplicateEmail));
     }
 
     [Test]
@@ -245,7 +245,7 @@ internal sealed partial class UserServiceCrudTests
         };
 
         var createExisting = await userService.CreateAsync(Constants.Security.SuperUserKey, createModel, true);
-        Assert.IsTrue(createExisting.Success);
+        Assert.That(createExisting.Success, Is.True);
 
         var (updateModel, _) = await CreateUserForUpdate(userService);
 
@@ -253,8 +253,8 @@ internal sealed partial class UserServiceCrudTests
         updateModel.UserName = updateUserName;
 
         var updateAttempt = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
-        Assert.IsFalse(updateAttempt.Success);
-        Assert.AreEqual(UserOperationStatus.DuplicateUserName, updateAttempt.Status);
+        Assert.That(updateAttempt.Success, Is.False);
+        Assert.That(updateAttempt.Status, Is.EqualTo(UserOperationStatus.DuplicateUserName));
     }
 
     [Test]
@@ -273,16 +273,16 @@ internal sealed partial class UserServiceCrudTests
 
         if (shouldSucceed is false)
         {
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(UserOperationStatus.InvalidIsoCode, result.Status);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(UserOperationStatus.InvalidIsoCode));
             return;
         }
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         // We'll get the user again to ensure that the changes has been persisted
         var updatedUser = await userService.GetAsync(result.Result.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.AreEqual(isoCode, updatedUser.Language);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.Language, Is.EqualTo(isoCode));
     }
 
     // todo Ideally we would test content and media separately and together (Introduce Testcases for switching permutations)
@@ -295,12 +295,12 @@ internal sealed partial class UserServiceCrudTests
         var contentStartNode = contentService.GetRootContent().First();
         var mediaStartNode = mediaService.CreateMediaWithIdentity("test", -1, "Image");
         var elementContainerResult = await elementContainerService.CreateAsync(null, "TestElementFolder", null, Constants.Security.SuperUserKey);
-        Assert.IsTrue(elementContainerResult.Success);
+        Assert.That(elementContainerResult.Success, Is.True);
         var elementContainer = elementContainerResult.Result!;
 
         var blueprintContainerService = GetRequiredService<IContentBlueprintContainerService>();
         var blueprintContainerResult = await blueprintContainerService.CreateAsync(null, "TestBlueprintFolder", null, Constants.Security.SuperUserKey);
-        Assert.IsTrue(blueprintContainerResult.Success);
+        Assert.That(blueprintContainerResult.Success, Is.True);
         var blueprintContainer = blueprintContainerResult.Result!;
 
         var userService = CreateUserService(securitySettings: new SecuritySettings { UsernameIsEmail = false });
@@ -313,22 +313,22 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
 
-        Assert.IsNotNull(updatedUser);
-        Assert.IsNotNull(updatedUser.StartContentIds);
-        Assert.AreEqual(1, updatedUser.StartContentIds.Length);
-        Assert.AreEqual(contentStartNode.Id, updatedUser.StartContentIds.First());
-        Assert.IsNotNull(updatedUser.StartMediaIds);
-        Assert.AreEqual(1, updatedUser.StartMediaIds.Length);
-        Assert.AreEqual(mediaStartNode.Id, updatedUser.StartMediaIds.First());
-        Assert.IsNotNull(updatedUser.StartElementIds);
-        Assert.AreEqual(1, updatedUser.StartElementIds.Length);
-        Assert.AreEqual(elementContainer.Id, updatedUser.StartElementIds.First());
-        Assert.IsNotNull(updatedUser.StartDocumentBlueprintIds);
-        Assert.AreEqual(1, updatedUser.StartDocumentBlueprintIds.Length);
-        Assert.AreEqual(blueprintContainer.Id, updatedUser.StartDocumentBlueprintIds.First());
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds.Length, Is.EqualTo(1));
+        Assert.That(updatedUser.StartContentIds.First(), Is.EqualTo(contentStartNode.Id));
+        Assert.That(updatedUser.StartMediaIds, Is.Not.Null);
+        Assert.That(updatedUser.StartMediaIds.Length, Is.EqualTo(1));
+        Assert.That(updatedUser.StartMediaIds.First(), Is.EqualTo(mediaStartNode.Id));
+        Assert.That(updatedUser.StartElementIds, Is.Not.Null);
+        Assert.That(updatedUser.StartElementIds.Length, Is.EqualTo(1));
+        Assert.That(updatedUser.StartElementIds.First(), Is.EqualTo(elementContainer.Id));
+        Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Not.Null);
+        Assert.That(updatedUser.StartDocumentBlueprintIds.Length, Is.EqualTo(1));
+        Assert.That(updatedUser.StartDocumentBlueprintIds.First(), Is.EqualTo(blueprintContainer.Id));
     }
 
     [TestCase(false, false, false, false)]
@@ -354,52 +354,52 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
+        Assert.That(updatedUser, Is.Not.Null);
 
-        Assert.IsNotNull(updatedUser.StartContentIds);
+        Assert.That(updatedUser.StartContentIds, Is.Not.Null);
         if (contentRootAccess)
         {
-            Assert.AreEqual(1, updatedUser.StartContentIds.Length);
-            Assert.AreEqual(Constants.System.Root, updatedUser.StartContentIds.First());
+            Assert.That(updatedUser.StartContentIds.Length, Is.EqualTo(1));
+            Assert.That(updatedUser.StartContentIds.First(), Is.EqualTo(Constants.System.Root));
         }
         else
         {
-            Assert.IsEmpty(updatedUser.StartContentIds);
+            Assert.That(updatedUser.StartContentIds, Is.Empty);
         }
 
-        Assert.IsNotNull(updatedUser.StartMediaIds);
+        Assert.That(updatedUser.StartMediaIds, Is.Not.Null);
         if (mediaRootAccess)
         {
-            Assert.AreEqual(1, updatedUser.StartMediaIds.Length);
-            Assert.AreEqual(Constants.System.Root, updatedUser.StartMediaIds.First());
+            Assert.That(updatedUser.StartMediaIds.Length, Is.EqualTo(1));
+            Assert.That(updatedUser.StartMediaIds.First(), Is.EqualTo(Constants.System.Root));
         }
         else
         {
-            Assert.IsEmpty(updatedUser.StartMediaIds);
+            Assert.That(updatedUser.StartMediaIds, Is.Empty);
         }
 
-        Assert.IsNotNull(updatedUser.StartElementIds);
+        Assert.That(updatedUser.StartElementIds, Is.Not.Null);
         if (elementRootAccess)
         {
-            Assert.AreEqual(1, updatedUser.StartElementIds.Length);
-            Assert.AreEqual(Constants.System.Root, updatedUser.StartElementIds.First());
+            Assert.That(updatedUser.StartElementIds.Length, Is.EqualTo(1));
+            Assert.That(updatedUser.StartElementIds.First(), Is.EqualTo(Constants.System.Root));
         }
         else
         {
-            Assert.IsEmpty(updatedUser.StartElementIds);
+            Assert.That(updatedUser.StartElementIds, Is.Empty);
         }
 
-        Assert.IsNotNull(updatedUser.StartDocumentBlueprintIds);
+        Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Not.Null);
         if (documentBlueprintRootAccess)
         {
-            Assert.AreEqual(1, updatedUser.StartDocumentBlueprintIds.Length);
-            Assert.AreEqual(Constants.System.Root, updatedUser.StartDocumentBlueprintIds.First());
+            Assert.That(updatedUser.StartDocumentBlueprintIds.Length, Is.EqualTo(1));
+            Assert.That(updatedUser.StartDocumentBlueprintIds.First(), Is.EqualTo(Constants.System.Root));
         }
         else
         {
-            Assert.IsEmpty(updatedUser.StartDocumentBlueprintIds);
+            Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Empty);
         }
     }
 
@@ -414,12 +414,12 @@ internal sealed partial class UserServiceCrudTests
         var mediaStartNode = mediaService.CreateMediaWithIdentity("test", -1, "Image");
 
         var elementContainerResult = await elementContainerService.CreateAsync(null, "TestElementFolder", null, Constants.Security.SuperUserKey);
-        Assert.IsTrue(elementContainerResult.Success);
+        Assert.That(elementContainerResult.Success, Is.True);
         var elementContainer = elementContainerResult.Result!;
 
         var blueprintContainerService = GetRequiredService<IContentBlueprintContainerService>();
         var blueprintContainerResult = await blueprintContainerService.CreateAsync(null, "TestBlueprintFolder", null, Constants.Security.SuperUserKey);
-        Assert.IsTrue(blueprintContainerResult.Success);
+        Assert.That(blueprintContainerResult.Success, Is.True);
         var blueprintContainer = blueprintContainerResult.Result!;
 
         var userService = CreateUserService(securitySettings: new SecuritySettings { UsernameIsEmail = false });
@@ -433,11 +433,11 @@ internal sealed partial class UserServiceCrudTests
         await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.IsNotEmpty(updatedUser.StartContentIds!);
-        Assert.IsNotEmpty(updatedUser.StartMediaIds!);
-        Assert.IsNotEmpty(updatedUser.StartElementIds!);
-        Assert.IsNotEmpty(updatedUser.StartDocumentBlueprintIds!);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds!, Is.Not.Empty);
+        Assert.That(updatedUser.StartMediaIds!, Is.Not.Empty);
+        Assert.That(updatedUser.StartElementIds!, Is.Not.Empty);
+        Assert.That(updatedUser.StartDocumentBlueprintIds!, Is.Not.Empty);
 
         updateModel = await MapUserToUpdateModel(updatedUser);
         updateModel.ContentStartNodeKeys = new HashSet<Guid>();
@@ -447,21 +447,21 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
+        Assert.That(updatedUser, Is.Not.Null);
 
-        Assert.IsNotNull(updatedUser.StartContentIds);
-        Assert.IsEmpty(updatedUser.StartContentIds);
+        Assert.That(updatedUser.StartContentIds, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds, Is.Empty);
 
-        Assert.IsNotNull(updatedUser.StartMediaIds);
-        Assert.IsEmpty(updatedUser.StartMediaIds);
+        Assert.That(updatedUser.StartMediaIds, Is.Not.Null);
+        Assert.That(updatedUser.StartMediaIds, Is.Empty);
 
-        Assert.IsNotNull(updatedUser.StartElementIds);
-        Assert.IsEmpty(updatedUser.StartElementIds);
+        Assert.That(updatedUser.StartElementIds, Is.Not.Null);
+        Assert.That(updatedUser.StartElementIds, Is.Empty);
 
-        Assert.IsNotNull(updatedUser.StartDocumentBlueprintIds);
-        Assert.IsEmpty(updatedUser.StartDocumentBlueprintIds);
+        Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Not.Null);
+        Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Empty);
     }
 
     // todo Ideally we would test content and media separately and together (Introduce Testcases for switching permutations)
@@ -478,10 +478,10 @@ internal sealed partial class UserServiceCrudTests
 
         await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.IsNotEmpty(updatedUser.StartContentIds!);
-        Assert.IsNotEmpty(updatedUser.StartMediaIds!);
-        Assert.IsNotEmpty(updatedUser.StartElementIds!);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds!, Is.Not.Empty);
+        Assert.That(updatedUser.StartMediaIds!, Is.Not.Empty);
+        Assert.That(updatedUser.StartElementIds!, Is.Not.Empty);
 
         updateModel = await MapUserToUpdateModel(updatedUser);
         updateModel.HasContentRootAccess = false;
@@ -491,21 +491,21 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
+        Assert.That(updatedUser, Is.Not.Null);
 
-        Assert.IsNotNull(updatedUser.StartContentIds);
-        Assert.IsEmpty(updatedUser.StartContentIds);
+        Assert.That(updatedUser.StartContentIds, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds, Is.Empty);
 
-        Assert.IsNotNull(updatedUser.StartMediaIds);
-        Assert.IsEmpty(updatedUser.StartMediaIds);
+        Assert.That(updatedUser.StartMediaIds, Is.Not.Null);
+        Assert.That(updatedUser.StartMediaIds, Is.Empty);
 
-        Assert.IsNotNull(updatedUser.StartElementIds);
-        Assert.IsEmpty(updatedUser.StartElementIds);
+        Assert.That(updatedUser.StartElementIds, Is.Not.Null);
+        Assert.That(updatedUser.StartElementIds, Is.Empty);
 
-        Assert.IsNotNull(updatedUser.StartDocumentBlueprintIds);
-        Assert.IsEmpty(updatedUser.StartDocumentBlueprintIds);
+        Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Not.Null);
+        Assert.That(updatedUser.StartDocumentBlueprintIds, Is.Empty);
     }
 
     [TestCase(true, false, false)]
@@ -521,13 +521,13 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(performingUser.Key, updateModel);
 
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(UserOperationStatus.Unauthorized, result.Status);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Status, Is.EqualTo(UserOperationStatus.Unauthorized));
         var updatedUser = await userService.GetAsync(targetUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.IsEmpty(updatedUser.StartContentIds!);
-        Assert.IsEmpty(updatedUser.StartMediaIds!);
-        Assert.IsEmpty(updatedUser.StartElementIds!);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds!, Is.Empty);
+        Assert.That(updatedUser.StartMediaIds!, Is.Empty);
+        Assert.That(updatedUser.StartElementIds!, Is.Empty);
     }
 
     [Test]
@@ -540,11 +540,11 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(performingUser.Key, updateModel);
 
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(UserOperationStatus.Unauthorized, result.Status);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Status, Is.EqualTo(UserOperationStatus.Unauthorized));
         var updatedUser = await userService.GetAsync(targetUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.IsEmpty(updatedUser.StartElementIds!);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartElementIds!, Is.Empty);
     }
 
     [Test]
@@ -558,10 +558,10 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(performingUser.Key, updateModel);
 
-        Assert.IsTrue(result.Success, $"Could not update the user: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Could not update the user: {result.Status}");
         var updatedUser = await userService.GetAsync(targetUser.Key);
-        Assert.IsNotNull(updatedUser);
-        CollectionAssert.AreEqual(new[] { allowedElementFolderChild.Id }, updatedUser.StartElementIds);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartElementIds, Is.EqualTo(new[] { allowedElementFolderChild.Id }).AsCollection);
     }
 
     [Test]
@@ -573,10 +573,10 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateAsync(performingUser.Key, updateModel);
 
-        Assert.IsTrue(result.Success, $"Could not update the user: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Could not update the user: {result.Status}");
         var updatedUser = await userService.GetAsync(targetUser.Key);
-        Assert.IsNotNull(updatedUser);
-        CollectionAssert.AreEqual(new[] { Subpage.Id }, updatedUser.StartContentIds);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.StartContentIds, Is.EqualTo(new[] { Subpage.Id }).AsCollection);
     }
 
     [TestCase(false, false)]
@@ -590,7 +590,7 @@ internal sealed partial class UserServiceCrudTests
             var (updateModel, _) = await CreateUserForUpdate(userService);
             updateModel.UserGroupKeys = new HashSet<Guid> { Constants.Security.AdminGroupKey };
             var updateResult = await userService.UpdateAsync(Constants.Security.SuperUserKey, updateModel);
-            Assert.IsTrue(updateResult.Success);
+            Assert.That(updateResult.Success, Is.True);
         }
 
         var adminUser = await userService.GetAsync(Constants.Security.SuperUserKey);
@@ -601,12 +601,12 @@ internal sealed partial class UserServiceCrudTests
 
         if (expectSuccess)
         {
-            Assert.IsTrue(adminUserUpdateResult.Success);
+            Assert.That(adminUserUpdateResult.Success, Is.True);
         }
         else
         {
-            Assert.IsFalse(adminUserUpdateResult.Success);
-            Assert.AreEqual(UserOperationStatus.AdminUserGroupMustNotBeEmpty, adminUserUpdateResult.Status);
+            Assert.That(adminUserUpdateResult.Success, Is.False);
+            Assert.That(adminUserUpdateResult.Status, Is.EqualTo(UserOperationStatus.AdminUserGroupMustNotBeEmpty));
         }
     }
 
@@ -622,10 +622,10 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateProfileAsync(createdUser.Key, model);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.AreEqual("da", updatedUser.Language);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.Language, Is.EqualTo("da"));
     }
 
     [Test]
@@ -640,15 +640,15 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.UpdateProfileAsync(createdUser.Key, model);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
+        Assert.That(updatedUser, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("da", updatedUser.Language);
-            Assert.AreEqual(createdUser.Email, updatedUser.Email);
-            Assert.AreEqual(createdUser.Username, updatedUser.Username);
-            Assert.AreEqual(createdUser.Name, updatedUser.Name);
+            Assert.That(updatedUser.Language, Is.EqualTo("da"));
+            Assert.That(updatedUser.Email, Is.EqualTo(createdUser.Email));
+            Assert.That(updatedUser.Username, Is.EqualTo(createdUser.Username));
+            Assert.That(updatedUser.Name, Is.EqualTo(createdUser.Name));
         });
     }
 
@@ -667,21 +667,21 @@ internal sealed partial class UserServiceCrudTests
 
         if (shouldSucceed is false)
         {
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(UserOperationStatus.InvalidIsoCode, result.Status);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Status, Is.EqualTo(UserOperationStatus.InvalidIsoCode));
             return;
         }
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         var updatedUser = await userService.GetAsync(createdUser.Key);
-        Assert.IsNotNull(updatedUser);
-        Assert.AreEqual(isoCode, updatedUser.Language);
+        Assert.That(updatedUser, Is.Not.Null);
+        Assert.That(updatedUser.Language, Is.EqualTo(isoCode));
     }
 
     private async Task<EntityContainer> CreateElementFolderAsync(string name, Guid? parentKey)
     {
         var result = await GetRequiredService<IElementContainerService>().CreateAsync(null, name, parentKey, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Could not create the element folder: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Could not create the element folder: {result.Status}");
         return result.Result!;
     }
 
@@ -703,7 +703,7 @@ internal sealed partial class UserServiceCrudTests
         userGroup.AddAllowedSection(Constants.Applications.Media);
         userGroup.AddAllowedSection(Constants.Applications.Users);
         var userGroupResult = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupResult.Success, $"Could not create the user group: {userGroupResult.Status}");
+        Assert.That(userGroupResult.Success, Is.True, $"Could not create the user group: {userGroupResult.Status}");
 
         async Task<IUser> CreateUser(string name)
         {
@@ -717,7 +717,7 @@ internal sealed partial class UserServiceCrudTests
                     UserGroupKeys = new HashSet<Guid> { userGroupResult.Result.Key },
                 },
                 true);
-            Assert.IsTrue(createResult.Success, $"Could not create the user: {createResult.Status}");
+            Assert.That(createResult.Success, Is.True, $"Could not create the user: {createResult.Status}");
             return createResult.Result.CreatedUser!;
         }
 

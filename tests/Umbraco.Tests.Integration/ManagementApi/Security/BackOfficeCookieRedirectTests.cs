@@ -16,7 +16,7 @@ public class BackOfficeCookieRedirectTests : ManagementApiTest<GetCurrentUserCon
     {
         HttpResponseMessage response = await Client.GetAsync(Url);
 
-        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
     [Test]
@@ -35,7 +35,7 @@ public class BackOfficeCookieRedirectTests : ManagementApiTest<GetCurrentUserCon
 
         HttpResponseMessage response = await Client.GetAsync($"/umbraco/management/api/v1/security/back-office/authorize?{query}");
 
-        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode, await response.Content.ReadAsStringAsync());
-        Assert.AreEqual("/umbraco/login", response.Headers.Location?.AbsolutePath);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect), await response.Content.ReadAsStringAsync());
+        Assert.That(response.Headers.Location?.AbsolutePath, Is.EqualTo("/umbraco/login"));
     }
 }

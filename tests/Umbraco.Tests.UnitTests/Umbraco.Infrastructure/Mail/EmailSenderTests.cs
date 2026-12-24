@@ -24,7 +24,7 @@ public class EmailSenderTests
         var clientMock = new Mock<IEmailSenderClient>();
         var sender = CreateSender(new SmtpSettings { From = "from@test.com" }, clientMock.Object);
 
-        Assert.IsFalse(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.False);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -34,7 +34,7 @@ public class EmailSenderTests
         var clientMock = new Mock<IEmailSenderClient>();
         var sender = CreateSender(_smtpServerSettings, clientMock.Object);
 
-        Assert.IsTrue(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -44,7 +44,7 @@ public class EmailSenderTests
         var clientMock = CreateUnreachableClientMock();
         var sender = CreateSender(_smtpServerSettings, clientMock.Object);
 
-        Assert.IsFalse(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.False);
     }
 
     [Test]
@@ -54,7 +54,7 @@ public class EmailSenderTests
         var smtpSettings = new SmtpSettings { From = "from@test.com", Host = "smtp.test.com", PickupDirectoryLocation = "C:\\pickup" };
         var sender = CreateSender(smtpSettings, clientMock.Object);
 
-        Assert.IsTrue(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -65,7 +65,7 @@ public class EmailSenderTests
         var smtpSettings = new SmtpSettings { From = string.Empty, Host = "smtp.test.com", PickupDirectoryLocation = "C:\\pickup" };
         var sender = CreateSender(smtpSettings, clientMock.Object);
 
-        Assert.IsFalse(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.False);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -78,7 +78,7 @@ public class EmailSenderTests
             clientMock.Object,
             handler: Mock.Of<INotificationAsyncHandler<SendEmailNotification>>());
 
-        Assert.IsTrue(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -91,7 +91,7 @@ public class EmailSenderTests
             clientMock.Object,
             handler: Mock.Of<INotificationAsyncHandler<SendEmailNotification>>());
 
-        Assert.IsTrue(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -109,8 +109,8 @@ public class EmailSenderTests
         Task<bool> second = sender.IsEmailAvailableAsync();
         probeCompletion.SetResult();
 
-        Assert.IsTrue(await first);
-        Assert.IsTrue(await second);
+        Assert.That(await first, Is.True);
+        Assert.That(await second, Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -138,14 +138,14 @@ public class EmailSenderTests
         var clientMock = CreateUnreachableClientMock();
         var sender = CreateSender(_smtpServerSettings, clientMock.Object, timeProvider: timeProvider);
 
-        Assert.IsFalse(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.False);
         timeProvider.Advance(EmailSender.SmtpProbeUnavailableCacheDuration - TimeSpan.FromSeconds(1));
-        Assert.IsFalse(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.False);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Once);
 
         clientMock.Reset();
         timeProvider.Advance(TimeSpan.FromSeconds(1));
-        Assert.IsTrue(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -190,12 +190,12 @@ public class EmailSenderTests
 
         Task<bool> supersededResult = sender.IsEmailAvailableAsync();
         onChange!(new GlobalSettings { Smtp = new SmtpSettings { From = "from@test.com", Host = "other.test.com" } }, null);
-        Assert.IsFalse(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.False);
         supersededProbe.SetResult();
-        Assert.IsTrue(await supersededResult);
+        Assert.That(await supersededResult, Is.True);
 
         timeProvider.Advance(EmailSender.SmtpProbeUnavailableCacheDuration);
-        Assert.IsTrue(await sender.IsEmailAvailableAsync());
+        Assert.That(await sender.IsEmailAvailableAsync(), Is.True);
         clientMock.Verify(x => x.VerifyConnectionAsync(It.IsAny<CancellationToken>()), Times.Exactly(3));
     }
 
@@ -212,7 +212,7 @@ public class EmailSenderTests
         Task<bool> result = sender.IsEmailAvailableAsync();
         timeProvider.Advance(EmailSender.SmtpProbeTimeout);
 
-        Assert.IsFalse(await result);
+        Assert.That(await result, Is.False);
     }
 
     [Test]
@@ -232,7 +232,7 @@ public class EmailSenderTests
 
         Assert.CatchAsync<OperationCanceledException>(async () => await cancelledCaller);
         probeCompletion.SetResult();
-        Assert.IsTrue(await otherCaller);
+        Assert.That(await otherCaller, Is.True);
     }
 
     private static Mock<IEmailSenderClient> CreateUnreachableClientMock()

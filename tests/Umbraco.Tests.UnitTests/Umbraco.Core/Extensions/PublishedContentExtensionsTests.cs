@@ -33,8 +33,8 @@ public class PublishedContentExtensionsTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(expectedIsDescendant, content.IsDescendant(other));
-            Assert.AreEqual(expectedIsDescendantOrSelf, content.IsDescendantOrSelf(other));
+            Assert.That(content.IsDescendant(other), Is.EqualTo(expectedIsDescendant));
+            Assert.That(content.IsDescendantOrSelf(other), Is.EqualTo(expectedIsDescendantOrSelf));
         });
     }
 
@@ -60,8 +60,8 @@ public class PublishedContentExtensionsTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(expectedIsAncestor, content.IsAncestor(other));
-            Assert.AreEqual(expectedIsAncestorOrSelf, content.IsAncestorOrSelf(other));
+            Assert.That(content.IsAncestor(other), Is.EqualTo(expectedIsAncestor));
+            Assert.That(content.IsAncestorOrSelf(other), Is.EqualTo(expectedIsAncestorOrSelf));
         });
     }
 

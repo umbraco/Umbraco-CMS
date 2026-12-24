@@ -98,7 +98,7 @@ internal sealed class MediaPermissionServiceTests : UmbracoIntegrationTest
             .WithStartMediaId(startMediaId)
             .Build();
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         IUser user = UserService.CreateUserWithIdentity("restricted", "restricted@test.com");
         user.AddGroup(userGroup.ToReadOnlyGroup());
@@ -123,7 +123,7 @@ internal sealed class MediaPermissionServiceTests : UmbracoIntegrationTest
         };
 
         Attempt<IDataType, DataTypeOperationStatus> attempt = await DataTypeService.CreateAsync(dataType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the data type: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the data type: {attempt.Status}");
 
         return attempt.Result.Key;
     }

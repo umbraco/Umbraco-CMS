@@ -35,7 +35,7 @@ internal sealed class IndexDocumentRepositoryTests : UmbracoIntegrationTest
 
             await repository.DeleteAsync(ids, published: true, CancellationToken.None);
 
-            Assert.Multiple(async () =>
+            await Assert.MultipleAsync(async () =>
             {
                 Assert.That(await repository.GetAsync(deletedKey, published: true, CancellationToken.None), Is.Null);
                 Assert.That(await repository.GetAsync(retainedKey, published: true, CancellationToken.None), Is.Not.Null);

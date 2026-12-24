@@ -28,7 +28,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(user: null, out _, isInPreviewSession: false);
 
-        Assert.IsTrue(evaluator.CanPreviewDocument(Content(OutsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(OutsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -36,7 +36,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(user: null, out _);
 
-        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(isApproved: false), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(isLockedOut: true), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -60,7 +60,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _);
 
-        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewDocument(Content(OutsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(OutsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -76,7 +76,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _, permissions: [ActionUpdate.ActionLetter]);
 
-        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -84,7 +84,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Settings]), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class PreviewAccessEvaluatorTests
             out _,
             permissions: [ancestorPermission]);
 
-        Assert.AreEqual(expected, evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.EqualTo(expected));
     }
 
     [Test]
@@ -148,7 +148,7 @@ public class PreviewAccessEvaluatorTests
             permissions: [ActionUpdate.ActionLetter],
             permissionNodeId: 2000);
 
-        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -160,7 +160,7 @@ public class PreviewAccessEvaluatorTests
             out _,
             permissions: [ActionUpdate.ActionLetter]);
 
-        Assert.IsTrue(evaluator.CanPreviewDocument(Content(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewDocument(Content(InsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -168,7 +168,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(user: null, out _, isInPreviewSession: false);
 
-        Assert.IsTrue(evaluator.CanPreviewElement(Element(OutsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(OutsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -176,7 +176,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(user: null, out _);
 
-        Assert.IsFalse(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -184,7 +184,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(isApproved: false), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -192,7 +192,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _);
 
-        Assert.IsTrue(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(InsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -200,7 +200,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewElement(Element(OutsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(OutsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -208,7 +208,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(), out _, permissions: [ActionBrowse.ActionLetter]);
 
-        Assert.IsFalse(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(InsideStartNodePath)), Is.False);
     }
 
     [Test]
@@ -216,7 +216,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Library]), out _);
 
-        Assert.IsTrue(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(InsideStartNodePath)), Is.True);
     }
 
     [Test]
@@ -224,7 +224,7 @@ public class PreviewAccessEvaluatorTests
     {
         PreviewAccessEvaluator evaluator = CreateEvaluator(CreateUser(sections: [Constants.Applications.Content]), out _);
 
-        Assert.IsFalse(evaluator.CanPreviewElement(Element(InsideStartNodePath)));
+        Assert.That(evaluator.CanPreviewElement(Element(InsideStartNodePath)), Is.False);
     }
 
     private IPublishedElement Element(string path)

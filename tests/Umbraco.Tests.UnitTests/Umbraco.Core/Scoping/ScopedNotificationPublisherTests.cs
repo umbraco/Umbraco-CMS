@@ -107,9 +107,9 @@ public class ScopedNotificationPublisherTests
 #pragma warning disable CS0618 // Type or member is obsolete
         eventAggregatorMock.Verify(x => x.Publish<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>()), Times.Never);
 #pragma warning restore CS0618 // Type or member is obsolete
-        Assert.IsNull(ambientScopeDuringPublish);
-        Assert.IsNull(scopeProvider.AmbientScope);
-        Assert.IsNull(scopeProvider.AmbientContext);
+        Assert.That(ambientScopeDuringPublish, Is.Null);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
+        Assert.That(scopeProvider.AmbientContext, Is.Null);
     }
 
     [Test]
@@ -143,7 +143,7 @@ public class ScopedNotificationPublisherTests
 #pragma warning disable CS0618 // Type or member is obsolete
         eventAggregatorMock.Verify(x => x.Publish<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>()), Times.Never);
 #pragma warning restore CS0618 // Type or member is obsolete
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
     }
 
     [Test]
@@ -160,12 +160,12 @@ public class ScopedNotificationPublisherTests
             }
 
             eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
-            Assert.AreSame(scope, scopeProvider.AmbientScope);
+            Assert.That(scopeProvider.AmbientScope, Is.SameAs(scope));
             scope.Complete();
         }
 
         eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Once);
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
     }
 
     [Test]
@@ -184,8 +184,8 @@ public class ScopedNotificationPublisherTests
             scope.Complete();
         });
 
-        Assert.AreSame(handlerException, exception!.InnerExceptions.Single());
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(exception!.InnerExceptions.Single(), Is.SameAs(handlerException));
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
     }
 
     [Test]
@@ -197,7 +197,7 @@ public class ScopedNotificationPublisherTests
 
         await publisher.ScopeExitAsync(true);
 
-        Assert.AreEqual(1, publisher.PublishedCount);
+        Assert.That(publisher.PublishedCount, Is.EqualTo(1));
         eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -215,10 +215,10 @@ public class ScopedNotificationPublisherTests
             scope.Complete();
         });
 
-        Assert.AreSame(enlistedException, exception!.Flatten().InnerExceptions.Single());
+        Assert.That(exception!.Flatten().InnerExceptions.Single(), Is.SameAs(enlistedException));
         eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Once);
-        Assert.IsNull(scopeProvider.AmbientScope);
-        Assert.IsNull(scopeProvider.AmbientContext);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
+        Assert.That(scopeProvider.AmbientContext, Is.Null);
     }
 
     [Test]
@@ -239,9 +239,9 @@ public class ScopedNotificationPublisherTests
             scope.Complete();
         });
 
-        CollectionAssert.AreEquivalent(new[] { enlistedException, handlerException }, exception!.Flatten().InnerExceptions);
-        Assert.IsNull(scopeProvider.AmbientScope);
-        Assert.IsNull(scopeProvider.AmbientContext);
+        Assert.That(exception!.Flatten().InnerExceptions, Is.EquivalentTo(new[] { enlistedException, handlerException }));
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
+        Assert.That(scopeProvider.AmbientContext, Is.Null);
     }
 
     [Test]
@@ -262,11 +262,11 @@ public class ScopedNotificationPublisherTests
             eventAggregatorMock.Verify(x => x.Publish<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>()), Times.Once);
 #pragma warning restore CS0618 // Type or member is obsolete
             eventAggregatorMock.Verify(x => x.PublishAsync<INotification, INotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
-            Assert.AreSame(originalScope, scopeProvider.AmbientScope);
+            Assert.That(scopeProvider.AmbientScope, Is.SameAs(originalScope));
             originalScope.Complete();
         }
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
     }
 
     [Test]
@@ -278,14 +278,14 @@ public class ScopedNotificationPublisherTests
         var cancelled = publisher.PublishCancelable(new TestCancelableNotification());
 #pragma warning restore CS0618 // Type or member is obsolete
 
-        Assert.IsFalse(cancelled);
-        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }, handled);
+        Assert.That(cancelled, Is.False);
+        Assert.That(handled, Is.EquivalentTo(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }));
 
 #pragma warning disable CS0618 // Type or member is obsolete
         publisher.ScopeExit(true);
 #pragma warning restore CS0618 // Type or member is obsolete
 
-        Assert.AreEqual(2, handled.Count, "Cancelable notifications must not be published again on scope exit.");
+        Assert.That(handled, Has.Count.EqualTo(2), "Cancelable notifications must not be published again on scope exit.");
     }
 
     [Test]
@@ -295,12 +295,12 @@ public class ScopedNotificationPublisherTests
 
         var cancelled = await publisher.PublishCancelableAsync(new TestCancelableNotification());
 
-        Assert.IsFalse(cancelled);
-        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }, handled);
+        Assert.That(cancelled, Is.False);
+        Assert.That(handled, Is.EquivalentTo(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }));
 
         await publisher.ScopeExitAsync(true);
 
-        Assert.AreEqual(2, handled.Count, "Cancelable notifications must not be published again on scope exit.");
+        Assert.That(handled, Has.Count.EqualTo(2), "Cancelable notifications must not be published again on scope exit.");
     }
 
     [Test]
@@ -312,7 +312,7 @@ public class ScopedNotificationPublisherTests
         var cancelled = publisher.PublishCancelable(new TestCancelableNotification { CancelInHandler = true });
 #pragma warning restore CS0618 // Type or member is obsolete
 
-        Assert.IsTrue(cancelled);
+        Assert.That(cancelled, Is.True);
     }
 
     [Test]
@@ -322,7 +322,7 @@ public class ScopedNotificationPublisherTests
 
         var cancelled = await publisher.PublishCancelableAsync(new TestCancelableNotification { CancelInHandler = true });
 
-        Assert.IsTrue(cancelled);
+        Assert.That(cancelled, Is.True);
     }
 
     [Test]
@@ -332,7 +332,7 @@ public class ScopedNotificationPublisherTests
 
         await publisher.PublishCancelableAsync(new TestCancelableNotification());
 
-        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler), nameof(Handler) }, handled);
+        Assert.That(handled, Is.EquivalentTo(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler), nameof(Handler) }));
     }
 
     [Test]
@@ -344,11 +344,11 @@ public class ScopedNotificationPublisherTests
 
         await publisher.PublishCancelableAsync(new TestCancelableNotification());
 
-        CollectionAssert.IsEmpty(handled);
+        Assert.That(handled, Is.Empty);
 
         await publisher.ScopeExitAsync(true);
 
-        CollectionAssert.AreEquivalent(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }, handled);
+        Assert.That(handled, Is.EquivalentTo(new[] { nameof(DistributedCacheHandler), nameof(DistributedCacheAsyncHandler) }));
     }
 
     [Test]
@@ -359,7 +359,7 @@ public class ScopedNotificationPublisherTests
 
         await publisher.PublishCancelableAsync(new TestCancelableNotification());
 
-        Assert.AreEqual(1, publisher.PublishedCount);
+        Assert.That(publisher.PublishedCount, Is.EqualTo(1));
         eventAggregatorMock.Verify(x => x.PublishAsync<INotification, IDistributedCacheNotificationHandler>(It.IsAny<IEnumerable<INotification>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

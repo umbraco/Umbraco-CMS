@@ -36,7 +36,7 @@ public class DefaultPropertyValueConverterShadowingTests
     {
         var converter = new JsonValueConverter(PropertyEditors(editorAlias, ValueTypes.Json), Mock.Of<ILogger<JsonValueConverter>>());
 
-        Assert.IsTrue(converter.IsConverter(Mock.Of<IPublishedPropertyType>(x => x.EditorAlias == editorAlias)));
+        Assert.That(converter.IsConverter(Mock.Of<IPublishedPropertyType>(x => x.EditorAlias == editorAlias)), Is.True);
     }
 
     [TestCase(true)]
@@ -58,7 +58,7 @@ public class DefaultPropertyValueConverterShadowingTests
             jsonConverterFirst ? [jsonConverter, mediaPickerConverter] : [mediaPickerConverter, jsonConverter]);
 
         // The media picker holds any number of items, whatever its configuration says.
-        Assert.AreEqual(typeof(IEnumerable<MediaWithCrops>), propertyType.ModelClrType);
+        Assert.That(propertyType.ModelClrType, Is.EqualTo(typeof(IEnumerable<MediaWithCrops>)));
     }
 
     [TestCase(true)]
@@ -79,7 +79,7 @@ public class DefaultPropertyValueConverterShadowingTests
             Constants.PropertyEditors.Aliases.SingleMediaPicker,
             jsonConverterFirst ? [jsonConverter, mediaPickerConverter] : [mediaPickerConverter, jsonConverter]);
 
-        Assert.AreEqual(typeof(MediaWithCrops), propertyType.ModelClrType);
+        Assert.That(propertyType.ModelClrType, Is.EqualTo(typeof(MediaWithCrops)));
     }
 
     [TestCase(true)]
@@ -99,7 +99,7 @@ public class DefaultPropertyValueConverterShadowingTests
             Constants.PropertyEditors.Aliases.MultipleDocumentPicker,
             jsonConverterFirst ? [jsonConverter, pickerConverter] : [pickerConverter, jsonConverter]);
 
-        Assert.AreEqual(typeof(IEnumerable<IPublishedContent>), propertyType.ModelClrType);
+        Assert.That(propertyType.ModelClrType, Is.EqualTo(typeof(IEnumerable<IPublishedContent>)));
     }
 
     [TestCase(true)]
@@ -118,7 +118,7 @@ public class DefaultPropertyValueConverterShadowingTests
             Constants.PropertyEditors.Aliases.MultipleMemberPicker,
             jsonConverterFirst ? [jsonConverter, pickerConverter] : [pickerConverter, jsonConverter]);
 
-        Assert.AreEqual(typeof(IEnumerable<IPublishedContent>), propertyType.ModelClrType);
+        Assert.That(propertyType.ModelClrType, Is.EqualTo(typeof(IEnumerable<IPublishedContent>)));
     }
 
     [TestCase(true)]
@@ -132,7 +132,7 @@ public class DefaultPropertyValueConverterShadowingTests
             Constants.PropertyEditors.Aliases.RichText,
             simpleConverterFirst ? [simpleConverter, blockRenderingConverter] : [blockRenderingConverter, simpleConverter]);
 
-        Assert.AreEqual(typeof(RichTextModel), propertyType.DeliveryApiModelClrType);
+        Assert.That(propertyType.DeliveryApiModelClrType, Is.EqualTo(typeof(RichTextModel)));
     }
 
     private static PropertyEditorCollection PropertyEditors(string editorAlias, string valueType)

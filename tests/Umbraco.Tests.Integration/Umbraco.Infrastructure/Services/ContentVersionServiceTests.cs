@@ -31,8 +31,8 @@ internal class ContentVersionServiceTests : UmbracoIntegrationTest
         Attempt<ContentVersionOperationStatus> result =
             await ContentVersionService.RollBackAsync(versionId, null, Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(result.Success);
-        Assert.AreEqual("Original title", ContentService.GetById(content.Key)!.GetValue<string>("title"));
+        Assert.That(result.Success, Is.True);
+        Assert.That(ContentService.GetById(content.Key)!.GetValue<string>("title"), Is.EqualTo("Original title"));
     }
 
     [Test]
@@ -44,9 +44,9 @@ internal class ContentVersionServiceTests : UmbracoIntegrationTest
         Attempt<ContentVersionOperationStatus> result =
             await ContentVersionService.RollBackAsync(versionId, "en-US", Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(ContentVersionOperationStatus.InvalidCulture, result.Result);
-        Assert.AreEqual("Updated title", ContentService.GetById(content.Key)!.GetValue<string>("title"));
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Result, Is.EqualTo(ContentVersionOperationStatus.InvalidCulture));
+        Assert.That(ContentService.GetById(content.Key)!.GetValue<string>("title"), Is.EqualTo("Updated title"));
     }
 
     [Test]
@@ -58,8 +58,8 @@ internal class ContentVersionServiceTests : UmbracoIntegrationTest
         Attempt<ContentVersionOperationStatus> result =
             await ContentVersionService.RollBackAsync(versionId, "en-US", Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(result.Success);
-        Assert.AreEqual("Original title", ContentService.GetById(content.Key)!.GetValue<string>("title", "en-US"));
+        Assert.That(result.Success, Is.True);
+        Assert.That(ContentService.GetById(content.Key)!.GetValue<string>("title", "en-US"), Is.EqualTo("Original title"));
     }
 
     private async Task<IContent> CreateInvariantContentWithTwoVersionsAsync()
@@ -118,12 +118,12 @@ internal class ContentVersionServiceTests : UmbracoIntegrationTest
         Attempt<PagedModel<ContentVersionMeta>?, ContentVersionOperationStatus> versions =
             await ContentVersionService.GetPagedContentVersionsAsync(content.Key, culture, 0, 100);
 
-        Assert.IsTrue(versions.Success);
+        Assert.That(versions.Success, Is.True);
 
         ContentVersionMeta? historicVersion = versions.Result!.Items
             .FirstOrDefault(version => version.CurrentDraftVersion is false && version.CurrentPublishedVersion is false);
 
-        Assert.IsNotNull(historicVersion, "Expected the content to have at least one historic version.");
+        Assert.That(historicVersion, Is.Not.Null, "Expected the content to have at least one historic version.");
 
         return historicVersion!.VersionId.ToGuid();
     }

@@ -91,7 +91,7 @@ public class LanguageCacheRefresherTests
 
         refresher.RefreshInternal([Payload(LanguageCacheRefresher.JsonPayload.LanguageChangeType.Add)]);
 
-        Assert.IsNull(appCaches.IsolatedCaches.GetOrCreate<IDictionaryItem>().Get("dictionary-item"));
+        Assert.That(appCaches.IsolatedCaches.GetOrCreate<IDictionaryItem>().Get("dictionary-item"), Is.Null);
     }
 
     [TestCase(LanguageCacheRefresher.JsonPayload.LanguageChangeType.Add)]

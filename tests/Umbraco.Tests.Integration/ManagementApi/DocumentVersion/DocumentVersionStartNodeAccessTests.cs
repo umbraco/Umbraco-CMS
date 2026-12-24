@@ -70,7 +70,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         HttpResponseMessage response = await Client.GetAsync(VersionHistoryUrl(_inaccessibleDocument.Key));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         HttpResponseMessage response = await Client.GetAsync(VersionHistoryUrl(_accessibleDocument.Key));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -86,7 +86,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         HttpResponseMessage response = await Client.GetAsync(VersionUrl(_inaccessibleVersionId));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -94,7 +94,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         HttpResponseMessage response = await Client.GetAsync(VersionUrl(_accessibleVersionId));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -102,7 +102,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         HttpResponseMessage response = await Client.PutAsync(PreventCleanupUrl(_inaccessibleVersionId), null);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         HttpResponseMessage response = await Client.PutAsync(PreventCleanupUrl(_accessibleVersionId), null);
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     private string VersionHistoryUrl(Guid documentId) =>
@@ -133,7 +133,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
 
         Attempt<ContentCreateResult, ContentEditingOperationStatus> attempt =
             await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the document: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the document: {attempt.Status}");
 
         return attempt.Result.Content;
     }
@@ -142,7 +142,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
     {
         Attempt<PagedModel<ContentVersionMeta>?, ContentVersionOperationStatus> attempt =
             await ContentVersionService.GetPagedContentVersionsAsync(documentKey, null, 0, 10);
-        Assert.IsTrue(attempt.Success, $"Could not read the document versions: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not read the document versions: {attempt.Status}");
 
         ContentVersionMeta version = attempt.Result!.Items.First();
 
@@ -165,7 +165,7 @@ public class DocumentVersionStartNodeAccessTests : ManagementApiTest<AllDocument
 
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         var email = $"{alias}@umbraco.com";
 

@@ -38,7 +38,7 @@ internal sealed class MovingADictionaryItemIsForbiddenTests : EnvironmentPermiss
         var dictionaryItem = new DictionaryItem(Constants.System.RootKey, Guid.NewGuid().ToString());
         _dictionaryKey = dictionaryItem.Key;
         var result = await DictionaryItemService.CreateAsync(dictionaryItem, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
 
         MethodSelector = x => x.Move(CancellationToken.None, _dictionaryKey, null);
     }
@@ -53,7 +53,7 @@ internal sealed class MovingADictionaryItemIsForbiddenTests : EnvironmentPermiss
 
         var response = await Client.PutAsync(Url, JsonContent.Create(moveModel));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     /// <summary>

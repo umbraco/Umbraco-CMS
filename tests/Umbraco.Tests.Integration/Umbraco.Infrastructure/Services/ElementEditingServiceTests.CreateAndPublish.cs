@@ -29,7 +29,7 @@ public partial class ElementEditingServiceTests
         };
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         VerifyCreateAndPublish(result.Result.Content);
 
         // re-get and re-test
@@ -37,12 +37,12 @@ public partial class ElementEditingServiceTests
 
         void VerifyCreateAndPublish(IElement? element)
         {
-            Assert.IsNotNull(element);
-            Assert.IsTrue(element.HasIdentity);
-            Assert.IsTrue(element.Published);
-            Assert.AreEqual("Test Create And Publish", element.Name);
-            Assert.AreEqual("The title", element.GetValue<string>("title", published: true));
-            Assert.AreEqual("The text", element.GetValue<string>("text", published: true));
+            Assert.That(element, Is.Not.Null);
+            Assert.That(element.HasIdentity, Is.True);
+            Assert.That(element.Published, Is.True);
+            Assert.That(element.Name, Is.EqualTo("Test Create And Publish"));
+            Assert.That(element.GetValue<string>("title", published: true), Is.EqualTo("The title"));
+            Assert.That(element.GetValue<string>("text", published: true), Is.EqualTo("The text"));
         }
     }
 
@@ -69,7 +69,7 @@ public partial class ElementEditingServiceTests
         };
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string> { "en-US", "da-DK" }, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         VerifyCreateAndPublish(result.Result.Content);
 
         // re-get and re-test
@@ -77,15 +77,15 @@ public partial class ElementEditingServiceTests
 
         void VerifyCreateAndPublish(IElement? element)
         {
-            Assert.IsNotNull(element);
-            Assert.IsTrue(element.Published);
-            Assert.IsTrue(element.IsCulturePublished("en-US"));
-            Assert.IsTrue(element.IsCulturePublished("da-DK"));
-            Assert.AreEqual("English Name", element.GetCultureName("en-US"));
-            Assert.AreEqual("Danish Name", element.GetCultureName("da-DK"));
-            Assert.AreEqual("The Invariant Title", element.GetValue<string>("invariantTitle"));
-            Assert.AreEqual("The English Title", element.GetValue<string>("variantTitle", "en-US", published: true));
-            Assert.AreEqual("The Danish Title", element.GetValue<string>("variantTitle", "da-DK", published: true));
+            Assert.That(element, Is.Not.Null);
+            Assert.That(element.Published, Is.True);
+            Assert.That(element.IsCulturePublished("en-US"), Is.True);
+            Assert.That(element.IsCulturePublished("da-DK"), Is.True);
+            Assert.That(element.GetCultureName("en-US"), Is.EqualTo("English Name"));
+            Assert.That(element.GetCultureName("da-DK"), Is.EqualTo("Danish Name"));
+            Assert.That(element.GetValue<string>("invariantTitle"), Is.EqualTo("The Invariant Title"));
+            Assert.That(element.GetValue<string>("variantTitle", "en-US", published: true), Is.EqualTo("The English Title"));
+            Assert.That(element.GetValue<string>("variantTitle", "da-DK", published: true), Is.EqualTo("The Danish Title"));
         }
     }
 
@@ -112,7 +112,7 @@ public partial class ElementEditingServiceTests
         };
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string> { "en-US" }, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         VerifyCreateAndPublish(result.Result.Content);
 
         // re-get and re-test
@@ -120,13 +120,13 @@ public partial class ElementEditingServiceTests
 
         void VerifyCreateAndPublish(IElement? element)
         {
-            Assert.IsNotNull(element);
-            Assert.IsTrue(element.IsCulturePublished("en-US"));
-            Assert.IsFalse(element.IsCulturePublished("da-DK"));
+            Assert.That(element, Is.Not.Null);
+            Assert.That(element.IsCulturePublished("en-US"), Is.True);
+            Assert.That(element.IsCulturePublished("da-DK"), Is.False);
 
             // both values should still be saved
-            Assert.AreEqual("The English Title", element.GetValue<string>("variantTitle", "en-US", published: true));
-            Assert.AreEqual("The Danish Title", element.GetValue<string>("variantTitle", "da-DK"));
+            Assert.That(element.GetValue<string>("variantTitle", "en-US", published: true), Is.EqualTo("The English Title"));
+            Assert.That(element.GetValue<string>("variantTitle", "da-DK"), Is.EqualTo("The Danish Title"));
         }
     }
 
@@ -149,10 +149,10 @@ public partial class ElementEditingServiceTests
         };
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(
-            ContentEditingOperationStatus.ContentTypeCultureVarianceMismatch,
+        Assert.That(result.Success, Is.False);
+        Assert.That(
             result.Status.ContentEditingOperationStatus,
+            Is.EqualTo(ContentEditingOperationStatus.ContentTypeCultureVarianceMismatch),
             "Creating an invariant element without any variants should fail with a variance mismatch.");
     }
 
@@ -170,8 +170,8 @@ public partial class ElementEditingServiceTests
         };
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(ContentEditingOperationStatus.ContentTypeNotFound, result.Status.ContentEditingOperationStatus);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.ContentTypeNotFound));
     }
 
     [Test]
@@ -194,21 +194,21 @@ public partial class ElementEditingServiceTests
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string> { "en-US" }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.ContentInvalid, result.Status.ContentPublishingOperationStatus);
-            Assert.AreEqual(new[] { "variantTitle" }, result.Result.InvalidPropertyAliases.ToArray());
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.ContentInvalid));
+            Assert.That(result.Result.InvalidPropertyAliases.ToArray(), Is.EqualTo(new[] { "variantTitle" }));
         });
 
         var created = await ElementEditingService.GetAsync(result.Result.Content!.Key);
-        Assert.IsNotNull(created);
+        Assert.That(created, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("English Name", created.GetCultureName("en-US"));
-            Assert.IsFalse(created.IsCulturePublished("en-US"));
-            Assert.AreEqual("The Invariant Title", created.GetValue<string>("invariantTitle"));
+            Assert.That(created.GetCultureName("en-US"), Is.EqualTo("English Name"));
+            Assert.That(created.IsCulturePublished("en-US"), Is.False);
+            Assert.That(created.GetValue<string>("invariantTitle"), Is.EqualTo("The Invariant Title"));
         });
     }
 
@@ -227,11 +227,11 @@ public partial class ElementEditingServiceTests
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string> { "en-US" }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.ContentTypeCultureVarianceMismatch, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.ContentTypeCultureVarianceMismatch));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
     }
 
@@ -251,11 +251,11 @@ public partial class ElementEditingServiceTests
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string> { culture }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.InvalidCulture, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.InvalidCulture));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
     }
 
@@ -274,11 +274,11 @@ public partial class ElementEditingServiceTests
 
         var result = await ElementEditingService.CreateAndPublishAsync(createModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.InvalidName, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.InvalidName));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
     }
 }

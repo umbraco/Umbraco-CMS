@@ -58,7 +58,7 @@ internal sealed class EntityTypeMovedDistributedCacheNotificationHandlerTests : 
         await ContentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
 
         var moveResult = await ContentTypeService.MoveAsync(contentType.Key, container.Key);
-        Assert.IsTrue(moveResult.Success, $"Failed to move content type: {moveResult.Status}");
+        Assert.That(moveResult.Success, Is.True, $"Failed to move content type: {moveResult.Status}");
 
         AssertRefreshedExactly(nameof(IContentType), contentType.Id, contentType.Key);
     }
@@ -71,7 +71,7 @@ internal sealed class EntityTypeMovedDistributedCacheNotificationHandlerTests : 
         IDataType dataType = await CreateDataTypeAsync();
 
         var moveResult = await DataTypeService.MoveAsync(dataType, container.Key, Constants.Security.SuperUserKey);
-        Assert.IsTrue(moveResult.Success, $"Failed to move data type: {moveResult.Status}");
+        Assert.That(moveResult.Success, Is.True, $"Failed to move data type: {moveResult.Status}");
 
         AssertRefreshedExactly(nameof(IDataType), dataType.Id, dataType.Key);
     }
@@ -86,7 +86,7 @@ internal sealed class EntityTypeMovedDistributedCacheNotificationHandlerTests : 
         };
 
         Attempt<IDataType, DataTypeOperationStatus> result = await DataTypeService.CreateAsync(dataType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create data type: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create data type: {result.Status}");
         return result.Result;
     }
 
@@ -94,12 +94,12 @@ internal sealed class EntityTypeMovedDistributedCacheNotificationHandlerTests : 
     {
         EntityTypeMovedCacheRefresher.JsonPayload[] payloads = CacheRefreshCapturingHandler.Payloads.ToArray();
 
-        Assert.AreEqual(1, payloads.Length, "Expected exactly one moved entity to be refreshed.");
+        Assert.That(payloads.Length, Is.EqualTo(1), "Expected exactly one moved entity to be refreshed.");
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(expectedItemType, payloads[0].ItemType);
-            Assert.AreEqual(expectedId, payloads[0].Id);
-            Assert.AreEqual(expectedKey, payloads[0].Key);
+            Assert.That(payloads[0].ItemType, Is.EqualTo(expectedItemType));
+            Assert.That(payloads[0].Id, Is.EqualTo(expectedId));
+            Assert.That(payloads[0].Key, Is.EqualTo(expectedKey));
         });
     }
 

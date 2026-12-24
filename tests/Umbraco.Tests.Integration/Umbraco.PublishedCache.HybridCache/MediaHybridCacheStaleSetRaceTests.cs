@@ -105,11 +105,11 @@ internal sealed class MediaHybridCacheStaleSetRaceTests : UmbracoIntegrationTest
         // 3. Let the parked request resume and perform its (now stale) write-back.
         releaseRead.TrySetResult();
         IPublishedContent? staleResult = await staleRead;
-        Assert.AreEqual(OldName, staleResult?.Name, "Name should be served from the stale snapshot.");
+        Assert.That(staleResult?.Name, Is.EqualTo(OldName), "Name should be served from the stale snapshot.");
 
         // 4. A fresh lookup must observe the refreshed media, not the clobbered stale snapshot.
         IPublishedContent? result = await _mediaCacheService.GetByKeyAsync(_mediaItem.Key);
-        Assert.AreEqual(NewName, result?.Name, "Name was served from the clobbered stale snapshot.");
+        Assert.That(result?.Name, Is.EqualTo(NewName), "Name was served from the clobbered stale snapshot.");
     }
 
     [Test]
@@ -144,11 +144,11 @@ internal sealed class MediaHybridCacheStaleSetRaceTests : UmbracoIntegrationTest
         // 3. Let the blocked request resume and perform its (now stale) write-back.
         releaseRead.Set();
         IPublishedContent? staleResult = await staleRead;
-        Assert.AreEqual(OldName, staleResult?.Name, "Name should be served from the stale snapshot.");
+        Assert.That(staleResult?.Name, Is.EqualTo(OldName), "Name should be served from the stale snapshot.");
 
         // 4. A fresh synchronous lookup must observe the refreshed media, not the clobbered stale snapshot.
         IPublishedContent? result = _mediaCacheService.GetByKey(_mediaItem.Key);
-        Assert.AreEqual(NewName, result?.Name, "Name was served from the clobbered stale snapshot.");
+        Assert.That(result?.Name, Is.EqualTo(NewName), "Name was served from the clobbered stale snapshot.");
         _databaseCacheRepository.Verify(x => x.GetMediaSource(_mediaItem.Key), Times.Once);
     }
 

@@ -22,7 +22,7 @@ public class EnsureMinimumResponseTimeFilterTests
 
         Task execution = sut.OnActionExecutionAsync(null!, CreateAction(timeProvider, TimeSpan.FromMilliseconds(actionMilliseconds)));
 
-        Assert.IsFalse(execution.IsCompleted, "The response was not delayed.");
+        Assert.That(execution.IsCompleted, Is.False, "The response was not delayed.");
 
         timeProvider.Advance(MinimumResponseTime - TimeSpan.FromMilliseconds(actionMilliseconds));
         await execution.WaitAsync(TimeSpan.FromSeconds(5));
@@ -36,7 +36,7 @@ public class EnsureMinimumResponseTimeFilterTests
 
         Task execution = sut.OnActionExecutionAsync(null!, CreateAction(timeProvider, MinimumResponseTime + TimeSpan.FromMilliseconds(1)));
 
-        Assert.IsTrue(execution.IsCompleted, "The response was delayed.");
+        Assert.That(execution.IsCompleted, Is.True, "The response was delayed.");
         await execution;
     }
 

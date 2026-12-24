@@ -27,7 +27,7 @@ public class SignalRHubAuthorizationTests : ManagementApiTest<EndPreviewControll
     {
         HttpResponseMessage response = await Client.PostAsync(NegotiateUrl(hubPath), null);
 
-        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), await response.Content.ReadAsStringAsync());
     }
 
     [TestCaseSource(nameof(HubPaths))]
@@ -38,8 +38,8 @@ public class SignalRHubAuthorizationTests : ManagementApiTest<EndPreviewControll
         HttpResponseMessage response = await Client.PostAsync(NegotiateUrl(hubPath), null);
 
         var body = await response.Content.ReadAsStringAsync();
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, body);
-        Assert.IsTrue(body.Contains("connectionToken"), body);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), body);
+        Assert.That(body, Does.Contain("connectionToken"), body);
     }
 
     private static string NegotiateUrl(string hubPath) => $"{hubPath}/negotiate?negotiateVersion=1";

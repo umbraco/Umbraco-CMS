@@ -53,7 +53,7 @@ public class PasswordChangerTests
             CultureInfo.CurrentCulture = savedCulture;
         }
 
-        Assert.IsTrue(result.Success, result.Result?.Error?.ErrorMessage);
+        Assert.That(result.Success, Is.True, result.Result?.Error?.ErrorMessage);
         userManager.Verify(x => x.ChangePasswordWithResetAsync(invariantUserId, "token", "newPassword"), Times.Once);
     }
 }

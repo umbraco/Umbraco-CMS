@@ -37,7 +37,7 @@ public class CreateTemplateControllerProductionModeTests : ManagementApiTest<Cre
 
         var response = await Client.PostAsync(Url, JsonContent.Create(createModel));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(
             response.Headers.GetValues(Constants.Headers.DeniedPermission),
             Is.EqualTo(new[] { Constants.Permissions.Entities.Template.Create }));
