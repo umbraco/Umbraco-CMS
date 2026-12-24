@@ -310,15 +310,27 @@ export class UmbWorkspaceSplitViewVariantSelectorElement<
 	/**
 	 * Focuses the input element after a short delay to ensure it is rendered.
 	 * This works better than the {umbFocus()} directive, which does not work in this context.
+	 * Focus is not moved if it has been placed elsewhere during the delay, so it is not taken from the user.
 	 * @param {Element} element – The element to focus.
 	 */
 	#focusInput(element?: Element) {
 		if (!element) return;
 
+		const focusBeforeDelay = this.#getDeepActiveElement();
+
 		setTimeout(async () => {
 			await this.updateComplete;
+			if (this.#getDeepActiveElement() !== focusBeforeDelay) return;
 			(element as UUIInputElement)?.focus();
 		}, 200);
+	}
+
+	#getDeepActiveElement(): Element | null {
+		let active = document.activeElement;
+		while (active?.shadowRoot?.activeElement) {
+			active = active.shadowRoot.activeElement;
+		}
+		return active;
 	}
 
 	#isReadOnlyCulture(culture: string | null) {

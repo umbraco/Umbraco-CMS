@@ -2113,7 +2113,7 @@ export class UiBaseLocators extends BasePage {
     await this.click(this.workspaceActionMenuBtn);
   }
 
-  // TODO: remove this method and its calls once #25175 is fixed.
+  // TODO (V19): remove, no longer needed since the workspace stopped taking focus from an open actions menu (#25175).
   async waitForWorkspaceNameToBeFocused() {
     await this.waitForFocused(this.workspaceNameTxt, ConstantHelper.timeout.long);
   }

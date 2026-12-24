@@ -25,7 +25,6 @@ test('can lock an invariant content node', {tag: '@release'}, async ({umbracoApi
   // Act
   await umbracoUi.content.goToContentWithName(contentName);
   await umbracoUi.content.isDocumentReadOnly(false);
-  await umbracoUi.content.waitForWorkspaceNameToBeFocused();
   await umbracoUi.content.clickWorkspaceActionMenuButton();
   await umbracoUi.content.clickLockActionMenuOption();
 
@@ -47,7 +46,6 @@ test('can lock a variant content node', async ({umbracoApi, umbracoUi}) => {
   // Act
   await umbracoUi.content.goToContentWithName(contentName);
   await umbracoUi.content.isDocumentReadOnly(false);
-  await umbracoUi.content.waitForWorkspaceNameToBeFocused();
   await umbracoUi.content.clickWorkspaceActionMenuButton();
   await umbracoUi.content.clickLockActionMenuOption();
 
