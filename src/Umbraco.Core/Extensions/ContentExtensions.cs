@@ -338,7 +338,7 @@ public static class ContentExtensions
             return;
         }
 
-        filename = filename.ToLower();
+        filename = filename.ToLowerInvariant();
 
         SetUploadFile(content, mediaFileManager, mediaUrlGenerators, contentTypeBaseServiceProvider, propertyTypeAlias, filename, filestream, culture, segment);
     }
