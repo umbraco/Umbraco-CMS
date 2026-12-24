@@ -73,7 +73,7 @@ internal abstract class BlockEditorElementVariationTestBase : UmbracoIntegration
     protected void PublishContent(IContent content, string[] culturesToPublish, int userId = Constants.Security.SuperUserId)
     {
         var publishResult = ContentService.Publish(content, culturesToPublish, userId);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
         DocumentCacheService.RefreshContentAsync(content).GetAwaiter().GetResult();
     }
 
@@ -128,7 +128,7 @@ internal abstract class BlockEditorElementVariationTestBase : UmbracoIntegration
         UmbracoContextAccessor.Clear();
         var umbracoContext = UmbracoContextFactory.EnsureUmbracoContext().UmbracoContext;
         var publishedContent = umbracoContext.Content?.GetById(key);
-        Assert.IsNotNull(publishedContent);
+        Assert.That(publishedContent, Is.Not.Null);
 
         return publishedContent;
     }

@@ -64,20 +64,20 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         var draft = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Updated EN value", draft.GetValue<string>("variantValue", EnglishCulture));
-            Assert.AreEqual("Updated DA value", draft.GetValue<string>("variantValue", DanishCulture));
-            Assert.AreEqual("Updated invariant value", draft.GetValue<string>("invariantValue"));
+            Assert.That(draft.GetValue<string>("variantValue", EnglishCulture), Is.EqualTo("Updated EN value"));
+            Assert.That(draft.GetValue<string>("variantValue", DanishCulture), Is.EqualTo("Updated DA value"));
+            Assert.That(draft.GetValue<string>("invariantValue"), Is.EqualTo("Updated invariant value"));
         });
 
         var publishResult = await PublishCulturesAsync(contentKey, user.Key, EnglishCulture, DanishCulture);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         var published = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Updated EN value", published.GetValue<string>("variantValue", EnglishCulture, published: true));
-            Assert.AreEqual("Updated DA value", published.GetValue<string>("variantValue", DanishCulture, published: true));
-            Assert.AreEqual("Updated invariant value", published.GetValue<string>("invariantValue", published: true));
+            Assert.That(published.GetValue<string>("variantValue", EnglishCulture, published: true), Is.EqualTo("Updated EN value"));
+            Assert.That(published.GetValue<string>("variantValue", DanishCulture, published: true), Is.EqualTo("Updated DA value"));
+            Assert.That(published.GetValue<string>("invariantValue", published: true), Is.EqualTo("Updated invariant value"));
         });
     }
 
@@ -96,20 +96,20 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         var draft = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Updated EN value", draft.GetValue<string>("variantValue", EnglishCulture));
-            Assert.AreEqual("Updated DA value", draft.GetValue<string>("variantValue", DanishCulture));
-            Assert.AreEqual("Updated invariant value", draft.GetValue<string>("invariantValue"));
+            Assert.That(draft.GetValue<string>("variantValue", EnglishCulture), Is.EqualTo("Updated EN value"));
+            Assert.That(draft.GetValue<string>("variantValue", DanishCulture), Is.EqualTo("Updated DA value"));
+            Assert.That(draft.GetValue<string>("invariantValue"), Is.EqualTo("Updated invariant value"));
         });
 
         var publishResult = await PublishCulturesAsync(contentKey, user.Key, EnglishCulture, DanishCulture);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         var published = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Updated EN value", published.GetValue<string>("variantValue", EnglishCulture, published: true));
-            Assert.AreEqual("Updated DA value", published.GetValue<string>("variantValue", DanishCulture, published: true));
-            Assert.AreEqual("Updated invariant value", published.GetValue<string>("invariantValue", published: true));
+            Assert.That(published.GetValue<string>("variantValue", EnglishCulture, published: true), Is.EqualTo("Updated EN value"));
+            Assert.That(published.GetValue<string>("variantValue", DanishCulture, published: true), Is.EqualTo("Updated DA value"));
+            Assert.That(published.GetValue<string>("invariantValue", published: true), Is.EqualTo("Updated invariant value"));
         });
     }
 
@@ -136,24 +136,24 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 ],
             },
             user.Key);
-        Assert.IsTrue(updateResult.Success);
+        Assert.That(updateResult.Success, Is.True);
 
         var draft = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Updated allowed value", draft.GetValue<string>("variantValue", allowedCulture));
-            Assert.AreEqual(InitialValueFor(otherCulture), draft.GetValue<string>("variantValue", otherCulture));
-            Assert.AreEqual("Updated invariant value", draft.GetValue<string>("invariantValue"));
+            Assert.That(draft.GetValue<string>("variantValue", allowedCulture), Is.EqualTo("Updated allowed value"));
+            Assert.That(draft.GetValue<string>("variantValue", otherCulture), Is.EqualTo(InitialValueFor(otherCulture)));
+            Assert.That(draft.GetValue<string>("invariantValue"), Is.EqualTo("Updated invariant value"));
         });
 
         var publishResult = await PublishCulturesAsync(contentKey, user.Key, allowedCulture);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         var published = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Updated allowed value", published.GetValue<string>("variantValue", allowedCulture, published: true));
-            Assert.AreEqual("Updated invariant value", published.GetValue<string>("invariantValue", published: true));
+            Assert.That(published.GetValue<string>("variantValue", allowedCulture, published: true), Is.EqualTo("Updated allowed value"));
+            Assert.That(published.GetValue<string>("invariantValue", published: true), Is.EqualTo("Updated invariant value"));
         });
     }
 
@@ -181,10 +181,10 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
             user.Key);
 
         // the operation reports success - the disallowed edit is silently discarded, not rejected
-        Assert.IsTrue(updateResult.Success);
+        Assert.That(updateResult.Success, Is.True);
 
         var draft = ContentService.GetById(contentKey)!;
-        Assert.AreEqual(InitialValueFor(DanishCulture), draft.GetValue<string>("variantValue", DanishCulture));
+        Assert.That(draft.GetValue<string>("variantValue", DanishCulture), Is.EqualTo(InitialValueFor(DanishCulture)));
     }
 
     [Test]
@@ -203,11 +203,11 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         Assert.Multiple(() =>
         {
             // language access is unaffected - both cultures update normally
-            Assert.AreEqual("Updated EN value", draft.GetValue<string>("variantValue", EnglishCulture));
-            Assert.AreEqual("Updated DA value", draft.GetValue<string>("variantValue", DanishCulture));
+            Assert.That(draft.GetValue<string>("variantValue", EnglishCulture), Is.EqualTo("Updated EN value"));
+            Assert.That(draft.GetValue<string>("variantValue", DanishCulture), Is.EqualTo("Updated DA value"));
 
             // the invariant edit is silently discarded
-            Assert.AreEqual("Initial invariant value", draft.GetValue<string>("invariantValue"));
+            Assert.That(draft.GetValue<string>("invariantValue"), Is.EqualTo("Initial invariant value"));
         });
     }
 
@@ -227,10 +227,10 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         Assert.Multiple(() =>
         {
             // the culture edits are silently discarded
-            Assert.AreEqual(InitialValueFor(EnglishCulture), draft.GetValue<string>("variantValue", EnglishCulture));
-            Assert.AreEqual(InitialValueFor(DanishCulture), draft.GetValue<string>("variantValue", DanishCulture));
+            Assert.That(draft.GetValue<string>("variantValue", EnglishCulture), Is.EqualTo(InitialValueFor(EnglishCulture)));
+            Assert.That(draft.GetValue<string>("variantValue", DanishCulture), Is.EqualTo(InitialValueFor(DanishCulture)));
 
-            Assert.AreEqual("Updated invariant value", draft.GetValue<string>("invariantValue"));
+            Assert.That(draft.GetValue<string>("invariantValue"), Is.EqualTo("Updated invariant value"));
         });
     }
 
@@ -252,7 +252,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 ],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(pendingEditResult.Success);
+        Assert.That(pendingEditResult.Success, Is.True);
 
         var restrictedUser = await CreateRestrictedUserAsync(
             hasAccessToAllLanguages: true,
@@ -263,21 +263,21 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         var publishResult = await PublishCulturesAsync(contentKey, restrictedUser.Key, EnglishCulture);
 
         // publishing the culture succeeds - it's only the pending invariant change that is not promoted
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         var content = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Initial invariant value", content.GetValue<string>("invariantValue", published: true));
-            Assert.AreEqual("Pending invariant value", content.GetValue<string>("invariantValue", published: false));
+            Assert.That(content.GetValue<string>("invariantValue", published: true), Is.EqualTo("Initial invariant value"));
+            Assert.That(content.GetValue<string>("invariantValue", published: false), Is.EqualTo("Pending invariant value"));
         });
 
         // an authorized user can still land the pending change afterwards - it was preserved, not lost
         var followUpPublishResult = await PublishCulturesAsync(contentKey, Constants.Security.SuperUserKey, EnglishCulture);
-        Assert.IsTrue(followUpPublishResult.Success);
+        Assert.That(followUpPublishResult.Success, Is.True);
 
         content = ContentService.GetById(contentKey)!;
-        Assert.AreEqual("Pending invariant value", content.GetValue<string>("invariantValue", published: true));
+        Assert.That(content.GetValue<string>("invariantValue", published: true), Is.EqualTo("Pending invariant value"));
     }
 
     [Test]
@@ -296,7 +296,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 Properties = [new PropertyValueModel { Alias = "title", Value = "Initial title" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
         var contentKey = createResult.Result.Content!.Key;
 
         var user = await CreateRestrictedUserAsync(
@@ -313,18 +313,18 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 Properties = [new PropertyValueModel { Alias = "title", Value = "Updated title" }],
             },
             user.Key);
-        Assert.IsTrue(updateResult.Success);
+        Assert.That(updateResult.Success, Is.True);
 
         var content = ContentService.GetById(contentKey)!;
-        Assert.AreEqual("Updated title", content.GetValue<string>("title"));
-        Assert.AreEqual("Updated Invariant Content", content.Name);
+        Assert.That(content.GetValue<string>("title"), Is.EqualTo("Updated title"));
+        Assert.That(content.Name, Is.EqualTo("Updated Invariant Content"));
 
         var publishResult = await PublishCulturesAsync(contentKey, user.Key, ["*"]);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         content = ContentService.GetById(contentKey)!;
-        Assert.AreEqual("Updated title", content.GetValue<string>("title", published: true));
-        Assert.AreEqual("Updated Invariant Content", content.PublishName);
+        Assert.That(content.GetValue<string>("title", published: true), Is.EqualTo("Updated title"));
+        Assert.That(content.PublishName, Is.EqualTo("Updated Invariant Content"));
     }
 
     private static string InitialValueFor(string culture) => culture == EnglishCulture ? "Initial EN value" : "Initial DA value";
@@ -346,8 +346,8 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         var content = ContentService.GetById(contentKey)!;
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Initial invariant value", content.GetValue<string>("invariantValue", published: true));
-            Assert.AreEqual("Pending invariant value", content.GetValue<string>("invariantValue", published: false));
+            Assert.That(content.GetValue<string>("invariantValue", published: true), Is.EqualTo("Initial invariant value"));
+            Assert.That(content.GetValue<string>("invariantValue", published: false), Is.EqualTo("Pending invariant value"));
         });
     }
 
@@ -366,7 +366,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         ReleaseScheduledContent();
 
         var content = ContentService.GetById(contentKey)!;
-        Assert.AreEqual("Pending invariant value", content.GetValue<string>("invariantValue", published: true));
+        Assert.That(content.GetValue<string>("invariantValue", published: true), Is.EqualTo("Pending invariant value"));
     }
 
     [Test]
@@ -390,7 +390,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         ReleaseScheduledContent();
 
         var content = ContentService.GetById(contentKey)!;
-        Assert.AreEqual("Pending invariant value", content.GetValue<string>("invariantValue", published: true));
+        Assert.That(content.GetValue<string>("invariantValue", published: true), Is.EqualTo("Pending invariant value"));
     }
 
     [Test]
@@ -406,7 +406,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         ReleaseScheduledContent();
 
         content = ContentService.GetById(contentKey)!;
-        Assert.AreEqual("Pending invariant value", content.GetValue<string>("invariantValue", published: true));
+        Assert.That(content.GetValue<string>("invariantValue", published: true), Is.EqualTo("Pending invariant value"));
     }
 
     private async Task MakePendingInvariantEditAsync(Guid contentKey)
@@ -423,7 +423,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 ],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(updateResult.Success);
+        Assert.That(updateResult.Success, Is.True);
     }
 
     private async Task SchedulePublishAsync(Guid contentKey, Guid userKey, string culture)
@@ -432,14 +432,14 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
             contentKey,
             [new CulturePublishScheduleModel { Culture = culture, Schedule = new ContentScheduleModel { PublishDate = DateTimeOffset.UtcNow.AddDays(1) } }],
             userKey);
-        Assert.IsTrue(scheduleResult.Success, $"Could not schedule publishing: {scheduleResult.Status}");
+        Assert.That(scheduleResult.Success, Is.True, $"Could not schedule publishing: {scheduleResult.Status}");
     }
 
     private void ReleaseScheduledContent()
     {
         var results = ContentService.PerformScheduledPublish(DateTime.UtcNow.AddDays(2)).ToArray();
-        Assert.IsNotEmpty(results);
-        Assert.IsTrue(results.All(result => result.Success), string.Join(", ", results.Select(result => result.Result)));
+        Assert.That(results, Is.Not.Empty);
+        Assert.That(results.All(result => result.Success), Is.True, string.Join(", ", results.Select(result => result.Result)));
     }
 
     private async Task EditBothCulturesAndInvariantAsync(Guid contentKey, Guid userKey, string englishValue, string danishValue, string invariantValue)
@@ -456,7 +456,7 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 ],
             },
             userKey);
-        Assert.IsTrue(updateResult.Success);
+        Assert.That(updateResult.Success, Is.True);
     }
 
     private async Task<Attempt<ContentPublishingResult, ContentPublishingOperationStatus>> PublishCulturesAsync(Guid contentKey, Guid userKey, params string[] cultures)
@@ -487,11 +487,11 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
                 ],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
         var contentKey = createResult.Result.Content!.Key;
 
         var publishResult = await PublishCulturesAsync(contentKey, Constants.Security.SuperUserKey, EnglishCulture, DanishCulture);
-        Assert.IsTrue(publishResult.Success);
+        Assert.That(publishResult.Success, Is.True);
 
         return contentKey;
     }
@@ -544,12 +544,12 @@ public class ContentVariantAccessPermissionTests : UmbracoIntegrationTest
         foreach (var culture in allowedCultures)
         {
             var language = await LanguageService.GetAsync(culture);
-            Assert.IsNotNull(language, $"Expected language {culture} to exist.");
+            Assert.That(language, Is.Not.Null, $"Expected language {culture} to exist.");
             userGroup.AddAllowedLanguage(language!.Id);
         }
 
         var createGroupResult = await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createGroupResult.Success);
+        Assert.That(createGroupResult.Success, Is.True);
 
         var user = UserService.CreateUserWithIdentity($"test-{suffix}", $"test-{suffix}@test.com".ToLowerInvariant());
         user.AddGroup(userGroup.ToReadOnlyGroup());

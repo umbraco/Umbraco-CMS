@@ -19,8 +19,8 @@ public class RichTextParsingRegexesTests
     {
         var match = RichTextParsingRegexes.BlockRegex().Match(markup);
 
-        Assert.IsTrue(match.Success);
-        Assert.AreEqual(ContentKey, match.Groups["key"].Value);
+        Assert.That(match.Success, Is.True);
+        Assert.That(match.Groups["key"].Value, Is.EqualTo(ContentKey));
     }
 
     [TestCase($"<umb-rte-block data-key=\"{LayoutKey}\"></umb-rte-block>")]
@@ -29,7 +29,7 @@ public class RichTextParsingRegexesTests
     {
         var match = RichTextParsingRegexes.BlockRegex().Match(markup);
 
-        Assert.IsFalse(match.Success);
+        Assert.That(match.Success, Is.False);
     }
 
     [TestCase("umb-rte-block", "")]
@@ -44,7 +44,7 @@ public class RichTextParsingRegexesTests
 
         var result = RichTextParsingRegexes.BlockRegex().Replace(markup, match => $"[{match.Groups["key"].Value}]");
 
-        Assert.AreEqual($"<p>First</p>[{ContentKey}]<p>Second</p>[{secondContentKey}]<p>Third</p>", result);
+        Assert.That(result, Is.EqualTo($"<p>First</p>[{ContentKey}]<p>Second</p>[{secondContentKey}]<p>Third</p>"));
     }
 
     [TestCase($"<umb-rte-block data-content-key=\"{ContentKey}\">some text</umb-rte-block>")]
@@ -53,7 +53,7 @@ public class RichTextParsingRegexesTests
     {
         var match = RichTextParsingRegexes.BlockRegex().Match(markup);
 
-        Assert.IsFalse(match.Success);
+        Assert.That(match.Success, Is.False);
     }
 
     [TestCase($"<umb-rte-block data-key=\"{LayoutKey}\" data-content-key=\"{ContentKey}\"></umb-rte-block>")]
@@ -63,8 +63,8 @@ public class RichTextParsingRegexesTests
     {
         var match = RichTextParsingRegexes.BlockLayoutKeyRegex().Match(markup);
 
-        Assert.IsTrue(match.Success);
-        Assert.AreEqual(LayoutKey, match.Groups["key"].Value);
+        Assert.That(match.Success, Is.True);
+        Assert.That(match.Groups["key"].Value, Is.EqualTo(LayoutKey));
     }
 
     [TestCase($"<umb-rte-block data-content-key=\"{ContentKey}\"></umb-rte-block>")]
@@ -73,6 +73,6 @@ public class RichTextParsingRegexesTests
     {
         var match = RichTextParsingRegexes.BlockLayoutKeyRegex().Match(markup);
 
-        Assert.IsFalse(match.Success);
+        Assert.That(match.Success, Is.False);
     }
 }

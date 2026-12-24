@@ -89,8 +89,8 @@ internal sealed class DocumentUrlRebuildConcurrentWriteTests : UmbracoIntegratio
         await DocumentUrlService.InitAsync(false, CancellationToken.None);
 
         await AssertConcurrentWriteCommitted();
-        Assert.AreNotEqual("stale", KeyValueService.GetValue(global::Umbraco.Cms.Core.Services.DocumentUrlService.RebuildKey));
-        Assert.IsNotNull(DocumentUrlService.GetUrlSegment(Textpage.Key, "en-US", isDraft: true));
+        Assert.That(KeyValueService.GetValue(global::Umbraco.Cms.Core.Services.DocumentUrlService.RebuildKey), Is.Not.EqualTo("stale"));
+        Assert.That(DocumentUrlService.GetUrlSegment(Textpage.Key, "en-US", isDraft: true), Is.Not.Null);
     }
 
     [TestCase(WritePoint.AfterRebuildCheck)]
@@ -103,14 +103,14 @@ internal sealed class DocumentUrlRebuildConcurrentWriteTests : UmbracoIntegratio
         await DocumentUrlAliasService.InitAsync(false, CancellationToken.None);
 
         await AssertConcurrentWriteCommitted();
-        Assert.AreNotEqual("stale", KeyValueService.GetValue(global::Umbraco.Cms.Core.Services.DocumentUrlAliasService.RebuildKey));
+        Assert.That(KeyValueService.GetValue(global::Umbraco.Cms.Core.Services.DocumentUrlAliasService.RebuildKey), Is.Not.EqualTo("stale"));
     }
 
     private async Task AssertConcurrentWriteCommitted()
     {
-        Assert.IsNotNull(_concurrentWriter.Write, "The concurrent write was not triggered, so the test proves nothing.");
+        Assert.That(_concurrentWriter.Write, Is.Not.Null, "The concurrent write was not triggered, so the test proves nothing.");
         await _concurrentWriter.Write!;
-        Assert.AreEqual(_concurrentWriter.WrittenValue, KeyValueService.GetValue(ConcurrentWriter.Key));
+        Assert.That(KeyValueService.GetValue(ConcurrentWriter.Key), Is.EqualTo(_concurrentWriter.WrittenValue));
     }
 
     /// <summary>

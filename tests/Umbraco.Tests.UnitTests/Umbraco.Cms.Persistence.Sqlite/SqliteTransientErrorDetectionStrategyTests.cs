@@ -14,17 +14,17 @@ public class SqliteTransientErrorDetectionStrategyTests
     [TestCase(raw.SQLITE_LOCKED, raw.SQLITE_LOCKED)]
     [TestCase(raw.SQLITE_LOCKED, raw.SQLITE_LOCKED_SHAREDCACHE)]
     public void Busy_Or_Locked_Is_Transient(int errorCode, int extendedErrorCode)
-        => Assert.IsTrue(_sut.IsTransient(new SqliteException("error", errorCode, extendedErrorCode)));
+        => Assert.That(_sut.IsTransient(new SqliteException("error", errorCode, extendedErrorCode)), Is.True);
 
     [Test]
     public void Busy_Snapshot_Is_Not_Transient()
-        => Assert.IsFalse(_sut.IsTransient(new SqliteException("error", raw.SQLITE_BUSY, raw.SQLITE_BUSY_SNAPSHOT)));
+        => Assert.That(_sut.IsTransient(new SqliteException("error", raw.SQLITE_BUSY, raw.SQLITE_BUSY_SNAPSHOT)), Is.False);
 
     [Test]
     public void Constraint_Violation_Is_Not_Transient()
-        => Assert.IsFalse(_sut.IsTransient(new SqliteException("error", raw.SQLITE_CONSTRAINT, raw.SQLITE_CONSTRAINT_UNIQUE)));
+        => Assert.That(_sut.IsTransient(new SqliteException("error", raw.SQLITE_CONSTRAINT, raw.SQLITE_CONSTRAINT_UNIQUE)), Is.False);
 
     [Test]
     public void Non_Sqlite_Exception_Is_Not_Transient()
-        => Assert.IsFalse(_sut.IsTransient(new InvalidOperationException()));
+        => Assert.That(_sut.IsTransient(new InvalidOperationException()), Is.False);
 }

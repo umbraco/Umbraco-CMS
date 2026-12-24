@@ -355,7 +355,7 @@ public class CoreRuntimeTests
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        Assert.IsFalse(runtime.IsAlive);
+        Assert.That(runtime.IsAlive, Is.False);
     }
 
     /// <summary>
@@ -373,7 +373,7 @@ public class CoreRuntimeTests
 
         try
         {
-            Assert.IsTrue(runtime.IsAlive);
+            Assert.That(runtime.IsAlive, Is.True);
         }
         finally
         {
@@ -394,7 +394,7 @@ public class CoreRuntimeTests
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        Assert.IsFalse(runtime.IsAlive);
+        Assert.That(runtime.IsAlive, Is.False);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

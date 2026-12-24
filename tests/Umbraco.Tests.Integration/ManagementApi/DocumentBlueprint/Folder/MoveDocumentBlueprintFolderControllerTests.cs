@@ -82,7 +82,7 @@ public class MoveDocumentBlueprintFolderControllerTests : ManagementApiUserGroup
 
         HttpResponseMessage response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class MoveDocumentBlueprintFolderControllerTests : ManagementApiUserGroup
 
         HttpResponseMessage response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class MoveDocumentBlueprintFolderControllerTests : ManagementApiUserGroup
 
         HttpResponseMessage response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     private async Task<EntityContainer> CreateFolderAsync(Guid? parentKey)
@@ -120,7 +120,7 @@ public class MoveDocumentBlueprintFolderControllerTests : ManagementApiUserGroup
             $"Test Folder {Guid.NewGuid()}",
             parentKey,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the folder: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the folder: {result.Status}");
         return result.Result!;
     }
 

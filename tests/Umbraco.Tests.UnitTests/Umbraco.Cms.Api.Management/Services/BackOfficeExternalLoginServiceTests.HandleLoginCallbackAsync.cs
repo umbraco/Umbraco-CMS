@@ -32,7 +32,7 @@ public partial class BackOfficeExternalLoginServiceTests
 
         var result = await serviceSetup.Sut.HandleLoginCallbackAsync(CreateHttpContext(CurrentSecurityStamp));
 
-        Assert.AreEqual(ExternalLoginOperationStatus.Success, result.Status);
+        Assert.That(result.Status, Is.EqualTo(ExternalLoginOperationStatus.Success));
         serviceSetup.BackOfficeUserManager.Verify(m => m.AddLoginAsync(user, It.IsAny<UserLoginInfo>()), Times.Once);
     }
 
@@ -44,7 +44,7 @@ public partial class BackOfficeExternalLoginServiceTests
 
         var result = await serviceSetup.Sut.HandleLoginCallbackAsync(CreateHttpContext(CurrentSecurityStamp));
 
-        Assert.AreEqual(ExternalLoginOperationStatus.ExternalInfoNotFound, result.Status);
+        Assert.That(result.Status, Is.EqualTo(ExternalLoginOperationStatus.ExternalInfoNotFound));
         serviceSetup.BackOfficeUserManager.Verify(m => m.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
     }
 
@@ -56,7 +56,7 @@ public partial class BackOfficeExternalLoginServiceTests
 
         var result = await serviceSetup.Sut.HandleLoginCallbackAsync(CreateHttpContext("outdated-stamp"));
 
-        Assert.AreEqual(ExternalLoginOperationStatus.Unauthorized, result.Status);
+        Assert.That(result.Status, Is.EqualTo(ExternalLoginOperationStatus.Unauthorized));
         serviceSetup.BackOfficeUserManager.Verify(m => m.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Never);
     }
 

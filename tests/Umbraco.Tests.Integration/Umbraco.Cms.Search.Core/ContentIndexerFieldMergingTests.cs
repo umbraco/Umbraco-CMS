@@ -60,10 +60,10 @@ public class ContentIndexerFieldMergingTests : ContentTestBase
             Assert.Multiple(() =>
             {
                 // "shared-keyword" is contributed by two indexers and must only appear once
-                CollectionAssert.AreEquivalent(new[] { "own-keyword", "shared-keyword" }, value.Keywords);
+                Assert.That(value.Keywords, Is.EquivalentTo(new[] { "own-keyword", "shared-keyword" }));
 
                 // the third indexer's Texts contribution must survive alongside the merged keywords
-                CollectionAssert.AreEquivalent(new[] { "the-value" }, value.Texts);
+                Assert.That(value.Texts, Is.EquivalentTo(new[] { "the-value" }));
             });
         }
     }

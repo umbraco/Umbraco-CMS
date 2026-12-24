@@ -46,7 +46,7 @@ public class HybridCacheExtensionsTests
         var exists = await HybridCacheExtensions.ExistsAsync<ContentCacheNode?>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
-        Assert.IsTrue(exists);
+        Assert.That(exists, Is.True);
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class HybridCacheExtensionsTests
         var exists = await HybridCacheExtensions.ExistsAsync<ContentCacheNode?>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
-        Assert.IsFalse(exists);
+        Assert.That(exists, Is.False);
     }
 
     [Test]
@@ -102,8 +102,8 @@ public class HybridCacheExtensionsTests
         var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<string>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
-        Assert.IsTrue(exists);
-        Assert.AreEqual(expectedValue, value);
+        Assert.That(exists, Is.True);
+        Assert.That(value, Is.EqualTo(expectedValue));
     }
 
     [Test]
@@ -127,8 +127,8 @@ public class HybridCacheExtensionsTests
         var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<int>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
-        Assert.IsTrue(exists);
-        Assert.AreEqual(expectedValue, value);
+        Assert.That(exists, Is.True);
+        Assert.That(value, Is.EqualTo(expectedValue));
     }
 
     [Test]
@@ -151,8 +151,8 @@ public class HybridCacheExtensionsTests
         var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<int?>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
-        Assert.IsTrue(exists);
-        Assert.IsNull(value);
+        Assert.That(exists, Is.True);
+        Assert.That(value, Is.Null);
     }
 
     [Test]
@@ -183,8 +183,8 @@ public class HybridCacheExtensionsTests
         var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<object>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
-        Assert.IsFalse(exists);
-        Assert.IsNull(value);
+        Assert.That(exists, Is.False);
+        Assert.That(value, Is.Null);
     }
 
     /// <summary>
@@ -234,10 +234,10 @@ public class HybridCacheExtensionsTests
         await HybridCacheExtensions.TryGetValueAsync<ContentCacheNode?>(_cacheMock.Object, key, entryOptions, CancellationToken.None);
 
         // Assert
-        Assert.IsNotNull(capturedOptions);
-        Assert.IsTrue(capturedOptions!.Flags?.HasFlag(HybridCacheEntryFlags.DisableDistributedCacheWrite));
-        Assert.AreEqual(entryOptions.Expiration, capturedOptions.Expiration);
-        Assert.AreEqual(entryOptions.LocalCacheExpiration, capturedOptions.LocalCacheExpiration);
+        Assert.That(capturedOptions, Is.Not.Null);
+        Assert.That(capturedOptions!.Flags?.HasFlag(HybridCacheEntryFlags.DisableDistributedCacheWrite), Is.True);
+        Assert.That(capturedOptions.Expiration, Is.EqualTo(entryOptions.Expiration));
+        Assert.That(capturedOptions.LocalCacheExpiration, Is.EqualTo(entryOptions.LocalCacheExpiration));
     }
 
     /// <summary>
@@ -288,10 +288,10 @@ public class HybridCacheExtensionsTests
         (bool Exists, ContentCacheNode? Value)[] results = await Task.WhenAll(probeA, probeB, probeC);
 
         // Assert
-        Assert.AreEqual(1, maxInFlightWhileBHeldTheLock);
-        Assert.AreEqual(1, cache.MaxInFlight);
-        Assert.IsTrue(results.All(result => result.Exists is false));
-        Assert.IsFalse(HybridCacheExtensions.HasKeyLock(key));
+        Assert.That(maxInFlightWhileBHeldTheLock, Is.EqualTo(1));
+        Assert.That(cache.MaxInFlight, Is.EqualTo(1));
+        Assert.That(results.All(result => result.Exists is false), Is.True);
+        Assert.That(HybridCacheExtensions.HasKeyLock(key), Is.False);
     }
 
     /// <summary>
@@ -323,13 +323,13 @@ public class HybridCacheExtensionsTests
 
         cache.ReleaseNext();
         await holdingProbe;
-        Assert.IsFalse(HybridCacheExtensions.HasKeyLock(key));
+        Assert.That(HybridCacheExtensions.HasKeyLock(key), Is.False);
 
         Task<(bool Exists, ContentCacheNode? Value)> laterProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), CancellationToken.None);
         await cache.WaitForEntryAsync();
         cache.ReleaseNext();
-        Assert.IsFalse((await laterProbe).Exists);
-        Assert.AreEqual(1, cache.MaxInFlight);
+        Assert.That((await laterProbe).Exists, Is.False);
+        Assert.That(cache.MaxInFlight, Is.EqualTo(1));
     }
 
     /// <summary>
@@ -431,8 +431,8 @@ public class HybridCacheExtensionsTests
         (bool exists, string? value) = await cache.TryGetValueAsync<string>(key, entryOptions, CancellationToken.None);
 
         // Assert
-        Assert.IsTrue(exists);
-        Assert.AreEqual("value", value);
+        Assert.That(exists, Is.True);
+        Assert.That(value, Is.EqualTo("value"));
     }
 
     private static ServiceProvider CreateServiceProvider(IDistributedCache distributedCache, ISystemClock clock)

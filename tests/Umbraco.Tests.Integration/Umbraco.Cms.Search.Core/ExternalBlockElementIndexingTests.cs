@@ -54,7 +54,7 @@ public class ExternalBlockElementIndexingTests : PropertyValueHandlerTestsBase
         TestIndexDocument publishedDocument = IndexerAndSearcher.Dump(IndexAliases.PublishedContent).Single();
         IndexValue? publishedValue = publishedDocument.Fields.FirstOrDefault(f => f.FieldName == "blocks")?.Value;
         Assert.That(publishedValue, Is.Not.Null);
-        CollectionAssert.Contains(publishedValue.Texts, "The external element text");
+        Assert.That(publishedValue.Texts, Has.Member("The external element text"));
 
         // external element content is only ever flattened into the published index, never the draft one
         TestIndexDocument draftDocument = IndexerAndSearcher.Dump(IndexAliases.DraftContent).Single();
@@ -194,7 +194,7 @@ public class ExternalBlockElementIndexingTests : PropertyValueHandlerTestsBase
         TestIndexDocument publishedDocument = IndexerAndSearcher.Dump(IndexAliases.PublishedContent).Single();
         IndexValue? publishedValue = publishedDocument.Fields.FirstOrDefault(f => f.FieldName == "blocks")?.Value;
         Assert.That(publishedValue, Is.Not.Null);
-        CollectionAssert.Contains(publishedValue.Texts, "Some element text");
+        Assert.That(publishedValue.Texts, Has.Member("Some element text"));
     }
 
     [Test]
@@ -250,8 +250,8 @@ public class ExternalBlockElementIndexingTests : PropertyValueHandlerTestsBase
 
         Assert.Multiple(() =>
         {
-            CollectionAssert.Contains(firstFlowFields.SelectMany(field => field.Value.Texts ?? []), "The shared element text");
-            CollectionAssert.Contains(secondFlowFields.SelectMany(field => field.Value.Texts ?? []), "The shared element text");
+            Assert.That(firstFlowFields.SelectMany(field => field.Value.Texts ?? []), Has.Member("The shared element text"));
+            Assert.That(secondFlowFields.SelectMany(field => field.Value.Texts ?? []), Has.Member("The shared element text"));
         });
     }
 

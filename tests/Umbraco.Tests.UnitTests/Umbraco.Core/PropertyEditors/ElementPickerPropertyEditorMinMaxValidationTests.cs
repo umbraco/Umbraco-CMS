@@ -28,11 +28,11 @@ public class ElementPickerPropertyEditorMinMaxValidationTests
     [TestCase(null, 2, 2)]
     [TestCase(2, 4, 3)]
     public void Can_Pass_Validation_When_Element_Count_Is_Within_Min_Max_Limit(int? min, int? max, int count)
-        => Assert.IsEmpty(Validate(min, max, count));
+        => Assert.That(Validate(min, max, count), Is.Empty);
 
     [Test]
     public void Can_Pass_Validation_When_Limit_Configuration_Is_Null()
-        => Assert.IsEmpty(Validate(null, null, 0));
+        => Assert.That(Validate(null, null, 0), Is.Empty);
 
     [Test]
     public void Can_Pass_Validation_When_Value_Is_Null_And_Minimum_Is_Configured()
@@ -42,12 +42,12 @@ public class ElementPickerPropertyEditorMinMaxValidationTests
             ValidationLimit = new NumberRange { Min = 1 },
         };
 
-        Assert.IsEmpty(_validator.Validate((List<string>?)null, config, null, PropertyValidationContext.Empty()));
+        Assert.That(_validator.Validate((List<string>?)null, config, null, PropertyValidationContext.Empty()), Is.Empty);
     }
 
     [Test]
     public void Can_Pass_Validation_When_Value_Is_Empty_And_Minimum_Is_Configured()
-        => Assert.IsEmpty(Validate(2, null, 0));
+        => Assert.That(Validate(2, null, 0), Is.Empty);
 
     [TestCase(2, null, 1)]
     [TestCase(null, 2, 3)]

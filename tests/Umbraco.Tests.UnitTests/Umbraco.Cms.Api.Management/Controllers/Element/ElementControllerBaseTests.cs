@@ -25,7 +25,7 @@ public class ElementControllerBaseTests
         IActionResult result = _controller.MapStatus(status);
 
         ProblemDetails problemDetails = AssertProblemDetails(result, StatusCodes.Status404NotFound);
-        Assert.AreEqual("The content could not be found", problemDetails.Title);
+        Assert.That(problemDetails.Title, Is.EqualTo("The content could not be found"));
     }
 
     [Test]
@@ -43,8 +43,8 @@ public class ElementControllerBaseTests
         ProblemDetails problemDetails = AssertProblemDetails(result, StatusCodes.Status400BadRequest);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Element expired", problemDetails.Title);
-            Assert.AreEqual("Could not publish the element because it was expired.", problemDetails.Detail);
+            Assert.That(problemDetails.Title, Is.EqualTo("Element expired"));
+            Assert.That(problemDetails.Detail, Is.EqualTo("Could not publish the element because it was expired."));
         });
     }
 
@@ -60,7 +60,7 @@ public class ElementControllerBaseTests
         IActionResult result = _controller.MapStatus(status);
 
         ProblemDetails problemDetails = AssertProblemDetails(result, StatusCodes.Status404NotFound);
-        Assert.AreEqual("The content could not be found", problemDetails.Title);
+        Assert.That(problemDetails.Title, Is.EqualTo("The content could not be found"));
     }
 
     [Test]
@@ -75,9 +75,9 @@ public class ElementControllerBaseTests
         IActionResult result = _controller.MapStatus(status, ["title", "bodyText"]);
 
         ProblemDetails problemDetails = AssertProblemDetails(result, StatusCodes.Status400BadRequest);
-        Assert.AreEqual("Validation failed", problemDetails.Title);
-        Assert.IsTrue(problemDetails.Extensions.TryGetValue("invalidProperties", out var invalidProperties));
-        Assert.AreEqual(new[] { "title", "bodyText" }, invalidProperties as IEnumerable<string>);
+        Assert.That(problemDetails.Title, Is.EqualTo("Validation failed"));
+        Assert.That(problemDetails.Extensions.TryGetValue("invalidProperties", out var invalidProperties), Is.True);
+        Assert.That(invalidProperties as IEnumerable<string>, Is.EqualTo(new[] { "title", "bodyText" }));
     }
 
     [Test]
@@ -95,11 +95,11 @@ public class ElementControllerBaseTests
     private static ProblemDetails AssertProblemDetails(IActionResult result, int expectedStatusCode)
     {
         var objectResult = result as ObjectResult;
-        Assert.IsNotNull(objectResult);
-        Assert.AreEqual(expectedStatusCode, objectResult.StatusCode);
+        Assert.That(objectResult, Is.Not.Null);
+        Assert.That(objectResult.StatusCode, Is.EqualTo(expectedStatusCode));
 
         var problemDetails = objectResult.Value as ProblemDetails;
-        Assert.IsNotNull(problemDetails);
+        Assert.That(problemDetails, Is.Not.Null);
         return problemDetails;
     }
 

@@ -100,8 +100,8 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(CreateContent(ProtectedPageId));
 
-        Assert.IsNotNull(result);
-        Assert.AreEqual(expectedPageId, result!.PublishedRequest.PublishedContent?.Id);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result!.PublishedRequest.PublishedContent?.Id, Is.EqualTo(expectedPageId));
     }
 
     [TestCase(PublicAccessStatus.NotLoggedIn, LoginPageId)]
@@ -115,7 +115,7 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(routeValues);
 
-        Assert.AreSame(routeValues, result);
+        Assert.That(result, Is.SameAs(routeValues));
         VerifyNotRerouted();
     }
 
@@ -126,7 +126,7 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(routeValues);
 
-        Assert.AreSame(routeValues, result);
+        Assert.That(result, Is.SameAs(routeValues));
         VerifyNotRerouted();
         _publicAccessChecker.Verify(x => x.HasMemberAccessToContentAsync(It.IsAny<int>()), Times.Never);
     }
@@ -139,7 +139,7 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(routeValues);
 
-        Assert.AreSame(routeValues, result);
+        Assert.That(result, Is.SameAs(routeValues));
         VerifyNotRerouted();
     }
 
@@ -150,7 +150,7 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(routeValues);
 
-        Assert.AreSame(routeValues, result);
+        Assert.That(result, Is.SameAs(routeValues));
         VerifyNotRerouted();
         _publicAccessService.Verify(x => x.IsProtected(It.IsAny<string>()), Times.Never);
     }
@@ -172,7 +172,7 @@ public class PublicAccessRequestHandlerTests
             httpContext,
             CreateRouteValues(CreateRequest(CreateContent(ProtectedPageId))));
 
-        Assert.AreSame(principal, userDuringAccessCheck);
+        Assert.That(userDuringAccessCheck, Is.SameAs(principal));
     }
 
     [TestCase(PublicAccessStatus.NotLoggedIn)]
@@ -185,10 +185,10 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(CreateContent(ProtectedPageId));
 
-        Assert.IsNotNull(result);
-        Assert.IsNull(result!.PublishedRequest.PublishedContent);
-        Assert.AreEqual(StatusCodes.Status404NotFound, result.PublishedRequest.ResponseStatusCode);
-        Assert.AreEqual(UmbracoRouteResult.NotFound, result.PublishedRequest.GetRouteResult());
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result!.PublishedRequest.PublishedContent, Is.Null);
+        Assert.That(result.PublishedRequest.ResponseStatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
+        Assert.That(result.PublishedRequest.GetRouteResult(), Is.EqualTo(UmbracoRouteResult.NotFound));
     }
 
     [TestCase(PublicAccessStatus.NotLoggedIn)]
@@ -203,9 +203,9 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(CreateContent(ProtectedPageId));
 
-        Assert.IsNotNull(result);
-        Assert.AreEqual(NotFoundPageId, result!.PublishedRequest.PublishedContent?.Id);
-        Assert.AreEqual(StatusCodes.Status404NotFound, result.PublishedRequest.ResponseStatusCode);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result!.PublishedRequest.PublishedContent?.Id, Is.EqualTo(NotFoundPageId));
+        Assert.That(result.PublishedRequest.ResponseStatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
     }
 
     [TestCase(PublicAccessStatus.NotLoggedIn)]
@@ -219,9 +219,9 @@ public class PublicAccessRequestHandlerTests
 
         UmbracoRouteValues? result = await RewriteAsync(CreateContent(ProtectedPageId));
 
-        Assert.IsNotNull(result);
-        Assert.IsNull(result!.PublishedRequest.PublishedContent);
-        Assert.AreEqual(StatusCodes.Status404NotFound, result.PublishedRequest.ResponseStatusCode);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result!.PublishedRequest.PublishedContent, Is.Null);
+        Assert.That(result.PublishedRequest.ResponseStatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
     }
 
     private Task<UmbracoRouteValues?> RewriteAsync(IPublishedContent content)

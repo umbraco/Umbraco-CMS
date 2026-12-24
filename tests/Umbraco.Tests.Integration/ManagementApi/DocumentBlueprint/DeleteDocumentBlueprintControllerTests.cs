@@ -42,7 +42,7 @@ public class DeleteDocumentBlueprintControllerTests : ManagementApiUserGroupTest
             Variants = [new VariantModel { Name = $"Blueprint {Guid.NewGuid()}" }],
         };
         var result = await ContentBlueprintEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the blueprint: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the blueprint: {result.Status}");
         _documentBlueprintKey = result.Result.Content!.Key;
     }
 
@@ -79,7 +79,7 @@ public class DeleteDocumentBlueprintControllerTests : ManagementApiUserGroupTest
 
         var response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -93,7 +93,7 @@ public class DeleteDocumentBlueprintControllerTests : ManagementApiUserGroupTest
 
         var response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     private async Task<EntityContainer> CreateFolderAsync()
@@ -103,7 +103,7 @@ public class DeleteDocumentBlueprintControllerTests : ManagementApiUserGroupTest
             $"Test Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the folder: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the folder: {result.Status}");
         return result.Result!;
     }
 
@@ -123,7 +123,7 @@ public class DeleteDocumentBlueprintControllerTests : ManagementApiUserGroupTest
                 Variants = [new VariantModel { Name = $"Blueprint {Guid.NewGuid()}" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the blueprint: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the blueprint: {result.Status}");
         return result.Result.Content!.Key;
     }
 

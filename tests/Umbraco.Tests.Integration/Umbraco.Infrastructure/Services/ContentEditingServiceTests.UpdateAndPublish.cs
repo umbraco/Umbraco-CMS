@@ -13,7 +13,7 @@ public partial class ContentEditingServiceTests
     public async Task Can_UpdateAndPublish_Invariant()
     {
         var content = await CreateInvariantContent();
-        Assert.IsFalse(content.Published);
+        Assert.That(content.Published, Is.False);
 
         var updateModel = new ContentUpdateModel
         {
@@ -29,7 +29,7 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         VerifyUpdateAndPublish(result.Result.Content);
 
         // re-get and re-test
@@ -37,11 +37,11 @@ public partial class ContentEditingServiceTests
 
         void VerifyUpdateAndPublish(IContent? updatedContent)
         {
-            Assert.IsNotNull(updatedContent);
-            Assert.IsTrue(updatedContent.Published);
-            Assert.AreEqual("Updated Name", updatedContent.Name);
-            Assert.AreEqual("The updated title", updatedContent.GetValue<string>("title", published: true));
-            Assert.AreEqual("The updated text", updatedContent.GetValue<string>("text", published: true));
+            Assert.That(updatedContent, Is.Not.Null);
+            Assert.That(updatedContent.Published, Is.True);
+            Assert.That(updatedContent.Name, Is.EqualTo("Updated Name"));
+            Assert.That(updatedContent.GetValue<string>("title", published: true), Is.EqualTo("The updated title"));
+            Assert.That(updatedContent.GetValue<string>("text", published: true), Is.EqualTo("The updated text"));
         }
     }
 
@@ -49,7 +49,7 @@ public partial class ContentEditingServiceTests
     public async Task Can_UpdateAndPublish_Culture_Variant()
     {
         var content = await CreateCultureVariantContent();
-        Assert.IsFalse(content.Published);
+        Assert.That(content.Published, Is.False);
 
         var updateModel = new ContentUpdateModel
         {
@@ -67,7 +67,7 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "en-US", "da-DK" }, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         VerifyUpdateAndPublish(result.Result.Content);
 
         // re-get and re-test
@@ -75,15 +75,15 @@ public partial class ContentEditingServiceTests
 
         void VerifyUpdateAndPublish(IContent? updatedContent)
         {
-            Assert.IsNotNull(updatedContent);
-            Assert.IsTrue(updatedContent.Published);
-            Assert.IsTrue(updatedContent.IsCulturePublished("en-US"));
-            Assert.IsTrue(updatedContent.IsCulturePublished("da-DK"));
-            Assert.AreEqual("Updated English Name", updatedContent.GetPublishName("en-US"));
-            Assert.AreEqual("Updated Danish Name", updatedContent.GetPublishName("da-DK"));
-            Assert.AreEqual("Updated invariant", updatedContent.GetValue<string>("invariantTitle", published: true));
-            Assert.AreEqual("Updated English", updatedContent.GetValue<string>("variantTitle", "en-US", published: true));
-            Assert.AreEqual("Updated Danish", updatedContent.GetValue<string>("variantTitle", "da-DK", published: true));
+            Assert.That(updatedContent, Is.Not.Null);
+            Assert.That(updatedContent.Published, Is.True);
+            Assert.That(updatedContent.IsCulturePublished("en-US"), Is.True);
+            Assert.That(updatedContent.IsCulturePublished("da-DK"), Is.True);
+            Assert.That(updatedContent.GetPublishName("en-US"), Is.EqualTo("Updated English Name"));
+            Assert.That(updatedContent.GetPublishName("da-DK"), Is.EqualTo("Updated Danish Name"));
+            Assert.That(updatedContent.GetValue<string>("invariantTitle", published: true), Is.EqualTo("Updated invariant"));
+            Assert.That(updatedContent.GetValue<string>("variantTitle", "en-US", published: true), Is.EqualTo("Updated English"));
+            Assert.That(updatedContent.GetValue<string>("variantTitle", "da-DK", published: true), Is.EqualTo("Updated Danish"));
         }
     }
 
@@ -108,7 +108,7 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "en-US" }, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         VerifyUpdateAndPublish(result.Result.Content);
 
         // re-get and re-test
@@ -116,14 +116,14 @@ public partial class ContentEditingServiceTests
 
         void VerifyUpdateAndPublish(IContent? updatedContent)
         {
-            Assert.IsNotNull(updatedContent);
-            Assert.IsTrue(updatedContent.IsCulturePublished("en-US"));
-            Assert.IsFalse(updatedContent.IsCulturePublished("da-DK"));
+            Assert.That(updatedContent, Is.Not.Null);
+            Assert.That(updatedContent.IsCulturePublished("en-US"), Is.True);
+            Assert.That(updatedContent.IsCulturePublished("da-DK"), Is.False);
 
             // both values should still be saved
-            Assert.AreEqual("Updated English", updatedContent.GetValue<string>("variantTitle", "en-US", published: true));
-            Assert.AreNotEqual("Updated Danish", updatedContent.GetValue<string>("variantTitle", "da-DK", published: true));
-            Assert.AreEqual("Updated Danish", updatedContent.GetValue<string>("variantTitle", "da-DK", published: false));
+            Assert.That(updatedContent.GetValue<string>("variantTitle", "en-US", published: true), Is.EqualTo("Updated English"));
+            Assert.That(updatedContent.GetValue<string>("variantTitle", "da-DK", published: true), Is.Not.EqualTo("Updated Danish"));
+            Assert.That(updatedContent.GetValue<string>("variantTitle", "da-DK", published: false), Is.EqualTo("Updated Danish"));
         }
     }
 
@@ -149,9 +149,9 @@ public partial class ContentEditingServiceTests
         };
 
         var createResult = await ContentEditingService.CreateAndPublishAsync(createModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
         var content = createResult.Result.Content!;
-        Assert.IsTrue(content.Published);
+        Assert.That(content.Published, Is.True);
 
         // now update and republish
         var updateModel = new ContentUpdateModel
@@ -168,14 +168,14 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
 
         var updatedContent = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updatedContent);
-        Assert.IsTrue(updatedContent.Published);
-        Assert.AreEqual("Republished Name", updatedContent.Name);
-        Assert.AreEqual("Republished title", updatedContent.GetValue<string>("title", published: true));
-        Assert.AreEqual("Republished text", updatedContent.GetValue<string>("text", published: true));
+        Assert.That(updatedContent, Is.Not.Null);
+        Assert.That(updatedContent.Published, Is.True);
+        Assert.That(updatedContent.Name, Is.EqualTo("Republished Name"));
+        Assert.That(updatedContent.GetValue<string>("title", published: true), Is.EqualTo("Republished title"));
+        Assert.That(updatedContent.GetValue<string>("text", published: true), Is.EqualTo("Republished text"));
     }
 
     [Test]
@@ -209,9 +209,9 @@ public partial class ContentEditingServiceTests
         };
 
         var createResult = await ContentEditingService.CreateAndPublishAsync(createModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
         var content = createResult.Result.Content!;
-        Assert.AreEqual(template.Id, content.TemplateId);
+        Assert.That(content.TemplateId, Is.EqualTo(template.Id));
 
         // update with different template
         var updateModel = new ContentUpdateModel
@@ -229,12 +229,12 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
 
         var updatedContent = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updatedContent);
-        Assert.IsTrue(updatedContent.Published);
-        Assert.AreEqual(template2.Id, updatedContent.TemplateId);
+        Assert.That(updatedContent, Is.Not.Null);
+        Assert.That(updatedContent.Published, Is.True);
+        Assert.That(updatedContent.TemplateId, Is.EqualTo(template2.Id));
     }
 
     [Test]
@@ -249,8 +249,8 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(Guid.NewGuid(), updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(ContentEditingOperationStatus.NotFound, result.Status.ContentEditingOperationStatus);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.NotFound));
     }
 
     [Test]
@@ -272,8 +272,8 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "en-us" }, Constants.Security.SuperUserKey);
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(ContentEditingOperationStatus.InvalidCulture, result.Status.ContentEditingOperationStatus);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.InvalidCulture));
     }
 
     [Test]
@@ -297,14 +297,14 @@ public partial class ContentEditingServiceTests
         };
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
-        Assert.IsTrue(result.Result.Content!.Published);
+        Assert.That(result.Success, Is.True);
+        Assert.That(result.Result.Content!.Published, Is.True);
 
         // re-get and verify the label property was not changed
         var updatedContent = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updatedContent);
-        Assert.AreEqual(labelValue, updatedContent.GetValue<string>("label"));
-        Assert.AreEqual("Updated title", updatedContent.GetValue<string>("title"));
+        Assert.That(updatedContent, Is.Not.Null);
+        Assert.That(updatedContent.GetValue<string>("label"), Is.EqualTo(labelValue));
+        Assert.That(updatedContent.GetValue<string>("title"), Is.EqualTo("Updated title"));
     }
 
     [Test]
@@ -312,7 +312,7 @@ public partial class ContentEditingServiceTests
     {
         var contentType = await CreateTextPageContentTypeAsync();
         var (root, child) = await CreateRootAndChildAsync(contentType);
-        Assert.IsFalse(root.Published);
+        Assert.That(root.Published, Is.False);
 
         var updateModel = new ContentUpdateModel
         {
@@ -321,20 +321,20 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(child.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.PathNotPublished, result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.PathNotPublished));
         });
 
         // the save half of the operation took effect, so the new name is persisted while the document stays unpublished
         var updated = await ContentEditingService.GetAsync(child.Key);
-        Assert.IsNotNull(updated);
+        Assert.That(updated, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("The Updated Child", updated.Name);
-            Assert.IsFalse(updated.Published);
+            Assert.That(updated.Name, Is.EqualTo("The Updated Child"));
+            Assert.That(updated.Published, Is.False);
         });
     }
 
@@ -381,16 +381,16 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "da-DK" }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.MandatoryCultureMissing, result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.MandatoryCultureMissing));
         });
 
         var updated = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updated);
-        Assert.AreEqual("Updated Danish title", updated.GetValue<string>("variantTitle", "da-DK"));
+        Assert.That(updated, Is.Not.Null);
+        Assert.That(updated.GetValue<string>("variantTitle", "da-DK"), Is.EqualTo("Updated Danish title"));
     }
 
     [Test]
@@ -410,16 +410,16 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.HasExpired, result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.HasExpired));
         });
 
         var updated = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updated);
-        Assert.AreEqual("Updated Name", updated.Name);
+        Assert.That(updated, Is.Not.Null);
+        Assert.That(updated.Name, Is.EqualTo("Updated Name"));
     }
 
     [Test]
@@ -439,16 +439,16 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.AwaitingRelease, result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.AwaitingRelease));
         });
 
         var updated = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updated);
-        Assert.AreEqual("Updated Name", updated.Name);
+        Assert.That(updated, Is.Not.Null);
+        Assert.That(updated.Name, Is.EqualTo("Updated Name"));
     }
 
     [Test]
@@ -465,11 +465,11 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.InTrash, result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.InTrash));
         });
     }
 
@@ -484,7 +484,7 @@ public partial class ContentEditingServiceTests
             Properties = [new PropertyValueModel { Alias = "variantTitle", Value = "English title", Culture = "en-US" }],
         };
         var published = await ContentEditingService.UpdateAndPublishAsync(content.Key, publishModel, new HashSet<string> { "en-US" }, Constants.Security.SuperUserKey);
-        Assert.IsTrue(published.Success);
+        Assert.That(published.Success, Is.True);
 
         // publishing no cultures at all on an already published document leaves nothing to do
         var updateModel = new ContentUpdateModel
@@ -495,11 +495,11 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status.ContentEditingOperationStatus);
-            Assert.AreEqual(ContentPublishingOperationStatus.NothingToPublish, result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.Success));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.EqualTo(ContentPublishingOperationStatus.NothingToPublish));
         });
     }
 
@@ -518,20 +518,20 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.CancelledByNotification, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.CancelledByNotification));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
 
         // nothing was persisted, so the outcome belongs to the save rather than the publish
         var updated = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updated);
+        Assert.That(updated, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(originalName, updated.Name);
-            Assert.IsFalse(updated.Published);
+            Assert.That(updated.Name, Is.EqualTo(originalName));
+            Assert.That(updated.Published, Is.False);
         });
     }
 
@@ -550,21 +550,21 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string>(), Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
             // the publishing notification is raised before the document is persisted, so a cancel here discards the
             // save as well - which is why both cancel points report against the editing status
-            Assert.AreEqual(ContentEditingOperationStatus.CancelledByNotification, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.CancelledByNotification));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
 
         var updated = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updated);
+        Assert.That(updated, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(originalName, updated.Name);
-            Assert.IsFalse(updated.Published);
+            Assert.That(updated.Name, Is.EqualTo(originalName));
+            Assert.That(updated.Published, Is.False);
         });
     }
 
@@ -582,17 +582,17 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "en-US" }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.ContentTypeCultureVarianceMismatch, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.ContentTypeCultureVarianceMismatch));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
 
         // the request is rejected before anything is attempted, so the save must not have taken effect either
         var updated = await ContentEditingService.GetAsync(content.Key);
-        Assert.IsNotNull(updated);
-        Assert.AreEqual(originalName, updated.Name);
+        Assert.That(updated, Is.Not.Null);
+        Assert.That(updated.Name, Is.EqualTo(originalName));
     }
 
     [Test]
@@ -608,11 +608,11 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "*" }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.InvalidCulture, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.InvalidCulture));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
     }
 
@@ -629,11 +629,11 @@ public partial class ContentEditingServiceTests
 
         var result = await ContentEditingService.UpdateAndPublishAsync(content.Key, updateModel, new HashSet<string> { "zz-ZZ" }, Constants.Security.SuperUserKey);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(ContentEditingOperationStatus.InvalidCulture, result.Status.ContentEditingOperationStatus);
-            Assert.IsNull(result.Status.ContentPublishingOperationStatus);
+            Assert.That(result.Status.ContentEditingOperationStatus, Is.EqualTo(ContentEditingOperationStatus.InvalidCulture));
+            Assert.That(result.Status.ContentPublishingOperationStatus, Is.Null);
         });
     }
 }

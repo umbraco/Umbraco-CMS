@@ -38,7 +38,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -59,7 +59,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [], [], [], []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [], [], [], ["FunGroup"]);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -101,7 +101,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [], [], [], ["test"]);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -164,7 +164,7 @@ public class UserEditorAuthorizationHelperTests
         // adding 5555 which currentUser has access to since it's a child of 9876 ... adding is still ok even though currentUser doesn't have access to 1234
         var result = authHelper.IsAuthorized(currentUser, savingUser, [1234, 5555], [], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -196,7 +196,7 @@ public class UserEditorAuthorizationHelperTests
         // removing 4567 start node even though currentUser doesn't have acces to it ... removing is ok
         var result = authHelper.IsAuthorized(currentUser, savingUser, [1234], [], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -228,7 +228,7 @@ public class UserEditorAuthorizationHelperTests
         // adding 1234 but currentUser doesn't have access to it ... nope
         var result = authHelper.IsAuthorized(currentUser, savingUser, [1234], [], [], [], []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -260,7 +260,7 @@ public class UserEditorAuthorizationHelperTests
         // adding 5555 which currentUser has access to since it's a child of 9876 ... ok
         var result = authHelper.IsAuthorized(currentUser, savingUser, [5555], [], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -292,7 +292,7 @@ public class UserEditorAuthorizationHelperTests
         // adding 1234 but currentUser doesn't have access to it ... nope
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [1234], [], [], []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -324,7 +324,7 @@ public class UserEditorAuthorizationHelperTests
         // adding 5555 which currentUser has access to since it's a child of 9876 ... ok
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [5555], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -356,7 +356,7 @@ public class UserEditorAuthorizationHelperTests
         // adding 5555 which currentUser has access to since it's a child of 9876 ... adding is still ok even though currentUser doesn't have access to 1234
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [1234, 5555], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -388,7 +388,7 @@ public class UserEditorAuthorizationHelperTests
         // removing 4567 start node even though currentUser doesn't have acces to it ... removing is ok
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [1234], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -408,7 +408,7 @@ public class UserEditorAuthorizationHelperTests
             [1234],
             []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -428,7 +428,7 @@ public class UserEditorAuthorizationHelperTests
             [5555],
             []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -448,7 +448,7 @@ public class UserEditorAuthorizationHelperTests
             [1234, 5555],
             []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -468,7 +468,7 @@ public class UserEditorAuthorizationHelperTests
             [5555, 1234],
             []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -488,7 +488,7 @@ public class UserEditorAuthorizationHelperTests
             [Constants.System.Root],
             []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -508,7 +508,7 @@ public class UserEditorAuthorizationHelperTests
             [Constants.System.Root],
             []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     [Test]
@@ -528,7 +528,7 @@ public class UserEditorAuthorizationHelperTests
             [1234],
             []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     private static UserEditorAuthorizationHelper CreateDocumentBlueprintAuthHelper()
@@ -562,7 +562,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [Constants.System.Root], [], [], [], []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -575,7 +575,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [], [Constants.System.Root], [], [], []);
 
-        Assert.IsFalse(result.Success);
+        Assert.That(result.Success, Is.False);
     }
 
     [Test]
@@ -588,7 +588,7 @@ public class UserEditorAuthorizationHelperTests
 
         var result = authHelper.IsAuthorized(currentUser, savingUser, [Constants.System.Root], [Constants.System.Root], [], [], []);
 
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     private static UserEditorAuthorizationHelper CreateRootAccessAuthorizationHelper()

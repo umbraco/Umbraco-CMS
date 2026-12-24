@@ -74,41 +74,41 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         // User has been saved so the cache has been cleared of it
         var globalCached = (IUser)globalCache.Get(GetCacheIdKey<IUser>(user.Key), () => null);
-        Assert.IsNull(globalCached);
+        Assert.That(globalCached, Is.Null);
         // Get user again to load it into the cache again, this also ensure we don't modify the one that's in the cache.
         user = await service.GetAsync(user.Key);
 
         // global cache contains the entity
         globalCached = (IUser)globalCache.Get(GetCacheIdKey<IUser>(user.Key), () => null);
-        Assert.IsNotNull(globalCached);
-        Assert.AreEqual(user.Id, globalCached.Id);
-        Assert.AreEqual("name", globalCached.Name);
+        Assert.That(globalCached, Is.Not.Null);
+        Assert.That(globalCached.Id, Is.EqualTo(user.Id));
+        Assert.That(globalCached.Name, Is.EqualTo("name"));
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: cacheMode))
         {
             Assert.IsInstanceOf<Scope>(scope);
-            Assert.IsNotNull(scopeProvider.AmbientScope);
-            Assert.AreSame(scope, scopeProvider.AmbientScope);
+            Assert.That(scopeProvider.AmbientScope, Is.Not.Null);
+            Assert.That(scopeProvider.AmbientScope, Is.SameAs(scope));
 
             user.Name = "changed";
             service.Save(user);
 
             // scope has its own isolated cache
             var scopedCache = GetScopeCache<IUser>(scope, globalCache);
-            Assert.AreNotSame(globalCache, scopedCache);
+            Assert.That(scopedCache, Is.Not.SameAs(globalCache));
 
             // scoped cache contains the "new" entity
             var scopeCached = (IUser)scopedCache.Get(GetCacheIdKey<IUser>(user.Id), () => null);
-            Assert.IsNotNull(scopeCached);
-            Assert.AreEqual(user.Id, scopeCached.Id);
-            Assert.AreEqual("changed", scopeCached.Name);
+            Assert.That(scopeCached, Is.Not.Null);
+            Assert.That(scopeCached.Id, Is.EqualTo(user.Id));
+            Assert.That(scopeCached.Name, Is.EqualTo("changed"));
 
             // global cache is unchanged
             globalCached = (IUser)globalCache.Get(GetCacheIdKey<IUser>(user.Key), () => null);
-            Assert.IsNotNull(globalCached);
-            Assert.AreEqual(user.Id, globalCached.Id);
-            Assert.AreEqual("name", globalCached.Name);
+            Assert.That(globalCached, Is.Not.Null);
+            Assert.That(globalCached.Id, Is.EqualTo(user.Id));
+            Assert.That(globalCached.Name, Is.EqualTo("name"));
 
             if (complete)
             {
@@ -116,29 +116,29 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             }
         }
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
 
         globalCached = (IUser)globalCache.Get(GetCacheIdKey<IUser>(user.Key), () => null);
         if (complete)
         {
             // global cache has been cleared
-            Assert.IsNull(globalCached);
+            Assert.That(globalCached, Is.Null);
         }
         else
         {
             // global cache has *not* been cleared
-            Assert.IsNotNull(globalCached);
+            Assert.That(globalCached, Is.Not.Null);
         }
 
         // get again, updated if completed
         user = await service.GetAsync(user.Key);
-        Assert.AreEqual(complete ? "changed" : "name", user.Name);
+        Assert.That(user.Name, Is.EqualTo(complete ? "changed" : "name"));
 
         // global cache contains the entity again
         globalCached = (IUser)globalCache.Get(GetCacheIdKey<IUser>(user.Key), () => null);
-        Assert.IsNotNull(globalCached);
-        Assert.AreEqual(user.Id, globalCached.Id);
-        Assert.AreEqual(complete ? "changed" : "name", globalCached.Name);
+        Assert.That(globalCached, Is.Not.Null);
+        Assert.That(globalCached.Id, Is.EqualTo(user.Id));
+        Assert.That(globalCached.Name, Is.EqualTo(complete ? "changed" : "name"));
     }
 
     [TestCase(true, RepositoryCacheMode.Scoped)]
@@ -156,23 +156,23 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         // global cache has been flushed, reload
         var globalFullCached = (IEnumerable<ILanguage>)globalCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
-        Assert.IsNull(globalFullCached);
+        Assert.That(globalFullCached, Is.Null);
         var reload = await service.GetAsync(lang.IsoCode);
 
         // global cache contains the entity
         globalFullCached = (IEnumerable<ILanguage>)globalCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
-        Assert.IsNotNull(globalFullCached);
+        Assert.That(globalFullCached, Is.Not.Null);
         var globalCached = globalFullCached.First(x => x.Id == lang.Id);
-        Assert.IsNotNull(globalCached);
-        Assert.AreEqual(lang.Id, globalCached.Id);
-        Assert.AreEqual("fr-FR", globalCached.IsoCode);
+        Assert.That(globalCached, Is.Not.Null);
+        Assert.That(globalCached.Id, Is.EqualTo(lang.Id));
+        Assert.That(globalCached.IsoCode, Is.EqualTo("fr-FR"));
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: cacheMode))
         {
             Assert.IsInstanceOf<Scope>(scope);
-            Assert.IsNotNull(scopeProvider.AmbientScope);
-            Assert.AreSame(scope, scopeProvider.AmbientScope);
+            Assert.That(scopeProvider.AmbientScope, Is.Not.Null);
+            Assert.That(scopeProvider.AmbientScope, Is.SameAs(scope));
 
             // Use IsMandatory of isocode to ensure publishedContent cache is not also rebuild
             lang.IsMandatory = true;
@@ -180,28 +180,28 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
             // scope has its own isolated cache
             var scopedCache = GetScopeCache<ILanguage>(scope, globalCache);
-            Assert.AreNotSame(globalCache, scopedCache);
+            Assert.That(scopedCache, Is.Not.SameAs(globalCache));
 
             // scoped cache has been flushed, reload
             var scopeFullCached = (IEnumerable<ILanguage>)scopedCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
-            Assert.IsNull(scopeFullCached);
+            Assert.That(scopeFullCached, Is.Null);
             reload = await service.GetAsync(lang.IsoCode);
 
             // scoped cache contains the "new" entity
             scopeFullCached = (IEnumerable<ILanguage>)scopedCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
-            Assert.IsNotNull(scopeFullCached);
+            Assert.That(scopeFullCached, Is.Not.Null);
             var scopeCached = scopeFullCached.First(x => x.Id == lang.Id);
-            Assert.IsNotNull(scopeCached);
-            Assert.AreEqual(lang.Id, scopeCached.Id);
-            Assert.AreEqual(true, scopeCached.IsMandatory);
+            Assert.That(scopeCached, Is.Not.Null);
+            Assert.That(scopeCached.Id, Is.EqualTo(lang.Id));
+            Assert.That(scopeCached.IsMandatory, Is.EqualTo(true));
 
             // global cache is unchanged
             globalFullCached = (IEnumerable<ILanguage>)globalCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
-            Assert.IsNotNull(globalFullCached);
+            Assert.That(globalFullCached, Is.Not.Null);
             globalCached = globalFullCached.First(x => x.Id == lang.Id);
-            Assert.IsNotNull(globalCached);
-            Assert.AreEqual(lang.Id, globalCached.Id);
-            Assert.AreEqual(false, globalCached.IsMandatory);
+            Assert.That(globalCached, Is.Not.Null);
+            Assert.That(globalCached.Id, Is.EqualTo(lang.Id));
+            Assert.That(globalCached.IsMandatory, Is.EqualTo(false));
 
             if (complete)
             {
@@ -209,31 +209,31 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             }
         }
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
 
         globalFullCached = (IEnumerable<ILanguage>)globalCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
         if (complete)
         {
             // global cache has been cleared
-            Assert.IsNull(globalFullCached);
+            Assert.That(globalFullCached, Is.Null);
         }
         else
         {
             // global cache has *not* been cleared
-            Assert.IsNotNull(globalFullCached);
+            Assert.That(globalFullCached, Is.Not.Null);
         }
 
         // get again, updated if completed
         lang = await service.GetAsync(lang.IsoCode);
-        Assert.AreEqual(complete, lang.IsMandatory);
+        Assert.That(lang.IsMandatory, Is.EqualTo(complete));
 
         // global cache contains the entity again
         globalFullCached = (IEnumerable<ILanguage>)globalCache.Get(GetCacheTypeKey<ILanguage>(), () => null);
-        Assert.IsNotNull(globalFullCached);
+        Assert.That(globalFullCached, Is.Not.Null);
         globalCached = globalFullCached.First(x => x.Id == lang.Id);
-        Assert.IsNotNull(globalCached);
-        Assert.AreEqual(lang.Id, globalCached.Id);
-        Assert.AreEqual(complete, lang.IsMandatory);
+        Assert.That(globalCached, Is.Not.Null);
+        Assert.That(globalCached.Id, Is.EqualTo(lang.Id));
+        Assert.That(lang.IsMandatory, Is.EqualTo(complete));
     }
 
     [TestCase(true, RepositoryCacheMode.Scoped)]
@@ -263,38 +263,38 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         // global cache contains the entity
         var globalCached = (IDictionaryItem)globalCache.Get(GetCacheIdKey<IDictionaryItem>(item.Key), () => null);
-        Assert.IsNotNull(globalCached);
-        Assert.AreEqual(item.Id, globalCached.Id);
-        Assert.AreEqual(item.Key, globalCached.Key);
-        Assert.AreEqual("item-key", globalCached.ItemKey);
+        Assert.That(globalCached, Is.Not.Null);
+        Assert.That(globalCached.Id, Is.EqualTo(item.Id));
+        Assert.That(globalCached.Key, Is.EqualTo(item.Key));
+        Assert.That(globalCached.ItemKey, Is.EqualTo("item-key"));
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: cacheMode))
         {
             Assert.IsInstanceOf<Scope>(scope);
-            Assert.IsNotNull(scopeProvider.AmbientScope);
-            Assert.AreSame(scope, scopeProvider.AmbientScope);
+            Assert.That(scopeProvider.AmbientScope, Is.Not.Null);
+            Assert.That(scopeProvider.AmbientScope, Is.SameAs(scope));
 
             item.ItemKey = "item-changed";
             await dictionaryItemService.UpdateAsync(item, Constants.Security.SuperUserKey);
 
             // scope has its own isolated cache
             var scopedCache = GetScopeCache<IDictionaryItem>(scope, globalCache);
-            Assert.AreNotSame(globalCache, scopedCache);
+            Assert.That(scopedCache, Is.Not.SameAs(globalCache));
 
             // scoped cache contains the "new" entity
             // Refresh the keyed cache manually
             await dictionaryItemService.GetAsync(item.Key);
             var scopeCached = (IDictionaryItem)scopedCache.Get(GetCacheIdKey<IDictionaryItem>(item.Key), () => null);
-            Assert.IsNotNull(scopeCached);
-            Assert.AreEqual(item.Id, scopeCached.Id);
-            Assert.AreEqual("item-changed", scopeCached.ItemKey);
+            Assert.That(scopeCached, Is.Not.Null);
+            Assert.That(scopeCached.Id, Is.EqualTo(item.Id));
+            Assert.That(scopeCached.ItemKey, Is.EqualTo("item-changed"));
 
             // global cache is unchanged
             globalCached = (IDictionaryItem)globalCache.Get(GetCacheIdKey<IDictionaryItem>(item.Key), () => null);
-            Assert.IsNotNull(globalCached);
-            Assert.AreEqual(item.Id, globalCached.Id);
-            Assert.AreEqual("item-key", globalCached.ItemKey);
+            Assert.That(globalCached, Is.Not.Null);
+            Assert.That(globalCached.Id, Is.EqualTo(item.Id));
+            Assert.That(globalCached.ItemKey, Is.EqualTo("item-key"));
 
             if (complete)
             {
@@ -302,29 +302,29 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             }
         }
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
 
         globalCached = (IDictionaryItem)globalCache.Get(GetCacheIdKey<IDictionaryItem>(item.Key), () => null);
         if (complete)
         {
             // global cache has been cleared
-            Assert.IsNull(globalCached);
+            Assert.That(globalCached, Is.Null);
         }
         else
         {
             // global cache has *not* been cleared
-            Assert.IsNotNull(globalCached);
+            Assert.That(globalCached, Is.Not.Null);
         }
 
         // get again, updated if completed
         item = await dictionaryItemService.GetAsync(item.Key);
-        Assert.AreEqual(complete ? "item-changed" : "item-key", item.ItemKey);
+        Assert.That(item.ItemKey, Is.EqualTo(complete ? "item-changed" : "item-key"));
 
         // global cache contains the entity again
         globalCached = (IDictionaryItem)globalCache.Get(GetCacheIdKey<IDictionaryItem>(item.Key), () => null);
-        Assert.IsNotNull(globalCached);
-        Assert.AreEqual(item.Id, globalCached.Id);
-        Assert.AreEqual(complete ? "item-changed" : "item-key", globalCached.ItemKey);
+        Assert.That(globalCached, Is.Not.Null);
+        Assert.That(globalCached.Id, Is.EqualTo(item.Id));
+        Assert.That(globalCached.ItemKey, Is.EqualTo(complete ? "item-changed" : "item-key"));
     }
 
     [TestCase(true, RepositoryCacheMode.Scoped)]
@@ -342,11 +342,11 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         // fill the global cache
         using (scopeProvider.CreateScope(autoComplete: true))
         {
-            Assert.IsFalse(GetRequiredService<IContentTypeCommonRepository>().GetAllTypes().Any(x => x.Key == key));
+            Assert.That(GetRequiredService<IContentTypeCommonRepository>().GetAllTypes().Any(x => x.Key == key), Is.False);
         }
 
         var committedTypes = AppCaches.RuntimeCache.Get(allTypesCacheKey);
-        Assert.IsNotNull(committedTypes);
+        Assert.That(committedTypes, Is.Not.Null);
 
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: cacheMode))
         {
@@ -360,10 +360,10 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
                 };
 
                 var result = await contentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
-                Assert.IsTrue(result.Success);
+                Assert.That(result.Success, Is.True);
 
                 // read all types to fill the common repository cache
-                Assert.IsTrue(contentTypeService.GetAll().Any(x => x.Key == key));
+                Assert.That(contentTypeService.GetAll().Any(x => x.Key == key), Is.True);
             }
 
             // another request reloads the committed types meanwhile
@@ -372,13 +372,13 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             // scoped cache contains the "new" content type
             var scopedCache = GetScopeCache<IContentTypeComposition>(scope, AppCaches.RuntimeCache);
             var scopeCached = (IEnumerable<IContentTypeComposition>)scopedCache.Get(allTypesCacheKey);
-            Assert.IsNotNull(scopeCached);
-            Assert.IsTrue(scopeCached.Any(x => x.Key == key));
+            Assert.That(scopeCached, Is.Not.Null);
+            Assert.That(scopeCached.Any(x => x.Key == key), Is.True);
 
             // global cache is unchanged
             var globalCached = (IEnumerable<IContentTypeComposition>)AppCaches.RuntimeCache.Get(allTypesCacheKey);
-            Assert.IsNotNull(globalCached);
-            Assert.IsFalse(globalCached.Any(x => x.Key == key));
+            Assert.That(globalCached, Is.Not.Null);
+            Assert.That(globalCached.Any(x => x.Key == key), Is.False);
 
             if (complete)
             {
@@ -386,16 +386,16 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             }
         }
 
-        Assert.IsNull(scopeProvider.AmbientScope);
+        Assert.That(scopeProvider.AmbientScope, Is.Null);
 
         // get again, only exists if completed
         var reload = await contentTypeService.GetAsync(key);
-        Assert.AreEqual(complete, reload is not null);
+        Assert.That(reload is not null, Is.EqualTo(complete));
 
         // global cache contains the content type only if completed
         var globalReloaded = (IEnumerable<IContentTypeComposition>)AppCaches.RuntimeCache.Get(allTypesCacheKey);
-        Assert.IsNotNull(globalReloaded);
-        Assert.AreEqual(complete, globalReloaded.Any(x => x.Key == key));
+        Assert.That(globalReloaded, Is.Not.Null);
+        Assert.That(globalReloaded.Any(x => x.Key == key), Is.EqualTo(complete));
     }
 
     [TestCase(true)]
@@ -410,22 +410,22 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         // load the committed user into the global cache
         await UserService.GetAsync(user.Key);
-        Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUser>(user.Key)));
+        Assert.That(globalCache.Get(GetCacheIdKey<IUser>(user.Key)), Is.Not.Null);
 
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default))
         {
             var userGroup = new UserGroup(ShortStringHelper) { Alias = "scopedGroup", Name = "Scoped group" };
             var result = await userGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-            Assert.IsTrue(result.Success);
+            Assert.That(result.Success, Is.True);
 
             // users are read from the scope's cache after a user group write
             var scopedCache = GetScopeCache<IUser>(scope, globalCache);
-            Assert.AreNotSame(globalCache, scopedCache);
+            Assert.That(scopedCache, Is.Not.SameAs(globalCache));
             await UserService.GetAsync(user.Key);
-            Assert.IsNotNull(scopedCache.Get(GetCacheIdKey<IUser>(user.Key)));
+            Assert.That(scopedCache.Get(GetCacheIdKey<IUser>(user.Key)), Is.Not.Null);
 
             // global cache still holds the committed user
-            Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUser>(user.Key)));
+            Assert.That(globalCache.Get(GetCacheIdKey<IUser>(user.Key)), Is.Not.Null);
 
             if (complete)
             {
@@ -434,7 +434,7 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         }
 
         // global cache has been cleared only if completed
-        Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUser>(user.Key)) is null);
+        Assert.That(globalCache.Get(GetCacheIdKey<IUser>(user.Key)) is null, Is.EqualTo(complete));
     }
 
     [Test]
@@ -443,14 +443,14 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IElement));
 
         using var scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default);
-        Assert.AreSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+        Assert.That(GetScopeCache<IElement>(scope, globalCache), Is.SameAs(globalCache));
 
         ILanguage language = (await LanguageService.GetDefaultLanguageAsync())!;
         language.CultureName = "Updated name";
-        Assert.IsTrue((await LanguageService.UpdateAsync(language, Constants.Security.SuperUserKey)).Success);
+        Assert.That((await LanguageService.UpdateAsync(language, Constants.Security.SuperUserKey)).Success, Is.True);
 
         // element variants are built with their languages
-        Assert.AreNotSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+        Assert.That(GetScopeCache<IElement>(scope, globalCache), Is.Not.SameAs(globalCache));
     }
 
     [Test]
@@ -462,11 +462,11 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         var container = (await elementContainerService.CreateAsync(null, "Folder", null, Constants.Security.SuperUserKey)).Result!;
 
         using var scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default);
-        Assert.IsTrue((await elementContainerService.DeleteAsync(container.Key, Constants.Security.SuperUserKey)).Success);
+        Assert.That((await elementContainerService.DeleteAsync(container.Key, Constants.Security.SuperUserKey)).Success, Is.True);
 
         // the delete also removes the folder's user start nodes and user group start elements
-        Assert.AreNotSame(userCache, GetScopeCache<IUser>(scope, userCache));
-        Assert.AreNotSame(userGroupCache, GetScopeCache<IUserGroup>(scope, userGroupCache));
+        Assert.That(GetScopeCache<IUser>(scope, userCache), Is.Not.SameAs(userCache));
+        Assert.That(GetScopeCache<IUserGroup>(scope, userGroupCache), Is.Not.SameAs(userGroupCache));
     }
 
     [Test]
@@ -476,14 +476,14 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IElement));
 
         using var scope = ScopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default);
-        Assert.AreSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+        Assert.That(GetScopeCache<IElement>(scope, globalCache), Is.SameAs(globalCache));
 
         IDataType dataType = (await dataTypeService.GetAsync(Constants.DataTypes.Guids.TextstringGuid))!;
         dataType.Name = "Updated name";
-        Assert.IsTrue((await dataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey)).Success);
+        Assert.That((await dataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey)).Success, Is.True);
 
         // elements are built with the configuration of their data types
-        Assert.AreNotSame(globalCache, GetScopeCache<IElement>(scope, globalCache));
+        Assert.That(GetScopeCache<IElement>(scope, globalCache), Is.Not.SameAs(globalCache));
     }
 
     [TestCase(true)]
@@ -494,11 +494,11 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         var userGroupService = GetRequiredService<IUserGroupService>();
         var globalCache = AppCaches.IsolatedCaches.GetOrCreate(typeof(IUserGroup));
         var userGroup = new UserGroup(ShortStringHelper) { Alias = "committedGroup", Name = "Committed group" };
-        Assert.IsTrue((await userGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey)).Success);
+        Assert.That((await userGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey)).Success, Is.True);
 
         // load the committed user group into the global cache
         await userGroupService.GetAsync(userGroup.Id);
-        Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)));
+        Assert.That(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)), Is.Not.Null);
 
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.Default))
         {
@@ -507,10 +507,10 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             UserService.Save(user);
 
             // the group's user count is read from the scope's cache after a user write
-            Assert.AreNotSame(globalCache, GetScopeCache<IUserGroup>(scope, globalCache));
+            Assert.That(GetScopeCache<IUserGroup>(scope, globalCache), Is.Not.SameAs(globalCache));
 
             // global cache still holds the committed user group
-            Assert.IsNotNull(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)));
+            Assert.That(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)), Is.Not.Null);
 
             if (complete)
             {
@@ -519,7 +519,7 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         }
 
         // global cache has been cleared only if completed
-        Assert.AreEqual(complete, globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)) is null);
+        Assert.That(globalCache.Get(GetCacheIdKey<IUserGroup>(userGroup.Id)) is null, Is.EqualTo(complete));
     }
 
     [TestCase(true, RepositoryCacheMode.Scoped)]
@@ -536,16 +536,16 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: cacheMode))
         {
             var contentType = ContentTypeBuilder.CreateBasicContentType();
-            Assert.IsTrue((await contentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey)).Success);
+            Assert.That((await contentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey)).Success, Is.True);
 
             var content = ContentBuilder.CreateBasicContent(contentType);
             contentService.Save(content);
             contentService.MoveToRecycleBin(content);
-            Assert.IsTrue(contentService.RecycleBinSmells());
+            Assert.That(contentService.RecycleBinSmells(), Is.True);
 
             // only the scoped cache contains the flag
-            Assert.IsNull(AppCaches.RuntimeCache.Get(CacheKeys.ContentRecycleBinCacheKey));
-            Assert.IsNotNull(GetScopeCache<IContent>(scope, AppCaches.RuntimeCache).Get(CacheKeys.ContentRecycleBinCacheKey));
+            Assert.That(AppCaches.RuntimeCache.Get(CacheKeys.ContentRecycleBinCacheKey), Is.Null);
+            Assert.That(GetScopeCache<IContent>(scope, AppCaches.RuntimeCache).Get(CacheKeys.ContentRecycleBinCacheKey), Is.Not.Null);
 
             if (complete)
             {
@@ -553,7 +553,7 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
             }
         }
 
-        Assert.AreEqual(complete, contentService.RecycleBinSmells());
+        Assert.That(contentService.RecycleBinSmells(), Is.EqualTo(complete));
     }
 
     [Test]
@@ -566,11 +566,11 @@ internal sealed class ScopedRepositoryTests : UmbracoIntegrationTest
 
         using (var scope = scopeProvider.CreateScope(repositoryCacheMode: RepositoryCacheMode.None))
         {
-            Assert.IsNotNull(commonRepository.GetAllTypes());
+            Assert.That(commonRepository.GetAllTypes(), Is.Not.Null);
 
             // neither the global nor the scoped cache contains the types
-            Assert.IsNull(AppCaches.RuntimeCache.Get(allTypesCacheKey));
-            Assert.IsNull(scope.IsolatedCaches.GetOrCreate<IContentTypeComposition>().Get(allTypesCacheKey));
+            Assert.That(AppCaches.RuntimeCache.Get(allTypesCacheKey), Is.Null);
+            Assert.That(scope.IsolatedCaches.GetOrCreate<IContentTypeComposition>().Get(allTypesCacheKey), Is.Null);
 
             scope.Complete();
         }

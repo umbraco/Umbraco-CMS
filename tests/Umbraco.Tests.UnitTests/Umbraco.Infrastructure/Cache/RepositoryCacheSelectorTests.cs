@@ -22,7 +22,7 @@ public class RepositoryCacheSelectorTests
 
         IAppPolicyCache cache = RepositoryCacheSelector.Select<IContent>(scope, _globalCache);
 
-        Assert.AreSame(_globalCache, cache);
+        Assert.That(cache, Is.SameAs(_globalCache));
     }
 
     [Test]
@@ -32,8 +32,8 @@ public class RepositoryCacheSelectorTests
 
         IAppPolicyCache cache = RepositoryCacheSelector.Select<IContent>(scope, _globalCache);
 
-        Assert.AreSame(isolatedCaches.GetOrCreate<IContent>(), cache);
-        Assert.AreNotSame(_globalCache, cache);
+        Assert.That(cache, Is.SameAs(isolatedCaches.GetOrCreate<IContent>()));
+        Assert.That(cache, Is.Not.SameAs(_globalCache));
     }
 
     [Test]
@@ -43,7 +43,7 @@ public class RepositoryCacheSelectorTests
 
         IAppPolicyCache cache = RepositoryCacheSelector.Select<IContent>(scope, _globalCache);
 
-        Assert.AreSame(NoAppCache.Instance, cache);
+        Assert.That(cache, Is.SameAs(NoAppCache.Instance));
     }
 
     [Test]

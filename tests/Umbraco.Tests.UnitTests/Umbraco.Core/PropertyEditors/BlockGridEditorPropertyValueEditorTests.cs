@@ -39,7 +39,7 @@ public class BlockGridEditorPropertyValueEditorTests
 
         var result = editor.Validate(null, false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [Test]
@@ -49,8 +49,8 @@ public class BlockGridEditorPropertyValueEditorTests
 
         var result = editor.Validate(null, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Missing, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(Constants.Validation.ErrorMessages.Properties.Missing));
     }
 
     [Test]
@@ -60,8 +60,8 @@ public class BlockGridEditorPropertyValueEditorTests
 
         var result = editor.Validate(CreateBlocksJson(0), true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Empty, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(Constants.Validation.ErrorMessages.Properties.Empty));
     }
 
     [TestCase(0, true)]
@@ -76,12 +76,12 @@ public class BlockGridEditorPropertyValueEditorTests
 
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
-            Assert.AreEqual("validation_entriesShort", result.First().ErrorMessage);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result.First().ErrorMessage, Is.EqualTo("validation_entriesShort"));
         }
     }
 
@@ -96,12 +96,12 @@ public class BlockGridEditorPropertyValueEditorTests
 
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
-            Assert.AreEqual("validation_entriesExceed", result.First().ErrorMessage);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result.First().ErrorMessage, Is.EqualTo("validation_entriesExceed"));
         }
     }
 
@@ -117,12 +117,12 @@ public class BlockGridEditorPropertyValueEditorTests
 
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
-            Assert.AreEqual("validation_entriesAreasMismatch", result.First().ErrorMessage);
+            Assert.That(result.Count(), Is.EqualTo(1));
+            Assert.That(result.First().ErrorMessage, Is.EqualTo("validation_entriesAreasMismatch"));
         }
     }
 
@@ -143,12 +143,12 @@ public class BlockGridEditorPropertyValueEditorTests
         BlockGridLayoutItem root = result.GetLayouts()!.Single();
         BlockGridLayoutItem[] areaItems = root.Areas.Single().Items;
 
-        Assert.AreEqual(rootContentKey, root.Key);
-        Assert.AreEqual(firstAreaContentKey, areaItems[0].Key);
-        Assert.AreEqual(secondAreaContentKey, areaItems[1].Key);
-        Assert.AreNotEqual(areaItems[0].Key, areaItems[1].Key);
-        Assert.AreEqual(nestedContentKey, areaItems[0].Areas.Single().Items.Single().Key);
-        Assert.AreEqual(keptLayoutKey, areaItems[2].Key);
+        Assert.That(root.Key, Is.EqualTo(rootContentKey));
+        Assert.That(areaItems[0].Key, Is.EqualTo(firstAreaContentKey));
+        Assert.That(areaItems[1].Key, Is.EqualTo(secondAreaContentKey));
+        Assert.That(areaItems[1].Key, Is.Not.EqualTo(areaItems[0].Key));
+        Assert.That(areaItems[0].Areas.Single().Items.Single().Key, Is.EqualTo(nestedContentKey));
+        Assert.That(areaItems[2].Key, Is.EqualTo(keptLayoutKey));
     }
 
     [Test]
@@ -169,12 +169,12 @@ public class BlockGridEditorPropertyValueEditorTests
         JsonNode root = layouts[0]!;
         JsonArray areaItems = root["areas"]![0]!["items"]!.AsArray();
 
-        Assert.AreEqual(rootContentKey, Guid.Parse(root["key"]!.ToString()));
-        Assert.AreEqual(firstAreaContentKey, Guid.Parse(areaItems[0]!["key"]!.ToString()));
-        Assert.AreEqual(secondAreaContentKey, Guid.Parse(areaItems[1]!["key"]!.ToString()));
-        Assert.AreNotEqual(Guid.Parse(areaItems[0]!["key"]!.ToString()), Guid.Parse(areaItems[1]!["key"]!.ToString()));
-        Assert.AreEqual(nestedContentKey, Guid.Parse(areaItems[0]!["areas"]![0]!["items"]![0]!["key"]!.ToString()));
-        Assert.AreEqual(keptLayoutKey, Guid.Parse(areaItems[2]!["key"]!.ToString()));
+        Assert.That(Guid.Parse(root["key"]!.ToString()), Is.EqualTo(rootContentKey));
+        Assert.That(Guid.Parse(areaItems[0]!["key"]!.ToString()), Is.EqualTo(firstAreaContentKey));
+        Assert.That(Guid.Parse(areaItems[1]!["key"]!.ToString()), Is.EqualTo(secondAreaContentKey));
+        Assert.That(Guid.Parse(areaItems[1]!["key"]!.ToString()), Is.Not.EqualTo(Guid.Parse(areaItems[0]!["key"]!.ToString())));
+        Assert.That(Guid.Parse(areaItems[0]!["areas"]![0]!["items"]![0]!["key"]!.ToString()), Is.EqualTo(nestedContentKey));
+        Assert.That(Guid.Parse(areaItems[2]!["key"]!.ToString()), Is.EqualTo(keptLayoutKey));
     }
 
     [Test]
@@ -196,12 +196,12 @@ public class BlockGridEditorPropertyValueEditorTests
 
         Guid[] keys = ReadKeys();
 
-        Assert.AreEqual(6, keys.Distinct().Count(), "Every layout item must have its own key.");
-        Assert.IsFalse(keys.Contains(Guid.Empty));
-        Assert.AreEqual(rootContentKey, keys[0]);
-        Assert.AreEqual(repeatedContentKey, keys[1]);
-        Assert.AreEqual(explicitlyKeyedContentKey, keys[4]);
-        CollectionAssert.AreEqual(keys, ReadKeys(), "The fallback must assign the same keys on every read.");
+        Assert.That(keys.Distinct().Count(), Is.EqualTo(6), "Every layout item must have its own key.");
+        Assert.That(keys.Contains(Guid.Empty), Is.False);
+        Assert.That(keys[0], Is.EqualTo(rootContentKey));
+        Assert.That(keys[1], Is.EqualTo(repeatedContentKey));
+        Assert.That(keys[4], Is.EqualTo(explicitlyKeyedContentKey));
+        Assert.That(ReadKeys(), Is.EqualTo(keys).AsCollection, "The fallback must assign the same keys on every read.");
 
         var stored = (string)editor.FromEditor(new ContentPropertyData(value, null), null)!;
         JsonNode storedRoot = JsonNode.Parse(stored)!["layout"]![Constants.PropertyEditors.Aliases.BlockGrid]![0]!;
@@ -210,7 +210,7 @@ public class BlockGridEditorPropertyValueEditorTests
             Guid.Parse(storedRoot["key"]!.ToString()),
             .. storedRoot["areas"]![0]!["items"]!.AsArray().Select(item => Guid.Parse(item!["key"]!.ToString())),
         ];
-        CollectionAssert.AreEqual(keys, storedKeys, "Save must persist the keys that read assigns.");
+        Assert.That(storedKeys, Is.EqualTo(keys).AsCollection, "Save must persist the keys that read assigns.");
     }
 
     private static JsonObject CreateRepeatedContentGridJson(Guid rootContentKey, Guid repeatedContentKey, Guid explicitlyKeyedContentKey)

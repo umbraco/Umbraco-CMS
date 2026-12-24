@@ -19,9 +19,9 @@ public class ConfigureSqliteConnectionStringCacheModeTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Data Source=x.db;Foreign Keys=True;Pooling=True", options.ConnectionString);
-            Assert.AreEqual(1, logger.LogEntries.Count);
-            Assert.AreEqual(LogLevel.Information, logger.LogEntries[0].Level);
+            Assert.That(options.ConnectionString, Is.EqualTo("Data Source=x.db;Foreign Keys=True;Pooling=True"));
+            Assert.That(logger.LogEntries, Has.Count.EqualTo(1));
+            Assert.That(logger.LogEntries[0].Level, Is.EqualTo(LogLevel.Information));
         });
     }
 
@@ -30,7 +30,7 @@ public class ConfigureSqliteConnectionStringCacheModeTests
     {
         ConnectionStrings options = PostConfigure(out _, providerName: "microsoft.data.sqlite");
 
-        Assert.AreEqual("Data Source=x.db;Foreign Keys=True;Pooling=True", options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.EqualTo("Data Source=x.db;Foreign Keys=True;Pooling=True"));
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class ConfigureSqliteConnectionStringCacheModeTests
             sut.PostConfigure(name: null, NewOptions(ConnectionString, ProviderName));
         }
 
-        Assert.AreEqual(1, logger.LogEntries.Count);
+        Assert.That(logger.LogEntries, Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -56,8 +56,8 @@ public class ConfigureSqliteConnectionStringCacheModeTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(connectionString, options.ConnectionString);
-            Assert.IsEmpty(logger.LogEntries);
+            Assert.That(options.ConnectionString, Is.EqualTo(connectionString));
+            Assert.That(logger.LogEntries, Is.Empty);
         });
     }
 
@@ -69,7 +69,7 @@ public class ConfigureSqliteConnectionStringCacheModeTests
 
         ConnectionStrings options = PostConfigure(out _, connectionString);
 
-        Assert.AreEqual(connectionString, options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.EqualTo(connectionString));
     }
 
     [Test]
@@ -82,7 +82,7 @@ public class ConfigureSqliteConnectionStringCacheModeTests
             sqlServerConnectionString,
             providerName: "Microsoft.Data.SqlClient");
 
-        Assert.AreEqual(sqlServerConnectionString, options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.EqualTo(sqlServerConnectionString));
     }
 
     [Test]
@@ -90,7 +90,7 @@ public class ConfigureSqliteConnectionStringCacheModeTests
     {
         ConnectionStrings options = PostConfigure(out _, string.Empty);
 
-        Assert.AreEqual(string.Empty, options.ConnectionString);
+        Assert.That(options.ConnectionString, Is.Empty);
     }
 
     [Test]
@@ -102,9 +102,9 @@ public class ConfigureSqliteConnectionStringCacheModeTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(unparseableConnectionString, options.ConnectionString);
-            Assert.AreEqual(1, logger.LogEntries.Count);
-            Assert.AreEqual(LogLevel.Warning, logger.LogEntries[0].Level);
+            Assert.That(options.ConnectionString, Is.EqualTo(unparseableConnectionString));
+            Assert.That(logger.LogEntries, Has.Count.EqualTo(1));
+            Assert.That(logger.LogEntries[0].Level, Is.EqualTo(LogLevel.Warning));
         });
     }
 

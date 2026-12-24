@@ -104,7 +104,7 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
     {
         await StartPreviewAsync(startContentId: _allowedRoot.Id);
 
-        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(_allowedChild.Key)));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_allowedChild.Key)), Is.EqualTo(DraftTitle));
     }
 
     [Test]
@@ -112,8 +112,8 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
     {
         await StartPreviewAsync(startContentId: _allowedRoot.Id);
 
-        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(_restrictedRoot.Key)));
-        Assert.AreEqual(PublishedTitle, GetTitle(await PublishedContentCache.GetByIdAsync(_restrictedChild.Id)));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_restrictedRoot.Key)), Is.EqualTo(PublishedTitle));
+        Assert.That(GetTitle(await PublishedContentCache.GetByIdAsync(_restrictedChild.Id)), Is.EqualTo(PublishedTitle));
     }
 
     [Test]
@@ -121,7 +121,7 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
     {
         await StartPreviewAsync(startContentId: _allowedRoot.Id);
 
-        Assert.IsNull(PublishedContentCache.GetById(_restrictedUnpublishedChild.Key));
+        Assert.That(PublishedContentCache.GetById(_restrictedUnpublishedChild.Key), Is.Null);
     }
 
     [Test]
@@ -129,12 +129,12 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
     {
         await StartPreviewAsync(startContentId: _allowedRoot.Id);
 
-        Assert.IsTrue(NavigationQueryService.TryGetChildrenKeys(_restrictedRoot.Key, out IEnumerable<Guid> childKeys));
+        Assert.That(NavigationQueryService.TryGetChildrenKeys(_restrictedRoot.Key, out IEnumerable<Guid> childKeys), Is.True);
         IPublishedContent[] children = FilteringService.FilterAvailable(childKeys, null).ToArray();
 
-        Assert.AreEqual(1, children.Length);
-        Assert.AreEqual(_restrictedChild.Key, children[0].Key);
-        Assert.AreEqual(PublishedTitle, GetTitle(children[0]));
+        Assert.That(children.Length, Is.EqualTo(1));
+        Assert.That(children[0].Key, Is.EqualTo(_restrictedChild.Key));
+        Assert.That(GetTitle(children[0]), Is.EqualTo(PublishedTitle));
     }
 
     [Test]
@@ -142,11 +142,11 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
     {
         await StartPreviewAsync(startContentId: _allowedRoot.Id);
 
-        Assert.IsTrue(NavigationQueryService.TryGetChildrenKeys(_allowedRoot.Key, out IEnumerable<Guid> childKeys));
+        Assert.That(NavigationQueryService.TryGetChildrenKeys(_allowedRoot.Key, out IEnumerable<Guid> childKeys), Is.True);
         IPublishedContent[] children = FilteringService.FilterAvailable(childKeys, null).ToArray();
 
-        Assert.AreEqual(1, children.Length);
-        Assert.AreEqual(DraftTitle, GetTitle(children[0]));
+        Assert.That(children.Length, Is.EqualTo(1));
+        Assert.That(GetTitle(children[0]), Is.EqualTo(DraftTitle));
     }
 
     [Test]
@@ -159,8 +159,8 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
                 new DocumentGranularPermission { Key = _restrictedRoot.Key, Permission = ActionUpdate.ActionLetter },
             ]);
 
-        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(_restrictedChild.Key)));
-        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(_allowedChild.Key)));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_restrictedChild.Key)), Is.EqualTo(PublishedTitle));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_allowedChild.Key)), Is.EqualTo(DraftTitle));
     }
 
     [Test]
@@ -176,10 +176,10 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
                 new DocumentGranularPermission { Key = _restrictedChild.Key, Permission = ActionBrowse.ActionLetter },
             ]);
 
-        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(_restrictedRoot.Key)));
-        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(_restrictedChild.Key)));
-        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(restrictedSibling.Key)));
-        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(_allowedChild.Key)));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_restrictedRoot.Key)), Is.EqualTo(PublishedTitle));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_restrictedChild.Key)), Is.EqualTo(DraftTitle));
+        Assert.That(GetTitle(PublishedContentCache.GetById(restrictedSibling.Key)), Is.EqualTo(PublishedTitle));
+        Assert.That(GetTitle(PublishedContentCache.GetById(_allowedChild.Key)), Is.EqualTo(DraftTitle));
     }
 
     [Test]
@@ -190,10 +190,10 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
             Udi.Create(Constants.UdiEntityType.Document, _restrictedChild.Key).ToString());
 
         await StartPreviewAsync(startContentId: null);
-        Assert.AreEqual(DraftTitle, GetTitle(PublishedContentCache.GetById(pickingPage.Key)!.Value<IPublishedContent>(PickerAlias)));
+        Assert.That(GetTitle(PublishedContentCache.GetById(pickingPage.Key)!.Value<IPublishedContent>(PickerAlias)), Is.EqualTo(DraftTitle));
 
         await StartPreviewAsync(startContentId: _allowedRoot.Id);
-        Assert.AreEqual(PublishedTitle, GetTitle(PublishedContentCache.GetById(pickingPage.Key)!.Value<IPublishedContent>(PickerAlias)));
+        Assert.That(GetTitle(PublishedContentCache.GetById(pickingPage.Key)!.Value<IPublishedContent>(PickerAlias)), Is.EqualTo(PublishedTitle));
     }
 
     private IContent CreatePublishedDocumentWithDraft(int parentId, string? pickedUdi = null)
@@ -235,7 +235,7 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
 
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         Attempt<UserCreationResult, UserOperationStatus> userAttempt = await GetRequiredService<IUserService>().CreateAsync(
             Constants.Security.SuperUserKey,
@@ -247,7 +247,7 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
                 UserGroupKeys = new HashSet<Guid> { userGroupAttempt.Result.Key },
             },
             true);
-        Assert.IsTrue(userAttempt.Success, $"Could not create the user: {userAttempt.Status}");
+        Assert.That(userAttempt.Success, Is.True, $"Could not create the user: {userAttempt.Status}");
 
         _previewSession.User = await GetRequiredService<IUserService>().GetAsync(userAttempt.Result.CreatedUser!.Key);
     }

@@ -71,7 +71,7 @@ public class DocumentReferencesStartNodeAccessTests : StartNodeAccessTestBase<Re
     {
         HttpResponseMessage response = await Client.GetAsync(url);
 
-        Assert.AreEqual(expected, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(expected), await response.Content.ReadAsStringAsync());
     }
 
     private string ReferencedByUrl(Guid id) =>
@@ -94,7 +94,7 @@ public class DocumentReferencesStartNodeAccessTests : StartNodeAccessTestBase<Re
 
         Attempt<ContentCreateResult, ContentEditingOperationStatus> attempt =
             await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the document: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the document: {attempt.Status}");
 
         return attempt.Result.Content!;
     }

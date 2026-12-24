@@ -29,7 +29,7 @@ public class EnsureLongCommandTimeoutTests
 
         TestMigration.Invoke(database);
 
-        Assert.AreEqual(0, database.CommandTimeout);
+        Assert.That(database.CommandTimeout, Is.EqualTo(0));
     }
 
     [Test]
@@ -39,7 +39,7 @@ public class EnsureLongCommandTimeoutTests
 
         TestMigration.Invoke(database);
 
-        Assert.AreEqual(0, database.CommandTimeout);
+        Assert.That(database.CommandTimeout, Is.EqualTo(0));
     }
 
     [Test]
@@ -49,7 +49,7 @@ public class EnsureLongCommandTimeoutTests
 
         TestMigration.Invoke(database);
 
-        Assert.AreEqual(MinimumCommandTimeoutInSeconds, database.CommandTimeout);
+        Assert.That(database.CommandTimeout, Is.EqualTo(MinimumCommandTimeoutInSeconds));
     }
 
     [Test]
@@ -59,7 +59,7 @@ public class EnsureLongCommandTimeoutTests
 
         TestMigration.Invoke(database);
 
-        Assert.AreEqual(MinimumCommandTimeoutInSeconds, database.CommandTimeout);
+        Assert.That(database.CommandTimeout, Is.EqualTo(MinimumCommandTimeoutInSeconds));
     }
 
     [Test]

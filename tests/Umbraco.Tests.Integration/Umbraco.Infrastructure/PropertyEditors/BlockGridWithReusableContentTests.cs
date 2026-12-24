@@ -96,7 +96,7 @@ internal class BlockGridWithReusableContentTests : BlockEditorWithReusableConten
             .GetByParent(content, Constants.Conventions.RelationTypes.RelatedExternalBlockElementAlias)
             .Select(relation => relation.ChildId)
             .ToArray();
-        CollectionAssert.AreEquivalent(expectedElementIds, relatedElementIds);
+        Assert.That(relatedElementIds, Is.EquivalentTo(expectedElementIds));
     }
 
     private async Task<IDataType> CreateBlockGridDataType(IContentType elementType, Guid areaKey)

@@ -31,19 +31,19 @@ public class DocumentEditingPresentationFactoryTests
 
         Assert.Multiple(() =>
         {
-            CollectionAssert.AreEqual(
-                new (string?, string?, string)[]
+            Assert.That(
+                model.Values.Select(value => (value.Culture, value.Segment, value.Alias)).ToArray(),
+                Is.EqualTo(new (string?, string?, string)[]
                 {
                     (null, null, "body"),
                     ("da-DK", null, "body"),
                     ("da-DK", "segment-b", "title"),
                     ("en-US", null, "title"),
                     ("en-US", "segment-a", "body"),
-                },
-                model.Values.Select(value => (value.Culture, value.Segment, value.Alias)).ToArray());
-            CollectionAssert.AreEqual(
-                new string?[] { "da-DK", "en-US" },
-                model.Variants.Select(variant => variant.Culture).ToArray());
+                }).AsCollection);
+            Assert.That(
+                model.Variants.Select(variant => variant.Culture).ToArray(),
+                Is.EqualTo(new string?[] { "da-DK", "en-US" }).AsCollection);
         });
     }
 }

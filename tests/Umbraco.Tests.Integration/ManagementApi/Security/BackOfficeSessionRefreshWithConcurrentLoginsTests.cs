@@ -51,7 +51,7 @@ public class BackOfficeSessionRefreshWithConcurrentLoginsTests : ManagementApiTe
 
     [Test]
     public void Security_Stamp_Validation_Is_Deferred()
-        => Assert.Greater(ValidationInterval, TimeSpan.Zero);
+        => Assert.That(ValidationInterval, Is.GreaterThan(TimeSpan.Zero));
 
     [Test]
     public async Task Sign_Out_Ends_A_Copied_Session_That_Is_Used_More_Often_Than_The_Validation_Interval()
@@ -67,7 +67,7 @@ public class BackOfficeSessionRefreshWithConcurrentLoginsTests : ManagementApiTe
         {
             _clock.Advance(activityInterval);
             (HttpStatusCode statusCode, cookie) = await GetAsync(client, CurrentUserUrl, cookie);
-            Assert.AreEqual(HttpStatusCode.OK, statusCode);
+            Assert.That(statusCode, Is.EqualTo(HttpStatusCode.OK));
         }
 
         var copiedCookie = cookie;
@@ -85,7 +85,7 @@ public class BackOfficeSessionRefreshWithConcurrentLoginsTests : ManagementApiTe
             rejected = statusCode == HttpStatusCode.Unauthorized;
         }
 
-        Assert.IsTrue(rejected, "The copy of the cookie is still accepted after sign-out.");
+        Assert.That(rejected, Is.True, "The copy of the cookie is still accepted after sign-out.");
     }
 
     [Test]
@@ -102,13 +102,13 @@ public class BackOfficeSessionRefreshWithConcurrentLoginsTests : ManagementApiTe
         {
             _clock.Advance(activityInterval);
             (HttpStatusCode statusCode, cookie) = await GetAsync(client, CurrentUserUrl, cookie);
-            Assert.AreEqual(HttpStatusCode.OK, statusCode, $"The session ended after {elapsed} of activity.");
+            Assert.That(statusCode, Is.EqualTo(HttpStatusCode.OK), $"The session ended after {elapsed} of activity.");
         }
 
         // The session expires one timeout after the last request, no later.
         _clock.Advance(timeout + TimeSpan.FromSeconds(1));
         (HttpStatusCode idleStatusCode, _) = await GetAsync(client, CurrentUserUrl, cookie);
-        Assert.AreEqual(HttpStatusCode.Unauthorized, idleStatusCode);
+        Assert.That(idleStatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
     private async Task<HttpClient> CreateCookielessClientAsync(string email)
@@ -130,7 +130,7 @@ public class BackOfficeSessionRefreshWithConcurrentLoginsTests : ManagementApiTe
         HttpResponseMessage loginResponse = await client.PostAsync(
             GetManagementApiUrl<BackOfficeController>(x => x.Login(CancellationToken.None, null)),
             JsonContent.Create(new LoginRequestModel { Username = email, Password = UserPassword }));
-        Assert.AreEqual(HttpStatusCode.OK, loginResponse.StatusCode, await loginResponse.Content.ReadAsStringAsync());
+        Assert.That(loginResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await loginResponse.Content.ReadAsStringAsync());
         return GetRenewedAuthCookie(loginResponse) ?? throw new AssertionException("The login did not set the auth cookie.");
     }
 

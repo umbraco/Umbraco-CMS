@@ -51,8 +51,8 @@ public class BackOfficeAuthorizationFlowTests : UmbracoTestServerTestBase
 
         HttpResponseMessage response = await Client.GetAsync(BuildAuthorizeUrl(Constants.OAuthClientIds.BackOffice, BackOfficeRedirectUri(Client.BaseAddress!)));
 
-        Assert.AreEqual(HttpStatusCode.Found, response.StatusCode, await response.Content.ReadAsStringAsync());
-        Assert.AreEqual(Client.BaseAddress!.Authority, response.Headers.Location!.Authority);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found), await response.Content.ReadAsStringAsync());
+        Assert.That(response.Headers.Location!.Authority, Is.EqualTo(Client.BaseAddress!.Authority));
     }
 
     [TestCase(Constants.OAuthClientIds.BackOffice, SecuritySettings.StaticCallbackPathName)]
@@ -67,8 +67,8 @@ public class BackOfficeAuthorizationFlowTests : UmbracoTestServerTestBase
 
         HttpResponseMessage response = await Client.GetAsync(BuildAuthorizeUrl(clientId, foreignRedirectUri));
 
-        Assert.AreNotEqual(HttpStatusCode.Found, response.StatusCode, $"Redirected to {response.Headers.Location}");
-        Assert.IsNull(response.Headers.Location);
+        Assert.That(response.StatusCode, Is.Not.EqualTo(HttpStatusCode.Found), $"Redirected to {response.Headers.Location}");
+        Assert.That(response.Headers.Location, Is.Null);
     }
 
     [TestCase(OpenIddictConstants.ResponseModes.FormPost)]
@@ -80,7 +80,7 @@ public class BackOfficeAuthorizationFlowTests : UmbracoTestServerTestBase
         HttpResponseMessage response = await Client.GetAsync(
             BuildAuthorizeUrl(Constants.OAuthClientIds.BackOffice, BackOfficeRedirectUri(Client.BaseAddress!)) + $"&response_mode={responseMode}");
 
-        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await response.Content.ReadAsStringAsync());
     }
 
     private static Uri BackOfficeRedirectUri(Uri host) => new(host, SecuritySettings.StaticCallbackPathName);
@@ -110,7 +110,7 @@ public class BackOfficeAuthorizationFlowTests : UmbracoTestServerTestBase
         using IServiceScope scope = Services.CreateScope();
         IOpenIddictApplicationManager applicationManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
         var application = await applicationManager.FindByClientIdAsync(clientId);
-        Assert.IsNotNull(application, $"The {clientId} application should be registered.");
+        Assert.That(application, Is.Not.Null, $"The {clientId} application should be registered.");
         Assert.That(await applicationManager.GetRedirectUrisAsync(application!), Does.Contain(redirectUri.AbsoluteUri));
     }
 
@@ -134,12 +134,12 @@ public class BackOfficeAuthorizationFlowTests : UmbracoTestServerTestBase
                     ResetPasswordToken = resetToken.Result.ToUrlBase64(),
                     UserKey = user.Key,
                 });
-            Assert.IsTrue(changePasswordAttempt.Success);
+            Assert.That(changePasswordAttempt.Success, Is.True);
         }
 
         HttpResponseMessage loginResponse = await Client.PostAsync(
             GetManagementApiUrl<BackOfficeController>(x => x.Login(CancellationToken.None, null)),
             JsonContent.Create(new LoginRequestModel { Username = UserEmail, Password = UserPassword }));
-        Assert.AreEqual(HttpStatusCode.OK, loginResponse.StatusCode, await loginResponse.Content.ReadAsStringAsync());
+        Assert.That(loginResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await loginResponse.Content.ReadAsStringAsync());
     }
 }

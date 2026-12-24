@@ -85,7 +85,7 @@ public class RepositoryCacheVersionServiceTests
         var isSynced = await _sut.IsCacheSyncedAsync<IContent>();
 
         // Assert: local V1 ≠ accessor V0 → not synced.
-        Assert.IsFalse(isSynced, "Cache should be out of sync when the accessor returns a stale version.");
+        Assert.That(isSynced, Is.False, "Cache should be out of sync when the accessor returns a stale version.");
     }
 
     [Test]
@@ -106,7 +106,7 @@ public class RepositoryCacheVersionServiceTests
 
         var isSynced = await _sut.IsCacheSyncedAsync<IContent>();
 
-        Assert.IsTrue(isSynced);
+        Assert.That(isSynced, Is.True);
     }
 
     [Test]
@@ -320,7 +320,7 @@ public class RepositoryCacheVersionServiceTests
 
         var isSynced = _sut.IsCacheSynced<IContent>();
 
-        Assert.IsFalse(isSynced);
+        Assert.That(isSynced, Is.False);
         _accessor.Verify(x => x.GetAsync(It.IsAny<string>()), Times.Never);
     }
 
@@ -335,7 +335,7 @@ public class RepositoryCacheVersionServiceTests
             .Setup(x => x.Get(cacheKey))
             .Returns(new RepositoryCacheVersion { Identifier = cacheKey, Version = version.ToString() });
 
-        Assert.IsTrue(_sut.IsCacheSynced<IContent>());
+        Assert.That(_sut.IsCacheSynced<IContent>(), Is.True);
     }
 
     [Test]

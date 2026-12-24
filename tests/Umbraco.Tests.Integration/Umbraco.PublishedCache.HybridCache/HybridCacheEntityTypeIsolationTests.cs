@@ -162,7 +162,7 @@ internal sealed class HybridCacheEntityTypeIsolationTests : UmbracoIntegrationTe
 
         await LookUpInDocumentCache(mediaKey, true, false);
 
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That(await IsCached(mediaKey, true), Is.True);
             Assert.That((await MediaCacheService.GetByKeyAsync(mediaKey))?.Key, Is.EqualTo(mediaKey));
@@ -187,7 +187,7 @@ internal sealed class HybridCacheEntityTypeIsolationTests : UmbracoIntegrationTe
 
         Assert.That(await ElementCacheService.GetByKeyAsync(mediaKey, true), Is.Null);
 
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That(await IsCached(mediaKey, true), Is.True);
             Assert.That((await MediaCacheService.GetByKeyAsync(mediaKey))?.Key, Is.EqualTo(mediaKey));
@@ -249,7 +249,7 @@ internal sealed class HybridCacheEntityTypeIsolationTests : UmbracoIntegrationTe
     {
         var missingKey = Guid.NewGuid();
 
-        Assert.Multiple(async () =>
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That(await DocumentCacheService.GetByKeyAsync(missingKey, preview), Is.Null);
             Assert.That(await ElementCacheService.GetByKeyAsync(missingKey, preview), Is.Null);

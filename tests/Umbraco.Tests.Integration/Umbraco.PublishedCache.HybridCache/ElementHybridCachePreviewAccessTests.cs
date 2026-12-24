@@ -96,7 +96,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
     {
         await StartPreviewAsync(startElementId: _allowedFolder.Id);
 
-        Assert.AreEqual(DraftTitle, GetTitle(await PublishedElementCache.GetByIdAsync(_allowedElementKey)));
+        Assert.That(GetTitle(await PublishedElementCache.GetByIdAsync(_allowedElementKey)), Is.EqualTo(DraftTitle));
     }
 
     [Test]
@@ -104,8 +104,8 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
     {
         await StartPreviewAsync(startElementId: _allowedFolder.Id);
 
-        Assert.AreEqual(PublishedTitle, GetTitle(await PublishedElementCache.GetByIdAsync(_restrictedElementKey)));
-        Assert.AreEqual(PublishedTitle, GetTitle(PublishedElementCache.GetById(true, _restrictedElementKey)));
+        Assert.That(GetTitle(await PublishedElementCache.GetByIdAsync(_restrictedElementKey)), Is.EqualTo(PublishedTitle));
+        Assert.That(GetTitle(PublishedElementCache.GetById(true, _restrictedElementKey)), Is.EqualTo(PublishedTitle));
     }
 
     [Test]
@@ -113,7 +113,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
     {
         await StartPreviewAsync(startElementId: _allowedFolder.Id);
 
-        Assert.IsNull(await PublishedElementCache.GetByIdAsync(_restrictedUnpublishedElementKey));
+        Assert.That(await PublishedElementCache.GetByIdAsync(_restrictedUnpublishedElementKey), Is.Null);
     }
 
     [Test]
@@ -126,8 +126,8 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
                 new ElementGranularPermission { Key = _restrictedFolder.Key, Permission = ActionElementUpdate.ActionLetter },
             ]);
 
-        Assert.AreEqual(PublishedTitle, GetTitle(await PublishedElementCache.GetByIdAsync(_restrictedElementKey)));
-        Assert.AreEqual(DraftTitle, GetTitle(await PublishedElementCache.GetByIdAsync(_allowedElementKey)));
+        Assert.That(GetTitle(await PublishedElementCache.GetByIdAsync(_restrictedElementKey)), Is.EqualTo(PublishedTitle));
+        Assert.That(GetTitle(await PublishedElementCache.GetByIdAsync(_allowedElementKey)), Is.EqualTo(DraftTitle));
     }
 
     [Test]
@@ -135,7 +135,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
     {
         await StartPreviewAsync(startElementId: null, allowedSection: Constants.Applications.Content);
 
-        Assert.AreEqual(PublishedTitle, GetTitle(await PublishedElementCache.GetByIdAsync(_allowedElementKey)));
+        Assert.That(GetTitle(await PublishedElementCache.GetByIdAsync(_allowedElementKey)), Is.EqualTo(PublishedTitle));
     }
 
     [Test]
@@ -144,10 +144,10 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
         Guid pickingElementKey = await CreateElementAsync(_allowedFolder.Key, publish: true, _restrictedElementKey);
 
         await StartPreviewAsync(startElementId: null);
-        Assert.AreEqual(DraftTitle, GetTitle(await GetPickedElementAsync(pickingElementKey)));
+        Assert.That(GetTitle(await GetPickedElementAsync(pickingElementKey)), Is.EqualTo(DraftTitle));
 
         await StartPreviewAsync(startElementId: _allowedFolder.Id);
-        Assert.AreEqual(PublishedTitle, GetTitle(await GetPickedElementAsync(pickingElementKey)));
+        Assert.That(GetTitle(await GetPickedElementAsync(pickingElementKey)), Is.EqualTo(PublishedTitle));
     }
 
     [TestCase(Danish, new[] { "Draft", "Invariant", "Published" }, new[] { "Invariant", "Published" })]
@@ -273,7 +273,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
 
         Attempt<IDataType, DataTypeOperationStatus> attempt =
             await GetRequiredService<IDataTypeService>().CreateAsync(dataType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the data type: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the data type: {attempt.Status}");
         return attempt.Result;
     }
 
@@ -281,7 +281,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
     {
         Attempt<EntityContainer?, EntityContainerOperationStatus> attempt =
             await ElementContainerService.CreateAsync(null, Guid.NewGuid().ToString(), null, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the element folder: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the element folder: {attempt.Status}");
         return attempt.Result!;
     }
 
@@ -296,7 +296,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
                 Variants = [new VariantModel { Name = Guid.NewGuid().ToString() }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(createAttempt.Success, $"Could not create the element: {createAttempt.Status}");
+        Assert.That(createAttempt.Success, Is.True, $"Could not create the element: {createAttempt.Status}");
         Guid key = createAttempt.Result.Content!.Key;
 
         if (publish is false)
@@ -308,7 +308,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
             key,
             [new CulturePublishScheduleModel { Culture = Constants.System.InvariantCulture }],
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(publishAttempt.Success, $"Could not publish the element: {publishAttempt.Status}");
+        Assert.That(publishAttempt.Success, Is.True, $"Could not publish the element: {publishAttempt.Status}");
 
         Attempt<ElementUpdateResult, ContentEditingOperationStatus> updateAttempt = await ElementEditingService.UpdateAsync(
             key,
@@ -318,7 +318,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
                 Variants = [new VariantModel { Name = Guid.NewGuid().ToString() }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(updateAttempt.Success, $"Could not save the element draft: {updateAttempt.Status}");
+        Assert.That(updateAttempt.Success, Is.True, $"Could not save the element draft: {updateAttempt.Status}");
 
         return key;
     }
@@ -354,7 +354,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
 
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         Attempt<UserCreationResult, UserOperationStatus> userAttempt = await GetRequiredService<IUserService>().CreateAsync(
             Constants.Security.SuperUserKey,
@@ -366,7 +366,7 @@ internal sealed class ElementHybridCachePreviewAccessTests : UmbracoIntegrationT
                 UserGroupKeys = new HashSet<Guid> { userGroupAttempt.Result.Key },
             },
             true);
-        Assert.IsTrue(userAttempt.Success, $"Could not create the user: {userAttempt.Status}");
+        Assert.That(userAttempt.Success, Is.True, $"Could not create the user: {userAttempt.Status}");
 
         _previewSession.User = await GetRequiredService<IUserService>().GetAsync(userAttempt.Result.CreatedUser!.Key);
     }

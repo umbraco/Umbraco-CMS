@@ -38,11 +38,11 @@ internal sealed class BlockEditorInterchangeabilityTests : BlockEditorElementVar
 
         BlockListItem? publishedValue = GetPublishedContent(content.Key).Value<BlockListItem>("blocks");
 
-        Assert.IsNotNull(publishedValue);
+        Assert.That(publishedValue, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(contentKey, publishedValue!.Content.Key);
-            Assert.AreEqual("The block", publishedValue.Content.Value<string>("invariantText"));
+            Assert.That(publishedValue!.Content.Key, Is.EqualTo(contentKey));
+            Assert.That(publishedValue.Content.Value<string>("invariantText"), Is.EqualTo("The block"));
         });
     }
 
@@ -67,11 +67,11 @@ internal sealed class BlockEditorInterchangeabilityTests : BlockEditorElementVar
 
         BlockListItem? publishedValue = GetPublishedContent(content.Key).Value<BlockListItem>("blocks");
 
-        Assert.IsNotNull(publishedValue);
+        Assert.That(publishedValue, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(contentKeys[0], publishedValue!.Content.Key);
-            Assert.AreEqual("Block 1", publishedValue.Content.Value<string>("invariantText"));
+            Assert.That(publishedValue!.Content.Key, Is.EqualTo(contentKeys[0]));
+            Assert.That(publishedValue.Content.Value<string>("invariantText"), Is.EqualTo("Block 1"));
         });
     }
 
@@ -92,12 +92,12 @@ internal sealed class BlockEditorInterchangeabilityTests : BlockEditorElementVar
 
         BlockListModel? publishedValue = GetPublishedContent(content.Key).Value<BlockListModel>("blocks");
 
-        Assert.IsNotNull(publishedValue);
-        Assert.AreEqual(1, publishedValue!.Count);
+        Assert.That(publishedValue, Is.Not.Null);
+        Assert.That(publishedValue!.Count, Is.EqualTo(1));
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(contentKey, publishedValue[0].Content.Key);
-            Assert.AreEqual("The block", publishedValue[0].Content.Value<string>("invariantText"));
+            Assert.That(publishedValue[0].Content.Key, Is.EqualTo(contentKey));
+            Assert.That(publishedValue[0].Content.Value<string>("invariantText"), Is.EqualTo("The block"));
         });
     }
 
@@ -110,7 +110,7 @@ internal sealed class BlockEditorInterchangeabilityTests : BlockEditorElementVar
     {
         dataType.Editor = PropertyEditorCollection[propertyEditorAlias];
         Attempt<IDataType, DataTypeOperationStatus> result = await DataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         RefreshContentTypeCache(contentType);
     }
 

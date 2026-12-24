@@ -40,7 +40,7 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
         await ExecuteMigrationAsync();
 
         IUserGroup? migrated = await UserGroupService.GetAsync(group.Key);
-        Assert.AreEqual(Constants.System.Root, migrated?.StartDocumentBlueprintId);
+        Assert.That(migrated?.StartDocumentBlueprintId, Is.EqualTo(Constants.System.Root));
     }
 
     [Test]
@@ -51,7 +51,7 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
         await ExecuteMigrationAsync();
 
         IUserGroup? migrated = await UserGroupService.GetAsync(group.Key);
-        Assert.IsNull(migrated?.StartDocumentBlueprintId);
+        Assert.That(migrated?.StartDocumentBlueprintId, Is.Null);
     }
 
     [Test]
@@ -60,12 +60,12 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
         // Administrators are seeded with root access on a clean install, so the migration must not
         // overwrite a start node that is already set.
         IUserGroup? administrators = await UserGroupService.GetAsync(Constants.Security.AdminGroupKey);
-        Assert.AreEqual(Constants.System.Root, administrators?.StartDocumentBlueprintId);
+        Assert.That(administrators?.StartDocumentBlueprintId, Is.EqualTo(Constants.System.Root));
 
         await ExecuteMigrationAsync();
 
         administrators = await UserGroupService.GetAsync(Constants.Security.AdminGroupKey);
-        Assert.AreEqual(Constants.System.Root, administrators?.StartDocumentBlueprintId);
+        Assert.That(administrators?.StartDocumentBlueprintId, Is.EqualTo(Constants.System.Root));
     }
 
     [Test]
@@ -78,8 +78,8 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
         // The blueprint tree is reached through the Library section, so the start node is only usable
         // once the group can open that section.
         IUserGroup? migrated = await UserGroupService.GetAsync(group.Key);
-        Assert.AreEqual(Constants.System.Root, migrated?.StartDocumentBlueprintId);
-        CollectionAssert.Contains(migrated?.AllowedSections, Constants.Applications.Library);
+        Assert.That(migrated?.StartDocumentBlueprintId, Is.EqualTo(Constants.System.Root));
+        Assert.That(migrated?.AllowedSections, Has.Member(Constants.Applications.Library));
     }
 
     [Test]
@@ -93,7 +93,7 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
         await ExecuteMigrationAsync();
 
         IUserGroup? migrated = await UserGroupService.GetAsync(group.Key);
-        CollectionAssert.Contains(migrated?.AllowedSections, Constants.Applications.Library);
+        Assert.That(migrated?.AllowedSections, Has.Member(Constants.Applications.Library));
     }
 
     [Test]
@@ -104,7 +104,7 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
         await ExecuteMigrationAsync();
 
         IUserGroup? migrated = await UserGroupService.GetAsync(group.Key);
-        CollectionAssert.DoesNotContain(migrated?.AllowedSections, Constants.Applications.Library);
+        Assert.That(migrated?.AllowedSections, Has.No.Member(Constants.Applications.Library));
     }
 
     private async Task<IUserGroup> CreateUserGroupAsync(string alias, params string[] allowedSections)
@@ -124,7 +124,7 @@ internal sealed class GrantDocumentBlueprintAccessToSettingsGroupsTests : Umbrac
 
         Attempt<IUserGroup, UserGroupOperationStatus> result =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, result.Status.ToString());
+        Assert.That(result.Success, Is.True, result.Status.ToString());
 
         return result.Result;
     }

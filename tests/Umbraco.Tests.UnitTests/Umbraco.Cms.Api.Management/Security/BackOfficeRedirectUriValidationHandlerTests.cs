@@ -24,7 +24,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler().HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [TestCase("https://SITE.test/umbraco/oauth_complete")]
@@ -35,7 +35,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler().HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [TestCase(Constants.OAuthClientIds.BackOffice, "https://other.test/umbraco/oauth_complete")]
@@ -48,8 +48,8 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler().HandleAsync(context);
 
-        Assert.IsTrue(context.IsRejected);
-        Assert.AreEqual(OpenIddictConstants.Errors.InvalidRequest, context.Error);
+        Assert.That(context.IsRejected, Is.True);
+        Assert.That(context.Error, Is.EqualTo(OpenIddictConstants.Errors.InvalidRequest));
     }
 
     [Test]
@@ -59,7 +59,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler(backOfficeHost: new Uri("https://localhost:5173")).HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler(applicationUrl: "https://public.test/").HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [TestCase("other-client")]
@@ -81,7 +81,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler().HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [TestCase(null)]
@@ -92,7 +92,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler().HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [TestCase(OpenIddictConstants.ResponseModes.FormPost)]
@@ -103,7 +103,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler().HandleAsync(context);
 
-        Assert.IsTrue(context.IsRejected);
+        Assert.That(context.IsRejected, Is.True);
     }
 
     [Test]
@@ -113,7 +113,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler(requestPath: Paths.BackOfficeApi.LogoutEndpoint).HandleAsync(context);
 
-        Assert.IsTrue(context.IsRejected);
+        Assert.That(context.IsRejected, Is.True);
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler(requestPath: Paths.BackOfficeApi.LogoutEndpoint).HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     [Test]
@@ -133,7 +133,7 @@ public class BackOfficeRedirectUriValidationHandlerTests
 
         await CreateHandler(requestPath: Paths.MemberApi.LogoutEndpoint).HandleAsync(context);
 
-        Assert.IsFalse(context.IsRejected);
+        Assert.That(context.IsRejected, Is.False);
     }
 
     private static BackOfficeRedirectUriValidationHandler CreateHandler(

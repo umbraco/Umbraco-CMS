@@ -43,7 +43,7 @@ internal class MultiUrlPickerValueEditorValidationTests
 
         var result = picker.Validate(value, false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [TestCase(null, Constants.Validation.ErrorMessages.Properties.Missing)]
@@ -56,8 +56,8 @@ internal class MultiUrlPickerValueEditorValidationTests
 
         var result = picker.Validate(value, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(expectedErrorMessage, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(expectedErrorMessage));
     }
 
     [TestCase(1, true, "[{\"icon\":\"icon-document\",\"name\":\"Page 1\",\"published\":true,\"queryString\":null,\"target\":null,\"trashed\":false,\"type\":\"document\",\"unique\":\"7d285be2-7cd5-4c7b-a252-b064e31f049f\",\"url\":\"/\"}]")]
@@ -93,7 +93,7 @@ internal class MultiUrlPickerValueEditorValidationTests
     {
         if (succeed)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {

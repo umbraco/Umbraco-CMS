@@ -19,7 +19,7 @@ public class LabelPropertyValueEditorTests
     [TestCase(ValueTypes.Text, "plain text")]
     [TestCase(ValueTypes.Bigint, "9007199254740993")]
     public void ToEditor_YieldsTheStoredString(string valueType, string stored)
-        => Assert.AreEqual(stored, ToEditor(valueType, stored));
+        => Assert.That(ToEditor(valueType, stored), Is.EqualTo(stored));
 
     [TestCase(ValueTypes.Text)]
     [TestCase(ValueTypes.String)]
@@ -29,25 +29,25 @@ public class LabelPropertyValueEditorTests
 
         var value = ToEditor(valueType, stored);
 
-        Assert.AreEqual(stored, value);
+        Assert.That(value, Is.EqualTo(stored));
         Assert.IsInstanceOf<string>(value);
     }
 
     [Test]
     public void ToEditor_YieldsATimeAsItsTimeOfDay()
-        => Assert.AreEqual("10:30:00", TimeToEditor(new DateTime(2026, 9, 7, 10, 30, 0)));
+        => Assert.That(TimeToEditor(new DateTime(2026, 9, 7, 10, 30, 0)), Is.EqualTo("10:30:00"));
 
     [Test]
     public void ToEditor_YieldsAnEmptyStringForATimeWithNoValue()
-        => Assert.AreEqual(string.Empty, TimeToEditor(null));
+        => Assert.That(TimeToEditor(null), Is.Empty);
 
     [Test]
     public void ToEditor_YieldsADateTimeAsAFullTimestamp()
-        => Assert.AreEqual("2026-09-07 10:30:00", ToEditor(ValueTypes.DateTime, new DateTime(2026, 9, 7, 10, 30, 0)));
+        => Assert.That(ToEditor(ValueTypes.DateTime, new DateTime(2026, 9, 7, 10, 30, 0)), Is.EqualTo("2026-09-07 10:30:00"));
 
     [Test]
     public void ToEditor_YieldsAnEmptyStringForNoValue()
-        => Assert.AreEqual(string.Empty, ToEditor(ValueTypes.Text, null));
+        => Assert.That(ToEditor(ValueTypes.Text, null), Is.Empty);
 
     private static object? ToEditor(string valueType, object? storedValue)
     {

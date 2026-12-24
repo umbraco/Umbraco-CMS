@@ -55,8 +55,8 @@ internal sealed class RedirectTrackerWithoutUmbracoContextTests : UmbracoIntegra
 
         RedirectTracker.StoreOldRoute(Subpage, oldRoutes, isMove: true);
 
-        Assert.AreEqual(1, oldRoutes.Count);
-        Assert.AreEqual((Subpage.Key, "/text-page-1"), oldRoutes.Values.Single());
+        Assert.That(oldRoutes.Count, Is.EqualTo(1));
+        Assert.That(oldRoutes.Values.Single(), Is.EqualTo((Subpage.Key, "/text-page-1")));
     }
 
     [Test]
@@ -71,12 +71,12 @@ internal sealed class RedirectTrackerWithoutUmbracoContextTests : UmbracoIntegra
         RedirectTracker.CreateRedirects(oldRoutes);
 
         var redirect = RedirectUrlService.GetContentRedirectUrls(Subpage.Key).Single();
-        Assert.AreEqual("/old-route", redirect.Url);
+        Assert.That(redirect.Url, Is.EqualTo("/old-route"));
     }
 
     private void AssertNoAmbientContext()
     {
-        Assert.IsNull(GetRequiredService<IHttpContextAccessor>().HttpContext, "Precondition: no HTTP context.");
-        Assert.IsFalse(GetRequiredService<IUmbracoContextAccessor>().TryGetUmbracoContext(out _), "Precondition: no ambient Umbraco context.");
+        Assert.That(GetRequiredService<IHttpContextAccessor>().HttpContext, Is.Null, "Precondition: no HTTP context.");
+        Assert.That(GetRequiredService<IUmbracoContextAccessor>().TryGetUmbracoContext(out _), Is.False, "Precondition: no ambient Umbraco context.");
     }
 }

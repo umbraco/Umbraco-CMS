@@ -68,7 +68,7 @@ public class ImageCropperPropertyValueEditorTests
             new ContentPropertyData(null, null) { ContentKey = EditingItem, PropertyTypeKey = PropertyType },
             currentValue);
 
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class ImageCropperPropertyValueEditorTests
 
         var results = editor.Validate("null", false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(results);
+        Assert.That(results, Is.Empty);
     }
 
     [Test]
@@ -90,7 +90,7 @@ public class ImageCropperPropertyValueEditorTests
             new ContentPropertyData("null", null) { ContentKey = EditingItem, PropertyTypeKey = PropertyType },
             "null");
 
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     [Test]
@@ -109,8 +109,8 @@ public class ImageCropperPropertyValueEditorTests
             Serialize(new ImageCropperValue { Src = currentSource }));
 
         ImageCropperValue? stored = Deserialize(result);
-        Assert.AreEqual(currentSource, stored?.Src);
-        Assert.AreEqual(0.1m, stored?.FocalPoint?.Left, "Other parts of the value are still stored.");
+        Assert.That(stored?.Src, Is.EqualTo(currentSource));
+        Assert.That(stored?.FocalPoint?.Left, Is.EqualTo(0.1m), "Other parts of the value are still stored.");
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class ImageCropperPropertyValueEditorTests
             new ContentPropertyData(Serialize(new ImageCropperValue { Src = postedSource }), null) { ContentKey = EditingItem, PropertyTypeKey = PropertyType },
             null);
 
-        Assert.AreEqual(postedSource, Deserialize(result)?.Src);
+        Assert.That(Deserialize(result)?.Src, Is.EqualTo(postedSource));
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class ImageCropperPropertyValueEditorTests
             new ContentPropertyData(Serialize(new ImageCropperValue { Src = legacySource }), null) { ContentKey = EditingItem, PropertyTypeKey = PropertyType },
             Serialize(new ImageCropperValue { Src = legacySource }));
 
-        Assert.AreEqual(legacySource, Deserialize(result)?.Src);
+        Assert.That(Deserialize(result)?.Src, Is.EqualTo(legacySource));
     }
 
     private static string Serialize(ImageCropperValue value)

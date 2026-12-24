@@ -21,7 +21,7 @@ public class ElementPickerPropertyValueEditorTests
     {
         var result = ToEditor(storedValue);
 
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     [Test]
@@ -31,7 +31,7 @@ public class ElementPickerPropertyValueEditorTests
 
         var result = ToEditor($"[\"{elementKey}\"]");
 
-        CollectionAssert.AreEqual(new[] { elementKey.ToString() }, result as IEnumerable<string>);
+        Assert.That(result as IEnumerable<string>, Is.EqualTo(new[] { elementKey.ToString() }).AsCollection);
     }
 
     [Test]
@@ -39,7 +39,7 @@ public class ElementPickerPropertyValueEditorTests
     {
         var result = CreateValueEditor().FromEditor(new ContentPropertyData(Array.Empty<string>(), null), null);
 
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     private static object? ToEditor(string? storedValue)

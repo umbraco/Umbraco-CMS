@@ -60,8 +60,8 @@ internal sealed class AddIncludeInvariantForVariantColumnToContentScheduleTests 
         await ExecutePlanAsync(new UmbracoPremigrationPlan(), PremigrationStateBeforeColumn);
 
         ContentSchedule[] schedules = ContentService.GetContentScheduleByContentId(content.Id).FullSchedule.ToArray();
-        Assert.AreEqual(2, schedules.Length);
-        Assert.IsTrue(schedules.All(schedule => schedule.IncludeInvariantForVariant));
+        Assert.That(schedules.Length, Is.EqualTo(2));
+        Assert.That(schedules.All(schedule => schedule.IncludeInvariantForVariant), Is.True);
     }
 
     private async Task ExecutePlanAsync(MigrationPlan plan, string fromState)
