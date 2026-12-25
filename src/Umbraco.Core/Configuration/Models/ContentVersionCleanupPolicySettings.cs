@@ -19,7 +19,7 @@ public class ContentVersionCleanupPolicySettings : IValidatableObject
     private const int StaticMaxVersionsToDeletePerRun = 50_000;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether or not the cleanup job should be executed.
+    ///     Gets or sets a value indicating whether or not the cleanup job should be executed. Defaults to <c>true</c>.
     /// </summary>
     [DefaultValue(StaticEnableCleanup)]
     public bool EnableCleanup { get; set; } = StaticEnableCleanup;
