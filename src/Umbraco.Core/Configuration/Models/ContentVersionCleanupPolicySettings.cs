@@ -13,13 +13,13 @@ namespace Umbraco.Cms.Core.Configuration.Models;
 /// </remarks>
 public class ContentVersionCleanupPolicySettings : IValidatableObject
 {
-    private const bool StaticEnableCleanup = false;
+    private const bool StaticEnableCleanup = true;
     private const int StaticKeepAllVersionsNewerThanDays = 7;
     private const int StaticKeepLatestVersionPerDayForDays = 90;
     private const int StaticMaxVersionsToDeletePerRun = 50_000;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether or not the cleanup job should be executed.
+    ///     Gets or sets a value indicating whether or not the cleanup job should be executed. Defaults to <c>true</c>.
     /// </summary>
     [DefaultValue(StaticEnableCleanup)]
     public bool EnableCleanup { get; set; } = StaticEnableCleanup;
