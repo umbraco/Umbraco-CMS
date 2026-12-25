@@ -13,7 +13,7 @@ namespace Umbraco.Cms.Core.Configuration.Models;
 /// </remarks>
 public class ContentVersionCleanupPolicySettings : IValidatableObject
 {
-    private const bool StaticEnableCleanup = false;
+    private const bool StaticEnableCleanup = true;
     private const int StaticKeepAllVersionsNewerThanDays = 7;
     private const int StaticKeepLatestVersionPerDayForDays = 90;
     private const int StaticMaxVersionsToDeletePerRun = 50_000;
