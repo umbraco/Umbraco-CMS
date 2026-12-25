@@ -56,6 +56,28 @@ public class ContentVersionRepositoryDefaultImplementationTests
         Assert.That(versions.Select(x => x.VersionId), Is.EquivalentTo(new[] { 1, 2 }));
     }
 
+    [Test]
+    public void GetContentVersionsEligibleForCleanup_ByPolicy_AppliesThePolicyOfEachContentType()
+    {
+        IContentVersionRepository repository = CreateRepository(
+            Version(1, contentId: 10, daysBeforeCutoff: 8),
+            Version(2, contentId: 10, daysBeforeCutoff: 6),
+            Version(3, contentId: 20, daysBeforeCutoff: 6, contentTypeId: 2),
+            Version(4, contentId: 20, daysBeforeCutoff: 1, contentTypeId: 2),
+            Version(5, contentId: 30, daysBeforeCutoff: 30, contentTypeId: 3));
+        Mock.Get(repository).Setup(x => x.GetCleanupPolicies()).Returns(
+        [
+            new ContentVersionCleanupPolicySettings { ContentTypeId = 2, Rules = new() { KeepWithin = CalendarDuration.FromDays(5) } },
+            new ContentVersionCleanupPolicySettings { ContentTypeId = 3, PreventCleanup = true },
+        ]);
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        IReadOnlyCollection<ContentVersionMeta> versions = repository.GetContentVersionsEligibleForCleanup(_cutoff, 7, null);
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        Assert.That(versions.Select(x => x.VersionId), Is.EqualTo(new[] { 1, 3 }));
+    }
+
     private static IContentVersionRepository CreateRepository(params ContentVersionMeta[] eligibleVersions)
     {
         var repository = new Mock<IContentVersionRepository> { CallBase = true };

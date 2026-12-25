@@ -101,6 +101,27 @@ describe('UmbInputCalendarDurationElement', () => {
 		expect(element.checkValidity()).to.be.false;
 	});
 
+	it('is invalid for a zero duration only when it must be positive', async () => {
+		element.value = 'P0D';
+		await element.updateComplete;
+		expect(element.checkValidity()).to.be.true;
+
+		element.positive = true;
+		await element.updateComplete;
+		expect(element.checkValidity()).to.be.false;
+
+		type(3, '1');
+		await element.updateComplete;
+		expect(element.checkValidity()).to.be.true;
+	});
+
+	it('names the group of fields after its label', async () => {
+		element.label = 'Keep within';
+		await element.updateComplete;
+
+		expect(element.shadowRoot!.querySelector('[role="group"]')!.getAttribute('aria-label')).to.equal('Keep within');
+	});
+
 	function type(index: number, text: string) {
 		const input = inputs()[index];
 		input.value = text;

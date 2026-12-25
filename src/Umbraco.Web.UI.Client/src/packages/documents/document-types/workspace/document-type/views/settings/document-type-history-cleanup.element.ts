@@ -16,6 +16,7 @@ import {
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { parseCalendarDuration } from '@umbraco-cms/backoffice/utils';
+import { umbBindToValidation } from '@umbraco-cms/backoffice/validation';
 import type { UmbInputCalendarDurationElement } from '@umbraco-cms/backoffice/components';
 import type {
 	UUIBooleanInputEvent,
@@ -180,7 +181,7 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 			),
 		).find((input) => !input.checkValidity());
 		if (invalid) {
-			invalid.focus();
+			void invalid.focus();
 			return;
 		}
 
@@ -285,7 +286,8 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 						required
 						label=${label}
 						.value=${String(value)}
-						@change=${(event: Event) => this.#onCount(rule, event)}></uui-input>`
+						@change=${(event: Event) => this.#onCount(rule, event)}
+						${umbBindToValidation(this)}></uui-input>`
 				: nothing}
 		`;
 	}
@@ -307,8 +309,11 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 			${state === 'custom'
 				? html`<umb-input-calendar-duration
 						required
+						positive
+						label=${label}
 						.value=${value ?? undefined}
-						@change=${(event: UmbChangeEvent) => this.#onWindow(rule, event)}></umb-input-calendar-duration>`
+						@change=${(event: UmbChangeEvent) => this.#onWindow(rule, event)}
+						${umbBindToValidation(this)}></umb-input-calendar-duration>`
 				: nothing}
 		</div>`;
 	}

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
+using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Tests.Common.Builders;
@@ -169,7 +170,7 @@ internal sealed class DocumentVersionRepositoryCleanupPolicyTest : UmbracoIntegr
     {
         using (ScopeProvider.CreateScope())
         {
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            IContentVersionRepository sut = new DocumentVersionRepository(ScopeAccessor);
 
 #pragma warning disable CS0618 // Type or member is obsolete
             return sut.GetContentVersionsEligibleForCleanup(asAtDate, defaultKeepAllVersionsNewerThanDays, null);

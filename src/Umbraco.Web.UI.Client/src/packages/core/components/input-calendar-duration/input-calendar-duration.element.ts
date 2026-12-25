@@ -1,4 +1,4 @@
-import { css, customElement, html, property, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, ifDefined, property, state } from '@umbraco-cms/backoffice/external/lit';
 import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UMB_VALIDATION_EMPTY_LOCALIZATION_KEY, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
@@ -21,6 +21,12 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 	private _parts: Partial<Record<UmbCalendarDurationPart, number>> = {};
 
 	/**
+	 * The accessible name of the group of fields.
+	 */
+	@property({ type: String })
+	label?: string;
+
+	/**
 	 * Makes every field read-only.
 	 */
 	@property({ type: Boolean, reflect: true })
@@ -33,11 +39,20 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 	required = false;
 
 	/**
+	 * Makes the input invalid while the duration is zero.
+	 */
+	@property({ type: Boolean })
+	positive = false;
+
+	/**
 	 * The message shown when the input is required and empty.
 	 */
 	@property({ type: String })
 	requiredMessage = UMB_VALIDATION_EMPTY_LOCALIZATION_KEY;
 
+	/**
+	 * The ISO 8601 duration, or `undefined` while every field is empty or any field is invalid.
+	 */
 	@property()
 	public override set value(value: string | undefined) {
 		if (value === this.value) return;
@@ -69,6 +84,11 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 			() => this.required && !this.#hasInvalidPart() && this.value === undefined,
 		);
 		this.addValidator(
+			'rangeUnderflow',
+			() => this.localize.term('validation_invalidValue'),
+			() => this.positive && this.value !== undefined && PARTS.every((part) => !this._parts[part]),
+		);
+		this.addValidator(
 			'badInput',
 			() => this.localize.term('validation_invalidValue'),
 			() => this.#hasInvalidPart(),
@@ -86,7 +106,7 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 	}
 
 	override focus() {
-		return this.shadowRoot?.querySelector<UUIInputElement>('uui-input')?.focus();
+		void this.shadowRoot?.querySelector<UUIInputElement>('uui-input')?.focus();
 	}
 
 	#onInput(part: UmbCalendarDurationPart, event: InputEvent & { target: HTMLInputElement }) {
@@ -98,7 +118,7 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 	}
 
 	override render() {
-		return html`<div class="parts">
+		return html`<div class="parts" role="group" aria-label=${ifDefined(this.label)}>
 			${PARTS.map((part) => {
 				const label = this.localize.term(`calendarDuration_${part}`);
 				return html`<div class="part">

@@ -45,34 +45,6 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
     }
 
     /// <inheritdoc />
-    [Obsolete("Cleanup now loads whole content items through GetCleanupCandidates and GetVersionsForCleanup. Scheduled for removal in Umbraco 21.")]
-    public IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
-    {
-        var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
-
-        DateTime GetCutoff(ContentVersionCleanupPolicySettings? policy)
-            => policy?.Rules.KeepWithin is CalendarDuration keepWithin
-                ? keepWithin.SubtractFrom(asAtDate)
-                : asAtDate.AddDays(-defaultKeepAllVersionsNewerThanDays);
-
-        DateTime latestCutoff = policies.Values
-            .Where(x => !x.PreventCleanup)
-            .Select(GetCutoff)
-            .Append(GetCutoff(null))
-            .Max();
-
-#pragma warning disable CS0618 // Type or member is obsolete
-        return GetContentVersionsEligibleForCleanup(latestCutoff, maxCount)
-#pragma warning restore CS0618 // Type or member is obsolete
-            .Where(version =>
-            {
-                policies.TryGetValue(version.ContentTypeId, out ContentVersionCleanupPolicySettings? policy);
-                return policy?.PreventCleanup is not true && version.VersionDate < GetCutoff(policy);
-            })
-            .ToArray();
-    }
-
-    /// <inheritdoc />
     public IReadOnlyCollection<ContentVersionCleanupCandidate> GetCleanupCandidates(int afterContentId, DateTime cutoff, int maxCount)
     {
         IScope? ambientScope = _scopeAccessor.AmbientScope;

@@ -7,8 +7,16 @@ import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/intern
 import { UUIBooleanInputEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UUIBooleanInputElement, UUISelectElement } from '@umbraco-cms/backoffice/external/uui';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
+import { UmbValidationContext } from '@umbraco-cms/backoffice/validation';
+import { customElement } from '@umbraco-cms/backoffice/external/lit';
+import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbInputCalendarDurationElement } from '@umbraco-cms/backoffice/components';
 import { umbLocalizationManager, type UmbLocalizationSet } from '@umbraco-cms/backoffice/localization-api';
+
+@customElement('umb-test-history-cleanup-validation-host')
+class UmbTestHistoryCleanupValidationHostElement extends UmbControllerHostElementMixin(HTMLElement) {
+	readonly validation = new UmbValidationContext(this);
+}
 
 const configuration: UmbDocumentTypeCleanupConfigurationModel = {
 	enableCleanup: true,
@@ -149,6 +157,65 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 
 		expect(!!select('keepDaily')).to.be.true;
 		expect(!!select('keepYearly')).to.be.false;
+	});
+
+	describe('validation', () => {
+		let host: UmbTestHistoryCleanupValidationHostElement;
+
+		beforeEach(async () => {
+			host = await fixture(
+				html`<umb-test-history-cleanup-validation-host>
+					<umb-document-type-history-cleanup
+						.value=${{ preventCleanup: false, keepDaily: 3, keepWithinDaily: 'P1M' }}
+						.configuration=${configuration}></umb-document-type-history-cleanup>
+				</umb-test-history-cleanup-validation-host>`,
+			);
+			element = host.querySelector('umb-document-type-history-cleanup')!;
+			await edit('keepDaily');
+		});
+
+		async function isValid() {
+			return host.validation.validate().then(
+				() => true,
+				() => false,
+			);
+		}
+
+		it('is valid while every field is', async () => {
+			expect(await isValid()).to.be.true;
+		});
+
+		for (const value of ['', '0']) {
+			it(`is invalid for the count "${value}"`, async () => {
+				const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
+				input.value = value;
+				await input.updateComplete;
+
+				expect(await isValid()).to.be.false;
+			});
+		}
+
+		for (const value of [undefined, 'P0D']) {
+			it(`is invalid for the custom duration ${value}`, async () => {
+				const input = duration('keepWithinDaily')!;
+				input.value = value;
+				await input.updateComplete;
+
+				expect(await isValid()).to.be.false;
+			});
+		}
+
+		it('is valid again once the invalid field is no longer shown', async () => {
+			const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
+			input.value = '';
+			await input.updateComplete;
+			expect(await isValid()).to.be.false;
+
+			element.value = { ...element.value, keepDaily: null };
+			await element.updateComplete;
+
+			expect(await isValid()).to.be.true;
+		});
 	});
 
 	it('updates the summary when a rule changes', async () => {

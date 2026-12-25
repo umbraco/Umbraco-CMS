@@ -23,14 +23,39 @@ public interface IContentVersionRepository : IRepository
     ///     <see cref="ContentVersionRetentionRules.KeepWithin" /> window is applied. Implementations should apply both in the
     ///     query, before <paramref name="maxCount" />, so that versions kept by policy cannot fill the result and hold back the
     ///     cleanup of other versions. Only the policies returned by <see cref="GetCleanupPolicies" />, the values saved in the
-    ///     backoffice, are applied; per content type settings from configuration or code are not.
+    ///     backoffice, are applied; per content type settings from configuration or code are not. The default implementation
+    ///     applies the policies after <paramref name="maxCount" />, so versions kept by policy can still fill the result.
     /// </remarks>
     /// <param name="asAtDate">The date the keep-all periods are measured back from.</param>
     /// <param name="defaultKeepAllVersionsNewerThanDays">The keep-all period, in days, for content types whose policy does not set one.</param>
     /// <param name="maxCount">The maximum number of versions to return, or <c>null</c> for no limit.</param>
     /// <returns>The eligible content versions, oldest first.</returns>
     [Obsolete("Cleanup now loads whole content items through GetCleanupCandidates and GetVersionsForCleanup. Scheduled for removal in Umbraco 21.")]
-    IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount);
+    IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays, int? maxCount)
+    {
+        var policies = GetCleanupPolicies().ToDictionary(x => x.ContentTypeId);
+
+        DateTime GetCutoff(ContentVersionCleanupPolicySettings? policy)
+            => policy?.Rules.KeepWithin is CalendarDuration keepWithin
+                ? keepWithin.SubtractFrom(asAtDate)
+                : asAtDate.AddDays(-defaultKeepAllVersionsNewerThanDays);
+
+        DateTime latestCutoff = policies.Values
+            .Where(x => !x.PreventCleanup)
+            .Select(GetCutoff)
+            .Append(GetCutoff(null))
+            .Max();
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        return GetContentVersionsEligibleForCleanup(latestCutoff, maxCount)
+#pragma warning restore CS0618 // Type or member is obsolete
+            .Where(version =>
+            {
+                policies.TryGetValue(version.ContentTypeId, out ContentVersionCleanupPolicySettings? policy);
+                return policy?.PreventCleanup is not true && version.VersionDate < GetCutoff(policy);
+            })
+            .ToArray();
+    }
 
     // TODO (V21): Remove the default implementations of both GetCleanupCandidates overloads and GetVersionsForCleanup when GetContentVersionsEligibleForCleanup(DateTime, int?) is removed.
 

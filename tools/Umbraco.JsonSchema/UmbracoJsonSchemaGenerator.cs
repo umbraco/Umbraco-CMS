@@ -61,16 +61,7 @@ internal sealed class UmbracoJsonSchemaGenerator : JsonSchemaGenerator
             // Populate schema properties
             base.GenerateProperties(schema, contextualType, settings, schemaGenerator, schemaResolver);
 
-            foreach (ContextualPropertyInfo property in contextualType.Properties)
-            {
-                if ((Nullable.GetUnderlyingType(property.PropertyType.Type) ?? property.PropertyType.Type) == typeof(CalendarDuration)
-                    && schema.Properties.TryGetValue(GetPropertyName(property, settings), out JsonSchemaProperty? propertySchema))
-                {
-                    CalendarDurationUnits units = property.PropertyInfo.GetCustomAttribute<CalendarDurationUnitsAttribute>()?.AllowedUnits ?? CalendarDurationUnits.All;
-                    propertySchema.Pattern = CalendarDuration.GetPattern(units);
-                    propertySchema.Description = $"{propertySchema.Description?.TrimEnd()} {DescribeCalendarDuration(units)}".TrimStart();
-                }
-            }
+            DescribeCalendarDurations(schema, contextualType, settings);
 
             if (settings.SerializerOptions.IgnoreReadOnlyProperties)
             {
@@ -83,6 +74,20 @@ internal sealed class UmbracoJsonSchemaGenerator : JsonSchemaGenerator
 
                         schema.Properties.Remove(propertyName);
                     }
+                }
+            }
+        }
+
+        private void DescribeCalendarDurations(JsonSchema schema, ContextualType contextualType, SystemTextJsonSchemaGeneratorSettings settings)
+        {
+            foreach (ContextualPropertyInfo property in contextualType.Properties)
+            {
+                if ((Nullable.GetUnderlyingType(property.PropertyType.Type) ?? property.PropertyType.Type) == typeof(CalendarDuration)
+                    && schema.Properties.TryGetValue(GetPropertyName(property, settings), out JsonSchemaProperty? propertySchema))
+                {
+                    CalendarDurationUnits units = property.PropertyInfo.GetCustomAttribute<CalendarDurationUnitsAttribute>()?.AllowedUnits ?? CalendarDurationUnits.All;
+                    propertySchema.Pattern = CalendarDuration.GetPattern(units);
+                    propertySchema.Description = $"{propertySchema.Description?.TrimEnd()} {DescribeCalendarDuration(units)}".TrimStart();
                 }
             }
         }

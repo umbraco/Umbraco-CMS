@@ -15,6 +15,11 @@ namespace Umbraco.Cms.Core.Configuration.Models;
 ///     <para>
 ///         A rule that is still <c>null</c> uses the global <see cref="ContentVersionCleanupPolicySettings" />.
 ///     </para>
+///     <para>
+///         Read these settings through <c>IOptionsFactory&lt;ContentTypeVersionCleanupPolicySettings&gt;</c>.
+///         <c>IOptionsMonitor</c> and <c>IOptionsSnapshot</c> cache them per name, so they can miss changes saved in the
+///         backoffice.
+///     </para>
 /// </remarks>
 public class ContentTypeVersionCleanupPolicySettings
 {
