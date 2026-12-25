@@ -101,72 +101,70 @@ internal sealed class ImportPackageBuilderExpression : MigrationExpressionBase
         }
 
         InstallationSummary installationSummary;
-        if (EmbeddedResourceMigrationType != null)
+        if (EmbeddedResourceMigrationType != null
+            && PackageMigrationResource.TryGetEmbeddedPackageDataManifest(
+                EmbeddedResourceMigrationType,
+                out XDocument? xml,
+                out ZipArchive? zipPackage))
         {
-            if (PackageMigrationResource.TryGetEmbeddedPackageDataManifest(
-                    EmbeddedResourceMigrationType,
-                    out XDocument? xml,
-                    out ZipArchive? zipPackage))
+            // first install the package
+            installationSummary = _packagingService.InstallCompiledPackageData(xml!);
+
+            if (zipPackage is not null)
             {
-                // first install the package
-                installationSummary = _packagingService.InstallCompiledPackageData(xml!);
-
-                if (zipPackage is not null)
+                // get the embedded resource
+                using (zipPackage)
                 {
-                    // get the embedded resource
-                    using (zipPackage)
+                    // then we need to save each file to the saved media items
+                    var mediaWithFiles = xml!.XPathSelectElements(
+                            "./umbPackage/MediaItems/MediaSet//*[@id][@mediaFilePath]")
+                        .ToDictionary(
+                            x => x.AttributeValue<Guid>("key"),
+                            x => x.AttributeValue<string>("mediaFilePath"));
+
+                    // Any existing media by GUID will not be installed by the package service, it will just be skipped
+                    // so you cannot 'update' media (or content) using a package since those are not schema type items.
+                    // This means you cannot 'update' the media file either. The installationSummary.MediaInstalled
+                    // will be empty for any existing media which means that the files will also not be updated.
+                    foreach (IMedia media in installationSummary.MediaInstalled)
                     {
-                        // then we need to save each file to the saved media items
-                        var mediaWithFiles = xml!.XPathSelectElements(
-                                "./umbPackage/MediaItems/MediaSet//*[@id][@mediaFilePath]")
-                            .ToDictionary(
-                                x => x.AttributeValue<Guid>("key"),
-                                x => x.AttributeValue<string>("mediaFilePath"));
-
-                        // Any existing media by GUID will not be installed by the package service, it will just be skipped
-                        // so you cannot 'update' media (or content) using a package since those are not schema type items.
-                        // This means you cannot 'update' the media file either. The installationSummary.MediaInstalled
-                        // will be empty for any existing media which means that the files will also not be updated.
-                        foreach (IMedia media in installationSummary.MediaInstalled)
+                        if (mediaWithFiles.TryGetValue(media.Key, out var mediaFilePath))
                         {
-                            if (mediaWithFiles.TryGetValue(media.Key, out var mediaFilePath))
+                            // this is a media item that has a file, so find that file in the zip
+                            var entryPath = $"media{mediaFilePath!.EnsureStartsWith('/')}";
+                            ZipArchiveEntry? mediaEntry = zipPackage.GetEntry(entryPath);
+                            if (mediaEntry == null)
                             {
-                                // this is a media item that has a file, so find that file in the zip
-                                var entryPath = $"media{mediaFilePath!.EnsureStartsWith('/')}";
-                                ZipArchiveEntry? mediaEntry = zipPackage.GetEntry(entryPath);
-                                if (mediaEntry == null)
-                                {
-                                    throw new InvalidOperationException(
-                                        "No media file found in package zip for path " +
-                                        entryPath);
-                                }
-
-                                // read the media file and save it to the media item
-                                // using the current file system provider.
-                                using (Stream mediaStream = mediaEntry.Open())
-                                {
-                                    media.SetValue(
-                                        _mediaFileManager,
-                                        _mediaUrlGenerators,
-                                        _shortStringHelper,
-                                        _contentTypeBaseServiceProvider,
-                                        Constants.Conventions.Media.File,
-                                        Path.GetFileName(mediaFilePath)!,
-                                        mediaStream);
-                                }
-
-                                _mediaService.Save(media);
+                                throw new InvalidOperationException(
+                                    "No media file found in package zip for path " +
+                                    entryPath);
                             }
+
+                            // read the media file and save it to the media item
+                            // using the current file system provider.
+                            using (Stream mediaStream = mediaEntry.Open())
+                            {
+                                media.SetValue(
+                                    _mediaFileManager,
+                                    _mediaUrlGenerators,
+                                    _shortStringHelper,
+                                    _contentTypeBaseServiceProvider,
+                                    Constants.Conventions.Media.File,
+                                    Path.GetFileName(mediaFilePath)!,
+                                    mediaStream);
+                            }
+
+                            _mediaService.Save(media);
                         }
                     }
                 }
             }
-            else
-            {
-                installationSummary = _packagingService.InstallCompiledPackageData(PackageDataManifest);
-            }
-
-            Logger.LogInformation($"Package migration executed. Summary: {installationSummary}");
         }
+        else
+        {
+            installationSummary = _packagingService.InstallCompiledPackageData(PackageDataManifest);
+        }
+
+        Logger.LogInformation($"Package migration executed. Summary: {installationSummary}");
     }
 }
