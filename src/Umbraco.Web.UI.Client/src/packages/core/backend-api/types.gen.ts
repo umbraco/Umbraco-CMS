@@ -882,10 +882,44 @@ export type DocumentTypeBlueprintItemResponseModel = {
     flags: Array<FlagModel>;
 };
 
+export type DocumentTypeCleanupConfigurationResponseModel = {
+    enableCleanup: boolean;
+    global: DocumentTypeCleanupRulesModel;
+    configured: DocumentTypeCleanupRulesModel;
+};
+
 export type DocumentTypeCleanupModel = {
     preventCleanup: boolean;
     keepAllVersionsNewerThanDays?: null | number;
     keepLatestVersionPerDayForDays?: null | number;
+    keepLast?: null | number;
+    keepHourly?: null | number;
+    keepDaily?: null | number;
+    keepWeekly?: null | number;
+    keepMonthly?: null | number;
+    keepYearly?: null | number;
+    keepWithin?: null | string;
+    keepWithinHourly?: null | string;
+    keepWithinDaily?: null | string;
+    keepWithinWeekly?: null | string;
+    keepWithinMonthly?: null | string;
+    keepWithinYearly?: null | string;
+};
+
+export type DocumentTypeCleanupRulesModel = {
+    preventCleanup?: null | boolean;
+    keepLast?: null | number;
+    keepHourly?: null | number;
+    keepDaily?: null | number;
+    keepWeekly?: null | number;
+    keepMonthly?: null | number;
+    keepYearly?: null | number;
+    keepWithin?: null | string;
+    keepWithinHourly?: null | string;
+    keepWithinDaily?: null | string;
+    keepWithinWeekly?: null | string;
+    keepWithinMonthly?: null | string;
+    keepWithinYearly?: null | string;
 };
 
 export type DocumentTypeCollectionReferenceResponseModel = {
@@ -8130,6 +8164,35 @@ export type GetDocumentTypeBatchResponses = {
 };
 
 export type GetDocumentTypeBatchResponse = GetDocumentTypeBatchResponses[keyof GetDocumentTypeBatchResponses];
+
+export type GetDocumentTypeCleanupConfigurationData = {
+    body?: never;
+    path?: never;
+    query?: {
+        alias?: string;
+    };
+    url: '/umbraco/management/api/v1/document-type/cleanup-configuration';
+};
+
+export type GetDocumentTypeCleanupConfigurationErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetDocumentTypeCleanupConfigurationResponses = {
+    /**
+     * OK
+     */
+    200: DocumentTypeCleanupConfigurationResponseModel;
+};
+
+export type GetDocumentTypeCleanupConfigurationResponse = GetDocumentTypeCleanupConfigurationResponses[keyof GetDocumentTypeCleanupConfigurationResponses];
 
 export type GetDocumentTypeConfigurationData = {
     body?: never;

@@ -98,6 +98,29 @@ export class DocumentTypeUiHelper extends UiBaseLocators {
     await this.isVisible(this.addCollectionBtn, isVisible);
   }
 
+  async clickExpandHistoryCleanupPeriodButton(period: 'everyVersion' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly') {
+    await this.click(this.page.locator(`umb-document-type-history-cleanup button[data-period="${period}"]`));
+  }
+
+  async selectHistoryCleanupRuleState(rule: string, state: 'inherit' | 'off' | 'all' | 'custom') {
+    await this.selectByValue(this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] select`), state);
+  }
+
+  async enterHistoryCleanupCount(rule: string, value: number) {
+    const input = this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] ~ uui-input input`);
+    await this.enterText(input, value.toString());
+    await input.blur();
+  }
+
+  async enterHistoryCleanupDuration(rule: string, parts: {years?: number; months?: number; days?: number; hours?: number}) {
+    const fields = this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] ~ umb-input-calendar-duration uui-input input`);
+    const values = [parts.years, parts.months, parts.days, parts.hours];
+    for (let index = 0; index < values.length; index++) {
+      await this.enterText(fields.nth(index), values[index]?.toString() ?? '');
+    }
+    await fields.last().blur();
+  }
+
   async isPreventCleanupButtonVisible(isVisible: boolean = true) {
     await this.isVisible(this.preventCleanupBtn, isVisible);
   }

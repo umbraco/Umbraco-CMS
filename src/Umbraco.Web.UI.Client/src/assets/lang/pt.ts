@@ -1812,8 +1812,6 @@ export default {
 		usingEditor: 'usando este editor será atualizado com as novas definições.',
 		historyCleanupHeading: 'Limpeza de Histórico',
 		historyCleanupDescription: 'Permitir substituir as definições globais de limpeza do histórico.',
-		historyCleanupKeepAllVersionsNewerThanDays: 'Manter todas as versões mais recentes do que dias',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Manter a versão mais recente por dia durante dias',
 		historyCleanupPreventCleanup: 'Prevenir limpeza',
 		historyCleanupEnableCleanup: 'Ativar limpeza',
 		historyCleanupGloballyDisabled:

@@ -22,7 +22,8 @@ internal sealed class ElementVersionService : ContentVersionServiceBase<IElement
         IEntityService entityService,
         IElementService contentService,
         IUserIdKeyResolver userIdKeyResolver,
-        IOptionsMonitor<ContentSettings> contentSettings)
+        IOptionsMonitor<ContentSettings> contentSettings,
+        IKeyValueService keyValueService)
         : base(
             logger,
             elementVersionRepository,
@@ -34,7 +35,8 @@ internal sealed class ElementVersionService : ContentVersionServiceBase<IElement
             entityService,
             contentService,
             userIdKeyResolver,
-            contentSettings)
+            contentSettings,
+            keyValueService)
     {
     }
 

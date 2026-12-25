@@ -1351,23 +1351,33 @@ namespace Umbraco.Cms.Infrastructure.Packaging
                 withCleanup.HistoryCleanup.PreventCleanup = preventCleanup;
             }
 
-            if (int.TryParse(element.Attribute("keepAllVersionsNewerThanDays")?.Value, out var keepAll))
+            withCleanup.HistoryCleanup.Rules = new ContentVersionRetentionRules
             {
-                withCleanup.HistoryCleanup.KeepAllVersionsNewerThanDays = keepAll;
-            }
-            else
-            {
-                withCleanup.HistoryCleanup.KeepAllVersionsNewerThanDays = null;
-            }
+                KeepLast = ReadRuleCount("keepLast"),
+                KeepHourly = ReadRuleCount("keepHourly"),
+                KeepDaily = ReadRuleCount("keepDaily"),
+                KeepWeekly = ReadRuleCount("keepWeekly"),
+                KeepMonthly = ReadRuleCount("keepMonthly"),
+                KeepYearly = ReadRuleCount("keepYearly"),
+                KeepWithin = ReadDuration("keepWithin") ?? ReadDays("keepAllVersionsNewerThanDays"),
+                KeepWithinHourly = ReadDuration("keepWithinHourly"),
+                KeepWithinDaily = ReadDuration("keepWithinDaily") ?? ReadDays("keepLatestVersionPerDayForDays"),
+                KeepWithinWeekly = ReadDuration("keepWithinWeekly"),
+                KeepWithinMonthly = ReadDuration("keepWithinMonthly"),
+                KeepWithinYearly = ReadDuration("keepWithinYearly"),
+            };
 
-            if (int.TryParse(element.Attribute("keepLatestVersionPerDayForDays")?.Value, out var keepLatest))
-            {
-                withCleanup.HistoryCleanup.KeepLatestVersionPerDayForDays = keepLatest;
-            }
-            else
-            {
-                withCleanup.HistoryCleanup.KeepLatestVersionPerDayForDays = null;
-            }
+            int? ReadCount(string name)
+                => int.TryParse(element.Attribute(name)?.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+            int? ReadRuleCount(string name)
+                => ReadCount(name) is >= -1 and int count ? count : null;
+
+            CalendarDuration? ReadDuration(string name)
+                => CalendarDuration.TryParse(element.Attribute(name)?.Value, ContentVersionRetentionRules.DurationUnits, out CalendarDuration value) ? value : null;
+
+            CalendarDuration? ReadDays(string name)
+                => ReadCount(name) is >= 0 and int days ? CalendarDuration.FromDays(days) : null;
         }
 
         private void UpdateContentTypesAllowedTemplates(

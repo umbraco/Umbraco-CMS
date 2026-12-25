@@ -2,6 +2,7 @@
 // See LICENSE for more details.
 
 using System.ComponentModel;
+using Microsoft.Extensions.Options;
 
 namespace Umbraco.Cms.Core.Configuration.Models;
 
@@ -244,6 +245,7 @@ public class ContentSettings
     /// <summary>
     ///     Gets or sets the model representing the global content version cleanup policy
     /// </summary>
+    [ValidateObjectMembers]
     public ContentVersionCleanupPolicySettings ContentVersionCleanupPolicy { get; set; } = new();
 
     /// <summary>

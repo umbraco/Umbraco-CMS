@@ -2,6 +2,7 @@ using System.Globalization;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -33,6 +34,9 @@ internal static class ContentTypeFactory
             contentType.DisableChangeTracking();
 
             BuildCommonEntity(contentType, dto);
+
+            ContentVersionRetentionRules rules = ContentVersionCleanupPolicySerializer.Deserialize(dto.VersionCleanupPolicy, dto.NodeId, out var preventCleanup);
+            contentType.HistoryCleanup = new HistoryCleanup { PreventCleanup = preventCleanup, Rules = rules };
 
             // reset dirty initial properties (U4-1946)
             contentType.ResetDirtyProperties(false);
@@ -159,6 +163,9 @@ internal static class ContentTypeFactory
             IsElement = entity.IsElement,
             AllowedInLibrary = entity.AllowedInLibrary,
             Variations = (byte)entity.Variations,
+            VersionCleanupPolicy = entity is IContentType { HistoryCleanup: { } historyCleanup }
+                ? ContentVersionCleanupPolicySerializer.Serialize(historyCleanup.PreventCleanup, historyCleanup.Rules)
+                : null,
             NodeDto = BuildNodeDto(entity, nodeObjectType),
         };
         return contentTypeDto;

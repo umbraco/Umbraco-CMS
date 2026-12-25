@@ -17,6 +17,7 @@ internal class ContentTypeDto
 
     // Public constants to bind properties between DTOs
     public const string VariationsColumnName = "variations";
+    public const string VersionCleanupPolicyColumnName = "versionCleanupPolicy";
 
     /// <summary>
     /// Gets or sets the primary key of the content type.
@@ -97,6 +98,14 @@ internal class ContentTypeDto
     [Column(VariationsColumnName)]
     [Constraint(Default = "1" /*ContentVariation.InvariantNeutral*/)]
     public byte Variations { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version cleanup policy of the content type, serialized as JSON.
+    /// </summary>
+    [Column(VersionCleanupPolicyColumnName)]
+    [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
+    [NullSetting(NullSetting = NullSettings.Null)]
+    public string? VersionCleanupPolicy { get; set; }
 
     /// <summary>
     /// Gets or sets the <see cref="Umbraco.Cms.Infrastructure.Persistence.Dtos.NodeDto"/> associated with this content type.

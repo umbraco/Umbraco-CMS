@@ -1,5 +1,9 @@
 import { UMB_DOCUMENT_TYPE_WORKSPACE_CONTEXT } from '../../document-type-workspace.context-token.js';
+import './document-type-history-cleanup.element.js';
+import type { UmbDocumentTypeHistoryCleanupElement } from './document-type-history-cleanup.element.js';
 import { UmbDocumentTypeConfigurationRepository } from '../../../../configuration/configuration.repository.js';
+import type { UmbDocumentTypeCleanupConfigurationModel } from '../../../../configuration/types.js';
+import type { UmbDocumentTypeCleanupModel } from '../../../../types.js';
 import {
 	css,
 	html,
@@ -9,8 +13,9 @@ import {
 	nothing,
 	type PropertyValues,
 } from '@umbraco-cms/backoffice/external/lit';
+import type { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import type { UUIBooleanInputEvent, UUIToggleElement } from '@umbraco-cms/backoffice/external/uui';
+import type { UUIToggleElement } from '@umbraco-cms/backoffice/external/uui';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import type { UmbWorkspaceViewElement } from '@umbraco-cms/backoffice/workspace';
 
@@ -28,13 +33,10 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 	private _isElement?: boolean;
 
 	@state()
-	private _keepAllVersionsNewerThanDays?: number | null;
+	private _cleanup?: UmbDocumentTypeCleanupModel;
 
 	@state()
-	private _keepLatestVersionPerDayForDays?: number | null;
-
-	@state()
-	private _preventCleanup?: boolean;
+	private _cleanupConfiguration?: UmbDocumentTypeCleanupConfigurationModel;
 
 	@state()
 	private _useSegments?: boolean;
@@ -46,6 +48,8 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 	private _isReadOnly = false;
 
 	#configurationRepository = new UmbDocumentTypeConfigurationRepository(this);
+	#cleanupConfigurationAlias?: string;
+	#cleanupConfigurationTimer?: ReturnType<typeof setTimeout>;
 
 	constructor() {
 		super();
@@ -83,11 +87,8 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 			(allowedInLibrary) => (this._allowedInLibrary = allowedInLibrary),
 		);
 
-		this.observe(this.#workspaceContext.cleanup, (cleanup) => {
-			this._preventCleanup = cleanup?.preventCleanup;
-			this._keepAllVersionsNewerThanDays = cleanup?.keepAllVersionsNewerThanDays;
-			this._keepLatestVersionPerDayForDays = cleanup?.keepLatestVersionPerDayForDays;
-		});
+		this.observe(this.#workspaceContext.cleanup, (cleanup) => (this._cleanup = cleanup));
+		this.observe(this.#workspaceContext.alias, (alias) => this.#requestCleanupConfiguration(alias));
 
 		this.observe(
 			this.#workspaceContext.readOnlyGuard.permitted,
@@ -96,31 +97,27 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 		);
 	}
 
-	#setCleanup() {
-		this.#workspaceContext?.setCleanup({
-			preventCleanup: this._preventCleanup ?? false,
-			keepAllVersionsNewerThanDays: this._keepAllVersionsNewerThanDays,
-			keepLatestVersionPerDayForDays: this._keepLatestVersionPerDayForDays,
-		});
-	}
-
-	#onChangePreventCleanup(event: UUIBooleanInputEvent) {
-		this._preventCleanup = event.target.checked;
-		if (this._preventCleanup) {
-			this._keepAllVersionsNewerThanDays = null;
-			this._keepLatestVersionPerDayForDays = null;
+	#requestCleanupConfiguration(alias: string | undefined) {
+		clearTimeout(this.#cleanupConfigurationTimer);
+		if (alias !== this.#cleanupConfigurationAlias) {
+			this._cleanupConfiguration = this._cleanupConfiguration && { ...this._cleanupConfiguration, configured: {} };
 		}
-		this.#setCleanup();
+		this.#cleanupConfigurationAlias = alias;
+		if (!alias) {
+			this._cleanupConfiguration = undefined;
+			return;
+		}
+
+		this.#cleanupConfigurationTimer = setTimeout(async () => {
+			const { data } = await this.#configurationRepository.requestCleanupConfiguration(alias);
+			if (this.#cleanupConfigurationAlias !== alias) return;
+			this._cleanupConfiguration = data;
+		}, 300);
 	}
 
-	#onChangeKeepAllVersionsNewerThanDays(event: Event & { target: HTMLInputElement }) {
-		this._keepAllVersionsNewerThanDays = parseInt(event.target.value);
-		this.#setCleanup();
-	}
-
-	#onChangeKeepLatestVersionPerDayForDays(event: Event & { target: HTMLInputElement }) {
-		this._keepLatestVersionPerDayForDays = parseInt(event.target.value);
-		this.#setCleanup();
+	override disconnectedCallback() {
+		super.disconnectedCallback();
+		clearTimeout(this.#cleanupConfigurationTimer);
 	}
 
 	override render() {
@@ -184,56 +181,15 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 									</umb-localize>
 								</div>
 							`,
-							() => html`
-								<uui-form-layout-item>
-									<uui-toggle
-										id="prevent-cleanup"
-										label=${this.localize.term('contentTypeEditor_historyCleanupPreventCleanup')}
-										.checked=${this._preventCleanup ?? false}
-										?readonly=${this._isReadOnly}
-										@change=${this.#onChangePreventCleanup}></uui-toggle>
-								</uui-form-layout-item>
-
-								${when(
-									!this._preventCleanup,
-									() => html`
-										<uui-form-layout-item>
-											<uui-label slot="label" for="versions-newer-than-days">
-												<umb-localize key="contentTypeEditor_historyCleanupKeepAllVersionsNewerThanDays"
-													>Keep all versions newer than days</umb-localize
-												>
-											</uui-label>
-
-											<uui-input
-												type="number"
-												id="versions-newer-than-days"
-												min="0"
-												label=${this.localize.term('contentTypeEditor_historyCleanupKeepAllVersionsNewerThanDays')}
-												placeholder="7"
-												.value=${this._keepAllVersionsNewerThanDays?.toString() ?? ''}
-												?readonly=${this._isReadOnly}
-												@change=${this.#onChangeKeepAllVersionsNewerThanDays}></uui-input>
-										</uui-form-layout-item>
-
-										<uui-form-layout-item>
-											<uui-label slot="label" for="latest-version-per-day-days">
-												<umb-localize key="contentTypeEditor_historyCleanupKeepLatestVersionPerDayForDays"
-													>Keep latest version per day for days</umb-localize
-												>
-											</uui-label>
-											<uui-input
-												type="number"
-												id="latest-version-per-day-days"
-												min="0"
-												label=${this.localize.term('contentTypeEditor_historyCleanupKeepLatestVersionPerDayForDays')}
-												placeholder="90"
-												.value=${this._keepLatestVersionPerDayForDays?.toString() ?? ''}
-												?readonly=${this._isReadOnly}
-												@change=${this.#onChangeKeepLatestVersionPerDayForDays}></uui-input>
-										</uui-form-layout-item>
-									`,
-								)}
-							`,
+							() =>
+								html`<umb-document-type-history-cleanup
+									.value=${this._cleanup ?? { preventCleanup: false }}
+									.configuration=${this._cleanupConfiguration}
+									?readonly=${this._isReadOnly}
+									@change=${(event: UmbChangeEvent) =>
+										this.#workspaceContext?.setCleanup(
+											(event.target as UmbDocumentTypeHistoryCleanupElement).value,
+										)}></umb-document-type-history-cleanup>`,
 						)}
 					</div>
 				</umb-property-layout>

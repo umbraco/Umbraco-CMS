@@ -128,6 +128,7 @@ public static partial class Constants
             /// <summary>
             ///     The content version cleanup policy table name.
             /// </summary>
+            [Obsolete("The table was replaced by the cmsContentType.versionCleanupPolicy column. Scheduled for removal in Umbraco 21.")]
             public const string ContentVersionCleanupPolicy = TableNamePrefix + "ContentVersionCleanupPolicy";
 
             /// <summary>

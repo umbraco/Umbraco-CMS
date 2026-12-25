@@ -42,6 +42,26 @@ internal sealed partial class ContentTypeEditingServiceTests
         AssertContentTypeRefreshPayload(refreshedPayloads, contentType.Id, ContentTypeChangeTypes.Create);
     }
 
+    [Test]
+    public async Task Can_Assign_History_Cleanup_Retention_Rules()
+    {
+        var createModel = ContentTypeCreateModel("Test", "test");
+        createModel.Cleanup = new ContentTypeCleanup
+        {
+            Rules = new ContentVersionRetentionRules { KeepLast = 10, KeepWithinWeekly = new CalendarDuration(months: 6) },
+        };
+
+        var result = await ContentTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(result.Success);
+
+        var contentType = await ContentTypeService.GetAsync(result.Result!.Key);
+        Assert.That(contentType!.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules
+        {
+            KeepLast = 10,
+            KeepWithinWeekly = new CalendarDuration(months: 6),
+        }));
+    }
+
     [TestCase(false, false)]
     [TestCase(true, false)]
     [TestCase(false, true)]
@@ -256,10 +276,12 @@ internal sealed partial class ContentTypeEditingServiceTests
             => refreshedPayloads = payloads;
 
         var createModel = ContentTypeCreateModel("Test", "test");
+#pragma warning disable CS0618 // Type or member is obsolete
         createModel.Cleanup = new ContentTypeCleanup
         {
             PreventCleanup = true, KeepAllVersionsNewerThanDays = 123, KeepLatestVersionPerDayForDays = 456
         };
+#pragma warning restore CS0618 // Type or member is obsolete
         var result = await ContentTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
         Assert.IsTrue(result.Success);
         Assert.IsNotNull(result.Result);
@@ -268,8 +290,10 @@ internal sealed partial class ContentTypeEditingServiceTests
         Assert.IsNotNull(contentType);
         Assert.IsNotNull(contentType.HistoryCleanup);
         Assert.IsTrue(contentType.HistoryCleanup.PreventCleanup);
+#pragma warning disable CS0618 // Type or member is obsolete
         Assert.AreEqual(123, contentType.HistoryCleanup.KeepAllVersionsNewerThanDays);
         Assert.AreEqual(456, contentType.HistoryCleanup.KeepLatestVersionPerDayForDays);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         AssertContentTypeRefreshPayload(refreshedPayloads, contentType.Id, ContentTypeChangeTypes.Create);
     }

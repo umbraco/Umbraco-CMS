@@ -25,8 +25,10 @@ export class DocumentTypeBuilder {
   folderId: string;
   defaultTemplateId: string;
   preventCleanup: boolean;
-  keepAllVersionsNewerThanDays: number;
-  keepLatestVersionPerDayForDays: number;
+  keepLast: number;
+  keepYearly: number;
+  keepWithin: string;
+  keepWithinMonthly: string;
   allowedInLibrary: boolean;
 
   constructor() {
@@ -122,13 +124,23 @@ export class DocumentTypeBuilder {
     return this;
   }
 
-  withKeepAllVersionsNewerThanDays(keepAllVersionsNewerThanDays: number) {
-    this.keepAllVersionsNewerThanDays = keepAllVersionsNewerThanDays;
+  withKeepLast(keepLast: number) {
+    this.keepLast = keepLast;
     return this;
   }
 
-  withKeepLatestVersionPerDayForDays(keepLatestVersionPerDayForDays: number) {
-    this.keepLatestVersionPerDayForDays = keepLatestVersionPerDayForDays;
+  withKeepYearly(keepYearly: number) {
+    this.keepYearly = keepYearly;
+    return this;
+  }
+
+  withKeepWithin(keepWithin: string) {
+    this.keepWithin = keepWithin;
+    return this;
+  }
+
+  withKeepWithinMonthly(keepWithinMonthly: string) {
+    this.keepWithinMonthly = keepWithinMonthly;
     return this;
   }
 
@@ -181,8 +193,10 @@ export class DocumentTypeBuilder {
       defaultTemplate: this.defaultTemplateId ? {id: this.defaultTemplateId} : null,
       cleanup: {
         preventCleanup: this.preventCleanup || false,
-        keepAllVersionsNewerThanDays: this.keepAllVersionsNewerThanDays || null,
-        keepLatestVersionPerDayForDays: this.keepLatestVersionPerDayForDays || null
+        keepLast: this.keepLast ?? null,
+        keepYearly: this.keepYearly ?? null,
+        keepWithin: this.keepWithin ?? null,
+        keepWithinMonthly: this.keepWithinMonthly ?? null
       }
     };
   }

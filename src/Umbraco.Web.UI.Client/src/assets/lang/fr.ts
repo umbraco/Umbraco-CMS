@@ -1974,8 +1974,6 @@ export default {
 			'Vous avez apporté des modifications à cette propriété. Etes-vous certain.e de vouloir les annuler?',
 		historyCleanupHeading: "Nettoyer l'historique",
 		historyCleanupDescription: "Autoriser le remplacement des paramètres globaux de nettoyage de l'historique.",
-		historyCleanupKeepAllVersionsNewerThanDays: 'Garder toutes les versions plus récentes que jours',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Garder la dernière version quotidienne pendant jours',
 		historyCleanupPreventCleanup: 'Empêcher le nettoyage',
 		historyCleanupEnableCleanup: 'Activer le nettoyage',
 		historyCleanupGloballyDisabled:

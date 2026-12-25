@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.ContentTypeEditing;
@@ -127,8 +125,7 @@ internal sealed class ContentTypeEditingService : ContentTypeEditingServiceBase<
     {
         contentType.HistoryCleanup ??= new HistoryCleanup();
         contentType.HistoryCleanup.PreventCleanup = model.Cleanup.PreventCleanup;
-        contentType.HistoryCleanup.KeepAllVersionsNewerThanDays = model.Cleanup.KeepAllVersionsNewerThanDays;
-        contentType.HistoryCleanup.KeepLatestVersionPerDayForDays = model.Cleanup.KeepLatestVersionPerDayForDays;
+        contentType.HistoryCleanup.Rules = model.Cleanup.GetRetentionRules();
     }
 
     // update allowed templates and assign default template

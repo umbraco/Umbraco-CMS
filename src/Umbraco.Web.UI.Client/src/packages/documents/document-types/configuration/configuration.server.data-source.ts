@@ -1,4 +1,4 @@
-import type { UmbDocumentTypeConfigurationModel } from './types.js';
+import type { UmbDocumentTypeCleanupConfigurationModel, UmbDocumentTypeConfigurationModel } from './types.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { DocumentTypeService } from '@umbraco-cms/backoffice/external/backend-api';
 import type { UmbDataSourceResponse } from '@umbraco-cms/backoffice/repository';
@@ -22,6 +22,27 @@ export class UmbDocumentTypeConfigurationServerDataSource extends UmbControllerB
 			};
 
 			return { data: mappedData };
+		}
+
+		return { error };
+	}
+
+	/**
+	 * Gets the global history cleanup settings and the ones that configuration or code enforce for a document type.
+	 * @param {string} alias - The alias of the document type.
+	 * @returns {Promise<UmbDataSourceResponse<UmbDocumentTypeCleanupConfigurationModel>>} - The cleanup configuration.
+	 * @memberof UmbDocumentTypeConfigurationServerDataSource
+	 */
+	async getCleanupConfiguration(
+		alias: string,
+	): Promise<UmbDataSourceResponse<UmbDocumentTypeCleanupConfigurationModel>> {
+		const { data, error } = await tryExecute(
+			this,
+			DocumentTypeService.getDocumentTypeCleanupConfiguration({ query: { alias } }),
+		);
+
+		if (data) {
+			return { data: { enableCleanup: data.enableCleanup, global: data.global, configured: data.configured } };
 		}
 
 		return { error };

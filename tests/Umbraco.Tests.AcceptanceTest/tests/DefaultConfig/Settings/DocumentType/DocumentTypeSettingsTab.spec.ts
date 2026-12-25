@@ -1,4 +1,4 @@
-import {ConstantHelper, test} from "@umbraco/acceptance-test-helpers";
+import {AliasHelper, ConstantHelper, DocumentTypeBuilder, test} from "@umbraco/acceptance-test-helpers";
 import {expect} from "@playwright/test";
 
 const documentTypeName = 'TestDocumentType';
@@ -76,6 +76,53 @@ test('can disable history cleanup for a document type', async ({umbracoApi, umbr
   // Assert
   const documentTypeData = await umbracoApi.documentType.getByName(documentTypeName);
   expect(documentTypeData.cleanup.preventCleanup).toBeTruthy();
+});
+
+test('can set history cleanup rules for a document type', async ({umbracoApi, umbracoUi}) => {
+  // Arrange
+  await umbracoApi.documentType.createDefaultDocumentType(documentTypeName);
+  await umbracoUi.documentType.goToSection(ConstantHelper.sections.settings);
+
+  // Act
+  await umbracoUi.documentType.goToDocumentType(documentTypeName);
+  await umbracoUi.documentType.clickDocumentTypeSettingsTab();
+  await umbracoUi.documentType.clickExpandHistoryCleanupPeriodButton('everyVersion');
+  await umbracoUi.documentType.selectHistoryCleanupRuleState('keepLast', 'custom');
+  await umbracoUi.documentType.enterHistoryCleanupCount('keepLast', 10);
+  await umbracoUi.documentType.clickExpandHistoryCleanupPeriodButton('monthly');
+  await umbracoUi.documentType.selectHistoryCleanupRuleState('keepWithinMonthly', 'custom');
+  await umbracoUi.documentType.enterHistoryCleanupDuration('keepWithinMonthly', {months: 6});
+  await umbracoUi.documentType.clickSaveButtonAndWaitForDocumentTypeToBeUpdated();
+
+  // Assert
+  const documentTypeData = await umbracoApi.documentType.getByName(documentTypeName);
+  expect(documentTypeData.cleanup.keepLast).toBe(10);
+  expect(documentTypeData.cleanup.keepWithinMonthly).toBe('P6M');
+});
+
+test('keeps history cleanup rules that were not edited', async ({umbracoApi, umbracoUi}) => {
+  // Arrange
+  const documentType = new DocumentTypeBuilder()
+    .withName(documentTypeName)
+    .withAlias(AliasHelper.toAlias(documentTypeName))
+    .withKeepYearly(3)
+    .withKeepWithinMonthly('P6M')
+    .build();
+  await umbracoApi.documentType.create(documentType);
+  await umbracoUi.documentType.goToSection(ConstantHelper.sections.settings);
+
+  // Act
+  await umbracoUi.documentType.goToDocumentType(documentTypeName);
+  await umbracoUi.documentType.clickDocumentTypeSettingsTab();
+  await umbracoUi.documentType.clickExpandHistoryCleanupPeriodButton('everyVersion');
+  await umbracoUi.documentType.selectHistoryCleanupRuleState('keepLast', 'off');
+  await umbracoUi.documentType.clickSaveButtonAndWaitForDocumentTypeToBeUpdated();
+
+  // Assert
+  const documentTypeData = await umbracoApi.documentType.getByName(documentTypeName);
+  expect(documentTypeData.cleanup.keepLast).toBe(0);
+  expect(documentTypeData.cleanup.keepYearly).toBe(3);
+  expect(documentTypeData.cleanup.keepWithinMonthly).toBe('P6M');
 });
 
 test('cannot see History Cleanup section in Settings tab for an Element Type without Allow in Library', async ({umbracoApi, umbracoUi}) => {

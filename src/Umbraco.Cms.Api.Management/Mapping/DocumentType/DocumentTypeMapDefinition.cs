@@ -69,11 +69,26 @@ public class DocumentTypeMapDefinition : ContentTypeMapDefinition<IContentType, 
 
         if (source.HistoryCleanup != null)
         {
+            ContentVersionRetentionRules rules = source.HistoryCleanup.Rules;
             target.Cleanup = new DocumentTypeCleanup
             {
                 PreventCleanup = source.HistoryCleanup.PreventCleanup,
+#pragma warning disable CS0618 // Type or member is obsolete
                 KeepAllVersionsNewerThanDays = source.HistoryCleanup.KeepAllVersionsNewerThanDays,
-                KeepLatestVersionPerDayForDays = source.HistoryCleanup.KeepLatestVersionPerDayForDays
+                KeepLatestVersionPerDayForDays = source.HistoryCleanup.KeepLatestVersionPerDayForDays,
+#pragma warning restore CS0618 // Type or member is obsolete
+                KeepLast = rules.KeepLast,
+                KeepHourly = rules.KeepHourly,
+                KeepDaily = rules.KeepDaily,
+                KeepWeekly = rules.KeepWeekly,
+                KeepMonthly = rules.KeepMonthly,
+                KeepYearly = rules.KeepYearly,
+                KeepWithin = rules.KeepWithin?.ToString(),
+                KeepWithinHourly = rules.KeepWithinHourly?.ToString(),
+                KeepWithinDaily = rules.KeepWithinDaily?.ToString(),
+                KeepWithinWeekly = rules.KeepWithinWeekly?.ToString(),
+                KeepWithinMonthly = rules.KeepWithinMonthly?.ToString(),
+                KeepWithinYearly = rules.KeepWithinYearly?.ToString(),
             };
         }
     }

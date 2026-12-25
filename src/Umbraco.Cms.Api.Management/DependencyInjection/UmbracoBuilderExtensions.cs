@@ -113,6 +113,7 @@ public static partial class UmbracoBuilderExtensions
                             return Task.CompletedTask;
                         });
                         options.AddSchemaTransformer<FixFileReturnTypesTransformer>();
+                        options.AddSchemaTransformer<CalendarDurationSchemaTransformer>();
                         options.AddOperationTransformer<ResponseHeaderTransformer>();
                         options.AddOperationTransformer<NotificationHeaderTransformer>();
                     }));

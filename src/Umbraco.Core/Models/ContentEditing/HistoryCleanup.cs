@@ -9,8 +9,7 @@ namespace Umbraco.Cms.Core.Models.ContentEditing;
 [DataContract(Name = "historyCleanup", Namespace = "")]
 public class HistoryCleanup : BeingDirtyBase
 {
-    private int? _keepAllVersionsNewerThanDays;
-    private int? _keepLatestVersionPerDayForDays;
+    private ContentVersionRetentionRules _rules = ContentVersionRetentionRules.None;
     private bool _preventCleanup;
 
     /// <summary>
@@ -24,22 +23,34 @@ public class HistoryCleanup : BeingDirtyBase
     }
 
     /// <summary>
-    ///     Gets or sets the number of days to keep all versions of this content.
+    ///     Gets or sets the retention rules for this content type; rules left <c>null</c> use the global settings.
     /// </summary>
-    [DataMember(Name = "keepAllVersionsNewerThanDays")]
-    public int? KeepAllVersionsNewerThanDays
+    [DataMember(Name = "rules")]
+    public ContentVersionRetentionRules Rules
     {
-        get => _keepAllVersionsNewerThanDays;
-        set => SetPropertyValueAndDetectChanges(value, ref _keepAllVersionsNewerThanDays, nameof(KeepAllVersionsNewerThanDays));
+        get => _rules;
+        set => SetPropertyValueAndDetectChanges(value ?? ContentVersionRetentionRules.None, ref _rules!, nameof(Rules));
     }
 
     /// <summary>
-    ///     Gets or sets the number of days to keep the latest version per day for this content.
+    ///     Gets or sets the number of days to keep all versions of this content; <c>null</c> or a negative value uses the global setting.
     /// </summary>
+    [Obsolete("Use Rules.KeepWithin instead. Scheduled for removal in Umbraco 21.")]
+    [DataMember(Name = "keepAllVersionsNewerThanDays")]
+    public int? KeepAllVersionsNewerThanDays
+    {
+        get => Rules.KeepWithin?.ToWholeDays();
+        set => Rules = Rules with { KeepWithin = ContentVersionRetentionRules.DurationFromLegacyDays(value) };
+    }
+
+    /// <summary>
+    ///     Gets or sets the number of days to keep the latest version per day for this content; <c>null</c> or a negative value uses the global setting.
+    /// </summary>
+    [Obsolete("Use Rules.KeepWithinDaily instead. Scheduled for removal in Umbraco 21.")]
     [DataMember(Name = "keepLatestVersionPerDayForDays")]
     public int? KeepLatestVersionPerDayForDays
     {
-        get => _keepLatestVersionPerDayForDays;
-        set => SetPropertyValueAndDetectChanges(value, ref _keepLatestVersionPerDayForDays, nameof(KeepLatestVersionPerDayForDays));
+        get => Rules.KeepWithinDaily?.ToWholeDays();
+        set => Rules = Rules with { KeepWithinDaily = ContentVersionRetentionRules.DurationFromLegacyDays(value) };
     }
 }
