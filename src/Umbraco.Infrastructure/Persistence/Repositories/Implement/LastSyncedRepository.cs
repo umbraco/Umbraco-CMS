@@ -102,9 +102,10 @@ public class LastSyncedRepository : RepositoryBase, ILastSyncedRepository
                 .From<CacheInstructionDto>();
         var maxId = await Database.ExecuteScalarAsync<int>(maxIdSql);
 
+        // An old entry that points to the newest instruction belongs to an idle server that is up to date, so it's kept.
         Sql sql =
             new Sql().Append(
-                @$"DELETE FROM {QuoteTableName("umbracoLastSynced")} WHERE {QuoteColumnName("lastSyncedDate")} < @pruneDate OR {QuoteColumnName("lastSyncedInternalId")} > @maxId AND {QuoteColumnName("lastSyncedExternalId")} > @maxId;",
+                @$"DELETE FROM {QuoteTableName("umbracoLastSynced")} WHERE {QuoteColumnName("lastSyncedDate")} < @pruneDate AND ({QuoteColumnName("lastSyncedExternalId")} IS NULL OR {QuoteColumnName("lastSyncedExternalId")} <> @maxId) OR {QuoteColumnName("lastSyncedInternalId")} > @maxId AND {QuoteColumnName("lastSyncedExternalId")} > @maxId;",
                 new { pruneDate, maxId });
 
         await Database.ExecuteAsync(sql);
