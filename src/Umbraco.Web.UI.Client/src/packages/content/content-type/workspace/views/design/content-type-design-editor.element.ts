@@ -16,12 +16,7 @@ import type { UUIInputElement, UUIInputEvent, UUITabElement } from '@umbraco-cms
 import { encodeFolderName } from '@umbraco-cms/backoffice/router';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { CompositionTypeModel } from '@umbraco-cms/backoffice/external/backend-api';
-import type {
-	IComponentRoute,
-	UmbRoute,
-	UmbRouterSlotChangeEvent,
-	UmbRouterSlotInitEvent,
-} from '@umbraco-cms/backoffice/router';
+import type { UmbRoute, UmbRouterSlotChangeEvent, UmbRouterSlotInitEvent } from '@umbraco-cms/backoffice/router';
 import type {
 	ManifestWorkspaceViewContentTypeDesignEditorKind,
 	UmbWorkspaceViewElement,
@@ -32,6 +27,8 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
 
 import '@umbraco-cms/backoffice/components';
+
+const ROOT_TAB_PATH = 'root';
 
 @customElement('umb-content-type-design-editor')
 export class UmbContentTypeDesignEditorElement extends UmbLitElement implements UmbWorkspaceViewElement {
@@ -103,6 +100,7 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 	#designContext = new UmbContentTypeDesignEditorContext(this);
 	#tabsStructureHelper = new UmbContentTypeContainerStructureHelper<UmbContentTypeModel>(this);
 	#currentTabComponent?: UmbContentTypeDesignEditorTabElement;
+	#currentTabPath?: string;
 	#processingTabId?: string;
 
 	set manifest(value: ManifestWorkspaceViewContentTypeDesignEditorKind) {
@@ -229,30 +227,22 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 		let activeTabName: string | undefined = undefined;
 
 		routes.push({
-			path: 'root',
+			path: ROOT_TAB_PATH,
 			component: () => import('./content-type-design-editor-tab.element.js'),
-			setup: (component) => {
-				this.#currentTabComponent = component as UmbContentTypeDesignEditorTabElement;
-				this.#currentTabComponent.containerId = null;
-				this.#currentTabComponent.readonly = this._isReadOnly;
-			},
+			setup: (component) => this.#setCurrentTab(component as UmbContentTypeDesignEditorTabElement, ROOT_TAB_PATH),
 		});
 
 		if (this._tabs.length > 0) {
 			this._tabs?.forEach((tab) => {
 				const tabName = tab.name && tab.name !== '' ? tab.name : '-';
-				const path = `tab/${encodeFolderName(tabName)}`;
+				const path = this.#getTabPath(tab.name);
 				if (tab.ownerId && tab.ownerId === this.#processingTabId) {
 					activeTabName = tabName;
 				}
 				routes.push({
 					path,
 					component: () => import('./content-type-design-editor-tab.element.js'),
-					setup: (component) => {
-						this.#currentTabComponent = component as UmbContentTypeDesignEditorTabElement;
-						this.#currentTabComponent.containerId = tab.ownerId ?? tab.ids[0];
-						this.#currentTabComponent.readonly = this._isReadOnly;
-					},
+					setup: (component) => this.#setCurrentTab(component as UmbContentTypeDesignEditorTabElement, path),
 				});
 			});
 		}
@@ -280,18 +270,14 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 			guards: [() => this.#processingTabId === undefined],
 			setup: () => {
 				this.#currentTabComponent = undefined;
+				this.#currentTabPath = undefined;
 			},
 		});
 
 		this._routes = routes;
 
-		// If we have a active tab, then we want to make sure its up to date with latest tab id, as an already active route is not getting its setup method triggered again [NL]
-		if (this._activePath && this.#currentTabComponent) {
-			const route = routes.find((x) => this._routerPath + '/' + x.path === this._activePath) as
-				| IComponentRoute
-				| undefined;
-			route?.setup?.(this.#currentTabComponent, undefined as any);
-		}
+		// An already active route does not get its setup method triggered again, so bring its tab up to date here.
+		this.#updateCurrentTab();
 
 		// If we have an active tab name, then we might have a active tab name re-name, then we will redirect to the new name if it has been changed: [NL]
 		if (activeTabName !== undefined) {
@@ -308,6 +294,32 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 					// Or maybe its just about we just send the updated tabName to the view, and let it handle the update itself [NL]
 				}
 			}
+		}
+	}
+
+	#getTabPath(tabName: string | null | undefined) {
+		return `tab/${encodeFolderName(tabName || '-')}`;
+	}
+
+	#setCurrentTab(component: UmbContentTypeDesignEditorTabElement, path: string) {
+		this.#currentTabComponent = component;
+		this.#currentTabPath = path;
+		component.readonly = this._isReadOnly;
+		this.#updateCurrentTab();
+	}
+
+	// The router keeps its routes while the paths are the same, so the container is looked up here and not when the route is created.
+	#updateCurrentTab() {
+		if (!this.#currentTabComponent) return;
+
+		if (this.#currentTabPath === ROOT_TAB_PATH) {
+			this.#currentTabComponent.containerId = null;
+			return;
+		}
+
+		const tab = this._tabs?.find((x) => this.#getTabPath(x.name) === this.#currentTabPath);
+		if (tab) {
+			this.#currentTabComponent.containerId = tab.ownerId ?? tab.ids[0];
 		}
 	}
 
@@ -364,7 +376,7 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 			new UmbContentTypeMoveRootGroupsIntoFirstTabHelper(this, this.#workspaceContext.structure);
 		}
 		if (tab) {
-			const path = this._routerPath + '/tab/' + encodeFolderName(tab.name && tab.name !== '' ? tab.name : '-');
+			const path = this._routerPath + '/' + this.#getTabPath(tab.name);
 			window.history.replaceState(null, '', path);
 			this.#focusInput();
 		}
@@ -573,7 +585,7 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 	}
 
 	renderRootTab() {
-		const path = this._routerPath + '/root';
+		const path = this._routerPath + '/' + ROOT_TAB_PATH;
 		let rootTabActive = path === this._activePath;
 		if (!rootTabActive && (this._hasRootGroups || this._hasRootProperties)) {
 			rootTabActive = this._routerPath + '/' === this._activePath;
@@ -602,7 +614,7 @@ export class UmbContentTypeDesignEditorElement extends UmbLitElement implements 
 	}
 
 	renderTab(tab: UmbPropertyTypeContainerMergedModel) {
-		const path = this._routerPath + '/tab/' + encodeFolderName(tab.name && tab.name !== '' ? tab.name : '-');
+		const path = this._routerPath + '/' + this.#getTabPath(tab.name);
 		const tabActive = path === this._activePath || this.#isDefaultRouteTab(tab);
 		const ownedTab = tab.ownerId ? true : false;
 
