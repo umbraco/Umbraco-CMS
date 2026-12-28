@@ -209,7 +209,7 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode))
         {
-            await _mediaCacheService.RefreshMemoryCacheAsync(key).BlockUnless(useAsync);
+            await AwaitOrBlock(_mediaCacheService.RefreshMemoryCacheAsync(key), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch))
@@ -226,23 +226,23 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
                 {
                     if (inBin)
                     {
-                        await _mediaCacheService.RemoveFromMemoryCacheAsync(branchKey).BlockUnless(useAsync);
+                        await AwaitOrBlock(_mediaCacheService.RemoveFromMemoryCacheAsync(branchKey), useAsync);
                         continue;
                     }
 
-                    await _mediaCacheService.RefreshMemoryCacheAsync(branchKey).BlockUnless(useAsync);
+                    await AwaitOrBlock(_mediaCacheService.RefreshMemoryCacheAsync(branchKey), useAsync);
                 }
             }
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            await _mediaCacheService.ClearMemoryCacheAsync(CancellationToken.None).BlockUnless(useAsync);
+            await AwaitOrBlock(_mediaCacheService.ClearMemoryCacheAsync(CancellationToken.None), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
-            await _mediaCacheService.RemoveFromMemoryCacheAsync(key).BlockUnless(useAsync);
+            await AwaitOrBlock(_mediaCacheService.RemoveFromMemoryCacheAsync(key), useAsync);
         }
     }
 
@@ -261,8 +261,8 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            await _mediaNavigationManagementService.RebuildAsync().BlockUnless(useAsync);
-            await _mediaNavigationManagementService.RebuildBinAsync().BlockUnless(useAsync);
+            await AwaitOrBlock(_mediaNavigationManagementService.RebuildAsync(), useAsync);
+            await AwaitOrBlock(_mediaNavigationManagementService.RebuildBinAsync(), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode))

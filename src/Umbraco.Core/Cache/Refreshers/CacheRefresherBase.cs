@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Notifications;
@@ -190,6 +191,28 @@ public abstract class CacheRefresherBase<TNotification> : ICacheRefresher
     /// <param name="notification">The notification to publish.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     protected Task OnCacheUpdatedAsync(CacheRefresherNotification notification) => EventAggregator.PublishAsync(notification);
+
+    /// <summary>
+    ///     Awaits a step of a refresh that shares one implementation between the synchronous and asynchronous methods, or
+    ///     blocks until it has completed when the caller can't await it.
+    /// </summary>
+    /// <param name="step">The task of the step.</param>
+    /// <param name="useAsync">Whether the caller can await the step.</param>
+    /// <returns>An awaitable for the step, which has already completed when <paramref name="useAsync" /> is <c>false</c>.</returns>
+    /// <remarks>
+    ///     An implementation that applies this to everything it awaits has always completed when it returns to a
+    ///     synchronous caller, so it needs no other thread to continue on.
+    /// </remarks>
+    private protected static ConfiguredTaskAwaitable AwaitOrBlock(Task step, bool useAsync)
+    {
+        if (useAsync)
+        {
+            return step.ConfigureAwait(false);
+        }
+
+        step.GetAwaiter().GetResult();
+        return Task.CompletedTask.ConfigureAwait(false);
+    }
 
     private protected static bool OverridesOnlySynchronous(Type baseType, Action synchronous, Func<Task> asynchronous)
         => OverridesOnlySynchronous(baseType, (Delegate)synchronous, asynchronous);

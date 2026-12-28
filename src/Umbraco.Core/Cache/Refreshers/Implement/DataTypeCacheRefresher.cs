@@ -334,12 +334,12 @@ public sealed class DataTypeCacheRefresher : PayloadCacheRefresherBase<DataTypeC
 
         if (documentTypeIds.Length > 0)
         {
-            await _documentCacheService.RebuildMemoryCacheByContentTypeAsync(documentTypeIds).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentCacheService.RebuildMemoryCacheByContentTypeAsync(documentTypeIds), useAsync);
         }
 
         if (mediaTypeIds.Length > 0)
         {
-            await _mediaCacheService.RebuildMemoryCacheByContentTypeAsync(mediaTypeIds).BlockUnless(useAsync);
+            await AwaitOrBlock(_mediaCacheService.RebuildMemoryCacheByContentTypeAsync(mediaTypeIds), useAsync);
         }
 
         // In auto models builder mode (InMemoryAuto), the factory reset above invalidates ALL compiled

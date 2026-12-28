@@ -358,7 +358,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
                 {
                     if (removeFromCache)
                     {
-                        await _documentCacheService.RemoveFromMemoryCacheAsync(branchKey).BlockUnless(useAsync);
+                        await AwaitOrBlock(_documentCacheService.RemoveFromMemoryCacheAsync(branchKey), useAsync);
                         continue;
                     }
 
@@ -369,12 +369,12 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            await _documentCacheService.ClearMemoryCacheAsync(CancellationToken.None).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentCacheService.ClearMemoryCacheAsync(CancellationToken.None), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
-            await _documentCacheService.RemoveFromMemoryCacheAsync(key).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentCacheService.RemoveFromMemoryCacheAsync(key), useAsync);
         }
     }
 
@@ -396,34 +396,34 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             // since we need the tree structure to resolve descendant keys.
             if (_documentNavigationQueryService.TryGetDescendantsKeysOrSelfKeys(key, out IEnumerable<Guid>? descendantsOrSelfKeys))
             {
-                await _documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeys).BlockUnless(useAsync);
-                await _documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeys).BlockUnless(useAsync);
+                await AwaitOrBlock(_documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeys), useAsync);
+                await AwaitOrBlock(_documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeys), useAsync);
             }
             else if (_documentNavigationQueryService.TryGetDescendantsKeysOrSelfKeysInBin(key, out IEnumerable<Guid>? descendantsOrSelfKeysInBin))
             {
-                await _documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeysInBin).BlockUnless(useAsync);
-                await _documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeysInBin).BlockUnless(useAsync);
+                await AwaitOrBlock(_documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeysInBin), useAsync);
+                await AwaitOrBlock(_documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeysInBin), useAsync);
             }
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            await _documentUrlService.InitAsync(false, CancellationToken.None).BlockUnless(useAsync);
-            await _documentUrlAliasService.InitAsync(false, CancellationToken.None).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentUrlService.InitAsync(false, CancellationToken.None), useAsync);
+            await AwaitOrBlock(_documentUrlAliasService.InitAsync(false, CancellationToken.None), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode))
         {
             Guid key = payload.Key ?? _idKeyMap.GetKeyForId(payload.Id, UmbracoObjectTypes.Document).Result;
-            await _documentUrlService.UpdateUrlSegmentCacheAsync(key).BlockUnless(useAsync);
-            await _documentUrlAliasService.UpdateAliasCacheAsync(key).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentUrlService.UpdateUrlSegmentCacheAsync(key), useAsync);
+            await AwaitOrBlock(_documentUrlAliasService.UpdateAliasCacheAsync(key), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch))
         {
             Guid key = payload.Key ?? _idKeyMap.GetKeyForId(payload.Id, UmbracoObjectTypes.Document).Result;
-            await _documentUrlService.UpdateUrlSegmentCacheWithDescendantsAsync(key).BlockUnless(useAsync);
-            await _documentUrlAliasService.UpdateAliasCacheWithDescendantsAsync(key).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentUrlService.UpdateUrlSegmentCacheWithDescendantsAsync(key), useAsync);
+            await AwaitOrBlock(_documentUrlAliasService.UpdateAliasCacheWithDescendantsAsync(key), useAsync);
         }
     }
 
@@ -431,8 +431,8 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
     {
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            await _documentNavigationManagementService.RebuildAsync().BlockUnless(useAsync);
-            await _documentNavigationManagementService.RebuildBinAsync().BlockUnless(useAsync);
+            await AwaitOrBlock(_documentNavigationManagementService.RebuildAsync(), useAsync);
+            await AwaitOrBlock(_documentNavigationManagementService.RebuildBinAsync(), useAsync);
         }
 
         if (payload.Key is null)
@@ -536,7 +536,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
     {
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            await _publishStatusManagementService.InitializeAsync(CancellationToken.None).BlockUnless(useAsync);
+            await AwaitOrBlock(_publishStatusManagementService.InitializeAsync(CancellationToken.None), useAsync);
         }
 
         if (payload.Key.HasValue is false)
@@ -546,7 +546,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
-            await _publishStatusManagementService.RemoveAsync(payload.Key.Value, CancellationToken.None).BlockUnless(useAsync);
+            await AwaitOrBlock(_publishStatusManagementService.RemoveAsync(payload.Key.Value, CancellationToken.None), useAsync);
         }
         else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode) && HasPublishStatusUpdates(payload))
         {

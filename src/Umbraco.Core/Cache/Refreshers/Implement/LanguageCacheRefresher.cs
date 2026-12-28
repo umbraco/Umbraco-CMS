@@ -268,10 +268,10 @@ public sealed class LanguageCacheRefresher : PayloadCacheRefresherBase<LanguageC
 
         foreach (JsonPayload payload in payloads.Where(x => x.ChangeType is LanguageChangeType.Add or LanguageChangeType.Remove or LanguageChangeType.ChangeCulture))
         {
-            await _publishStatusManagementService.RefreshCultureAsync(payload.IsoCode, CancellationToken.None).BlockUnless(useAsync);
+            await AwaitOrBlock(_publishStatusManagementService.RefreshCultureAsync(payload.IsoCode, CancellationToken.None), useAsync);
         }
 
-        await _publishStatusManagementService.RefreshDefaultCultureAsync(CancellationToken.None).BlockUnless(useAsync);
+        await AwaitOrBlock(_publishStatusManagementService.RefreshDefaultCultureAsync(CancellationToken.None), useAsync);
     }
 
 

@@ -271,12 +271,12 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
         // Full memory cache rebuild only for changes that affect the stored data
         if (rebuildDocumentTypeIds.Length > 0)
         {
-            await _documentCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildDocumentTypeIds).BlockUnless(useAsync);
+            await AwaitOrBlock(_documentCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildDocumentTypeIds), useAsync);
         }
 
         if (rebuildMediaTypeIds.Length > 0)
         {
-            await _mediaCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildMediaTypeIds).BlockUnless(useAsync);
+            await AwaitOrBlock(_mediaCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildMediaTypeIds), useAsync);
         }
 
         // Clear the converted content cache for the remaining changes (HybridCache entries remain valid).
