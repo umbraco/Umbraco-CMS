@@ -1,6 +1,6 @@
 import { UmbSorterController } from './sorter.controller.js';
 import { expect } from 'vitest';
-import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
+import { aTimeout, fixture, html, nextFrame } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
@@ -13,10 +13,13 @@ class UmbSorterTestElement extends UmbLitElement {
 		getUniqueOfModel: (modelEntry) => {
 			return modelEntry;
 		},
-		identifier: 'Umb.SorterIdentifier.Test',
+		identifier: 'umb.sorter-identifier.test', // Lower case, as the types of a DataTransfer always are.
 		itemSelector: '.item',
 		containerSelector: '#container',
 		disabledItemSelector: '.disabled',
+		onRequestDrop: async ({ unique }) => unique,
+		requestExternalRemove: async () => true,
+		requestExternalInsert: async () => true,
 		// TODO: In theory missing model change callback? [NL]
 	});
 
@@ -251,6 +254,37 @@ describe('UmbSorterController', () => {
 			await dragAndCancel(0);
 			await dragAndCancel(0);
 			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
+		});
+	});
+
+	describe('native drag', () => {
+		it('accepts an incoming item while the drag data is read-only', async () => {
+			element.sorter.setModel(['1', '2', '3', '4']);
+			await nextFrame(); // Let the sorter set up its container.
+
+			const dataTransfer = new DataTransfer();
+			dataTransfer.setData(`text/umb-sorter-identifier#${element.sorter.identifier.toString()}`, 'true');
+			dataTransfer.setData('text/umb-sorter-item-unique#5', 'true');
+			// Outside dragstart, Firefox throws on a write to the drag data, where other browsers ignore it (#21360).
+			dataTransfer.setData = () => {
+				throw new DOMException('Modifications are not allowed', 'NoModificationAllowedError');
+			};
+
+			const item = element.shadowRoot!.getElementById('1')!;
+			const { x, y } = item.getBoundingClientRect();
+			const dragOver = new DragEvent('dragover', {
+				dataTransfer,
+				bubbles: true,
+				cancelable: true,
+				clientX: x + 1,
+				clientY: y + 1,
+			});
+			item.dispatchEvent(dragOver);
+			await aTimeout(0);
+			item.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true }));
+
+			expect(dragOver.defaultPrevented).to.be.true;
+			expect(element.sorter.getModel()).to.deep.equal(['5', '1', '2', '3', '4']);
 		});
 	});
 });
