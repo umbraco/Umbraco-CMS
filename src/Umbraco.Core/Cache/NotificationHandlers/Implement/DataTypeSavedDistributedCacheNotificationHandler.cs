@@ -22,9 +22,17 @@ public sealed class DataTypeSavedDistributedCacheNotificationHandler : SavedDist
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<IDataType> entities, IDictionary<string, object?> state)
     {
         _distributedCache.RefreshDataTypeCache(entities);
         _distributedCache.RefreshValueEditorCache(entities);
+    }
+
+    /// <inheritdoc />
+    protected override async Task HandleAsync(IEnumerable<IDataType> entities, IDictionary<string, object?> state)
+    {
+        await _distributedCache.RefreshDataTypeCacheAsync(entities).ConfigureAwait(false);
+        await _distributedCache.RefreshValueEditorCacheAsync(entities).ConfigureAwait(false);
     }
 }

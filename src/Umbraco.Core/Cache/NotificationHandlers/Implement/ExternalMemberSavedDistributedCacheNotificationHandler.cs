@@ -25,6 +25,11 @@ public sealed class ExternalMemberSavedDistributedCacheNotificationHandler : Sav
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<ExternalMemberIdentity> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshExternalMemberCache(entities, state);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ExternalMemberIdentity> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshExternalMemberCacheAsync(entities, state);
 }

@@ -9,6 +9,12 @@ namespace Umbraco.Cms.Core.Events;
 /// <summary>
 /// Defines an object that channels events from multiple objects into a single object to simplify registration for clients.
 /// </summary>
+/// <remarks>
+/// Notifications are handled in the order they are published. Consecutive notifications of the same type are handled
+/// together: first by all <see cref="INotificationHandler{TNotification}" />s, then by all
+/// <see cref="INotificationAsyncHandler{TNotification}" />s, both in registration order. Only then is the next notification
+/// handled. A cancelled token skips the remaining asynchronous handlers, but not the synchronous ones.
+/// </remarks>
 public interface IEventAggregator
 {
     /// <summary>

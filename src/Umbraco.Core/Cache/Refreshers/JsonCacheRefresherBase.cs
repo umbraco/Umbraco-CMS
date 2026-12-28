@@ -36,6 +36,26 @@ public abstract class JsonCacheRefresherBase<TNotification, TJsonPayload> : Cach
     public virtual void Refresh(string json) =>
         OnCacheUpdated(NotificationFactory.Create<TNotification>(json, MessageType.RefreshByJson));
 
+    /// <summary>
+    ///     Refreshes asynchronously as specified by a json payload.
+    /// </summary>
+    /// <param name="json">The json payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     When a subclass overrides the synchronous method but not this one, the default implementation calls that
+    ///     override, so the customization is kept. Override both methods to customize the refresh and keep it asynchronous.
+    /// </remarks>
+    public virtual Task RefreshAsync(string json)
+    {
+        if (OverridesOnlySynchronous<string>(typeof(JsonCacheRefresherBase<TNotification, TJsonPayload>), Refresh, RefreshAsync))
+        {
+            Refresh(json);
+            return Task.CompletedTask;
+        }
+
+        return OnCacheUpdatedAsync(NotificationFactory.Create<TNotification>(json, MessageType.RefreshByJson));
+    }
+
     /// <inheritdoc />
     public virtual void RefreshInternal(string json)
     {

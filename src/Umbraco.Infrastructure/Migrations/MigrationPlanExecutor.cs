@@ -351,7 +351,7 @@ public class MigrationPlanExecutor : IMigrationPlanExecutor
         _appCaches.RuntimeCache.Clear();
         _appCaches.IsolatedCaches.ClearAllCaches();
         await _databaseCacheRebuilder.RebuildAsync(false);
-        _distributedCache.RefreshAllPublishedSnapshot();
+        await _distributedCache.RefreshAllPublishedSnapshotAsync();
         _publishedContentTypeFactory.ClearDataTypeCache();
     }
 

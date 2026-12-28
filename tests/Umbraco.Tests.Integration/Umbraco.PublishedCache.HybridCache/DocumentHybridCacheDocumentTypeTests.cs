@@ -28,8 +28,8 @@ internal sealed class DocumentHybridCacheDocumentTypeTests : UmbracoIntegrationT
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
-        builder.AddNotificationHandler<ContentTypeChangedNotification, ContentTypeChangedDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTypeChangedNotification, ContentTypeChangedDistributedCacheNotificationHandler>();
         builder.AddNotificationHandler<ContentTypeChangedNotification, ContentTypeChangeCapture>();
         builder.Services.AddSingleton(_capturedContentTypeChanges);
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();

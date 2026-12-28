@@ -58,6 +58,13 @@ builder.AddNotificationHandler<ContentSavedNotification, MyNotificationHandler>(
 
 **Key interface**: `IEventAggregator` - publishes notifications to handlers
 
+**Handler order**: notifications are handled in the order they are published. Consecutive notifications of the same type go
+to all `INotificationHandler<T>` handlers, then to all `INotificationAsyncHandler<T>` handlers, before the next notification
+is handled. The distributed cache handlers that refresh the caches are asynchronous. A handler that reads changed data from a
+cache (published content, URLs, navigation) must therefore be asynchronous, or handle a notification that is published after the
+one that refreshes the cache. `AddCoreNotifications` registers the distributed cache handlers before all other asynchronous
+handlers of the same notification.
+
 ### Durable handlers vs. distributed-cache-only publishers
 
 A handler that only implements `INotificationHandler<T>` / `INotificationAsyncHandler<T>`

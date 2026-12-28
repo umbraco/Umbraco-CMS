@@ -22,6 +22,11 @@ public sealed class DictionaryItemSavedDistributedCacheNotificationHandler : Sav
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<IDictionaryItem> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshDictionaryCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IDictionaryItem> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshDictionaryCacheAsync(entities);
 }

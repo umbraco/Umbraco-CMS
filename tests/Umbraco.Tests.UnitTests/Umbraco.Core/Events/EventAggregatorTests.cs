@@ -228,6 +228,101 @@ public class EventAggregatorTests
         Assert.AreEqual(0, notifications[2].SubscriberCount, "ChildNotification should not be handled, since it has no registered IDistributedCacheNotificationHandler.");
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Handlers_Run_In_Publish_Order_With_Synchronous_Handlers_First_Per_Notification_Type(bool publishAsynchronously)
+    {
+        var calls = new List<string>();
+        IEventAggregator aggregator = CreateRecordingAggregator(calls);
+
+        await PublishAsync(aggregator, publishAsynchronously, new FirstNotification(), new FirstNotification(), new SecondNotification(), new FirstNotification());
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "sync FirstNotification", "sync FirstNotification", "async FirstNotification", "async FirstNotification",
+                "sync SecondNotification", "async SecondNotification",
+                "sync FirstNotification", "async FirstNotification",
+            },
+            calls);
+    }
+
+    [Test]
+    public void Synchronous_Handlers_Run_On_The_Calling_Thread_When_Publishing_Synchronously()
+    {
+        var threadIds = new List<int>();
+        IEventAggregator aggregator = CreateRecordingAggregator([], () => threadIds.Add(Environment.CurrentManagedThreadId));
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        aggregator.Publish(new INotification[] { new FirstNotification(), new SecondNotification() });
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        CollectionAssert.AreEqual(new[] { Environment.CurrentManagedThreadId, Environment.CurrentManagedThreadId }, threadIds);
+    }
+
+    [Test]
+    public async Task Cancelling_Skips_Only_The_Remaining_Asynchronous_Handlers()
+    {
+        var calls = new List<string>();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        IEventAggregator aggregator = CreateRecordingAggregator(calls, cancellationTokenSource.Cancel);
+
+        await aggregator.PublishAsync(new INotification[] { new FirstNotification(), new SecondNotification() }, cancellationTokenSource.Token);
+
+        CollectionAssert.AreEqual(new[] { "sync FirstNotification", "sync SecondNotification" }, calls);
+    }
+
+    private static IEventAggregator CreateRecordingAggregator(List<string> calls, Action? onSynchronousHandler = null)
+    {
+        ServiceProvider services = new ServiceCollection()
+            .AddSingleton<INotificationHandler<FirstNotification>>(new RecordingHandler<FirstNotification>(calls, onSynchronousHandler))
+            .AddSingleton<INotificationHandler<SecondNotification>>(new RecordingHandler<SecondNotification>(calls, onSynchronousHandler))
+            .AddSingleton<INotificationAsyncHandler<FirstNotification>>(new RecordingAsyncHandler<FirstNotification>(calls))
+            .AddSingleton<INotificationAsyncHandler<SecondNotification>>(new RecordingAsyncHandler<SecondNotification>(calls))
+            .BuildServiceProvider();
+
+        return new EventAggregator(services.GetService);
+    }
+
+    private static async Task PublishAsync(IEventAggregator aggregator, bool publishAsynchronously, params INotification[] notifications)
+    {
+        if (publishAsynchronously)
+        {
+            await aggregator.PublishAsync(notifications);
+        }
+        else
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            aggregator.Publish(notifications);
+#pragma warning restore CS0618 // Type or member is obsolete
+        }
+    }
+
+    private sealed class FirstNotification : INotification;
+
+    private sealed class SecondNotification : INotification;
+
+    private sealed class RecordingHandler<TNotification>(List<string> calls, Action? onHandle) : INotificationHandler<TNotification>
+        where TNotification : INotification
+    {
+        public void Handle(TNotification notification)
+        {
+            calls.Add($"sync {typeof(TNotification).Name}");
+            onHandle?.Invoke();
+        }
+    }
+
+    private sealed class RecordingAsyncHandler<TNotification>(List<string> calls) : INotificationAsyncHandler<TNotification>
+        where TNotification : INotification
+    {
+        public async Task HandleAsync(TNotification notification, CancellationToken cancellationToken)
+        {
+            // Completes on another thread, so what follows does not stay on the calling thread by accident.
+            await Task.Delay(1, CancellationToken.None).ConfigureAwait(false);
+            calls.Add($"async {typeof(TNotification).Name}");
+        }
+    }
+
     public class Notification : INotification
     {
         public int SubscriberCount { get; set; }

@@ -236,6 +236,13 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
 
     /// <inheritdoc/>
     public override void Refresh(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: false).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public override Task RefreshAsync(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: true);
+
+    private async Task RefreshAsync(JsonPayload[] payloads, bool useAsync)
     {
         // A "refresh all" is the signal that the in-memory published caches are being rebuilt from the database
         // cache. Published content types are cached independently of the content they describe, so they have to
@@ -261,21 +268,21 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             // the navigation structure to find descendants).
             if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
             {
-                HandleRouting(payload);
+                await HandleRoutingAsync(payload, useAsync).ConfigureAwait(false);
             }
 
             // Update publish status before navigation: once navigation places a node under new ancestors, the
             // published-ancestor check reads their status, so it must already be current. Publish status is read
             // from the database, so it doesn't depend on navigation having run.
-            HandlePublished(payload);
-            HandleNavigation(payload);
+            await HandlePublishedAsync(payload, useAsync).ConfigureAwait(false);
+            await HandleNavigationAsync(payload, useAsync).ConfigureAwait(false);
 
-            HandleMemoryCache(payload);
+            await HandleMemoryCacheAsync(payload, useAsync).ConfigureAwait(false);
 
             // For non-Remove payloads, run routing after publish status and memory cache are populated.
             if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove) is false)
             {
-                HandleRouting(payload);
+                await HandleRoutingAsync(payload, useAsync).ConfigureAwait(false);
             }
         }
 
@@ -288,7 +295,14 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         // Clear the domain cache if any domain is assigned to removed content.
         HandleDomainCache(idsRemoved);
 
-        base.Refresh(payloads);
+        if (useAsync)
+        {
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
+        }
+        else
+        {
+            base.Refresh(payloads);
+        }
     }
 
     private static bool ShouldClearPartialViewCache(JsonPayload[] payloads)
@@ -313,7 +327,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         });
     }
 
-    private void HandleMemoryCache(JsonPayload payload)
+    private async Task HandleMemoryCacheAsync(JsonPayload payload, bool useAsync)
     {
         Guid key = payload.Key ?? _idKeyMap.GetKeyForId(payload.Id, UmbracoObjectTypes.Document).Result;
 
@@ -344,7 +358,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
                 {
                     if (removeFromCache)
                     {
-                        _documentCacheService.RemoveFromMemoryCacheAsync(branchKey).GetAwaiter().GetResult();
+                        await AwaitOrBlock(_documentCacheService.RemoveFromMemoryCacheAsync(branchKey), useAsync);
                         continue;
                     }
 
@@ -355,12 +369,12 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            _documentCacheService.ClearMemoryCacheAsync(CancellationToken.None).GetAwaiter().GetResult();
+            await AwaitOrBlock(_documentCacheService.ClearMemoryCacheAsync(CancellationToken.None), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
-            _documentCacheService.RemoveFromMemoryCacheAsync(key).GetAwaiter().GetResult();
+            await AwaitOrBlock(_documentCacheService.RemoveFromMemoryCacheAsync(key), useAsync);
         }
     }
 
@@ -372,7 +386,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
         payload.UnpublishedCultures is not null && payload.UnpublishedCultures.Length != 0 &&
                (payload.PublishedCultures is null || payload.PublishedCultures.Length == 0);
 
-    private void HandleRouting(JsonPayload payload)
+    private async Task HandleRoutingAsync(JsonPayload payload, bool useAsync)
     {
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
@@ -382,43 +396,43 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             // since we need the tree structure to resolve descendant keys.
             if (_documentNavigationQueryService.TryGetDescendantsKeysOrSelfKeys(key, out IEnumerable<Guid>? descendantsOrSelfKeys))
             {
-                _documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeys).GetAwaiter().GetResult();
-                _documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeys).GetAwaiter().GetResult();
+                await AwaitOrBlock(_documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeys), useAsync);
+                await AwaitOrBlock(_documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeys), useAsync);
             }
             else if (_documentNavigationQueryService.TryGetDescendantsKeysOrSelfKeysInBin(key, out IEnumerable<Guid>? descendantsOrSelfKeysInBin))
             {
-                _documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeysInBin).GetAwaiter().GetResult();
-                _documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeysInBin).GetAwaiter().GetResult();
+                await AwaitOrBlock(_documentUrlService.DeleteUrlsFromCacheAsync(descendantsOrSelfKeysInBin), useAsync);
+                await AwaitOrBlock(_documentUrlAliasService.DeleteAliasesFromCacheAsync(descendantsOrSelfKeysInBin), useAsync);
             }
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            _documentUrlService.InitAsync(false, CancellationToken.None).GetAwaiter().GetResult(); // TODO: make async
-            _documentUrlAliasService.InitAsync(false, CancellationToken.None).GetAwaiter().GetResult();
+            await AwaitOrBlock(_documentUrlService.InitAsync(false, CancellationToken.None), useAsync);
+            await AwaitOrBlock(_documentUrlAliasService.InitAsync(false, CancellationToken.None), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode))
         {
             Guid key = payload.Key ?? _idKeyMap.GetKeyForId(payload.Id, UmbracoObjectTypes.Document).Result;
-            _documentUrlService.UpdateUrlSegmentCacheAsync(key).GetAwaiter().GetResult();
-            _documentUrlAliasService.UpdateAliasCacheAsync(key).GetAwaiter().GetResult();
+            await AwaitOrBlock(_documentUrlService.UpdateUrlSegmentCacheAsync(key), useAsync);
+            await AwaitOrBlock(_documentUrlAliasService.UpdateAliasCacheAsync(key), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch))
         {
             Guid key = payload.Key ?? _idKeyMap.GetKeyForId(payload.Id, UmbracoObjectTypes.Document).Result;
-            _documentUrlService.UpdateUrlSegmentCacheWithDescendantsAsync(key).GetAwaiter().GetResult();
-            _documentUrlAliasService.UpdateAliasCacheWithDescendantsAsync(key).GetAwaiter().GetResult();
+            await AwaitOrBlock(_documentUrlService.UpdateUrlSegmentCacheWithDescendantsAsync(key), useAsync);
+            await AwaitOrBlock(_documentUrlAliasService.UpdateAliasCacheWithDescendantsAsync(key), useAsync);
         }
     }
 
-    private void HandleNavigation(JsonPayload payload)
+    private async Task HandleNavigationAsync(JsonPayload payload, bool useAsync)
     {
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            _documentNavigationManagementService.RebuildAsync().GetAwaiter().GetResult();
-            _documentNavigationManagementService.RebuildBinAsync().GetAwaiter().GetResult();
+            await AwaitOrBlock(_documentNavigationManagementService.RebuildAsync(), useAsync);
+            await AwaitOrBlock(_documentNavigationManagementService.RebuildBinAsync(), useAsync);
         }
 
         if (payload.Key is null)
@@ -518,11 +532,11 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
     // Runs on the saving thread after the commit. The per-document reads are synchronous so they do not need a
     // second thread-pool thread; the full reload and the removal stay as they are (rare, and in-memory respectively).
     // TODO (V20): await the async members once locks and notification publishing are asynchronous.
-    private void HandlePublished(JsonPayload payload)
+    private async Task HandlePublishedAsync(JsonPayload payload, bool useAsync)
     {
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            _publishStatusManagementService.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
+            await AwaitOrBlock(_publishStatusManagementService.InitializeAsync(CancellationToken.None), useAsync);
         }
 
         if (payload.Key.HasValue is false)
@@ -532,7 +546,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
-            _publishStatusManagementService.RemoveAsync(payload.Key.Value, CancellationToken.None).GetAwaiter().GetResult();
+            await AwaitOrBlock(_publishStatusManagementService.RemoveAsync(payload.Key.Value, CancellationToken.None), useAsync);
         }
         else if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode) && HasPublishStatusUpdates(payload))
         {

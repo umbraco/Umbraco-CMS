@@ -1,6 +1,5 @@
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Cms.Core.Services.Changes;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Cache;
@@ -23,6 +22,11 @@ public sealed class PublicAccessEntryDeletedDistributedCacheNotificationHandler 
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<PublicAccessEntry> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshPublicAccess();
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<PublicAccessEntry> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshPublicAccessAsync();
 }

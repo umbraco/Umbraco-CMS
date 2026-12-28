@@ -23,6 +23,11 @@ public sealed class ContentTreeChangeDistributedCacheNotificationHandler : TreeC
          => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<TreeChange<IContent>> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshContentCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<TreeChange<IContent>> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshContentCacheAsync(entities);
 }

@@ -143,7 +143,7 @@ internal sealed class RepairMissingDocumentUrlSegmentsNotificationHandler : INot
         }
 
         // Other servers may already have loaded their URL segment cache from the rows as they were before the repair.
-        _distributedCache.RefreshContentCache(repaired.Select(x => new TreeChange<IContent>(x, TreeChangeTypes.RefreshNode)));
+        await _distributedCache.RefreshContentCacheAsync(repaired.Select(x => new TreeChange<IContent>(x, TreeChangeTypes.RefreshNode)));
     }
 
     private async Task<IContent?> RepairAsync(Guid documentKey)

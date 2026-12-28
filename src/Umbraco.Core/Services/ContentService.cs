@@ -1288,19 +1288,20 @@ public class ContentService : RepositoryService, IContentService
                 _documentRepository.PersistContentSchedule(content, contentSchedule);
             }
 
-            scope.Notifications.Publish(
-                new ContentSavedNotification(
-                    content,
-                    eventMessages,
-                    BuildCultureMap(content, savedCultures))
-                .WithStateFrom(savingNotification));
-
+            // The tree change refreshes the caches, so it comes first: handlers of the saved notification can then read the change.
             // TODO: we had code here to FORCE that this event can never be suppressed. But that just doesn't make a ton of sense?!
             // I understand that if its suppressed that the caches aren't updated, but that would be expected. If someone
             // is supressing events then I think it's expected that nothing will happen. They are probably doing it for perf
             // reasons like bulk import and in those cases we don't want this occuring.
             scope.Notifications.Publish(
                 new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshNode, eventMessages));
+
+            scope.Notifications.Publish(
+                new ContentSavedNotification(
+                    content,
+                    eventMessages,
+                    BuildCultureMap(content, savedCultures))
+                .WithStateFrom(savingNotification));
 
             if (culturesChanging != null)
             {
@@ -1360,16 +1361,17 @@ public class ContentService : RepositoryService, IContentService
                 _documentRepository.Save(content);
             }
 
+            // The tree change refreshes the caches, so it comes first: handlers of the saved notification can then read the change.
+            // TODO: See note above about supressing events
+            scope.Notifications.Publish(
+                new ContentTreeChangeNotification(contentsA, TreeChangeTypes.RefreshNode, eventMessages));
+
             scope.Notifications.Publish(
                 new ContentSavedNotification(
                     contentsA,
                     eventMessages,
                     savedCultures)
                 .WithStateFrom(savingNotification));
-
-            // TODO: See note above about supressing events
-            scope.Notifications.Publish(
-                new ContentTreeChangeNotification(contentsA, TreeChangeTypes.RefreshNode, eventMessages));
 
             string contentIds = string.Join(", ", contentsA.Select(x => x.Id));
             Audit(AuditType.Save, userId, Constants.System.Root, $"Saved multiple content items (#{contentIds.Length})");
@@ -1964,16 +1966,20 @@ public class ContentService : RepositoryService, IContentService
         SaveDocument(content);
 
         // A save-and-publish is also a save, so raise the paired Saved notification (https://github.com/umbraco/Umbraco-CMS/issues/23523).
-        // Positioned here, after the document is actually persisted, so it does not fire on the cancelled-publishing or
-        // concurrency-violation paths above, which return before reaching this point.
-        if (raiseSavedNotification)
+        // Only called after the document is actually persisted, so it does not fire on the cancelled-publishing or
+        // concurrency-violation paths above, and after the tree change is published, which refreshes the caches, so its
+        // handlers can read the change.
+        void PublishSavedNotification()
         {
-            scope.Notifications.Publish(
-                new ContentSavedNotification(
-                    content,
-                    eventMessages,
-                    BuildCultureMap(content, savedCultures))
-                .WithState(notificationState));
+            if (raiseSavedNotification)
+            {
+                scope.Notifications.Publish(
+                    new ContentSavedNotification(
+                        content,
+                        eventMessages,
+                        BuildCultureMap(content, savedCultures))
+                    .WithState(notificationState));
+            }
         }
 
         // we have tried to unpublish - won't happen in a branch
@@ -1983,18 +1989,19 @@ public class ContentService : RepositoryService, IContentService
             if (unpublishResult?.Success ?? false)
             {
                 // events and audit
-                scope.Notifications.Publish(
-                    new ContentUnpublishedNotification(
-                        content,
-                        eventMessages,
-                        BuildCultureMap(content, variesByCulture ? culturesUnpublishing : ["*"]))
-                    .WithState(notificationState));
                 scope.Notifications.Publish(new ContentTreeChangeNotification(
                     content,
                     TreeChangeTypes.RefreshBranch,
                     variesByCulture ? culturesPublishing.IsCollectionEmpty() ? null : culturesPublishing : null,
                     variesByCulture ? culturesUnpublishing.IsCollectionEmpty() ? null : culturesUnpublishing : ["*"],
                     eventMessages));
+                PublishSavedNotification();
+                scope.Notifications.Publish(
+                    new ContentUnpublishedNotification(
+                        content,
+                        eventMessages,
+                        BuildCultureMap(content, variesByCulture ? culturesUnpublishing : ["*"]))
+                    .WithState(notificationState));
 
                 if (culturesUnpublishing != null)
                 {
@@ -2029,6 +2036,7 @@ public class ContentService : RepositoryService, IContentService
 
             // or, failed
             scope.Notifications.Publish(new ContentTreeChangeNotification(content, changeType, eventMessages));
+            PublishSavedNotification();
             return new PublishResult(PublishResultType.FailedUnpublish, eventMessages, content); // bah
         }
 
@@ -2058,6 +2066,7 @@ public class ContentService : RepositoryService, IContentService
                             variesByCulture ? culturesPublishing.IsCollectionEmpty() ? null : culturesPublishing : ["*"],
                             variesByCulture ? culturesUnpublishing.IsCollectionEmpty() ? null : culturesUnpublishing : null,
                             eventMessages));
+                    PublishSavedNotification();
                     scope.Notifications.Publish(
                         new ContentPublishedNotification(
                             content,
@@ -2126,6 +2135,7 @@ public class ContentService : RepositoryService, IContentService
 
         // or, failed
         scope.Notifications.Publish(new ContentTreeChangeNotification(content, changeType, eventMessages));
+        PublishSavedNotification();
         return publishResult!;
     }
 
@@ -3645,14 +3655,14 @@ public class ContentService : RepositoryService, IContentService
             Audit(AuditType.Sort, userId, content.Id, "Sorting content performed by user");
         }
 
-        // first saved, then sorted
+        // first the tree change, which refreshes the caches the other handlers may read, then saved, then sorted
+        scope.Notifications.Publish(
+            new ContentTreeChangeNotification(saved, TreeChangeTypes.RefreshNode, eventMessages));
+
         scope.Notifications.Publish(
             new ContentSavedNotification(itemsA, eventMessages).WithStateFrom(savingNotification));
         scope.Notifications.Publish(
             new ContentSortedNotification(itemsA, eventMessages).WithStateFrom(sortingNotification));
-
-        scope.Notifications.Publish(
-            new ContentTreeChangeNotification(saved, TreeChangeTypes.RefreshNode, eventMessages));
 
         if (published.Any())
         {

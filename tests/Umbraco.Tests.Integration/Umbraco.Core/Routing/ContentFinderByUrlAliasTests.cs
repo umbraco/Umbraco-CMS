@@ -35,7 +35,7 @@ internal sealed class ContentFinderByUrlAliasTests : UmbracoIntegrationTest
     {
         builder.AddUmbracoHybridCache();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
     }
 
     [SetUp]

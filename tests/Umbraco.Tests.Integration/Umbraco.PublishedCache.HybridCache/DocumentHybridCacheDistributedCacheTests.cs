@@ -55,7 +55,7 @@ internal sealed class DocumentHybridCacheDistributedCacheTests : UmbracoIntegrat
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
 
         // HybridCache does not use MemoryDistributedCache as its distributed cache, so a separate implementation is needed.

@@ -231,21 +231,35 @@ public sealed class LanguageCacheRefresher : PayloadCacheRefresherBase<LanguageC
 
     /// <inheritdoc />
     public override void Refresh(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: false).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public override Task RefreshAsync(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: true);
+
+    private async Task RefreshAsync(JsonPayload[] payloads, bool useAsync)
     {
         if (AffectsContent(payloads))
         {
             _domainCacheService.Refresh([new DomainCacheRefresher.JsonPayload(0, DomainChangeTypes.RefreshAll)]);
         }
 
-        base.Refresh(payloads);
+        if (useAsync)
+        {
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
+        }
+        else
+        {
+            base.Refresh(payloads);
+        }
 
-        RefreshPublishStatus(payloads);
+        await RefreshPublishStatusAsync(payloads, useAsync).ConfigureAwait(false);
     }
 
     // Invariant documents are cached as published in each language individually, so the cached status of any
     // language that is added, removed or renamed must be brought up to date. Runs after base.Refresh so the default
     // language is read from a cleared language cache.
-    private void RefreshPublishStatus(JsonPayload[] payloads)
+    private async Task RefreshPublishStatusAsync(JsonPayload[] payloads, bool useAsync)
     {
         if (payloads.Length == 0)
         {
@@ -254,10 +268,10 @@ public sealed class LanguageCacheRefresher : PayloadCacheRefresherBase<LanguageC
 
         foreach (JsonPayload payload in payloads.Where(x => x.ChangeType is LanguageChangeType.Add or LanguageChangeType.Remove or LanguageChangeType.ChangeCulture))
         {
-            _publishStatusManagementService.RefreshCultureAsync(payload.IsoCode, CancellationToken.None).GetAwaiter().GetResult();
+            await AwaitOrBlock(_publishStatusManagementService.RefreshCultureAsync(payload.IsoCode, CancellationToken.None), useAsync);
         }
 
-        _publishStatusManagementService.RefreshDefaultCultureAsync(CancellationToken.None).GetAwaiter().GetResult();
+        await AwaitOrBlock(_publishStatusManagementService.RefreshDefaultCultureAsync(CancellationToken.None), useAsync);
     }
 
 

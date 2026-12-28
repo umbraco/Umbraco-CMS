@@ -219,85 +219,101 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
 
     /// <inheritdoc />
     public override void Refresh(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: false).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public override Task RefreshAsync(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: true);
+
+    private async Task RefreshAsync(JsonPayload[] payloads, bool useAsync)
     {
         _publishedContentTypeCache.ClearContentTypes(payloads.Select(x => x.Id));
         _publishedContentTypeFactory.NotifyDataTypeChanges();
-        _publishedModelFactory.WithSafeLiveFactoryReset(() =>
-        {
-            // Split changes into those that need the in-memory cache rebuilding (evicting the HybridCache
-            // entries by content type tag) and those that only need the converted content cache cleared.
-            // A structural change flagged RawDataUnaffected (a property removal) keeps its stored blob valid,
-            // so it belongs with the non-structural changes here — clearing the converted cache is enough.
-            var rebuildDocumentTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.RequiresRawDataRebuild())
-                .Select(x => x.Id)
-                .ToArray();
-
-            var convertedOnlyDocumentTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.RequiresConvertedCacheClearOnly())
-                .Select(x => x.Id)
-                .ToArray();
-
-            var rebuildMediaTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.RequiresRawDataRebuild())
-                .Select(x => x.Id)
-                .ToArray();
-
-            var convertedOnlyMediaTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.RequiresConvertedCacheClearOnly())
-                .Select(x => x.Id)
-                .ToArray();
-
-            // Full memory cache rebuild only for changes that affect the stored data
-            if (rebuildDocumentTypeIds.Length > 0)
-            {
-                _documentCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildDocumentTypeIds).GetAwaiter().GetResult();
-            }
-
-            if (rebuildMediaTypeIds.Length > 0)
-            {
-                _mediaCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildMediaTypeIds).GetAwaiter().GetResult();
-            }
-
-            // Clear the converted content cache for the remaining changes (HybridCache entries remain valid).
-            // In auto models builder mode (InMemoryAuto), the factory reset above invalidates ALL compiled
-            // model types, so we must clear all entries to prevent stale instances of other types
-            // (e.g. Model.Parent<T>()) from being returned. In non-auto modes, only affected types need clearing.
-            var isAutoFactory = _publishedModelFactory is IAutoPublishedModelFactory;
-
-            if (isAutoFactory)
-            {
-                if (rebuildDocumentTypeIds.Length > 0 || convertedOnlyDocumentTypeIds.Length > 0)
-                {
-                    _documentCacheService.ClearConvertedContentCache();
-                }
-
-                if (rebuildMediaTypeIds.Length > 0 || convertedOnlyMediaTypeIds.Length > 0)
-                {
-                    _mediaCacheService.ClearConvertedContentCache();
-                }
-            }
-            else
-            {
-                if (convertedOnlyDocumentTypeIds.Length > 0)
-                {
-                    _documentCacheService.ClearConvertedContentCache(convertedOnlyDocumentTypeIds);
-                }
-
-                if (convertedOnlyMediaTypeIds.Length > 0)
-                {
-                    _mediaCacheService.ClearConvertedContentCache(convertedOnlyMediaTypeIds);
-                }
-            }
-
-            // Elements-level property values are cached by content key and property alias, outside the converted
-            // content caches, so they can hold values converted for the previous type (or, in auto mode, built
-            // from discarded models). There's no way to find the affected entries, so the whole cache is cleared.
-            _cacheManager.ElementsCache.Clear();
-        });
+        await _publishedModelFactory.WithSafeLiveFactoryResetAsync(canAwait => RebuildAsync(payloads, canAwait), useAsync).ConfigureAwait(false);
 
         // now we can trigger the event
-        base.Refresh(payloads);
+        if (useAsync)
+        {
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
+        }
+        else
+        {
+            base.Refresh(payloads);
+        }
+    }
+
+    private async Task RebuildAsync(JsonPayload[] payloads, bool useAsync)
+    {
+        // Split changes into those that need the in-memory cache rebuilding (evicting the HybridCache
+        // entries by content type tag) and those that only need the converted content cache cleared.
+        // A structural change flagged RawDataUnaffected (a property removal) keeps its stored blob valid,
+        // so it belongs with the non-structural changes here — clearing the converted cache is enough.
+        var rebuildDocumentTypeIds = payloads
+            .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.RequiresRawDataRebuild())
+            .Select(x => x.Id)
+            .ToArray();
+
+        var convertedOnlyDocumentTypeIds = payloads
+            .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.RequiresConvertedCacheClearOnly())
+            .Select(x => x.Id)
+            .ToArray();
+
+        var rebuildMediaTypeIds = payloads
+            .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.RequiresRawDataRebuild())
+            .Select(x => x.Id)
+            .ToArray();
+
+        var convertedOnlyMediaTypeIds = payloads
+            .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.RequiresConvertedCacheClearOnly())
+            .Select(x => x.Id)
+            .ToArray();
+
+        // Full memory cache rebuild only for changes that affect the stored data
+        if (rebuildDocumentTypeIds.Length > 0)
+        {
+            await AwaitOrBlock(_documentCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildDocumentTypeIds), useAsync);
+        }
+
+        if (rebuildMediaTypeIds.Length > 0)
+        {
+            await AwaitOrBlock(_mediaCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildMediaTypeIds), useAsync);
+        }
+
+        // Clear the converted content cache for the remaining changes (HybridCache entries remain valid).
+        // In auto models builder mode (InMemoryAuto), the factory reset above invalidates ALL compiled
+        // model types, so we must clear all entries to prevent stale instances of other types
+        // (e.g. Model.Parent<T>()) from being returned. In non-auto modes, only affected types need clearing.
+        var isAutoFactory = _publishedModelFactory is IAutoPublishedModelFactory;
+
+        if (isAutoFactory)
+        {
+            if (rebuildDocumentTypeIds.Length > 0 || convertedOnlyDocumentTypeIds.Length > 0)
+            {
+                _documentCacheService.ClearConvertedContentCache();
+            }
+
+            if (rebuildMediaTypeIds.Length > 0 || convertedOnlyMediaTypeIds.Length > 0)
+            {
+                _mediaCacheService.ClearConvertedContentCache();
+            }
+        }
+        else
+        {
+            if (convertedOnlyDocumentTypeIds.Length > 0)
+            {
+                _documentCacheService.ClearConvertedContentCache(convertedOnlyDocumentTypeIds);
+            }
+
+            if (convertedOnlyMediaTypeIds.Length > 0)
+            {
+                _mediaCacheService.ClearConvertedContentCache(convertedOnlyMediaTypeIds);
+            }
+        }
+
+        // Elements-level property values are cached by content key and property alias, outside the converted
+        // content caches, so they can hold values converted for the previous type (or, in auto mode, built
+        // from discarded models). There's no way to find the affected entries, so the whole cache is cleared.
+        _cacheManager.ElementsCache.Clear();
     }
 
     /// <inheritdoc />

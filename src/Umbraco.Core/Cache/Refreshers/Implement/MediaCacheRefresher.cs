@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -172,6 +170,13 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
     /// <inheritdoc />
     public override void Refresh(JsonPayload[]? payloads)
+        => RefreshAsync(payloads, useAsync: false).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public override Task RefreshAsync(JsonPayload[]? payloads)
+        => RefreshAsync(payloads, useAsync: true);
+
+    private async Task RefreshAsync(JsonPayload[]? payloads, bool useAsync)
     {
         if (payloads is null)
         {
@@ -180,24 +185,31 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
         foreach (JsonPayload payload in payloads)
         {
-            HandleMemoryCache(payload);
-            HandleNavigation(payload);
+            await HandleMemoryCacheAsync(payload, useAsync).ConfigureAwait(false);
+            await HandleNavigationAsync(payload, useAsync).ConfigureAwait(false);
         }
 
         AppCaches.ClearPartialViewCache();
 
 
-        base.Refresh(payloads);
+        if (useAsync)
+        {
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
+        }
+        else
+        {
+            base.Refresh(payloads);
+        }
     }
 
-    private void HandleMemoryCache(JsonPayload payload)
+    private async Task HandleMemoryCacheAsync(JsonPayload payload, bool useAsync)
     {
         Guid key = payload.Key ?? _idKeyMap.GetKeyForId(payload.Id, UmbracoObjectTypes.Document).Result;
 
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode))
         {
-            _mediaCacheService.RefreshMemoryCacheAsync(key).GetAwaiter().GetResult();
+            await AwaitOrBlock(_mediaCacheService.RefreshMemoryCacheAsync(key), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshBranch))
@@ -214,27 +226,27 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
                 {
                     if (inBin)
                     {
-                        _mediaCacheService.RemoveFromMemoryCacheAsync(branchKey).GetAwaiter().GetResult();
+                        await AwaitOrBlock(_mediaCacheService.RemoveFromMemoryCacheAsync(branchKey), useAsync);
                         continue;
                     }
 
-                    _mediaCacheService.RefreshMemoryCacheAsync(branchKey).GetAwaiter().GetResult();
+                    await AwaitOrBlock(_mediaCacheService.RefreshMemoryCacheAsync(branchKey), useAsync);
                 }
             }
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            _mediaCacheService.ClearMemoryCacheAsync(CancellationToken.None).GetAwaiter().GetResult();
+            await AwaitOrBlock(_mediaCacheService.ClearMemoryCacheAsync(CancellationToken.None), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
         {
-            _mediaCacheService.RemoveFromMemoryCacheAsync(key).GetAwaiter().GetResult();
+            await AwaitOrBlock(_mediaCacheService.RemoveFromMemoryCacheAsync(key), useAsync);
         }
     }
 
-    private void HandleNavigation(JsonPayload payload)
+    private async Task HandleNavigationAsync(JsonPayload payload, bool useAsync)
     {
         if (payload.Key is null)
         {
@@ -249,8 +261,8 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshAll))
         {
-            _mediaNavigationManagementService.RebuildAsync().GetAwaiter().GetResult();
-            _mediaNavigationManagementService.RebuildBinAsync().GetAwaiter().GetResult();
+            await AwaitOrBlock(_mediaNavigationManagementService.RebuildAsync(), useAsync);
+            await AwaitOrBlock(_mediaNavigationManagementService.RebuildBinAsync(), useAsync);
         }
 
         if (payload.ChangeTypes.HasType(TreeChangeTypes.RefreshNode))

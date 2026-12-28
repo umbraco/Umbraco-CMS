@@ -189,11 +189,131 @@ public abstract class ServerMessengerBase : IServerMessenger
         Deliver(refresher, MessageType.RefreshAll);
     }
 
+    /// <inheritdoc />
+    public Task QueueRefreshAsync<TPayload>(ICacheRefresher refresher, TPayload[] payload)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        if (payload == null || payload.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return DeliverAsync(refresher, payload);
+    }
+
+    /// <inheritdoc />
+    public Task QueueRefreshAsync<T>(ICacheRefresher refresher, Func<T, int> getNumericId, params T[] instances)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+        ArgumentNullException.ThrowIfNull(getNumericId);
+
+        if (instances == null || instances.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        Func<T, object> getId = x => getNumericId(x);
+        return DeliverAsync(refresher, MessageType.RefreshByInstance, getId, instances);
+    }
+
+    /// <inheritdoc />
+    public Task QueueRefreshAsync<T>(ICacheRefresher refresher, Func<T, Guid> getGuidId, params T[] instances)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+        ArgumentNullException.ThrowIfNull(getGuidId);
+
+        if (instances == null || instances.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        Func<T, object> getId = x => getGuidId(x);
+        return DeliverAsync(refresher, MessageType.RefreshByInstance, getId, instances);
+    }
+
+    /// <inheritdoc />
+    public Task QueueRemoveAsync<T>(ICacheRefresher refresher, Func<T, int> getNumericId, params T[] instances)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+        ArgumentNullException.ThrowIfNull(getNumericId);
+
+        if (instances == null || instances.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        Func<T, object> getId = x => getNumericId(x);
+        return DeliverAsync(refresher, MessageType.RemoveByInstance, getId, instances);
+    }
+
+    /// <inheritdoc />
+    public Task QueueRemoveAsync(ICacheRefresher refresher, params int[] numericIds)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        if (numericIds == null || numericIds.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return DeliverAsync(refresher, MessageType.RemoveById, numericIds.Cast<object>());
+    }
+
+    /// <inheritdoc />
+    public Task QueueRefreshAsync(ICacheRefresher refresher, params int[] numericIds)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        if (numericIds == null || numericIds.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return DeliverAsync(refresher, MessageType.RefreshById, numericIds.Cast<object>());
+    }
+
+    /// <inheritdoc />
+    public Task QueueRefreshAsync(ICacheRefresher refresher, params Guid[] guidIds)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        if (guidIds == null || guidIds.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return DeliverAsync(refresher, MessageType.RefreshById, guidIds.Cast<object>());
+    }
+
+    /// <inheritdoc />
+    public Task QueueRefreshAllAsync(ICacheRefresher refresher)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        return DeliverAsync(refresher, MessageType.RefreshAll);
+    }
+
     #endregion
 
     #region Deliver
 
     protected void DeliverLocal<TPayload>(ICacheRefresher refresher, TPayload[] payload)
+        => DeliverLocalAsync(refresher, payload, useAsync: false).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Asynchronously executes the <see cref="IPayloadCacheRefresher{TPayload}" /> on the local/current server.
+    /// </summary>
+    /// <typeparam name="TPayload">The type of the payload.</typeparam>
+    /// <param name="refresher">The cache refresher.</param>
+    /// <param name="payload">The payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task DeliverLocalAsync<TPayload>(ICacheRefresher refresher, TPayload[] payload)
+        => DeliverLocalAsync(refresher, payload, useAsync: true);
+
+    // The synchronous and asynchronous paths share one implementation. Without useAsync, only the synchronous members
+    // of the refresher are called and the returned task has always completed.
+    private static async Task DeliverLocalAsync<TPayload>(ICacheRefresher refresher, TPayload[] payload, bool useAsync)
     {
         ArgumentNullException.ThrowIfNull(refresher);
         if (StaticApplicationLogging.Logger.IsEnabled(Microsoft.Extensions.Logging.LogLevel.Debug))
@@ -207,7 +327,19 @@ public abstract class ServerMessengerBase : IServerMessenger
         }
 
         payloadRefresher.RefreshInternal(payload);
-        payloadRefresher.Refresh(payload);
+
+        await InvokeAsync(useAsync, () => payloadRefresher.Refresh(payload), () => payloadRefresher.RefreshAsync(payload)).ConfigureAwait(false);
+    }
+
+    private static Task InvokeAsync(bool useAsync, Action synchronous, Func<Task> asynchronous)
+    {
+        if (useAsync)
+        {
+            return asynchronous();
+        }
+
+        synchronous();
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -221,6 +353,23 @@ public abstract class ServerMessengerBase : IServerMessenger
     /// Since this is only for non strongly typed <see cref="ICacheRefresher" />, it will throw for message types that are by instance.
     /// </remarks>
     protected void DeliverLocal(ICacheRefresher refresher, MessageType messageType, IEnumerable<object>? ids = null, string? json = null)
+        => DeliverLocalAsync(refresher, messageType, ids, json, useAsync: false).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Asynchronously executes the non-strongly typed <see cref="ICacheRefresher" /> on the local/current server.
+    /// </summary>
+    /// <param name="refresher">The cache refresher.</param>
+    /// <param name="messageType">The message type.</param>
+    /// <param name="ids">The IDs.</param>
+    /// <param name="json">The JSON.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// Since this is only for non strongly typed <see cref="ICacheRefresher" />, it will throw for message types that are by instance.
+    /// </remarks>
+    protected Task DeliverLocalAsync(ICacheRefresher refresher, MessageType messageType, IEnumerable<object>? ids = null, string? json = null)
+        => DeliverLocalAsync(refresher, messageType, ids, json, useAsync: true);
+
+    private static async Task DeliverLocalAsync(ICacheRefresher refresher, MessageType messageType, IEnumerable<object>? ids, string? json, bool useAsync)
     {
         ArgumentNullException.ThrowIfNull(refresher);
 
@@ -233,59 +382,25 @@ public abstract class ServerMessengerBase : IServerMessenger
         switch (messageType)
         {
             case MessageType.RefreshAll:
-                refresher.RefreshAll();
+                await InvokeAsync(useAsync, refresher.RefreshAll, refresher.RefreshAllAsync).ConfigureAwait(false);
                 break;
 
             case MessageType.RefreshById:
-                if (ids != null)
+                foreach (var id in ids ?? [])
                 {
-                    foreach (var id in ids)
-                    {
-                        if (id is int intId)
-                        {
-                            refresher.Refresh(intId);
-                        }
-                        else if (id is Guid guidId)
-                        {
-                            refresher.Refresh(guidId);
-                        }
-                        else
-                        {
-                            throw new InvalidOperationException("The id must be either an int or a Guid.");
-                        }
-                    }
+                    await RefreshByIdAsync(refresher, id, useAsync).ConfigureAwait(false);
                 }
 
                 break;
 
             case MessageType.RefreshByJson:
-                if (refresher is not IJsonCacheRefresher jsonRefresher)
-                {
-                    throw new InvalidOperationException("The cache refresher " + refresher.GetType() + " is not of type " + typeof(IJsonCacheRefresher));
-                }
-
-                if (json is not null)
-                {
-                    jsonRefresher.RefreshInternal(json);
-                    jsonRefresher.Refresh(json);
-                }
-
+                await RefreshByJsonAsync(refresher, json, useAsync).ConfigureAwait(false);
                 break;
 
             case MessageType.RemoveById:
-                if (ids != null)
+                foreach (var id in ids ?? [])
                 {
-                    foreach (var id in ids)
-                    {
-                        if (id is int intId)
-                        {
-                            refresher.Remove(intId);
-                        }
-                        else
-                        {
-                            throw new InvalidOperationException("The id must be an int.");
-                        }
-                    }
+                    await RemoveByIdAsync(refresher, id, useAsync).ConfigureAwait(false);
                 }
 
                 break;
@@ -295,6 +410,36 @@ public abstract class ServerMessengerBase : IServerMessenger
                 // Case MessageType.RemoveByInstance:
                 throw new NotSupportedException("Invalid message type " + messageType);
         }
+    }
+
+    private static Task RefreshByIdAsync(ICacheRefresher refresher, object id, bool useAsync)
+        => id switch
+        {
+            int intId => InvokeAsync(useAsync, () => refresher.Refresh(intId), () => refresher.RefreshAsync(intId)),
+            Guid guidId => InvokeAsync(useAsync, () => refresher.Refresh(guidId), () => refresher.RefreshAsync(guidId)),
+            _ => throw new InvalidOperationException("The id must be either an int or a Guid."),
+        };
+
+    private static Task RemoveByIdAsync(ICacheRefresher refresher, object id, bool useAsync)
+        => id is int intId
+            ? InvokeAsync(useAsync, () => refresher.Remove(intId), () => refresher.RemoveAsync(intId))
+            : throw new InvalidOperationException("The id must be an int.");
+
+    private static Task RefreshByJsonAsync(ICacheRefresher refresher, string? json, bool useAsync)
+    {
+        if (refresher is not IJsonCacheRefresher jsonRefresher)
+        {
+            throw new InvalidOperationException("The cache refresher " + refresher.GetType() + " is not of type " + typeof(IJsonCacheRefresher));
+        }
+
+        if (json is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        jsonRefresher.RefreshInternal(json);
+
+        return InvokeAsync(useAsync, () => jsonRefresher.Refresh(json), () => jsonRefresher.RefreshAsync(json));
     }
 
     /// <summary>
@@ -309,6 +454,24 @@ public abstract class ServerMessengerBase : IServerMessenger
     /// Since this is only for strongly typed <see cref="ICacheRefresher{T}" />, it will throw for message types that are not by instance.
     /// </remarks>
     protected void DeliverLocal<T>(ICacheRefresher refresher, MessageType messageType, Func<T, object> getId, IEnumerable<T> instances)
+        => DeliverLocalAsync(refresher, messageType, instances, useAsync: false).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Asynchronously executes the strongly typed <see cref="ICacheRefresher{T}" /> on the local/current server.
+    /// </summary>
+    /// <typeparam name="T">The cache refresher instance type.</typeparam>
+    /// <param name="refresher">The cache refresher.</param>
+    /// <param name="messageType">The message type.</param>
+    /// <param name="getId">The function that gets the IDs from the instance.</param>
+    /// <param name="instances">The instances.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// Since this is only for strongly typed <see cref="ICacheRefresher{T}" />, it will throw for message types that are not by instance.
+    /// </remarks>
+    protected Task DeliverLocalAsync<T>(ICacheRefresher refresher, MessageType messageType, Func<T, object> getId, IEnumerable<T> instances)
+        => DeliverLocalAsync(refresher, messageType, instances, useAsync: true);
+
+    private static async Task DeliverLocalAsync<T>(ICacheRefresher refresher, MessageType messageType, IEnumerable<T> instances, bool useAsync)
     {
         ArgumentNullException.ThrowIfNull(refresher);
 
@@ -323,7 +486,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         switch (messageType)
         {
             case MessageType.RefreshAll:
-                refresher.RefreshAll();
+                await InvokeAsync(useAsync, refresher.RefreshAll, refresher.RefreshAllAsync).ConfigureAwait(false);
                 break;
 
             case MessageType.RefreshByInstance:
@@ -334,7 +497,7 @@ public abstract class ServerMessengerBase : IServerMessenger
 
                 foreach (T instance in instances)
                 {
-                    typedRefresher.Refresh(instance);
+                    await InvokeAsync(useAsync, () => typedRefresher.Refresh(instance), () => typedRefresher.RefreshAsync(instance)).ConfigureAwait(false);
                 }
 
                 break;
@@ -347,7 +510,7 @@ public abstract class ServerMessengerBase : IServerMessenger
 
                 foreach (T instance in instances)
                 {
-                    typedRefresher.Remove(instance);
+                    await InvokeAsync(useAsync, () => typedRefresher.Remove(instance), () => typedRefresher.RemoveAsync(instance)).ConfigureAwait(false);
                 }
 
                 break;
@@ -369,15 +532,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         // deliver local
         DeliverLocal(refresher, payload);
 
-        // distribute?
-        if (RequiresDistributed(refresher, MessageType.RefreshByJson) == false)
-        {
-            return;
-        }
-
-        // deliver remote
-        var json = _jsonSerializer.Serialize(payload);
-        DeliverRemote(refresher, MessageType.RefreshByJson, null, json);
+        DistributePayload(refresher, payload);
     }
 
     protected virtual void Deliver(ICacheRefresher refresher, MessageType messageType, IEnumerable<object>? ids = null, string? json = null)
@@ -389,14 +544,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         // deliver local
         DeliverLocal(refresher, messageType, idsA, json);
 
-        // distribute?
-        if (RequiresDistributed(refresher, messageType) == false)
-        {
-            return;
-        }
-
-        // deliver remote
-        DeliverRemote(refresher, messageType, idsA, json);
+        DistributeIds(refresher, messageType, idsA, json);
     }
 
     protected virtual void Deliver<T>(ICacheRefresher refresher, MessageType messageType, Func<T, object> getId, IEnumerable<T> instances)
@@ -408,6 +556,130 @@ public abstract class ServerMessengerBase : IServerMessenger
         // deliver local
         DeliverLocal(refresher, messageType, getId, instancesA);
 
+        DistributeInstances(refresher, messageType, getId, instancesA);
+    }
+
+    /// <summary>
+    /// Asynchronously delivers a payload to the local server and, when required, to the other servers.
+    /// </summary>
+    /// <typeparam name="TPayload">The type of the payload.</typeparam>
+    /// <param name="refresher">The cache refresher.</param>
+    /// <param name="payload">The payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// When a subclass overrides the synchronous method but not this one, the default implementation calls that override,
+    /// so the customization is kept. Override both methods to customize the delivery and keep it asynchronous.
+    /// </remarks>
+    protected virtual async Task DeliverAsync<TPayload>(ICacheRefresher refresher, TPayload[] payload)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        Action<ICacheRefresher, TPayload[]> synchronous = Deliver<TPayload>;
+        Func<ICacheRefresher, TPayload[], Task> asynchronous = DeliverAsync<TPayload>;
+        if (OverridesOnlySynchronous(synchronous, asynchronous))
+        {
+            Deliver(refresher, payload);
+            return;
+        }
+
+        // deliver local
+        await DeliverLocalAsync(refresher, payload).ConfigureAwait(false);
+
+        DistributePayload(refresher, payload);
+    }
+
+    /// <summary>
+    /// Asynchronously delivers a message to the local server and, when required, to the other servers.
+    /// </summary>
+    /// <param name="refresher">The cache refresher.</param>
+    /// <param name="messageType">The message type.</param>
+    /// <param name="ids">The IDs.</param>
+    /// <param name="json">The JSON.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// When a subclass overrides the synchronous method but not this one, the default implementation calls that override,
+    /// so the customization is kept. Override both methods to customize the delivery and keep it asynchronous.
+    /// </remarks>
+    protected virtual async Task DeliverAsync(ICacheRefresher refresher, MessageType messageType, IEnumerable<object>? ids = null, string? json = null)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        Action<ICacheRefresher, MessageType, IEnumerable<object>?, string?> synchronous = Deliver;
+        Func<ICacheRefresher, MessageType, IEnumerable<object>?, string?, Task> asynchronous = DeliverAsync;
+        if (OverridesOnlySynchronous(synchronous, asynchronous))
+        {
+            Deliver(refresher, messageType, ids, json);
+            return;
+        }
+
+        var idsA = ids?.ToArray();
+
+        // deliver local
+        await DeliverLocalAsync(refresher, messageType, idsA, json).ConfigureAwait(false);
+
+        DistributeIds(refresher, messageType, idsA, json);
+    }
+
+    /// <summary>
+    /// Asynchronously delivers a message about instances to the local server and, when required, to the other servers.
+    /// </summary>
+    /// <typeparam name="T">The type of the instances.</typeparam>
+    /// <param name="refresher">The cache refresher.</param>
+    /// <param name="messageType">The message type.</param>
+    /// <param name="getId">The function that gets the IDs from the instance.</param>
+    /// <param name="instances">The instances.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// When a subclass overrides the synchronous method but not this one, the default implementation calls that override,
+    /// so the customization is kept. Override both methods to customize the delivery and keep it asynchronous.
+    /// </remarks>
+    protected virtual async Task DeliverAsync<T>(ICacheRefresher refresher, MessageType messageType, Func<T, object> getId, IEnumerable<T> instances)
+    {
+        ArgumentNullException.ThrowIfNull(refresher);
+
+        Action<ICacheRefresher, MessageType, Func<T, object>, IEnumerable<T>> synchronous = Deliver<T>;
+        Func<ICacheRefresher, MessageType, Func<T, object>, IEnumerable<T>, Task> asynchronous = DeliverAsync<T>;
+        if (OverridesOnlySynchronous(synchronous, asynchronous))
+        {
+            Deliver(refresher, messageType, getId, instances);
+            return;
+        }
+
+        T[] instancesA = instances.ToArray();
+
+        // deliver local
+        await DeliverLocalAsync(refresher, messageType, getId, instancesA).ConfigureAwait(false);
+
+        DistributeInstances(refresher, messageType, getId, instancesA);
+    }
+
+    private void DistributePayload<TPayload>(ICacheRefresher refresher, TPayload[] payload)
+    {
+        // distribute?
+        if (RequiresDistributed(refresher, MessageType.RefreshByJson) == false)
+        {
+            return;
+        }
+
+        // deliver remote
+        var json = _jsonSerializer.Serialize(payload);
+        DeliverRemote(refresher, MessageType.RefreshByJson, null, json);
+    }
+
+    private void DistributeIds(ICacheRefresher refresher, MessageType messageType, object[]? idsA, string? json)
+    {
+        // distribute?
+        if (RequiresDistributed(refresher, messageType) == false)
+        {
+            return;
+        }
+
+        // deliver remote
+        DeliverRemote(refresher, messageType, idsA, json);
+    }
+
+    private void DistributeInstances<T>(ICacheRefresher refresher, MessageType messageType, Func<T, object> getId, T[] instancesA)
+    {
         // distribute?
         if (RequiresDistributed(refresher, messageType) == false)
         {
@@ -432,6 +704,13 @@ public abstract class ServerMessengerBase : IServerMessenger
 
         DeliverRemote(refresher, messageType, idsA);
     }
+
+    // The method of a delegate created from a virtual method is the most derived override. When the asynchronous method
+    // is overridden too, that override is what called the base implementation, so calling the synchronous one would
+    // deliver twice.
+    private static bool OverridesOnlySynchronous(Delegate synchronous, Delegate asynchronous)
+        => synchronous.Method.DeclaringType != typeof(ServerMessengerBase)
+           && asynchronous.Method.DeclaringType == typeof(ServerMessengerBase);
 
     #endregion
 }

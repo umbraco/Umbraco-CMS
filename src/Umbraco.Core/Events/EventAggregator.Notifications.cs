@@ -4,7 +4,6 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Events;
 
@@ -25,60 +24,54 @@ public partial class EventAggregator : IEventAggregator
         => _serviceFactory = serviceFactory;
 
     /// <summary>
-    ///     Publishes notifications synchronously to registered handlers.
+    ///     Publishes notifications of the same type to the registered synchronous handlers.
     /// </summary>
     /// <typeparam name="TNotification">The type of notification being handled.</typeparam>
     /// <typeparam name="TNotificationHandler">The type of the notification handler.</typeparam>
-    /// <param name="notifications">The notifications to publish.</param>
-    private void PublishNotifications<TNotification, TNotificationHandler>(IEnumerable<TNotification> notifications)
+    /// <param name="notificationsByType">The notifications to publish.</param>
+    private void PublishToHandlers<TNotification, TNotificationHandler>(IGrouping<Type, TNotification> notificationsByType)
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        foreach (var notificationsByType in ChunkByType(notifications))
+        NotificationHandlerWrapper notificationHandler = _notificationHandlers.GetOrAdd(notificationsByType.Key, x =>
         {
-            var notificationHandler = _notificationHandlers.GetOrAdd(notificationsByType.Key, x =>
-            {
-                var instance = Activator.CreateInstance(typeof(NotificationHandlerWrapperImpl<>).MakeGenericType(x));
+            var instance = Activator.CreateInstance(typeof(NotificationHandlerWrapperImpl<>).MakeGenericType(x));
 
-                return instance is not null
-                    ? (NotificationHandlerWrapper)instance
-                    : throw new InvalidCastException("Activator could not create instance of NotificationHandler");
-            });
+            return instance is not null
+                ? (NotificationHandlerWrapper)instance
+                : throw new InvalidCastException("Activator could not create instance of NotificationHandler");
+        });
 
-            notificationHandler.Handle<TNotification, TNotificationHandler>(notificationsByType, _serviceFactory, PublishCore);
-        }
+        notificationHandler.Handle<TNotification, TNotificationHandler>(notificationsByType, _serviceFactory, PublishCore);
     }
 
     /// <summary>
-    ///     Publishes notifications asynchronously to registered handlers.
+    ///     Publishes notifications of the same type to the registered asynchronous handlers.
     /// </summary>
     /// <typeparam name="TNotification">The type of notification being handled.</typeparam>
     /// <typeparam name="TNotificationHandler">The type of the notification handler.</typeparam>
-    /// <param name="notifications">The notifications to publish.</param>
+    /// <param name="notificationsByType">The notifications to publish.</param>
     /// <param name="cancellationToken">An optional cancellation token.</param>
     /// <returns>A task that represents the publish operation.</returns>
-    private async Task PublishNotificationsAsync<TNotification, TNotificationHandler>(IEnumerable<TNotification> notifications, CancellationToken cancellationToken = default)
+    private Task PublishToAsyncHandlersAsync<TNotification, TNotificationHandler>(IGrouping<Type, TNotification> notificationsByType, CancellationToken cancellationToken = default)
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        foreach (var notificationsByType in ChunkByType(notifications))
+        if (cancellationToken.IsCancellationRequested)
         {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
-
-            var notificationAsyncHandler = _notificationAsyncHandlers.GetOrAdd(notificationsByType.Key, x =>
-            {
-                var instance = Activator.CreateInstance(typeof(NotificationAsyncHandlerWrapperImpl<>).MakeGenericType(x));
-
-                return instance is not null
-                    ? (NotificationAsyncHandlerWrapper)instance
-                    : throw new InvalidCastException("Activator could not create instance of NotificationAsyncHandler.");
-            });
-
-            await notificationAsyncHandler.HandleAsync<TNotification, TNotificationHandler>(notificationsByType, cancellationToken, _serviceFactory, PublishCoreAsync);
+            return Task.CompletedTask;
         }
+
+        NotificationAsyncHandlerWrapper notificationAsyncHandler = _notificationAsyncHandlers.GetOrAdd(notificationsByType.Key, x =>
+        {
+            var instance = Activator.CreateInstance(typeof(NotificationAsyncHandlerWrapperImpl<>).MakeGenericType(x));
+
+            return instance is not null
+                ? (NotificationAsyncHandlerWrapper)instance
+                : throw new InvalidCastException("Activator could not create instance of NotificationAsyncHandler.");
+        });
+
+        return notificationAsyncHandler.HandleAsync<TNotification, TNotificationHandler>(notificationsByType, cancellationToken, _serviceFactory, PublishCoreAsync);
     }
 
     /// <summary>
@@ -295,7 +288,7 @@ internal sealed class NotificationAsyncHandlerWrapperImpl<TNotificationType> : N
             .Select(x => new Func<IEnumerable<TNotification>, CancellationToken, Task>(
                 (handlerNotifications, handlerCancellationToken) => x.HandleAsync(handlerNotifications.Cast<TNotificationType>(), handlerCancellationToken)));
 
-        await publish(handlers, notifications, cancellationToken);
+        await publish(handlers, notifications, cancellationToken).ConfigureAwait(false);
     }
 }
 

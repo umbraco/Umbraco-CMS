@@ -25,9 +25,9 @@ public class ReloadPublishedCacheController : PublishedCacheControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [EndpointSummary("Reloads the published content cache.")]
     [EndpointDescription("Reloads the published content cache from the database.")]
-    public Task<IActionResult> Reload(CancellationToken cancellationToken)
+    public async Task<IActionResult> Reload(CancellationToken cancellationToken)
     {
-        _distributedCache.RefreshAllPublishedSnapshot();
-        return Task.FromResult<IActionResult>(Ok());
+        await _distributedCache.RefreshAllPublishedSnapshotAsync();
+        return Ok();
     }
 }

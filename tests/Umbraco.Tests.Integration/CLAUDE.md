@@ -37,7 +37,7 @@ caching, cache invalidation, or a `*DistributedCacheNotificationHandler`, overri
    invalidates a cache, register the handler under test explicitly (pattern:
    `Umbraco.Core/Services/ContentTypeEditingServiceTests`):
    ```csharp
-   builder.AddNotificationHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>();
+   builder.AddNotificationAsyncHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>();
    ```
 
 Always confirm the test fails before the fix and passes after ([Tests for a bug fix must fail before the

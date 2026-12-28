@@ -291,6 +291,13 @@ public sealed class DataTypeCacheRefresher : PayloadCacheRefresherBase<DataTypeC
 
     /// <inheritdoc />
     public override void Refresh(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: false).GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public override Task RefreshAsync(JsonPayload[] payloads)
+        => RefreshAsync(payloads, useAsync: true);
+
+    private async Task RefreshAsync(JsonPayload[] payloads, bool useAsync)
     {
         List<IPublishedContentType> removedContentTypes = new();
         foreach (JsonPayload payload in payloads)
@@ -301,52 +308,62 @@ public sealed class DataTypeCacheRefresher : PayloadCacheRefresherBase<DataTypeC
         var changedIds = Array.ConvertAll(payloads, x => x.Id);
         _publishedContentTypeFactory.NotifyDataTypeChanges(changedIds);
 
-        _publishedModelFactory.WithSafeLiveFactoryReset(() =>
+        await _publishedModelFactory.WithSafeLiveFactoryResetAsync(canAwait => RebuildAsync(removedContentTypes, canAwait), useAsync).ConfigureAwait(false);
+
+        if (useAsync)
         {
-            var documentTypeIds = removedContentTypes
-                .Where(x => x.ItemType == PublishedItemType.Content)
-                .Select(x => x.Id)
-                .ToArray();
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
+        }
+        else
+        {
+            base.Refresh(payloads);
+        }
+    }
 
-            var mediaTypeIds = removedContentTypes
-                .Where(x => x.ItemType == PublishedItemType.Media)
-                .Select(x => x.Id)
-                .ToArray();
+    private async Task RebuildAsync(List<IPublishedContentType> removedContentTypes, bool useAsync)
+    {
+        var documentTypeIds = removedContentTypes
+            .Where(x => x.ItemType == PublishedItemType.Content)
+            .Select(x => x.Id)
+            .ToArray();
 
+        var mediaTypeIds = removedContentTypes
+            .Where(x => x.ItemType == PublishedItemType.Media)
+            .Select(x => x.Id)
+            .ToArray();
+
+        if (documentTypeIds.Length > 0)
+        {
+            await AwaitOrBlock(_documentCacheService.RebuildMemoryCacheByContentTypeAsync(documentTypeIds), useAsync);
+        }
+
+        if (mediaTypeIds.Length > 0)
+        {
+            await AwaitOrBlock(_mediaCacheService.RebuildMemoryCacheByContentTypeAsync(mediaTypeIds), useAsync);
+        }
+
+        // In auto models builder mode (InMemoryAuto), the factory reset above invalidates ALL compiled
+        // model types, so we must clear all converted content entries — not just the rebuilt types —
+        // to prevent stale instances of other types (e.g. Model.Parent<T>()) from being returned.
+        // RebuildMemoryCacheByContentTypeAsync already clears selectively for the affected types,
+        // but the full clear is needed for all other types whose models were also invalidated.
+        if (_publishedModelFactory is IAutoPublishedModelFactory)
+        {
             if (documentTypeIds.Length > 0)
             {
-                _documentCacheService.RebuildMemoryCacheByContentTypeAsync(documentTypeIds).GetAwaiter().GetResult();
+                _documentCacheService.ClearConvertedContentCache();
             }
 
             if (mediaTypeIds.Length > 0)
             {
-                _mediaCacheService.RebuildMemoryCacheByContentTypeAsync(mediaTypeIds).GetAwaiter().GetResult();
+                _mediaCacheService.ClearConvertedContentCache();
             }
+        }
 
-            // In auto models builder mode (InMemoryAuto), the factory reset above invalidates ALL compiled
-            // model types, so we must clear all converted content entries — not just the rebuilt types —
-            // to prevent stale instances of other types (e.g. Model.Parent<T>()) from being returned.
-            // RebuildMemoryCacheByContentTypeAsync already clears selectively for the affected types,
-            // but the full clear is needed for all other types whose models were also invalidated.
-            if (_publishedModelFactory is IAutoPublishedModelFactory)
-            {
-                if (documentTypeIds.Length > 0)
-                {
-                    _documentCacheService.ClearConvertedContentCache();
-                }
-
-                if (mediaTypeIds.Length > 0)
-                {
-                    _mediaCacheService.ClearConvertedContentCache();
-                }
-            }
-
-            // Elements-level property values are cached by content key and property alias, outside the converted
-            // content caches, so they can hold values converted with the previous configuration (or, in auto mode,
-            // built from discarded models). There's no way to find the affected entries, so the whole cache is cleared.
-            _cacheManager.ElementsCache.Clear();
-        });
-        base.Refresh(payloads);
+        // Elements-level property values are cached by content key and property alias, outside the converted
+        // content caches, so they can hold values converted with the previous configuration (or, in auto mode,
+        // built from discarded models). There's no way to find the affected entries, so the whole cache is cleared.
+        _cacheManager.ElementsCache.Clear();
     }
 
     // these events should never trigger

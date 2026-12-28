@@ -39,8 +39,8 @@ internal sealed class ContentFinderByRedirectUrlTests : UmbracoIntegrationTest
     {
         builder.AddUmbracoHybridCache();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
-        builder.AddNotificationHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
         builder.AddNotificationHandler<ContentPublishingNotification, RedirectTrackingHandler>();
         builder.AddNotificationHandler<ContentPublishedNotification, RedirectTrackingHandler>();
     }

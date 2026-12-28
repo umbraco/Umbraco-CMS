@@ -40,7 +40,7 @@ internal sealed class DocumentHybridCacheSynchronousPersistenceTests : UmbracoIn
         base.CustomTestSetup(builder);
 
         // Run the post-commit refresher in-process, as the real application does.
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.AddNotificationHandler<ContentPublishingNotification, RedirectTrackingHandler>();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
         builder.Services.AddUnique<IDatabaseCacheRepository>(sp =>

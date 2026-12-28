@@ -44,7 +44,7 @@ internal sealed class UserGroupLanguageCacheTests : UmbracoIntegrationTest
         // The harness does not wire up the *DistributedCacheNotificationHandler set (those are only
         // registered for the real app in UmbracoBuilder.CoreServices), so register the handler under
         // test explicitly.
-        builder.AddNotificationHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>();
     }
 
     [Test]

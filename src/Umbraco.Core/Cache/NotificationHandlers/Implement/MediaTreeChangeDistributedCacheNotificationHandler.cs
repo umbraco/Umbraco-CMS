@@ -23,6 +23,11 @@ public sealed class MediaTreeChangeDistributedCacheNotificationHandler : TreeCha
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<TreeChange<IMedia>> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshMediaCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<TreeChange<IMedia>> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshMediaCacheAsync(entities);
 }

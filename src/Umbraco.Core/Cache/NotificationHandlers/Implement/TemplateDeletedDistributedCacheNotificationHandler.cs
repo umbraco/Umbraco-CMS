@@ -22,6 +22,11 @@ public sealed class TemplateDeletedDistributedCacheNotificationHandler : Deleted
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<ITemplate> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveTemplateCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ITemplate> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveTemplateCacheAsync(entities);
 }

@@ -24,7 +24,7 @@ internal sealed class DefaultCultureAccessorTests : UmbracoIntegrationTest
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
-        builder.AddNotificationHandler<LanguageSavedNotification, LanguageSavedDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<LanguageSavedNotification, LanguageSavedDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
     }
 

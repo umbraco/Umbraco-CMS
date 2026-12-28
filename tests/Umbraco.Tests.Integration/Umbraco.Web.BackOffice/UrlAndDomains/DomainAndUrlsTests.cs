@@ -75,8 +75,8 @@ internal sealed class DomainAndUrlsTests : UmbracoIntegrationTest
 
         // Ensure cache refreshers runs
         builder.Services.AddUnique<IServerMessenger, ScopedRepositoryTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
-        builder.AddNotificationHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
 
     }
 

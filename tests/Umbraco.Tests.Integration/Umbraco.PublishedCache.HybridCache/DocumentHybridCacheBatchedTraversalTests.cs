@@ -48,7 +48,7 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
         // structures the traversal depends on are populated on publish (the harness default is a no-op
         // messenger — see tests/Umbraco.Tests.Integration/CLAUDE.md).
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
 
         // A deterministic variation-context accessor whose set culture persists (the default
         // HttpContext-backed accessor does not without a request), so the traversal resolves a culture.

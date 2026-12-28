@@ -7,6 +7,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Composing;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Persistence.Sqlite;
 using Umbraco.Cms.Persistence.SqlServer;
@@ -63,6 +64,53 @@ public class CoreConfigurationTests : UmbracoIntegrationTestBase
         // Assert - Key services should be registered
         var provider = services.BuildServiceProvider();
         Assert.DoesNotThrow(() => provider.GetRequiredService<IRuntimeState>());
+    }
+
+    /// <summary>
+    /// Verifies that the distributed cache handlers are registered once, as asynchronous handlers, and before all other
+    /// asynchronous handlers of the same notification.
+    /// </summary>
+    [Test]
+    public void AddCore_Registers_Distributed_Cache_Handlers_Once_And_Before_Other_Async_Handlers()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(InMemoryConfiguration)
+            .Build();
+        services.AddSingleton<IConfiguration>(configuration);
+        TypeLoader typeLoader = services.AddTypeLoader(
+            GetType().Assembly,
+            TestHelper.ConsoleLoggerFactory,
+            configuration);
+
+        new UmbracoBuilder(services, configuration, typeLoader, TestHelper.ConsoleLoggerFactory, TestHelper.Profiler, AppCaches.NoCache)
+            .AddCore();
+
+        ServiceDescriptor[] cacheHandlers = services
+            .Where(x => x.IsKeyedService is false && IsDistributedCacheHandler(x.ImplementationType))
+            .ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.IsNotEmpty(cacheHandlers);
+            CollectionAssert.AllItemsAreUnique(cacheHandlers.Select(x => x.ImplementationType));
+            Assert.IsTrue(cacheHandlers.All(x => x.ServiceType.GetGenericTypeDefinition() == typeof(INotificationAsyncHandler<>)));
+            CollectionAssert.AreEqual(
+                cacheHandlers.Select(x => x.ImplementationType),
+                cacheHandlers.Select(x => services.First(y => y.ServiceType == x.ServiceType).ImplementationType));
+        });
+    }
+
+    private static bool IsDistributedCacheHandler(Type? type)
+    {
+        for (; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(DistributedCacheNotificationHandlerBase<,>))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -48,7 +48,7 @@ internal sealed class RepositoryCacheVersionRequestEndTests : UmbracoIntegration
 
         builder.LoadBalanceIsolatedCaches();
         builder.Services.AddUnique<IServerMessenger, BatchedDatabaseServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
     }
 
     public override void CreateTestData()
