@@ -436,40 +436,35 @@ public static partial class UmbracoBuilderExtensions
 
         // Add notification handlers for DistributedCache
         builder
-            .AddNotificationAsyncHandler<DictionaryItemDeletedNotification, DictionaryItemDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<DictionaryItemSavedNotification, DictionaryItemSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<LanguageSavedNotification, LanguageSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MemberSavedNotification, MemberSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MemberDeletedNotification, MemberDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<ExternalMemberSavedNotification, ExternalMemberSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<ExternalMemberDeletedNotification, ExternalMemberDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<PublicAccessEntrySavedNotification, PublicAccessEntrySavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<PublicAccessEntryDeletedNotification, PublicAccessEntryDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<UserSavedNotification, UserSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<UserDeletedNotification, UserDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<UserGroupWithUsersSavedNotification, UserGroupWithUsersSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<UserGroupDeletedNotification, UserGroupDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MemberGroupDeletedNotification, MemberGroupDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MemberGroupSavedNotification, MemberGroupSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<DataTypeDeletedNotification, DataTypeDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<DataTypeSavedNotification, DataTypeSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<TemplateDeletedNotification, TemplateDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<TemplateSavedNotification, TemplateSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<RelationTypeDeletedNotification, RelationTypeDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<RelationTypeSavedNotification, RelationTypeSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<DomainDeletedNotification, DomainDeletedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MediaTreeChangeNotification, MediaTreeChangeDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<ContentTypeChangedNotification, ContentTypeChangedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MediaTypeChangedNotification, MediaTypeChangedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<MemberTypeChangedNotification, MemberTypeChangedDistributedCacheNotificationHandler>()
-            .AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
-
-        // These load the changed documents, so they run after the distributed cache handlers have cleared the caches.
-        builder
-            .AddNotificationAsyncHandler<ContentTypeChangedNotification, DocumentUrlServiceContentTypeChangedNotificationHandler>()
-            .AddNotificationAsyncHandler<ContentTreeChangeNotification, DocumentUrlServiceContentTreeChangeNotificationHandler>();
+            .AddDistributedCacheNotificationHandler<DictionaryItemDeletedNotification, DictionaryItemDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<DictionaryItemSavedNotification, DictionaryItemSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<LanguageSavedNotification, LanguageSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MemberSavedNotification, MemberSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MemberDeletedNotification, MemberDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<ExternalMemberSavedNotification, ExternalMemberSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<ExternalMemberDeletedNotification, ExternalMemberDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<PublicAccessEntrySavedNotification, PublicAccessEntrySavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<PublicAccessEntryDeletedNotification, PublicAccessEntryDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<UserSavedNotification, UserSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<UserDeletedNotification, UserDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<UserGroupWithUsersSavedNotification, UserGroupWithUsersSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<UserGroupDeletedNotification, UserGroupDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MemberGroupDeletedNotification, MemberGroupDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MemberGroupSavedNotification, MemberGroupSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<DataTypeDeletedNotification, DataTypeDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<DataTypeSavedNotification, DataTypeSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<TemplateDeletedNotification, TemplateDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<TemplateSavedNotification, TemplateSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<RelationTypeDeletedNotification, RelationTypeDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<RelationTypeSavedNotification, RelationTypeSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<DomainDeletedNotification, DomainDeletedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MediaTreeChangeNotification, MediaTreeChangeDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<ContentTypeChangedNotification, ContentTypeChangedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MediaTypeChangedNotification, MediaTypeChangedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<MemberTypeChangedNotification, MemberTypeChangedDistributedCacheNotificationHandler>()
+            .AddDistributedCacheNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
 
         // add notification handlers for auditing
         builder
@@ -503,6 +498,22 @@ public static partial class UmbracoBuilderExtensions
             .AddNotificationHandler<ContentUnpublishedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<MediaSavedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<MemberSavedNotification, ContentRelationsUpdate>();
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers a handler that refreshes the distributed cache before the asynchronous handlers that are already
+    /// registered for the notification, so all of them can read the refreshed caches.
+    /// </summary>
+    private static IUmbracoBuilder AddDistributedCacheNotificationHandler<TNotification, TNotificationHandler>(this IUmbracoBuilder builder)
+        where TNotification : INotification
+        where TNotificationHandler : IDistributedCacheAsyncNotificationHandler<TNotification>
+    {
+        var descriptor = ServiceDescriptor.Transient(typeof(INotificationAsyncHandler<TNotification>), typeof(TNotificationHandler));
+        ServiceDescriptor? firstHandler = builder.Services.FirstOrDefault(x => x.ServiceType == descriptor.ServiceType);
+
+        builder.Services.Insert(firstHandler is null ? builder.Services.Count : builder.Services.IndexOf(firstHandler), descriptor);
 
         return builder;
     }

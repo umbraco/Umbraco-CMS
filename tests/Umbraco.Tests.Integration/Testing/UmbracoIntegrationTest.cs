@@ -9,7 +9,6 @@ using Umbraco.Cms.Api.Management.DependencyInjection;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.IO;
-using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
@@ -187,11 +186,6 @@ public abstract class UmbracoIntegrationTest : UmbracoIntegrationTestBase
 
         CustomTestSetup(builder);
         ExecuteBuilderAttributes(builder);
-
-        // Registered after the distributed cache handlers a test adds, as in the product.
-        builder
-            .AddNotificationAsyncHandler<ContentTypeChangedNotification, DocumentUrlServiceContentTypeChangedNotificationHandler>()
-            .AddNotificationAsyncHandler<ContentTreeChangeNotification, DocumentUrlServiceContentTreeChangeNotificationHandler>();
 
         // custom helper services that might be moved out of tests eventually to benefit the community
         services.AddSingleton<IContentEditingModelFactory, ContentEditingModelFactory>();
