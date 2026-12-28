@@ -26,7 +26,7 @@ internal sealed class DocumentHybridCacheTests : UmbracoIntegrationTestWithConte
 {
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
         builder.Services.AddSingleton(sp => new RestoreObservingNavigationManagementService(sp.GetRequiredService<DocumentNavigationService>()));
         builder.Services.AddUnique<IDocumentNavigationManagementService>(sp => sp.GetRequiredService<RestoreObservingNavigationManagementService>());

@@ -59,7 +59,7 @@ internal sealed class DocumentUrlServiceContentTreeChangeTests : UmbracoIntegrat
         _serverRoleAccessor = new MutableServerRoleAccessor();
         builder.Services.AddUnique<IServerRoleAccessor>(_serverRoleAccessor);
         builder.Services.AddUnique<IServerMessenger, ScopedRepositoryTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, DocumentUrlServiceInitializerNotificationHandler>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, DocumentUrlAliasServiceInitializerNotificationHandler>();
     }

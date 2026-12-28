@@ -51,8 +51,8 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
                 new ContentReadCounter(() => Interlocked.Increment(ref _contentReads))));
 
         builder.Services.AddUnique<IServerMessenger, ScopedRepositoryTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
-        builder.AddNotificationHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
     }
 
     [SetUp]

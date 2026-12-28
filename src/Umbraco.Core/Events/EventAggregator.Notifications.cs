@@ -24,42 +24,16 @@ public partial class EventAggregator : IEventAggregator
         => _serviceFactory = serviceFactory;
 
     /// <summary>
-    ///     Publishes notifications synchronously to registered handlers.
+    ///     Publishes notifications of the same type to the registered synchronous handlers.
     /// </summary>
     /// <typeparam name="TNotification">The type of notification being handled.</typeparam>
     /// <typeparam name="TNotificationHandler">The type of the notification handler.</typeparam>
-    /// <param name="notifications">The notifications to publish.</param>
-    private void PublishNotifications<TNotification, TNotificationHandler>(IEnumerable<TNotification> notifications)
+    /// <param name="notificationsByType">The notifications to publish.</param>
+    private void PublishToHandlers<TNotification, TNotificationHandler>(IGrouping<Type, TNotification> notificationsByType)
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        foreach (var notificationsByType in ChunkByType(notifications))
-        {
-            GetNotificationHandlerWrapper(notificationsByType.Key)
-                .Handle<TNotification, TNotificationHandler>(notificationsByType, _serviceFactory, PublishCore);
-        }
-    }
-
-    /// <summary>
-    ///     Publishes notifications to registered synchronous handlers, awaiting the ones that can be awaited.
-    /// </summary>
-    /// <typeparam name="TNotification">The type of notification being handled.</typeparam>
-    /// <typeparam name="TNotificationHandler">The type of the notification handler.</typeparam>
-    /// <param name="notifications">The notifications to publish.</param>
-    /// <returns>A task that represents the publish operation.</returns>
-    private async Task PublishNotificationsToSynchronousHandlersAsync<TNotification, TNotificationHandler>(IEnumerable<TNotification> notifications)
-        where TNotification : INotification
-        where TNotificationHandler : INotificationHandler
-    {
-        foreach (IGrouping<Type, TNotification> notificationsByType in ChunkByType(notifications))
-        {
-            await GetNotificationHandlerWrapper(notificationsByType.Key)
-                .HandleAsync<TNotification, TNotificationHandler>(notificationsByType, _serviceFactory);
-        }
-    }
-
-    private static NotificationHandlerWrapper GetNotificationHandlerWrapper(Type notificationType)
-        => _notificationHandlers.GetOrAdd(notificationType, x =>
+        NotificationHandlerWrapper notificationHandler = _notificationHandlers.GetOrAdd(notificationsByType.Key, x =>
         {
             var instance = Activator.CreateInstance(typeof(NotificationHandlerWrapperImpl<>).MakeGenericType(x));
 
@@ -68,36 +42,36 @@ public partial class EventAggregator : IEventAggregator
                 : throw new InvalidCastException("Activator could not create instance of NotificationHandler");
         });
 
+        notificationHandler.Handle<TNotification, TNotificationHandler>(notificationsByType, _serviceFactory, PublishCore);
+    }
+
     /// <summary>
-    ///     Publishes notifications asynchronously to registered handlers.
+    ///     Publishes notifications of the same type to the registered asynchronous handlers.
     /// </summary>
     /// <typeparam name="TNotification">The type of notification being handled.</typeparam>
     /// <typeparam name="TNotificationHandler">The type of the notification handler.</typeparam>
-    /// <param name="notifications">The notifications to publish.</param>
+    /// <param name="notificationsByType">The notifications to publish.</param>
     /// <param name="cancellationToken">An optional cancellation token.</param>
     /// <returns>A task that represents the publish operation.</returns>
-    private async Task PublishNotificationsAsync<TNotification, TNotificationHandler>(IEnumerable<TNotification> notifications, CancellationToken cancellationToken = default)
+    private Task PublishToAsyncHandlersAsync<TNotification, TNotificationHandler>(IGrouping<Type, TNotification> notificationsByType, CancellationToken cancellationToken = default)
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        foreach (var notificationsByType in ChunkByType(notifications))
+        if (cancellationToken.IsCancellationRequested)
         {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
-
-            var notificationAsyncHandler = _notificationAsyncHandlers.GetOrAdd(notificationsByType.Key, x =>
-            {
-                var instance = Activator.CreateInstance(typeof(NotificationAsyncHandlerWrapperImpl<>).MakeGenericType(x));
-
-                return instance is not null
-                    ? (NotificationAsyncHandlerWrapper)instance
-                    : throw new InvalidCastException("Activator could not create instance of NotificationAsyncHandler.");
-            });
-
-            await notificationAsyncHandler.HandleAsync<TNotification, TNotificationHandler>(notificationsByType, cancellationToken, _serviceFactory, PublishCoreAsync);
+            return Task.CompletedTask;
         }
+
+        NotificationAsyncHandlerWrapper notificationAsyncHandler = _notificationAsyncHandlers.GetOrAdd(notificationsByType.Key, x =>
+        {
+            var instance = Activator.CreateInstance(typeof(NotificationAsyncHandlerWrapperImpl<>).MakeGenericType(x));
+
+            return instance is not null
+                ? (NotificationAsyncHandlerWrapper)instance
+                : throw new InvalidCastException("Activator could not create instance of NotificationAsyncHandler.");
+        });
+
+        return notificationAsyncHandler.HandleAsync<TNotification, TNotificationHandler>(notificationsByType, cancellationToken, _serviceFactory, PublishCoreAsync);
     }
 
     /// <summary>
@@ -220,21 +194,6 @@ internal abstract class NotificationHandlerWrapper
         Action<IEnumerable<Action<IEnumerable<TNotification>>>, IEnumerable<TNotification>> publish)
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler;
-
-    /// <summary>
-    ///     Handles the notifications by invoking the appropriate handlers in order, awaiting the ones that implement
-    ///     <see cref="IAwaitableNotificationHandler{TNotification}" />.
-    /// </summary>
-    /// <typeparam name="TNotification">The type of notification being handled.</typeparam>
-    /// <typeparam name="TNotificationHandler">The type of the notification handler.</typeparam>
-    /// <param name="notifications">The notifications to handle.</param>
-    /// <param name="serviceFactory">The service factory for resolving handlers.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    public abstract Task HandleAsync<TNotification, TNotificationHandler>(
-        IEnumerable<TNotification> notifications,
-        ServiceFactory serviceFactory)
-        where TNotification : INotification
-        where TNotificationHandler : INotificationHandler;
 }
 
 /// <summary>
@@ -329,7 +288,7 @@ internal sealed class NotificationAsyncHandlerWrapperImpl<TNotificationType> : N
             .Select(x => new Func<IEnumerable<TNotification>, CancellationToken, Task>(
                 (handlerNotifications, handlerCancellationToken) => x.HandleAsync(handlerNotifications.Cast<TNotificationType>(), handlerCancellationToken)));
 
-        await publish(handlers, notifications, cancellationToken);
+        await publish(handlers, notifications, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -361,32 +320,5 @@ internal sealed class NotificationHandlerWrapperImpl<TNotificationType> : Notifi
             .Select(x => new Action<IEnumerable<TNotification>>(handlerNotifications => x.Handle(handlerNotifications.Cast<TNotificationType>())));
 
         publish(handlers, notifications);
-    }
-
-    /// <inheritdoc />
-    public override async Task HandleAsync<TNotification, TNotificationHandler>(
-        IEnumerable<TNotification> notifications,
-        ServiceFactory serviceFactory)
-    {
-        IServiceScopeFactory scopeFactory = serviceFactory.GetInstance<IServiceScopeFactory>();
-        using IServiceScope scope = scopeFactory.CreateScope();
-
-        foreach (INotificationHandler<TNotificationType> handler in scope.ServiceProvider.GetServices<INotificationHandler<TNotificationType>>())
-        {
-            if (handler is not TNotificationHandler)
-            {
-                continue;
-            }
-
-            IEnumerable<TNotificationType> handlerNotifications = notifications.Cast<TNotificationType>();
-            if (handler is IAwaitableNotificationHandler<TNotificationType> awaitableHandler)
-            {
-                await awaitableHandler.HandleAsync(handlerNotifications);
-            }
-            else
-            {
-                handler.Handle(handlerNotifications);
-            }
-        }
     }
 }

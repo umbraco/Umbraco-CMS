@@ -56,6 +56,6 @@ internal abstract class MediaNavigationServiceTestsBase : UmbracoIntegrationTest
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
         builder.Services.AddUnique<IServerMessenger, ScopedRepositoryTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<MediaTreeChangeNotification, MediaTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<MediaTreeChangeNotification, MediaTreeChangeDistributedCacheNotificationHandler>();
     }
 }

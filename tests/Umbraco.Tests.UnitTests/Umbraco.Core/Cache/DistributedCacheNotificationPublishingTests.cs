@@ -23,22 +23,104 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Cache;
 public class DistributedCacheNotificationPublishingTests
 {
     [Test]
-    public async Task Publishing_Asynchronously_Does_Not_Block_On_The_Cache_Refresh()
+    public Task Publishing_Asynchronously_Does_Not_Block_On_The_Cache_Refresh()
+        => AssertDoesNotBlockOnTheCacheRefresh((eventAggregator, notification) => eventAggregator.PublishAsync(notification));
+
+    [Test]
+    public Task Exiting_A_Scope_Asynchronously_Does_Not_Block_On_The_Cache_Refresh()
+        => AssertDoesNotBlockOnTheCacheRefresh((eventAggregator, notification) => ExitScopeAsync(new ScopedNotificationPublisher(eventAggregator), notification));
+
+    [Test]
+    public Task Exiting_A_Scope_Restricted_To_Distributed_Cache_Handlers_Asynchronously_Does_Not_Block_On_The_Cache_Refresh()
+        => AssertDoesNotBlockOnTheCacheRefresh((eventAggregator, notification) => ExitScopeAsync(new ScopedNotificationPublisher<IDistributedCacheNotificationHandler>(eventAggregator), notification));
+
+    [Test]
+    public void Publishing_Synchronously_Does_Not_Need_The_Blocked_Synchronization_Context_To_Complete()
+    {
+        var documentCacheService = new Mock<IDocumentCacheService>();
+        documentCacheService
+            .Setup(x => x.ClearMemoryCacheAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.Delay(50));
+        ServiceProvider services = CreateServices(documentCacheService.Object);
+        var eventAggregator = services.GetRequiredService<IEventAggregator>();
+
+        var thread = new Thread(() =>
+        {
+            // Never runs what is posted to it, like a context whose only thread is blocked.
+            SynchronizationContext.SetSynchronizationContext(new NonPumpingSynchronizationContext());
+#pragma warning disable CS0618 // Type or member is obsolete
+            eventAggregator.Publish(CreateRefreshAllNotification());
+#pragma warning restore CS0618 // Type or member is obsolete
+        })
+        { IsBackground = true };
+        thread.Start();
+
+        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(10)), "Publishing deadlocked.");
+        documentCacheService.Verify(x => x.ClearMemoryCacheAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Cache_Handler_Runs_Once_After_The_Synchronous_Handlers(bool publishAsynchronously)
+    {
+        var calls = new List<string>();
+        ServiceProvider services = new ServiceCollection()
+            .AddSingleton<INotificationAsyncHandler<TestNotification>>(new AsynchronousCacheHandler(calls))
+            .AddSingleton<INotificationAsyncHandler<TestNotification>>(new SynchronousCacheHandler(calls))
+            .AddSingleton<INotificationAsyncHandler<TestNotification>>(new AsyncHandler(calls))
+            .AddSingleton<INotificationHandler<TestNotification>>(new Handler("handler", calls))
+            .BuildServiceProvider();
+        var aggregator = new EventAggregator(services.GetService);
+
+        if (publishAsynchronously)
+        {
+            await aggregator.PublishAsync(new TestNotification());
+        }
+        else
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            aggregator.Publish(new TestNotification());
+#pragma warning restore CS0618 // Type or member is obsolete
+        }
+
+        CollectionAssert.AreEqual(new[] { "handler", "asynchronous", "synchronous", "async" }, calls);
+    }
+
+    [Test]
+    public void Cache_Handler_Registered_As_A_Synchronous_Handler_Runs_Once()
+    {
+        var calls = new List<string>();
+        ServiceProvider services = new ServiceCollection()
+            .AddSingleton<INotificationHandler<TestNotification>>(new SynchronousCacheHandler(calls))
+            .BuildServiceProvider();
+        var aggregator = new EventAggregator(services.GetService);
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        aggregator.Publish(new TestNotification());
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        CollectionAssert.AreEqual(new[] { "synchronous" }, calls);
+    }
+
+    private static Task ExitScopeAsync(IScopedNotificationPublisher publisher, INotification notification)
+    {
+        publisher.Publish(notification);
+        return publisher.ScopeExitAsync(true);
+    }
+
+    private static async Task AssertDoesNotBlockOnTheCacheRefresh(Func<IEventAggregator, ContentTreeChangeNotification, Task> publish)
     {
         var clearing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var documentCacheService = new Mock<IDocumentCacheService>();
         documentCacheService.Setup(x => x.ClearMemoryCacheAsync(It.IsAny<CancellationToken>())).Returns(clearing.Task);
         ServiceProvider services = CreateServices(documentCacheService.Object);
-        var notification = new ContentTreeChangeNotification(
-            Mock.Of<IContent>(x => x.Id == 1 && x.Key == Guid.NewGuid()),
-            TreeChangeTypes.RefreshAll,
-            new EventMessages());
+        ContentTreeChangeNotification notification = CreateRefreshAllNotification();
 
         try
         {
             // The task is only handed back once the calling thread is free again, so blocking anywhere makes this time out.
             Task publishing = await Task.Factory
-                .StartNew(() => services.GetRequiredService<IEventAggregator>().PublishAsync(notification), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
+                .StartNew(() => publish(services.GetRequiredService<IEventAggregator>(), notification), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
                 .WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.IsFalse(publishing.IsCompleted, "Publishing should wait for the refresh to complete.");
@@ -54,42 +136,11 @@ public class DistributedCacheNotificationPublishingTests
         documentCacheService.Verify(x => x.ClearMemoryCacheAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Test]
-    public async Task Handlers_Run_Once_And_Keep_Their_Order_When_Published_Asynchronously()
-    {
-        var calls = new List<string>();
-        ServiceProvider services = new ServiceCollection()
-            .AddSingleton<INotificationAsyncHandler<TestNotification>>(new AsyncHandler(calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new Handler("first", calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new AwaitedCacheHandler(calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new Handler("second", calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new SynchronousCacheHandler(calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new Handler("third", calls))
-            .BuildServiceProvider();
-        var aggregator = new EventAggregator(services.GetService);
-
-        await aggregator.PublishAsync(new TestNotification());
-
-        CollectionAssert.AreEqual(new[] { "first", "awaited", "second", "synchronous", "third", "async" }, calls);
-    }
-
-    [Test]
-    public void Handlers_Run_Once_And_Keep_Their_Order_When_Published_Synchronously()
-    {
-        var calls = new List<string>();
-        ServiceProvider services = new ServiceCollection()
-            .AddSingleton<INotificationHandler<TestNotification>>(new Handler("first", calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new AwaitedCacheHandler(calls))
-            .AddSingleton<INotificationHandler<TestNotification>>(new Handler("second", calls))
-            .BuildServiceProvider();
-        var aggregator = new EventAggregator(services.GetService);
-
-#pragma warning disable CS0618 // Type or member is obsolete
-        aggregator.Publish(new TestNotification());
-#pragma warning restore CS0618 // Type or member is obsolete
-
-        CollectionAssert.AreEqual(new[] { "first", "not awaited", "second" }, calls);
-    }
+    private static ContentTreeChangeNotification CreateRefreshAllNotification()
+        => new(
+            Mock.Of<IContent>(x => x.Id == 1 && x.Key == Guid.NewGuid()),
+            TreeChangeTypes.RefreshAll,
+            new EventMessages());
 
     private static ServiceProvider CreateServices(IDocumentCacheService documentCacheService)
     {
@@ -98,7 +149,7 @@ public class DistributedCacheNotificationPublishingTests
         services.AddSingleton<IServerMessenger, LocalMessenger>();
         services.AddSingleton(x => new CacheRefresherCollection(() => [CreateRefresher(x.GetRequiredService<IEventAggregator>(), documentCacheService)]));
         services.AddSingleton<global::Umbraco.Cms.Core.Cache.DistributedCache>();
-        services.AddTransient<INotificationHandler<ContentTreeChangeNotification>, ContentTreeChangeDistributedCacheNotificationHandler>();
+        services.AddTransient<INotificationAsyncHandler<ContentTreeChangeNotification>, ContentTreeChangeDistributedCacheNotificationHandler>();
         return services.BuildServiceProvider();
     }
 
@@ -161,17 +212,24 @@ public class DistributedCacheNotificationPublishingTests
         protected override void Handle(IEnumerable<int> entities) => calls.Add("synchronous");
     }
 
-    private sealed class AwaitedCacheHandler(List<string> calls) : DistributedCacheNotificationHandlerBase<int, TestNotification>
+    private sealed class AsynchronousCacheHandler(List<string> calls) : DistributedCacheNotificationHandlerBase<int, TestNotification>
     {
         protected override IEnumerable<int> GetEntities(TestNotification notification) => [1];
 
         [Obsolete("Overrides an obsolete member.")]
-        protected override void Handle(IEnumerable<int> entities) => calls.Add("not awaited");
+        protected override void Handle(IEnumerable<int> entities) => calls.Add("wrong method");
 
         protected override async Task HandleAsync(IEnumerable<int> entities, IDictionary<string, object?> state)
         {
             await Task.Delay(1);
-            calls.Add("awaited");
+            calls.Add("asynchronous");
+        }
+    }
+
+    private sealed class NonPumpingSynchronizationContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state)
+        {
         }
     }
 }

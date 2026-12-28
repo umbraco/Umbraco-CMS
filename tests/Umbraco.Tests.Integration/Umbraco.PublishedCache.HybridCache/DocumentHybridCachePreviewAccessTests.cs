@@ -67,7 +67,7 @@ internal sealed class DocumentHybridCachePreviewAccessTests : UmbracoIntegration
         // Run the cache refreshers in-process so navigation and publish status follow the content changes
         // (the harness default is a no-op messenger — see tests/Umbraco.Tests.Integration/CLAUDE.md).
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IVariationContextAccessor, TestVariationContextAccessor>();
         builder.Services.AddUnique<IPreviewService>(_previewService);
     }

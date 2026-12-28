@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Umbraco.Cms.Core.Cache;
 
 /// <summary>
@@ -11,19 +13,19 @@ internal static class CacheRefresherTaskExtensions
     /// </summary>
     /// <param name="task">The task.</param>
     /// <param name="useAsync">Whether the caller can await the task.</param>
-    /// <returns>The task when <paramref name="useAsync" /> is <c>true</c>; otherwise, a completed task.</returns>
+    /// <returns>An awaitable for the task when <paramref name="useAsync" /> is <c>true</c>; otherwise, a completed one.</returns>
     /// <remarks>
     ///     An implementation that applies this to everything it awaits has always completed when it returns to a
     ///     synchronous caller, so it needs no other thread to continue on.
     /// </remarks>
-    public static Task BlockUnless(this Task task, bool useAsync)
+    public static ConfiguredTaskAwaitable BlockUnless(this Task task, bool useAsync)
     {
         if (useAsync)
         {
-            return task;
+            return task.ConfigureAwait(false);
         }
 
         task.GetAwaiter().GetResult();
-        return Task.CompletedTask;
+        return Task.CompletedTask.ConfigureAwait(false);
     }
 }

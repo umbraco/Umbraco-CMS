@@ -330,7 +330,7 @@ public abstract class ServerMessengerBase : IServerMessenger
 
         if (useAsync)
         {
-            await payloadRefresher.RefreshAsync(payload);
+            await payloadRefresher.RefreshAsync(payload).ConfigureAwait(false);
         }
         else
         {
@@ -380,7 +380,7 @@ public abstract class ServerMessengerBase : IServerMessenger
             case MessageType.RefreshAll:
                 if (useAsync)
                 {
-                    await refresher.RefreshAllAsync();
+                    await refresher.RefreshAllAsync().ConfigureAwait(false);
                 }
                 else
                 {
@@ -398,7 +398,7 @@ public abstract class ServerMessengerBase : IServerMessenger
                         {
                             if (useAsync)
                             {
-                                await refresher.RefreshAsync(intId);
+                                await refresher.RefreshAsync(intId).ConfigureAwait(false);
                             }
                             else
                             {
@@ -409,7 +409,7 @@ public abstract class ServerMessengerBase : IServerMessenger
                         {
                             if (useAsync)
                             {
-                                await refresher.RefreshAsync(guidId);
+                                await refresher.RefreshAsync(guidId).ConfigureAwait(false);
                             }
                             else
                             {
@@ -437,7 +437,7 @@ public abstract class ServerMessengerBase : IServerMessenger
 
                     if (useAsync)
                     {
-                        await jsonRefresher.RefreshAsync(json);
+                        await jsonRefresher.RefreshAsync(json).ConfigureAwait(false);
                     }
                     else
                     {
@@ -456,7 +456,7 @@ public abstract class ServerMessengerBase : IServerMessenger
                         {
                             if (useAsync)
                             {
-                                await refresher.RemoveAsync(intId);
+                                await refresher.RemoveAsync(intId).ConfigureAwait(false);
                             }
                             else
                             {
@@ -525,7 +525,7 @@ public abstract class ServerMessengerBase : IServerMessenger
             case MessageType.RefreshAll:
                 if (useAsync)
                 {
-                    await refresher.RefreshAllAsync();
+                    await refresher.RefreshAllAsync().ConfigureAwait(false);
                 }
                 else
                 {
@@ -544,7 +544,7 @@ public abstract class ServerMessengerBase : IServerMessenger
                 {
                     if (useAsync)
                     {
-                        await typedRefresher.RefreshAsync(instance);
+                        await typedRefresher.RefreshAsync(instance).ConfigureAwait(false);
                     }
                     else
                     {
@@ -564,7 +564,7 @@ public abstract class ServerMessengerBase : IServerMessenger
                 {
                     if (useAsync)
                     {
-                        await typedRefresher.RemoveAsync(instance);
+                        await typedRefresher.RemoveAsync(instance).ConfigureAwait(false);
                     }
                     else
                     {
@@ -642,7 +642,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         }
 
         // deliver local
-        await DeliverLocalAsync(refresher, payload);
+        await DeliverLocalAsync(refresher, payload).ConfigureAwait(false);
 
         DistributePayload(refresher, payload);
     }
@@ -674,7 +674,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         var idsA = ids?.ToArray();
 
         // deliver local
-        await DeliverLocalAsync(refresher, messageType, idsA, json);
+        await DeliverLocalAsync(refresher, messageType, idsA, json).ConfigureAwait(false);
 
         DistributeIds(refresher, messageType, idsA, json);
     }
@@ -707,7 +707,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         T[] instancesA = instances.ToArray();
 
         // deliver local
-        await DeliverLocalAsync(refresher, messageType, getId, instancesA);
+        await DeliverLocalAsync(refresher, messageType, getId, instancesA).ConfigureAwait(false);
 
         DistributeInstances(refresher, messageType, getId, instancesA);
     }

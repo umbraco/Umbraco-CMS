@@ -34,7 +34,7 @@ public interface INotificationAsyncHandler<in TNotification> : INotificationHand
     {
         foreach (TNotification notification in notifications)
         {
-            await HandleAsync(notification, cancellationToken);
+            await HandleAsync(notification, cancellationToken).ConfigureAwait(false);
         }
     }
 }

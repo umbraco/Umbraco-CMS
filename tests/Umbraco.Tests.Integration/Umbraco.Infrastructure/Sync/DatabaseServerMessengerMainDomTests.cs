@@ -37,7 +37,7 @@ internal sealed class DatabaseServerMessengerMainDomTests : UmbracoIntegrationTe
     {
         builder.Services.AddUnique<IMainDom, NeverRegisteredMainDom>();
         builder.Services.AddUnique<IServerMessenger, BatchedDatabaseServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
     }
 
     [Test]

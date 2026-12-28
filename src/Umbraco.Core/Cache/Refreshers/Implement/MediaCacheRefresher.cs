@@ -185,8 +185,8 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
         foreach (JsonPayload payload in payloads)
         {
-            await HandleMemoryCacheAsync(payload, useAsync);
-            await HandleNavigationAsync(payload, useAsync);
+            await HandleMemoryCacheAsync(payload, useAsync).ConfigureAwait(false);
+            await HandleNavigationAsync(payload, useAsync).ConfigureAwait(false);
         }
 
         AppCaches.ClearPartialViewCache();
@@ -194,7 +194,7 @@ public sealed class MediaCacheRefresher : PayloadCacheRefresherBase<MediaCacheRe
 
         if (useAsync)
         {
-            await base.RefreshAsync(payloads);
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
         }
         else
         {

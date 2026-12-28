@@ -20,6 +20,7 @@ using Umbraco.Cms.Api.Management.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Composing;
+using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Web;
@@ -321,6 +322,11 @@ namespace Umbraco.Cms.Tests.Integration.TestServerTest
                 .AddTestServices(TestHelper); // This is the important one!
 
             CustomTestSetup(builder);
+
+            // Registered after the distributed cache handlers a test adds, as in the product.
+            builder
+                .AddNotificationAsyncHandler<ContentTypeChangedNotification, DocumentUrlServiceContentTypeChangedNotificationHandler>()
+                .AddNotificationAsyncHandler<ContentTreeChangeNotification, DocumentUrlServiceContentTreeChangeNotificationHandler>();
 
             builder.Build();
         }

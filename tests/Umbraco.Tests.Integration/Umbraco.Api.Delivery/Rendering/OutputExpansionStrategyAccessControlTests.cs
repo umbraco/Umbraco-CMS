@@ -70,7 +70,7 @@ internal sealed class OutputExpansionStrategyAccessControlTests : UmbracoIntegra
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
         builder.AddUmbracoHybridCache();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
         builder.AddDeliveryApi();
     }

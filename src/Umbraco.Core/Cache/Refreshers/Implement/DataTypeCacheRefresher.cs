@@ -308,11 +308,11 @@ public sealed class DataTypeCacheRefresher : PayloadCacheRefresherBase<DataTypeC
         var changedIds = Array.ConvertAll(payloads, x => x.Id);
         _publishedContentTypeFactory.NotifyDataTypeChanges(changedIds);
 
-        await _publishedModelFactory.WithSafeLiveFactoryResetAsync(canAwait => RebuildAsync(removedContentTypes, canAwait), useAsync);
+        await _publishedModelFactory.WithSafeLiveFactoryResetAsync(canAwait => RebuildAsync(removedContentTypes, canAwait), useAsync).ConfigureAwait(false);
 
         if (useAsync)
         {
-            await base.RefreshAsync(payloads);
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
         }
         else
         {

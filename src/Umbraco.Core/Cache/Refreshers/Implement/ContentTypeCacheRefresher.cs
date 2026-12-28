@@ -229,12 +229,12 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
     {
         _publishedContentTypeCache.ClearContentTypes(payloads.Select(x => x.Id));
         _publishedContentTypeFactory.NotifyDataTypeChanges();
-        await _publishedModelFactory.WithSafeLiveFactoryResetAsync(canAwait => RebuildAsync(payloads, canAwait), useAsync);
+        await _publishedModelFactory.WithSafeLiveFactoryResetAsync(canAwait => RebuildAsync(payloads, canAwait), useAsync).ConfigureAwait(false);
 
         // now we can trigger the event
         if (useAsync)
         {
-            await base.RefreshAsync(payloads);
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
         }
         else
         {

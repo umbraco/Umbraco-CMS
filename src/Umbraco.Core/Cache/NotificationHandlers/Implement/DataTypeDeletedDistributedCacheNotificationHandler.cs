@@ -22,6 +22,7 @@ public sealed class DataTypeDeletedDistributedCacheNotificationHandler : Deleted
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<IDataType> entities, IDictionary<string, object?> state)
     {
         _distributedCache.RemoveDataTypeCache(entities);
@@ -31,7 +32,7 @@ public sealed class DataTypeDeletedDistributedCacheNotificationHandler : Deleted
     /// <inheritdoc />
     protected override async Task HandleAsync(IEnumerable<IDataType> entities, IDictionary<string, object?> state)
     {
-        await _distributedCache.RemoveDataTypeCacheAsync(entities);
-        await _distributedCache.RefreshValueEditorCacheAsync(entities);
+        await _distributedCache.RemoveDataTypeCacheAsync(entities).ConfigureAwait(false);
+        await _distributedCache.RefreshValueEditorCacheAsync(entities).ConfigureAwait(false);
     }
 }

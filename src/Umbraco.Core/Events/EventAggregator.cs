@@ -25,12 +25,12 @@ public partial class EventAggregator : IEventAggregator
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        PublishNotifications<TNotification, TNotificationHandler>(notifications);
-
-        Task task = PublishNotificationsAsync<TNotification, TNotificationHandler>(notifications);
-        if (task is not null)
+        // Block per notification type instead of on PublishAsync, so synchronous handlers stay on the calling thread.
+        foreach (IGrouping<Type, TNotification> notificationsByType in ChunkByType(notifications))
         {
-            Task.WaitAll(task);
+            PublishToHandlers<TNotification, TNotificationHandler>(notificationsByType);
+
+            Task.WaitAll(PublishToAsyncHandlersAsync<TNotification, TNotificationHandler>(notificationsByType));
         }
     }
 
@@ -40,7 +40,7 @@ public partial class EventAggregator : IEventAggregator
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        await PublishAsync<TNotification, INotificationHandler>(notification.Yield(), cancellationToken);
+        await PublishAsync<TNotification, INotificationHandler>(notification.Yield(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -48,9 +48,12 @@ public partial class EventAggregator : IEventAggregator
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        await PublishNotificationsToSynchronousHandlersAsync<TNotification, TNotificationHandler>(notifications);
+        foreach (IGrouping<Type, TNotification> notificationsByType in ChunkByType(notifications))
+        {
+            PublishToHandlers<TNotification, TNotificationHandler>(notificationsByType);
 
-        await PublishNotificationsAsync<TNotification, TNotificationHandler>(notifications, cancellationToken);
+            await PublishToAsyncHandlersAsync<TNotification, TNotificationHandler>(notificationsByType, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc />

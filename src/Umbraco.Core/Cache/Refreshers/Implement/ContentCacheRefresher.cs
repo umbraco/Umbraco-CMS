@@ -268,21 +268,21 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
             // the navigation structure to find descendants).
             if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove))
             {
-                await HandleRoutingAsync(payload, useAsync);
+                await HandleRoutingAsync(payload, useAsync).ConfigureAwait(false);
             }
 
             // Update publish status before navigation: once navigation places a node under new ancestors, the
             // published-ancestor check reads their status, so it must already be current. Publish status is read
             // from the database, so it doesn't depend on navigation having run.
-            await HandlePublishedAsync(payload, useAsync);
-            await HandleNavigationAsync(payload, useAsync);
+            await HandlePublishedAsync(payload, useAsync).ConfigureAwait(false);
+            await HandleNavigationAsync(payload, useAsync).ConfigureAwait(false);
 
-            await HandleMemoryCacheAsync(payload, useAsync);
+            await HandleMemoryCacheAsync(payload, useAsync).ConfigureAwait(false);
 
             // For non-Remove payloads, run routing after publish status and memory cache are populated.
             if (payload.ChangeTypes.HasType(TreeChangeTypes.Remove) is false)
             {
-                await HandleRoutingAsync(payload, useAsync);
+                await HandleRoutingAsync(payload, useAsync).ConfigureAwait(false);
             }
         }
 
@@ -297,7 +297,7 @@ public sealed class ContentCacheRefresher : PayloadCacheRefresherBase<ContentCac
 
         if (useAsync)
         {
-            await base.RefreshAsync(payloads);
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
         }
         else
         {

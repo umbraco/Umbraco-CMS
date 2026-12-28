@@ -173,7 +173,7 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services
                 .AddNotificationHandler<ContentDeletingVersionsNotification, TestNotificationHandler>()
                 .AddNotificationHandler<ContentRefreshNotification, TestNotificationHandler>()
                 ;
-            builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+            builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         }
 
         [SetUp]

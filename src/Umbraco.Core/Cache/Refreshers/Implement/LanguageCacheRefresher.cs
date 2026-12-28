@@ -246,14 +246,14 @@ public sealed class LanguageCacheRefresher : PayloadCacheRefresherBase<LanguageC
 
         if (useAsync)
         {
-            await base.RefreshAsync(payloads);
+            await base.RefreshAsync(payloads).ConfigureAwait(false);
         }
         else
         {
             base.Refresh(payloads);
         }
 
-        await RefreshPublishStatusAsync(payloads, useAsync);
+        await RefreshPublishStatusAsync(payloads, useAsync).ConfigureAwait(false);
     }
 
     // Invariant documents are cached as published in each language individually, so the cached status of any

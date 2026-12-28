@@ -688,9 +688,9 @@ public static class DistributedCacheExtensions
     public static async Task RefreshAllPublishedSnapshotAsync(this DistributedCache dc)
     {
         // note: refresh all content & media caches does refresh content types too
-        await dc.RefreshAllContentCacheAsync();
-        await dc.RefreshAllMediaCacheAsync();
-        await dc.RefreshAllDomainCacheAsync();
+        await dc.RefreshAllContentCacheAsync().ConfigureAwait(false);
+        await dc.RefreshAllMediaCacheAsync().ConfigureAwait(false);
+        await dc.RefreshAllDomainCacheAsync().ConfigureAwait(false);
     }
 
     #endregion

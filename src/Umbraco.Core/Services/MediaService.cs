@@ -491,8 +491,9 @@ namespace Umbraco.Cms.Core.Services
 
                 _mediaRepository.Save(media);
 
-                scope.Notifications.Publish(new MediaSavedNotification(media, eventMessages).WithStateFrom(savingNotification));
+                // The tree change refreshes the caches, so it comes first: handlers of the saved notification can then read the change.
                 scope.Notifications.Publish(new MediaTreeChangeNotification(media, TreeChangeTypes.RefreshNode, eventMessages));
+                scope.Notifications.Publish(new MediaSavedNotification(media, eventMessages).WithStateFrom(savingNotification));
             }
 
             if (withIdentity == false)
@@ -939,9 +940,10 @@ namespace Umbraco.Cms.Core.Services
 
                 _mediaRepository.Save(media);
 
-                scope.Notifications.Publish(new MediaSavedNotification(media, eventMessages).WithStateFrom(savingNotification));
+                // The tree change refreshes the caches, so it comes first: handlers of the saved notification can then read the change.
                 // TODO: See note about suppressing events in content service
                 scope.Notifications.Publish(new MediaTreeChangeNotification(media, TreeChangeTypes.RefreshNode, eventMessages));
+                scope.Notifications.Publish(new MediaSavedNotification(media, eventMessages).WithStateFrom(savingNotification));
 
                 Audit(AuditType.Save, userId, media.Id);
                 scope.Complete();
@@ -984,9 +986,10 @@ namespace Umbraco.Cms.Core.Services
                     _mediaRepository.Save(media);
                 }
 
-                scope.Notifications.Publish(new MediaSavedNotification(mediasA, messages).WithStateFrom(savingNotification));
+                // The tree change refreshes the caches, so it comes first: handlers of the saved notification can then read the change.
                 // TODO: See note about suppressing events in content service
                 scope.Notifications.Publish(new MediaTreeChangeNotification(treeChanges, messages));
+                scope.Notifications.Publish(new MediaSavedNotification(mediasA, messages).WithStateFrom(savingNotification));
                 Audit(AuditType.Save, userId, Constants.System.Root, "Bulk save media");
 
                 scope.Complete();
@@ -1549,9 +1552,10 @@ namespace Umbraco.Cms.Core.Services
                     _mediaRepository.Save(media);
                 }
 
-                scope.Notifications.Publish(new MediaSavedNotification(itemsA, messages).WithStateFrom(savingNotification));
+                // The tree change refreshes the caches, so it comes first: handlers of the saved notification can then read the change.
                 // TODO: See note about suppressing events in content service
                 scope.Notifications.Publish(new MediaTreeChangeNotification(saved, TreeChangeTypes.RefreshNode, messages));
+                scope.Notifications.Publish(new MediaSavedNotification(itemsA, messages).WithStateFrom(savingNotification));
                 Audit(AuditType.Sort, userId, 0);
 
                 scope.Complete();

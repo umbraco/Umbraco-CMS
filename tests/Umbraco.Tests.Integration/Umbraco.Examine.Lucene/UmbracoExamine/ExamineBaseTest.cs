@@ -43,7 +43,7 @@ public abstract class ExamineBaseTest : UmbracoIntegrationTest
         base.CustomTestSetup(builder);
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
         builder
-            .AddNotificationHandler<ContentTreeChangeNotification,
+            .AddNotificationAsyncHandler<ContentTreeChangeNotification,
                 ContentTreeChangeDistributedCacheNotificationHandler>();
     }
 

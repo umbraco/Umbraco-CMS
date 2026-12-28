@@ -22,6 +22,7 @@ public sealed class UserDeletedDistributedCacheNotificationHandler : DeletedDist
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<IUser> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveUserCache(entities);
 

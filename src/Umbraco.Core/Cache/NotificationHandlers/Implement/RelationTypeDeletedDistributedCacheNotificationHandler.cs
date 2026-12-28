@@ -22,6 +22,7 @@ public sealed class RelationTypeDeletedDistributedCacheNotificationHandler : Del
         => Handle(entities, new Dictionary<string, object?>());
 
     /// <inheritdoc />
+    [Obsolete("Scheduled for removal in Umbraco 21.")]
     protected override void Handle(IEnumerable<IRelationType> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveRelationTypeCache(entities);
 

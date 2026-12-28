@@ -7,6 +7,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Composing;
+using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Persistence.Sqlite;
 using Umbraco.Cms.Persistence.SqlServer;
@@ -64,6 +66,61 @@ public class CoreConfigurationTests : UmbracoIntegrationTestBase
         var provider = services.BuildServiceProvider();
         Assert.DoesNotThrow(() => provider.GetRequiredService<IRuntimeState>());
     }
+
+    /// <summary>
+    /// Verifies that the distributed cache handlers are registered once, as asynchronous handlers, and before the handlers
+    /// that load the changed documents.
+    /// </summary>
+    [Test]
+    public void AddCore_Registers_Distributed_Cache_Handlers_Once_Before_The_Handlers_That_Depend_On_Them()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(InMemoryConfiguration)
+            .Build();
+        services.AddSingleton<IConfiguration>(configuration);
+        TypeLoader typeLoader = services.AddTypeLoader(
+            GetType().Assembly,
+            TestHelper.ConsoleLoggerFactory,
+            configuration);
+
+        new UmbracoBuilder(services, configuration, typeLoader, TestHelper.ConsoleLoggerFactory, TestHelper.Profiler, AppCaches.NoCache)
+            .AddCore();
+
+        ServiceDescriptor[] cacheHandlers = services
+            .Where(x => x.IsKeyedService is false && IsDistributedCacheHandler(x.ImplementationType))
+            .ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.IsNotEmpty(cacheHandlers);
+            CollectionAssert.AllItemsAreUnique(cacheHandlers.Select(x => x.ImplementationType));
+            Assert.IsTrue(cacheHandlers.All(x => x.ServiceType.GetGenericTypeDefinition() == typeof(INotificationAsyncHandler<>)));
+            AssertRunsBefore<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler, DocumentUrlServiceContentTreeChangeNotificationHandler>(services);
+            AssertRunsBefore<ContentTypeChangedNotification, ContentTypeChangedDistributedCacheNotificationHandler, DocumentUrlServiceContentTypeChangedNotificationHandler>(services);
+        });
+    }
+
+    private static bool IsDistributedCacheHandler(Type? type)
+    {
+        for (; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(DistributedCacheNotificationHandlerBase<,>))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void AssertRunsBefore<TNotification, TFirst, TSecond>(IServiceCollection services)
+        where TNotification : INotification
+        => CollectionAssert.AreEqual(
+            new[] { typeof(TFirst), typeof(TSecond) },
+            services
+                .Where(x => x.ServiceType == typeof(INotificationAsyncHandler<TNotification>))
+                .Select(x => x.ImplementationType)
+                .Where(x => x == typeof(TFirst) || x == typeof(TSecond)));
 
     /// <summary>
     /// Verifies that AddBackOffice() calls AddCore() internally and registers backoffice services.

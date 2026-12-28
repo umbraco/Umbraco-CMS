@@ -57,7 +57,7 @@ internal sealed class PickerValueConvertersColdReadTests : UmbracoIntegrationTes
         // Deliver cache refreshers synchronously in-process (the harness default is a no-op messenger — see
         // tests/Umbraco.Tests.Integration/CLAUDE.md).
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
-        builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
+        builder.AddNotificationAsyncHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
 
         // A deterministic variation-context accessor whose set culture persists without a request.
         builder.Services.AddUnique<IVariationContextAccessor, TestVariationContextAccessor>();
