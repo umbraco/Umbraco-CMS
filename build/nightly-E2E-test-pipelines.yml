@@ -317,6 +317,7 @@ stages:
     dependsOn: [Build, Integration]
     condition: in(dependencies.Build.result, 'Succeeded', 'SucceededWithIssues')
     variables:
+      umbracoVersion: $[ stageDependencies.Build.A.outputs['build.NBGV_NuGetPackageVersion'] ]
       npm_config_cache: $(Pipeline.Workspace)/.npm_e2e
       # Enable console logging in Release mode
       SERILOG__WRITETO__0__NAME: Async
@@ -423,33 +424,35 @@ stages:
           DatabaseType: SQLServer
           SA_PASSWORD: UmbracoAcceptance123!
           additionalEnvironmentVariables: false
+          testArguments: DefaultConfig
+          windowsTestArguments: DefaultConfig --grep-invert "RelationType"
         strategy:
           matrix:
             LinuxPart1Of3:
-              testCommand: "npm run test -- --shard=1/3"
+              testCommand: 'npm run build && node shard.js 1/3 ${{ variables.testArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             LinuxPart2Of3:
-              testCommand: "npm run test -- --shard=2/3"
+              testCommand: 'npm run build && node shard.js 2/3 ${{ variables.testArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             LinuxPart3Of3:
-              testCommand: "npm run test -- --shard=3/3"
+              testCommand: 'npm run build && node shard.js 3/3 ${{ variables.testArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             WindowsPart1Of3:
-              testCommand: "npm run testWindows -- --shard=1/3"
+              testCommand: 'npm run build && node shard.js 1/3 ${{ variables.windowsTestArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart2Of3:
-              testCommand: "npm run testWindows -- --shard=2/3"
+              testCommand: 'npm run build && node shard.js 2/3 ${{ variables.windowsTestArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart3Of3:
-              testCommand: "npm run testWindows -- --shard=3/3"
+              testCommand: 'npm run build && node shard.js 3/3 ${{ variables.windowsTestArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
         pool:
@@ -496,6 +499,7 @@ stages:
     dependsOn: [Build, DefaultConfigE2E]
     condition: in(dependencies.Build.result, 'Succeeded', 'SucceededWithIssues')
     variables:
+      umbracoVersion: $[ stageDependencies.Build.A.outputs['build.NBGV_NuGetPackageVersion'] ]
       npm_config_cache: $(Pipeline.Workspace)/.npm_e2e
       ASPNETCORE_URLS: https://localhost:44331
       PlaywrightPassword: UmbracoAcceptance123!
@@ -595,6 +599,43 @@ stages:
               testCommand: "npx playwright test --project=contentSettingConfig"
               CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
               CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              additionalEnvironmentVariables: false
+            # EnvironmentPermissionsConfig
+            LinuxEnvironmentPermissionsCreateDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsCreateDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Create
+              additionalEnvironmentVariables: false
+            LinuxEnvironmentPermissionsUpdateDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsUpdateDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Update
+              additionalEnvironmentVariables: false
+            LinuxEnvironmentPermissionsDeleteDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsDeleteDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Delete
+              additionalEnvironmentVariables: false
+            LinuxEnvironmentPermissionsAllDenied:
+              vmImage: "ubuntu-latest"
+              testFolder: "EnvironmentPermissionsConfig"
+              port: ''
+              testCommand: "npx playwright test --project=environmentPermissionsAllDenied"
+              CONNECTIONSTRINGS__UMBRACODBDSN: Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True
+              CONNECTIONSTRINGS__UMBRACODBDSN_PROVIDERNAME: Microsoft.Data.SqlClient
+              ENVIRONMENTPERMISSIONSTEST__DENIEDOPERATIONS: Create,Update,Delete
               additionalEnvironmentVariables: false
             # SMTP
             LinuxSMTP:

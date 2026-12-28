@@ -107,11 +107,13 @@ public class MemberSignInManagerTests
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IPublishedModelFactory>());
 
-    private static IMemberExternalLoginProviders MockExternalLoginProviders(string authenticationType)
+    private static IMemberExternalLoginProviders MockExternalLoginProviders(
+        string authenticationType,
+        MemberExternalSignInAutoLinkOptions? autoLinkOptions = null)
     {
         var options = new MemberExternalLoginProviderOptions
         {
-            AutoLinkOptions = new MemberExternalSignInAutoLinkOptions(autoLinkExternalAccount: true),
+            AutoLinkOptions = autoLinkOptions ?? new MemberExternalSignInAutoLinkOptions(autoLinkExternalAccount: true),
         };
         var scheme = new MemberExternalLoginProviderScheme(
             new MemberExternalLoginProvider(
@@ -193,8 +195,8 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginSuccessNotification>(n =>
-                n.IpAddress == TestIpAddress && n.MemberKey == memberKey)),
+            x => x.PublishAsync(It.Is<MemberLoginSuccessNotification>(n =>
+                n.IpAddress == TestIpAddress && n.MemberKey == memberKey), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -211,10 +213,10 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == memberKey
-                && n.Reason == MemberLoginFailedReason.InvalidCredentials)),
+                && n.Reason == MemberLoginFailedReason.InvalidCredentials), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -232,10 +234,10 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == null
-                && n.Reason == MemberLoginFailedReason.MemberNotFound)),
+                && n.Reason == MemberLoginFailedReason.MemberNotFound), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -255,10 +257,10 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == memberKey
-                && n.Reason == MemberLoginFailedReason.LockedOut)),
+                && n.Reason == MemberLoginFailedReason.LockedOut), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -279,10 +281,10 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLoginFailedNotification>(n =>
+            x => x.PublishAsync(It.Is<MemberLoginFailedNotification>(n =>
                 n.IpAddress == TestIpAddress
                 && n.MemberKey == memberKey
-                && n.Reason == MemberLoginFailedReason.NotAllowed)),
+                && n.Reason == MemberLoginFailedReason.NotAllowed), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -319,6 +321,94 @@ public class MemberSignInManagerTests
     }
 
     [Test]
+    public async Task Refused_External_Login_Deletes_The_Member_Created_For_It()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.CreateAsync(It.IsAny<MemberIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _memberManager
+            .Setup(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        _memberManager.Verify(
+            x => x.DeleteAsync(It.Is<MemberIdentityUser>(m => m.Email == "test@example.com")),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Does_Not_Delete_A_Member_Found_By_Email()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.FindByEmailAsync("test@example.com"))
+            .ReturnsAsync(new MemberIdentityUser(777) { Email = "test@example.com", UserName = "test@example.com" });
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        _memberManager.Verify(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Does_Not_Delete_A_Linked_Member()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.FindByLoginAsync(provider, "provider-key"))
+            .ReturnsAsync(new MemberIdentityUser(777) { Email = "test@example.com", UserName = "test@example.com" });
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+        _memberManager.Verify(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Is_Not_Allowed_When_Deleting_The_Created_Member_Fails()
+    {
+        // Arrange
+        const string provider = "TestProvider";
+        var sut = CreateSut(externalLoginProviders: MockExternalLoginProviders(provider, RefusingAutoLinkOptions()));
+        _memberManager
+            .Setup(x => x.CreateAsync(It.IsAny<MemberIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _memberManager
+            .Setup(x => x.DeleteAsync(It.IsAny<MemberIdentityUser>()))
+            .ThrowsAsync(new InvalidOperationException("cannot delete"));
+
+        // Act
+        var actual = await sut.ExternalLoginSignInAsync(CreateAutoLinkExternalLoginInfo(provider), false);
+
+        // Assert
+        Assert.AreSame(MemberSignInManager.ExternalLoginSignInResult.NotAllowed, actual);
+    }
+
+    private static MemberExternalSignInAutoLinkOptions RefusingAutoLinkOptions()
+        => new(autoLinkExternalAccount: true) { OnExternalLogin = (_, _) => false };
+
+    private static ExternalLoginInfo CreateAutoLinkExternalLoginInfo(string provider)
+        => CreateExternalLoginInfo(
+            provider,
+            new Claim(ClaimTypes.Email, "test@example.com"),
+            new Claim(ClaimTypes.Name, "Test User"));
+
+    [Test]
     public async Task Can_Publish_Logout_Success_Notification()
     {
         // Arrange
@@ -333,8 +423,8 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.Is<MemberLogoutSuccessNotification>(n =>
-                n.IpAddress == TestIpAddress && n.MemberKey == memberKey)),
+            x => x.PublishAsync(It.Is<MemberLogoutSuccessNotification>(n =>
+                n.IpAddress == TestIpAddress && n.MemberKey == memberKey), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -351,7 +441,7 @@ public class MemberSignInManagerTests
 
         // Assert
         _mockEventAggregator.Verify(
-            x => x.Publish(It.IsAny<MemberLogoutSuccessNotification>()),
+            x => x.PublishAsync(It.IsAny<MemberLogoutSuccessNotification>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 }

@@ -283,7 +283,11 @@ export class UmbBlockSingleEntryElement extends UmbLitElement implements UmbProp
 	}
 
 	readonly #expose = () => {
-		this.#context.expose();
+		if (this._showContentEdit) {
+			this.#context.edit();
+		} else {
+			this.#context.expose();
+		}
 	};
 
 	readonly #onUfmResolved = (event: UmbUfmResolvedEvent) => {
@@ -465,7 +469,7 @@ export class UmbBlockSingleEntryElement extends UmbLitElement implements UmbProp
 			#actions {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 				opacity: var(--umb-block-single-entry-actions-opacity, 0);
 				transition: opacity 120ms;
 				z-index: 1;

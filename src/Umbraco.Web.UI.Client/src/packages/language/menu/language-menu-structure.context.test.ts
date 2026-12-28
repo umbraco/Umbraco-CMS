@@ -1,6 +1,7 @@
 import { UMB_LANGUAGE_ENTITY_TYPE, UMB_LANGUAGE_ROOT_ENTITY_TYPE } from '../entity.js';
 import { UmbLanguageNavigationStructureWorkspaceContext } from './language-menu-structure.context.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

@@ -3,20 +3,15 @@
 
 using System.Collections;
 using System.ComponentModel;
-using System.IO;
-using System.Linq;
 using System.Net;
 using System.Reflection;
-using System.Threading;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Diagnostics;
@@ -65,9 +60,9 @@ public class TestHelper : TestHelperBase
         // This must be the assembly name for the WebApplicationFactory to work.
         hostEnvironment.Setup(x => x.ApplicationName).Returns(GetType().Assembly.GetName().Name);
         hostEnvironment.Setup(x => x.ContentRootPath).Returns(() => contentRoot);
-        hostEnvironment.Setup(x => x.ContentRootFileProvider).Returns(() => new PhysicalFileProvider(contentRoot));
+        hostEnvironment.Setup(x => x.ContentRootFileProvider).Returns(() => new NonWatchingFileProvider(contentRoot));
         hostEnvironment.Setup(x => x.WebRootPath).Returns(() => WorkingDirectory);
-        hostEnvironment.Setup(x => x.WebRootFileProvider).Returns(() => new PhysicalFileProvider(WorkingDirectory));
+        hostEnvironment.Setup(x => x.WebRootFileProvider).Returns(() => new NonWatchingFileProvider(WorkingDirectory));
         hostEnvironment.Setup(x => x.EnvironmentName).Returns("Tests");
 
         // We also need to expose it as the obsolete interface since netcore's WebApplicationFactory casts it.

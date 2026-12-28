@@ -15,3 +15,4 @@ export {
 	UMB_DATA_TYPE_ROOT_ENTITY_TYPE,
 	UMB_DATA_TYPE_FOLDER_ENTITY_TYPE,
 } from './entity.js';
+export * from './permissions/constants.js';

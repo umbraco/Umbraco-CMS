@@ -1,7 +1,7 @@
 import { UmbValueSummaryDefaultApi } from '../default/default-value-summary.api.js';
 import { UmbValueSummaryCoordinatorContext } from '../coordinator/value-summary-coordinator.context.js';
 import type { ManifestValueSummary } from '../extensions/value-summary.extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';

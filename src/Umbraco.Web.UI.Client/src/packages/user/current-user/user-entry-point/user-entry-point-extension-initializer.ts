@@ -17,8 +17,8 @@ import {
  *
  * Runs `onInit` once the user is authorized AND the session's current user has loaded, so extensions
  * can rely on `UMB_CURRENT_USER_CONTEXT` being populated. Runs `onUnload` when the session ends
- * (sign-out or timeout) or the extension is unregistered. If the user authorizes again, `onInit`
- * runs again — potentially for a different user.
+ * (sign-out or timeout) or the extension is unregistered. If the same user signs in again, `onInit`
+ * runs again. A different user gets a new page, where `onInit` runs for that user.
  */
 export class UmbUserEntryPointExtensionInitializer extends UmbExtensionInitializerBase<
 	'userEntryPoint',
@@ -34,7 +34,8 @@ export class UmbUserEntryPointExtensionInitializer extends UmbExtensionInitializ
 
 	constructor(host: UmbElement, extensionRegistry: UmbExtensionRegistry<ManifestUserEntryPoint>) {
 		// Create the gate before super() (no `this` access yet) and hand it to the base, which empties
-		// the observed set while it is false — so extensions unload on sign-out and instantiate on sign-in.
+		// the observed set while it is false, so extensions unload when the session ends and instantiate once
+		// the session's current user has loaded.
 		const active = new UmbBooleanState<boolean>(false);
 		super(host, extensionRegistry, 'userEntryPoint', active.asObservable());
 		this.#active = active;
@@ -47,8 +48,9 @@ export class UmbUserEntryPointExtensionInitializer extends UmbExtensionInitializ
 					if (this.#isAuthorized) {
 						void this.#loadCurrentUser();
 					} else {
-						// The context keeps the previous user once authorization is lost, and the next sign-in may be
-						// a different user, so drop its cached load and only count a load completed for the new session.
+						// The context keeps the user of the ended session. Only the same user resumes this page (a different
+						// user starts it over), but their data may have changed since, so drop the cached load and only count
+						// a load completed for the new session.
 						this.#currentUserContext?.invalidate();
 						this.#isUserLoaded = false;
 						this.#userLoad = undefined;
@@ -98,12 +100,11 @@ export class UmbUserEntryPointExtensionInitializer extends UmbExtensionInitializ
 		this.#active.setValue(this.#isAuthorized && this.#isUserLoaded && this.#hasUser);
 	}
 
-	async instantiateExtension(manifest: ManifestUserEntryPoint) {
+	async instantiateExtension(manifest: ManifestUserEntryPoint, signal?: AbortSignal) {
 		if (!manifest.js) return;
 		const moduleInstance = await loadManifestPlainJs(manifest.js);
-		// The gate may have closed (sign-out/timeout) while the module was loading; if so, the base has
-		// already unloaded this alias, so skip onInit rather than run it for an ended session.
-		if (!moduleInstance || !this.#active.getValue()) return;
+		// The extension may have been unloaded while its module loaded (unregistered, or the session ended).
+		if (!moduleInstance || signal?.aborted) return;
 		this.#instanceMap.set(manifest.alias, moduleInstance);
 		if (hasInitExport(moduleInstance)) {
 			// Promise.resolve so an async onInit is awaited even though the export type is `void`.
