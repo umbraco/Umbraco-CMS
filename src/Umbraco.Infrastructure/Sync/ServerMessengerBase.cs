@@ -328,14 +328,18 @@ public abstract class ServerMessengerBase : IServerMessenger
 
         payloadRefresher.RefreshInternal(payload);
 
+        await InvokeAsync(useAsync, () => payloadRefresher.Refresh(payload), () => payloadRefresher.RefreshAsync(payload)).ConfigureAwait(false);
+    }
+
+    private static Task InvokeAsync(bool useAsync, Action synchronous, Func<Task> asynchronous)
+    {
         if (useAsync)
         {
-            await payloadRefresher.RefreshAsync(payload).ConfigureAwait(false);
+            return asynchronous();
         }
-        else
-        {
-            payloadRefresher.Refresh(payload);
-        }
+
+        synchronous();
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -378,96 +382,25 @@ public abstract class ServerMessengerBase : IServerMessenger
         switch (messageType)
         {
             case MessageType.RefreshAll:
-                if (useAsync)
-                {
-                    await refresher.RefreshAllAsync().ConfigureAwait(false);
-                }
-                else
-                {
-                    refresher.RefreshAll();
-                }
-
+                await InvokeAsync(useAsync, refresher.RefreshAll, refresher.RefreshAllAsync).ConfigureAwait(false);
                 break;
 
             case MessageType.RefreshById:
-                if (ids != null)
+                foreach (var id in ids ?? [])
                 {
-                    foreach (var id in ids)
-                    {
-                        if (id is int intId)
-                        {
-                            if (useAsync)
-                            {
-                                await refresher.RefreshAsync(intId).ConfigureAwait(false);
-                            }
-                            else
-                            {
-                                refresher.Refresh(intId);
-                            }
-                        }
-                        else if (id is Guid guidId)
-                        {
-                            if (useAsync)
-                            {
-                                await refresher.RefreshAsync(guidId).ConfigureAwait(false);
-                            }
-                            else
-                            {
-                                refresher.Refresh(guidId);
-                            }
-                        }
-                        else
-                        {
-                            throw new InvalidOperationException("The id must be either an int or a Guid.");
-                        }
-                    }
+                    await RefreshByIdAsync(refresher, id, useAsync).ConfigureAwait(false);
                 }
 
                 break;
 
             case MessageType.RefreshByJson:
-                if (refresher is not IJsonCacheRefresher jsonRefresher)
-                {
-                    throw new InvalidOperationException("The cache refresher " + refresher.GetType() + " is not of type " + typeof(IJsonCacheRefresher));
-                }
-
-                if (json is not null)
-                {
-                    jsonRefresher.RefreshInternal(json);
-
-                    if (useAsync)
-                    {
-                        await jsonRefresher.RefreshAsync(json).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        jsonRefresher.Refresh(json);
-                    }
-                }
-
+                await RefreshByJsonAsync(refresher, json, useAsync).ConfigureAwait(false);
                 break;
 
             case MessageType.RemoveById:
-                if (ids != null)
+                foreach (var id in ids ?? [])
                 {
-                    foreach (var id in ids)
-                    {
-                        if (id is int intId)
-                        {
-                            if (useAsync)
-                            {
-                                await refresher.RemoveAsync(intId).ConfigureAwait(false);
-                            }
-                            else
-                            {
-                                refresher.Remove(intId);
-                            }
-                        }
-                        else
-                        {
-                            throw new InvalidOperationException("The id must be an int.");
-                        }
-                    }
+                    await RemoveByIdAsync(refresher, id, useAsync).ConfigureAwait(false);
                 }
 
                 break;
@@ -477,6 +410,36 @@ public abstract class ServerMessengerBase : IServerMessenger
                 // Case MessageType.RemoveByInstance:
                 throw new NotSupportedException("Invalid message type " + messageType);
         }
+    }
+
+    private static Task RefreshByIdAsync(ICacheRefresher refresher, object id, bool useAsync)
+        => id switch
+        {
+            int intId => InvokeAsync(useAsync, () => refresher.Refresh(intId), () => refresher.RefreshAsync(intId)),
+            Guid guidId => InvokeAsync(useAsync, () => refresher.Refresh(guidId), () => refresher.RefreshAsync(guidId)),
+            _ => throw new InvalidOperationException("The id must be either an int or a Guid."),
+        };
+
+    private static Task RemoveByIdAsync(ICacheRefresher refresher, object id, bool useAsync)
+        => id is int intId
+            ? InvokeAsync(useAsync, () => refresher.Remove(intId), () => refresher.RemoveAsync(intId))
+            : throw new InvalidOperationException("The id must be an int.");
+
+    private static Task RefreshByJsonAsync(ICacheRefresher refresher, string? json, bool useAsync)
+    {
+        if (refresher is not IJsonCacheRefresher jsonRefresher)
+        {
+            throw new InvalidOperationException("The cache refresher " + refresher.GetType() + " is not of type " + typeof(IJsonCacheRefresher));
+        }
+
+        if (json is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        jsonRefresher.RefreshInternal(json);
+
+        return InvokeAsync(useAsync, () => jsonRefresher.Refresh(json), () => jsonRefresher.RefreshAsync(json));
     }
 
     /// <summary>
@@ -523,15 +486,7 @@ public abstract class ServerMessengerBase : IServerMessenger
         switch (messageType)
         {
             case MessageType.RefreshAll:
-                if (useAsync)
-                {
-                    await refresher.RefreshAllAsync().ConfigureAwait(false);
-                }
-                else
-                {
-                    refresher.RefreshAll();
-                }
-
+                await InvokeAsync(useAsync, refresher.RefreshAll, refresher.RefreshAllAsync).ConfigureAwait(false);
                 break;
 
             case MessageType.RefreshByInstance:
@@ -542,14 +497,7 @@ public abstract class ServerMessengerBase : IServerMessenger
 
                 foreach (T instance in instances)
                 {
-                    if (useAsync)
-                    {
-                        await typedRefresher.RefreshAsync(instance).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        typedRefresher.Refresh(instance);
-                    }
+                    await InvokeAsync(useAsync, () => typedRefresher.Refresh(instance), () => typedRefresher.RefreshAsync(instance)).ConfigureAwait(false);
                 }
 
                 break;
@@ -562,14 +510,7 @@ public abstract class ServerMessengerBase : IServerMessenger
 
                 foreach (T instance in instances)
                 {
-                    if (useAsync)
-                    {
-                        await typedRefresher.RemoveAsync(instance).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        typedRefresher.Remove(instance);
-                    }
+                    await InvokeAsync(useAsync, () => typedRefresher.Remove(instance), () => typedRefresher.RemoveAsync(instance)).ConfigureAwait(false);
                 }
 
                 break;
