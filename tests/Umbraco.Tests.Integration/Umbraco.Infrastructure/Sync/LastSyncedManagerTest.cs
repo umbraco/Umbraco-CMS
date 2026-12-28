@@ -159,6 +159,25 @@ public class LastSyncedManagerTest : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Does_Not_Delete_Old_Internal_Id_Of_The_Newest_Instruction()
+    {
+        await using (ScopeProvider.CreateScope())
+        {
+            var instructionRepo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider);
+            var lastSyncedRepo = GetRequiredService<ILastSyncedRepository>();
+            instructionRepo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));
+            await lastSyncedRepo.SaveInternalIdAsync(instructionRepo.GetMaxId());
+
+            await manager.DeleteOlderThanAsync(DateTime.Now + TimeSpan.FromDays(1));
+            Assert.AreEqual(instructionRepo.GetMaxId(), await lastSyncedRepo.GetInternalIdAsync());
+
+            instructionRepo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));
+            await manager.DeleteOlderThanAsync(DateTime.Now + TimeSpan.FromDays(1));
+            Assert.IsNull(await lastSyncedRepo.GetInternalIdAsync());
+        }
+    }
+
+    [Test]
     public async Task Delete_Out_Of_Sync_Id()
     {
         await using (ScopeProvider.CreateScope())
