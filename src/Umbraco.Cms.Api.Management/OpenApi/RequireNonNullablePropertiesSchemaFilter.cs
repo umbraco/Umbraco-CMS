@@ -79,6 +79,9 @@ public class RequireNonNullablePropertiesSchemaFilter : ISchemaFilter
     private static bool ContainsNullType(IList<IOpenApiSchema>? schemas)
         => schemas?.Any(s => s.Type == JsonSchemaType.Null) is true;
 
+    // A property hidden by a derived type is listed under the same name, before the property that hides it.
     private Dictionary<string, DataProperty> GetDataProperties(Type type)
-        => _dataContractResolver.GetDataContractForType(type).ObjectProperties?.ToDictionary(p => p.Name) ?? [];
+        => _dataContractResolver.GetDataContractForType(type).ObjectProperties?
+            .GroupBy(p => p.Name)
+            .ToDictionary(g => g.Key, g => g.Last()) ?? [];
 }

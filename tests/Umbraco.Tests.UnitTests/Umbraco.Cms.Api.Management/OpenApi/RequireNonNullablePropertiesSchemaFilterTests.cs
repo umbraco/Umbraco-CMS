@@ -49,6 +49,14 @@ internal sealed class RequireNonNullablePropertiesSchemaFilterTests
         Assert.That(required, Does.Contain("requiredNullableReference"));
     }
 
+    [Test]
+    public void Hidden_Base_Properties_Use_The_Nullability_Of_The_Hiding_Property()
+    {
+        ISet<string> required = GenerateRequired<TestHidingModel>();
+
+        Assert.That(required, Is.EquivalentTo(new[] { "nullableInBase" }));
+    }
+
     /// <summary>
     /// Generates the schema for <typeparamref name="T"/> with the filter applied, and returns its required property names.
     /// </summary>
@@ -112,5 +120,22 @@ internal sealed class RequireNonNullablePropertiesSchemaFilterTests
         public List<TestReference> ReferenceList { get; set; } = [];
 
         public List<TestReference>? NullableReferenceList { get; set; }
+    }
+
+    private class TestHiddenModel
+    {
+        public string? NullableInBase { get; set; }
+
+        public string NonNullableInBase { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// A model that hides base properties with a different type and the opposite nullability.
+    /// </summary>
+    private sealed class TestHidingModel : TestHiddenModel
+    {
+        public new object NullableInBase { get; set; } = new();
+
+        public new object? NonNullableInBase { get; set; }
     }
 }
