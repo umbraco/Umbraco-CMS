@@ -24,4 +24,8 @@ public sealed class RelationTypeDeletedDistributedCacheNotificationHandler : Del
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IRelationType> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveRelationTypeCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IRelationType> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveRelationTypeCacheAsync(entities);
 }

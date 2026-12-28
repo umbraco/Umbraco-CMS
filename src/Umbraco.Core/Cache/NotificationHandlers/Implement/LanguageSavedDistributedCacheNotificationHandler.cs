@@ -24,4 +24,8 @@ public sealed class LanguageSavedDistributedCacheNotificationHandler : SavedDist
     /// <inheritdoc />
     protected override void Handle(IEnumerable<ILanguage> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshLanguageCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ILanguage> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshLanguageCacheAsync(entities);
 }

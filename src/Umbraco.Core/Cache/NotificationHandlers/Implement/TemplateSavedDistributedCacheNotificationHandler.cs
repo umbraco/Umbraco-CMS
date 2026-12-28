@@ -24,4 +24,8 @@ public sealed class TemplateSavedDistributedCacheNotificationHandler : SavedDist
     /// <inheritdoc />
     protected override void Handle(IEnumerable<ITemplate> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshTemplateCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ITemplate> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshTemplateCacheAsync(entities);
 }

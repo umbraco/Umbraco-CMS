@@ -24,4 +24,8 @@ public sealed class UserGroupDeletedDistributedCacheNotificationHandler : Delete
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IUserGroup> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveUserGroupCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IUserGroup> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveUserGroupCacheAsync(entities);
 }

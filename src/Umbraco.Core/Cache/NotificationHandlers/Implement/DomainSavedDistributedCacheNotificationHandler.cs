@@ -24,4 +24,8 @@ public sealed class DomainSavedDistributedCacheNotificationHandler : SavedDistri
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IDomain> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshDomainCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IDomain> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshDomainCacheAsync(entities);
 }

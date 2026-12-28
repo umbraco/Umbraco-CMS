@@ -25,4 +25,8 @@ public sealed class ContentTreeChangeDistributedCacheNotificationHandler : TreeC
     /// <inheritdoc />
     protected override void Handle(IEnumerable<TreeChange<IContent>> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshContentCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<TreeChange<IContent>> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshContentCacheAsync(entities);
 }

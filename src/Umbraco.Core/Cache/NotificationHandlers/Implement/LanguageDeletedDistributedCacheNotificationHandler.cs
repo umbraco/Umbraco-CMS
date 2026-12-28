@@ -33,4 +33,11 @@ public sealed class LanguageDeletedDistributedCacheNotificationHandler : Deleted
         // language without a query, and language deletion is rare enough that a full refresh is fine.
         _distributedCache.RefreshAllUserGroupCache();
     }
+
+    /// <inheritdoc />
+    protected override async Task HandleAsync(IEnumerable<ILanguage> entities, IDictionary<string, object?> state)
+    {
+        await _distributedCache.RemoveLanguageCacheAsync(entities);
+        await _distributedCache.RefreshAllUserGroupCacheAsync();
+    }
 }

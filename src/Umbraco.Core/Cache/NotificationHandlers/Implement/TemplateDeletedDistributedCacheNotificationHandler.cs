@@ -24,4 +24,8 @@ public sealed class TemplateDeletedDistributedCacheNotificationHandler : Deleted
     /// <inheritdoc />
     protected override void Handle(IEnumerable<ITemplate> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveTemplateCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ITemplate> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveTemplateCacheAsync(entities);
 }

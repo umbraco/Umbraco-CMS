@@ -24,4 +24,8 @@ public sealed class DictionaryItemSavedDistributedCacheNotificationHandler : Sav
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IDictionaryItem> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshDictionaryCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IDictionaryItem> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshDictionaryCacheAsync(entities);
 }

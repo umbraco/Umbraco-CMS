@@ -48,7 +48,7 @@ public partial class EventAggregator : IEventAggregator
         where TNotification : INotification
         where TNotificationHandler : INotificationHandler
     {
-        PublishNotifications<TNotification, TNotificationHandler>(notifications);
+        await PublishNotificationsToSynchronousHandlersAsync<TNotification, TNotificationHandler>(notifications);
 
         await PublishNotificationsAsync<TNotification, TNotificationHandler>(notifications, cancellationToken);
     }

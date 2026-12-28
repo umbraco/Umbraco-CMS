@@ -12,6 +12,18 @@ public interface IJsonCacheRefresher : ICacheRefresher
     void Refresh(string json);
 
     /// <summary>
+    ///     Refreshes, clears, etc... any cache based on the information provided in the json
+    /// </summary>
+    /// <param name="json">The json payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    // TODO (V20): Remove the default implementation.
+    Task RefreshAsync(string json)
+    {
+        Refresh(json);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Refreshes internal (isolated) caches by a json payload.
     /// </summary>
     /// <param name="json">The json payload.</param>

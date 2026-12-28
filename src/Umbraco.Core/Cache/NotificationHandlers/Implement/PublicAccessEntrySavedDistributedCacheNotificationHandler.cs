@@ -24,4 +24,8 @@ public sealed class PublicAccessEntrySavedDistributedCacheNotificationHandler : 
     /// <inheritdoc />
     protected override void Handle(IEnumerable<PublicAccessEntry> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshPublicAccess();
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<PublicAccessEntry> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshPublicAccessAsync();
 }

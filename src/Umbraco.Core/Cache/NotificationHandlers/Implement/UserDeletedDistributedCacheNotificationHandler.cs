@@ -1,4 +1,3 @@
-using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Extensions;
@@ -25,4 +24,8 @@ public sealed class UserDeletedDistributedCacheNotificationHandler : DeletedDist
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IUser> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveUserCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IUser> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveUserCacheAsync(entities);
 }

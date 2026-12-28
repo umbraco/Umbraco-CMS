@@ -24,4 +24,8 @@ public sealed class RelationTypeSavedDistributedCacheNotificationHandler : Saved
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IRelationType> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshRelationTypeCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IRelationType> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshRelationTypeCacheAsync(entities);
 }

@@ -188,4 +188,169 @@ public sealed class DistributedCache
 
         _serverMessenger.QueueRemove(GetRefresherById(refresherGuid), getNumericId, instances);
     }
+
+    /// <summary>
+    /// Notifies the distributed cache of specified item invalidation, for a specified <see cref="ICacheRefresher{T}" />.
+    /// </summary>
+    /// <typeparam name="T">The type of the invalidated items.</typeparam>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="getNumericId">A function returning the unique identifier of items.</param>
+    /// <param name="instances">The invalidated items.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// This method is much better for performance because it does not need to re-lookup object instances.
+    /// </remarks>
+    public Task RefreshAsync<T>(Guid refresherGuid, Func<T, int> getNumericId, params T[] instances)
+    {
+        if (refresherGuid == Guid.Empty || getNumericId is null || instances is null || instances.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRefreshAsync(GetRefresherById(refresherGuid), getNumericId, instances);
+    }
+
+    /// <summary>
+    /// Notifies the distributed cache of a specified item invalidation, for a specified <see cref="ICacheRefresher" />.
+    /// </summary>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="id">The unique identifier of the invalidated item.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RefreshAsync(Guid refresherGuid, int id)
+    {
+        if (refresherGuid == Guid.Empty || id == default)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRefreshAsync(GetRefresherById(refresherGuid), id);
+    }
+
+    /// <summary>
+    /// Notifies the distributed cache of a specified item invalidation, for a specified <see cref="ICacheRefresher" />.
+    /// </summary>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="ids">The unique identifier of the invalidated items.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RefreshAsync(Guid refresherGuid, params int[] ids)
+    {
+        if (refresherGuid == Guid.Empty || ids is null || ids.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRefreshAsync(GetRefresherById(refresherGuid), ids);
+    }
+
+    /// <summary>
+    /// Notifies the distributed cache of a specified item invalidation, for a specified <see cref="ICacheRefresher" />.
+    /// </summary>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="id">The unique identifier of the invalidated item.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RefreshAsync(Guid refresherGuid, Guid id)
+    {
+        if (refresherGuid == Guid.Empty || id == Guid.Empty)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRefreshAsync(GetRefresherById(refresherGuid), id);
+    }
+
+    /// <summary>
+    /// Refreshes the distributed cache by payload.
+    /// </summary>
+    /// <typeparam name="TPayload">The type of the payload.</typeparam>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="payload">The payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RefreshByPayloadAsync<TPayload>(Guid refresherGuid, TPayload[] payload)
+    {
+        if (refresherGuid == Guid.Empty || payload is null || payload.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRefreshAsync(GetRefresherById(refresherGuid), payload);
+    }
+
+    /// <summary>
+    /// Refreshes the distributed cache by payload.
+    /// </summary>
+    /// <typeparam name="TPayload">The type of the payload.</typeparam>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="payloads">The payloads.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RefreshByPayloadAsync<TPayload>(Guid refresherGuid, IEnumerable<TPayload> payloads)
+        where TPayload : class
+        => RefreshByPayloadAsync(refresherGuid, payloads.ToArray());
+
+    /// <summary>
+    /// Notifies the distributed cache of a global invalidation for a specified <see cref="ICacheRefresher" />.
+    /// </summary>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RefreshAllAsync(Guid refresherGuid)
+    {
+        if (refresherGuid == Guid.Empty)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRefreshAllAsync(GetRefresherById(refresherGuid));
+    }
+
+    /// <summary>
+    /// Notifies the distributed cache of a specified item removal, for a specified <see cref="ICacheRefresher" />.
+    /// </summary>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="id">The unique identifier of the removed item.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RemoveAsync(Guid refresherGuid, int id)
+    {
+        if (refresherGuid == Guid.Empty || id == default)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRemoveAsync(GetRefresherById(refresherGuid), id);
+    }
+
+    /// <summary>
+    /// Notifies the distributed cache of a specified item removal, for a specified <see cref="ICacheRefresher" />.
+    /// </summary>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="ids">The unique identifier of the removed items.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RemoveAsync(Guid refresherGuid, params int[] ids)
+    {
+        if (refresherGuid == Guid.Empty || ids is null || ids.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRemoveAsync(GetRefresherById(refresherGuid), ids);
+    }
+
+    /// <summary>
+    /// Notifies the distributed cache of specified item removal, for a specified <see cref="ICacheRefresher{T}" />.
+    /// </summary>
+    /// <typeparam name="T">The type of the removed items.</typeparam>
+    /// <param name="refresherGuid">The unique identifier of the cache refresher.</param>
+    /// <param name="getNumericId">A function returning the unique identifier of items.</param>
+    /// <param name="instances">The removed items.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// This method is much better for performance because it does not need to re-lookup object instances.
+    /// </remarks>
+    public Task RemoveAsync<T>(Guid refresherGuid, Func<T, int> getNumericId, params T[] instances)
+    {
+        if (refresherGuid == Guid.Empty || getNumericId is null || instances is null || instances.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _serverMessenger.QueueRemoveAsync(GetRefresherById(refresherGuid), getNumericId, instances);
+    }
 }

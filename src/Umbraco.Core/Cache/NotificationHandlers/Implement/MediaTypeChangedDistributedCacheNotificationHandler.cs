@@ -25,4 +25,8 @@ public sealed class MediaTypeChangedDistributedCacheNotificationHandler : Conten
     /// <inheritdoc />
     protected override void Handle(IEnumerable<ContentTypeChange<IMediaType>> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshContentTypeCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ContentTypeChange<IMediaType>> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshContentTypeCacheAsync(entities);
 }

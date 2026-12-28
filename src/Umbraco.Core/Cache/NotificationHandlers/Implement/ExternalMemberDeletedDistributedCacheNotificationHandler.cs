@@ -27,4 +27,8 @@ public sealed class ExternalMemberDeletedDistributedCacheNotificationHandler : D
     /// <inheritdoc />
     protected override void Handle(IEnumerable<ExternalMemberIdentity> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveExternalMemberCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ExternalMemberIdentity> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveExternalMemberCacheAsync(entities);
 }

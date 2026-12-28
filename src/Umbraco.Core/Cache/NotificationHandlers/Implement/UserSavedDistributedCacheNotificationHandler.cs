@@ -24,4 +24,8 @@ public sealed class UserSavedDistributedCacheNotificationHandler : SavedDistribu
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IUser> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshUserCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IUser> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshUserCacheAsync(entities);
 }

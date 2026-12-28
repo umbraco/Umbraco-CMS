@@ -26,4 +26,8 @@ public sealed class MemberTypeChangedDistributedCacheNotificationHandler : Conte
     /// <inheritdoc />
     protected override void Handle(IEnumerable<ContentTypeChange<IMemberType>> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshContentTypeCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<ContentTypeChange<IMemberType>> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshContentTypeCacheAsync(entities);
 }

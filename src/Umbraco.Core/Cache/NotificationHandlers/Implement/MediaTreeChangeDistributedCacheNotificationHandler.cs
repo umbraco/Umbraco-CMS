@@ -25,4 +25,8 @@ public sealed class MediaTreeChangeDistributedCacheNotificationHandler : TreeCha
     /// <inheritdoc />
     protected override void Handle(IEnumerable<TreeChange<IMedia>> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshMediaCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<TreeChange<IMedia>> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshMediaCacheAsync(entities);
 }

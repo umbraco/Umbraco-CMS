@@ -184,7 +184,7 @@ public class UnattendedUpgrader : INotificationAsyncHandler<RuntimeUnattendedUpg
             notification.UnattendedUpgradeResult = RuntimeUnattendedUpgradeNotification.UpgradeResult.PackageMigrationComplete;
 
             // Migration plans may have changed published content, so refresh the distributed cache to ensure consistency on first request.
-            _distributedCache.RefreshAllPublishedSnapshot();
+            await _distributedCache.RefreshAllPublishedSnapshotAsync();
             _logger.LogInformation(
                 "Migration plans run: {Plans}. Triggered refresh of distributed published content cache.",
                 string.Join(", ", pendingMigrations));

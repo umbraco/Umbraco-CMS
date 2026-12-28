@@ -29,4 +29,8 @@ public sealed class UserGroupWithUsersSavedDistributedCacheNotificationHandler :
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IUserGroup> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshUserGroupCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IUserGroup> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshUserGroupCacheAsync(entities);
 }

@@ -1,6 +1,5 @@
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Cms.Core.Services.Changes;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.Cache;
@@ -27,5 +26,12 @@ public sealed class DataTypeDeletedDistributedCacheNotificationHandler : Deleted
     {
         _distributedCache.RemoveDataTypeCache(entities);
         _distributedCache.RefreshValueEditorCache(entities);
+    }
+
+    /// <inheritdoc />
+    protected override async Task HandleAsync(IEnumerable<IDataType> entities, IDictionary<string, object?> state)
+    {
+        await _distributedCache.RemoveDataTypeCacheAsync(entities);
+        await _distributedCache.RefreshValueEditorCacheAsync(entities);
     }
 }

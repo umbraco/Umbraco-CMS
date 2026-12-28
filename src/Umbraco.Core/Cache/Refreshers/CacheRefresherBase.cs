@@ -76,6 +76,85 @@ public abstract class CacheRefresherBase<TNotification> : ICacheRefresher
     public virtual void Remove(int id) =>
         OnCacheUpdated(NotificationFactory.Create<TNotification>(id, MessageType.RemoveById));
 
+    /// <summary>
+    ///     Refreshes all entities asynchronously.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     When a subclass overrides the synchronous method but not this one, the default implementation calls that
+    ///     override, so the customization is kept. Override both methods to customize the refresh and keep it asynchronous.
+    /// </remarks>
+    public virtual Task RefreshAllAsync()
+    {
+        if (OverridesOnlySynchronous(typeof(CacheRefresherBase<TNotification>), RefreshAll, RefreshAllAsync))
+        {
+            RefreshAll();
+            return Task.CompletedTask;
+        }
+
+        return OnCacheUpdatedAsync(NotificationFactory.Create<TNotification>(string.Empty, MessageType.RefreshAll));
+    }
+
+    /// <summary>
+    ///     Refreshes an entity asynchronously.
+    /// </summary>
+    /// <param name="id">The entity's identifier.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     When a subclass overrides the synchronous method but not this one, the default implementation calls that
+    ///     override, so the customization is kept. Override both methods to customize the refresh and keep it asynchronous.
+    /// </remarks>
+    public virtual Task RefreshAsync(int id)
+    {
+        if (OverridesOnlySynchronous<int>(typeof(CacheRefresherBase<TNotification>), Refresh, RefreshAsync))
+        {
+            Refresh(id);
+            return Task.CompletedTask;
+        }
+
+        return OnCacheUpdatedAsync(NotificationFactory.Create<TNotification>(id, MessageType.RefreshById));
+    }
+
+    /// <summary>
+    ///     Refreshes an entity asynchronously.
+    /// </summary>
+    /// <param name="id">The entity's identifier.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     When a subclass overrides the synchronous method but not this one, the default implementation calls that
+    ///     override, so the customization is kept. Override both methods to customize the refresh and keep it asynchronous.
+    /// </remarks>
+    public virtual Task RefreshAsync(Guid id)
+    {
+        if (OverridesOnlySynchronous<Guid>(typeof(CacheRefresherBase<TNotification>), Refresh, RefreshAsync))
+        {
+            Refresh(id);
+            return Task.CompletedTask;
+        }
+
+        return OnCacheUpdatedAsync(NotificationFactory.Create<TNotification>(id, MessageType.RefreshById));
+    }
+
+    /// <summary>
+    ///     Removes an entity asynchronously.
+    /// </summary>
+    /// <param name="id">The entity's identifier.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     When a subclass overrides the synchronous method but not this one, the default implementation calls that
+    ///     override, so the customization is kept. Override both methods to customize the refresh and keep it asynchronous.
+    /// </remarks>
+    public virtual Task RemoveAsync(int id)
+    {
+        if (OverridesOnlySynchronous<int>(typeof(CacheRefresherBase<TNotification>), Remove, RemoveAsync))
+        {
+            Remove(id);
+            return Task.CompletedTask;
+        }
+
+        return OnCacheUpdatedAsync(NotificationFactory.Create<TNotification>(id, MessageType.RemoveById));
+    }
+
     #endregion
 
     #region Protected
@@ -104,6 +183,25 @@ public abstract class CacheRefresherBase<TNotification> : ICacheRefresher
 #pragma warning disable CS0618 // Type or member is obsolete
     protected void OnCacheUpdated(CacheRefresherNotification notification) => EventAggregator.Publish(notification);
 #pragma warning restore CS0618 // Type or member is obsolete
+
+    /// <summary>
+    ///     Raises the CacheUpdated event asynchronously.
+    /// </summary>
+    /// <param name="notification">The notification to publish.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task OnCacheUpdatedAsync(CacheRefresherNotification notification) => EventAggregator.PublishAsync(notification);
+
+    private protected static bool OverridesOnlySynchronous(Type baseType, Action synchronous, Func<Task> asynchronous)
+        => OverridesOnlySynchronous(baseType, (Delegate)synchronous, asynchronous);
+
+    private protected static bool OverridesOnlySynchronous<T>(Type baseType, Action<T> synchronous, Func<T, Task> asynchronous)
+        => OverridesOnlySynchronous(baseType, (Delegate)synchronous, asynchronous);
+
+    // The method of a delegate created from a virtual method is the most derived override. When the asynchronous method
+    // is overridden too, that override is what called the base implementation, so calling the synchronous one would
+    // refresh twice.
+    private static bool OverridesOnlySynchronous(Type baseType, Delegate synchronous, Delegate asynchronous)
+        => synchronous.Method.DeclaringType != baseType && asynchronous.Method.DeclaringType == baseType;
 
     #endregion
 }

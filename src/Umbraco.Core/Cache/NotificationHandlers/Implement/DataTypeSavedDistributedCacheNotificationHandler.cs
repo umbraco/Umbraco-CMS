@@ -27,4 +27,11 @@ public sealed class DataTypeSavedDistributedCacheNotificationHandler : SavedDist
         _distributedCache.RefreshDataTypeCache(entities);
         _distributedCache.RefreshValueEditorCache(entities);
     }
+
+    /// <inheritdoc />
+    protected override async Task HandleAsync(IEnumerable<IDataType> entities, IDictionary<string, object?> state)
+    {
+        await _distributedCache.RefreshDataTypeCacheAsync(entities);
+        await _distributedCache.RefreshValueEditorCacheAsync(entities);
+    }
 }

@@ -24,4 +24,8 @@ public sealed class MemberSavedDistributedCacheNotificationHandler : SavedDistri
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IMember> entities, IDictionary<string, object?> state)
         => _distributedCache.RefreshMemberCache(entities, state);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IMember> entities, IDictionary<string, object?> state)
+        => _distributedCache.RefreshMemberCacheAsync(entities, state);
 }

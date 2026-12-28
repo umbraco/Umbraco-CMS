@@ -12,6 +12,18 @@ public interface IPayloadCacheRefresher<TPayload> : IJsonCacheRefresher
     void Refresh(TPayload[] payloads);
 
     /// <summary>
+    ///     Refreshes, clears, etc... any cache based on the information provided in the payload
+    /// </summary>
+    /// <param name="payloads">The payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    // TODO (V20): Remove the default implementation.
+    Task RefreshAsync(TPayload[] payloads)
+    {
+        Refresh(payloads);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Refreshes internal (isolated) caches by a payload.
     /// </summary>
     /// <param name="payloads">The payload.</param>

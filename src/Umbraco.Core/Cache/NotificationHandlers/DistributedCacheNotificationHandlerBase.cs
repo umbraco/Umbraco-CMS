@@ -1,3 +1,4 @@
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 
 namespace Umbraco.Cms.Core.Cache;
@@ -5,16 +6,12 @@ namespace Umbraco.Cms.Core.Cache;
 /// <inheritdoc />
 /// <typeparam name="TEntity">The type of the entity.</typeparam>
 /// <typeparam name="TNotification">The type of the notification.</typeparam>
-public abstract class DistributedCacheNotificationHandlerBase<TEntity, TNotification> : IDistributedCacheNotificationHandler<TNotification>
+public abstract class DistributedCacheNotificationHandlerBase<TEntity, TNotification> : IDistributedCacheNotificationHandler<TNotification>, IAwaitableNotificationHandler<TNotification>
     where TNotification : INotification
 {
     /// <inheritdoc />
     public void Handle(TNotification notification)
-        => Handle(
-            GetEntities(notification),
-            notification is StatefulNotification statefulNotification
-                ? statefulNotification.State
-                : new Dictionary<string, object?>());
+        => Handle(GetEntities(notification), GetState(notification));
 
     /// <inheritdoc />
     public void Handle(IEnumerable<TNotification> notifications)
@@ -22,6 +19,15 @@ public abstract class DistributedCacheNotificationHandlerBase<TEntity, TNotifica
         foreach (TNotification notification in notifications)
         {
             Handle(notification);
+        }
+    }
+
+    /// <inheritdoc />
+    async Task IAwaitableNotificationHandler<TNotification>.HandleAsync(IEnumerable<TNotification> notifications)
+    {
+        foreach (TNotification notification in notifications)
+        {
+            await HandleAsync(GetEntities(notification), GetState(notification));
         }
     }
 
@@ -53,4 +59,25 @@ public abstract class DistributedCacheNotificationHandlerBase<TEntity, TNotifica
 #pragma warning disable CS0618 // Type or member is obsolete
         => Handle(entities);
 #pragma warning restore CS0618 // Type or member is obsolete
+
+    /// <summary>
+    /// Handles the specified entities asynchronously.
+    /// </summary>
+    /// <param name="entities">The entities.</param>
+    /// <param name="state">The notification state.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// Called instead of <see cref="Handle(IEnumerable{TEntity}, IDictionary{string, object})" /> when the notification is
+    /// published asynchronously. The default implementation calls that method.
+    /// </remarks>
+    protected virtual Task HandleAsync(IEnumerable<TEntity> entities, IDictionary<string, object?> state)
+    {
+        Handle(entities, state);
+        return Task.CompletedTask;
+    }
+
+    private static IDictionary<string, object?> GetState(TNotification notification)
+        => notification is StatefulNotification statefulNotification
+            ? statefulNotification.State
+            : new Dictionary<string, object?>();
 }

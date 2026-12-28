@@ -41,6 +41,19 @@ public abstract class
     }
 
     /// <inheritdoc />
+    public override Task RefreshAsync(string json)
+    {
+        if (OverridesOnlySynchronous<string>(typeof(PayloadCacheRefresherBase<TNotification, TPayload>), Refresh, RefreshAsync))
+        {
+            Refresh(json);
+            return Task.CompletedTask;
+        }
+
+        TPayload[]? payload = Deserialize(json);
+        return payload is null ? Task.CompletedTask : RefreshAsync(payload);
+    }
+
+    /// <inheritdoc />
     public override void RefreshInternal(string json)
     {
         TPayload[]? payload = Deserialize(json);
@@ -56,6 +69,26 @@ public abstract class
     /// <param name="payloads">The payload.</param>
     public virtual void Refresh(TPayload[] payloads) =>
         OnCacheUpdated(NotificationFactory.Create<TNotification>(payloads, MessageType.RefreshByPayload));
+
+    /// <summary>
+    ///     Refreshes asynchronously as specified by a payload.
+    /// </summary>
+    /// <param name="payloads">The payload.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    ///     When a subclass overrides the synchronous method but not this one, the default implementation calls that
+    ///     override, so the customization is kept. Override both methods to customize the refresh and keep it asynchronous.
+    /// </remarks>
+    public virtual Task RefreshAsync(TPayload[] payloads)
+    {
+        if (OverridesOnlySynchronous<TPayload[]>(typeof(PayloadCacheRefresherBase<TNotification, TPayload>), Refresh, RefreshAsync))
+        {
+            Refresh(payloads);
+            return Task.CompletedTask;
+        }
+
+        return OnCacheUpdatedAsync(NotificationFactory.Create<TNotification>(payloads, MessageType.RefreshByPayload));
+    }
 
     /// <summary>
     ///     Performs internal cache refresh operations for the specified payloads.

@@ -59,6 +59,13 @@ public sealed class PublicAccessCacheRefresher : CacheRefresherBase<PublicAccess
     }
 
     /// <inheritdoc />
+    public override Task RefreshAllAsync()
+    {
+        ClearAllIsolatedCacheByEntityType<PublicAccessEntry>();
+        return base.RefreshAllAsync();
+    }
+
+    /// <inheritdoc />
     public override void Remove(int id)
     {
         ClearAllIsolatedCacheByEntityType<PublicAccessEntry>();

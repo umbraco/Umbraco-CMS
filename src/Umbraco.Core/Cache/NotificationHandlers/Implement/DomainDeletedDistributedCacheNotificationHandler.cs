@@ -24,4 +24,8 @@ public sealed class DomainDeletedDistributedCacheNotificationHandler : DeletedDi
     /// <inheritdoc />
     protected override void Handle(IEnumerable<IDomain> entities, IDictionary<string, object?> state)
         => _distributedCache.RemoveDomainCache(entities);
+
+    /// <inheritdoc />
+    protected override Task HandleAsync(IEnumerable<IDomain> entities, IDictionary<string, object?> state)
+        => _distributedCache.RemoveDomainCacheAsync(entities);
 }

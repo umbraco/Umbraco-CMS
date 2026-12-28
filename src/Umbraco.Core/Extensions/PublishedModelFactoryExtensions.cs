@@ -32,21 +32,31 @@ public static class PublishedModelFactoryExtensions
     /// <remarks>
     ///     This does not recompile the InMemory models, only sets a flag to tell models builder to recompile when they are
     ///     requested.
+    ///     <para>
+    ///         With an <see cref="IAutoPublishedModelFactory" /> the action always runs synchronously, because it runs
+    ///         under the <see cref="IAutoPublishedModelFactory.SyncRoot" /> monitor. A monitor is owned by a thread, so
+    ///         nothing can be awaited while it is held.
+    ///     </para>
     /// </remarks>
-    internal static void WithSafeLiveFactoryReset(this IPublishedModelFactory factory, Action action)
+    /// <param name="factory">The published model factory.</param>
+    /// <param name="action">
+    ///     The action to run after the reset. Its argument tells whether it can await; if not, the returned task must
+    ///     already have completed.
+    /// </param>
+    /// <param name="useAsync">Whether the caller can await the action.</param>
+    /// <returns>A task that represents the operation.</returns>
+    internal static Task WithSafeLiveFactoryResetAsync(this IPublishedModelFactory factory, Func<bool, Task> action, bool useAsync)
     {
-        if (factory is IAutoPublishedModelFactory liveFactory)
+        if (factory is not IAutoPublishedModelFactory liveFactory)
         {
-            lock (liveFactory.SyncRoot)
-            {
-                liveFactory.Reset();
-
-                action();
-            }
+            return action(useAsync);
         }
-        else
+
+        lock (liveFactory.SyncRoot)
         {
-            action();
+            liveFactory.Reset();
+
+            return action(false);
         }
     }
 }
