@@ -11194,7 +11194,7 @@
           "Document Type"
         ],
         "summary": "Gets the history cleanup configuration of a document type.",
-        "description": "Gets the global history cleanup settings and the rules that configuration or code enforce for the document type with the provided alias.",
+        "description": "Gets the history cleanup rules that the document type with the provided alias inherits, and the ones that configuration or code lock.",
         "operationId": "GetDocumentTypeCleanupConfiguration",
         "parameters": [
           {
@@ -45707,7 +45707,7 @@
       "DocumentTypeCleanupConfigurationResponseModel": {
         "required": [
           "enableCleanup",
-          "global",
+          "inherited",
           "configured"
         ],
         "type": "object",
@@ -45715,7 +45715,7 @@
           "enableCleanup": {
             "type": "boolean"
           },
-          "global": {
+          "inherited": {
             "$ref": "#/components/schemas/DocumentTypeCleanupRulesModel"
           },
           "configured": {
@@ -45739,7 +45739,8 @@
               "null",
               "integer"
             ],
-            "format": "int32"
+            "format": "int32",
+            "deprecated": true
           },
           "keepLatestVersionPerDayForDays": {
             "maximum": 2147483647,
@@ -45748,7 +45749,8 @@
               "null",
               "integer"
             ],
-            "format": "int32"
+            "format": "int32",
+            "deprecated": true
           },
           "keepLast": {
             "maximum": 2147483647,

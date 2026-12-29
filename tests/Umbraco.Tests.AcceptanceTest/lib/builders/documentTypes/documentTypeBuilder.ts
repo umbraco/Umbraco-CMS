@@ -25,6 +25,8 @@ export class DocumentTypeBuilder {
   folderId: string;
   defaultTemplateId: string;
   preventCleanup: boolean;
+  keepAllVersionsNewerThanDays: number;
+  keepLatestVersionPerDayForDays: number;
   keepLast: number;
   keepYearly: number;
   keepWithin: string;
@@ -124,6 +126,18 @@ export class DocumentTypeBuilder {
     return this;
   }
 
+  /** @deprecated Use withKeepWithin instead. Scheduled for removal in Umbraco 21. */
+  withKeepAllVersionsNewerThanDays(keepAllVersionsNewerThanDays: number) {
+    this.keepAllVersionsNewerThanDays = keepAllVersionsNewerThanDays;
+    return this;
+  }
+
+  /** @deprecated Use the keepWithinDaily rule instead. Scheduled for removal in Umbraco 21. */
+  withKeepLatestVersionPerDayForDays(keepLatestVersionPerDayForDays: number) {
+    this.keepLatestVersionPerDayForDays = keepLatestVersionPerDayForDays;
+    return this;
+  }
+
   withKeepLast(keepLast: number) {
     this.keepLast = keepLast;
     return this;
@@ -193,6 +207,8 @@ export class DocumentTypeBuilder {
       defaultTemplate: this.defaultTemplateId ? {id: this.defaultTemplateId} : null,
       cleanup: {
         preventCleanup: this.preventCleanup || false,
+        keepAllVersionsNewerThanDays: this.keepAllVersionsNewerThanDays || null,
+        keepLatestVersionPerDayForDays: this.keepLatestVersionPerDayForDays || null,
         keepLast: this.keepLast ?? null,
         keepYearly: this.keepYearly ?? null,
         keepWithin: this.keepWithin ?? null,

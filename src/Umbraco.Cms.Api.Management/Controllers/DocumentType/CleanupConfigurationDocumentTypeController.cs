@@ -34,7 +34,7 @@ public class CleanupConfigurationDocumentTypeController : DocumentTypeController
     [MapToApiVersion("1.0")]
     [ProducesResponseType(typeof(DocumentTypeCleanupConfigurationResponseModel), StatusCodes.Status200OK)]
     [EndpointSummary("Gets the history cleanup configuration of a document type.")]
-    [EndpointDescription("Gets the global history cleanup settings and the rules that configuration or code enforce for the document type with the provided alias.")]
+    [EndpointDescription("Gets the history cleanup rules that the document type with the provided alias inherits, and the ones that configuration or code lock.")]
     public Task<IActionResult> CleanupConfiguration(CancellationToken cancellationToken, [FromQuery] string alias)
         => Task.FromResult<IActionResult>(Ok(_presentationFactory.Create(alias)));
 }

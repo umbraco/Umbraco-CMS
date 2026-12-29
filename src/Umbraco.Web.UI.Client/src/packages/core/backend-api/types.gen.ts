@@ -884,13 +884,19 @@ export type DocumentTypeBlueprintItemResponseModel = {
 
 export type DocumentTypeCleanupConfigurationResponseModel = {
     enableCleanup: boolean;
-    global: DocumentTypeCleanupRulesModel;
+    inherited: DocumentTypeCleanupRulesModel;
     configured: DocumentTypeCleanupRulesModel;
 };
 
 export type DocumentTypeCleanupModel = {
     preventCleanup: boolean;
+    /**
+     * @deprecated
+     */
     keepAllVersionsNewerThanDays?: null | number;
+    /**
+     * @deprecated
+     */
     keepLatestVersionPerDayForDays?: null | number;
     keepLast?: null | number;
     keepHourly?: null | number;

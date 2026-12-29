@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
@@ -10,42 +12,43 @@ namespace Umbraco.Cms.Core.Services;
 
 /// <summary>
 /// Default implementation of the content version cleanup policy that selects the content versions to delete by applying
-/// the retention rules of the global settings, overridden per content type by the <see cref="ContentTypeVersionCleanupPolicySettings" /> named options.
+/// the retention rules that <see cref="IContentTypeVersionCleanupPolicyResolver" /> resolves for each content type.
 /// </summary>
+/// <remarks>Nothing is deleted for a content type with invalid settings; an error is logged for it on every full cleanup.</remarks>
 public class DefaultContentVersionCleanupPolicy : IContentVersionCleanupPolicy
 {
-    private readonly IOptionsMonitor<ContentSettings> _contentSettings;
     private readonly IContentTypeService _contentTypeService;
-    private readonly IOptionsFactory<ContentTypeVersionCleanupPolicySettings> _contentTypeSettingsFactory;
+    private readonly IContentTypeVersionCleanupPolicyResolver _policyResolver;
+    private readonly ILogger<DefaultContentVersionCleanupPolicy> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultContentVersionCleanupPolicy"/> class.
     /// </summary>
-    /// <param name="contentSettings">The content settings, holding the global cleanup policy.</param>
-    /// <param name="contentTypeService">The content type service, used to find the alias of a content type.</param>
-    /// <param name="contentTypeSettingsFactory">Creates the cleanup settings of a content type by alias.</param>
+    /// <param name="contentTypeService">The content type service.</param>
+    /// <param name="policyResolver">Resolves the cleanup policy of each content type.</param>
+    /// <param name="logger">The logger.</param>
     public DefaultContentVersionCleanupPolicy(
-        IOptionsMonitor<ContentSettings> contentSettings,
         IContentTypeService contentTypeService,
-        IOptionsFactory<ContentTypeVersionCleanupPolicySettings> contentTypeSettingsFactory)
+        IContentTypeVersionCleanupPolicyResolver policyResolver,
+        ILogger<DefaultContentVersionCleanupPolicy> logger)
     {
-        _contentSettings = contentSettings;
         _contentTypeService = contentTypeService;
-        _contentTypeSettingsFactory = contentTypeSettingsFactory;
+        _policyResolver = policyResolver;
+        _logger = logger;
     }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultContentVersionCleanupPolicy"/> class.
     /// </summary>
-    [Obsolete("Please use the constructor that takes IOptionsMonitor<ContentSettings>, IContentTypeService and IOptionsFactory<ContentTypeVersionCleanupPolicySettings>. Scheduled for removal in Umbraco 21.")]
+    [Obsolete("Please use the constructor that takes IContentTypeService, IContentTypeVersionCleanupPolicyResolver and ILogger<DefaultContentVersionCleanupPolicy>. Scheduled for removal in Umbraco 21.")]
     public DefaultContentVersionCleanupPolicy(
         IOptions<ContentSettings> contentSettings,
         ICoreScopeProvider scopeProvider,
         IDocumentVersionRepository documentVersionRepository)
         : this(
-            StaticServiceProvider.Instance.GetRequiredService<IOptionsMonitor<ContentSettings>>(),
             StaticServiceProvider.Instance.GetRequiredService<IContentTypeService>(),
-            StaticServiceProvider.Instance.GetRequiredService<IOptionsFactory<ContentTypeVersionCleanupPolicySettings>>())
+            StaticServiceProvider.Instance.GetRequiredService<IContentTypeVersionCleanupPolicyResolver>(),
+            StaticServiceProvider.Instance.GetRequiredService<ILogger<DefaultContentVersionCleanupPolicy>>())
     {
     }
 
@@ -57,21 +60,19 @@ public class DefaultContentVersionCleanupPolicy : IContentVersionCleanupPolicy
     /// <inheritdoc />
     public IEnumerable<ContentVersionMeta> SelectVersionsToDelete(DateTime asAtDate, IEnumerable<ContentVersionMeta> versions)
     {
-        ContentVersionRetentionRules globalRules = _contentSettings.CurrentValue.ContentVersionCleanupPolicy.GetRetentionRules();
-        var settingsByContentType = new Dictionary<int, ContentTypeVersionCleanupPolicySettings>();
+        var policies = new Dictionary<int, ContentTypeVersionCleanupPolicy>();
         var versionsToDelete = new List<ContentVersionMeta>();
 
         foreach (IGrouping<ContentVersionGroupKey, ContentVersionMeta> group in versions.GroupBy(GetGroupKey))
         {
             ContentVersionMeta[] itemVersions = group.ToArray();
-            ContentTypeVersionCleanupPolicySettings settings = GetContentTypeSettings(itemVersions[0].ContentTypeId, settingsByContentType);
-            if (settings.PreventCleanup is true)
+            ContentTypeVersionCleanupPolicy policy = GetPolicy(itemVersions[0].ContentTypeId, policies);
+            if (policy.PreventCleanup)
             {
                 continue;
             }
 
-            ContentVersionRetentionRules rules = settings.GetRetentionRules().InheritFrom(globalRules);
-            IReadOnlySet<int> keep = ContentVersionRetentionEvaluator.GetVersionIdsToKeep(itemVersions, rules, asAtDate);
+            IReadOnlySet<int> keep = ContentVersionRetentionEvaluator.GetVersionIdsToKeep(itemVersions, policy.Rules, asAtDate);
             versionsToDelete.AddRange(itemVersions.Where(x => keep.Contains(x.VersionId) is false));
         }
 
@@ -81,16 +82,26 @@ public class DefaultContentVersionCleanupPolicy : IContentVersionCleanupPolicy
     /// <inheritdoc />
     public DateTime GetCandidateCutoff(DateTime asAtDate)
     {
-        ContentVersionRetentionRules globalRules = _contentSettings.CurrentValue.ContentVersionCleanupPolicy.GetRetentionRules();
+        var rules = new List<ContentVersionRetentionRules> { _policyResolver.Resolve(null).Rules };
+        foreach (IContentType contentType in _contentTypeService.GetAll())
+        {
+            ContentTypeVersionCleanupPolicy policy = _policyResolver.Resolve(contentType);
+            if (policy.ValidationErrors.Count > 0)
+            {
+                _logger.LogError(
+                    "The version cleanup settings of content type {ContentTypeAlias} are invalid, so none of its versions are cleaned up: {ValidationErrors}",
+                    contentType.Alias,
+                    string.Join(" ", policy.ValidationErrors));
+            }
+
+            if (policy.PreventCleanup is false)
+            {
+                rules.Add(policy.Rules);
+            }
+        }
 
         // Every version inside its content type's KeepWithin window is kept, so the latest of these cutoffs covers every content type.
-        return _contentTypeService.GetAll()
-            .Select(contentType => _contentTypeSettingsFactory.Create(contentType.Alias))
-            .Where(settings => settings.PreventCleanup is not true)
-            .Select(settings => settings.GetRetentionRules().InheritFrom(globalRules))
-            .Append(globalRules)
-            .Select(rules => rules.KeepWithin is { IsZero: false } keepWithin ? keepWithin.SubtractFrom(asAtDate) : asAtDate)
-            .Max();
+        return rules.Max(x => x.KeepWithin is { IsZero: false } keepWithin ? keepWithin.SubtractFrom(asAtDate) : asAtDate);
     }
 
     /// <inheritdoc />
@@ -100,12 +111,10 @@ public class DefaultContentVersionCleanupPolicy : IContentVersionCleanupPolicy
     /// </remarks>
     public IReadOnlyCollection<ContentVersionCleanupFilter> GetIncrementalCleanupFilters(DateTime sinceDate, DateTime asAtDate)
     {
-        ContentVersionRetentionRules globalRules = _contentSettings.CurrentValue.ContentVersionCleanupPolicy.GetRetentionRules();
-
         return _contentTypeService.GetAll()
-            .Select(contentType => (contentType.Id, Settings: _contentTypeSettingsFactory.Create(contentType.Alias)))
-            .Where(x => x.Settings.PreventCleanup is not true)
-            .Select(x => (x.Id, Rules: x.Settings.GetRetentionRules().InheritFrom(globalRules)))
+            .Select(contentType => (contentType.Id, Policy: _policyResolver.Resolve(contentType)))
+            .Where(x => x.Policy.PreventCleanup is false)
+            .Select(x => (x.Id, x.Policy.Rules))
             .Where(x => HasHourlyRule(x.Rules))
             .GroupBy(x => (x.Rules.KeepWithin, x.Rules.KeepWithinHourly, x.Rules.KeepWithinDaily, x.Rules.KeepWithinWeekly, x.Rules.KeepWithinMonthly, x.Rules.KeepWithinYearly))
             .Select(group => new ContentVersionCleanupFilter(
@@ -131,18 +140,15 @@ public class DefaultContentVersionCleanupPolicy : IContentVersionCleanupPolicy
 
     private static ContentVersionGroupKey GetGroupKey(ContentVersionMeta version) => new(version.ContentId);
 
-    private ContentTypeVersionCleanupPolicySettings GetContentTypeSettings(int contentTypeId, Dictionary<int, ContentTypeVersionCleanupPolicySettings> settingsByContentType)
+    private ContentTypeVersionCleanupPolicy GetPolicy(int contentTypeId, Dictionary<int, ContentTypeVersionCleanupPolicy> policies)
     {
-        if (settingsByContentType.TryGetValue(contentTypeId, out ContentTypeVersionCleanupPolicySettings? settings))
+        if (policies.TryGetValue(contentTypeId, out ContentTypeVersionCleanupPolicy? policy) is false)
         {
-            return settings;
+            policy = _policyResolver.Resolve(_contentTypeService.Get(contentTypeId));
+            policies[contentTypeId] = policy;
         }
 
-        settings = _contentTypeService.Get(contentTypeId)?.Alias is string alias
-            ? _contentTypeSettingsFactory.Create(alias)
-            : new ContentTypeVersionCleanupPolicySettings();
-        settingsByContentType[contentTypeId] = settings;
-        return settings;
+        return policy;
     }
 }
 

@@ -155,6 +155,26 @@ describe('UmbInputCalendarDurationElement', () => {
 		}
 	});
 
+	it('keeps the text of an invalid part', async () => {
+		for (const text of ['10.55', '-14', '2147483648']) {
+			type(1, text);
+			await element.updateComplete;
+			await inputs()[1].updateComplete;
+
+			expect(inputs()[1].value, text).to.equal(text);
+		}
+	});
+
+	it('keeps the text of an invalid part when another part changes', async () => {
+		type(1, '10.55');
+		await element.updateComplete;
+		type(2, '3');
+		await element.updateComplete;
+
+		expect(inputs().map((input) => input.value)).to.deep.equal(['', '10.55', '3', '']);
+		expect(element.value).to.be.undefined;
+	});
+
 	it('is valid again once the invalid part is corrected', async () => {
 		type(1, '-1');
 		type(1, '3');

@@ -2,7 +2,6 @@ using NUnit.Framework;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.ContentTypeEditing;
-using ContentTypeSettings = Umbraco.Cms.Core.Configuration.Models.ContentTypeVersionCleanupPolicySettings;
 using GlobalSettings = Umbraco.Cms.Core.Configuration.Models.ContentVersionCleanupPolicySettings;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Models;
@@ -206,40 +205,5 @@ public class ContentVersionRetentionRulesTests
             Assert.That(cleanup.Rules, Is.EqualTo(ContentVersionRetentionRules.None));
             Assert.That(() => cleanup.GetRetentionRules(), Throws.Nothing);
         });
-    }
-
-    [Test]
-    public void ContentTypeSettings_OverrideWith_OverwritesSetValuesAndKeepsTheRest()
-    {
-        var settings = new ContentTypeSettings
-        {
-            PreventCleanup = true,
-            KeepLast = 5,
-            KeepDaily = 7,
-            KeepWithin = CalendarDuration.FromDays(7),
-            KeepWithinWeekly = new CalendarDuration(months: 2),
-        };
-
-        settings.OverrideWith(null, new ContentVersionRetentionRules { KeepLast = 10, KeepWithin = new CalendarDuration(months: 1) });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(settings.PreventCleanup, Is.True, "A null value keeps the existing one.");
-            Assert.That(settings.KeepLast, Is.EqualTo(10));
-            Assert.That(settings.KeepWithin, Is.EqualTo(new CalendarDuration(months: 1)));
-            Assert.That(settings.KeepDaily, Is.EqualTo(7));
-            Assert.That(settings.KeepWithinWeekly, Is.EqualTo(new CalendarDuration(months: 2)));
-        });
-
-        settings.OverrideWith(false, ContentVersionRetentionRules.None);
-
-        Assert.That(settings.PreventCleanup, Is.False);
-        Assert.That(settings.GetRetentionRules(), Is.EqualTo(new ContentVersionRetentionRules
-        {
-            KeepLast = 10,
-            KeepDaily = 7,
-            KeepWithin = new CalendarDuration(months: 1),
-            KeepWithinWeekly = new CalendarDuration(months: 2),
-        }));
     }
 }

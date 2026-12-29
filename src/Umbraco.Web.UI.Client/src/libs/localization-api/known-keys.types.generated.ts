@@ -452,6 +452,7 @@ declare global {
 		calendarDuration_days: string;
 		calendarDuration_hours: string;
 		calendarDuration_months: string;
+		calendarDuration_positive: string;
 		calendarDuration_years: string;
 		clipboard_confirmClearDescription: string;
 		clipboard_confirmDeleteDescription: string;
@@ -2826,6 +2827,7 @@ declare global {
 		validation_minCount: string;
 		validation_minimumOnlyWhenInUse: string;
 		validation_minimumRange: string;
+		validation_numberInteger: string;
 		validation_numberMaximum: string;
 		validation_numberMinimum: string;
 		validation_numberMisconfigured: string;

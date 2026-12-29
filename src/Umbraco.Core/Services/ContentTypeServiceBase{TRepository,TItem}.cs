@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Exceptions;
@@ -924,7 +923,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// </summary>
     /// <param name="item">The content type to validate.</param>
     /// <returns>An attempt indicating the validation result.</returns>
-    private Attempt<ContentTypeOperationStatus> ValidateCommon(TItem item)
+    protected virtual Attempt<ContentTypeOperationStatus> ValidateCommon(TItem item)
     {
         if (string.IsNullOrWhiteSpace(item.Name))
         {

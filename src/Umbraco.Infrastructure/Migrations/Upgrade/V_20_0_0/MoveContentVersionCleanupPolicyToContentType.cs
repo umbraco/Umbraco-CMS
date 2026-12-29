@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using NPoco;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Extensions;
@@ -13,14 +15,16 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_20_0_0;
 /// </summary>
 public class MoveContentVersionCleanupPolicyToContentType : AsyncMigrationBase
 {
+    private readonly AppCaches _appCaches;
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="MoveContentVersionCleanupPolicyToContentType"/> class.
     /// </summary>
     /// <param name="context">The migration context.</param>
-    public MoveContentVersionCleanupPolicyToContentType(IMigrationContext context)
+    /// <param name="appCaches">The application caches.</param>
+    public MoveContentVersionCleanupPolicyToContentType(IMigrationContext context, AppCaches appCaches)
         : base(context)
-    {
-    }
+        => _appCaches = appCaches;
 
     /// <summary>
     ///     Converts a row of the legacy table to the JSON stored on the content type.
@@ -68,6 +72,9 @@ public class MoveContentVersionCleanupPolicyToContentType : AsyncMigrationBase
         }
 
         Delete.Table(LegacyContentVersionCleanupPolicyDto.TableName).Do();
+
+        // Content types that an earlier migration loaded don't have their policy yet.
+        _appCaches.IsolatedCaches.ClearCache<IContentType>();
         return Task.CompletedTask;
     }
 }

@@ -448,7 +448,7 @@ internal class ContentVersionCleanupServiceTest
         DateTime aDateTime,
         ContentVersionService sut)
     {
-        ContentVersionMeta[] versions = [CreateVersion(4, 1001), CreateVersion(1, 1001), CreateVersion(3, 1002), CreateVersion(2, 1002)];
+        ContentVersionMeta[] versions = Enumerable.Range(1, 240).Select(id => CreateVersion(id, 1120 - (id % 120))).ToArray();
         Setup(documentVersionRepository, contentSettings, keyValueService, versions);
         policy.Setup(x => x.SelectVersionsToDelete(aDateTime, It.IsAny<IEnumerable<ContentVersionMeta>>()))
             .Returns<DateTime, IEnumerable<ContentVersionMeta>>((_, items) => items);
@@ -457,7 +457,59 @@ internal class ContentVersionCleanupServiceTest
 
         sut.PerformContentVersionCleanup(aDateTime);
 
-        Assert.That(deleted, Is.EqualTo(new[] { 1, 2, 3, 4 }));
+        Assert.That(deleted, Is.EqualTo(Enumerable.Range(1, 240)));
+    }
+
+    [Test]
+    [AutoMoqData]
+    public void PerformContentVersionCleanup_ReachingTheCap_DoesNotLoadTheVersionsOfTheRemainingItems(
+        [Frozen] Mock<IContentVersionCleanupPolicy> policy,
+        [Frozen] Mock<IDocumentVersionRepository> documentVersionRepository,
+        [Frozen] Mock<IOptionsMonitor<ContentSettings>> contentSettings,
+        [Frozen] Mock<IKeyValueService> keyValueService,
+        DateTime aDateTime,
+        ContentVersionService sut)
+    {
+        ContentVersionMeta[] versions = CreateHistoricVersions(Enumerable.Range(1001, 120).ToArray());
+        Setup(documentVersionRepository, contentSettings, keyValueService, versions, maxVersionsToDeletePerRun: 60);
+        policy.Setup(x => x.SelectVersionsToDelete(aDateTime, It.IsAny<IEnumerable<ContentVersionMeta>>()))
+            .Returns<DateTime, IEnumerable<ContentVersionMeta>>((_, items) => items);
+
+        var report = sut.PerformContentVersionCleanup(aDateTime);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.Select(x => x.ContentId), Is.EqualTo(Enumerable.Range(1001, 60)));
+            documentVersionRepository.Verify(x => x.GetVersionsForCleanup(It.Is<IReadOnlyCollection<int>>(ids => ids.Contains(1120))), Times.Never);
+            keyValueService.Verify(x => x.SetValue(CursorKey, "1060"), Times.Once);
+        });
+    }
+
+    [Test]
+    [AutoMoqData]
+    public void PerformContentVersionCleanup_CancelledDeletesWithACap_StillReachesEveryItem(
+        [Frozen] Mock<IScopedNotificationPublisher> eventAggregator,
+        [Frozen] Mock<IContentVersionCleanupPolicy> policy,
+        [Frozen] Mock<IDocumentVersionRepository> documentVersionRepository,
+        [Frozen] Mock<IOptionsMonitor<ContentSettings>> contentSettings,
+        [Frozen] Mock<IKeyValueService> keyValueService,
+        DateTime aDateTime,
+        ContentVersionService sut)
+    {
+        ContentVersionMeta[] versions = CreateHistoricVersions(Enumerable.Range(1001, 120).ToArray());
+        Setup(documentVersionRepository, contentSettings, keyValueService, versions, maxVersionsToDeletePerRun: 7);
+        policy.Setup(x => x.SelectVersionsToDelete(aDateTime, It.IsAny<IEnumerable<ContentVersionMeta>>()))
+            .Returns<DateTime, IEnumerable<ContentVersionMeta>>((_, items) => items);
+        var cancelled = new List<int>();
+#pragma warning disable CS0618 // Type or member is obsolete
+        eventAggregator.Setup(x => x.PublishCancelable(It.IsAny<ICancelableNotification>()))
+            .Callback<ICancelableNotification>(x => cancelled.Add(((ContentDeletingVersionsNotification)x).Id))
+            .Returns(true);
+#pragma warning restore CS0618 // Type or member is obsolete
+
+        sut.PerformContentVersionCleanup(aDateTime);
+
+        Assert.That(cancelled, Is.EqualTo(Enumerable.Range(1001, 120)));
     }
 
     private static void Setup(

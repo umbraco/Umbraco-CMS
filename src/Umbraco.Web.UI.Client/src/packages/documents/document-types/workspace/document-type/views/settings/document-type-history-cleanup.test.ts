@@ -2,7 +2,7 @@ import { UmbDocumentTypeHistoryCleanupElement } from './document-type-history-cl
 import type { UmbDocumentTypeCleanupModel } from '../../../../types.js';
 import type { UmbDocumentTypeCleanupConfigurationModel } from '../../../../configuration/types.js';
 import { expect } from 'vitest';
-import { fixture, html, oneEvent } from '@open-wc/testing-helpers';
+import { aTimeout, fixture, html, oneEvent } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import { UUIBooleanInputEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UUIBooleanInputElement, UUISelectElement } from '@umbraco-cms/backoffice/external/uui';
@@ -20,7 +20,7 @@ class UmbTestHistoryCleanupValidationHostElement extends UmbControllerHostElemen
 
 const configuration: UmbDocumentTypeCleanupConfigurationModel = {
 	enableCleanup: true,
-	global: { keepLast: 4, keepWithin: 'P7D', keepWithinDaily: 'P90D' },
+	inherited: { keepLast: 4, keepWithin: 'P7D', keepWithinDaily: 'P90D' },
 	configured: { keepWithinMonthly: 'P6M' },
 };
 
@@ -37,6 +37,10 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 			contentTypeEditor_historyCleanupRuleKeepAll: 'Keep all',
 			contentTypeEditor_historyCleanupRuleCustom: 'Custom',
 			contentTypeEditor_historyCleanupSetInConfiguration: 'Set in configuration',
+			calendarDuration_positive: 'longer than zero',
+			validation_numberInteger: 'whole number',
+			validation_numberMinimum: 'at least %0%',
+			validation_numberMaximum: 'at most %0%',
 		};
 		umbLocalizationManager.registerLocalization(localization);
 	});
@@ -185,7 +189,7 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 			expect(await isValid()).to.be.true;
 		});
 
-		for (const value of ['', '0']) {
+		for (const value of ['', '0', '1.5', '2147483648']) {
 			it(`is invalid for the count "${value}"`, async () => {
 				const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
 				input.value = value;
@@ -204,6 +208,78 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 				expect(await isValid()).to.be.false;
 			});
 		}
+
+		function message(rule: string) {
+			const wrapper = select(rule).parentElement!.querySelector('umb-form-validation-message')!;
+			return wrapper.shadowRoot!.querySelector<HTMLElement>('#messages')!.innerText.trim();
+		}
+
+		for (const [value, expected] of [
+			['1.5', 'whole number'],
+			['0', 'at least 1'],
+			['2147483648', 'at most 2147483647'],
+		]) {
+			it(`shows why the count "${value}" is invalid`, async () => {
+				const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
+				input.value = value;
+				await input.updateComplete;
+				await isValid();
+				await aTimeout(0);
+
+				expect(message('keepDaily')).to.equal(expected);
+			});
+		}
+
+		it('shows why a duration is invalid', async () => {
+			const input = duration('keepWithinDaily')!;
+			input.value = 'P0D';
+			await input.updateComplete;
+			await isValid();
+			await aTimeout(0);
+
+			expect(message('keepWithinDaily')).to.equal('longer than zero');
+		});
+
+		it('does not save a count above the maximum', async () => {
+			const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
+			input.value = '2147483648';
+			input.dispatchEvent(new Event('change'));
+
+			expect(element.value.keepDaily).to.equal(3);
+		});
+
+		it('stays invalid after the element is removed, until it shows the last valid value again', async () => {
+			const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
+			input.value = '';
+			await input.updateComplete;
+			expect(await isValid()).to.be.false;
+
+			const value = element.value;
+			element.remove();
+			expect(await isValid()).to.be.false;
+
+			element = document.createElement('umb-document-type-history-cleanup');
+			element.value = value;
+			element.configuration = configuration;
+			host.append(element);
+			await element.updateComplete;
+			await aTimeout(0);
+
+			expect(text('keepDaily')).to.equal('3');
+			expect(await isValid()).to.be.true;
+		});
+
+		it('is valid again once the rule of an invalid field is locked', async () => {
+			const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
+			input.value = '';
+			await input.updateComplete;
+			expect(await isValid()).to.be.false;
+
+			element.configuration = { ...configuration, configured: { keepDaily: 5 } };
+			await element.updateComplete;
+
+			expect(await isValid()).to.be.true;
+		});
 
 		it('is valid again once the invalid field is no longer shown', async () => {
 			const input = select('keepDaily').parentElement!.querySelector('uui-input')!;
@@ -274,8 +350,11 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 		return select(rule).parentElement!.querySelector<UmbInputCalendarDurationElement>('umb-input-calendar-duration');
 	}
 
-	it('shows the global value in the label of the inherit option', async () => {
-		await render({ preventCleanup: false }, { ...configuration, global: { ...configuration.global, keepDaily: 0 } });
+	it('shows the inherited value in the label of the inherit option', async () => {
+		await render(
+			{ preventCleanup: false },
+			{ ...configuration, inherited: { ...configuration.inherited, keepDaily: 0 } },
+		);
 
 		expect(await inheritLabel('keepLast')).to.equal('Inherit (4)');
 		expect(await inheritLabel('keepDaily')).to.equal('Inherit (Off)');
@@ -283,8 +362,8 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 		expect(await inheritLabel('keepWithinHourly')).to.equal('Inherit (Off)');
 	});
 
-	it('shows the keep all global value in the label of the inherit option', async () => {
-		await render({ preventCleanup: false }, { ...configuration, global: { keepWeekly: -1 } });
+	it('shows the inherited keep all value in the label of the inherit option', async () => {
+		await render({ preventCleanup: false }, { ...configuration, inherited: { keepWeekly: -1 } });
 
 		expect(await inheritLabel('keepWeekly')).to.equal('Inherit (Keep all)');
 	});
@@ -298,8 +377,8 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 		expect(await inheritLabel('keepWithin')).to.equal('Inherit');
 	});
 
-	it('treats a global negative count other than -1 as off', async () => {
-		await render({ preventCleanup: false }, { ...configuration, global: { keepLast: -5 } });
+	it('treats an inherited negative count other than -1 as off', async () => {
+		await render({ preventCleanup: false }, { ...configuration, inherited: { keepLast: -5 } });
 
 		expect(await inheritLabel('keepLast')).to.equal('Inherit (Off)');
 	});
@@ -422,7 +501,7 @@ describe('UmbDocumentTypeHistoryCleanupElement', () => {
 			const headers = element.shadowRoot!.querySelectorAll('[role="columnheader"]');
 			const count = select('keepYearly').getBoundingClientRect();
 			const window = select('keepWithinYearly').getBoundingClientRect();
-			const input = select('keepYearly').nextElementSibling!.getBoundingClientRect();
+			const input = select('keepYearly').parentElement!.querySelector('uui-input')!.getBoundingClientRect();
 			const parts = Array.from(duration('keepWithinYearly')!.shadowRoot!.querySelectorAll('uui-input')).map((part) =>
 				part.getBoundingClientRect(),
 			);

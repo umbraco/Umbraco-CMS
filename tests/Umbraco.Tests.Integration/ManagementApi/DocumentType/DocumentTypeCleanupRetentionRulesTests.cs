@@ -51,6 +51,32 @@ public class DocumentTypeCleanupRetentionRulesTests : ManagementApiTest<CreateDo
         Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 
+    [TestCase("\"keepAllVersionsNewerThanDays\": 30, \"keepWithin\": \"P7D\"", "KeepAllVersionsNewerThanDays")]
+    [TestCase("\"keepAllVersionsNewerThanDays\": 30, \"keepWithin\": \"P1M\"", "KeepAllVersionsNewerThanDays")]
+    [TestCase("\"keepLatestVersionPerDayForDays\": 30, \"keepWithinDaily\": \"P90D\"", "KeepLatestVersionPerDayForDays")]
+    public async Task Legacy_Days_That_Differ_From_The_Rule_Return_Bad_Request(string cleanupProperties, string legacyName)
+    {
+        await AuthenticateClientAsync(Client, "admin@umbraco.com", UserPassword, isAdmin: true);
+
+        HttpResponseMessage response = await CreateAsync(Guid.NewGuid(), cleanupProperties);
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode, body);
+        Assert.That(body, Does.Contain(legacyName).IgnoreCase);
+    }
+
+    [TestCase("\"keepAllVersionsNewerThanDays\": 7, \"keepWithin\": \"P7D\"")]
+    [TestCase("\"keepAllVersionsNewerThanDays\": null, \"keepWithin\": \"P1M\"")]
+    [TestCase("\"keepAllVersionsNewerThanDays\": 7, \"keepWithin\": null")]
+    public async Task Legacy_Days_That_Match_The_Rule_Are_Accepted(string cleanupProperties)
+    {
+        await AuthenticateClientAsync(Client, "admin@umbraco.com", UserPassword, isAdmin: true);
+
+        HttpResponseMessage response = await CreateAsync(Guid.NewGuid(), cleanupProperties);
+
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode, await response.Content.ReadAsStringAsync());
+    }
+
     [Test]
     public async Task Retention_Window_That_Overflows_Int_Returns_Bad_Request()
     {

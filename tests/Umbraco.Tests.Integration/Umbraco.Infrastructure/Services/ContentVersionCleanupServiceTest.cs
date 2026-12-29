@@ -507,12 +507,16 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
             settings.ContentVersionCleanupPolicy.KeepWithin = CalendarDuration.FromDays(0);
             settings.ContentVersionCleanupPolicy.KeepWithinDaily = CalendarDuration.FromDays(0);
         });
-        builder.Services.Configure<ContentTypeVersionCleanupPolicySettings>("namedOptions", settings => settings.KeepLast = 3);
+        builder.Services.Configure<ContentTypeVersionCleanupPolicySettings>("namedOptions", settings =>
+        {
+            settings.KeepLast = 3;
+            settings.KeepLastLocked = true;
+        });
     }
 
     [Test]
     [ConfigureBuilder(ActionName = nameof(ConfigureKeepLastThreeInCode))]
-    public async Task PerformContentVersionCleanup_NamedOptionsInCode_OverrideTheBackofficeValue()
+    public async Task PerformContentVersionCleanup_RuleLockedInCode_ReplacesTheBackofficeValue()
     {
         IContentType contentType = await CreateContentType("namedOptions");
         contentType.HistoryCleanup = new HistoryCleanup { Rules = new ContentVersionRetentionRules { KeepLast = 10 } };
@@ -522,7 +526,7 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
 
         ContentVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
 
-        Assert.AreEqual(3, CountVersions(contentType.Id), "Code sets KeepLast = 3 over the backoffice value of 10, out of 6 versions.");
+        Assert.AreEqual(3, CountVersions(contentType.Id), "Code locks KeepLast = 3 over the backoffice value of 10, out of 6 versions.");
     }
 
     [Test]

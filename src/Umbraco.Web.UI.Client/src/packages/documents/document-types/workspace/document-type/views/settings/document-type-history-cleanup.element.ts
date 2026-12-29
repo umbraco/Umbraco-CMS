@@ -10,14 +10,20 @@ import {
 	ifDefined,
 	nothing,
 	property,
+	ref,
 	state,
 	when,
 } from '@umbraco-cms/backoffice/external/lit';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { parseCalendarDuration } from '@umbraco-cms/backoffice/utils';
-import { umbBindToValidation } from '@umbraco-cms/backoffice/validation';
+import {
+	UMB_VALIDATION_CONTEXT,
+	UMB_VALIDATION_EMPTY_LOCALIZATION_KEY,
+	umbBindToValidation,
+} from '@umbraco-cms/backoffice/validation';
 import type { UmbInputCalendarDurationElement } from '@umbraco-cms/backoffice/components';
+import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import type {
 	UUIBooleanInputEvent,
 	UUIInputElement,
@@ -81,6 +87,8 @@ const PERIODS: ReadonlyArray<UmbCleanupPeriod> = [
 	},
 ];
 
+const MAX_COUNT = 2147483647;
+
 function countState(value: number | null | undefined): UmbRuleState {
 	if (value == null) return 'inherit';
 	if (value === -1) return 'all';
@@ -108,7 +116,7 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 	value: UmbDocumentTypeCleanupModel = { preventCleanup: false };
 
 	/**
-	 * The global settings and the settings that configuration or code enforce for the document type.
+	 * The settings that the document type inherits, and the ones that configuration or code lock.
 	 */
 	@property({ attribute: false })
 	configuration?: UmbDocumentTypeCleanupConfigurationModel;
@@ -121,6 +129,29 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 
 	@state()
 	private _expanded?: string;
+
+	#validationContext?: typeof UMB_VALIDATION_CONTEXT.TYPE;
+
+	constructor() {
+		super();
+		this.consumeContext(UMB_VALIDATION_CONTEXT, (context) => {
+			this.#validationContext = context;
+			this.#clearHiddenMessages();
+		});
+	}
+
+	protected override updated(changedProperties: PropertyValues<this>) {
+		super.updated(changedProperties);
+		this.#clearHiddenMessages();
+	}
+
+	/** A rule without a field shows its last valid value, so a message that its field left behind no longer applies. */
+	#clearHiddenMessages() {
+		for (const rule of PERIODS.flatMap(({ count, window }) => [count, window])) {
+			if (this.shadowRoot?.querySelector(`[data-field="${rule}"]`)) continue;
+			this.#validationContext?.messages?.removeMessagesByTypeAndPath('client', `$.cleanup.${rule}`);
+		}
+	}
 
 	#configured(rule: keyof UmbDocumentTypeCleanupRulesModel) {
 		return this.configuration?.configured[rule] ?? null;
@@ -142,7 +173,7 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 
 	#onCountState(rule: UmbCountRule, event: UUISelectEvent) {
 		const state = (event.target as UUISelectElement).value as UmbRuleState;
-		const inherited = this.configuration?.global[rule];
+		const inherited = this.configuration?.inherited[rule];
 		const values: Record<UmbRuleState, number | null> = {
 			inherit: null,
 			off: 0,
@@ -154,7 +185,7 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 
 	#onWindowState(rule: UmbWindowRule, event: UUISelectEvent) {
 		const state = (event.target as UUISelectElement).value as UmbRuleState;
-		const inherited = this.configuration?.global[rule];
+		const inherited = this.configuration?.inherited[rule];
 		const values: Record<UmbRuleState, string | null> = {
 			inherit: null,
 			off: 'P0D',
@@ -166,8 +197,27 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 
 	#onCount(rule: UmbCountRule, event: Event) {
 		const number = Number((event.target as HTMLInputElement).value);
-		if (Number.isInteger(number) && number > 0) this.#update({ [rule]: number });
+		if (Number.isInteger(number) && number > 0 && number <= MAX_COUNT) this.#update({ [rule]: number });
 	}
+
+	#addCountValidators = (element?: Element) => {
+		const input = element as UUIInputElement | undefined;
+		input?.addValidator(
+			'badInput',
+			() => this.localize.term('validation_numberInteger'),
+			() => !Number.isInteger(Number(input.value)),
+		);
+		input?.addValidator(
+			'rangeUnderflow',
+			() => this.localize.term('validation_numberMinimum', 1),
+			() => input.value !== '' && Number(input.value) < 1,
+		);
+		input?.addValidator(
+			'rangeOverflow',
+			() => this.localize.term('validation_numberMaximum', MAX_COUNT),
+			() => Number(input.value) > MAX_COUNT,
+		);
+	};
 
 	#onWindow(rule: UmbWindowRule, event: UmbChangeEvent) {
 		const value = (event.target as UmbInputCalendarDurationElement).value;
@@ -216,7 +266,7 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 		return new Intl.ListFormat(this.localize.lang(), { type: 'unit' }).format(parts);
 	}
 
-	#getOptions(state: UmbRuleState, withKeepAll: boolean, globalLabel?: string) {
+	#getOptions(state: UmbRuleState, withKeepAll: boolean, inheritedLabel?: string) {
 		const states: Array<[UmbRuleState, string]> = [
 			['inherit', 'contentTypeEditor_historyCleanupRuleInherit'],
 			['off', 'contentTypeEditor_historyCleanupRuleOff'],
@@ -226,16 +276,16 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 			['custom', 'contentTypeEditor_historyCleanupRuleCustom'],
 		];
 		return states.map(([value, key]) => ({
-			name: value === 'inherit' ? this.#inheritLabel(globalLabel) : this.localize.term(key),
+			name: value === 'inherit' ? this.#inheritLabel(inheritedLabel) : this.localize.term(key),
 			value,
 			selected: value === state,
 		}));
 	}
 
-	#inheritLabel(globalLabel?: string) {
-		return globalLabel === undefined
+	#inheritLabel(inheritedLabel?: string) {
+		return inheritedLabel === undefined
 			? this.localize.term('contentTypeEditor_historyCleanupRuleInherit')
-			: this.localize.term('contentTypeEditor_historyCleanupRuleInheritValue', globalLabel);
+			: this.localize.term('contentTypeEditor_historyCleanupRuleInheritValue', inheritedLabel);
 	}
 
 	#renderSummary(rule: UmbCountRule | UmbWindowRule, inherits: boolean, label: string, notation?: string | null) {
@@ -252,14 +302,18 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 		const value = (this.#configured(rule) as number | null) ?? this.value[rule];
 		const inherits = value == null;
 		if (inherits && !this.configuration) return this.#renderSummary(rule, false, this.#inheritLabel());
-		return this.#renderSummary(rule, inherits, this.#countLabel(inherits ? this.configuration?.global[rule] : value));
+		return this.#renderSummary(
+			rule,
+			inherits,
+			this.#countLabel(inherits ? this.configuration?.inherited[rule] : value),
+		);
 	}
 
 	#renderWindowSummary(rule: UmbWindowRule) {
 		const value = (this.#configured(rule) as string | null) ?? this.value[rule];
 		const inherits = value == null;
 		if (inherits && !this.configuration) return this.#renderSummary(rule, false, this.#inheritLabel());
-		const effective = inherits ? this.configuration?.global[rule] : value;
+		const effective = inherits ? this.configuration?.inherited[rule] : value;
 		const notation = windowState(effective) === 'custom' ? effective : undefined;
 		return this.#renderSummary(rule, inherits, this.#windowLabel(effective), notation);
 	}
@@ -275,19 +329,25 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 				.options=${this.#getOptions(
 					state,
 					true,
-					this.configuration ? this.#countLabel(this.configuration.global[rule]) : undefined,
+					this.configuration ? this.#countLabel(this.configuration.inherited[rule]) : undefined,
 				)}
 				@change=${(event: UUISelectEvent) => this.#onCountState(rule, event)}></uui-select>
 			${state === 'custom'
-				? html`<uui-input
-						type="number"
-						min="1"
-						step="1"
-						required
-						label=${label}
-						.value=${String(value)}
-						@change=${(event: Event) => this.#onCount(rule, event)}
-						${umbBindToValidation(this)}></uui-input>`
+				? html`<umb-form-validation-message>
+						<uui-input
+							type="number"
+							min="1"
+							max=${MAX_COUNT}
+							step="1"
+							required
+							.requiredMessage=${UMB_VALIDATION_EMPTY_LOCALIZATION_KEY}
+							data-field=${rule}
+							label=${label}
+							.value=${String(value)}
+							@change=${(event: Event) => this.#onCount(rule, event)}
+							${ref(this.#addCountValidators)}
+							${umbBindToValidation(this, `$.cleanup.${rule}`, value)}></uui-input>
+					</umb-form-validation-message>`
 				: nothing}
 		`;
 	}
@@ -303,17 +363,20 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 				.options=${this.#getOptions(
 					state,
 					false,
-					this.configuration ? this.#windowLabel(this.configuration.global[rule]) : undefined,
+					this.configuration ? this.#windowLabel(this.configuration.inherited[rule]) : undefined,
 				)}
 				@change=${(event: UUISelectEvent) => this.#onWindowState(rule, event)}></uui-select>
 			${state === 'custom'
-				? html`<umb-input-calendar-duration
-						required
-						positive
-						label=${label}
-						.value=${value ?? undefined}
-						@change=${(event: UmbChangeEvent) => this.#onWindow(rule, event)}
-						${umbBindToValidation(this)}></umb-input-calendar-duration>`
+				? html`<umb-form-validation-message>
+						<umb-input-calendar-duration
+							required
+							positive
+							data-field=${rule}
+							label=${label}
+							.value=${value ?? undefined}
+							@change=${(event: UmbChangeEvent) => this.#onWindow(rule, event)}
+							${umbBindToValidation(this, `$.cleanup.${rule}`, value)}></umb-input-calendar-duration>
+					</umb-form-validation-message>`
 				: nothing}
 		</div>`;
 	}
@@ -494,10 +557,20 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 				width: calc(40em + 3 * var(--uui-size-space-2));
 			}
 		}
+		umb-form-validation-message {
+			display: block;
+		}
+		umb-form-validation-message > uui-input {
+			display: flex;
+		}
+		umb-form-validation-message > :invalid:not([pristine]) {
+			margin-block-end: var(--uui-size-space-2);
+		}
 		.edit [role='cell'] > uui-select,
-		.edit [role='cell'] > uui-input {
+		.edit [role='cell'] > umb-form-validation-message {
 			width: 10em;
 		}
+		uui-input,
 		.window uui-select,
 		.window umb-input-calendar-duration {
 			width: 100%;
@@ -513,7 +586,7 @@ export class UmbDocumentTypeHistoryCleanupElement extends UmbLitElement {
 				display: none;
 			}
 			.edit [role='cell'] > uui-select,
-			.edit [role='cell'] > uui-input,
+			.edit [role='cell'] > umb-form-validation-message,
 			.window {
 				width: 100%;
 			}

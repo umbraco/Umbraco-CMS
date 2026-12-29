@@ -1919,7 +1919,7 @@ export class DocumentTypeService {
     /**
      * Gets the history cleanup configuration of a document type.
      *
-     * Gets the global history cleanup settings and the rules that configuration or code enforce for the document type with the provided alias.
+     * Gets the history cleanup rules that the document type with the provided alias inherits, and the ones that configuration or code lock.
      */
     public static getDocumentTypeCleanupConfiguration<ThrowOnError extends boolean = true>(options?: Options<GetDocumentTypeCleanupConfigurationData, ThrowOnError>): RequestResult<GetDocumentTypeCleanupConfigurationResponses, GetDocumentTypeCleanupConfigurationErrors, ThrowOnError> {
         return (options?.client ?? client).get<GetDocumentTypeCleanupConfigurationResponses, GetDocumentTypeCleanupConfigurationErrors, ThrowOnError>({
