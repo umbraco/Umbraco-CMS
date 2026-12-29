@@ -1,4 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using NPoco;
+using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -11,27 +14,28 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// <summary>
 /// Represents a repository responsible for persisting and managing webhook request entities in the database.
 /// </summary>
-public class WebhookRequestRepository : IWebhookRequestRepository
+public class WebhookRequestRepository : RepositoryBase, IWebhookRequestRepository
 {
-    private readonly IScopeAccessor _scopeAccessor;
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WebhookRequestRepository"/> class.
+    /// </summary>
+    /// <param name="scopeAccessor">An <see cref="IScopeAccessor"/> used to manage the database scope for repository operations.</param>
+    /// <param name="appCaches">The application caches.</param>
+    public WebhookRequestRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
+        : base(scopeAccessor, appCaches)
+    {
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WebhookRequestRepository"/> class.
     /// </summary>
     /// <param name="scopeAccessor">An <see cref="IScopeAccessor"/> used to manage the database scope for repository operations.</param>
-    public WebhookRequestRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
-
-    private IUmbracoDatabase Database
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
+    public WebhookRequestRepository(IScopeAccessor scopeAccessor)
+        : this(
+            scopeAccessor,
+            StaticServiceProvider.Instance.GetRequiredService<AppCaches>())
     {
-        get
-        {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                throw new NotSupportedException("Need to be executed in a scope");
-            }
-
-            return _scopeAccessor.AmbientScope.Database;
-        }
     }
 
     /// <summary>
@@ -55,7 +59,7 @@ public class WebhookRequestRepository : IWebhookRequestRepository
     /// <returns>A <see cref="Task"/> representing the asynchronous delete operation.</returns>
     public async Task DeleteAsync(WebhookRequest webhookRequest)
     {
-        Sql<ISqlContext> sql = Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<WebhookRequestDto>()
             .Where<WebhookRequestDto>(x => x.Id == webhookRequest.Id);
 
@@ -68,7 +72,7 @@ public class WebhookRequestRepository : IWebhookRequestRepository
     /// <returns>A task that represents the asynchronous operation. The task result contains an <see cref="IEnumerable{WebhookRequest}"/> with all webhook requests.</returns>
     public async Task<IEnumerable<WebhookRequest>> GetAllAsync()
     {
-        Sql<ISqlContext>? sql = Database.SqlContext.Sql()
+        Sql<ISqlContext>? sql = Sql()
             .Select<WebhookRequestDto>()
             .From<WebhookRequestDto>();
 

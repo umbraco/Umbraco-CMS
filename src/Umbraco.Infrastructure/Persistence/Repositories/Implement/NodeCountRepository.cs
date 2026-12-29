@@ -1,5 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
 using NPoco;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Scoping;
@@ -11,30 +14,39 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// Repository responsible for managing and persisting node count data within the Umbraco CMS.
 /// Provides methods for retrieving and updating the count of content nodes.
 /// </summary>
-public class NodeCountRepository : INodeCountRepository
+public class NodeCountRepository : RepositoryBase, INodeCountRepository
 {
-    private readonly IScopeAccessor _scopeAccessor;
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NodeCountRepository"/> class with the specified scope accessor.
+    /// </summary>
+    /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
+    /// <param name="appCaches">The application caches.</param>
+    public NodeCountRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
+        : base(scopeAccessor, appCaches)
+    {
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NodeCountRepository"/> class with the specified scope accessor.
     /// </summary>
     /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    public NodeCountRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
+    public NodeCountRepository(IScopeAccessor scopeAccessor)
+        : this(
+            scopeAccessor,
+            StaticServiceProvider.Instance.GetRequiredService<AppCaches>())
+    {
+    }
 
     /// <inheritdoc />
     public int GetNodeCount(Guid nodeType)
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return 0;
-        }
-
-        Sql<ISqlContext> query = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> query = Sql()
             .SelectCount()
             .From<NodeDto>()
             .Where<NodeDto>(x => x.NodeObjectType == nodeType && x.Trashed == false);
 
-        return _scopeAccessor.AmbientScope.Database.ExecuteScalar<int>(query);
+        return Database.ExecuteScalar<int>(query);
     }
 
     /// <summary>
@@ -45,12 +57,7 @@ public class NodeCountRepository : INodeCountRepository
     /// </returns>
     public int GetMediaCount()
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return 0;
-        }
-
-        Sql<ISqlContext> query = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> query = Sql()
             .SelectCount()
             .From<NodeDto>()
             .InnerJoin<ContentDto>()
@@ -61,6 +68,6 @@ public class NodeCountRepository : INodeCountRepository
             .Where<NodeDto>(x => !x.Trashed)
             .Where<ContentTypeDto>(x => x.Alias != Constants.Conventions.MediaTypes.Folder);
 
-        return _scopeAccessor.AmbientScope.Database.ExecuteScalar<int>(query);
+        return Database.ExecuteScalar<int>(query);
     }
 }

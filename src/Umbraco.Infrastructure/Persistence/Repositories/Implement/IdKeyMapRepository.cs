@@ -1,6 +1,8 @@
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
 using NPoco;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -13,8 +15,30 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 ///     Repository for mapping between integer IDs and GUID keys for Umbraco objects.
 ///     Provides methods to retrieve an ID for a given key and object type, and vice versa.
 /// </summary>
-public class IdKeyMapRepository(IScopeAccessor scopeAccessor) : IIdKeyMapRepository
+public class IdKeyMapRepository : RepositoryBase, IIdKeyMapRepository
 {
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="IdKeyMapRepository" /> class.
+    /// </summary>
+    /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
+    /// <param name="appCaches">The application caches.</param>
+    public IdKeyMapRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
+        : base(scopeAccessor, appCaches)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="IdKeyMapRepository" /> class.
+    /// </summary>
+    /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
+    public IdKeyMapRepository(IScopeAccessor scopeAccessor)
+        : this(
+            scopeAccessor,
+            StaticServiceProvider.Instance.GetRequiredService<AppCaches>())
+    {
+    }
+
     /// <summary>
     /// Retrieves the unique identifier (ID) for a specified key and object type.
     /// </summary>
@@ -27,34 +51,27 @@ public class IdKeyMapRepository(IScopeAccessor scopeAccessor) : IIdKeyMapReposit
     /// <returns>The unique identifier (ID) of the object if found; otherwise, <see langword="null"/>.</returns>
     public int? GetIdForKey(Guid key, UmbracoObjectTypes umbracoObjectType)
     {
-        if (scopeAccessor.AmbientScope is null)
-        {
-            return null;
-        }
-
-        ISqlContext sqlContext = scopeAccessor.AmbientScope.SqlContext;
-        IUmbracoDatabase database = scopeAccessor.AmbientScope.Database;
-        Sql<ISqlContext>? sql;
+        Sql<ISqlContext> sql;
 
         // if it's unknown don't include the nodeObjectType in the query
         if (umbracoObjectType == UmbracoObjectTypes.Unknown)
         {
-            sql = sqlContext.Sql()
+            sql = Sql()
                 .Select<NodeDto>(c => c.NodeId)
                 .From<NodeDto>()
                 .Where<NodeDto>(n => n.UniqueId == key);
-            return database?.ExecuteScalar<int?>(sql);
+            return Database.ExecuteScalar<int?>(sql);
         }
 
         Guid type = GetNodeObjectTypeGuid(umbracoObjectType);
-        sql = sqlContext.Sql()
+        sql = Sql()
             .Select<NodeDto>(c => c.NodeId)
             .From<NodeDto>()
             .Where<NodeDto>(n =>
                 n.UniqueId == key
                 && (n.NodeObjectType == type
                     || n.NodeObjectType == Constants.ObjectTypes.IdReservation));
-        return database.ExecuteScalar<int?>(sql);
+        return Database.ExecuteScalar<int?>(sql);
     }
 
     /// <summary>
@@ -69,30 +86,23 @@ public class IdKeyMapRepository(IScopeAccessor scopeAccessor) : IIdKeyMapReposit
     /// <returns>The unique identifier (GUID) of the node if found; otherwise, <see langword="null"/>.</returns>
     public Guid? GetIdForKey(int id, UmbracoObjectTypes umbracoObjectType)
     {
-        if (scopeAccessor.AmbientScope is null)
-        {
-            return null;
-        }
-
-        ISqlContext sqlContext = scopeAccessor.AmbientScope.SqlContext;
-        IUmbracoDatabase database = scopeAccessor.AmbientScope.Database;
         Sql<ISqlContext> sql;
 
         // if it's unknown don't include the nodeObjectType in the query
         if (umbracoObjectType == UmbracoObjectTypes.Unknown)
         {
-            sql = sqlContext.Sql()
+            sql = Sql()
                 .Select<NodeDto>(c => c.UniqueId)
                 .From<NodeDto>()
                 .Where<NodeDto>(n => n.NodeId == id);
 
             // We must use FirstOrDefault over ExecuteScalar when retrieving a nullable Guid, to ensure we go through the full NPoco mapping pipeline.
             // Without that, though it will succeed on SQLite and SQLServer, it could fail on other database providers.
-            return database?.FirstOrDefault<Guid?>(sql);
+            return Database.FirstOrDefault<Guid?>(sql);
         }
 
         Guid type = GetNodeObjectTypeGuid(umbracoObjectType);
-        sql = sqlContext.Sql()
+        sql = Sql()
             .Select<NodeDto>(c => c.UniqueId)
             .From<NodeDto>()
             .Where<NodeDto>(n =>
@@ -102,7 +112,7 @@ public class IdKeyMapRepository(IScopeAccessor scopeAccessor) : IIdKeyMapReposit
 
         // We must use FirstOrDefault over ExecuteScalar when retrieving a nullable Guid, to ensure we go through the full NPoco mapping pipeline.
         // Without that, though it will succeed on SQLite and SQLServer, it could fail on other database providers.
-        return database?.FirstOrDefault<Guid?>(sql);
+        return Database.FirstOrDefault<Guid?>(sql);
     }
 
     private Guid GetNodeObjectTypeGuid(UmbracoObjectTypes umbracoObjectType)

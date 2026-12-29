@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using NPoco;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -13,21 +14,19 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
     /// <summary>
     /// Implements <see cref="ITrackedReferencesRepository"/> to provide database access for tracked references."
     /// </summary>
-    internal sealed class TrackedReferencesRepository : ITrackedReferencesRepository
+    internal sealed class TrackedReferencesRepository : RepositoryBase, ITrackedReferencesRepository
     {
-        private readonly IScopeAccessor _scopeAccessor;
         private readonly IUmbracoMapper _umbracoMapper;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="TrackedReferencesRepository"/> class.
         /// </summary>
         /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
+        /// <param name="appCaches">The application caches.</param>
         /// <param name="umbracoMapper">The mapper used to map between Umbraco entities and models.</param>
-        public TrackedReferencesRepository(IScopeAccessor scopeAccessor, IUmbracoMapper umbracoMapper)
-        {
-            _scopeAccessor = scopeAccessor;
-            _umbracoMapper = umbracoMapper;
-        }
+        public TrackedReferencesRepository(IScopeAccessor scopeAccessor, AppCaches appCaches, IUmbracoMapper umbracoMapper)
+            : base(scopeAccessor, appCaches)
+            => _umbracoMapper = umbracoMapper;
 
         /// <inheritdoc/>
         public IEnumerable<RelationItemModel> GetPagedRelationsForItem(
@@ -64,13 +63,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             bool filterMustBeIsDependency,
             out long totalRecords)
         {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                totalRecords = 0;
-                return [];
-            }
-
-            ISqlSyntaxProvider sx = _scopeAccessor.AmbientScope.Database.SqlContext.SqlSyntax;
+            ISqlSyntaxProvider sx = SqlSyntax;
             string[] columns =
             [
                 sx.ColumnWithAlias("x", "otherId", "nodeId"),
@@ -88,7 +81,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 sx.ColumnWithAlias("x", "dual", "relationTypeIsBidirectional")
             ];
             Sql<ISqlContext> innerUnionSql = GetInnerUnionSql();
-            Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+            Sql<ISqlContext> sql = Sql()
                 .SelectDistinct(columns)
                 .From<NodeDto>("n")
                 .InnerJoinNested(innerUnionSql, "x")
@@ -127,7 +120,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             }
 
             // find the count before ordering
-            totalRecords = _scopeAccessor.AmbientScope?.Database.Count(sql!) ?? 0;
+            totalRecords = Database.Count(sql);
 
             RelationItemDto[] pagedResult;
 
@@ -137,9 +130,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 // Ordering is required for paging
                 sql = sql.OrderBy<RelationTypeDto>(x => x.Alias, "x");
 
-                pagedResult =
-                    _scopeAccessor.AmbientScope?.Database.SkipTake<RelationItemDto>(skip, take, sql).ToArray() ??
-                    Array.Empty<RelationItemDto>();
+                pagedResult = Database.SkipTake<RelationItemDto>(skip, take, sql).ToArray();
             }
             else
             {
@@ -157,13 +148,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
            bool filterMustBeIsDependency,
            out long totalRecords)
         {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                totalRecords = 0;
-                return [];
-            }
-
-            ISqlSyntaxProvider sx = _scopeAccessor.AmbientScope.Database.SqlContext.SqlSyntax;
+            ISqlSyntaxProvider sx = SqlSyntax;
             string[] columns = [
                     sx.ColumnWithAlias("x", "id", "nodeId"),
                     sx.ColumnWithAlias("n", "uniqueId", "nodeKey"),
@@ -179,7 +164,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                     sx.ColumnWithAlias("x", "dual", "relationTypeIsBidirectional")
                 ];
             Sql<ISqlContext> innerUnionSql = GetInnerUnionSql();
-            Sql<ISqlContext>? sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+            Sql<ISqlContext> sql = Sql()
                 .SelectDistinct(columns)
                 .From<NodeDto>("n")
                 .InnerJoinNested(innerUnionSql, "x")
@@ -201,7 +186,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             }
 
             // find the count before ordering
-            totalRecords = _scopeAccessor.AmbientScope?.Database.Count(sql!) ?? 0;
+            totalRecords = Database.Count(sql);
 
             RelationItemDto[] pagedResult;
 
@@ -211,9 +196,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 // Ordering is required for paging
                 sql = sql.OrderBy<RelationTypeDto>(x => x.Alias, "x");
 
-                pagedResult =
-                    _scopeAccessor.AmbientScope?.Database.SkipTake<RelationItemDto>(skip, take, sql).ToArray() ??
-                    Array.Empty<RelationItemDto>();
+                pagedResult = Database.SkipTake<RelationItemDto>(skip, take, sql).ToArray();
             }
             else
             {
@@ -230,12 +213,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             long skip,
             long take)
         {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                throw new InvalidOperationException("Cannot execute without a valid AmbientScope");
-            }
-
-            Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+            Sql<ISqlContext> sql = Sql()
                 .SelectDistinct<NodeDto>(node => node.UniqueId)
                 .From<NodeDto>()
                 .InnerJoin<RelationDto>()
@@ -250,7 +228,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                        && (node.NodeId == relation.ChildId
                            || (relationType.Dual && relation.ParentId == node.NodeId)));
 
-            var totalRecords = _scopeAccessor.AmbientScope.Database.Count(sql);
+            var totalRecords = Database.Count(sql);
 
             // no need to process further if no records are found
             if (totalRecords < 1)
@@ -261,7 +239,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             // Ordering is required for paging
             sql = sql.OrderBy<NodeDto>(node => node.UniqueId);
 
-            IEnumerable<Guid> result = await _scopeAccessor.AmbientScope.Database.SkipTakeAsync<Guid>(skip, take, sql);
+            IEnumerable<Guid> result = await Database.SkipTakeAsync<Guid>(skip, take, sql);
 
             return new PagedModel<Guid>(totalRecords, result);
         }
@@ -274,30 +252,19 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
             bool filterMustBeIsDependency,
             out long totalRecords)
         {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                totalRecords = 0;
-                return [];
-            }
-
-            IUmbracoDatabase database = _scopeAccessor.AmbientScope.Database;
-            ISqlContext sqlContext = database.SqlContext;
-
-            SqlSyntax.ISqlSyntaxProvider syntax = _scopeAccessor.AmbientScope.Database.SqlContext.SqlSyntax;
-
             // Gets the path of the parent with ",%" added
-            Sql<ISqlContext> subsubQuery = sqlContext.Sql()
+            Sql<ISqlContext> subsubQuery = Sql()
                 .Select<NodeDto>(c => c.Path)
                 .From<NodeDto>()
                 .Where<NodeDto>(x => x.UniqueId == parentKey);
 
             // Gets the descendants of the parent node (using ",%" to exclude the parent itself)
-            Sql<ISqlContext> subQuery = sqlContext.Sql()
+            Sql<ISqlContext> subQuery = Sql()
                 .Select<NodeDto>(x => x.NodeId)
                 .From<NodeDto>()
                 .WhereLike<NodeDto>(x => x.Path, subsubQuery, ",%");
 
-            ISqlSyntaxProvider sx = sqlContext.SqlSyntax;
+            ISqlSyntaxProvider sx = SqlSyntax;
             string[] columns =
             [
                 sx.ColumnWithAlias("x", "id", "nodeId"),
@@ -315,7 +282,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 sx.ColumnWithAlias("x", "dual", "relationTypeIsBidirectional")
             ];
             Sql<ISqlContext> innerUnionSql = GetInnerUnionSql();
-            Sql<ISqlContext> sql = sqlContext.Sql()
+            Sql<ISqlContext> sql = Sql()
                 .SelectDistinct(columns)
                 .From<NodeDto>("n")
                 .InnerJoinNested(innerUnionSql, "x")
@@ -352,7 +319,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 sql.Where<RelationTypeDto>(rt => rt.IsDependency, "x");
             }
 
-            totalRecords = database?.Count(sql!) ?? 0;
+            totalRecords = Database.Count(sql);
 
             RelationItemDto[] pagedResult;
 
@@ -362,9 +329,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 // Ordering is required for paging
                 sql.OrderBy<RelationTypeDto>(x => x.Alias, "x");
 
-                pagedResult =
-                    _scopeAccessor.AmbientScope?.Database.SkipTake<RelationItemDto>(skip, take, sql).ToArray() ??
-                    Array.Empty<RelationItemDto>();
+                pagedResult = Database.SkipTake<RelationItemDto>(skip, take, sql).ToArray();
             }
             else
             {
@@ -376,27 +341,21 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
 
         private Sql<ISqlContext> GetInnerUnionSql()
         {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                throw new InvalidOperationException("No Ambient Scope available");
-            }
-
-            ISqlSyntaxProvider? sx = _scopeAccessor.AmbientScope.Database.SqlContext.SqlSyntax;
-            string[] columns = sx == null
-                ? []
-                : [
-                    sx.ColumnWithAlias("cn", "uniqueId", "key"),
-                    sx.ColumnWithAlias("cn", "trashed", "trashed"),
-                    sx.ColumnWithAlias("cn", "nodeObjectType", "nodeObjectType"),
-                    sx.ColumnWithAlias("pn", "uniqueId", "otherKey"),
-                    sx.ColumnWithAlias("cr", "childId", "id"),
-                    sx.ColumnWithAlias("cr", "parentId", "otherId"),
-                    sx.ColumnWithAlias("rt", "alias", string.Empty),
-                    sx.ColumnWithAlias("rt", "name", string.Empty),
-                    sx.ColumnWithAlias("rt", "isDependency", string.Empty),
-                    sx.ColumnWithAlias("rt", "dual", string.Empty)
-                ];
-            Sql<ISqlContext> innerUnionSqlChild = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+            ISqlSyntaxProvider sx = SqlSyntax;
+            string[] columns =
+            [
+                sx.ColumnWithAlias("cn", "uniqueId", "key"),
+                sx.ColumnWithAlias("cn", "trashed", "trashed"),
+                sx.ColumnWithAlias("cn", "nodeObjectType", "nodeObjectType"),
+                sx.ColumnWithAlias("pn", "uniqueId", "otherKey"),
+                sx.ColumnWithAlias("cr", "childId", "id"),
+                sx.ColumnWithAlias("cr", "parentId", "otherId"),
+                sx.ColumnWithAlias("rt", "alias", string.Empty),
+                sx.ColumnWithAlias("rt", "name", string.Empty),
+                sx.ColumnWithAlias("rt", "isDependency", string.Empty),
+                sx.ColumnWithAlias("rt", "dual", string.Empty)
+            ];
+            Sql<ISqlContext> innerUnionSqlChild = Sql()
                 .Select(columns)
                 .From<RelationDto>("cr")
                 .InnerJoin<RelationTypeDto>("rt")
@@ -406,21 +365,20 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 .InnerJoin<NodeDto>("pn")
                 .On<RelationDto, NodeDto>((cr, pn) => cr.ParentId == pn.NodeId, "cr", "pn");
 
-            columns = sx == null
-                ? []
-                : [
-                    sx.ColumnWithAlias("pn", "uniqueId", "key"),
-                    sx.ColumnWithAlias("pn", "trashed", "trashed"),
-                    sx.ColumnWithAlias("pn", "nodeObjectType", "nodeObjectType"),
-                    sx.ColumnWithAlias("cn", "uniqueId", "otherKey"),
-                    sx.ColumnWithAlias("dpr", "parentId", "id"),
-                    sx.ColumnWithAlias("dpr", "childId", "otherId"),
-                    sx.ColumnWithAlias("dprt", "alias", string.Empty),
-                    sx.ColumnWithAlias("dprt", "name", string.Empty),
-                    sx.ColumnWithAlias("dprt", "isDependency", string.Empty),
-                    sx.ColumnWithAlias("dprt", "dual", string.Empty)
-                ];
-            Sql<ISqlContext> innerUnionSqlDualParent = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+            columns =
+            [
+                sx.ColumnWithAlias("pn", "uniqueId", "key"),
+                sx.ColumnWithAlias("pn", "trashed", "trashed"),
+                sx.ColumnWithAlias("pn", "nodeObjectType", "nodeObjectType"),
+                sx.ColumnWithAlias("cn", "uniqueId", "otherKey"),
+                sx.ColumnWithAlias("dpr", "parentId", "id"),
+                sx.ColumnWithAlias("dpr", "childId", "otherId"),
+                sx.ColumnWithAlias("dprt", "alias", string.Empty),
+                sx.ColumnWithAlias("dprt", "name", string.Empty),
+                sx.ColumnWithAlias("dprt", "isDependency", string.Empty),
+                sx.ColumnWithAlias("dprt", "dual", string.Empty)
+            ];
+            Sql<ISqlContext> innerUnionSqlDualParent = Sql()
                 .Select(columns)
                 .From<RelationDto>("dpr")
                 .InnerJoin<RelationTypeDto>("dprt")
@@ -430,21 +388,20 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                 .On<RelationDto, NodeDto>((dpr, cn) => dpr.ChildId == cn.NodeId, "dpr", "cn")
                 .InnerJoin<NodeDto>("pn")
                 .On<RelationDto, NodeDto>((dpr, pn) => dpr.ParentId == pn.NodeId, "dpr", "pn");
-            columns = sx == null
-                ? []
-                : [
-                    sx.ColumnWithAlias("cn", "uniqueId", "key"),
-                    sx.ColumnWithAlias("cn", "trashed", "trashed"),
-                    sx.ColumnWithAlias("cn", "nodeObjectType", "nodeObjectType"),
-                    sx.ColumnWithAlias("pn", "uniqueId", "otherKey"),
-                    sx.ColumnWithAlias("dcr", "childId", "id"),
-                    sx.ColumnWithAlias("dcr", "parentId", "otherId"),
-                    sx.ColumnWithAlias("dcrt", "alias", string.Empty),
-                    sx.ColumnWithAlias("dcrt", "name", string.Empty),
-                    sx.ColumnWithAlias("dcrt", "isDependency", string.Empty),
-                    sx.ColumnWithAlias("dcrt", "dual", string.Empty)
-                ];
-            Sql<ISqlContext> innerUnionSql3 = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+            columns =
+            [
+                sx.ColumnWithAlias("cn", "uniqueId", "key"),
+                sx.ColumnWithAlias("cn", "trashed", "trashed"),
+                sx.ColumnWithAlias("cn", "nodeObjectType", "nodeObjectType"),
+                sx.ColumnWithAlias("pn", "uniqueId", "otherKey"),
+                sx.ColumnWithAlias("dcr", "childId", "id"),
+                sx.ColumnWithAlias("dcr", "parentId", "otherId"),
+                sx.ColumnWithAlias("dcrt", "alias", string.Empty),
+                sx.ColumnWithAlias("dcrt", "name", string.Empty),
+                sx.ColumnWithAlias("dcrt", "isDependency", string.Empty),
+                sx.ColumnWithAlias("dcrt", "dual", string.Empty)
+            ];
+            Sql<ISqlContext> innerUnionSql3 = Sql()
                 .Select(columns)
                 .From<RelationDto>("dcr")
                 .InnerJoin<RelationTypeDto>("dcrt")

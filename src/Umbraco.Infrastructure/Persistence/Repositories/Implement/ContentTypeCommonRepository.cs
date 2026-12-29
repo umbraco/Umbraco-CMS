@@ -17,13 +17,11 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// <summary>
 ///     Implements <see cref="IContentTypeCommonRepository" />.
 /// </summary>
-internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
+internal sealed class ContentTypeCommonRepository : RepositoryBase, IContentTypeCommonRepository
 {
     private const string CacheKey =
         "Umbraco.Core.Persistence.Repositories.Implement.ContentTypeCommonRepository::AllTypes";
 
-    private readonly AppCaches _appCaches;
-    private readonly IScopeAccessor _scopeAccessor;
     private readonly IShortStringHelper _shortStringHelper;
     private readonly ITemplateRepository _templateRepository;
 
@@ -35,76 +33,57 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
         ITemplateRepository templateRepository,
         AppCaches appCaches,
         IShortStringHelper shortStringHelper)
+        : base(scopeAccessor, appCaches)
     {
-        _scopeAccessor = scopeAccessor;
         _templateRepository = templateRepository;
-        _appCaches = appCaches;
         _shortStringHelper = shortStringHelper;
     }
-
-    private IScope? AmbientScope => _scopeAccessor.AmbientScope;
-
-    private IUmbracoDatabase? Database => AmbientScope?.Database;
-
-    private ISqlContext? SqlContext => AmbientScope?.SqlContext;
-
-    // private Sql<ISqlContext> Sql(string sql, params object[] args) => SqlContext.Sql(sql, args);
-    // private ISqlSyntaxProvider SqlSyntax => SqlContext.SqlSyntax;
-    // private IQuery<T> Query<T>() => SqlContext.Query<T>();
 
     /// <inheritdoc />
     public IEnumerable<IContentTypeComposition>? GetAllTypes() =>
 
         // use a sliding cache - same as FullDataSet cache policy
-        GetCache().GetCacheItem(CacheKey, GetAllTypesInternal, RepositoryCacheConstants.DefaultCacheDuration, true);
+        GetCache(AmbientScope).GetCacheItem(CacheKey, GetAllTypesInternal, RepositoryCacheConstants.DefaultCacheDuration, true);
 
     /// <inheritdoc />
     public void ClearCache()
     {
         // Cache refreshers call this after the scope has exited, so always clear the global cache
-        _appCaches.RuntimeCache.Clear(CacheKey);
+        AppCaches.RuntimeCache.Clear(CacheKey);
 
-        IAppPolicyCache cache = GetCache();
-        if (cache != _appCaches.RuntimeCache)
+        if (ScopeAccessor.AmbientScope is { } scope)
         {
-            cache.Clear(CacheKey);
+            IAppPolicyCache cache = GetCache(scope);
+            if (cache != AppCaches.RuntimeCache)
+            {
+                cache.Clear(CacheKey);
+            }
         }
     }
 
-    private IAppPolicyCache GetCache() => AmbientScope is { } scope
-        ? RepositoryCacheSelector.Select<IContentTypeComposition>(scope, _appCaches.RuntimeCache)
-        : _appCaches.RuntimeCache;
+    private IAppPolicyCache GetCache(IScope scope)
+        => RepositoryCacheSelector.Select<IContentTypeComposition>(scope, AppCaches.RuntimeCache);
 
     private IEnumerable<IContentTypeComposition> GetAllTypesInternal()
     {
         var contentTypes = new Dictionary<int, IContentTypeComposition>();
 
-        if (SqlContext is null)
-        {
-            return contentTypes.Values;
-        }
-
         // get content types
-        Sql<ISqlContext> sql1 = SqlContext.Sql()
+        Sql<ISqlContext> sql1 = Sql()
             .Select<ContentTypeDto>(r => r.Select(x => x.NodeDto))
             .From<ContentTypeDto>()
             .InnerJoin<NodeDto>().On<ContentTypeDto, NodeDto>((ct, n) => ct.NodeId == n.NodeId)
             .OrderBy<ContentTypeDto>(x => x.NodeId);
 
-        List<ContentTypeDto>? contentTypeDtos = Database?.Fetch<ContentTypeDto>(sql1);
+        List<ContentTypeDto> contentTypeDtos = Database.Fetch<ContentTypeDto>(sql1);
 
         // get allowed content types
-        Sql<ISqlContext> sql2 = SqlContext.Sql()
+        Sql<ISqlContext> sql2 = Sql()
             .Select<ContentTypeAllowedContentTypeDto>()
             .From<ContentTypeAllowedContentTypeDto>()
             .OrderBy<ContentTypeAllowedContentTypeDto>(x => x.Id);
 
-        List<ContentTypeAllowedContentTypeDto>? allowedDtos = Database?.Fetch<ContentTypeAllowedContentTypeDto>(sql2);
-
-        if (contentTypeDtos is null)
-        {
-            return contentTypes.Values;
-        }
+        List<ContentTypeAllowedContentTypeDto> allowedDtos = Database.Fetch<ContentTypeAllowedContentTypeDto>(sql2);
 
         // prepare
         // note: same alias could be used for media, content... but always different ids = ok
@@ -139,7 +118,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
             // map allowed content types
             var allowedContentTypes = new List<ContentTypeSort>();
-            while (allowedDtoIx < allowedDtos?.Count && allowedDtos[allowedDtoIx].Id == contentTypeDto.NodeId)
+            while (allowedDtoIx < allowedDtos.Count && allowedDtos[allowedDtoIx].Id == contentTypeDto.NodeId)
             {
                 ContentTypeAllowedContentTypeDto allowedDto = allowedDtos[allowedDtoIx];
                 if (!aliases.TryGetValue(allowedDto.AllowedId, out var alias)
@@ -174,22 +153,17 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
     private void MapHistoryCleanup(Dictionary<int, IContentTypeComposition> contentTypes)
     {
-        if (SqlContext is null)
-        {
-            return;
-        }
-
         // get templates
-        Sql<ISqlContext> sql1 = SqlContext.Sql()
+        Sql<ISqlContext> sql1 = Sql()
             .Select<ContentVersionCleanupPolicyDto>()
             .From<ContentVersionCleanupPolicyDto>()
             .OrderBy<ContentVersionCleanupPolicyDto>(x => x.ContentTypeId);
 
-        List<ContentVersionCleanupPolicyDto>? contentVersionCleanupPolicyDtos =
-            Database?.Fetch<ContentVersionCleanupPolicyDto>(sql1);
+        List<ContentVersionCleanupPolicyDto> contentVersionCleanupPolicyDtos =
+            Database.Fetch<ContentVersionCleanupPolicyDto>(sql1);
 
         var contentVersionCleanupPolicyDictionary =
-            contentVersionCleanupPolicyDtos?.ToDictionary(x => x.ContentTypeId);
+            contentVersionCleanupPolicyDtos.ToDictionary(x => x.ContentTypeId);
         foreach (IContentTypeComposition c in contentTypes.Values)
         {
             if (!(c is ContentType contentType))
@@ -199,8 +173,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
             var historyCleanup = new HistoryCleanup();
 
-            if (contentVersionCleanupPolicyDictionary is not null &&
-                contentVersionCleanupPolicyDictionary.TryGetValue(
+            if (contentVersionCleanupPolicyDictionary.TryGetValue(
                     contentType.Id,
                     out ContentVersionCleanupPolicyDto? versionCleanup))
             {
@@ -215,18 +188,13 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
     private void MapTemplates(Dictionary<int, IContentTypeComposition> contentTypes)
     {
-        if (SqlContext is null)
-        {
-            return;
-        }
-
         // get templates
-        Sql<ISqlContext> sql1 = SqlContext.Sql()
+        Sql<ISqlContext> sql1 = Sql()
             .Select<ContentTypeTemplateDto>()
             .From<ContentTypeTemplateDto>()
             .OrderBy<ContentTypeTemplateDto>(x => x.ContentTypeNodeId);
 
-        List<ContentTypeTemplateDto>? templateDtos = Database?.Fetch<ContentTypeTemplateDto>(sql1);
+        List<ContentTypeTemplateDto> templateDtos = Database.Fetch<ContentTypeTemplateDto>(sql1);
 
         // var templates = templateRepository.GetMany(templateDtos.Select(x => x.TemplateNodeId).ToArray()).ToDictionary(x => x.Id, x => x);
         IEnumerable<ITemplate>? allTemplates = _templateRepository.GetMany((int[]?)null);
@@ -244,7 +212,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
             // map allowed templates
             var allowedTemplates = new List<ITemplate>();
             var defaultTemplateId = 0;
-            while (templateDtoIx < templateDtos?.Count &&
+            while (templateDtoIx < templateDtos.Count &&
                    templateDtos[templateDtoIx].ContentTypeNodeId == contentType.Id)
             {
                 ContentTypeTemplateDto allowedDto = templateDtos[templateDtoIx];
@@ -269,24 +237,19 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
     private void MapComposition(IDictionary<int, IContentTypeComposition> contentTypes)
     {
-        if (SqlContext is null)
-        {
-            return;
-        }
-
         // get parent/child
-        Sql<ISqlContext> sql1 = SqlContext.Sql()
+        Sql<ISqlContext> sql1 = Sql()
             .Select<ContentType2ContentTypeDto>()
             .From<ContentType2ContentTypeDto>()
             .OrderBy<ContentType2ContentTypeDto>(x => x.ChildId);
 
-        List<ContentType2ContentTypeDto>? compositionDtos = Database?.Fetch<ContentType2ContentTypeDto>(sql1);
+        List<ContentType2ContentTypeDto> compositionDtos = Database.Fetch<ContentType2ContentTypeDto>(sql1);
 
         // map
         var compositionIx = 0;
         foreach (IContentTypeComposition contentType in contentTypes.Values)
         {
-            while (compositionIx < compositionDtos?.Count &&
+            while (compositionIx < compositionDtos.Count &&
                    compositionDtos[compositionIx].ChildId == contentType.Id)
             {
                 ContentType2ContentTypeDto parentDto = compositionDtos[compositionIx];
@@ -304,12 +267,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
     private void MapGroupsAndProperties(IDictionary<int, IContentTypeComposition> contentTypes)
     {
-        if (SqlContext is null)
-        {
-            return;
-        }
-
-        Sql<ISqlContext> sql1 = SqlContext.Sql()
+        Sql<ISqlContext> sql1 = Sql()
             .Select<PropertyTypeGroupDto>()
             .From<PropertyTypeGroupDto>()
             .InnerJoin<ContentTypeDto>()
@@ -317,9 +275,9 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
             .OrderBy<ContentTypeDto>(x => x.NodeId)
             .AndBy<PropertyTypeGroupDto>(x => x.SortOrder, x => x.Id);
 
-        List<PropertyTypeGroupDto>? groupDtos = Database?.Fetch<PropertyTypeGroupDto>(sql1);
+        List<PropertyTypeGroupDto> groupDtos = Database.Fetch<PropertyTypeGroupDto>(sql1);
 
-        Sql<ISqlContext> sql2 = SqlContext.Sql()
+        Sql<ISqlContext> sql2 = Sql()
             .Select<PropertyTypeDto>(r => r.Select(x => x.DataTypeDto, r1 => r1.Select(x => x.NodeDto)))
             .AndSelect<MemberPropertyTypeDto>()
             .From<PropertyTypeDto>()
@@ -338,7 +296,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
                     x => x.Id) // NULLs will come first or last, never mind, we deal with it below
             .AndBy<PropertyTypeDto>(x => x.SortOrder, x => x.Id);
 
-        List<PropertyTypeCommonDto>? propertyDtos = Database?.Fetch<PropertyTypeCommonDto>(sql2);
+        List<PropertyTypeCommonDto> propertyDtos = Database.Fetch<PropertyTypeCommonDto>(sql2);
         Dictionary<string, PropertyType> builtinProperties =
             ConventionsHelper.GetStandardPropertyTypeStubs(_shortStringHelper);
 
@@ -351,7 +309,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
             // get group-less properties (in case NULL is ordered first)
             var noGroupPropertyTypes = new PropertyTypeCollection(isPublishing);
-            while (propertyIx < propertyDtos?.Count && propertyDtos[propertyIx].ContentTypeId == contentType.Id &&
+            while (propertyIx < propertyDtos.Count && propertyDtos[propertyIx].ContentTypeId == contentType.Id &&
                    propertyDtos[propertyIx].PropertyTypeGroupId == null)
             {
                 noGroupPropertyTypes.Add(MapPropertyType(contentType, propertyDtos[propertyIx], builtinProperties));
@@ -360,13 +318,13 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
 
             // get groups and their properties
             var groupCollection = new PropertyGroupCollection();
-            while (groupIx < groupDtos?.Count && groupDtos[groupIx].ContentTypeNodeId == contentType.Id)
+            while (groupIx < groupDtos.Count && groupDtos[groupIx].ContentTypeNodeId == contentType.Id)
             {
                 PropertyGroup group = MapPropertyGroup(groupDtos[groupIx], isPublishing);
                 groupCollection.Add(group);
                 groupIx++;
 
-                while (propertyIx < propertyDtos?.Count &&
+                while (propertyIx < propertyDtos.Count &&
                        propertyDtos[propertyIx].ContentTypeId == contentType.Id &&
                        propertyDtos[propertyIx].PropertyTypeGroupId == group.Id)
                 {
@@ -378,7 +336,7 @@ internal sealed class ContentTypeCommonRepository : IContentTypeCommonRepository
             contentType.PropertyGroups = groupCollection;
 
             // get group-less properties (in case NULL is ordered last)
-            while (propertyIx < propertyDtos?.Count && propertyDtos[propertyIx].ContentTypeId == contentType.Id &&
+            while (propertyIx < propertyDtos.Count && propertyDtos[propertyIx].ContentTypeId == contentType.Id &&
                    propertyDtos[propertyIx].PropertyTypeGroupId == null)
             {
                 noGroupPropertyTypes.Add(MapPropertyType(contentType, propertyDtos[propertyIx], builtinProperties));

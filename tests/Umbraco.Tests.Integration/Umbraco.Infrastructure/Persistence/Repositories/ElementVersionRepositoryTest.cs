@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -37,7 +38,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
 
         await using (ScopeProvider.CreateScope())
         {
-            var sut = new ElementVersionRepository(ScopeAccessor);
+            var sut = new ElementVersionRepository(ScopeAccessor, AppCaches.Disabled);
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(1), null);
 
             Assert.Multiple(() =>
@@ -71,7 +72,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
         {
             ScopeAccessor.AmbientScope.Database.Update<ContentVersionDto>("set preventCleanup = 1 where id in (1,3)");
 
-            var sut = new ElementVersionRepository(ScopeAccessor);
+            var sut = new ElementVersionRepository(ScopeAccessor, AppCaches.Disabled);
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(1), null);
 
             Assert.Multiple(() =>
@@ -107,7 +108,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
             query.Select<ContentVersionDto>()
                 .From<ContentVersionDto>();
 
-            var sut = new ElementVersionRepository(ScopeAccessor);
+            var sut = new ElementVersionRepository(ScopeAccessor, AppCaches.Disabled);
             sut.DeleteVersions(new[] { 1, 2, 3 });
 
             var after = ScopeAccessor.AmbientScope.Database.Fetch<ContentVersionDto>(query);
@@ -135,7 +136,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
 
         await using (ScopeProvider.CreateScope())
         {
-            var sut = new ElementVersionRepository((IScopeAccessor)ScopeProvider);
+            var sut = new ElementVersionRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total);
             var page2 = sut.GetPagedItemsByContentId(content.Id, 1, 2, out var page2Total);
 
@@ -170,7 +171,7 @@ internal sealed class ElementVersionRepositoryTest : UmbracoIntegrationTest
 
         await using (ScopeProvider.CreateScope())
         {
-            var sut = new ElementVersionRepository((IScopeAccessor)ScopeProvider);
+            var sut = new ElementVersionRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total, 1);
             var page2 = sut.GetPagedItemsByContentId(content.Id, 1, 2, out var page2Total, 1);
 

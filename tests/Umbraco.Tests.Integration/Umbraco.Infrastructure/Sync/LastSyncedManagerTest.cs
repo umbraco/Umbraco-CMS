@@ -1,4 +1,5 @@
 ﻿using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Sync;
@@ -141,7 +142,7 @@ public class LastSyncedManagerTest : UmbracoIntegrationTest
     {
         await using (ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider);
+            var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
             repo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));
 
             Assert.IsTrue(repo.Exists(1));

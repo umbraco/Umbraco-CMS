@@ -218,12 +218,7 @@ public class CreatedPackageSchemaRepository : ICreatedPackagesRepository
             .From<CreatedPackageSchemaDto>()
             .Where<CreatedPackageSchemaDto>(x => x.PackageId == key);
 
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return null;
-        }
-
-        List<CreatedPackageSchemaDto> schemaDtos = _scopeAccessor.AmbientScope.Database.Fetch<CreatedPackageSchemaDto>(query);
+        List<CreatedPackageSchemaDto> schemaDtos = Database.Fetch<CreatedPackageSchemaDto>(query);
 
         if (schemaDtos.IsCollectionEmpty())
         {
@@ -283,12 +278,7 @@ public class CreatedPackageSchemaRepository : ICreatedPackagesRepository
                     .From<CreatedPackageSchemaDto>()
                     .Where<CreatedPackageSchemaDto>(x => x.Name == definition.Name);
 
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                return false;
-            }
-
-            var exists = _scopeAccessor.AmbientScope.Database.ExecuteScalar<int>(query);
+            var exists = Database.ExecuteScalar<int>(query);
 
             if (exists > 0)
             {
@@ -305,7 +295,7 @@ public class CreatedPackageSchemaRepository : ICreatedPackagesRepository
             };
 
             // Set the ids, we have to save in database first to get the Id
-            Database!.Insert(dto);
+            Database.Insert(dto);
             definition.Id = dto.Id;
         }
 
@@ -326,7 +316,7 @@ public class CreatedPackageSchemaRepository : ICreatedPackagesRepository
             PackageId = definition.PackageId,
             UpdateDate = DateTime.UtcNow,
         };
-        Database?.Update(updatedDto);
+        Database.Update(updatedDto);
 
         return true;
     }

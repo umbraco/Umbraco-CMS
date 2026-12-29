@@ -2,14 +2,13 @@
 // See LICENSE for more details.
 
 using System.Globalization;
-using System.Linq;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.Membership;
-using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 using Umbraco.Cms.Infrastructure.Scoping;
@@ -28,7 +27,7 @@ internal sealed class NotificationsRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         using (var scope = provider.CreateScope())
         {
-            var repo = new NotificationsRepository((IScopeAccessor)provider);
+            var repo = new NotificationsRepository((IScopeAccessor)provider, AppCaches.Disabled);
 
             var node = new NodeDto // create bogus item so we can add a notification
             {
@@ -63,7 +62,7 @@ internal sealed class NotificationsRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         using (var scope = provider.CreateScope())
         {
-            var repo = new NotificationsRepository((IScopeAccessor)provider);
+            var repo = new NotificationsRepository((IScopeAccessor)provider, AppCaches.Disabled);
 
             var userDto = new UserDto
             {
@@ -112,7 +111,7 @@ internal sealed class NotificationsRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         using (var scope = provider.CreateScope())
         {
-            var repo = new NotificationsRepository((IScopeAccessor)provider);
+            var repo = new NotificationsRepository((IScopeAccessor)provider, AppCaches.Disabled);
 
             var node1 = new NodeDto
             {
@@ -175,7 +174,7 @@ internal sealed class NotificationsRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         using (var scope = provider.CreateScope())
         {
-            var repo = new NotificationsRepository((IScopeAccessor)provider);
+            var repo = new NotificationsRepository((IScopeAccessor)provider, AppCaches.Disabled);
 
             var node1 = new NodeDto
             {
@@ -238,7 +237,7 @@ internal sealed class NotificationsRepositoryTest : UmbracoIntegrationTest
         var provider = ScopeProvider;
         using (var scope = provider.CreateScope())
         {
-            var repo = new NotificationsRepository((IScopeAccessor)provider);
+            var repo = new NotificationsRepository((IScopeAccessor)provider, AppCaches.Disabled);
 
             var userDto = new UserDto
             {

@@ -35,7 +35,8 @@ internal sealed class DocumentHybridCacheIdKeyMapTests : UmbracoIntegrationTestW
         builder.Services.AddUnique<IIdKeyMapRepository>(factory =>
             new CountingIdKeyMapRepository(
                 new IdKeyMapRepository(
-                    factory.GetRequiredService<global::Umbraco.Cms.Infrastructure.Scoping.IScopeAccessor>())));
+                    factory.GetRequiredService<global::Umbraco.Cms.Infrastructure.Scoping.IScopeAccessor>(),
+                    factory.GetRequiredService<AppCaches>())));
     }
 
     private IPublishedContentCache PublishedContentHybridCache => GetRequiredService<IPublishedContentCache>();
