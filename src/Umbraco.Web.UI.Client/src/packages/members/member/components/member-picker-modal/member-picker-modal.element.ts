@@ -10,6 +10,9 @@ import { UmbCollectionItemPickerContext } from '@umbraco-cms/backoffice/collecti
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
+/**
+ * @deprecated Deprecated since v17. `UMB_MEMBER_PICKER_MODAL` opens the collection item picker on the member collection instead. Scheduled for removal in Umbraco 21.
+ */
 @customElement('umb-member-picker-modal')
 export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 	UmbMemberPickerModalData,
@@ -32,6 +35,14 @@ export class UmbMemberPickerModalElement extends UmbModalBaseElement<
 
 	constructor() {
 		super();
+
+		new UmbDeprecation({
+			deprecated: 'The member picker modal (Umb.Modal.MemberPicker, umb-member-picker-modal).',
+			removeInVersion: '21.0.0',
+			solution:
+				'Open UMB_MEMBER_PICKER_MODAL, which uses the collection item picker (Umb.Modal.CollectionItemPicker) with the member collection.',
+		}).warn();
+
 		this.observe(
 			this.#pickerContext.selection.selection,
 			(selection) => {

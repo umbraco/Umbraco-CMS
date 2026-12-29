@@ -1,5 +1,4 @@
 import type { UmbMemberItemModel } from '../../item/types.js';
-import type { UmbMemberSearchItemModel } from '../../search/types.js';
 import type { UmbMemberDetailModel } from '../../types.js';
 import { UmbMemberPickerInputContext } from './input-member.context.js';
 import { css, customElement, html, nothing, property, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
@@ -107,7 +106,7 @@ export class UmbInputMemberElement extends UmbFormControlMixin<string, typeof Um
 	#hasWarnedFilterDeprecation = false;
 
 	/**
-	 * @deprecated Deprecated since v17. Filtering members on the client breaks server-side pagination. Use `browsePickableFilter` and `searchPickableFilter` to prevent members from being picked instead. Scheduled for removal in Umbraco 21.
+	 * @deprecated Deprecated since v17. Filtering members on the client breaks server-side pagination. Use `browsePickableFilter` to prevent members from being picked instead. Scheduled for removal in Umbraco 21.
 	 */
 	@property({ type: Object, attribute: false })
 	public set filter(value: ((member: UmbMemberDetailModel) => boolean) | undefined) {
@@ -116,7 +115,7 @@ export class UmbInputMemberElement extends UmbFormControlMixin<string, typeof Um
 			new UmbDeprecation({
 				deprecated: 'The `filter` property of umb-input-member',
 				removeInVersion: '21.0.0',
-				solution: 'Use `browsePickableFilter` and `searchPickableFilter` to prevent members from being picked instead.',
+				solution: 'Use `browsePickableFilter` to prevent members from being picked instead.',
 			}).warn();
 		}
 		this.#filter = value;
@@ -131,12 +130,6 @@ export class UmbInputMemberElement extends UmbFormControlMixin<string, typeof Um
 	 */
 	@property({ type: Object, attribute: false })
 	public browsePickableFilter?: (member: UmbMemberDetailModel) => boolean;
-
-	/**
-	 * Prevents search results from being picked. Results for which this returns false are shown but cannot be picked.
-	 */
-	@property({ type: Object, attribute: false })
-	public searchPickableFilter?: (member: UmbMemberSearchItemModel) => boolean;
 
 	/**
 	 * Sets the input to readonly mode, meaning value cannot be changed but still able to read and select its content.
@@ -215,9 +208,6 @@ export class UmbInputMemberElement extends UmbFormControlMixin<string, typeof Um
 			{
 				filter: this.#filter,
 				pickableFilter: this.browsePickableFilter,
-				search: {
-					pickableFilter: this.searchPickableFilter,
-				},
 			},
 			{
 				allowedContentTypes: this.allowedContentTypeIds?.map((id) => ({

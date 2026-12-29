@@ -82,7 +82,7 @@ export class UmbCollectionItemPickerModalElement extends UmbModalBaseElement<
 			this._selectionConfiguration = {
 				...this._selectionConfiguration,
 				multiple,
-				selectableFilter: this.data?.pickableFilter,
+				selectableFilter: this.#getSelectableFilter(),
 			};
 		}
 
@@ -130,6 +130,16 @@ export class UmbCollectionItemPickerModalElement extends UmbModalBaseElement<
 	}
 
 	#searchSelectableFilter = () => true;
+
+	// A paged collection cannot hide items without breaking its paging, so the deprecated `filter` only prevents picking.
+	#getSelectableFilter(): UmbCollectionSelectionConfiguration['selectableFilter'] {
+		// eslint-disable-next-line @typescript-eslint/no-deprecated
+		const filter = this.data?.filter;
+		const pickableFilter = this.data?.pickableFilter;
+		if (!filter) return pickableFilter;
+		if (!pickableFilter) return filter;
+		return (item) => filter(item) && pickableFilter(item);
+	}
 
 	async #setActiveTab(tab: 'browse' | 'search') {
 		if (this._activeTab === tab) return;
@@ -211,6 +221,8 @@ export class UmbCollectionItemPickerModalElement extends UmbModalBaseElement<
 					layouts,
 					selectionConfiguration: this._selectionConfiguration,
 					bulkActionConfiguration: { enabled: false },
+					hideItemActions: true,
+					hideCollectionActions: true,
 				}}
 				@selected=${this.#onItemSelected}
 				@deselected=${this.#onItemDeselected}></umb-collection>
@@ -227,7 +239,7 @@ export class UmbCollectionItemPickerModalElement extends UmbModalBaseElement<
 						filterArgs: this.data?.collection?.filterArgs,
 						// eslint-disable-next-line @typescript-eslint/no-deprecated
 						filter: this.data?.filter,
-						selectableFilter: this.data?.pickableFilter,
+						selectableFilter: this.#getSelectableFilter(),
 					}}
 					@selected=${this.#onItemSelected}
 					@deselected=${this.#onItemDeselected}></umb-collection-menu
