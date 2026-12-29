@@ -26,7 +26,7 @@ internal sealed partial class UserServiceTests
         var temporaryFileKey = Guid.NewGuid();
         await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel { Key = temporaryFileKey, FileName = "avatar.png" });
 
-        var result = await UserService.SetAvatarAsync(user.Key, temporaryFileKey);
+        var result = await SetAvatarAsync(user.Key, temporaryFileKey);
 
         Assert.That(result, Is.EqualTo(UserOperationStatus.Success));
 
@@ -43,7 +43,7 @@ internal sealed partial class UserServiceTests
         var temporaryFileKey = Guid.NewGuid();
         await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel { Key = temporaryFileKey, FileName = "avatar.svg" });
 
-        var result = await UserService.SetAvatarAsync(user.Key, temporaryFileKey);
+        var result = await SetAvatarAsync(user.Key, temporaryFileKey);
 
         Assert.That(result, Is.EqualTo(UserOperationStatus.InvalidAvatar));
     }
@@ -57,8 +57,15 @@ internal sealed partial class UserServiceTests
         var temporaryFileKey = Guid.NewGuid();
         await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel { Key = temporaryFileKey, FileName = "avatar.svg" });
 
-        var result = await UserService.SetAvatarAsync(user.Key, temporaryFileKey);
+        var result = await SetAvatarAsync(user.Key, temporaryFileKey);
 
         Assert.That(result, Is.EqualTo(UserOperationStatus.Success));
     }
+
+    /// <summary>
+    /// Sets the avatar on the thread pool. Completing the scope deletes the temporary file without awaiting it, and a
+    /// continuation that is still pending when the test ends can't be posted to the test's synchronization context.
+    /// </summary>
+    private Task<UserOperationStatus> SetAvatarAsync(Guid userKey, Guid temporaryFileKey)
+        => Task.Run(() => UserService.SetAvatarAsync(userKey, temporaryFileKey));
 }
