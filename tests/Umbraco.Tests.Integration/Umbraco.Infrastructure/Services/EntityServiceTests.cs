@@ -841,7 +841,6 @@ internal sealed class EntityServiceTests : UmbracoIntegrationTest
     {
         var mediaObjectType = EntityService.GetObjectType(1031);
 
-        Assert.NotNull(mediaObjectType);
         Assert.AreEqual(mediaObjectType, UmbracoObjectTypes.MediaType);
     }
 

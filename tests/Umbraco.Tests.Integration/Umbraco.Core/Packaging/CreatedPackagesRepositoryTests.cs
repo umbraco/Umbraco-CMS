@@ -104,7 +104,7 @@ internal sealed class CreatedPackagesRepositoryTests : UmbracoIntegrationTest
 
         Assert.IsTrue(result);
         Assert.AreEqual(1, def1.Id);
-        Assert.AreNotEqual(default(Guid).ToString(), def1.PackageId);
+        Assert.That(def1.PackageId, Is.Not.EqualTo(Guid.Empty));
 
         var def2 = new PackageDefinition { Name = "test2" };
 
@@ -112,7 +112,7 @@ internal sealed class CreatedPackagesRepositoryTests : UmbracoIntegrationTest
 
         Assert.IsTrue(result);
         Assert.AreEqual(2, def2.Id);
-        Assert.AreNotEqual(default(Guid).ToString(), def2.PackageId);
+        Assert.That(def2.PackageId, Is.Not.EqualTo(Guid.Empty));
     }
 
     [Test]
@@ -221,6 +221,7 @@ internal sealed class CreatedPackagesRepositoryTests : UmbracoIntegrationTest
         //Ensure a file exist
         var fullPath =
             HostingEnvironment.MapPathWebRoot(m1.Properties[Constants.Conventions.Media.File].GetValue().ToString());
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
         using (var file1 = File.CreateText(fullPath))
         {
             file1.WriteLine("hello");

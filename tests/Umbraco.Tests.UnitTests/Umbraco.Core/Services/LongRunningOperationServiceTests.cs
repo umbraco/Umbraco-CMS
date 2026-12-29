@@ -84,7 +84,7 @@ public class LongRunningOperationServiceTests
             .Callback<LongRunningOperation, DateTimeOffset>((op, exp) =>
             {
                 Assert.AreEqual("Test", op.Type);
-                Assert.IsNotNull(op.Id);
+                Assert.That(op.Id, Is.Not.EqualTo(Guid.Empty));
                 Assert.AreEqual(LongRunningOperationStatus.Enqueued, op.Status);
             })
             .Returns(Task.CompletedTask)
@@ -196,7 +196,7 @@ public class LongRunningOperationServiceTests
             .Callback<LongRunningOperation, DateTimeOffset>((op, exp) =>
             {
                 Assert.AreEqual("Test", op.Type);
-                Assert.IsNotNull(op.Id);
+                Assert.That(op.Id, Is.Not.EqualTo(Guid.Empty));
                 Assert.AreEqual(LongRunningOperationStatus.Enqueued, op.Status);
             })
             .Returns(Task.CompletedTask)

@@ -35,7 +35,7 @@ public class SystemInformationServiceTests
         var defaultLanguage = userDataService.GetTroubleshootingInformation().FirstOrDefault(x => x.Key == "Default Language");
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(defaultLanguage);
+            Assert.That(defaultLanguage.Key, Is.EqualTo("Default Language"));
             Assert.AreEqual(culture, defaultLanguage.Value);
         });
     }
@@ -52,7 +52,7 @@ public class SystemInformationServiceTests
         var currentCulture = userDataService.GetTroubleshootingInformation().FirstOrDefault(x => x.Key == "Current Culture");
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(currentCulture);
+            Assert.That(currentCulture.Key, Is.EqualTo("Current Culture"));
             Assert.AreEqual(culture, currentCulture.Value);
         });
     }
@@ -69,7 +69,7 @@ public class SystemInformationServiceTests
         var currentCulture = userDataService.GetTroubleshootingInformation().FirstOrDefault(x => x.Key == "Current UI Culture");
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(currentCulture);
+            Assert.That(currentCulture.Key, Is.EqualTo("Current UI Culture"));
             Assert.AreEqual(culture, currentCulture.Value);
         });
     }
@@ -85,9 +85,9 @@ public class SystemInformationServiceTests
         var userData = userDataService.GetTroubleshootingInformation().ToList();
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(userData.Select(x => x.Key == "Server OS"));
-            Assert.IsNotNull(userData.Select(x => x.Key == "Server Framework"));
-            Assert.IsNotNull(userData.Select(x => x.Key == "Current Webserver"));
+            Assert.That(userData.FirstOrDefault(x => x.Key == "Server OS").Value, Is.Not.Null.And.Not.Empty);
+            Assert.That(userData.FirstOrDefault(x => x.Key == "Server Framework").Value, Is.Not.Null.And.Not.Empty);
+            Assert.That(userData.FirstOrDefault(x => x.Key == "Current Webserver").Value, Is.Not.Null.And.Not.Empty);
         });
     }
 

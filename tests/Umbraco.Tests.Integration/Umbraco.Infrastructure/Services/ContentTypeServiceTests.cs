@@ -527,11 +527,8 @@ internal sealed class ContentTypeServiceTests : UmbracoIntegrationTest
 
         ContentTypeService.Delete(contentType);
 
-        Assert.IsNotNull(content.Id);
         Assert.AreNotEqual(0, content.Id);
-        Assert.IsNotNull(childContentType.Id);
         Assert.AreNotEqual(0, childContentType.Id);
-        Assert.IsNotNull(contentType.Id);
         Assert.AreNotEqual(0, contentType.Id);
         var deletedContent = ContentService.GetById(content.Id);
         var deletedChildContentType = ContentTypeService.Get(childContentType.Id);

@@ -47,7 +47,7 @@ public class MemberTests
         Assert.AreEqual(clone.IsLockedOut, member.IsLockedOut);
         Assert.AreEqual(clone.SortOrder, member.SortOrder);
         Assert.AreEqual(clone.LastLockoutDate, member.LastLockoutDate);
-        Assert.AreNotSame(clone.LastLoginDate, member.LastLoginDate);
+        Assert.That(clone.LastLoginDate, Is.EqualTo(member.LastLoginDate));
         Assert.AreEqual(clone.LastPasswordChangeDate, member.LastPasswordChangeDate);
         Assert.AreEqual(clone.Trashed, member.Trashed);
         Assert.AreEqual(clone.UpdateDate, member.UpdateDate);
