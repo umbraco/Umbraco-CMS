@@ -63,11 +63,8 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - task: DotNetCoreCLI@2
+          - script: dotnet restore $(solution) --locked-mode
             displayName: Run dotnet restore
-            inputs:
-              command: restore
-              projects: $(solution)
           - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore --property:ContinuousIntegrationBuild=true --property:GeneratePackageOnBuild=true --property:PackageOutputPath=$(Build.ArtifactStagingDirectory)/nupkg
             name: build
             displayName: Run dotnet build and generate NuGet packages
