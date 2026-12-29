@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Core.Scoping;
@@ -190,6 +191,99 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             // Assert
             Assert.That(resolved, Is.Null);
         }
+    }
+
+    [Test]
+    public async Task Can_Delete_User_Referenced_By_Content()
+    {
+        // Arrange: a user that has never logged in, but that content was saved and published as.
+        var userService = GetRequiredService<IUserService>();
+        var contentTypeService = GetRequiredService<IContentTypeService>();
+        var contentService = GetRequiredService<IContentService>();
+
+        var user = UserBuilderInstance.Build();
+        userService.Save(user);
+
+        var contentType = ContentTypeBuilder.CreateBasicContentType();
+        contentType.AllowedAsRoot = true;
+        contentType.Variations = ContentVariation.Culture;
+        await contentTypeService.CreateAsync(contentType, Constants.Security.SuperUserKey);
+
+        var content = new Content("Imported page", Constants.System.Root, contentType);
+        content.SetCultureName("Imported page", "en-US");
+        contentService.Save(content, user.Id);
+        contentService.Publish(content, ["en-US"], user.Id);
+
+        // The content service leaves the user of a culture variation empty, so it is set directly.
+        using (var scope = ScopeProvider.CreateScope())
+        {
+            var database = ScopeAccessor.AmbientScope.Database;
+            database.Execute(database.SqlContext.Sql()
+                .Update<ContentVersionCultureVariationDto>(u => u.Set(x => x.UpdateUserId, user.Id)));
+            scope.Complete();
+        }
+
+        var before = GetContentUserReferences(content.Id);
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                before.Select(x => x.Table).Distinct(),
+                Is.EquivalentTo(new[] { NodeDto.TableName, ContentVersionDto.TableName, ContentVersionCultureVariationDto.TableName, LogDto.TableName }));
+            Assert.That(before.Select(x => x.UserId), Is.All.EqualTo(user.Id));
+        });
+
+        // Act
+        userService.Delete(user, true);
+
+        // Assert: the same rows are still there, without the user.
+        Assert.That(userService.GetUserById(user.Id), Is.Null);
+
+        var after = GetContentUserReferences(content.Id);
+        Assert.Multiple(() =>
+        {
+            Assert.That(after.Select(x => (x.Table, x.RowId)), Is.EquivalentTo(before.Select(x => (x.Table, x.RowId))));
+            Assert.That(after.Select(x => x.UserId), Is.All.Null);
+        });
+
+        var saved = contentService.GetById(content.Key);
+        Assert.That(saved, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.CreatorId, Is.EqualTo(Constants.Security.UnknownUserId));
+            Assert.That(saved.WriterId, Is.EqualTo(Constants.Security.UnknownUserId));
+            Assert.That(saved.IsCulturePublished("en-US"), Is.True);
+        });
+    }
+
+    private List<(string Table, int RowId, int? UserId)> GetContentUserReferences(int contentId)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var database = ScopeAccessor.AmbientScope.Database;
+
+        var nodes = database.Fetch<NodeDto>(database.SqlContext.Sql()
+            .Select<NodeDto>()
+            .From<NodeDto>()
+            .Where<NodeDto>(x => x.NodeId == contentId));
+        var versions = database.Fetch<ContentVersionDto>(database.SqlContext.Sql()
+            .Select<ContentVersionDto>()
+            .From<ContentVersionDto>()
+            .Where<ContentVersionDto>(x => x.NodeId == contentId));
+        var variations = database.Fetch<ContentVersionCultureVariationDto>(database.SqlContext.Sql()
+            .Select<ContentVersionCultureVariationDto>()
+            .From<ContentVersionCultureVariationDto>()
+            .WhereIn<ContentVersionCultureVariationDto>(x => x.VersionId, versions.Select(x => x.Id).ToArray()));
+        var logs = database.Fetch<LogDto>(database.SqlContext.Sql()
+            .Select<LogDto>()
+            .From<LogDto>()
+            .Where<LogDto>(x => x.NodeId == contentId));
+
+        return
+        [
+            .. nodes.Select(x => (NodeDto.TableName, x.NodeId, x.UserId)),
+            .. versions.Select(x => (ContentVersionDto.TableName, x.Id, x.UserId)),
+            .. variations.Select(x => (ContentVersionCultureVariationDto.TableName, x.Id, x.UpdateUserId)),
+            .. logs.Select(x => (LogDto.TableName, x.Id, x.UserId)),
+        ];
     }
 
     [Test]
