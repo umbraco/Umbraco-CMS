@@ -426,6 +426,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             return Attempt.FailWithStatus(commonValidationStatus, userGroup);
         }
 
+        // Pass an array, as the overload that takes a single alias throws when the alias is empty.
         if ((await GetAsync([userGroup.Alias])).Any())
         {
             return Attempt.FailWithStatus(UserGroupOperationStatus.DuplicateAlias, userGroup);
@@ -611,6 +612,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             return UserGroupOperationStatus.NotFound;
         }
 
+        // Pass an array, as the overload that takes a single alias throws when the alias is empty.
         IUserGroup? existingByAlias = (await GetAsync([userGroup.Alias])).FirstOrDefault();
         if (existingByAlias is not null && existingByAlias.Key != userGroup.Key)
         {
