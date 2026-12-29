@@ -266,14 +266,15 @@ public class ContentTests
         var content = ContentBuilder.CreateTextpageContent(contentType, "Textpage", -1);
         content.Id = 10;
         content.Key = new Guid("29181B97-CB8F-403F-86DE-5FEB497F4800");
+        content.VersionId = 20;
 
         // Act
         var clone = content.DeepCloneWithResetIdentities();
 
         // Assert
         Assert.AreNotSame(clone, content);
-        Assert.AreNotSame(clone.Id, content.Id);
-        Assert.AreNotSame(clone.VersionId, content.VersionId);
+        Assert.That(clone.Id, Is.Zero);
+        Assert.That(clone.VersionId, Is.Zero);
         Assert.That(clone.HasIdentity, Is.False);
 
         Assert.AreNotSame(content.Properties, clone.Properties);
@@ -393,7 +394,6 @@ public class ContentTests
         Assert.AreEqual(clone.PublishedState, content.PublishedState);
         Assert.AreEqual(clone.SortOrder, content.SortOrder);
         Assert.AreEqual(clone.PublishedState, content.PublishedState);
-        Assert.AreNotSame(clone.TemplateId, content.TemplateId);
         Assert.AreEqual(clone.TemplateId, content.TemplateId);
         Assert.AreEqual(clone.Trashed, content.Trashed);
         Assert.AreEqual(clone.UpdateDate, content.UpdateDate);

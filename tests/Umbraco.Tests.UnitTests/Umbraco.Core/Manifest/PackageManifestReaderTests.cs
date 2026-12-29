@@ -61,7 +61,6 @@ public class PackageManifestReaderTests
         Assert.AreEqual("/modules/customshapes", scope.Key);
         Assert.NotNull(scope.Value);
         var firstScope = scope.Value.First();
-        Assert.NotNull(firstScope);
         Assert.AreEqual("square", firstScope.Key);
         Assert.AreEqual("https://example.com/modules/shapes/square.js", firstScope.Value);
     }

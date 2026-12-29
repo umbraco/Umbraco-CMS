@@ -23,7 +23,6 @@ internal sealed class MetricsConsentServiceTest : UmbracoIntegrationTest
         await MetricsConsentService.SetConsentLevelAsync(level);
 
         var actual = MetricsConsentService.GetConsentLevel();
-        Assert.IsNotNull(actual);
         Assert.AreEqual(level, actual);
     }
 

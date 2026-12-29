@@ -53,7 +53,6 @@ internal class UmbracoFieldDefinitionCollectionTests
     private static void AssertDefaultField(UmbracoFieldDefinitionCollection collection, string expectedType = "int")
     {
         var field = collection.SingleOrDefault(x => x.Name == "parentID");
-        Assert.IsNotNull(field);
         Assert.AreEqual("parentID", field.Name);
         Assert.AreEqual(expectedType, field.Type);
     }
@@ -68,7 +67,6 @@ internal class UmbracoFieldDefinitionCollectionTests
             return;
         }
 
-        Assert.IsNotNull(field);
         Assert.AreEqual("customField", field.Name);
         Assert.AreEqual("string", field.Type);
     }
