@@ -1693,7 +1693,9 @@ internal sealed partial class ContentTypeEditingServiceTests
         var createModel = ContentTypeCreateModel("Test", "test");
         createModel.Cleanup = new ContentTypeCleanup
         {
+#pragma warning disable CS0618 // Type or member is obsolete
             PreventCleanup = true, KeepAllVersionsNewerThanDays = 123, KeepLatestVersionPerDayForDays = 456
+#pragma warning restore CS0618 // Type or member is obsolete
         };
         var contentType = (await ContentTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey)).Result!;
 
@@ -1704,7 +1706,9 @@ internal sealed partial class ContentTypeEditingServiceTests
         var updateModel = ContentTypeUpdateModel("Test updated", "test");
         updateModel.Cleanup = new ContentTypeCleanup
         {
+#pragma warning disable CS0618 // Type or member is obsolete
             PreventCleanup = false, KeepAllVersionsNewerThanDays = 234, KeepLatestVersionPerDayForDays = 567
+#pragma warning restore CS0618 // Type or member is obsolete
         };
 
         var result = await ContentTypeEditingService.UpdateAsync(contentType, updateModel, Constants.Security.SuperUserKey);
@@ -1716,11 +1720,36 @@ internal sealed partial class ContentTypeEditingServiceTests
 
         Assert.IsNotNull(contentType.HistoryCleanup);
         Assert.IsFalse(contentType.HistoryCleanup.PreventCleanup);
+#pragma warning disable CS0618 // Type or member is obsolete
         Assert.AreEqual(234, contentType.HistoryCleanup.KeepAllVersionsNewerThanDays);
         Assert.AreEqual(567, contentType.HistoryCleanup.KeepLatestVersionPerDayForDays);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         // expect RefreshOther when changing name.
         AssertContentTypeRefreshPayload(refreshedPayloads, contentType.Id, ContentTypeChangeTypes.RefreshOther);
+    }
+
+    [Test]
+    public async Task Can_Update_History_Cleanup_Retention_Rules()
+    {
+        var createModel = ContentTypeCreateModel("Test", "test");
+        createModel.Cleanup = new ContentTypeCleanup
+        {
+            Rules = new ContentVersionRetentionRules { KeepLast = 10, KeepWithinWeekly = new CalendarDuration(months: 6) },
+        };
+        var contentType = (await ContentTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey)).Result!;
+
+        var updateModel = ContentTypeUpdateModel("Test", "test");
+        updateModel.Cleanup = new ContentTypeCleanup
+        {
+            Rules = new ContentVersionRetentionRules { KeepLast = 3, KeepMonthly = -1 },
+        };
+
+        var result = await ContentTypeEditingService.UpdateAsync(contentType, updateModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(result.Success);
+
+        contentType = await ContentTypeService.GetAsync(result.Result!.Key);
+        Assert.That(contentType!.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules { KeepLast = 3, KeepMonthly = -1 }));
     }
 
     [Test]

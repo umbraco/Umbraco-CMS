@@ -1950,8 +1950,6 @@ export default {
 		memberCanEditDescription: '允许会员在其资料页上编辑此属性值',
 		historyCleanupHeading: '历史版本清理',
 		historyCleanupDescription: '允许覆盖全局历史版本清理设置。',
-		historyCleanupKeepAllVersionsNewerThanDays: '保留此天数内的所有版本',
-		historyCleanupKeepLatestVersionPerDayForDays: '每天最新版本的保留天数',
 		historyCleanupPreventCleanup: '阻止清理',
 		historyCleanupEnableCleanup: '启用清理',
 		historyCleanupGloballyDisabled:

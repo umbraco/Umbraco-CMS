@@ -28,8 +28,7 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
 
         // Kill all historic
         elementType.HistoryCleanup.PreventCleanup = false;
-        elementType.HistoryCleanup.KeepAllVersionsNewerThanDays = 0;
-        elementType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        elementType.HistoryCleanup.Rules = new ContentVersionRetentionRules { KeepWithin = CalendarDuration.FromDays(0), KeepWithinDaily = CalendarDuration.FromDays(0) };
 
         await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
 
@@ -111,8 +110,7 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
 
         // Kill all historic
         elementType.HistoryCleanup.PreventCleanup = false;
-        elementType.HistoryCleanup.KeepAllVersionsNewerThanDays = 0;
-        elementType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        elementType.HistoryCleanup.Rules = new ContentVersionRetentionRules { KeepWithin = CalendarDuration.FromDays(0), KeepWithinDaily = CalendarDuration.FromDays(0) };
 
         await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
 
@@ -170,8 +168,8 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
         builder.Services.Configure<ContentSettings>(settings =>
         {
             settings.ContentVersionCleanupPolicy.MaxVersionsToDeletePerRun = 5;
-            settings.ContentVersionCleanupPolicy.KeepAllVersionsNewerThanDays = 1;
-            settings.ContentVersionCleanupPolicy.KeepLatestVersionPerDayForDays = 0;
+            settings.ContentVersionCleanupPolicy.KeepWithin = CalendarDuration.FromDays(1);
+            settings.ContentVersionCleanupPolicy.KeepWithinDaily = CalendarDuration.FromDays(0);
         });
     }
 
@@ -184,8 +182,11 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
         await ContentTypeService.CreateAsync(keptType, Constants.Security.SuperUserKey);
 
         var cleanableType = ContentTypeBuilder.CreateSimpleElementType("cleanableType", "cleanableType");
-        cleanableType.HistoryCleanup!.KeepAllVersionsNewerThanDays = 0;
-        cleanableType.HistoryCleanup.KeepLatestVersionPerDayForDays = 0;
+        cleanableType.HistoryCleanup!.Rules = new ContentVersionRetentionRules
+        {
+            KeepWithin = CalendarDuration.FromDays(0),
+            KeepWithinDaily = CalendarDuration.FromDays(0),
+        };
         await ContentTypeService.CreateAsync(cleanableType, Constants.Security.SuperUserKey);
 
         var keptElementId = CreateElementWithHistoricVersions(keptType, 6);
@@ -201,6 +202,52 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
             Assert.AreEqual(2, CountVersions(cleanableElementId), "Only the current draft and published versions should remain.");
             Assert.AreEqual(8, CountVersions(keptElementId), "No versions kept by policy should be deleted.");
         });
+    }
+
+    public static void ConfigureKeepLastTwo(IUmbracoBuilder builder)
+        => builder.Services.Configure<ContentSettings>(settings =>
+        {
+            settings.ContentVersionCleanupPolicy.KeepLast = 2;
+            settings.ContentVersionCleanupPolicy.KeepWithin = CalendarDuration.FromDays(0);
+            settings.ContentVersionCleanupPolicy.KeepWithinDaily = CalendarDuration.FromDays(0);
+        });
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureKeepLastTwo))]
+    public async Task PerformElementVersionCleanup_KeepLast_CountsTheCurrentAndPublishedVersions()
+    {
+        var elementType = ContentTypeBuilder.CreateSimpleElementType("keepLast", "keepLast");
+        await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
+        var elementId = CreateElementWithHistoricVersions(elementType, 4);
+        SetVersionDatesNewestFirst(elementId, DateTime.UtcNow.AddDays(-30), TimeSpan.FromDays(1));
+
+        ElementVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
+
+        Assert.AreEqual(2, CountVersions(elementId), "The current draft and published version fill KeepLast = 2.");
+    }
+
+    public static void ConfigureKeepLastThreeInCode(IUmbracoBuilder builder)
+    {
+        builder.Services.Configure<ContentSettings>(settings =>
+        {
+            settings.ContentVersionCleanupPolicy.KeepWithin = CalendarDuration.FromDays(0);
+            settings.ContentVersionCleanupPolicy.KeepWithinDaily = CalendarDuration.FromDays(0);
+        });
+        builder.Services.Configure<ContentTypeVersionCleanupPolicySettings>("namedOptionsElement", settings => settings.KeepLast = 3);
+    }
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureKeepLastThreeInCode))]
+    public async Task PerformElementVersionCleanup_NamedOptionsInCode_ApplyToTheElementType()
+    {
+        var elementType = ContentTypeBuilder.CreateSimpleElementType("namedOptionsElement", "namedOptionsElement");
+        await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
+        var elementId = CreateElementWithHistoricVersions(elementType, 4);
+        BackdateVersions(elementId, DateTime.UtcNow.AddDays(-10));
+
+        ElementVersionService.PerformContentVersionCleanup(DateTime.UtcNow);
+
+        Assert.AreEqual(3, CountVersions(elementId), "Code sets KeepLast = 3 for the element type alias, out of 6 versions.");
     }
 
     private int CreateElementWithHistoricVersions(IContentType elementType, int historicVersions)
@@ -226,6 +273,26 @@ internal class ElementVersionCleanupServiceTest : UmbracoIntegrationTest
             $"UPDATE {syntax.GetQuotedTableName("umbracoContentVersion")} SET {syntax.GetQuotedColumnName("versionDate")} = @0 WHERE {syntax.GetQuotedColumnName("nodeId")} = @1",
             versionDate,
             elementId);
+    }
+
+    /// <summary>
+    ///     Sets the item's version dates, newest version first, starting at <paramref name="newest" /> and going back by <paramref name="step" />.
+    /// </summary>
+    private void SetVersionDatesNewestFirst(int elementId, DateTime newest, TimeSpan step)
+    {
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var db = ScopeAccessor.AmbientScope!.Database;
+        var syntax = db.SqlContext.SqlSyntax;
+        var table = syntax.GetQuotedTableName("umbracoContentVersion");
+        var id = syntax.GetQuotedColumnName("id");
+        var nodeId = syntax.GetQuotedColumnName("nodeId");
+        var versionDate = syntax.GetQuotedColumnName("versionDate");
+
+        List<int> versionIds = db.Fetch<int>($"SELECT {id} FROM {table} WHERE {nodeId} = @0 ORDER BY {id} DESC", elementId);
+        for (var i = 0; i < versionIds.Count; i++)
+        {
+            db.Execute($"UPDATE {table} SET {versionDate} = @0 WHERE {id} = @1", newest - (step * i), versionIds[i]);
+        }
     }
 
     private int CountVersions(int elementId)

@@ -1671,8 +1671,6 @@ export default {
 		usingEditor: "bydd defnyddio'r golygydd hwn yn cael ei ddiweddaru gyda'r gosodiadau newydd.",
 		historyCleanupHeading: 'Glanhau hanes',
 		historyCleanupDescription: "Caniatáu diystyru'r gosodiadau glanhau hanes byd-eang.",
-		historyCleanupKeepAllVersionsNewerThanDays: 'Cadwch bob fersiwn yn fwy newydd na dyddiau',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Cadwch y fersiwn diweddaraf y dydd am ddyddiau',
 		historyCleanupPreventCleanup: 'Atal glanhau',
 		historyCleanupEnableCleanup: 'Galluogi glanhau',
 		historyCleanupGloballyDisabled:

@@ -1626,8 +1626,6 @@ export default {
 		usingEditor: 'استخدام هذا المحرر سيتم تحديثه بالإعدادات الجديدة.',
 		historyCleanupHeading: 'تنظيف السجل',
 		historyCleanupDescription: 'السماح بتجاوز الإعدادات العالمية لتنظيف السجل.',
-		historyCleanupKeepAllVersionsNewerThanDays: 'احتفظ بجميع الإصدارات الأحدث من الأيام',
-		historyCleanupKeepLatestVersionPerDayForDays: 'احتفظ بأحدث إصدار لكل يوم لعدد من الأيام',
 		historyCleanupPreventCleanup: 'منع التنظيف',
 		historyCleanupEnableCleanup: 'تمكين التنظيف',
 		historyCleanupGloballyDisabled:

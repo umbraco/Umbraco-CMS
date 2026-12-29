@@ -1819,8 +1819,6 @@ export default {
 		usingEditor: 'sử dụng trình chỉnh sửa này sẽ được cập nhật với các cài đặt mới.',
 		historyCleanupHeading: 'Làm sạch lịch sử',
 		historyCleanupDescription: 'Cho phép ghi đè các cài đặt làm sạch lịch sử toàn cầu.',
-		historyCleanupKeepAllVersionsNewerThanDays: 'Giữ tất cả các phiên bản mới hơn ngày',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Giữ phiên bản mới nhất mỗi ngày trong nhiều ngày',
 		historyCleanupPreventCleanup: 'Ngăn chặn việc làm sạch',
 		historyCleanupEnableCleanup: 'Bật làm sạch',
 		historyCleanupGloballyDisabled:

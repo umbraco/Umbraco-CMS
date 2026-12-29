@@ -27,8 +27,7 @@ public static class ContentTypeUpdateHelper
         model.Cleanup = new ContentTypeCleanup()
         {
             PreventCleanup = contentType.HistoryCleanup.PreventCleanup,
-            KeepAllVersionsNewerThanDays = contentType.HistoryCleanup.KeepAllVersionsNewerThanDays,
-            KeepLatestVersionPerDayForDays = contentType.HistoryCleanup.KeepLatestVersionPerDayForDays
+            Rules = contentType.HistoryCleanup.Rules,
         };
 
         model.AllowedTemplateKeys = contentType.AllowedTemplates.Select(x => x.Key);

@@ -262,6 +262,12 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services.Importin
             }
         }
 
+        internal static string SingleDocType_WithRetentionRules {
+            get {
+                return ResourceManager.GetString("SingleDocType_WithRetentionRules", resourceCulture);
+            }
+        }
+
         internal static string ContentWithNonDefaultTemplate_Package {
             get {
                 return ResourceManager.GetString("ContentWithNonDefaultTemplate_Package", resourceCulture);

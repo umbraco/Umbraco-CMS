@@ -79,6 +79,15 @@ public class ContentTypeService : ContentTypeServiceBase<IContentTypeRepository,
     protected override Guid ContainedObjectType => Constants.ObjectTypes.DocumentType;
 
     /// <inheritdoc />
+    protected override Attempt<ContentTypeOperationStatus> ValidateCommon(IContentType item)
+    {
+        Attempt<ContentTypeOperationStatus> attempt = base.ValidateCommon(item);
+        return attempt.Success && item.HistoryCleanup?.Rules.GetValidationErrors().Count > 0
+            ? Attempt.Fail(ContentTypeOperationStatus.InvalidHistoryCleanup)
+            : attempt;
+    }
+
+    /// <inheritdoc />
     public async Task<PagedModel<IContentType>> GetAllAllowedForBlueprintsAsync(Guid? parentKey, int skip, int take)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);

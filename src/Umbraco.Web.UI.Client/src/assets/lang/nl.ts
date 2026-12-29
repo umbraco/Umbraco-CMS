@@ -1562,8 +1562,6 @@ export default {
 		addTab: 'Tabblad toevoegen',
 		historyCleanupHeading: 'Geschiedenis opschonen',
 		historyCleanupDescription: 'Overschrijf de standaard geschiedenis opschonen instellingen.',
-		historyCleanupKeepAllVersionsNewerThanDays: 'Bewaar alle versies nieuwer dan dagen',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Bewaar de laatste versie per dag voor dagen',
 		historyCleanupPreventCleanup: 'Voorkom opschonen',
 		historyCleanupEnableCleanup: 'Opschonen aanzetten',
 		historyCleanupGloballyDisabled:

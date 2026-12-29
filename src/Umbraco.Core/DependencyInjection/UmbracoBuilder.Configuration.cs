@@ -49,6 +49,9 @@ public static partial class UmbracoBuilderExtensions
     {
         // Register configuration validators.
         builder.Services.AddSingleton<IValidateOptions<ContentSettings>, ContentSettingsValidator>();
+        // Validates every named instance; ValidateDataAnnotations() on the options builder only covers the unnamed one.
+        builder.Services.AddSingleton<IValidateOptions<ContentTypeVersionCleanupPolicySettings>>(
+            new DataAnnotationValidateOptions<ContentTypeVersionCleanupPolicySettings>(null));
         builder.Services.AddSingleton<IValidateOptions<DeliveryApiSettings>, DeliveryApiSettingsValidator>();
         builder.Services.AddSingleton<IValidateOptions<GlobalSettings>, GlobalSettingsValidator>();
         builder.Services.AddSingleton<IValidateOptions<HealthChecksSettings>, HealthChecksSettingsValidator>();

@@ -146,4 +146,9 @@ public enum ContentTypeOperationStatus
     ///     A property type varies in a way the content type itself does not.
     /// </summary>
     InvalidPropertyTypeVariation,
+
+    /// <summary>
+    ///     A history cleanup rule has a value that is not allowed.
+    /// </summary>
+    InvalidHistoryCleanup,
 }

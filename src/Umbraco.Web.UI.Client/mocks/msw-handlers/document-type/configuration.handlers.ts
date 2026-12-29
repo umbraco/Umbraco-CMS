@@ -7,4 +7,8 @@ export const configurationHandlers = [
 	http.get(umbracoPath(`${UMB_SLUG}/configuration`), () => {
 		return HttpResponse.json(umbDocumentTypeMockDb.getConfiguration());
 	}),
+	http.get(umbracoPath(`${UMB_SLUG}/cleanup-configuration`), ({ request }) => {
+		const alias = new URL(request.url).searchParams.get('alias') ?? '';
+		return HttpResponse.json(umbDocumentTypeMockDb.getCleanupConfiguration(alias));
+	}),
 ];

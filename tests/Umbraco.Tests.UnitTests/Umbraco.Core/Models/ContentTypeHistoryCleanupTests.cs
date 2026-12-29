@@ -1,5 +1,5 @@
-using System.Linq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Tests.Common.Builders;
 
@@ -16,9 +16,11 @@ public class ContentTypeHistoryCleanupTests
         Assert.IsFalse(contentType.IsDirty());
 
         var newValue = 2;
+#pragma warning disable CS0618 // Type or member is obsolete
         contentType.HistoryCleanup.KeepAllVersionsNewerThanDays = newValue;
         Assert.IsTrue(contentType.IsDirty());
         Assert.AreEqual(newValue, contentType.HistoryCleanup.KeepAllVersionsNewerThanDays);
+#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     [Test]
@@ -29,9 +31,11 @@ public class ContentTypeHistoryCleanupTests
         Assert.IsFalse(contentType.IsDirty());
 
         var newValue = 2;
+#pragma warning disable CS0618 // Type or member is obsolete
         contentType.HistoryCleanup.KeepLatestVersionPerDayForDays = newValue;
         Assert.IsTrue(contentType.IsDirty());
         Assert.AreEqual(newValue, contentType.HistoryCleanup.KeepLatestVersionPerDayForDays);
+#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     [Test]
@@ -65,7 +69,7 @@ public class ContentTypeHistoryCleanupTests
         var contentType = ContentTypeBuilder.CreateBasicContentType();
 
         contentType.Alias = "NewValue";
-        contentType.HistoryCleanup.KeepAllVersionsNewerThanDays = 2;
+        contentType.HistoryCleanup.Rules = new ContentVersionRetentionRules { KeepLast = 2 };
 
         contentType.PropertyChanged += (sender, args) =>
         {
@@ -96,7 +100,7 @@ public class ContentTypeHistoryCleanupTests
         contentType.ResetDirtyProperties();
         contentType.ResetWereDirtyProperties();
 
-        oldHistoryCleanup.KeepAllVersionsNewerThanDays = 2;
+        oldHistoryCleanup.Rules = new ContentVersionRetentionRules { KeepLast = 2 };
 
         Assert.IsFalse(contentType.IsDirty());
         Assert.IsFalse(contentType.WasDirty());

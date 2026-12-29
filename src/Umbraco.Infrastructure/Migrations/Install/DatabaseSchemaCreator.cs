@@ -1,5 +1,4 @@
 using System.Data.SqlTypes;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NPoco;
@@ -88,7 +87,6 @@ public class DatabaseSchemaCreator
         typeof(ElementCultureVariationDto),
         typeof(ContentScheduleDto),
         typeof(LogViewerQueryDto),
-        typeof(ContentVersionCleanupPolicyDto),
         typeof(CreatedPackageSchemaDto),
         typeof(UserGroup2LanguageDto),
         typeof(WebhookDto),

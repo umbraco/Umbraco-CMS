@@ -1,5 +1,5 @@
 import { UmbDocumentTypeConfigurationServerDataSource } from './configuration.server.data-source.js';
-import type { UmbDocumentTypeConfigurationModel } from './types.js';
+import type { UmbDocumentTypeCleanupConfigurationModel, UmbDocumentTypeConfigurationModel } from './types.js';
 import { UmbRepositoryBase, type UmbRepositoryResponse } from '@umbraco-cms/backoffice/repository';
 
 /**
@@ -18,5 +18,15 @@ export class UmbDocumentTypeConfigurationRepository extends UmbRepositoryBase {
 	 */
 	requestConfiguration(): Promise<UmbRepositoryResponse<UmbDocumentTypeConfigurationModel>> {
 		return this.#serverDataSource.getConfiguration();
+	}
+
+	/**
+	 * Requests the history cleanup settings that a document type inherits, and the ones that configuration or code lock.
+	 * @param {string} alias - The alias of the document type.
+	 * @returns {Promise<UmbRepositoryResponse<UmbDocumentTypeCleanupConfigurationModel>>} - The cleanup configuration.
+	 * @memberof UmbDocumentTypeConfigurationRepository
+	 */
+	requestCleanupConfiguration(alias: string): Promise<UmbRepositoryResponse<UmbDocumentTypeCleanupConfigurationModel>> {
+		return this.#serverDataSource.getCleanupConfiguration(alias);
 	}
 }

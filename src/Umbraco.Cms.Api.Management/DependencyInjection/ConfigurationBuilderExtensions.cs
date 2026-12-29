@@ -12,6 +12,7 @@ public static class ConfigurationBuilderExtensions
     internal static IUmbracoBuilder AddConfigurationFactories(this IUmbracoBuilder builder)
     {
         builder.Services.AddTransient<IConfigurationPresentationFactory, ConfigurationPresentationFactory>();
+        builder.Services.AddTransient<IDocumentTypeCleanupConfigurationPresentationFactory, DocumentTypeCleanupConfigurationPresentationFactory>();
 
         return builder;
     }

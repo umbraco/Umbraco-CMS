@@ -9,6 +9,7 @@ using Umbraco.Cms.Api.Management.Routing;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
@@ -41,6 +42,9 @@ internal sealed class UmbracoCustomizations : ICustomization
         fixture.Customize<IUmbracoVersion>(
             u => u.FromFactory(
                 () => new UmbracoVersion()));
+
+        // Weeks can't be combined with other units, so the constructor can't be called with a value for every unit.
+        fixture.Customize<CalendarDuration>(u => u.FromFactory<int>(CalendarDuration.FromDays));
 
         fixture.Customize<HostingSettings>(x =>
             x.With(settings => settings.ApplicationVirtualPath, string.Empty));

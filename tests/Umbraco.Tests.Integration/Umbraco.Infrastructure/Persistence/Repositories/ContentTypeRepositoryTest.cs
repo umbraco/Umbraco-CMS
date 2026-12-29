@@ -11,6 +11,7 @@ using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Models.Membership.Permissions;
 using Umbraco.Cms.Core.Persistence;
@@ -427,6 +428,33 @@ internal sealed class ContentTypeRepositoryTest : UmbracoIntegrationTest
             contentType = MediaTypeRepository.Get(contentType.Id);
             Assert.IsNotNull(contentType);
             Assert.AreEqual(-1, contentType.ParentId);
+        }
+    }
+
+    [Test]
+    public void Can_Persist_Version_Cleanup_Policy_As_Json()
+    {
+        var provider = ScopeProvider;
+        using (provider.CreateScope(autoComplete: true))
+        {
+            var contentType = ContentTypeBuilder.CreateBasicContentType("retention", "Retention");
+            contentType.HistoryCleanup = new HistoryCleanup
+            {
+                PreventCleanup = false,
+                Rules = new ContentVersionRetentionRules { KeepLast = 10, KeepWithinMonthly = new CalendarDuration(years: 2) },
+            };
+            ContentTypeRepository.Save(contentType);
+
+            contentType.HistoryCleanup.Rules = contentType.HistoryCleanup.Rules with { KeepLast = 5 };
+            ContentTypeRepository.Save(contentType);
+
+            var reloaded = ContentTypeRepository.Get(contentType.Id);
+
+            Assert.That(reloaded!.HistoryCleanup!.Rules, Is.EqualTo(new ContentVersionRetentionRules
+            {
+                KeepLast = 5,
+                KeepWithinMonthly = new CalendarDuration(years: 2),
+            }));
         }
     }
 

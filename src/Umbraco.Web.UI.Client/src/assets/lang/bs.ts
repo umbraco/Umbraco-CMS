@@ -1537,8 +1537,6 @@ export default {
 		usingEditor: 'korišćenjem ovog uređivača biće ažurirane nove postavke.',
 		historyCleanupHeading: 'Čišćenje istorije',
 		historyCleanupDescription: 'Dozvoli zaobilaženje postavki čišćenja globalne historije.',
-		historyCleanupKeepAllVersionsNewerThanDays: 'Neka sve verzije budu novije od dana',
-		historyCleanupKeepLatestVersionPerDayForDays: 'Čuvajte najnoviju verziju po danu danima',
 		historyCleanupPreventCleanup: 'Spriječi čišćenje',
 		historyCleanupEnableCleanup: 'Omogući čišćenje',
 		historyCleanupGloballyDisabled:
