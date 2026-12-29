@@ -3,6 +3,7 @@ import { umbWorkspaceWillNavigateAway } from '../utils/check-will-navigate-away.
 import { UmbEntityWorkspaceDataManager } from '../entity/entity-workspace-data-manager.js';
 import type { UmbSubmittableTreeEntityWorkspaceContext } from '../contexts/tokens/index.js';
 import { UmbDeleteEntityWorkspaceRedirectController } from '../controllers/delete-entity-workspace-redirect.controller.js';
+import { UmbCanonicalUniqueWorkspaceRedirectController } from '../controllers/canonical-unique-workspace-redirect.controller.js';
 import type { UmbEntityDetailWorkspaceContextArgs, UmbEntityDetailWorkspaceContextCreateArgs } from './types.js';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -54,6 +55,7 @@ export abstract class UmbEntityDetailWorkspaceContextBase<
 	protected readonly _data = new UmbEntityWorkspaceDataManager<DetailModelType>(this);
 
 	#entityContext = new UmbEntityContext(this);
+	#canonicalUniqueRedirect = new UmbCanonicalUniqueWorkspaceRedirectController(this, this);
 	public readonly entityType = this.#entityContext.entityType;
 	public readonly unique = this.#entityContext.unique;
 
@@ -313,6 +315,11 @@ export abstract class UmbEntityDetailWorkspaceContextBase<
 				}
 			}
 		} else if (data) {
+			if (data.unique && data.unique !== unique) {
+				this.#entityContext.setUnique(data.unique);
+				this.#canonicalUniqueRedirect.redirect(unique, data.unique);
+			}
+
 			const processedData = await this._processIncomingData(data);
 			this._data.setPersisted(processedData);
 			this._data.setCurrent(processedData);
