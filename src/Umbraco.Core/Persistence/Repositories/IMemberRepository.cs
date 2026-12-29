@@ -64,6 +64,12 @@ public interface IMemberRepository : IContentRepository<int, IMember>
     /// <returns>A paged model of members.</returns>
     Task<PagedModel<IMember>> GetPagedByFilterAsync(MemberFilter memberFilter,int skip, int take, Ordering? ordering = null);
 
+    /// <inheritdoc cref="IMemberService.GetBatchAfterId(int, int)" />
+    // TODO (V19): Remove the default implementation.
+    // It is inefficient, but returns the correct data for custom implementations that don't provide this method.
+    IEnumerable<IMember> GetBatchAfterId(int afterId, int batchSize)
+        => GetMany().Where(x => x.Id > afterId).OrderBy(x => x.Id).Take(batchSize);
+
     /// <summary>
     /// Saves only the properties related to login for the member, using an optimized, non-locking update.
     /// </summary>

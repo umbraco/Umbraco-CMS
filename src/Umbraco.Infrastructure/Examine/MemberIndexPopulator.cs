@@ -31,20 +31,21 @@ public class MemberIndexPopulator : IndexPopulator<IUmbracoMemberIndex>
             return;
         }
 
-        const int pageSize = 1000;
-        var pageIndex = 0;
+        const int batchSize = 1000;
+        var lastId = int.MinValue;
 
         IMember[] members;
 
         // no node types specified, do all members
+        // continue from the last id seen rather than by page index, so a batch doesn't re-read the rows before it
         do
         {
-            members = _memberService.GetAll(pageIndex, pageSize, out _).ToArray();
+            members = _memberService.GetBatchAfterId(lastId, batchSize).ToArray();
 
             ValueSetIndexer.IndexItems(indexes, _valueSetBuilder.GetValueSets(members));
 
-            pageIndex++;
+            lastId = members.Length > 0 ? members[^1].Id : lastId;
         }
-        while (members.Length == pageSize);
+        while (members.Length == batchSize);
     }
 }

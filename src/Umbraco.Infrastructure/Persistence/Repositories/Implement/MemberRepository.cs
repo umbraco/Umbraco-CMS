@@ -549,6 +549,17 @@ public class MemberRepository : ContentRepositoryBase<int, IMember, MemberReposi
         return Database.Fetch<int>(memberSql).ToArray();
     }
 
+    /// <inheritdoc />
+    public IEnumerable<IMember> GetBatchAfterId(int afterId, int batchSize)
+    {
+        // filter and order on the member table's key, so the batch is a seek over member rows only
+        Sql<ISqlContext> sql = GetBaseQuery(QueryType.Many)
+            .Where<MemberDto>(x => x.NodeId > afterId)
+            .OrderBy<MemberDto>(x => x.NodeId);
+
+        return MapDtosToContent(Database.Fetch<MemberDto>(SqlSyntax.SelectTop(sql, batchSize)));
+    }
+
     protected override string ApplySystemOrdering(ref Sql<ISqlContext> sql, Ordering ordering)
     {
         if (ordering.OrderBy.InvariantEquals("email"))
