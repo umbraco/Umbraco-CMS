@@ -1,6 +1,9 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
@@ -152,10 +155,41 @@ public class DefaultContentVersionCleanupPolicyTest
         Assert.That(filters, Is.EquivalentTo(new[] { new[] { 1, 2 }, new[] { 3 } }));
     }
 
+    [Test]
+    public void ContentTypeWithInvalidRules_IsSkippedAndLogged_WhileOtherTypesAreCleanedUp()
+    {
+        var logger = new Mock<ILogger<DefaultContentVersionCleanupPolicy>>();
+        var sut = CreateSut(
+            logger.Object,
+            new ContentVersionCleanupPolicySettings { KeepHourly = 1, KeepWithin = CalendarDuration.FromDays(1), KeepWithinDaily = CalendarDuration.FromDays(0) },
+            (1, "invalid", new ContentTypeVersionCleanupPolicySettings { KeepWithin = new CalendarDuration(weeks: 0, minutes: 30) }),
+            (2, "valid", new ContentTypeVersionCleanupPolicySettings()));
+
+        var deleted = sut.SelectVersionsToDelete(Now, [V(1, 1, -9, contentId: 10), V(2, 1, -8, contentId: 10), V(3, 2, -9, contentId: 20), V(4, 2, -8, contentId: 20)]);
+        DateTime cutoff = sut.GetCandidateCutoff(Now);
+        IReadOnlyCollection<ContentVersionCleanupFilter> filters = sut.GetIncrementalCleanupFilters(Now.AddHours(-1), Now)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(deleted.Select(x => x.VersionId), Is.EquivalentTo(new[] { 3 }));
+            Assert.That(cutoff, Is.EqualTo(Now.AddDays(-1)));
+            Assert.That(filters.SelectMany(x => x.ContentTypeIds), Is.EquivalentTo(new[] { 2 }));
+            logger.Verify(
+                x => x.Log(LogLevel.Error, It.IsAny<EventId>(), It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("invalid")), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+                Times.Once);
+        });
+    }
+
     private static ContentVersionCleanupPolicySettings NoRetention()
         => new() { KeepWithin = CalendarDuration.FromDays(0), KeepWithinDaily = CalendarDuration.FromDays(0) };
 
     private static DefaultContentVersionCleanupPolicy CreateSut(
+        ContentVersionCleanupPolicySettings global,
+        params (int Id, string Alias, ContentTypeVersionCleanupPolicySettings Settings)[] contentTypes)
+        => CreateSut(null, global, contentTypes);
+
+    private static DefaultContentVersionCleanupPolicy CreateSut(
+        ILogger<DefaultContentVersionCleanupPolicy>? logger,
         ContentVersionCleanupPolicySettings global,
         params (int Id, string Alias, ContentTypeVersionCleanupPolicySettings Settings)[] contentTypes)
     {
@@ -172,7 +206,10 @@ public class DefaultContentVersionCleanupPolicyTest
             .Setup(x => x.Create(It.IsAny<string>()))
             .Returns((string name) => contentTypes.FirstOrDefault(x => x.Alias == name).Settings ?? new ContentTypeVersionCleanupPolicySettings());
 
-        return new DefaultContentVersionCleanupPolicy(contentSettings.Object, contentTypeService.Object, factory.Object);
+        return new DefaultContentVersionCleanupPolicy(
+            contentTypeService.Object,
+            new ContentTypeVersionCleanupPolicyResolver(contentSettings.Object, factory.Object),
+            logger ?? NullLogger<DefaultContentVersionCleanupPolicy>.Instance);
     }
 
     private static ContentVersionMeta V(int versionId, int contentTypeId, int daysAgo, int contentId = 1)

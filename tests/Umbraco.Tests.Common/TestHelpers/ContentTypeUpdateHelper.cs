@@ -27,10 +27,7 @@ public static class ContentTypeUpdateHelper
         model.Cleanup = new ContentTypeCleanup()
         {
             PreventCleanup = contentType.HistoryCleanup.PreventCleanup,
-#pragma warning disable CS0618 // Type or member is obsolete
-            KeepAllVersionsNewerThanDays = contentType.HistoryCleanup.KeepAllVersionsNewerThanDays,
-            KeepLatestVersionPerDayForDays = contentType.HistoryCleanup.KeepLatestVersionPerDayForDays
-#pragma warning restore CS0618 // Type or member is obsolete
+            Rules = contentType.HistoryCleanup.Rules,
         };
 
         model.AllowedTemplateKeys = contentType.AllowedTemplates.Select(x => x.Key);

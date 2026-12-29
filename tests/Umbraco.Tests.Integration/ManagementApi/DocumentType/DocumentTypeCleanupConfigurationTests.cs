@@ -21,6 +21,8 @@ public class DocumentTypeCleanupConfigurationTests : ManagementApiTest<CleanupCo
         InMemoryConfiguration["Umbraco:CMS:Content:ContentVersionCleanupPolicy:EnableCleanup"] = "true";
         InMemoryConfiguration["Umbraco:CMS:Content:ContentVersionCleanupPolicy:KeepLast"] = "4";
         InMemoryConfiguration["Umbraco:CMS:Content:ContentVersionCleanupPolicy:ContentTypes:article:KeepWithinMonthly"] = "P6M";
+        InMemoryConfiguration["Umbraco:CMS:Content:ContentVersionCleanupPolicy:ContentTypes:article:KeepWithinMonthlyLocked"] = "true";
+        InMemoryConfiguration["Umbraco:CMS:Content:ContentVersionCleanupPolicy:ContentTypes:article:KeepWithinWeeklyLocked"] = "true";
         InMemoryConfiguration["Umbraco:CMS:Content:ContentVersionCleanupPolicy:ContentTypes:article:PreventCleanup"] = "false";
     }
 
@@ -31,26 +33,31 @@ public class DocumentTypeCleanupConfigurationTests : ManagementApiTest<CleanupCo
     }
 
     protected override void CustomTestSetup(IUmbracoBuilder builder)
-        => builder.Services.Configure<ContentTypeVersionCleanupPolicySettings>("article", settings => settings.KeepDaily = 3);
+        => builder.Services
+            .Configure<ContentTypeVersionCleanupPolicySettings>("article", settings => settings.KeepDaily = 3)
+            .Configure<ContentTypeVersionCleanupPolicySettings>("invalid", settings => settings.KeepDaily = -5);
 
     [Test]
-    public async Task Returns_Global_Rules_And_The_Rules_Configuration_And_Code_Enforce()
+    public async Task Returns_Inherited_Rules_And_The_Rules_Configuration_And_Code_Lock()
     {
         await AuthenticateClientAsync(Client, "admin@umbraco.com", UserPassword, isAdmin: true);
 
         using JsonDocument document = await GetAsync("article");
 
         JsonElement root = document.RootElement;
-        JsonElement global = root.GetProperty("global");
+        JsonElement inherited = root.GetProperty("inherited");
         JsonElement configured = root.GetProperty("configured");
         Assert.Multiple(() =>
         {
             Assert.That(root.GetProperty("enableCleanup").GetBoolean(), Is.True);
-            Assert.That(global.GetProperty("keepLast").GetInt32(), Is.EqualTo(4));
-            Assert.That(global.GetProperty("keepWithin").GetString(), Is.EqualTo("P7D"));
-            Assert.That(global.GetProperty("preventCleanup").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(inherited.GetProperty("keepLast").GetInt32(), Is.EqualTo(4));
+            Assert.That(inherited.GetProperty("keepWithin").GetString(), Is.EqualTo("P7D"));
+            Assert.That(inherited.GetProperty("preventCleanup").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(configured.GetProperty("keepWithinMonthly").GetString(), Is.EqualTo("P6M"));
-            Assert.That(configured.GetProperty("keepDaily").GetInt32(), Is.EqualTo(3));
+            Assert.That(configured.GetProperty("keepWithinWeekly").GetString(), Is.EqualTo("P0D"));
+            Assert.That(inherited.GetProperty("keepWithinMonthly").GetString(), Is.EqualTo("P6M"));
+            Assert.That(inherited.GetProperty("keepDaily").GetInt32(), Is.EqualTo(3));
+            Assert.That(configured.GetProperty("keepDaily").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(configured.GetProperty("preventCleanup").GetBoolean(), Is.False);
             Assert.That(configured.GetProperty("keepLast").ValueKind, Is.EqualTo(JsonValueKind.Null));
         });
@@ -78,6 +85,22 @@ public class DocumentTypeCleanupConfigurationTests : ManagementApiTest<CleanupCo
 
         JsonElement configured = document.RootElement.GetProperty("configured");
         Assert.That(configured.EnumerateObject().All(property => property.Value.ValueKind == JsonValueKind.Null), Is.True);
+    }
+
+    [Test]
+    public async Task Invalid_Rules_From_Code_Are_Returned_As_Prevented_Cleanup()
+    {
+        await AuthenticateClientAsync(Client, "admin@umbraco.com", UserPassword, isAdmin: true);
+
+        using JsonDocument document = await GetAsync("invalid");
+
+        JsonElement root = document.RootElement;
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.GetProperty("configured").GetProperty("preventCleanup").GetBoolean(), Is.True);
+            Assert.That(root.GetProperty("configured").GetProperty("keepDaily").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(root.GetProperty("inherited").GetProperty("keepLast").GetInt32(), Is.EqualTo(4));
+        });
     }
 
     [Test]

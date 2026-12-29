@@ -94,9 +94,8 @@ public class ContentVersionCleanupPolicySettings : IValidatableObject
     public int MaxVersionsToDeletePerRun { get; set; } = StaticMaxVersionsToDeletePerRun;
 
     /// <summary>
-    ///     Gets or sets settings per content type, keyed by content type alias. They override the value set in the
-    ///     backoffice, rule by rule; read the resolved settings for a content type through
-    ///     <c>IOptionsFactory&lt;ContentTypeVersionCleanupPolicySettings&gt;</c> with the alias as the name.
+    ///     Gets or sets settings per content type, keyed by content type alias. They replace the global rules, rule by rule,
+    ///     and can lock a rule so it can't be changed in the backoffice.
     /// </summary>
     public Dictionary<string, ContentTypeVersionCleanupPolicySettings> ContentTypes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

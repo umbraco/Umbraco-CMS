@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 
@@ -45,11 +44,8 @@ public interface IContentVersionCleanupPolicy
     /// </remarks>
     IEnumerable<ContentVersionMeta> SelectVersionsToDelete(DateTime asAtDate, IEnumerable<ContentVersionMeta> versions)
     {
-        ContentVersionRetentionRules globalRules = StaticServiceProvider.Instance
-            .GetRequiredService<IOptionsMonitor<ContentSettings>>().CurrentValue.ContentVersionCleanupPolicy.GetRetentionRules();
         IContentTypeService contentTypeService = StaticServiceProvider.Instance.GetRequiredService<IContentTypeService>();
-        IOptionsFactory<ContentTypeVersionCleanupPolicySettings> settingsFactory = StaticServiceProvider.Instance
-            .GetRequiredService<IOptionsFactory<ContentTypeVersionCleanupPolicySettings>>();
+        IContentTypeVersionCleanupPolicyResolver policyResolver = StaticServiceProvider.Instance.GetRequiredService<IContentTypeVersionCleanupPolicyResolver>();
         var cutoffByContentType = new Dictionary<int, DateTime?>();
 
         DateTime? GetCutoff(int contentTypeId)
@@ -59,12 +55,8 @@ public interface IContentVersionCleanupPolicy
                 return cutoff;
             }
 
-            ContentTypeVersionCleanupPolicySettings settings = contentTypeService.Get(contentTypeId)?.Alias is string alias
-                ? settingsFactory.Create(alias)
-                : new ContentTypeVersionCleanupPolicySettings();
-            cutoff = settings.PreventCleanup is true
-                ? null
-                : settings.GetRetentionRules().InheritFrom(globalRules).KeepWithin?.SubtractFrom(asAtDate) ?? asAtDate;
+            ContentTypeVersionCleanupPolicy policy = policyResolver.Resolve(contentTypeService.Get(contentTypeId));
+            cutoff = policy.PreventCleanup ? null : policy.Rules.KeepWithin?.SubtractFrom(asAtDate) ?? asAtDate;
             cutoffByContentType[contentTypeId] = cutoff;
             return cutoff;
         }

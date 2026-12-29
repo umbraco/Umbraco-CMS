@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Permissions;
 using Umbraco.Cms.Api.Management.Routing;
-using Umbraco.Cms.Api.Management.ViewModels.DocumentType;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Web.Common.Authorization;
@@ -127,6 +126,10 @@ public abstract class DocumentTypeControllerBase : ManagementApiControllerBase
                 ContentTypeOperationStatus.InvalidElementFlagComparedToParent => new BadRequestObjectResult(problemDetailsBuilder
                     .WithTitle("Invalid IsElement flag")
                     .WithDetail("Can not create a documentType with inheritance composition where the parent and the new type's IsElement flag are different.")
+                    .Build()),
+                ContentTypeOperationStatus.InvalidHistoryCleanup => new BadRequestObjectResult(problemDetailsBuilder
+                    .WithTitle("Invalid history cleanup")
+                    .WithDetail("One or more history cleanup rules are invalid")
                     .Build()),
                 ContentTypeOperationStatus.InvalidPropertyTypeVariation => new BadRequestObjectResult(problemDetailsBuilder
                     .WithTitle("Invalid property variation")
