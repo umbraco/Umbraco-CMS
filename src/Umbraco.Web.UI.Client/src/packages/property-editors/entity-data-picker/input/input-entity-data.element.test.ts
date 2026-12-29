@@ -1,7 +1,13 @@
 import { UmbInputEntityDataElement } from './input-entity-data.element.js';
+import { UMB_ENTITY_DATA_PICKER_ITEM_REPOSITORY_ALIAS } from '../picker-item/constants.js';
 import { expect } from 'vitest';
-import { fixture, html } from '@open-wc/testing-helpers';
-import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
+import {
+	type UmbTestRunnerWindow,
+	defaultA11yConfig,
+	provideTestModalManager,
+	registerTestItemRepository,
+} from '@umbraco-cms/internal/test-utils';
 import type { UmbLocalizationSet } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_DEFAULT_LOCALIZATION_CULTURE, umbLocalizationManager } from '@umbraco-cms/backoffice/localization-api';
 
@@ -32,6 +38,47 @@ describe('UmbInputEntityDataElement', () => {
 			element.interactionMemories = [{ unique: 'a' }, { unique: 'b' }];
 			element.interactionMemories = [];
 			expect(element.interactionMemories).to.eql([]);
+		});
+	});
+
+	describe('replace action', () => {
+		let unregisterRepository: () => void;
+
+		beforeAll(() => {
+			unregisterRepository = registerTestItemRepository(UMB_ENTITY_DATA_PICKER_ITEM_REPOSITORY_ALIAS, (unique) => ({
+				unique,
+				entityType: 'entity-data',
+				name: `Item ${unique}`,
+				icon: 'icon-document',
+			}));
+		});
+
+		afterAll(() => unregisterRepository());
+
+		const setup = async (max: number) => {
+			const host = await fixture<HTMLElement>(html`<div></div>`);
+			const opened = provideTestModalManager(host, { selection: ['b'] });
+			const input = document.createElement('umb-input-entity-data');
+			input.max = max;
+			input.selection = ['a'];
+			host.appendChild(input);
+			await waitUntil(() => input.shadowRoot?.querySelector('uui-action-bar'), 'the picked item was not rendered');
+			return { input, opened };
+		};
+
+		const replaceButton = (input: UmbInputEntityDataElement) =>
+			input.shadowRoot!.querySelector<HTMLElement>(
+				`uui-action-bar uui-button[label="${input.localize.term('actions_replace')}"]`,
+			);
+
+		it('offers replace when a single item is allowed', async () => {
+			const { input } = await setup(1);
+			expect(replaceButton(input)).to.exist;
+		});
+
+		it('does not offer replace when more than one item is allowed', async () => {
+			const { input } = await setup(2);
+			expect(replaceButton(input)).to.be.null;
 		});
 	});
 
