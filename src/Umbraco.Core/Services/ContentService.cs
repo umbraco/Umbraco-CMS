@@ -1001,6 +1001,12 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                 results.Add(result);
                 if (!result.Success)
                 {
+                    // other failures may already have saved the root, which should be rolled back
+                    if (result.Result is PublishResultType.FailedPublishCancelledByEvent or PublishResultType.FailedPublishUnsavedChanges)
+                    {
+                        scope.Complete();
+                    }
+
                     return results;
                 }
 

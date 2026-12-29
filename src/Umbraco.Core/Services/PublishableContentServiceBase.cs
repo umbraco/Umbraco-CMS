@@ -1169,6 +1169,8 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             // now take a write lock since we'll be updating
             scope.WriteLock(WriteLockIds);
 
+            var cancelledSchedules = new List<(TContent Content, ContentScheduleCollection Schedule)>();
+
             foreach (TContent d in _contentRepository.GetContentForExpiration(date))
             {
                 ContentScheduleCollection contentSchedule = _contentRepository.GetContentSchedule(d.Id);
@@ -1212,6 +1214,8 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                 }
                 else
                 {
+                    IReadOnlyList<ContentSchedule> pendingSchedules = contentSchedule.GetPending(ContentScheduleAction.Expire, date);
+
                     // Clear this schedule for this culture
                     contentSchedule.Clear(ContentScheduleAction.Expire, date);
                     _contentRepository.PersistContentSchedule(d, contentSchedule);
@@ -1221,11 +1225,27 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                         Logger.LogError(null, "Failed to unpublish content id={ContentId}, key={ContentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
                     }
 
+                    if (result.Result is PublishResultType.FailedPublishCancelledByEvent)
+                    {
+                        foreach (ContentSchedule pending in pendingSchedules)
+                        {
+                            contentSchedule.Add(new ContentSchedule(pending.Culture, pending.Date, pending.Action));
+                        }
+
+                        cancelledSchedules.Add((d, contentSchedule));
+                    }
+
                     results.Add(result);
                 }
             }
 
             _contentRepository.ClearSchedule(date, ContentScheduleAction.Expire);
+
+            // the schedules of all content are cleared, so restore those of cancelled operations to retry them on the next run
+            foreach ((TContent content, ContentScheduleCollection schedule) in cancelledSchedules)
+            {
+                _contentRepository.PersistContentSchedule(content, schedule);
+            }
         }
 
         scope.Complete();

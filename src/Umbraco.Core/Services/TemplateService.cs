@@ -1,6 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -287,7 +285,11 @@ public class TemplateService : RepositoryService, ITemplateService
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
-        await SetLayoutTemplateAsync(template, layoutTemplate, userKey);
+        TemplateOperationStatus layoutTemplateStatus = await SetLayoutTemplateAsync(template, layoutTemplate, userKey);
+        if (layoutTemplateStatus != TemplateOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus(layoutTemplateStatus, template);
+        }
 
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new TemplateSavingNotification(
@@ -355,11 +357,12 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <param name="template">The template to update.</param>
     /// <param name="layoutTemplate">The layout template to set, or null to remove the layout template.</param>
     /// <param name="userKey">The key of the user performing the operation.</param>
-    private async Task SetLayoutTemplateAsync(ITemplate template, ITemplate? layoutTemplate, Guid userKey)
+    /// <returns>The status of updating the descendants of the template.</returns>
+    private async Task<TemplateOperationStatus> SetLayoutTemplateAsync(ITemplate template, ITemplate? layoutTemplate, Guid userKey)
     {
         if (template.LayoutTemplateAlias == layoutTemplate?.Alias)
         {
-            return;
+            return TemplateOperationStatus.Success;
         }
 
         var concreteTemplate = (Template)template;
@@ -402,7 +405,11 @@ public class TemplateService : RepositoryService, ITemplateService
                         childTemplate.Path = layoutTemplate.Path + "," + template.Id + "," + childTemplatePath;
 
                         //Save the children with the updated path
-                        await UpdateAsync(childTemplate, userKey);
+                        Attempt<ITemplate, TemplateOperationStatus> updateAttempt = await UpdateAsync(childTemplate, userKey);
+                        if (updateAttempt.Success is false)
+                        {
+                            return updateAttempt.Status;
+                        }
                     }
                 }
             }
@@ -413,6 +420,8 @@ public class TemplateService : RepositoryService, ITemplateService
             concreteTemplate.LayoutTemplateId = new Lazy<int>(() => -1);
             concreteTemplate.LayoutTemplateAlias = null;
         }
+
+        return TemplateOperationStatus.Success;
     }
 
     /// <summary>

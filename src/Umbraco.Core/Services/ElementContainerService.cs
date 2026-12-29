@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Configuration.Models;
@@ -108,7 +107,11 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
                 return new EntityContainerMovedToRecycleBinNotification(moveEventInfo, eventMessages);
             });
 
-        scope.Complete();
+        if (moveResult.Success)
+        {
+            scope.Complete();
+        }
+
         return moveResult;
     }
 
@@ -212,7 +215,11 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
                 return new EntityContainerMovedNotification(moveEventInfo, eventMessages);
             });
 
-        scope.Complete();
+        if (moveResult.Success)
+        {
+            scope.Complete();
+        }
+
         return moveResult;
     }
 
@@ -276,6 +283,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         EntityContainer? container = _entityContainerRepository.Get(key);
         if (container is null)
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.NotFound);
         }
 
@@ -290,6 +298,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         EntityContainerOperationStatus validateMoveResult = validateMove(container);
         if (validateMoveResult != EntityContainerOperationStatus.Success)
         {
+            scope.Complete();
             return Attempt.Fail(validateMoveResult);
         }
 
@@ -299,6 +308,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         TNotification movingNotification = movingNotificationFactory(container, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(movingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.CancelledByNotification);
         }
 
