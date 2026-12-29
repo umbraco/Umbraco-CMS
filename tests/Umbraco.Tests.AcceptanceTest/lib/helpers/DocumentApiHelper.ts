@@ -247,6 +247,17 @@ export class DocumentApiHelper {
     return await this.create(document);
   }
 
+  async createPublishedDocumentsWithParent(documentNamePrefix: string, amount: number, documentTypeId: string, parentId: string, firstNumber: number = 1) {
+    const documentNames: string[] = [];
+    for (let i = firstNumber; i < firstNumber + amount; i++) {
+      const documentName = documentNamePrefix + i;
+      const documentId = await this.createDefaultDocumentWithParent(documentName, documentTypeId, parentId);
+      await this.publish(documentId);
+      documentNames.push(documentName);
+    }
+    return documentNames;
+  }
+
   async createDocumentWithTemplate(documentName: string, documentTypeId: string, templateId: string) {
     await this.ensureNameNotExists(documentName);
 

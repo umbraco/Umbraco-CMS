@@ -1,5 +1,5 @@
 import { attributesFromLink, isLocalLinkHref, linkFromAttributes } from './link-attributes.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('isLocalLinkHref', () => {
 	it('recognises a local link', () => {

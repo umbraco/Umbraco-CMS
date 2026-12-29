@@ -1,5 +1,6 @@
 import { UmbUserInputElement } from './user-input.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbContextConsumer } from '@umbraco-cms/backoffice/context-api';
 import { UMB_PICKER_INPUT_CONTEXT } from '@umbraco-cms/backoffice/picker-input';
 

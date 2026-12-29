@@ -1,7 +1,8 @@
 import { UMB_DOCUMENT_TREE_ALIAS } from '../../tree/constants.js';
 import { UmbDocumentPickerModalElement } from './document-picker-modal.element.js';
 import type { UmbDocumentPickerModalData } from './types.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbSelectedEvent } from '@umbraco-cms/backoffice/event';

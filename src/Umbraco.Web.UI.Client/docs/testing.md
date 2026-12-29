@@ -6,7 +6,7 @@
 
 ## Test Layers
 
-1. **Client tests** (this project) — unit and element tests run in a real browser with `@web/test-runner`, `@open-wc/testing` (Mocha + Chai) and Sinon. API calls are answered by **MSW** handlers, so no backend is needed.
+1. **Client tests** (this project) — unit and element tests run in Chromium with Vitest browser mode. API calls are answered by **MSW** handlers, so no backend is needed.
 2. **E2E acceptance tests** — Playwright against a real CMS install, in [`tests/Umbraco.Tests.AcceptanceTest/`](../../../tests/Umbraco.Tests.AcceptanceTest/CLAUDE.md). The `e2e/` folder in this project holds only a small installer smoke test.
 
 ## Testing Priority by Code Area
@@ -54,6 +54,14 @@ expect(element.selection.length).to.equal(3);      // ❌ "expected 2 to equal 3
 
 **Element tests** check accessibility with `await expect(element).to.be.accessible()`.
 
+**Imports**: `expect` comes from `vitest`, and `fixture`, `html`, `waitUntil` and the other DOM helpers from `@open-wc/testing-helpers`.
+
+**Callback-style tests**: Vitest has no `done` argument. Write new tests with `async`/`await`; existing callback tests wrap their body in `withDone((done) => …)` from `@umbraco-cms/internal/test-utils`.
+
+**Real keyboard and pointer input** (`userEvent` from `vitest/browser`) goes to whichever test frame has focus, so a file that uses it must be listed in `interactionTestFiles` in `vitest.config.ts`.
+
+**Unhandled errors and rejections** fail the run, unless listed in `knownUnhandledErrors` in `vitest.config.ts`. Most entries name one test file. The entry for context lookups cancelled during fixture teardown applies to every file, so a test whose element can't find a context it needs won't fail on that error.
+
 **UUI components that measure themselves** (for example `uui-tab-group`) can raise `ResizeObserver loop` errors that fail every test in the file. Wrap such tests with `ignoreResizeObserverLoopErrors()` from `@umbraco-cms/internal/test-utils`.
 
 Don't test generated code (the OpenAPI client, icons).
@@ -63,7 +71,5 @@ Don't test generated code (the OpenAPI client, icons).
 All test commands are in [Commands](./commands.md#test-commands). To run one file:
 
 ```bash
-npm test -- --files "**/my-component.test.ts"
+npm test -- my-component.test.ts
 ```
-
-Coverage reporting is currently disabled in `web-test-runner.config.mjs`.

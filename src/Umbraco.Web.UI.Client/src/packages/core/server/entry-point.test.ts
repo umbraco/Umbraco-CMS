@@ -1,7 +1,8 @@
 import { onInit, onUnload } from './entry-point.js';
 import { manifests } from './manifests.js';
 import { UMB_SERVER_CONTEXT } from './server.context-token.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';

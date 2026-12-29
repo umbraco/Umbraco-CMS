@@ -105,7 +105,7 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
         Assert.AreEqual(7, before.ContentVersions);
 
         // Backdate 3 of the historic versions to 10 days ago so they exceed the 7-day keep window.
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var syntax = db.SqlContext.SqlSyntax;
@@ -162,7 +162,7 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
         // Day 2 (5 days ago): versions 4, 5 — should keep only version 5 (newest)
         // Day 3 (today): version 6 is historic, 7 & 8 are active (draft + published)
         //   Version 6 is the only historic version today — should be kept as latest for today
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var syntax = db.SqlContext.SqlSyntax;
@@ -228,7 +228,7 @@ internal class ContentVersionCleanupServiceTest : UmbracoIntegrationTest
         var after = GetReport();
 
         // Verify contentTypeB versions were preserved by checking the DB directly
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var syntax = db.SqlContext.SqlSyntax;

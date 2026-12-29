@@ -1,6 +1,7 @@
 import type { UmbMemberPickerSearchResultItemElement } from './member-picker-search-result-item.element.js';
 import type { UmbMemberSearchItemModel } from '../search/types.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import './member-picker-search-result-item.element.js';
 
 const item = (icon: string | null): UmbMemberSearchItemModel =>

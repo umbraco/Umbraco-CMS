@@ -1,6 +1,6 @@
 import { UmbAuthClient } from './umb-auth-client.js';
 import type { UmbAuthClientEndpoints } from './umb-auth-client.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const TEST_ENDPOINTS: UmbAuthClientEndpoints = {
 	authorizationEndpoint: 'http://localhost/authorize',

@@ -65,9 +65,9 @@ Project-by-project dependencies, where service implementations live, and the pat
 
 ## Code Comment Policy
 
-**Default to no comment.** Applies to all code in this repository — C#, TypeScript, Razor, build scripts. Identifiers, small functions, and recognized idioms (a guard clause, a null check, an early return) carry their own meaning, even when some other layer has a reason to trigger them redundantly — that reason belongs to that layer, not to a comment here. Write one only for what *this* code genuinely can't say on its own: a non-obvious *why*, an invariant the types don't enforce, or an edge case it deliberately handles. Public members get XML doc / JSDoc, kept concise.
+**Default to no comment.** Applies to all code in this repository — C#, TypeScript, Razor, build scripts. Older files are often more heavily commented than this policy allows. Don't take their density as the norm for new lines, and don't strip their comments as a side task (unrelated churn causes merge-up conflicts). Identifiers, small functions, and recognized idioms (a guard clause, a null check, an early return) carry their own meaning, even when some other layer has a reason to trigger them redundantly — that reason belongs to that layer, not to a comment here. Write one only for what *this* code genuinely can't say on its own: a non-obvious *why*, an invariant the types don't enforce, or an edge case it deliberately handles. Public members get XML doc / JSDoc, kept concise.
 
-**When a comment is justified, pitch it at the altitude of the code it sits in** — the vocabulary of the layer it lives in, not the incident that prompted it. [General-Purpose by Default](#general-purpose-by-default) shows what that looks like in practice.
+**When a comment is justified, pitch it at the altitude of the code it sits in** — the vocabulary of the layer it lives in, not the incident that prompted it. Leave out details that belong to another layer, such as which caller, implementation or consumer relies on the code and how. Such details tie the code to one use, and lead the next change to be made in the wrong layer. [General-Purpose by Default](#general-purpose-by-default) shows what that looks like in practice.
 
 **Comments aren't a changelog.** An issue link (`#21996`) earns its place inline only while it's explaining a live *why* — a guard, a workaround, a regression test. It does not belong there as provenance (`// Fix for X`, `// Used by Y`, `// See PR #1234`); which task or PR produced a change lives in the commit message and PR description, where it stays accurate.
 
@@ -106,7 +106,7 @@ Build, test and format commands are in [docs/build-and-ci.md](docs/build-and-ci.
 | [docs/architecture.md](docs/architecture.md) | Projects, repository structure, project dependencies, architecture patterns, persistence layers, API versioning, known limitations |
 | [docs/breaking-changes.md](docs/breaking-changes.md) | Obsolete constructors and methods, default interface implementations, removal schedule |
 | [docs/git-workflow.md](docs/git-workflow.md) | Branch naming, PR process and naming, commit messages |
-| [docs/build-and-ci.md](docs/build-and-ci.md) | Commands, package management, build configuration, build and release pipelines, SBOM pipeline, Claude GitHub workflows and labels |
+| [docs/build-and-ci.md](docs/build-and-ci.md) | Commands, package management, build configuration, build and release pipelines, pull request builds, SBOM pipeline, Claude GitHub workflows and labels |
 | [docs/testing.md](docs/testing.md) | Running tests, integration-test database configuration |
 
 ---

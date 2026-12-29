@@ -5,42 +5,65 @@ import {expect} from '@playwright/test';
 const partialViewName = 'LockedPartialView.cshtml';
 const partialViewFolderName = 'LockedPartialViewFolder';
 
-test('blocks creating a partial view in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.partialView.goToSection(ConstantHelper.sections.settings);
-  const sectionUrl = umbracoUi.page.url();
-
-  await test.step('Tree', async () => {
-    await umbracoUi.partialView.isInlineEntityActionVisibleForName('Partial Views', 'ReloadChildrenOf');
-    await umbracoUi.partialView.isSidebarActionsMenuVisibleForName('Partial Views', false);
-    await umbracoUi.partialView.clickRootFolderCaretButton();
-    await umbracoUi.partialView.clickActionsMenuForPartialView(partialViewFolderName);
-    await umbracoUi.partialView.isEntityActionWithNameVisible('Delete');
-    await umbracoUi.partialView.isEntityActionWithNameVisible('Create', false);
-    await umbracoUi.page.keyboard.press('Escape');
-  });
-
-  await test.step('Create route', async () => {
-    // Checked before the workspace, as the code editor check leaves unsaved changes that would prompt before leaving the page.
-    await umbracoUi.page.goto(`${sectionUrl}/workspace/partial-view/create/parent/partial-view-root/null`);
-    await umbracoUi.partialView.isEntityDetailForbiddenVisible();
-    await umbracoUi.partialView.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.partialView.clickRootFolderCaretButton();
-    await umbracoUi.partialView.clickTreeItemWithName(partialViewName);
-    await umbracoUi.partialView.isSaveButtonEnabled();
-    await umbracoUi.partialView.isReadOnlyTagVisible(false);
-    await umbracoUi.partialView.isMonacoEditorEditable();
-  });
 });
 
-test('blocks creating a partial view through the Management API', async ({umbracoApi}) => {
-  // Act
-  const response = await umbracoApi.post(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.partialView}`, {});
+test('cannot open the actions menu of the partial views root', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.partialView.isInlineEntityActionVisibleForName('Partial Views', 'ReloadChildrenOf');
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
+  await umbracoUi.partialView.isSidebarActionsMenuVisibleForName('Partial Views', false);
+});
+
+test('cannot create a partial view in a partial view folder', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.partialView.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.partialView.clickActionsMenuForPartialView(partialViewFolderName);
+
+  // Assert
+  await umbracoUi.partialView.isEntityActionWithNameVisible('Delete');
+  await umbracoUi.partialView.isEntityActionWithNameVisible('Create', false);
+});
+
+test('can edit a partial view in the workspace', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.partialView.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.partialView.clickTreeItemWithName(partialViewName);
+
+  // Assert
+  await umbracoUi.partialView.isSaveButtonEnabled();
+  await umbracoUi.partialView.isReadOnlyTagVisible(false);
+  await umbracoUi.partialView.isMonacoEditorEditable();
+});
+
+test('cannot open the create partial view workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.partialView.goToWorkspaceRoute('partial-view/create/parent/partial-view-root/null');
+
+  // Assert
+  await umbracoUi.partialView.isEntityDetailForbiddenVisible();
+  await umbracoUi.partialView.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a partial view through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.partialView}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.partialViewFolder}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+  const createFolderResponse = await umbracoApi.post(folderUrl, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(403);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
+  expect(createFolderResponse.status()).toBe(403);
+  expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.PartialView.Create');
 });
