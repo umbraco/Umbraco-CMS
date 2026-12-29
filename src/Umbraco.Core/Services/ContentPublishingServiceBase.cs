@@ -399,13 +399,12 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
 
     private Task<Attempt<ContentPublishingOperationStatus>> UnpublishInvariantAsync(TContent content, int userId)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
-
         if (content.ContentType.VariesByCulture())
         {
-            scope.Complete();
             return Task.FromResult(Attempt.Fail(ContentPublishingOperationStatus.CannotPublishInvariantWhenVariant));
         }
+
+        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         PublishResult result = _contentService.Unpublish(content, null, userId);
         scope.Complete();

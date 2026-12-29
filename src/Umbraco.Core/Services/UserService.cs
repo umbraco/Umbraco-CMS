@@ -2186,18 +2186,16 @@ internal partial class UserService : RepositoryService, IUserService
         UserOperationStatus failedOperationStatus,
         params UmbracoObjectTypes[] objectTypes)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         Attempt<Dictionary<Guid, int>?> idAttempt = CreateIdKeyMap(contentKeys, objectTypes);
 
         if (idAttempt.Success is false || idAttempt.Result is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(failedOperationStatus, Enumerable.Empty<NodePermissions>());
         }
 
         Attempt<IEnumerable<NodePermissions>, UserOperationStatus> permissions =
             await GetPermissionsAsync(userKey, idAttempt.Result, objectTypes);
-        scope.Complete();
 
         return permissions;
     }
