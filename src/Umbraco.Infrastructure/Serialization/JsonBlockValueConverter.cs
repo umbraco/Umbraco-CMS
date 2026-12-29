@@ -354,8 +354,8 @@ public class JsonBlockValueConverter : JsonConverter<BlockValue>
     {
         if (jsonNode is not JsonObject jsonObject || jsonObject.ContainsKey("values") is false)
         {
-            // Nothing to be done, just deserialize as usual
-            return jsonNode.Deserialize<BlockItemData>(options);
+            // No "values" conflict for this item, so deserialize as usual (including the legacy "udi" handling).
+            return CurrentDeserializeBlockItemData(jsonNode, options);
         }
 
         // Handle legacy "udi" field if present.
