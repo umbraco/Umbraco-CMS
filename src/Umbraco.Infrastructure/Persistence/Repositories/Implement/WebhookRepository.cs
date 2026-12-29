@@ -22,17 +22,8 @@ public class WebhookRepository : IWebhookRepository
     public WebhookRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
 
     private IUmbracoDatabase Database
-    {
-        get
-        {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                throw new NotSupportedException("Need to be executed in a scope");
-            }
-
-            return _scopeAccessor.AmbientScope.Database;
-        }
-    }
+        => _scopeAccessor.AmbientScope?.Database
+        ?? throw new NotSupportedException("Need to be executed in a scope");
 
     /// <summary>
     /// Asynchronously retrieves a paged list of webhooks.
@@ -184,18 +175,16 @@ public class WebhookRepository : IWebhookRepository
     /// <returns>A task representing the asynchronous delete operation.</returns>
     public async Task DeleteAsync(IWebhook webhook)
     {
-        IUmbracoDatabase database = Database;
-
         // Queued requests reference the webhook by key without a foreign key, so they don't cascade.
-        Sql<ISqlContext> deleteRequestsSql = database.SqlContext.Sql()
+        Sql<ISqlContext> deleteRequestsSql = Database.SqlContext.Sql()
             .Delete<WebhookRequestDto>()
             .Where<WebhookRequestDto>(x => x.WebhookKey == webhook.Key);
-        await database.ExecuteAsync(deleteRequestsSql);
+        await Database.ExecuteAsync(deleteRequestsSql);
 
-        Sql<ISqlContext> sql = database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Database.SqlContext.Sql()
             .Delete<WebhookDto>()
             .Where<WebhookDto>(x => x.Key == webhook.Key);
-        await database.ExecuteAsync(sql);
+        await Database.ExecuteAsync(sql);
     }
 
     /// <summary>
@@ -216,22 +205,20 @@ public class WebhookRepository : IWebhookRepository
 
     private void DeleteManyToOneReferences(int webhookId)
     {
-        IUmbracoDatabase database = Database;
-
-        Sql<ISqlContext> sql = database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Database.SqlContext.Sql()
             .Delete<Webhook2ContentTypeKeysDto>()
             .Where<Webhook2ContentTypeKeysDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
 
-        sql = database.SqlContext.Sql()
+        sql = Database.SqlContext.Sql()
             .Delete<Webhook2EventsDto>()
             .Where<Webhook2EventsDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
 
-        sql = database.SqlContext.Sql()
+        sql = Database.SqlContext.Sql()
             .Delete<Webhook2HeadersDto>()
             .Where<Webhook2HeadersDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
     }
 
     private async Task InsertManyToOneReferencesAsync(IWebhook webhook)
