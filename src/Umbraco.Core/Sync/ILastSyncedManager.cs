@@ -37,7 +37,8 @@ public interface ILastSyncedManager
     Task SaveLastSyncedExternalAsync(int id);
 
     /// <summary>
-    /// Deletes entries older than the set parameter. This method also removes any entries where both
+    /// Deletes entries older than the set parameter, except entries that point to the newest CacheInstruction.
+    /// This method also removes any entries where both
     /// IDs are higher than the lowest synced CacheInstruction ID.
     /// </summary>
     /// <param name="date">Any date entries in the DB before this parameter, will be removed from the Database.</param>
