@@ -1,7 +1,8 @@
 import { UmbWorkspaceSplitViewContext } from './workspace-split-view.context.js';
 import { UMB_VARIANT_WORKSPACE_CONTEXT } from '../../contexts/index.js';
 import { UmbWorkspaceSplitViewManager } from '../../controllers/workspace-split-view-manager.controller.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { html, customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 import { UmbArrayState, UmbBasicState } from '@umbraco-cms/backoffice/observable-api';

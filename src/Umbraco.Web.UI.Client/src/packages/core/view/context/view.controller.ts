@@ -383,7 +383,7 @@ export class UmbViewController extends UmbControllerBase {
 			} else if (this.#providerCtrl && this.#attached) {
 				// If we're not active but should be (no active children, attached, and provided),
 				// reactivate to restore the title
-				this._internal_activate();
+				this._internal_requestActivate();
 			}
 		}
 	}

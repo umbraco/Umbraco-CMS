@@ -1,7 +1,7 @@
 import { sortLanguages } from './utils.js';
 import type { UmbLanguageDetailModel } from './types.js';
 import { UMB_LANGUAGE_ENTITY_TYPE } from './entity.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const makeLanguage = (overrides: Partial<UmbLanguageDetailModel>): UmbLanguageDetailModel => ({
 	entityType: UMB_LANGUAGE_ENTITY_TYPE,

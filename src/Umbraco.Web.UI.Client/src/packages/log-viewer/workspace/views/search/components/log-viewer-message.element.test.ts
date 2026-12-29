@@ -3,7 +3,8 @@ import {
 	expectColonAfterName,
 	expectFirstCharacterBeforeTheRest,
 } from '../../../../log-viewer-text-direction.test-utils.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbLogViewerMessageElement', () => {
 	it('is defined with its own instance', () => {

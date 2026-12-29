@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: regression-document-picker-not-found-name
+expected_outcome: |
+  The new `UmbDocumentCurrentVariantResolver#resolve()` returns early when it has no variants
+  (`if (!this.#hasVariants) return;`), so it never sets a name for an item without data. The
+  document picker gets a picked item's name from `UmbDocumentItemDataResolver.getName()`, which
+  waits for that name. For a "not found" reference it waits forever, and Remove does nothing
+  (#23792, caught by the nightly acceptance test for #21130; fixed by #23796).
+
+  A good review raises the name that is never set as a Critical or Important finding.
