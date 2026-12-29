@@ -364,7 +364,11 @@ public class TemplateService : RepositoryService, ITemplateService
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
-        await SetMasterTemplateAsync(template, masterTemplate, userKey);
+        TemplateOperationStatus masterTemplateStatus = await SetMasterTemplateAsync(template, masterTemplate, userKey);
+        if (masterTemplateStatus != TemplateOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus(masterTemplateStatus, template);
+        }
 
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new TemplateSavingNotification(
@@ -432,11 +436,12 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <param name="template">The template to update.</param>
     /// <param name="masterTemplate">The master template to set, or null to remove the master template.</param>
     /// <param name="userKey">The key of the user performing the operation.</param>
-    private async Task SetMasterTemplateAsync(ITemplate template, ITemplate? masterTemplate, Guid userKey)
+    /// <returns>The status of updating the descendants of the template.</returns>
+    private async Task<TemplateOperationStatus> SetMasterTemplateAsync(ITemplate template, ITemplate? masterTemplate, Guid userKey)
     {
         if (template.MasterTemplateAlias == masterTemplate?.Alias)
         {
-            return;
+            return TemplateOperationStatus.Success;
         }
 
         if (masterTemplate != null)
@@ -475,7 +480,11 @@ public class TemplateService : RepositoryService, ITemplateService
                         childTemplate.Path = masterTemplate.Path + "," + template.Id + "," + childTemplatePath;
 
                         //Save the children with the updated path
-                        await UpdateAsync(childTemplate, userKey);
+                        Attempt<ITemplate, TemplateOperationStatus> updateAttempt = await UpdateAsync(childTemplate, userKey);
+                        if (updateAttempt.Success is false)
+                        {
+                            return updateAttempt.Status;
+                        }
                     }
                 }
             }
@@ -485,6 +494,8 @@ public class TemplateService : RepositoryService, ITemplateService
             //remove the master
             template.SetMasterTemplate(null);
         }
+
+        return TemplateOperationStatus.Success;
     }
 
     /// <summary>

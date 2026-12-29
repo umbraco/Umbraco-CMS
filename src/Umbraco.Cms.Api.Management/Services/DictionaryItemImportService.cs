@@ -5,11 +5,8 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.TemporaryFile;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Packaging;
 using Umbraco.Extensions;
-using File = System.IO.File;
 using IScopeProvider = Umbraco.Cms.Infrastructure.Scoping.IScopeProvider;
 
 namespace Umbraco.Cms.Api.Management.Services;
@@ -93,11 +90,13 @@ internal sealed class DictionaryItemImportService : IDictionaryItemImportService
         // import the UDT file
         (IDictionaryItem? DictionaryItem, DictionaryImportOperationStatus Status) importResult = await ImportUdtFile(loadResult.Document, userKey, parentKey, temporaryFile);
 
-        scope.Complete();
+        if (importResult.Status != DictionaryImportOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(importResult.Status, null);
+        }
 
-        return importResult.Status == DictionaryImportOperationStatus.Success
-            ? Attempt.SucceedWithStatus(DictionaryImportOperationStatus.Success, importResult.DictionaryItem)
-            : Attempt.FailWithStatus<IDictionaryItem?, DictionaryImportOperationStatus>(importResult.Status, null);
+        scope.Complete();
+        return Attempt.SucceedWithStatus(DictionaryImportOperationStatus.Success, importResult.DictionaryItem);
     }
 
     private async Task<(XDocument Document, DictionaryImportOperationStatus Status)> LoadUdtFileAsync(TemporaryFileModel temporaryFileModel)

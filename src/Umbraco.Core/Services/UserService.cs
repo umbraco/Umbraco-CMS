@@ -1999,6 +1999,11 @@ internal partial class UserService : RepositoryService, IUserService
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         Attempt<PasswordChangedModel, UserOperationStatus> changePasswordAttempt = await ChangePasswordAsync(userKey, new ChangeUserPasswordModel() { NewPassword = password, UserKey = userKey });
+        if (changePasswordAttempt.Success is false)
+        {
+            scope.Complete();
+            return changePasswordAttempt;
+        }
 
         Task<UserOperationStatus> enableAttempt = EnableAsync(userKey, new HashSet<Guid>() { userKey });
 
