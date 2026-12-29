@@ -56,7 +56,7 @@ internal sealed class EFCoreDetachableScopeTests : UmbracoIntegrationTest
     {
         IEFCoreScope<TestUmbracoDbContext> detached = EFCoreScopeProvider.CreateDetachedScope();
         EFCoreScopeProvider.AttachScope(detached);
-        Assert.AreSame(detached, EFCoreScopeAccessor.AmbientScope);
+        Assert.That(EFCoreScopeAccessor.AmbientScope, Is.SameAs(detached));
 
         if (publishThrowingNotification)
         {
@@ -76,11 +76,11 @@ internal sealed class EFCoreDetachableScopeTests : UmbracoIntegrationTest
 
         Assert.Multiple(() =>
         {
-            Assert.AreSame(originalScope, EFCoreScopeAccessor.AmbientScope);
-            Assert.AreSame(originalContext, EFCoreScopeProvider.AmbientScopeContext);
-            Assert.IsFalse(detachable.Attached);
-            Assert.IsNull(detachable.OriginalScope);
-            Assert.IsNull(detachable.OriginalContext);
+            Assert.That(EFCoreScopeAccessor.AmbientScope, Is.SameAs(originalScope));
+            Assert.That(EFCoreScopeProvider.AmbientScopeContext, Is.SameAs(originalContext));
+            Assert.That(detachable.Attached, Is.False);
+            Assert.That(detachable.OriginalScope, Is.Null);
+            Assert.That(detachable.OriginalContext, Is.Null);
         });
     }
 

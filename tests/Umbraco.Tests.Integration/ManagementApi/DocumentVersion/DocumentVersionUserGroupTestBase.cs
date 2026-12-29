@@ -42,13 +42,13 @@ public abstract class DocumentVersionUserGroupTestBase<T> : ManagementApiUserGro
 
         Attempt<ContentCreateResult, ContentEditingOperationStatus> createAttempt =
             await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(createAttempt.Success, $"Could not create the document: {createAttempt.Status}");
+        Assert.That(createAttempt.Success, Is.True, $"Could not create the document: {createAttempt.Status}");
 
         DocumentKey = createAttempt.Result.Content.Key;
 
         Attempt<PagedModel<ContentVersionMeta>?, ContentVersionOperationStatus> versionAttempt =
             await ContentVersionService.GetPagedContentVersionsAsync(DocumentKey, null, 0, 10);
-        Assert.IsTrue(versionAttempt.Success, $"Could not read the document versions: {versionAttempt.Status}");
+        Assert.That(versionAttempt.Success, Is.True, $"Could not read the document versions: {versionAttempt.Status}");
 
         // Version identifiers are surfaced to the API as the integer version id reinterpreted as a Guid.
         VersionId = versionAttempt.Result!.Items.First().VersionId.ToGuid();

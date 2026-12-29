@@ -83,7 +83,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startContentId: Constants.System.Root));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess));
     }
 
     [Test]
@@ -93,7 +93,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startMediaId: Constants.System.Root));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess));
     }
 
     [Test]
@@ -103,7 +103,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startContentId: _deniedContent.Id));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess));
     }
 
     [Test]
@@ -113,7 +113,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startMediaId: _deniedMedia.Id));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess));
     }
 
     [Test]
@@ -123,7 +123,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startContentId: _allowedContentChild.Id, startMediaId: _allowedMediaChild.Id));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -133,7 +133,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _rootAccessUser,
             BuildUserGroup(startContentId: Constants.System.Root, startMediaId: Constants.System.Root));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -144,7 +144,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(_restrictedUser, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess));
     }
 
     [Test]
@@ -155,7 +155,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(_restrictedUser, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess));
     }
 
     [Test]
@@ -167,7 +167,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(_restrictedUser, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -177,7 +177,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(_rootAccessUser, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -189,7 +189,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(narrowedMember, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -201,7 +201,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(narrowedMember, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingContentStartNodeAccess));
     }
 
     [Test]
@@ -213,7 +213,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(narrowedMember, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingMediaStartNodeAccess));
     }
 
     [Test]
@@ -223,7 +223,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startElementId: Constants.System.Root));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess));
     }
 
     [Test]
@@ -233,7 +233,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startElementId: _deniedElementFolder.Id));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess));
     }
 
     [Test]
@@ -243,7 +243,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _restrictedUser,
             BuildUserGroup(startElementId: _allowedElementFolderChild.Id));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -253,7 +253,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
             _rootAccessUser,
             BuildUserGroup(startElementId: Constants.System.Root));
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.Success, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.Success));
     }
 
     [Test]
@@ -264,7 +264,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(_restrictedUser, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess));
     }
 
     [Test]
@@ -276,7 +276,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         UserGroupAuthorizationStatus status = await UserGroupPermissionService.AuthorizeUpdateAsync(narrowedMember, userGroup);
 
-        Assert.AreEqual(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess, status);
+        Assert.That(status, Is.EqualTo(UserGroupAuthorizationStatus.UnauthorizedMissingElementStartNodeAccess));
     }
 
     private async Task<IUser> CreateNarrowedRootAccessGroupMemberAsync()
@@ -302,7 +302,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
     {
         Attempt<EntityContainer?, EntityContainerOperationStatus> result =
             await ElementContainerService.CreateAsync(null, name, parentKey, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Could not create the element folder: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Could not create the element folder: {result.Status}");
         return result.Result!;
     }
 
@@ -319,7 +319,7 @@ internal sealed class UserGroupPermissionServiceTests : UmbracoIntegrationTest
 
         Attempt<IUserGroup, UserGroupOperationStatus> userGroupAttempt =
             await UserGroupService.CreateAsync(userGroup, Constants.Security.SuperUserKey);
-        Assert.IsTrue(userGroupAttempt.Success, $"Could not create the user group: {userGroupAttempt.Status}");
+        Assert.That(userGroupAttempt.Success, Is.True, $"Could not create the user group: {userGroupAttempt.Status}");
 
         IUser user = UserService.CreateUserWithIdentity(alias, $"{alias}@umbraco.com");
         user.AddGroup(userGroupAttempt.Result.ToReadOnlyGroup());

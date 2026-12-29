@@ -24,8 +24,8 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.SendResetPasswordEmailAsync(email, CancellationToken.None);
 
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(UserOperationStatus.PasswordResetUnavailable, result.Result);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Result, Is.EqualTo(UserOperationStatus.PasswordResetUnavailable));
         senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Never);
     }
 
@@ -40,8 +40,8 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.SendResetPasswordEmailAsync(email, CancellationToken.None);
 
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(UserOperationStatus.ApplicationUrlNotConfigured, result.Result);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Result, Is.EqualTo(UserOperationStatus.ApplicationUrlNotConfigured));
         senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Never);
     }
 
@@ -57,8 +57,8 @@ internal sealed partial class UserServiceCrudTests
 
         var result = await userService.SendResetPasswordEmailAsync(ResetPasswordUserEmail, CancellationToken.None);
 
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(UserOperationStatus.UnknownFailure, result.Result);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Result, Is.EqualTo(UserOperationStatus.UnknownFailure));
     }
 
     private static Mock<IUserForgotPasswordSender> CreateForgotPasswordSenderMock(bool canSendNow)
@@ -81,6 +81,6 @@ internal sealed partial class UserServiceCrudTests
         };
 
         var createResult = await userService.CreateAsync(Constants.Security.SuperUserKey, createModel, true);
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
     }
 }

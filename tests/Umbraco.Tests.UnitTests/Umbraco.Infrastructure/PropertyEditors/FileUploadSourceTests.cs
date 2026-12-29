@@ -13,7 +13,7 @@ public class FileUploadSourceTests
     [TestCase("https://cdn.example.com/media/abc123/image.jpg")]
     [TestCase("http://cdn.example.com/media/abc123/image.jpg")]
     public void IsWellFormed_Accepts_Root_Relative_Paths_And_Web_Urls(string source)
-        => Assert.IsTrue(FileUploadSource.IsWellFormed(source));
+        => Assert.That(FileUploadSource.IsWellFormed(source), Is.True);
 
     [TestCase("@attacker.example.com/media/abc123/image.jpg")]
     [TestCase("//attacker.example.com/media/abc123/image.jpg")]
@@ -31,21 +31,21 @@ public class FileUploadSourceTests
     [TestCase("")]
     [TestCase(" ")]
     public void IsWellFormed_Rejects_Anything_Else(string source)
-        => Assert.IsFalse(FileUploadSource.IsWellFormed(source));
+        => Assert.That(FileUploadSource.IsWellFormed(source), Is.False);
 
     [Test]
     public void IsAcceptable_Accepts_An_Unchanged_Source_Even_When_Not_Well_Formed()
     {
         const string legacySource = "media/1234/legacy image.jpg";
 
-        Assert.IsTrue(FileUploadSource.IsAcceptable(legacySource, legacySource));
+        Assert.That(FileUploadSource.IsAcceptable(legacySource, legacySource), Is.True);
     }
 
     [Test]
     public void IsAcceptable_Rejects_A_Changed_Source_That_Is_Not_Well_Formed()
-        => Assert.IsFalse(FileUploadSource.IsAcceptable("javascript:alert(1)", "/media/abc123/image.jpg"));
+        => Assert.That(FileUploadSource.IsAcceptable("javascript:alert(1)", "/media/abc123/image.jpg"), Is.False);
 
     [Test]
     public void IsAcceptable_Accepts_A_Changed_Source_That_Is_Well_Formed()
-        => Assert.IsTrue(FileUploadSource.IsAcceptable("/media/def456/image.jpg", null));
+        => Assert.That(FileUploadSource.IsAcceptable("/media/def456/image.jpg", null), Is.True);
 }

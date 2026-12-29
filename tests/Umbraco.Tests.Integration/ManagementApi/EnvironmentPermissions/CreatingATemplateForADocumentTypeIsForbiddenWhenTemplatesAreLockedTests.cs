@@ -29,7 +29,7 @@ internal sealed class CreatingATemplateForADocumentTypeIsForbiddenWhenTemplatesA
             Url,
             new CreateDocumentTypeTemplateRequestModel { Alias = "whatever", Name = "Whatever" });
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(
             response.Headers.GetValues(Constants.Headers.DeniedPermission),
             Is.EqualTo(new[] { Constants.Permissions.Entities.Template.Create }));

@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
@@ -36,11 +36,11 @@ internal sealed class DefaultCultureAccessorTests : UmbracoIntegrationTest
             .Build();
         await LanguageService.CreateAsync(danish, Constants.Security.SuperUserKey);
 
-        Assert.AreEqual("en-US", DefaultCultureAccessor.DefaultCulture);
+        Assert.That(DefaultCultureAccessor.DefaultCulture, Is.EqualTo("en-US"));
 
         danish.IsDefault = true;
         await LanguageService.UpdateAsync(danish, Constants.Security.SuperUserKey);
 
-        Assert.AreEqual("da-DK", DefaultCultureAccessor.DefaultCulture);
+        Assert.That(DefaultCultureAccessor.DefaultCulture, Is.EqualTo("da-DK"));
     }
 }

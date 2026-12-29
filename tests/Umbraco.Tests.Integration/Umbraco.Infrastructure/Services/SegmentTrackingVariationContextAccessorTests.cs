@@ -62,15 +62,15 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
             new HashSet<string>(),
             Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
 
         var content = await DocumentCacheService.GetByKeyAsync(createResult.Result.Content!.Key);
-        Assert.IsNotNull(content);
+        Assert.That(content, Is.Not.Null);
 
         var titleValue = content.Value("title");
-        Assert.AreEqual("Default segment", titleValue);
+        Assert.That(titleValue, Is.EqualTo("Default segment"));
 
-        CollectionAssert.AreEquivalent(new[] { "segment-1", "segment-2" }, _segmentTrackingVariationContextAccessor.TrackedSegments);
+        Assert.That(_segmentTrackingVariationContextAccessor.TrackedSegments, Is.EquivalentTo(new[] { "segment-1", "segment-2" }));
     }
 
     [Test]
@@ -102,20 +102,20 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
             new HashSet<string> { "en-US", "da-DK" },
             Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
 
         var content = await DocumentCacheService.GetByKeyAsync(createResult.Result.Content!.Key);
-        Assert.IsNotNull(content);
+        Assert.That(content, Is.Not.Null);
 
         var titleValue = content.Value("title", "en-US");
-        Assert.AreEqual("Default segment, EN", titleValue);
+        Assert.That(titleValue, Is.EqualTo("Default segment, EN"));
 
-        CollectionAssert.AreEquivalent(new[] { "segment-1", "segment-2" }, _segmentTrackingVariationContextAccessor.TrackedSegments);
+        Assert.That(_segmentTrackingVariationContextAccessor.TrackedSegments, Is.EquivalentTo(new[] { "segment-1", "segment-2" }));
 
         titleValue = content.Value("title", "da-DK");
-        Assert.AreEqual("Default segment, DA", titleValue);
+        Assert.That(titleValue, Is.EqualTo("Default segment, DA"));
 
-        CollectionAssert.AreEquivalent(new[] { "segment-3", "segment-4" }, _segmentTrackingVariationContextAccessor.TrackedSegments);
+        Assert.That(_segmentTrackingVariationContextAccessor.TrackedSegments, Is.EquivalentTo(new[] { "segment-3", "segment-4" }));
     }
 
     [Test]
@@ -138,15 +138,15 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
             new HashSet<string> { "en-US" },
             Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
 
         var content = await DocumentCacheService.GetByKeyAsync(createResult.Result.Content!.Key);
-        Assert.IsNotNull(content);
+        Assert.That(content, Is.Not.Null);
 
         var titleValue = content.Value("title", "en-US");
-        Assert.AreEqual("Default segment", titleValue);
+        Assert.That(titleValue, Is.EqualTo("Default segment"));
 
-        CollectionAssert.AreEquivalent(new[] { "segment-1", "segment-2" }, _segmentTrackingVariationContextAccessor.TrackedSegments);
+        Assert.That(_segmentTrackingVariationContextAccessor.TrackedSegments, Is.EquivalentTo(new[] { "segment-1", "segment-2" }));
     }
 
     [Test]
@@ -157,7 +157,7 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
 
         var titleValue = content.Value("title");
 
-        Assert.AreEqual("Segment 2", titleValue);
+        Assert.That(titleValue, Is.EqualTo("Segment 2"));
     }
 
     [Test]
@@ -187,18 +187,18 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
             new HashSet<string> { "en-US", "da-DK" },
             Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
 
         var content = await DocumentCacheService.GetByKeyAsync(createResult.Result.Content!.Key);
-        Assert.IsNotNull(content);
+        Assert.That(content, Is.Not.Null);
 
         // Each culture stores only one of the preferred segments, so the selection must use the segments of the rendered culture.
         TrackingContext.PreferredSegments = ["segment-2", "segment-1"];
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual("Segment 1, EN", content.Value("title", "en-US"));
-            Assert.AreEqual("Segment 2, DA", content.Value("title", "da-DK"));
+            Assert.That(content.Value("title", "en-US"), Is.EqualTo("Segment 1, EN"));
+            Assert.That(content.Value("title", "da-DK"), Is.EqualTo("Segment 2, DA"));
         });
     }
 
@@ -237,19 +237,19 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
             new HashSet<string> { "en-US", "da-DK" },
             Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
 
         var content = await DocumentCacheService.GetByKeyAsync(createResult.Result.Content!.Key);
-        Assert.IsNotNull(content);
+        Assert.That(content, Is.Not.Null);
 
         // A culture with only a default segment value.
-        Assert.AreEqual("Default segment, DA", content.Value("title", "da-DK"));
+        Assert.That(content.Value("title", "da-DK"), Is.EqualTo("Default segment, DA"));
         var titleCall = TrackingContext.Calls.First(call => call.PropertyAlias == "title");
         Assert.That(titleCall.AvailableSegments, Is.Not.Null.And.Empty);
 
         // A property with no stored values at all.
         TrackingContext.Calls.Clear();
-        Assert.IsFalse(content.HasValue("bodyText", "en-US"));
+        Assert.That(content.HasValue("bodyText", "en-US"), Is.False);
         var bodyTextCall = TrackingContext.Calls.First(call => call.PropertyAlias == "bodyText");
         Assert.That(bodyTextCall.AvailableSegments, Is.Not.Null.And.Empty);
     }
@@ -262,8 +262,8 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
 
         var titleValue = content.Value("title");
 
-        Assert.AreEqual("Default segment", titleValue);
-        CollectionAssert.AreEquivalent(new[] { "segment-1", "segment-2" }, TrackingContext.Calls.First().AvailableSegments);
+        Assert.That(titleValue, Is.EqualTo("Default segment"));
+        Assert.That(TrackingContext.Calls.First().AvailableSegments, Is.EquivalentTo(new[] { "segment-1", "segment-2" }));
     }
 
     [Test]
@@ -273,12 +273,12 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
         TrackingContext.ForcedSegment = "segment-not-stored";
 
         var titleValue = content.Value("title");
-        Assert.AreEqual("Default segment", titleValue);
+        Assert.That(titleValue, Is.EqualTo("Default segment"));
 
         var titleCalls = TrackingContext.Calls.Where(call => call.PropertyAlias == "title").ToArray();
-        Assert.AreEqual(2, titleCalls.Length);
-        Assert.IsNotNull(titleCalls[0].AvailableSegments);
-        Assert.IsNull(titleCalls[1].AvailableSegments);
+        Assert.That(titleCalls.Length, Is.EqualTo(2));
+        Assert.That(titleCalls[0].AvailableSegments, Is.Not.Null);
+        Assert.That(titleCalls[1].AvailableSegments, Is.Null);
     }
 
     [Test]
@@ -289,8 +289,8 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
 
         var titleValue = content.Value("title", segment: "segment-1");
 
-        Assert.AreEqual("Segment 1", titleValue);
-        Assert.IsEmpty(TrackingContext.Calls);
+        Assert.That(titleValue, Is.EqualTo("Segment 1"));
+        Assert.That(TrackingContext.Calls, Is.Empty);
     }
 
     [Test]
@@ -301,8 +301,8 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
 
         var sourceValue = content.GetProperty("title")!.GetSourceValue();
 
-        Assert.AreEqual("Segment 2", sourceValue);
-        CollectionAssert.AreEquivalent(new[] { "segment-1", "segment-2" }, TrackingContext.TrackedSegments);
+        Assert.That(sourceValue, Is.EqualTo("Segment 2"));
+        Assert.That(TrackingContext.TrackedSegments, Is.EquivalentTo(new[] { "segment-1", "segment-2" }));
     }
 
     [Test]
@@ -313,8 +313,8 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
 
         var deliveryApiValue = content.GetProperty("title")!.GetDeliveryApiValue(false);
 
-        Assert.AreEqual("Segment 2", deliveryApiValue);
-        CollectionAssert.AreEquivalent(new[] { "segment-1", "segment-2" }, TrackingContext.TrackedSegments);
+        Assert.That(deliveryApiValue, Is.EqualTo("Segment 2"));
+        Assert.That(TrackingContext.TrackedSegments, Is.EquivalentTo(new[] { "segment-1", "segment-2" }));
     }
 
     [Test]
@@ -363,10 +363,10 @@ public class SegmentTrackingVariationContextAccessorTests : UmbracoIntegrationTe
             new HashSet<string>(),
             Constants.Security.SuperUserKey);
 
-        Assert.IsTrue(createResult.Success);
+        Assert.That(createResult.Success, Is.True);
 
         var content = await DocumentCacheService.GetByKeyAsync(createResult.Result.Content!.Key);
-        Assert.IsNotNull(content);
+        Assert.That(content, Is.Not.Null);
         return content;
     }
 

@@ -95,7 +95,14 @@ public abstract class ApiContentRequestTestBase : UmbracoIntegrationTest
         [
             new() { ChangeTypes = TreeChangeTypes.RefreshAll }
         ];
-        refresher.RefreshInternal(payloads);
-        refresher.Refresh(payloads);
+
+        // Refreshing blocks on asynchronous work. An async test runs on a synchronization context that only
+        // pumps continuations while its single thread is idle, so blocking that thread would deadlock against
+        // the continuations being waited on. A thread-pool thread carries no such context.
+        Task.Run(() =>
+        {
+            refresher.RefreshInternal(payloads);
+            refresher.Refresh(payloads);
+        }).GetAwaiter().GetResult();
     }
 }

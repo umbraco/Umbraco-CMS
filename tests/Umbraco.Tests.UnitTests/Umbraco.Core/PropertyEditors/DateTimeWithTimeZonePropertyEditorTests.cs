@@ -61,14 +61,14 @@ public class DateTimeWithTimeZonePropertyEditorTests
         var result = editor.Validate(value, false, null, PropertyValidationContext.Empty()).ToList();
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count);
+            Assert.That(result, Has.Count.EqualTo(1));
 
             var validationResult = result.First();
-            Assert.AreEqual("validation_notOneOfOptions", validationResult.ErrorMessage);
+            Assert.That(validationResult.ErrorMessage, Is.EqualTo("validation_notOneOfOptions"));
         }
     }
 
@@ -79,14 +79,14 @@ public class DateTimeWithTimeZonePropertyEditorTests
         var result = editor.Validate(value, false, null, PropertyValidationContext.Empty()).ToList();
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count);
+            Assert.That(result, Has.Count.EqualTo(1));
 
             var validationResult = result.First();
-            Assert.AreEqual("validation_invalidDate", validationResult.ErrorMessage);
+            Assert.That(validationResult.ErrorMessage, Is.EqualTo("validation_invalidDate"));
         }
     }
 
@@ -108,8 +108,8 @@ public class DateTimeWithTimeZonePropertyEditorTests
         var editor = CreateValueEditor();
         var result = editor.Validate(value, false, null, PropertyValidationContext.Empty()).ToList();
 
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Invalid, result[0].ErrorMessage);
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result[0].ErrorMessage, Is.EqualTo(Constants.Validation.ErrorMessages.Properties.Invalid));
     }
 
     [TestCaseSource(nameof(_unreadableValueTestCases))]
@@ -119,7 +119,7 @@ public class DateTimeWithTimeZonePropertyEditorTests
             new ContentPropertyData(value, new DateTimeConfiguration { TimeZones = null }),
             "{\"date\":\"2025-08-20T18:30:01+00:00\",\"timeZone\":null}");
 
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     private static readonly object[] _dateTimeWithTimeZoneParseValuesFromEditorTestCases =
@@ -152,7 +152,7 @@ public class DateTimeWithTimeZonePropertyEditorTests
                     TimeZones = null,
                 }),
             null);
-        Assert.AreEqual(expectedJson, result);
+        Assert.That(result, Is.EqualTo(expectedJson));
     }
 
     private static readonly object[][] _dateTimeWithTimeZoneParseValuesToEditorTestCases =
@@ -195,15 +195,15 @@ public class DateTimeWithTimeZonePropertyEditorTests
 
         if (expectedResult is null)
         {
-            Assert.IsNull(result);
+            Assert.That(result, Is.Null);
             return;
         }
 
-        Assert.IsNotNull(result);
-        Assert.IsInstanceOf<DateTimeEditorValue>(result);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result, Is.InstanceOf<DateTimeEditorValue>());
         var apiModel = (DateTimeEditorValue)result;
-        Assert.AreEqual(((DateTimeEditorValue)expectedResult).Date, apiModel.Date);
-        Assert.AreEqual(((DateTimeEditorValue)expectedResult).TimeZone, apiModel.TimeZone);
+        Assert.That(apiModel.Date, Is.EqualTo(((DateTimeEditorValue)expectedResult).Date));
+        Assert.That(apiModel.TimeZone, Is.EqualTo(((DateTimeEditorValue)expectedResult).TimeZone));
     }
 
     private DateTimePropertyEditorBase.DateTimeDataValueEditor CreateValueEditor(

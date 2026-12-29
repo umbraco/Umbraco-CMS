@@ -26,12 +26,12 @@ internal sealed partial class UserServiceTests
         var temporaryFileKey = Guid.NewGuid();
         await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel { Key = temporaryFileKey, FileName = "avatar.png" });
 
-        var result = await UserService.SetAvatarAsync(user.Key, temporaryFileKey);
+        var result = await SetAvatarAsync(user.Key, temporaryFileKey);
 
-        Assert.AreEqual(UserOperationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(UserOperationStatus.Success));
 
         var updatedUser = await UserService.GetAsync(user.Key);
-        Assert.IsNotNull(updatedUser?.Avatar);
+        Assert.That(updatedUser?.Avatar, Is.Not.Null);
     }
 
     [Test]
@@ -43,9 +43,9 @@ internal sealed partial class UserServiceTests
         var temporaryFileKey = Guid.NewGuid();
         await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel { Key = temporaryFileKey, FileName = "avatar.svg" });
 
-        var result = await UserService.SetAvatarAsync(user.Key, temporaryFileKey);
+        var result = await SetAvatarAsync(user.Key, temporaryFileKey);
 
-        Assert.AreEqual(UserOperationStatus.InvalidAvatar, result);
+        Assert.That(result, Is.EqualTo(UserOperationStatus.InvalidAvatar));
     }
 
     [Test]
@@ -57,8 +57,15 @@ internal sealed partial class UserServiceTests
         var temporaryFileKey = Guid.NewGuid();
         await TemporaryFileService.CreateAsync(new CreateTemporaryFileModel { Key = temporaryFileKey, FileName = "avatar.svg" });
 
-        var result = await UserService.SetAvatarAsync(user.Key, temporaryFileKey);
+        var result = await SetAvatarAsync(user.Key, temporaryFileKey);
 
-        Assert.AreEqual(UserOperationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(UserOperationStatus.Success));
     }
+
+    /// <summary>
+    /// Sets the avatar on the thread pool. Completing the scope deletes the temporary file without awaiting it, and a
+    /// continuation that is still pending when the test ends can't be posted to the test's synchronization context.
+    /// </summary>
+    private Task<UserOperationStatus> SetAvatarAsync(Guid userKey, Guid temporaryFileKey)
+        => Task.Run(() => UserService.SetAvatarAsync(userKey, temporaryFileKey));
 }

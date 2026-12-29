@@ -31,7 +31,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeAccessAsync(user, blueprintKey);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.Success));
     }
 
     [Test]
@@ -50,7 +50,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeAccessAsync(user, blueprintKey);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingPathAccess, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingPathAccess));
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeAccessAsync(user, blueprintKey);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.Success));
     }
 
     [Test]
@@ -84,7 +84,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeAccessAsync(user, Guid.NewGuid());
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.NotFound, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.NotFound));
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeAccessAsync(user, []);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.Success));
     }
 
     [Test]
@@ -108,7 +108,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeRootAccessAsync(user);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.Success, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.Success));
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeRootAccessAsync(user);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingRootAccess, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingRootAccess));
     }
 
     [Test]
@@ -135,7 +135,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeRootAccessAsync(user);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingRootAccess, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingRootAccess));
     }
 
     [Test]
@@ -151,7 +151,7 @@ public class DocumentBlueprintPermissionServiceTests
 
         DocumentBlueprintAuthorizationStatus result = await sut.AuthorizeAccessAsync(user, blueprintKey);
 
-        Assert.AreEqual(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingPathAccess, result);
+        Assert.That(result, Is.EqualTo(DocumentBlueprintAuthorizationStatus.UnauthorizedMissingPathAccess));
     }
 
     private static User CreateUser(int? startDocumentBlueprintId = null)

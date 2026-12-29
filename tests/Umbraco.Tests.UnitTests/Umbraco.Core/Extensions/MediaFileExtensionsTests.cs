@@ -19,14 +19,14 @@ public class MediaFileExtensionsTests
     [TestCase("", null)]
     [TestCase(null, null)]
     public void Entity_Reads_The_Extension_From_The_File_Path(string? mediaPath, string? expected)
-        => Assert.AreEqual(expected, new MediaEntitySlim { MediaPath = mediaPath }.GetFileExtension());
+        => Assert.That(new MediaEntitySlim { MediaPath = mediaPath }.GetFileExtension(), Is.EqualTo(expected));
 
     [Test]
     public void Entity_Reads_The_File_Path_Not_The_Item_Name()
     {
         var entity = new MediaEntitySlim { MediaPath = "/media/abc123/file.pdf", Name = "Version 2.0 mockup" };
 
-        Assert.AreEqual("pdf", entity.GetFileExtension());
+        Assert.That(entity.GetFileExtension(), Is.EqualTo("pdf"));
     }
 
     // The media built here carries an upload property and no `umbracoExtension`, which is what a custom media type
@@ -37,14 +37,14 @@ public class MediaFileExtensionsTests
     [TestCase("/media/abc123/photo.jpg?width=100", "jpg")]
     [TestCase("/media/abc123/README", null)]
     public void Media_Reads_The_Extension_From_The_Stored_File(string mediaPath, string? expected)
-        => Assert.AreEqual(expected, CreateMedia(mediaPath).GetFileExtension(CreateMediaUrlGenerators()));
+        => Assert.That(CreateMedia(mediaPath).GetFileExtension(CreateMediaUrlGenerators()), Is.EqualTo(expected));
 
     [Test]
     public void Media_Has_No_Extension_When_It_Holds_No_File()
     {
         IMedia media = CreateMedia(mediaPath: null);
 
-        Assert.IsNull(media.GetFileExtension(CreateMediaUrlGenerators()));
+        Assert.That(media.GetFileExtension(CreateMediaUrlGenerators()), Is.Null);
     }
 
     private static MediaUrlGeneratorCollection CreateMediaUrlGenerators()

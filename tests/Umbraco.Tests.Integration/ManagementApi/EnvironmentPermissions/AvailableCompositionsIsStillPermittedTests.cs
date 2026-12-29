@@ -24,7 +24,7 @@ internal sealed class AvailableCompositionsIsStillPermittedTests : EnvironmentPe
 
         var response = await Client.PostAsync(Url, JsonContent.Create(requestModel));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     /// <summary>

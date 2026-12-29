@@ -39,7 +39,7 @@ public class BlockListEditorPropertyValueEditorTests
 
         var result = editor.Validate(null, false, null, PropertyValidationContext.Empty());
 
-        Assert.IsEmpty(result);
+        Assert.That(result, Is.Empty);
     }
 
     [Test]
@@ -49,8 +49,8 @@ public class BlockListEditorPropertyValueEditorTests
 
         var result = editor.Validate(null, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Missing, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(Constants.Validation.ErrorMessages.Properties.Missing));
     }
 
     [Test]
@@ -61,8 +61,8 @@ public class BlockListEditorPropertyValueEditorTests
 
         var result = editor.Validate(value, true, null, PropertyValidationContext.Empty());
 
-        Assert.AreEqual(1, result.Count());
-        Assert.AreEqual(Constants.Validation.ErrorMessages.Properties.Empty, result.First().ErrorMessage);
+        Assert.That(result.Count(), Is.EqualTo(1));
+        Assert.That(result.First().ErrorMessage, Is.EqualTo(Constants.Validation.ErrorMessages.Properties.Empty));
     }
 
     [TestCase(0, true)]
@@ -76,14 +76,14 @@ public class BlockListEditorPropertyValueEditorTests
         var result = editor.Validate(value, false, null, PropertyValidationContext.Empty());
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(1));
 
             var validationResult = result.First();
-            Assert.AreEqual("validation_entriesShort", validationResult.ErrorMessage);
+            Assert.That(validationResult.ErrorMessage, Is.EqualTo("validation_entriesShort"));
         }
     }
 
@@ -97,14 +97,14 @@ public class BlockListEditorPropertyValueEditorTests
         var result = editor.Validate(value, false, null, PropertyValidationContext.Empty());
         if (expectedSuccess)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {
-            Assert.AreEqual(1, result.Count());
+            Assert.That(result.Count(), Is.EqualTo(1));
 
             var validationResult = result.First();
-            Assert.AreEqual("validation_entriesExceed", validationResult.ErrorMessage);
+            Assert.That(validationResult.ErrorMessage, Is.EqualTo("validation_entriesExceed"));
         }
     }
 
@@ -113,7 +113,7 @@ public class BlockListEditorPropertyValueEditorTests
     {
         var editor = CreateValueEditor();
         var result = editor.MergeVariantInvariantPropertyValue(null, null, true, ["en-US"]);
-        Assert.IsNull(result);
+        Assert.That(result, Is.Null);
     }
 
     [Test]
@@ -189,14 +189,16 @@ public class BlockListEditorPropertyValueEditorTests
         var editor = CreateValueEditor();
         var stored = editor.FromEditor(new ContentPropertyData(keyless, null), null);
 
-        Assert.IsTrue(
+        Assert.That(
             editor.ArePropertyValuesEquivalent(stored, keyless.ToJsonString()),
+            Is.True,
             "Persisting the empty-key fallback must not count as a different block value.");
 
         JsonObject differentLayoutKey = CreateBlocksJson(1);
         differentLayoutKey["layout"]!["Umbraco.BlockList"]![0]!["key"] = Guid.NewGuid().ToString();
-        Assert.IsFalse(
+        Assert.That(
             editor.ArePropertyValuesEquivalent(differentLayoutKey.ToJsonString(), keyless.ToJsonString()),
+            Is.False,
             "A layout key other than the content key is a different layout.");
     }
 
@@ -406,8 +408,8 @@ public class BlockListEditorPropertyValueEditorTests
 
     private static void AssertResultValue(object? result, int valueIndex, string expectedValue)
     {
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
         var resultAsJson = (JsonObject)JsonNode.Parse(result.ToString());
-        Assert.AreEqual(expectedValue, resultAsJson["contentData"][0]["values"][valueIndex]["value"].ToString());
+        Assert.That(resultAsJson["contentData"][0]["values"][valueIndex]["value"].ToString(), Is.EqualTo(expectedValue));
     }
 }

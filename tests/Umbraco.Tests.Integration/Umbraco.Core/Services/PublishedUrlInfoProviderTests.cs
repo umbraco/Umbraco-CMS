@@ -40,9 +40,9 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
 
         // Assert: Invariant content should only return ONE URL (for the default language)
         // not multiple URLs for each configured language
-        Assert.AreEqual(1, urls.Count, "Invariant content should only return one URL for the default language, not URLs for all configured languages");
-        Assert.IsNotNull(urls.First().Url);
-        Assert.AreEqual("en-US", urls.First().Culture, "The URL should be for the default language (en-US)");
+        Assert.That(urls.Count, Is.EqualTo(1), "Invariant content should only return one URL for the default language, not URLs for all configured languages");
+        Assert.That(urls.First().Url, Is.Not.Null);
+        Assert.That(urls.First().Culture, Is.EqualTo("en-US"), "The URL should be for the default language (en-US)");
     }
 
     [Test]
@@ -63,9 +63,9 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
         var cultureScopedUrls = await PublishedUrlInfoProvider.GetAllAsync(Textpage, "da-DK");
 
         // Assert: invariant content ignores the requested culture and returns the same urls
-        CollectionAssert.AreEquivalent(
-            allUrls.Select(x => x.Url?.ToString()),
-            cultureScopedUrls.Select(x => x.Url?.ToString()));
+        Assert.That(
+            cultureScopedUrls.Select(x => x.Url?.ToString()),
+            Is.EquivalentTo(allUrls.Select(x => x.Url?.ToString())));
     }
 
     [Test]
@@ -88,15 +88,15 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
             {
                 Domains = [new DomainModel { DomainName = "test.dk", IsoCode = "da-DK" }],
             });
-        Assert.IsTrue(updateDomainResult.Success, "Domain assignment should succeed");
+        Assert.That(updateDomainResult.Success, Is.True, "Domain assignment should succeed");
 
         // Act: Get all URLs for a child of the root with the da-DK domain
         var urls = await PublishedUrlInfoProvider.GetAllAsync(Subpage);
 
         // Assert: Should contain only the da-DK domain URL, not the default culture fallback
-        Assert.AreEqual(1, urls.Count, "Should return exactly one URL (the domain-based URL)");
-        Assert.IsNotNull(urls.First().Url);
-        Assert.AreEqual("da-DK", urls.First().Culture, "The URL should be for the domain culture (da-DK)");
+        Assert.That(urls.Count, Is.EqualTo(1), "Should return exactly one URL (the domain-based URL)");
+        Assert.That(urls.First().Url, Is.Not.Null);
+        Assert.That(urls.First().Culture, Is.EqualTo("da-DK"), "The URL should be for the domain culture (da-DK)");
         Assert.That(urls.First().Url!.Host, Is.EqualTo("test.dk"), "The URL should use the assigned domain");
     }
 
@@ -121,15 +121,15 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
         var subPageUrls = await PublishedUrlInfoProvider.GetAllAsync(Subpage);
         var childOfSecondRootUrls = await PublishedUrlInfoProvider.GetAllAsync(childOfSecondRoot);
 
-        Assert.AreEqual(1, subPageUrls.Count);
-        Assert.IsNotNull(subPageUrls.First().Url);
-        Assert.AreEqual("/textpage/text-page-1/", subPageUrls.First().Url!.ToString());
-        Assert.AreEqual(Constants.UrlProviders.Content, subPageUrls.First().Provider);
+        Assert.That(subPageUrls.Count, Is.EqualTo(1));
+        Assert.That(subPageUrls.First().Url, Is.Not.Null);
+        Assert.That(subPageUrls.First().Url!.ToString(), Is.EqualTo("/textpage/text-page-1/"));
+        Assert.That(subPageUrls.First().Provider, Is.EqualTo(Constants.UrlProviders.Content));
 
-        Assert.AreEqual(1, childOfSecondRootUrls.Count);
-        Assert.IsNotNull(childOfSecondRootUrls.First().Url);
-        Assert.AreEqual("/second-root/text-page-1/", childOfSecondRootUrls.First().Url!.ToString());
-        Assert.AreEqual(Constants.UrlProviders.Content, childOfSecondRootUrls.First().Provider);
+        Assert.That(childOfSecondRootUrls.Count, Is.EqualTo(1));
+        Assert.That(childOfSecondRootUrls.First().Url, Is.Not.Null);
+        Assert.That(childOfSecondRootUrls.First().Url!.ToString(), Is.EqualTo("/second-root/text-page-1/"));
+        Assert.That(childOfSecondRootUrls.First().Provider, Is.EqualTo(Constants.UrlProviders.Content));
     }
 
     [Test]
@@ -153,20 +153,20 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
         var childOfSecondRootUrls = await PublishedUrlInfoProvider.GetAllAsync(childOfSecondRoot);
 
         // Assert the url of subpage is correct
-        Assert.AreEqual(1, subPageUrls.Count);
-        Assert.IsNotNull(subPageUrls.First().Url);
-        Assert.AreEqual("/text-page-1/", subPageUrls.First().Url!.ToString());
-        Assert.AreEqual(Constants.UrlProviders.Content, subPageUrls.First().Provider);
-        Assert.AreEqual(Subpage.Key, DocumentUrlService.GetDocumentKeyByRoute("/text-page-1/", "en-US", null, false));
+        Assert.That(subPageUrls.Count, Is.EqualTo(1));
+        Assert.That(subPageUrls.First().Url, Is.Not.Null);
+        Assert.That(subPageUrls.First().Url!.ToString(), Is.EqualTo("/text-page-1/"));
+        Assert.That(subPageUrls.First().Provider, Is.EqualTo(Constants.UrlProviders.Content));
+        Assert.That(DocumentUrlService.GetDocumentKeyByRoute("/text-page-1/", "en-US", null, false), Is.EqualTo(Subpage.Key));
 
         // Assert the url of child of second root is not exposed
-        Assert.AreEqual(1, childOfSecondRootUrls.Count);
-        Assert.IsNull(childOfSecondRootUrls.First().Url);
+        Assert.That(childOfSecondRootUrls.Count, Is.EqualTo(1));
+        Assert.That(childOfSecondRootUrls.First().Url, Is.Null);
         Assert.That(childOfSecondRootUrls.First().Message, Does.Contain("Textpage > Text Page 1"), "The colliding document should be reported by its path.");
-        Assert.AreEqual(Constants.UrlProviders.Content, childOfSecondRootUrls.First().Provider);
+        Assert.That(childOfSecondRootUrls.First().Provider, Is.EqualTo(Constants.UrlProviders.Content));
 
         // Ensure the url without hide top level is not finding the child of second root
-        Assert.AreNotEqual(childOfSecondRoot.Key, DocumentUrlService.GetDocumentKeyByRoute("/second-root/text-page-1/", "en-US", null, false));
+        Assert.That(DocumentUrlService.GetDocumentKeyByRoute("/second-root/text-page-1/", "en-US", null, false), Is.Not.EqualTo(childOfSecondRoot.Key));
     }
 
     [Test]
@@ -183,10 +183,10 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
         var urls = await PublishedUrlInfoProvider.GetAllAsync(rootPage, "da-DK");
 
         UrlInfo info = urls.Single();
-        Assert.IsNull(info.Url);
-        Assert.AreEqual(
-            GetRequiredService<ILocalizedTextService>().Localize("content", "routeErrorNoDomainForCulture", ["Danish"]),
-            info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(
+            info.Message,
+            Is.EqualTo(GetRequiredService<ILocalizedTextService>().Localize("content", "routeErrorNoDomainForCulture", ["Danish"])));
     }
 
     [Test]
@@ -208,10 +208,10 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
         var urls = await PublishedUrlInfoProvider.GetAllAsync(publishedChild, "en-US");
 
         UrlInfo info = urls.Single();
-        Assert.IsNull(info.Url);
-        Assert.AreEqual(
-            GetRequiredService<ILocalizedTextService>().Localize("content", "parentCultureNotPublished", ["Root Page"]),
-            info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(
+            info.Message,
+            Is.EqualTo(GetRequiredService<ILocalizedTextService>().Localize("content", "parentCultureNotPublished", ["Root Page"])));
     }
 
     [Test]
@@ -231,10 +231,10 @@ internal sealed class PublishedUrlInfoProviderTests : PublishedUrlInfoProviderTe
 
         // The invariant root must not be reported as unpublished in the culture; the real reason is the missing hostname.
         UrlInfo info = urls.Single();
-        Assert.IsNull(info.Url);
-        Assert.AreEqual(
-            GetRequiredService<ILocalizedTextService>().Localize("content", "routeErrorNoDomainForCulture", ["Danish"]),
-            info.Message);
+        Assert.That(info.Url, Is.Null);
+        Assert.That(
+            info.Message,
+            Is.EqualTo(GetRequiredService<ILocalizedTextService>().Localize("content", "routeErrorNoDomainForCulture", ["Danish"])));
     }
 
     private async Task<IContentType> CreateVariantContentTypeAsync()

@@ -46,10 +46,10 @@ public class WebhookServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.IsFalse(createResult.Success);
-            Assert.AreEqual(WebhookOperationStatus.InvalidHeaders, createResult.Status);
-            Assert.IsFalse(updateResult.Success);
-            Assert.AreEqual(WebhookOperationStatus.InvalidHeaders, updateResult.Status);
+            Assert.That(createResult.Success, Is.False);
+            Assert.That(createResult.Status, Is.EqualTo(WebhookOperationStatus.InvalidHeaders));
+            Assert.That(updateResult.Success, Is.False);
+            Assert.That(updateResult.Status, Is.EqualTo(WebhookOperationStatus.InvalidHeaders));
         });
     }
 
@@ -66,8 +66,8 @@ public class WebhookServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(WebhookOperationStatus.Success, createResult.Status);
-            Assert.AreEqual(WebhookOperationStatus.Success, updateResult.Status);
+            Assert.That(createResult.Status, Is.EqualTo(WebhookOperationStatus.Success));
+            Assert.That(updateResult.Status, Is.EqualTo(WebhookOperationStatus.Success));
         });
     }
 

@@ -80,8 +80,8 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         ContentService.Publish(root, ["*"]);
         await AssignDomainAsync(root);
 
-        Assert.IsTrue(UpdateVariationContext());
-        Assert.AreEqual(DomainCulture, _variationContextAccessor.VariationContext?.Culture);
+        Assert.That(UpdateVariationContext(), Is.True);
+        Assert.That(_variationContextAccessor.VariationContext?.Culture, Is.EqualTo(DomainCulture));
     }
 
     [Test]
@@ -91,8 +91,8 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         ContentService.Publish(root, ["*"]);
         await AssignDomainAsync(root);
 
-        Assert.IsTrue(UpdateVariationContext());
-        Assert.AreEqual(DomainCulture, _variationContextAccessor.VariationContext?.Culture);
+        Assert.That(UpdateVariationContext(), Is.True);
+        Assert.That(_variationContextAccessor.VariationContext?.Culture, Is.EqualTo(DomainCulture));
     }
 
     [Test]
@@ -102,7 +102,7 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         ContentService.Publish(root, [DefaultCulture]);
         await AssignDomainAsync(root);
 
-        Assert.IsFalse(UpdateVariationContext());
+        Assert.That(UpdateVariationContext(), Is.False);
     }
 
     [Test]
@@ -111,7 +111,7 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         IContent root = await CreateRootAsync(ContentVariation.Nothing);
         await AssignDomainAsync(root);
 
-        Assert.IsFalse(UpdateVariationContext());
+        Assert.That(UpdateVariationContext(), Is.False);
     }
 
     [Test]
@@ -123,11 +123,11 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         IContent child = CreatePublishedChild(root);
         await AssignDomainAsync(child);
 
-        Assert.IsTrue(UpdateVariationContext(), "The domain should resolve while the whole path is published.");
+        Assert.That(UpdateVariationContext(), Is.True, "The domain should resolve while the whole path is published.");
 
         ContentService.Unpublish(root);
 
-        Assert.IsFalse(UpdateVariationContext());
+        Assert.That(UpdateVariationContext(), Is.False);
     }
 
     [Test]
@@ -142,10 +142,10 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         Interlocked.Exchange(ref _contentReads, 0);
         for (var i = 0; i < 10; i++)
         {
-            Assert.IsFalse(UpdateVariationContext());
+            Assert.That(UpdateVariationContext(), Is.False);
         }
 
-        Assert.AreEqual(0, _contentReads, "Resolving a domain must not read content from the database on every request.");
+        Assert.That(_contentReads, Is.EqualTo(0), "Resolving a domain must not read content from the database on every request.");
     }
 
     [Test]
@@ -157,15 +157,15 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         await AssignDomainAsync(root);
         ContentService.Unpublish(root);
 
-        Assert.IsTrue(ContentService.GetById(child.Key)!.Published, "The child stays published when its parent is unpublished.");
+        Assert.That(ContentService.GetById(child.Key)!.Published, Is.True, "The child stays published when its parent is unpublished.");
 
         Interlocked.Exchange(ref _contentReads, 0);
         for (var i = 0; i < 10; i++)
         {
-            Assert.IsFalse(UpdateVariationContext());
+            Assert.That(UpdateVariationContext(), Is.False);
         }
 
-        Assert.AreEqual(0, _contentReads, "Resolving a domain must not read content from the database.");
+        Assert.That(_contentReads, Is.EqualTo(0), "Resolving a domain must not read content from the database.");
     }
 
     [Test]
@@ -175,14 +175,14 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         ContentService.Publish(root, ["*"]);
         await AssignDomainAsync(root);
 
-        Assert.IsTrue(UpdateVariationContext());
+        Assert.That(UpdateVariationContext(), Is.True);
 
         ContentService.Unpublish(root);
-        Assert.IsFalse(UpdateVariationContext());
+        Assert.That(UpdateVariationContext(), Is.False);
 
         ContentService.Publish(root, ["*"]);
-        Assert.IsTrue(UpdateVariationContext());
-        Assert.AreEqual(DomainCulture, _variationContextAccessor.VariationContext?.Culture);
+        Assert.That(UpdateVariationContext(), Is.True);
+        Assert.That(_variationContextAccessor.VariationContext?.Culture, Is.EqualTo(DomainCulture));
     }
 
     private bool UpdateVariationContext()
@@ -232,7 +232,7 @@ internal sealed class PublishedRouterDomainTests : UmbracoIntegrationTest
         var result = await GetRequiredService<IDomainService>().UpdateDomainsAsync(
             content.Key,
             new DomainsUpdateModel { Domains = [new DomainModel { DomainName = DomainHost, IsoCode = DomainCulture }] });
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 
     private sealed class ContentReadCounter : IInterceptor

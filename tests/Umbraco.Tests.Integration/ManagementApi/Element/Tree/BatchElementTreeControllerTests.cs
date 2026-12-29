@@ -62,12 +62,12 @@ public class BatchElementTreeControllerTests : ManagementApiUserGroupTestBase<Ba
             x.Batch(CancellationToken.None, new HashSet<Guid> { childFolder.Key, otherFolder.Key, permittedFolder.Key }, null));
         var response = await Client.GetAsync(url);
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
         var result = await response.Content.ReadFromJsonAsync<BatchResponseModel<ElementTreeItemResponseModel>>(JsonSerializerOptions);
-        Assert.IsNotNull(result);
-        Assert.AreEqual(2, result.Total);
-        CollectionAssert.AreEqual(new[] { childFolder.Key, permittedFolder.Key }, result.Items.Select(x => x.Id));
-        Assert.AreEqual(permittedFolder.Key, result.Items.First().Parent?.Id);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Total, Is.EqualTo(2));
+        Assert.That(result.Items.Select(x => x.Id), Is.EqualTo(new[] { childFolder.Key, permittedFolder.Key }).AsCollection);
+        Assert.That(result.Items.First().Parent?.Id, Is.EqualTo(permittedFolder.Key));
     }
 
     private async Task<EntityContainer> CreateFolderAsync(Guid? parentKey)
@@ -77,7 +77,7 @@ public class BatchElementTreeControllerTests : ManagementApiUserGroupTestBase<Ba
             $"Folder {Guid.NewGuid()}",
             parentKey,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
         return result.Result!;
     }
 }

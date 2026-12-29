@@ -25,7 +25,7 @@ public class UpdateDocumentBlueprintFolderControllerTests
             $"Test Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the folder: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the folder: {result.Status}");
         _folderKey = result.Result!.Key;
     }
 

@@ -28,13 +28,13 @@ public class DistributedLockTimeoutExtensionsTests
         // client abandons the command, so the derived value must always outlast the wait.
         TimeSpan lockTimeout = TimeSpan.FromMilliseconds(2500);
 
-        Assert.Greater(lockTimeout.ToLockCommandTimeoutSeconds(), lockTimeout.TotalSeconds);
+        Assert.That(lockTimeout.ToLockCommandTimeoutSeconds(), Is.GreaterThan(lockTimeout.TotalSeconds));
     }
 
     [Test]
     public void Cannot_Derive_No_Limit_At_All()
     {
         // Zero seconds means no limit to supported providers, which would leave the command unbounded.
-        Assert.AreNotEqual(0, TimeSpan.Zero.ToLockCommandTimeoutSeconds());
+        Assert.That(TimeSpan.Zero.ToLockCommandTimeoutSeconds(), Is.Not.EqualTo(0));
     }
 }

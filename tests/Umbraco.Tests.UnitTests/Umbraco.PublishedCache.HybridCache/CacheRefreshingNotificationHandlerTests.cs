@@ -75,7 +75,7 @@ public class CacheRefreshingNotificationHandlerTests
             CancellationToken.None);
 #pragma warning restore CS0618 // Type or member is obsolete
 
-        Assert.AreEqual(new[] { "clear", "rebuild", "clear", "rebuild" }, calls);
+        Assert.That(calls, Is.EqualTo(new[] { "clear", "rebuild", "clear", "rebuild" }));
     }
 
     /// <summary>

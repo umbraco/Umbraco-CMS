@@ -110,7 +110,7 @@ public class BackOfficeUserManagerTests
         IdentityResult result = await sut.ChangePasswordAsync(user, "currentPassword", "newPassword");
 
         // Assert
-        Assert.IsTrue(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         VerifyPublishedAsynchronously<UserPasswordChangedNotification>();
     }
 
@@ -134,7 +134,7 @@ public class BackOfficeUserManagerTests
         IdentityResult result = await sut.ChangePasswordWithResetAsync(user.Id, "resetToken", "newPassword");
 
         // Assert
-        Assert.IsTrue(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         VerifyPublishedAsynchronously<UserPasswordResetNotification>();
     }
 
@@ -154,7 +154,7 @@ public class BackOfficeUserManagerTests
 
         // Assert
         VerifyPublishedAsynchronously<UserLogoutSuccessNotification>();
-        Assert.AreEqual(signOutRedirectUrl, result.SignOutRedirectUrl);
+        Assert.That(result.SignOutRedirectUrl, Is.EqualTo(signOutRedirectUrl));
     }
 
     private void VerifyPublishedAsynchronously<TNotification>()

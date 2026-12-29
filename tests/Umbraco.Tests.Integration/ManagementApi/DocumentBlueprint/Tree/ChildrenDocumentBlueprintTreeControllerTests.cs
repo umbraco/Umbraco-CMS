@@ -43,7 +43,7 @@ public class ChildrenDocumentBlueprintTreeControllerTests : ManagementApiUserGro
             $"Test Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(folder.Success, $"Failed to create the folder: {folder.Status}");
+        Assert.That(folder.Success, Is.True, $"Failed to create the folder: {folder.Status}");
         _folderKey = folder.Result!.Key;
 
         var blueprint = await ContentBlueprintEditingService.CreateAsync(
@@ -54,7 +54,7 @@ public class ChildrenDocumentBlueprintTreeControllerTests : ManagementApiUserGro
                 Variants = [new VariantModel { Name = $"Blueprint {Guid.NewGuid()}" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(blueprint.Success, $"Failed to create the blueprint: {blueprint.Status}");
+        Assert.That(blueprint.Success, Is.True, $"Failed to create the blueprint: {blueprint.Status}");
         _blueprintKey = blueprint.Result.Content!.Key;
     }
 
@@ -100,12 +100,12 @@ public class ChildrenDocumentBlueprintTreeControllerTests : ManagementApiUserGro
 
         var response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         var result = await response.Content
             .ReadFromJsonAsync<PagedViewModel<DocumentBlueprintTreeItemResponseModel>>(JsonSerializerOptions);
 
-        Assert.IsNotNull(result);
-        Assert.AreEqual(0, result.Total, "A user with no blueprint start node must not see any children.");
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Total, Is.EqualTo(0), "A user with no blueprint start node must not see any children.");
     }
 }

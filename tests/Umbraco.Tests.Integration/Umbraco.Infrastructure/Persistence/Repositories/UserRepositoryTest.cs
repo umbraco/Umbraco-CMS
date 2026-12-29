@@ -238,7 +238,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
         using (provider.CreateCoreScope(autoComplete: true))
         {
             versionService.Setup(x => x.IsCacheSynced<IUser>()).Returns(true);
-            Assert.AreEqual(user.SecurityStamp, repository.Get(user.Id)!.SecurityStamp);
+            Assert.That(repository.Get(user.Id)!.SecurityStamp, Is.EqualTo(user.SecurityStamp));
 
             // Another server changes the stamp in the database.
             ScopeAccessor.AmbientScope.Database.Execute(ScopeAccessor.AmbientScope.SqlContext.Sql()
@@ -250,7 +250,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             syncService.Setup(x => x.SyncInternal(It.IsAny<CancellationToken>()))
                 .Callback(() => caches.IsolatedCaches.GetOrCreate<IUser>().Clear());
 
-            Assert.AreEqual(NewStamp, repository.Get(user.Id)!.SecurityStamp);
+            Assert.That(repository.Get(user.Id)!.SecurityStamp, Is.EqualTo(NewStamp));
             syncService.Verify(x => x.SyncInternal(It.IsAny<CancellationToken>()), Times.Once);
         }
     }
@@ -279,7 +279,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 .Update<UserDto>(u => u.Set(x => x.SecurityStampToken, NewStamp))
                 .Where<UserDto>(x => x.Id == user.Id));
 
-            Assert.AreEqual(originalStamp, repository.Get(user.Id)!.SecurityStamp);
+            Assert.That(repository.Get(user.Id)!.SecurityStamp, Is.EqualTo(originalStamp));
             syncService.Verify(x => x.SyncInternal(It.IsAny<CancellationToken>()), Times.Never);
         }
     }
@@ -301,7 +301,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             var user = UserBuilderInstance.WithoutIdentity().Build();
             repository.Save(user);
 
-            Assert.IsNotNull(repository.Get(user.Id));
+            Assert.That(repository.Get(user.Id), Is.Not.Null);
             versionService.Verify(x => x.IsCacheSynced<IUser>(), Times.Never);
             syncService.Verify(x => x.SyncInternal(It.IsAny<CancellationToken>()), Times.Never);
         }
@@ -405,7 +405,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             var result = repository.Count(query);
 
             // Assert
-            Assert.AreEqual(2, result);
+            Assert.That(result, Is.EqualTo(2));
         }
     }
 
@@ -441,7 +441,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                     filter: provider.CreateQuery<IUser>().Where(x => x.Id > -1));
 
                 // Assert
-                Assert.AreEqual(2, totalRecs);
+                Assert.That(totalRecs, Is.EqualTo(2));
             }
             finally
             {
@@ -481,7 +481,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                     filter: provider.CreateQuery<IUser>().Where(x => x.Id == -1));
 
                 // Assert
-                Assert.AreEqual(1, totalRecs);
+                Assert.That(totalRecs, Is.EqualTo(1));
             }
             finally
             {
@@ -548,9 +548,9 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: new[] { UserState.Active },
                 userKinds: null).ToArray();
 
-            Assert.AreEqual(1, activeTotal);
-            Assert.AreEqual(1, activeResults.Length);
-            Assert.AreEqual("ActiveUser", activeResults[0].Name);
+            Assert.That(activeTotal, Is.EqualTo(1));
+            Assert.That(activeResults, Has.Length.EqualTo(1));
+            Assert.That(activeResults[0].Name, Is.EqualTo("ActiveUser"));
 
             // Test filtering by Disabled state - should only return the disabled user.
             var disabledResults = repository.GetPagedResultsByQuery(
@@ -565,9 +565,9 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: new[] { UserState.Disabled },
                 userKinds: null).ToArray();
 
-            Assert.AreEqual(1, disabledTotal);
-            Assert.AreEqual(1, disabledResults.Length);
-            Assert.AreEqual("DisabledUser", disabledResults[0].Name);
+            Assert.That(disabledTotal, Is.EqualTo(1));
+            Assert.That(disabledResults, Has.Length.EqualTo(1));
+            Assert.That(disabledResults[0].Name, Is.EqualTo("DisabledUser"));
 
             // Test filtering by LockedOut state - should only return the locked out user.
             var lockedOutResults = repository.GetPagedResultsByQuery(
@@ -582,9 +582,9 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: new[] { UserState.LockedOut },
                 userKinds: null).ToArray();
 
-            Assert.AreEqual(1, lockedOutTotal);
-            Assert.AreEqual(1, lockedOutResults.Length);
-            Assert.AreEqual("LockedOutUser", lockedOutResults[0].Name);
+            Assert.That(lockedOutTotal, Is.EqualTo(1));
+            Assert.That(lockedOutResults, Has.Length.EqualTo(1));
+            Assert.That(lockedOutResults[0].Name, Is.EqualTo("LockedOutUser"));
 
             // Test filtering by multiple states (Active OR Disabled).
             var multiStateResults = repository.GetPagedResultsByQuery(
@@ -599,8 +599,8 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: new[] { UserState.Active, UserState.Disabled },
                 userKinds: null).ToArray();
 
-            Assert.AreEqual(2, multiStateTotal);
-            Assert.AreEqual(2, multiStateResults.Length);
+            Assert.That(multiStateTotal, Is.EqualTo(2));
+            Assert.That(multiStateResults, Has.Length.EqualTo(2));
         }
     }
 
@@ -650,9 +650,9 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: null,
                 userKinds: new[] { UserKind.Default }).ToArray();
 
-            Assert.AreEqual(2, defaultTotal);
-            Assert.IsTrue(defaultResults.Any(x => x.Name == "DefaultUser"));
-            Assert.IsFalse(defaultResults.Any(x => x.Name == "ApiUser"));
+            Assert.That(defaultTotal, Is.EqualTo(2));
+            Assert.That(defaultResults.Any(x => x.Name == "DefaultUser"), Is.True);
+            Assert.That(defaultResults.Any(x => x.Name == "ApiUser"), Is.False);
 
             // Test filtering by Api kind - should only return the API user.
             var apiResults = repository.GetPagedResultsByQuery(
@@ -667,9 +667,9 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: null,
                 userKinds: new[] { UserKind.Api }).ToArray();
 
-            Assert.AreEqual(1, apiTotal);
-            Assert.AreEqual(1, apiResults.Length);
-            Assert.AreEqual("ApiUser", apiResults[0].Name);
+            Assert.That(apiTotal, Is.EqualTo(1));
+            Assert.That(apiResults.Length, Is.EqualTo(1));
+            Assert.That(apiResults[0].Name, Is.EqualTo("ApiUser"));
 
             // Test with no kind filter - should return all users regardless of kind.
             var allResults = repository.GetPagedResultsByQuery(
@@ -684,9 +684,9 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 userState: null,
                 userKinds: null).ToArray();
 
-            Assert.AreEqual(3, allTotal);
-            Assert.IsTrue(allResults.Any(x => x.Name == "DefaultUser"));
-            Assert.IsTrue(allResults.Any(x => x.Name == "ApiUser"));
+            Assert.That(allTotal, Is.EqualTo(3));
+            Assert.That(allResults.Any(x => x.Name == "DefaultUser"), Is.True);
+            Assert.That(allResults.Any(x => x.Name == "ApiUser"), Is.True);
         }
     }
 
@@ -715,7 +715,7 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             var updatedUser = repository.Get(user.Key);
 
             // Ensure the Security Stamp is invalidated & no longer the same
-            Assert.AreNotEqual(originalSecurityStamp, updatedUser.SecurityStamp);
+            Assert.That(updatedUser.SecurityStamp, Is.Not.EqualTo(originalSecurityStamp));
         }
     }
 
@@ -742,12 +742,12 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
                 .Where<UserLoginDto>(x => x.SessionId == sessionId));
 
             var isValid = repository.ValidateLoginSession(user.Id, sessionId);
-            Assert.IsFalse(isValid);
+            Assert.That(isValid, Is.False);
 
             // create a new one
             sessionId = repository.CreateLoginSession(user.Id, "1.2.3.4");
             isValid = repository.ValidateLoginSession(user.Id, sessionId);
-            Assert.IsTrue(isValid);
+            Assert.That(isValid, Is.True);
         }
     }
 
@@ -803,14 +803,14 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
             Assert.That(updatedItem.IsApproved, Is.EqualTo(resolved.IsApproved));
             Assert.That(updatedItem.RawPasswordValue, Is.EqualTo(resolved.RawPasswordValue));
             Assert.That(updatedItem.IsLockedOut, Is.EqualTo(resolved.IsLockedOut));
-            Assert.IsTrue(updatedItem.StartContentIds.UnsortedSequenceEqual(resolved.StartContentIds));
-            Assert.IsTrue(updatedItem.StartMediaIds.UnsortedSequenceEqual(resolved.StartMediaIds));
+            Assert.That(updatedItem.StartContentIds.UnsortedSequenceEqual(resolved.StartContentIds), Is.True);
+            Assert.That(updatedItem.StartMediaIds.UnsortedSequenceEqual(resolved.StartMediaIds), Is.True);
             Assert.That(updatedItem.Email, Is.EqualTo(resolved.Email));
             Assert.That(updatedItem.Username, Is.EqualTo(resolved.Username));
             Assert.That(updatedItem.AllowedSections.Count(), Is.EqualTo(resolved.AllowedSections.Count()));
             foreach (var allowedSection in resolved.AllowedSections)
             {
-                Assert.IsTrue(updatedItem.AllowedSections.Contains(allowedSection));
+                Assert.That(updatedItem.AllowedSections, Does.Contain(allowedSection));
             }
         }
     }
@@ -869,14 +869,14 @@ internal sealed class UserRepositoryTest : UmbracoIntegrationTest
         Assert.That(updatedItem.IsApproved, Is.EqualTo(originalUser.IsApproved));
         Assert.That(updatedItem.RawPasswordValue, Is.EqualTo(originalUser.RawPasswordValue));
         Assert.That(updatedItem.IsLockedOut, Is.EqualTo(originalUser.IsLockedOut));
-        Assert.IsTrue(updatedItem.StartContentIds.UnsortedSequenceEqual(originalUser.StartContentIds));
-        Assert.IsTrue(updatedItem.StartMediaIds.UnsortedSequenceEqual(originalUser.StartMediaIds));
+        Assert.That(updatedItem.StartContentIds.UnsortedSequenceEqual(originalUser.StartContentIds), Is.True);
+        Assert.That(updatedItem.StartMediaIds.UnsortedSequenceEqual(originalUser.StartMediaIds), Is.True);
         Assert.That(updatedItem.Email, Is.EqualTo(originalUser.Email));
         Assert.That(updatedItem.Username, Is.EqualTo(originalUser.Username));
         Assert.That(updatedItem.AllowedSections.Count(), Is.EqualTo(originalUser.AllowedSections.Count()));
         foreach (var allowedSection in originalUser.AllowedSections)
         {
-            Assert.IsTrue(updatedItem.AllowedSections.Contains(allowedSection));
+            Assert.That(updatedItem.AllowedSections, Does.Contain(allowedSection));
         }
     }
 

@@ -102,11 +102,11 @@ internal sealed class DatabaseSavepointExtensionsTests : UmbracoIntegrationTest
             AssumeSavepointsAreSupported(database);
             InsertKey(database, "before");
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => database.ExecuteInSavepointAsync<int>(async () =>
+            await Assert.ThatAsync(() => database.ExecuteInSavepointAsync<int>(async () =>
             {
                 await database.InsertAsync(CreateKeyValue("inside"));
                 throw new InvalidOperationException();
-            }));
+            }), Throws.TypeOf<InvalidOperationException>());
 
             await database.ExecuteInSavepointAsync(() => database.InsertAsync(CreateKeyValue("after")));
             scope.Complete();

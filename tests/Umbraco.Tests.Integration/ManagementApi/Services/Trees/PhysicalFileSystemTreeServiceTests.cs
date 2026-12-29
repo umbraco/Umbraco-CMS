@@ -38,12 +38,12 @@ public class PhysicalFileSystemTreeServiceTests : FileSystemTreeServiceTestsBase
 
         FileSystemTreeItemPresentationModel[] treeModels = service.GetSiblingsViewModels("wwwroot/css/test2.css", 1, 1, out long before, out var after);
 
-        Assert.AreEqual(3, treeModels.Length);
-        Assert.AreEqual(treeModels[0].Name, "test.css");
-        Assert.AreEqual(treeModels[1].Name, "test2.css");
-        Assert.AreEqual(treeModels[2].Name, "test3.css");
-        Assert.AreEqual(before, 0);
-        Assert.AreEqual(after, 1);
+        Assert.That(treeModels.Length, Is.EqualTo(3));
+        Assert.That("test.css", Is.EqualTo(treeModels[0].Name));
+        Assert.That("test2.css", Is.EqualTo(treeModels[1].Name));
+        Assert.That("test3.css", Is.EqualTo(treeModels[2].Name));
+        Assert.That(0, Is.EqualTo(before));
+        Assert.That(1, Is.EqualTo(after));
     }
 
     [Test]
@@ -53,12 +53,12 @@ public class PhysicalFileSystemTreeServiceTests : FileSystemTreeServiceTestsBase
 
         FileSystemTreeItemPresentationModel[] treeModels = service.GetAncestorModels(ToSystemPath("wwwroot", "css", "test.css"), true);
 
-        Assert.AreEqual(4, treeModels.Length);
-        Assert.AreEqual("/", treeModels[0].Path);
-        Assert.AreEqual("/wwwroot", treeModels[1].Path);
-        Assert.AreEqual("/wwwroot/css", treeModels[2].Path);
-        Assert.AreEqual("/wwwroot/css/test.css", treeModels[3].Path);
-        Assert.AreEqual("test.css", treeModels[3].Name);
+        Assert.That(treeModels.Length, Is.EqualTo(4));
+        Assert.That(treeModels[0].Path, Is.EqualTo("/"));
+        Assert.That(treeModels[1].Path, Is.EqualTo("/wwwroot"));
+        Assert.That(treeModels[2].Path, Is.EqualTo("/wwwroot/css"));
+        Assert.That(treeModels[3].Path, Is.EqualTo("/wwwroot/css/test.css"));
+        Assert.That(treeModels[3].Name, Is.EqualTo("test.css"));
     }
 
     [Test]
@@ -68,11 +68,11 @@ public class PhysicalFileSystemTreeServiceTests : FileSystemTreeServiceTestsBase
 
         FileSystemTreeItemPresentationModel[] treeModels = service.GetPathViewModels(string.Empty, 0, int.MaxValue, out var totalItems);
 
-        Assert.IsNotEmpty(treeModels);
-        Assert.AreEqual(totalItems, 2);
-        Assert.AreEqual(treeModels.Length, totalItems);
-        Assert.AreEqual(treeModels[0].Name, "App_Plugins");
-        Assert.AreEqual(treeModels[1].Name, "wwwroot");
+        Assert.That(treeModels, Is.Not.Empty);
+        Assert.That(2, Is.EqualTo(totalItems));
+        Assert.That(totalItems, Is.EqualTo(treeModels.Length));
+        Assert.That("App_Plugins", Is.EqualTo(treeModels[0].Name));
+        Assert.That("wwwroot", Is.EqualTo(treeModels[1].Name));
     }
 
     [Test]
@@ -82,10 +82,10 @@ public class PhysicalFileSystemTreeServiceTests : FileSystemTreeServiceTestsBase
 
         FileSystemTreeItemPresentationModel[] treeModels = service.GetPathViewModels("App_Plugins/test-extension", 0, int.MaxValue, out var totalItems);
 
-        Assert.IsNotEmpty(treeModels);
-        Assert.AreEqual(totalItems, 1);
-        Assert.AreEqual(treeModels.Length, totalItems);
-        Assert.AreEqual(treeModels[0].Name, "test.js");
+        Assert.That(treeModels, Is.Not.Empty);
+        Assert.That(1, Is.EqualTo(totalItems));
+        Assert.That(totalItems, Is.EqualTo(treeModels.Length));
+        Assert.That("test.js", Is.EqualTo(treeModels[0].Name));
     }
 
     private PhysicalFileSystemTreeService CreateService()

@@ -47,8 +47,8 @@ internal sealed class RuntimeStateTests : UmbracoIntegrationTest
 
         RuntimeState.DetermineRuntimeLevel();
 
-        Assert.AreEqual(RuntimeLevel.Run, RuntimeState.Level);
-        Assert.AreEqual(RuntimeLevelReason.Run, RuntimeState.Reason);
+        Assert.That(RuntimeState.Level, Is.EqualTo(RuntimeLevel.Run));
+        Assert.That(RuntimeState.Reason, Is.EqualTo(RuntimeLevelReason.Run));
     }
 
     [Test]
@@ -56,8 +56,8 @@ internal sealed class RuntimeStateTests : UmbracoIntegrationTest
     {
         RuntimeState.DetermineRuntimeLevel();
 
-        Assert.AreEqual(RuntimeLevel.Upgrading, RuntimeState.Level);
-        Assert.AreEqual(RuntimeLevelReason.UpgradePackageMigrations, RuntimeState.Reason);
+        Assert.That(RuntimeState.Level, Is.EqualTo(RuntimeLevel.Upgrading));
+        Assert.That(RuntimeState.Reason, Is.EqualTo(RuntimeLevelReason.UpgradePackageMigrations));
     }
 
     [Test]
@@ -68,8 +68,8 @@ internal sealed class RuntimeStateTests : UmbracoIntegrationTest
 
         RuntimeState.DetermineRuntimeLevel();
 
-        Assert.AreEqual(RuntimeLevel.Run, RuntimeState.Level);
-        Assert.AreEqual(RuntimeLevelReason.Run, RuntimeState.Reason);
+        Assert.That(RuntimeState.Level, Is.EqualTo(RuntimeLevel.Run));
+        Assert.That(RuntimeState.Reason, Is.EqualTo(RuntimeLevelReason.Run));
     }
 
     [TestCase(MigrationBehavior.None, null, false)]
@@ -87,9 +87,9 @@ internal sealed class RuntimeStateTests : UmbracoIntegrationTest
 
         RuntimeState.DetermineRuntimeLevel();
 
-        Assert.AreEqual(isPending ? RuntimeLevel.Upgrading : RuntimeLevel.Run, RuntimeState.Level);
-        Assert.AreEqual(isPending ? RuntimeLevelReason.UpgradePackageMigrations : RuntimeLevelReason.Run, RuntimeState.Reason);
-        CollectionAssert.AreEqual(isPending ? new[] { TestMigrationPlan.TestMigrationPlanName } : Array.Empty<string>(), GetPendingPackageMigrations());
+        Assert.That(RuntimeState.Level, Is.EqualTo(isPending ? RuntimeLevel.Upgrading : RuntimeLevel.Run));
+        Assert.That(RuntimeState.Reason, Is.EqualTo(isPending ? RuntimeLevelReason.UpgradePackageMigrations : RuntimeLevelReason.Run));
+        Assert.That(GetPendingPackageMigrations(), Is.EqualTo(isPending ? new[] { TestMigrationPlan.TestMigrationPlanName } : Array.Empty<string>()).AsCollection);
     }
 
     [TestCase(MigrationBehavior.None, true, false)]
@@ -108,7 +108,7 @@ internal sealed class RuntimeStateTests : UmbracoIntegrationTest
 
         RuntimeState.DetermineRuntimeLevel();
 
-        Assert.AreEqual(upgradeIsRequired ? RuntimeLevelReason.UpgradeMigrations : RuntimeLevelReason.Run, RuntimeState.Reason);
+        Assert.That(RuntimeState.Reason, Is.EqualTo(upgradeIsRequired ? RuntimeLevelReason.UpgradeMigrations : RuntimeLevelReason.Run));
     }
 
     [Test]

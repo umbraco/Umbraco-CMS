@@ -41,7 +41,7 @@ public class MoveDocumentBlueprintControllerTests : ManagementApiUserGroupTestBa
             $"Test Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(folder.Success, $"Failed to create the folder: {folder.Status}");
+        Assert.That(folder.Success, Is.True, $"Failed to create the folder: {folder.Status}");
         _targetFolderKey = folder.Result!.Key;
 
         // A new blueprint for each test, since moving it changes where the next move starts from.
@@ -53,7 +53,7 @@ public class MoveDocumentBlueprintControllerTests : ManagementApiUserGroupTestBa
                 Variants = [new VariantModel { Name = $"Blueprint {Guid.NewGuid()}" }],
             },
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(blueprint.Success, $"Failed to create the blueprint: {blueprint.Status}");
+        Assert.That(blueprint.Success, Is.True, $"Failed to create the blueprint: {blueprint.Status}");
         _documentBlueprintKey = blueprint.Result.Content!.Key;
     }
 

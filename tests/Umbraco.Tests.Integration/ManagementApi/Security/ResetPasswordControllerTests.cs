@@ -103,8 +103,8 @@ public class ResetPasswordControllerTests : ManagementApiUserGroupTestBase<Reset
         HttpResponseMessage registeredResponse = await RequestPasswordReset(RegisteredEmail);
         HttpResponseMessage unknownResponse = await RequestPasswordReset(UnknownEmail);
 
-        Assert.AreEqual(HttpStatusCode.OK, registeredResponse.StatusCode, await registeredResponse.Content.ReadAsStringAsync());
-        Assert.AreEqual(HttpStatusCode.OK, unknownResponse.StatusCode, await unknownResponse.Content.ReadAsStringAsync());
+        Assert.That(registeredResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await registeredResponse.Content.ReadAsStringAsync());
+        Assert.That(unknownResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await unknownResponse.Content.ReadAsStringAsync());
         _senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Once);
     }
 
@@ -114,12 +114,12 @@ public class ResetPasswordControllerTests : ManagementApiUserGroupTestBase<Reset
     private static async Task AssertPasswordResetUnavailable(HttpResponseMessage response)
     {
         var body = await response.Content.ReadAsStringAsync();
-        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode, body);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), body);
 
         using var problemDetails = JsonDocument.Parse(body);
-        Assert.AreEqual(
-            nameof(UserOperationStatus.PasswordResetUnavailable),
-            problemDetails.RootElement.GetProperty("operationStatus").GetString());
+        Assert.That(
+            problemDetails.RootElement.GetProperty("operationStatus").GetString(),
+            Is.EqualTo(nameof(UserOperationStatus.PasswordResetUnavailable)));
     }
 
     // The database is shared across the fixture, so the user may already exist from an earlier test.
@@ -141,6 +141,6 @@ public class ResetPasswordControllerTests : ManagementApiUserGroupTestBase<Reset
         };
 
         var result = await userService.CreateAsync(Constants.Security.SuperUserKey, createModel, true);
-        Assert.IsTrue(result.Success);
+        Assert.That(result.Success, Is.True);
     }
 }

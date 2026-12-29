@@ -962,8 +962,8 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         // Re-initialize with forceEmpty=true should result in empty cache
         // Note: This test is a bit tricky as we're testing with the same service instance
         // The main InitAsync test is implicitly covered by the Setup method
-        Assert.DoesNotThrowAsync(async () =>
-            await DocumentUrlAliasService.InitAsync(false, CancellationToken.None));
+        await Assert.ThatAsync(async () =>
+            await DocumentUrlAliasService.InitAsync(false, CancellationToken.None), Throws.Nothing);
     }
 
     [Test]

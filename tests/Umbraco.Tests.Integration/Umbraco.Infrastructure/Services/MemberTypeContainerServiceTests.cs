@@ -26,7 +26,7 @@ internal sealed class MemberTypeContainerServiceTests : EntityTypeContainerServi
         };
 
         var result = await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create member type: {result.Result}");
+        Assert.That(result.Success, Is.True, $"Failed to create member type: {result.Result}");
         return memberType.Key;
     }
 }

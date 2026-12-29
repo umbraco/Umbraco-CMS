@@ -210,15 +210,15 @@ public class ExternalBlockElementVarianceTests : ContentTestBase
         // each culture carries only its own variant content, local and external alike
         IndexValue? englishValue = document.Fields.SingleOrDefault(f => f is { FieldName: "blocks", Culture: "en-US" })?.Value;
         Assert.That(englishValue, Is.Not.Null);
-        CollectionAssert.AreEquivalent(
-            invariantTexts.Concat(["Variant text EN in local mixed element", "Variant text EN in external mixed element"]),
-            englishValue.Texts);
+        Assert.That(
+            englishValue.Texts,
+            Is.EquivalentTo(invariantTexts.Concat(["Variant text EN in local mixed element", "Variant text EN in external mixed element"])));
 
         IndexValue? danishValue = document.Fields.SingleOrDefault(f => f is { FieldName: "blocks", Culture: "da-DK" })?.Value;
         Assert.That(danishValue, Is.Not.Null);
-        CollectionAssert.AreEquivalent(
-            invariantTexts.Concat(["Variant text DA in local mixed element", "Variant text DA in external mixed element"]),
-            danishValue.Texts);
+        Assert.That(
+            danishValue.Texts,
+            Is.EquivalentTo(invariantTexts.Concat(["Variant text DA in local mixed element", "Variant text DA in external mixed element"])));
     }
 
     // An invariant block list on a variant document still expands into the document's published cultures (see

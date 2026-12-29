@@ -104,7 +104,7 @@ public class ContentWriteGateTests
         var gate = new ContentWriteGate();
         Func<int> failing = () => throw new InvalidOperationException();
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => gate.RunAsync(failing, callerIsInScope: false));
+        await Assert.ThatAsync(() => gate.RunAsync(failing, callerIsInScope: false), Throws.TypeOf<InvalidOperationException>());
 
         Assert.That(await gate.RunAsync(() => 1, callerIsInScope: false).WaitAsync(Patience), Is.EqualTo(1));
     }

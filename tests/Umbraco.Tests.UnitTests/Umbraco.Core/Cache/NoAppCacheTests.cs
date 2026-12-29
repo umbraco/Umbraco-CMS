@@ -38,7 +38,7 @@ public class NoAppCacheTests
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, factoryCalls);
+            Assert.That(factoryCalls, Is.EqualTo(1));
             Assert.That(values, Is.All.EqualTo("value"));
         });
     }
@@ -60,6 +60,6 @@ public class NoAppCacheTests
                 TimeSpan.FromMinutes(1));
         }
 
-        Assert.AreEqual(3, factoryCalls);
+        Assert.That(factoryCalls, Is.EqualTo(3));
     }
 }

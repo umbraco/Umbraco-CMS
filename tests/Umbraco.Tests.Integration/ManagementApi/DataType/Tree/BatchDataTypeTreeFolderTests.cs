@@ -68,13 +68,13 @@ public class BatchDataTypeTreeFolderTests : ManagementApiTest<BatchDataTypeTreeC
         BatchResponseModel<DataTypeTreeItemResponseModel> result =
             await GetBatchAsync(_dataTypeKey, Guid.NewGuid(), _innerFolderKey, _outerFolderKey);
 
-        Assert.AreEqual(3, result.Total);
-        Assert.AreEqual(
-            new[] { _dataTypeKey, _innerFolderKey, _outerFolderKey },
-            result.Items.Select(item => item.Id).ToArray());
-        Assert.AreEqual(
-            new[] { false, true, true },
-            result.Items.Select(item => item.IsFolder).ToArray());
+        Assert.That(result.Total, Is.EqualTo(3));
+        Assert.That(
+            result.Items.Select(item => item.Id).ToArray(),
+            Is.EqualTo(new[] { _dataTypeKey, _innerFolderKey, _outerFolderKey }));
+        Assert.That(
+            result.Items.Select(item => item.IsFolder).ToArray(),
+            Is.EqualTo(new[] { false, true, true }));
     }
 
     [Test]
@@ -84,9 +84,9 @@ public class BatchDataTypeTreeFolderTests : ManagementApiTest<BatchDataTypeTreeC
             await GetBatchAsync(_dataTypeKey, _innerFolderKey, _outerFolderKey);
 
         DataTypeTreeItemResponseModel[] items = result.Items.ToArray();
-        Assert.AreEqual(_innerFolderKey, items[0].Parent?.Id);
-        Assert.AreEqual(_outerFolderKey, items[1].Parent?.Id);
-        Assert.IsNull(items[2].Parent);
+        Assert.That(items[0].Parent?.Id, Is.EqualTo(_innerFolderKey));
+        Assert.That(items[1].Parent?.Id, Is.EqualTo(_outerFolderKey));
+        Assert.That(items[2].Parent, Is.Null);
     }
 
     private async Task<Guid> CreateFolderAsync(Guid? parentKey)
@@ -102,11 +102,11 @@ public class BatchDataTypeTreeFolderTests : ManagementApiTest<BatchDataTypeTreeC
         HttpResponseMessage response = await Client.GetAsync(
             $"/umbraco/management/api/v1/tree/data-type/batch?{string.Join("&", ids.Select(id => $"id={id}"))}");
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         BatchResponseModel<DataTypeTreeItemResponseModel>? result =
             await response.Content.ReadFromJsonAsync<BatchResponseModel<DataTypeTreeItemResponseModel>>(BackOfficeJsonSerializerOptions);
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
         return result!;
     }
 }

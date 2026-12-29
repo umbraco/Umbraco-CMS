@@ -20,7 +20,7 @@ internal sealed class ReadingDocumentTypesIsStillPermittedTests : EnvironmentPer
     {
         var response = await Client.GetAsync(Url);
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     /// <summary>

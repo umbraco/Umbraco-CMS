@@ -70,7 +70,7 @@ public class ElementPickerPropertyEditorValidationTests
         // AllowedContentTypeIds is null — no restriction
         _valueEditor.ConfigurationObject = new ElementPickerConfiguration { AllowedContentTypeIds = null };
 
-        Assert.IsEmpty(Validate([elementKey]));
+        Assert.That(Validate([elementKey]), Is.Empty);
     }
 
     [TestCase(false)]
@@ -92,7 +92,7 @@ public class ElementPickerPropertyEditorValidationTests
                 : allowedContentTypeKey.ToString(),
         };
 
-        Assert.IsEmpty(Validate([elementKey]));
+        Assert.That(Validate([elementKey]), Is.Empty);
     }
 
     [Test]
@@ -141,7 +141,7 @@ public class ElementPickerPropertyEditorValidationTests
             AllowedContentTypeIds = Guid.NewGuid().ToString(),
         };
 
-        Assert.IsEmpty(Validate([]));
+        Assert.That(Validate([]), Is.Empty);
     }
 
     [Test]
@@ -161,7 +161,7 @@ public class ElementPickerPropertyEditorValidationTests
         };
 
         // The same key selected twice must not be reported as missing.
-        Assert.IsEmpty(Validate([elementKey, elementKey]));
+        Assert.That(Validate([elementKey, elementKey]), Is.Empty);
     }
 
     [Test]
@@ -181,7 +181,7 @@ public class ElementPickerPropertyEditorValidationTests
 
         // A non-GUID entry is not a resolvable key and must not be reported as missing.
         List<string> value = ["not-a-guid", elementKey.ToString()];
-        Assert.IsEmpty(_valueEditor.Validate(value, false, null, PropertyValidationContext.Empty()));
+        Assert.That(_valueEditor.Validate(value, false, null, PropertyValidationContext.Empty()), Is.Empty);
     }
 
     [TestCase(true)]
@@ -194,7 +194,7 @@ public class ElementPickerPropertyEditorValidationTests
         };
 
         List<string>? value = isNull ? null : [];
-        Assert.IsEmpty(_valueEditor.Validate(value, false, null, PropertyValidationContext.Empty()));
+        Assert.That(_valueEditor.Validate(value, false, null, PropertyValidationContext.Empty()), Is.Empty);
     }
 
     [TestCase(null, Constants.Validation.ErrorMessages.Properties.Missing)]
@@ -208,8 +208,8 @@ public class ElementPickerPropertyEditorValidationTests
 
         ValidationResult[] result = _valueEditor.Validate(value, true, null, PropertyValidationContext.Empty()).ToArray();
 
-        Assert.AreEqual(1, result.Length);
-        Assert.AreEqual(expectedErrorMessage, result[0].ErrorMessage);
+        Assert.That(result.Length, Is.EqualTo(1));
+        Assert.That(result[0].ErrorMessage, Is.EqualTo(expectedErrorMessage));
     }
 
     private IEnumerable<ValidationResult> Validate(IEnumerable<Guid> elementKeys)

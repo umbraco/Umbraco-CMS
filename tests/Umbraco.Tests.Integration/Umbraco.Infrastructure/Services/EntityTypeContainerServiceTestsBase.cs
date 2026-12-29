@@ -48,9 +48,9 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
         EntityContainer moved = await GetContainerAsync(source.Key);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(target.Id, moved.ParentId);
-            Assert.AreEqual($"{target.Path},{moved.Id}", moved.Path);
-            Assert.AreEqual(target.Level + 1, moved.Level);
+            Assert.That(moved.ParentId, Is.EqualTo(target.Id));
+            Assert.That(moved.Path, Is.EqualTo($"{target.Path},{moved.Id}"));
+            Assert.That(moved.Level, Is.EqualTo(target.Level + 1));
         });
     }
 
@@ -66,9 +66,9 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
         EntityContainer moved = await GetContainerAsync(child.Key);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(Constants.System.Root, moved.ParentId);
-            Assert.AreEqual($"{Constants.System.Root},{moved.Id}", moved.Path);
-            Assert.AreEqual(1, moved.Level);
+            Assert.That(moved.ParentId, Is.EqualTo(Constants.System.Root));
+            Assert.That(moved.Path, Is.EqualTo($"{Constants.System.Root},{moved.Id}"));
+            Assert.That(moved.Level, Is.EqualTo(1));
         });
     }
 
@@ -89,14 +89,14 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual($"{target.Path},{movedSource.Id}", movedSource.Path);
-            Assert.AreEqual($"{target.Path},{movedSource.Id},{movedChild.Id}", movedChild.Path);
-            Assert.AreEqual($"{target.Path},{movedSource.Id},{movedChild.Id},{movedGrandchild.Id}", movedGrandchild.Path);
-            Assert.AreEqual(target.Level + 1, movedSource.Level);
-            Assert.AreEqual(target.Level + 2, movedChild.Level);
-            Assert.AreEqual(target.Level + 3, movedGrandchild.Level);
-            Assert.AreEqual(movedSource.Id, movedChild.ParentId);
-            Assert.AreEqual(movedChild.Id, movedGrandchild.ParentId);
+            Assert.That(movedSource.Path, Is.EqualTo($"{target.Path},{movedSource.Id}"));
+            Assert.That(movedChild.Path, Is.EqualTo($"{target.Path},{movedSource.Id},{movedChild.Id}"));
+            Assert.That(movedGrandchild.Path, Is.EqualTo($"{target.Path},{movedSource.Id},{movedChild.Id},{movedGrandchild.Id}"));
+            Assert.That(movedSource.Level, Is.EqualTo(target.Level + 1));
+            Assert.That(movedChild.Level, Is.EqualTo(target.Level + 2));
+            Assert.That(movedGrandchild.Level, Is.EqualTo(target.Level + 3));
+            Assert.That(movedChild.ParentId, Is.EqualTo(movedSource.Id));
+            Assert.That(movedGrandchild.ParentId, Is.EqualTo(movedChild.Id));
         });
     }
 
@@ -123,10 +123,10 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual($"{movedSource.Path},{entityInSource.Id}", entityInSource.Path);
-            Assert.AreEqual(movedSource.Level + 1, entityInSource.Level);
-            Assert.AreEqual($"{movedChild.Path},{entityInChild.Id}", entityInChild.Path);
-            Assert.AreEqual(movedChild.Level + 1, entityInChild.Level);
+            Assert.That(entityInSource.Path, Is.EqualTo($"{movedSource.Path},{entityInSource.Id}"));
+            Assert.That(entityInSource.Level, Is.EqualTo(movedSource.Level + 1));
+            Assert.That(entityInChild.Path, Is.EqualTo($"{movedChild.Path},{entityInChild.Id}"));
+            Assert.That(entityInChild.Level, Is.EqualTo(movedChild.Level + 1));
         });
     }
 
@@ -142,8 +142,8 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
         EntityContainer moved = await GetContainerAsync(child.Key);
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(parent.Id, moved.ParentId);
-            Assert.AreEqual(child.Path, moved.Path);
+            Assert.That(moved.ParentId, Is.EqualTo(parent.Id));
+            Assert.That(moved.Path, Is.EqualTo(child.Path));
         });
     }
 
@@ -196,21 +196,21 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
 
         // the failed move must not have been persisted
         EntityContainer notMoved = await GetContainerAsync(source.Key);
-        Assert.AreEqual(Constants.System.Root, notMoved.ParentId);
+        Assert.That(notMoved.ParentId, Is.EqualTo(Constants.System.Root));
     }
 
     private static void AssertMoveSucceeded(Attempt<EntityContainerOperationStatus> result)
         => Assert.Multiple(() =>
         {
-            Assert.IsTrue(result.Success);
-            Assert.AreEqual(EntityContainerOperationStatus.Success, result.Result);
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Result, Is.EqualTo(EntityContainerOperationStatus.Success));
         });
 
     private static void AssertMoveFailed(Attempt<EntityContainerOperationStatus> result, EntityContainerOperationStatus expectedStatus)
         => Assert.Multiple(() =>
         {
-            Assert.IsFalse(result.Success);
-            Assert.AreEqual(expectedStatus, result.Result);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Result, Is.EqualTo(expectedStatus));
         });
 
     /// <summary>
@@ -223,21 +223,21 @@ internal abstract class EntityTypeContainerServiceTestsBase<TTreeEntity> : Umbra
     {
         Attempt<EntityContainer?, EntityContainerOperationStatus> result =
             await ContainerService.CreateAsync(null, name, parentKey, Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create container '{name}': {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create container '{name}': {result.Status}");
         return result.Result!;
     }
 
     private async Task<EntityContainer> GetContainerAsync(Guid key)
     {
         EntityContainer? container = await ContainerService.GetAsync(key);
-        Assert.NotNull(container);
+        Assert.That(container, Is.Not.Null);
         return container;
     }
 
     private IEntitySlim GetEntity(Guid key)
     {
         IEntitySlim? entity = EntityService.Get(key);
-        Assert.NotNull(entity);
+        Assert.That(entity, Is.Not.Null);
         return entity;
     }
 }

@@ -97,9 +97,9 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(expectedChildCount, children.Count, "All published children should be returned.");
-            Assert.AreEqual(0, _countingRepository.SingleContentReads, "A cold traversal must not read one row per item.");
-            Assert.GreaterOrEqual(_countingRepository.BatchContentReads, 1, "A cold traversal must issue at least one batched read.");
+            Assert.That(children, Has.Count.EqualTo(expectedChildCount), "All published children should be returned.");
+            Assert.That(_countingRepository.SingleContentReads, Is.EqualTo(0), "A cold traversal must not read one row per item.");
+            Assert.That(_countingRepository.BatchContentReads, Is.GreaterThanOrEqualTo(1), "A cold traversal must issue at least one batched read.");
             AssertOrderedBySortOrder(children);
         });
     }
@@ -115,9 +115,9 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(expectedDescendantCount, descendants.Count, "All published descendants should be returned.");
-            Assert.AreEqual(0, _countingRepository.SingleContentReads, "A cold traversal must not read one row per item.");
-            Assert.GreaterOrEqual(_countingRepository.BatchContentReads, 1, "A cold traversal must issue at least one batched read.");
+            Assert.That(descendants, Has.Count.EqualTo(expectedDescendantCount), "All published descendants should be returned.");
+            Assert.That(_countingRepository.SingleContentReads, Is.EqualTo(0), "A cold traversal must not read one row per item.");
+            Assert.That(_countingRepository.BatchContentReads, Is.GreaterThanOrEqualTo(1), "A cold traversal must issue at least one batched read.");
         });
     }
 
@@ -130,9 +130,9 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(3 + ExtraChildCount, children.Count);
-            Assert.GreaterOrEqual(_countingRepository.BatchContentReads, 1);
-            Assert.AreEqual(0, _countingRepository.AsyncReads, "A synchronous traversal must not go through the asynchronous reads.");
+            Assert.That(children.Count, Is.EqualTo(3 + ExtraChildCount));
+            Assert.That(_countingRepository.BatchContentReads, Is.GreaterThanOrEqualTo(1));
+            Assert.That(_countingRepository.AsyncReads, Is.EqualTo(0), "A synchronous traversal must not go through the asynchronous reads.");
         });
     }
 
@@ -145,9 +145,9 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
 
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(subpage);
-            Assert.AreEqual(1, _countingRepository.SingleContentReads);
-            Assert.AreEqual(0, _countingRepository.AsyncReads, "A synchronous lookup must not go through the asynchronous reads.");
+            Assert.That(subpage, Is.Not.Null);
+            Assert.That(_countingRepository.SingleContentReads, Is.EqualTo(1));
+            Assert.That(_countingRepository.AsyncReads, Is.EqualTo(0), "A synchronous lookup must not go through the asynchronous reads.");
         });
     }
 
@@ -160,9 +160,9 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
 
         Assert.Multiple(() =>
         {
-            Assert.IsNotNull(subpage);
-            Assert.AreEqual(1, _countingRepository.SingleContentReads);
-            Assert.AreEqual(1, _countingRepository.AsyncReads);
+            Assert.That(subpage, Is.Not.Null);
+            Assert.That(_countingRepository.SingleContentReads, Is.EqualTo(1));
+            Assert.That(_countingRepository.AsyncReads, Is.EqualTo(1));
         });
     }
 
@@ -188,17 +188,19 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
         GetRequiredService<IVariationContextAccessor>().VariationContext = new VariationContext(DefaultCulture);
 
         IPublishedContent? root = await PublishedContentCache.GetByIdAsync(Textpage.Key);
-        Assert.IsNotNull(root);
+        Assert.That(root, Is.Not.Null);
 
         // Sanity-check the precondition: the children are genuinely cold before the traversal runs, so
         // that a passing test cannot be a false green from a warm cache.
-        Assert.IsTrue(
+        Assert.That(
             NavigationQueryService.TryGetChildrenKeys(Textpage.Key, out IEnumerable<Guid> childKeys),
+            Is.True,
             "Navigation should know the children.");
         foreach (Guid childKey in childKeys)
         {
-            Assert.IsFalse(
+            Assert.That(
                 DocumentCacheService.TryGetCached(childKey, false, out _),
+                Is.False,
                 "Children must not be in the converted-content (L0) cache before the cold traversal.");
         }
 
@@ -210,9 +212,9 @@ internal sealed class DocumentHybridCacheBatchedTraversalTests : UmbracoIntegrat
     {
         for (var i = 1; i < items.Count; i++)
         {
-            Assert.GreaterOrEqual(
+            Assert.That(
                 items[i].SortOrder,
-                items[i - 1].SortOrder,
+                Is.GreaterThanOrEqualTo(items[i - 1].SortOrder),
                 "Children should be returned in sort order.");
         }
     }

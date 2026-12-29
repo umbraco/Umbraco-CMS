@@ -36,6 +36,6 @@ public class MemberServiceTests
 
         IMember member = memberService.CreateMember("user", email, "User", memberType);
 
-        Assert.AreEqual(expected, member.Email);
+        Assert.That(member.Email, Is.EqualTo(expected));
     }
 }

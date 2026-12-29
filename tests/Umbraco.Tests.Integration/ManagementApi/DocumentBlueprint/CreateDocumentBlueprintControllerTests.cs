@@ -84,7 +84,7 @@ public class CreateDocumentBlueprintControllerTests : ManagementApiUserGroupTest
 
         var response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), await response.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -97,7 +97,7 @@ public class CreateDocumentBlueprintControllerTests : ManagementApiUserGroupTest
 
         var response = await ClientRequest();
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
     }
 
     private async Task<EntityContainer> CreateFolderAsync()
@@ -107,7 +107,7 @@ public class CreateDocumentBlueprintControllerTests : ManagementApiUserGroupTest
             $"Test Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(result.Success, $"Failed to create the folder: {result.Status}");
+        Assert.That(result.Success, Is.True, $"Failed to create the folder: {result.Status}");
         return result.Result!;
     }
 

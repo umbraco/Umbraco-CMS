@@ -56,8 +56,8 @@ internal sealed class DocumentHybridCacheContentTypeSeedingTests : UmbracoIntegr
         cacheService!.ResetSeedKeys();
         await DocumentCacheService.ClearMemoryCacheAsync(CancellationToken.None);
 
-        Assert.IsTrue(await DocumentCacheService.HasContentByIdAsync(Textpage.Id));
-        Assert.IsNull(await PublishedContentCache.GetByIdAsync(_subSubPage.Key));
+        Assert.That(await DocumentCacheService.HasContentByIdAsync(Textpage.Id), Is.True);
+        Assert.That(await PublishedContentCache.GetByIdAsync(_subSubPage.Key), Is.Null);
 
         await ContentPublishingService.PublishAsync(Subpage.Key, [new() { Culture = Constants.System.InvariantCulture }], Constants.Security.SuperUserKey);
         CacheTestsHelper.AssertPage(_subSubPage, await PublishedContentCache.GetByIdAsync(_subSubPage.Key));

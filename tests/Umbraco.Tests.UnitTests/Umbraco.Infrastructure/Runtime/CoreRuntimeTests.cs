@@ -110,7 +110,7 @@ public class CoreRuntimeTests
 
         var sut = CreateSut(runtimeState.Object, eventAggregator.Object);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => sut.StartAsync(CancellationToken.None));
+        await Assert.ThatAsync(() => sut.StartAsync(CancellationToken.None), Throws.TypeOf<InvalidOperationException>());
     }
 
     /// <summary>
@@ -202,7 +202,7 @@ public class CoreRuntimeTests
 
         var sut = CreateSut(runtimeState.Object, eventAggregator.Object);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => sut.StartAsync(CancellationToken.None));
+        await Assert.ThatAsync(() => sut.StartAsync(CancellationToken.None), Throws.TypeOf<InvalidOperationException>());
     }
 
     /// <summary>
@@ -355,7 +355,7 @@ public class CoreRuntimeTests
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        Assert.IsFalse(runtime.IsAlive);
+        Assert.That(runtime.IsAlive, Is.False);
     }
 
     /// <summary>
@@ -373,7 +373,7 @@ public class CoreRuntimeTests
 
         try
         {
-            Assert.IsTrue(runtime.IsAlive);
+            Assert.That(runtime.IsAlive, Is.True);
         }
         finally
         {
@@ -394,7 +394,7 @@ public class CoreRuntimeTests
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        Assert.IsFalse(runtime.IsAlive);
+        Assert.That(runtime.IsAlive, Is.False);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -479,7 +479,7 @@ public class CoreRuntimeTests
         IServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
         var sut = CreateSut(runtimeState.Object, eventAggregator.Object, serviceProvider);
 
-        Assert.DoesNotThrowAsync(() => sut.StartAsync(CancellationToken.None));
+        await Assert.ThatAsync(() => sut.StartAsync(CancellationToken.None), Throws.Nothing);
 
         eventAggregator.Verify(
             x => x.PublishAsync(It.IsAny<UmbracoApplicationStartingNotification>(), It.IsAny<CancellationToken>()),

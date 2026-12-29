@@ -90,9 +90,9 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
     {
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result = await GetAncestorsAsync([_browsable.Key]);
 
-        CollectionAssert.AreEqual(
-            new[] { _siteRoot.Key, _startNode.Key, _unbrowsable.Key },
-            result.Items.Single().Ancestors.Select(ancestor => ancestor.Id));
+        Assert.That(
+            result.Items.Single().Ancestors.Select(ancestor => ancestor.Id),
+            Is.EqualTo(new[] { _siteRoot.Key, _startNode.Key, _unbrowsable.Key }).AsCollection);
     }
 
     [Test]
@@ -101,7 +101,7 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result =
             await GetAncestorsAsync([_unbrowsable.Key, _insideChild.Key]);
 
-        CollectionAssert.AreEqual(new[] { _unbrowsable.Key, _insideChild.Key }, result.Items.Select(chain => chain.Id));
+        Assert.That(result.Items.Select(chain => chain.Id), Is.EqualTo(new[] { _unbrowsable.Key, _insideChild.Key }).AsCollection);
     }
 
     [Test]
@@ -110,10 +110,10 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result = await GetAncestorsAsync([_insideGrandchild.Key]);
 
         DocumentTreeAncestorsResponseModel chain = result.Items.Single();
-        Assert.AreEqual(_insideGrandchild.Key, chain.Id);
-        CollectionAssert.AreEqual(
-            new[] { _siteRoot.Key, _startNode.Key, _insideChild.Key },
-            chain.Ancestors.Select(ancestor => ancestor.Id));
+        Assert.That(chain.Id, Is.EqualTo(_insideGrandchild.Key));
+        Assert.That(
+            chain.Ancestors.Select(ancestor => ancestor.Id),
+            Is.EqualTo(new[] { _siteRoot.Key, _startNode.Key, _insideChild.Key }).AsCollection);
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
             await GetAncestorsAsync([_insideGrandchild.Key, _browsable.Key]);
 
         DocumentTreeAncestorsResponseModel[] chains = result.Items.ToArray();
-        Assert.AreEqual(2, chains.Length);
+        Assert.That(chains.Length, Is.EqualTo(2));
         AssertAncestorsReferenceTheirParents(chains[0], _insideGrandchild.Key, [_siteRoot, _startNode, _insideChild]);
         AssertAncestorsReferenceTheirParents(chains[1], _browsable.Key, [_siteRoot, _startNode, _unbrowsable]);
     }
@@ -133,9 +133,9 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
     {
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result = await GetAncestorsAsync([_insideGrandchild.Key]);
 
-        CollectionAssert.AreEqual(
-            new[] { true, false, false },
-            result.Items.Single().Ancestors.Select(ancestor => ancestor.NoAccess));
+        Assert.That(
+            result.Items.Single().Ancestors.Select(ancestor => ancestor.NoAccess),
+            Is.EqualTo(new[] { true, false, false }).AsCollection);
     }
 
     [Test]
@@ -144,8 +144,8 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result = await GetAncestorsAsync([_siteRoot.Key]);
 
         DocumentTreeAncestorsResponseModel chain = result.Items.Single();
-        Assert.AreEqual(_siteRoot.Key, chain.Id);
-        Assert.IsEmpty(chain.Ancestors);
+        Assert.That(chain.Id, Is.EqualTo(_siteRoot.Key));
+        Assert.That(chain.Ancestors, Is.Empty);
     }
 
     [Test]
@@ -154,10 +154,10 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result =
             await GetAncestorsAsync([_insideGrandchild.Key, Guid.NewGuid(), _insideChild.Key]);
 
-        Assert.AreEqual(2, result.Total);
-        CollectionAssert.AreEqual(
-            new[] { _insideGrandchild.Key, _insideChild.Key },
-            result.Items.Select(chain => chain.Id));
+        Assert.That(result.Total, Is.EqualTo(2));
+        Assert.That(
+            result.Items.Select(chain => chain.Id),
+            Is.EqualTo(new[] { _insideGrandchild.Key, _insideChild.Key }).AsCollection);
     }
 
     [Test]
@@ -166,7 +166,7 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result =
             await GetAncestorsAsync([_outsideChild.Key, _insideChild.Key]);
 
-        CollectionAssert.AreEqual(new[] { _insideChild.Key }, result.Items.Select(chain => chain.Id));
+        Assert.That(result.Items.Select(chain => chain.Id), Is.EqualTo(new[] { _insideChild.Key }).AsCollection);
     }
 
     [Test]
@@ -178,10 +178,10 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
             await GetAncestorsAsync([_outsideChild.Key], dataType.Key);
 
         DocumentTreeAncestorsResponseModel chain = result.Items.Single();
-        Assert.AreEqual(_outsideChild.Key, chain.Id);
+        Assert.That(chain.Id, Is.EqualTo(_outsideChild.Key));
         DocumentTreeItemResponseModel ancestor = chain.Ancestors.Single();
-        Assert.AreEqual(_outsideRoot.Key, ancestor.Id);
-        Assert.IsFalse(ancestor.NoAccess);
+        Assert.That(ancestor.Id, Is.EqualTo(_outsideRoot.Key));
+        Assert.That(ancestor.NoAccess, Is.False);
     }
 
     [Test]
@@ -192,7 +192,7 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         BatchResponseModel<DocumentTreeAncestorsResponseModel> result =
             await GetAncestorsAsync([_outsideChild.Key], dataType.Key);
 
-        Assert.IsEmpty(result.Items);
+        Assert.That(result.Items, Is.Empty);
     }
 
     private static void AssertAncestorsReferenceTheirParents(
@@ -200,13 +200,13 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         Guid expectedId,
         IContent[] expectedAncestors)
     {
-        Assert.AreEqual(expectedId, chain.Id);
+        Assert.That(chain.Id, Is.EqualTo(expectedId));
         DocumentTreeItemResponseModel[] ancestors = chain.Ancestors.ToArray();
-        CollectionAssert.AreEqual(expectedAncestors.Select(ancestor => ancestor.Key), ancestors.Select(ancestor => ancestor.Id));
-        Assert.IsNull(ancestors[0].Parent);
+        Assert.That(ancestors.Select(ancestor => ancestor.Id), Is.EqualTo(expectedAncestors.Select(ancestor => ancestor.Key)).AsCollection);
+        Assert.That(ancestors[0].Parent, Is.Null);
         for (var i = 1; i < ancestors.Length; i++)
         {
-            Assert.AreEqual(expectedAncestors[i - 1].Key, ancestors[i].Parent?.Id);
+            Assert.That(ancestors[i].Parent?.Id, Is.EqualTo(expectedAncestors[i - 1].Key));
         }
     }
 
@@ -221,11 +221,11 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
         }
 
         HttpResponseMessage response = await Client.GetAsync(url);
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         BatchResponseModel<DocumentTreeAncestorsResponseModel>? result =
             await response.Content.ReadFromJsonAsync<BatchResponseModel<DocumentTreeAncestorsResponseModel>>(BackOfficeJsonSerializerOptions);
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
         return result!;
     }
 
@@ -248,7 +248,7 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
 
         Attempt<IDataType, DataTypeOperationStatus> attempt =
             await DataTypeService.CreateAsync(dataType, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the data type: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the data type: {attempt.Status}");
 
         return attempt.Result;
     }
@@ -264,7 +264,7 @@ public class BatchAncestorsDocumentTreeStartNodeAccessTests : StartNodeAccessTes
 
         Attempt<ContentCreateResult, ContentEditingOperationStatus> attempt =
             await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(attempt.Success, $"Could not create the document: {attempt.Status}");
+        Assert.That(attempt.Success, Is.True, $"Could not create the document: {attempt.Status}");
 
         return attempt.Result.Content!;
     }

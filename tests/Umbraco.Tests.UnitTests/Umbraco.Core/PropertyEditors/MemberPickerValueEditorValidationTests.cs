@@ -129,8 +129,8 @@ internal sealed class MemberPickerValueEditorValidationTests
 
         ValidationResult[] result = valueEditor.Validate(value, true, null, PropertyValidationContext.Empty()).ToArray();
 
-        Assert.AreEqual(1, result.Length);
-        Assert.AreEqual(expectedErrorMessage, result[0].ErrorMessage);
+        Assert.That(result.Length, Is.EqualTo(1));
+        Assert.That(result[0].ErrorMessage, Is.EqualTo(expectedErrorMessage));
     }
 
     [TestCase(1, 2, true)]
@@ -166,7 +166,7 @@ internal sealed class MemberPickerValueEditorValidationTests
     {
         if (succeed)
         {
-            Assert.IsEmpty(result);
+            Assert.That(result, Is.Empty);
         }
         else
         {

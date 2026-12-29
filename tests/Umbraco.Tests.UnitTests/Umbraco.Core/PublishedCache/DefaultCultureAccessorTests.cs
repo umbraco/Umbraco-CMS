@@ -21,7 +21,7 @@ internal sealed class DefaultCultureAccessorTests
     {
         DefaultCultureAccessor sut = CreateSut(level, out _);
 
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
     }
 
     [TestCase(RuntimeLevel.Boot)]
@@ -32,7 +32,7 @@ internal sealed class DefaultCultureAccessorTests
     {
         DefaultCultureAccessor sut = CreateSut(level, out _);
 
-        Assert.AreEqual(ConfiguredUiLanguage, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(ConfiguredUiLanguage));
     }
 
     [Test]
@@ -40,7 +40,7 @@ internal sealed class DefaultCultureAccessorTests
     {
         DefaultCultureAccessor sut = CreateSut(RuntimeLevel.Run, out _, siteDefaultCulture: null);
 
-        Assert.AreEqual(string.Empty, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.Empty);
     }
 
     [Test]
@@ -50,7 +50,7 @@ internal sealed class DefaultCultureAccessorTests
 
         for (var i = 0; i < 5; i++)
         {
-            Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+            Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
         }
 
         languageService.Verify(x => x.GetDefaultIsoCodeAsync(), Times.Once);
@@ -60,36 +60,36 @@ internal sealed class DefaultCultureAccessorTests
     public void Can_Get_Changed_Site_Default_Culture_After_ClearCache()
     {
         DefaultCultureAccessor sut = CreateSut(RuntimeLevel.Run, out Mock<ILanguageService> languageService);
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
 
         languageService.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync("da-DK");
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
 
         sut.ClearCache();
 
-        Assert.AreEqual("da-DK", sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo("da-DK"));
     }
 
     [Test]
     public void Cannot_Cache_Empty_Site_Default_Culture()
     {
         DefaultCultureAccessor sut = CreateSut(RuntimeLevel.Run, out Mock<ILanguageService> languageService, siteDefaultCulture: null);
-        Assert.AreEqual(string.Empty, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.Empty);
 
         languageService.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync(SiteDefaultCulture);
 
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
     }
 
     [Test]
     public void Cannot_Cache_Site_Default_Culture_Read_While_Upgrading()
     {
         DefaultCultureAccessor sut = CreateSut(RuntimeLevel.Upgrading, out Mock<ILanguageService> languageService);
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
 
         languageService.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync("da-DK");
 
-        Assert.AreEqual("da-DK", sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo("da-DK"));
     }
 
     [Test]
@@ -99,8 +99,8 @@ internal sealed class DefaultCultureAccessorTests
         scopeProvider.SetupGet(x => x.Context).Returns(Mock.Of<IScopeContext>());
         DefaultCultureAccessor sut = CreateSut(RuntimeLevel.Run, out Mock<ILanguageService> languageService, scopeProvider: scopeProvider.Object);
 
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
 
         languageService.Verify(x => x.GetDefaultIsoCodeAsync(), Times.Exactly(2));
     }
@@ -120,8 +120,8 @@ internal sealed class DefaultCultureAccessorTests
                 sut.ClearCache();
             });
 
-        Assert.AreEqual(SiteDefaultCulture, sut.DefaultCulture);
-        Assert.AreEqual("da-DK", sut.DefaultCulture);
+        Assert.That(sut.DefaultCulture, Is.EqualTo(SiteDefaultCulture));
+        Assert.That(sut.DefaultCulture, Is.EqualTo("da-DK"));
     }
 
     private static DefaultCultureAccessor CreateSut(

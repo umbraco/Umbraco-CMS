@@ -45,12 +45,12 @@ internal sealed class EFCoreScopeAsyncDisposeTests : UmbracoIntegrationTest
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, Recorder.PublishedAsynchronously);
-            Assert.AreEqual(0, Recorder.PublishedSynchronously);
-            Assert.AreEqual(1, Recorder.HandledWithoutAmbientScopes);
-            Assert.AreEqual(0, Recorder.HandledWithAmbientScopes);
-            Assert.IsNull(EFCoreScopeAccessor.AmbientScope);
-            Assert.IsNull(InfrastructureScopeAccessor.AmbientScope);
+            Assert.That(Recorder.PublishedAsynchronously, Is.EqualTo(1));
+            Assert.That(Recorder.PublishedSynchronously, Is.EqualTo(0));
+            Assert.That(Recorder.HandledWithoutAmbientScopes, Is.EqualTo(1));
+            Assert.That(Recorder.HandledWithAmbientScopes, Is.EqualTo(0));
+            Assert.That(EFCoreScopeAccessor.AmbientScope, Is.Null);
+            Assert.That(InfrastructureScopeAccessor.AmbientScope, Is.Null);
         });
     }
 
@@ -65,8 +65,8 @@ internal sealed class EFCoreScopeAsyncDisposeTests : UmbracoIntegrationTest
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, Recorder.PublishedSynchronously);
-            Assert.AreEqual(0, Recorder.PublishedAsynchronously);
+            Assert.That(Recorder.PublishedSynchronously, Is.EqualTo(1));
+            Assert.That(Recorder.PublishedAsynchronously, Is.EqualTo(0));
         });
     }
 
@@ -81,16 +81,16 @@ internal sealed class EFCoreScopeAsyncDisposeTests : UmbracoIntegrationTest
                 childScope.Complete();
             }
 
-            Assert.AreEqual(0, Recorder.PublishedAsynchronously + Recorder.PublishedSynchronously);
-            Assert.AreSame(scope, EFCoreScopeAccessor.AmbientScope);
+            Assert.That(Recorder.PublishedAsynchronously + Recorder.PublishedSynchronously, Is.EqualTo(0));
+            Assert.That(EFCoreScopeAccessor.AmbientScope, Is.SameAs(scope));
             scope.Complete();
         }
 
         Assert.Multiple(() =>
         {
-            Assert.AreEqual(1, Recorder.PublishedAsynchronously);
-            Assert.AreEqual(0, Recorder.PublishedSynchronously);
-            Assert.IsNull(EFCoreScopeAccessor.AmbientScope);
+            Assert.That(Recorder.PublishedAsynchronously, Is.EqualTo(1));
+            Assert.That(Recorder.PublishedSynchronously, Is.EqualTo(0));
+            Assert.That(EFCoreScopeAccessor.AmbientScope, Is.Null);
         });
     }
 
@@ -114,7 +114,7 @@ internal sealed class EFCoreScopeAsyncDisposeTests : UmbracoIntegrationTest
             scope.Notifications.Publish(new TestNotification());
         }
 
-        Assert.AreEqual(0, Recorder.PublishedAsynchronously + Recorder.PublishedSynchronously);
+        Assert.That(Recorder.PublishedAsynchronously + Recorder.PublishedSynchronously, Is.EqualTo(0));
 
         await using (IEFCoreScope<TestUmbracoDbContext> scope = EFCoreScopeProvider.CreateScope())
         {
@@ -134,14 +134,14 @@ internal sealed class EFCoreScopeAsyncDisposeTests : UmbracoIntegrationTest
         await using (IEFCoreScope<TestUmbracoDbContext> scope = EFCoreScopeProvider.CreateScope())
         {
             infrastructureScope = InfrastructureScopeAccessor.AmbientScope;
-            Assert.IsNotNull(infrastructureScope);
+            Assert.That(infrastructureScope, Is.Not.Null);
             scope.Complete();
         }
 
         Assert.Multiple(() =>
         {
-            Assert.IsNull(EFCoreScopeAccessor.AmbientScope);
-            Assert.IsNull(InfrastructureScopeAccessor.AmbientScope);
+            Assert.That(EFCoreScopeAccessor.AmbientScope, Is.Null);
+            Assert.That(InfrastructureScopeAccessor.AmbientScope, Is.Null);
             Assert.Throws<ObjectDisposedException>(() => _ = infrastructureScope!.Database);
         });
     }

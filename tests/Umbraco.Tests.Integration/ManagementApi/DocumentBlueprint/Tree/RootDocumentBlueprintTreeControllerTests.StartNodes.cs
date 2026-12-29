@@ -37,7 +37,7 @@ public partial class RootDocumentBlueprintTreeControllerTests
             $"Start Node Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(startNodeResult.Success, $"Failed to create the start node folder: {startNodeResult.Status}");
+        Assert.That(startNodeResult.Success, Is.True, $"Failed to create the start node folder: {startNodeResult.Status}");
         var startNodeFolder = startNodeResult.Result!;
 
         var createModel = new ContentBlueprintCreateModel
@@ -48,7 +48,7 @@ public partial class RootDocumentBlueprintTreeControllerTests
         };
         var blueprintResult =
             await ContentBlueprintEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
-        Assert.IsTrue(blueprintResult.Success, $"Failed to create the blueprint: {blueprintResult.Status}");
+        Assert.That(blueprintResult.Success, Is.True, $"Failed to create the blueprint: {blueprintResult.Status}");
 
         var userGroup = new UserGroupBuilder()
             .WithAlias(Guid.NewGuid().ToString("N"))
@@ -65,23 +65,24 @@ public partial class RootDocumentBlueprintTreeControllerTests
             userGroup.Key);
 
         var response = await ClientRequest();
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         var result = await response.Content
             .ReadFromJsonAsync<PagedViewModel<DocumentBlueprintTreeItemResponseModel>>(JsonSerializerOptions);
 
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
 
         var folder = result.Items.SingleOrDefault(x => x.Id == startNodeFolder.Key);
-        Assert.IsNotNull(folder, "The start node folder was not returned as a root item.");
+        Assert.That(folder, Is.Not.Null, "The start node folder was not returned as a root item.");
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(folder.IsFolder);
-            Assert.IsTrue(
+            Assert.That(folder.IsFolder, Is.True);
+            Assert.That(
                 folder.HasChildren,
+                Is.True,
                 "A start node folder holding a blueprint must report children, so that it can be expanded.");
-            Assert.IsNull(folder.DocumentType, "A folder has no document type.");
+            Assert.That(folder.DocumentType, Is.Null, "A folder has no document type.");
         });
     }
 
@@ -93,7 +94,7 @@ public partial class RootDocumentBlueprintTreeControllerTests
             $"Outer Folder {Guid.NewGuid()}",
             null,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(outerFolderResult.Success, $"Failed to create the outer folder: {outerFolderResult.Status}");
+        Assert.That(outerFolderResult.Success, Is.True, $"Failed to create the outer folder: {outerFolderResult.Status}");
         var outerFolder = outerFolderResult.Result!;
 
         var innerFolderResult = await ContentBlueprintContainerService.CreateAsync(
@@ -101,7 +102,7 @@ public partial class RootDocumentBlueprintTreeControllerTests
             $"Inner Folder {Guid.NewGuid()}",
             outerFolder.Key,
             Constants.Security.SuperUserKey);
-        Assert.IsTrue(innerFolderResult.Success, $"Failed to create the inner folder: {innerFolderResult.Status}");
+        Assert.That(innerFolderResult.Success, Is.True, $"Failed to create the inner folder: {innerFolderResult.Status}");
         var innerFolder = innerFolderResult.Result!;
 
         var userGroup = new UserGroupBuilder()
@@ -119,25 +120,27 @@ public partial class RootDocumentBlueprintTreeControllerTests
             userGroup.Key);
 
         var response = await ClientRequest();
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         var result = await response.Content
             .ReadFromJsonAsync<PagedViewModel<DocumentBlueprintTreeItemResponseModel>>(JsonSerializerOptions);
 
-        Assert.IsNotNull(result);
+        Assert.That(result, Is.Not.Null);
 
         // The ancestor has to be returned, or there is no way to browse down to the start node.
         var outerItem = result.Items.SingleOrDefault(x => x.Id == outerFolder.Key);
-        Assert.IsNotNull(outerItem, "The ancestor of the start node was not returned as a root item.");
+        Assert.That(outerItem, Is.Not.Null, "The ancestor of the start node was not returned as a root item.");
 
         Assert.Multiple(() =>
         {
-            Assert.IsTrue(
+            Assert.That(
                 outerItem.NoAccess,
+                Is.True,
                 "An ancestor of the start node is only there to be browsed through, so it must report no access.");
-            Assert.IsTrue(outerItem.HasChildren, "The ancestor holds the start node, so it must report children.");
-            Assert.IsFalse(
+            Assert.That(outerItem.HasChildren, Is.True, "The ancestor holds the start node, so it must report children.");
+            Assert.That(
                 result.Items.Any(x => x.Id == innerFolder.Key),
+                Is.False,
                 "The start node itself is not a root item when it sits below one.");
         });
     }

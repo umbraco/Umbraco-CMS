@@ -28,7 +28,7 @@ internal sealed class ImportingADictionaryItemIsForbiddenWhenUpdatesAreLockedTes
 
         HttpResponseMessage response = await Client.PostAsync(Url, JsonContent.Create(importModel));
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(
             response.Headers.GetValues(Constants.Headers.DeniedPermission),
             Is.EqualTo(new[] { Constants.Permissions.Entities.DictionaryItem.Update }));

@@ -21,7 +21,7 @@ public class LocalizedTextServiceExtensionsTests
     {
         var result = CreateTextService().UmbracoDictionaryTranslate(CreateCultureDictionary(), text);
 
-        Assert.AreEqual(expected, result);
+        Assert.That(result, Is.EqualTo(expected));
     }
 
     [Test]
@@ -31,7 +31,7 @@ public class LocalizedTextServiceExtensionsTests
 
         var result = CreateTextService().UmbracoDictionaryTranslate(cultureDictionary, "#myDictionaryItem");
 
-        Assert.AreEqual("Dictionary value", result);
+        Assert.That(result, Is.EqualTo("Dictionary value"));
     }
 
     [Test]
@@ -41,7 +41,7 @@ public class LocalizedTextServiceExtensionsTests
 
         var result = textService.UmbracoDictionaryTranslate(CreateCultureDictionary(), "#validation_invalidNull");
 
-        Assert.AreEqual("Value cannot be null", result);
+        Assert.That(result, Is.EqualTo("Value cannot be null"));
     }
 
     [TestCase("#properties_title_message")]
@@ -52,7 +52,7 @@ public class LocalizedTextServiceExtensionsTests
     {
         var result = CreateTextService().UmbracoDictionaryTranslate(CreateCultureDictionary(), text);
 
-        Assert.AreEqual(text, result);
+        Assert.That(result, Is.EqualTo(text));
     }
 
     private static ILocalizedTextService CreateTextService(params (string Area, string Alias, string Value)[] entries)

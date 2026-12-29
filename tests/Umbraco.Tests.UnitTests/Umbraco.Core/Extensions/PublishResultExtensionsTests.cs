@@ -54,7 +54,7 @@ public class PublishResultExtensionsTests
         var message = $"Result types without an expected mapping: {string.Join(", ", unaccountedFor)}. "
                       + $"Add the mapping to {nameof(PublishResultExtensions)} and to this test's expectations.";
 
-        Assert.IsEmpty(unaccountedFor, message);
+        Assert.That(unaccountedFor, Is.Empty, message);
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class PublishResultExtensionsTests
         {
             foreach ((PublishResultType resultType, ContentPublishingOperationStatus expected) in _expectedMappings)
             {
-                Assert.AreEqual(expected, PublishResultFor(resultType).ToContentPublishingOperationStatus(), $"for {resultType}");
+                Assert.That(PublishResultFor(resultType).ToContentPublishingOperationStatus(), Is.EqualTo(expected), $"for {resultType}");
             }
         });
 
@@ -77,9 +77,9 @@ public class PublishResultExtensionsTests
         {
             foreach (PublishResultType resultType in Enum.GetValues<PublishResultType>())
             {
-                Assert.AreNotEqual(
-                    ContentPublishingOperationStatus.Unknown,
+                Assert.That(
                     PublishResultFor(resultType).ToContentPublishingOperationStatus(),
+                    Is.Not.EqualTo(ContentPublishingOperationStatus.Unknown),
                     $"for {resultType}");
             }
         });
@@ -98,11 +98,11 @@ public class PublishResultExtensionsTests
 
                 if (publishResult.Success)
                 {
-                    Assert.AreEqual(ContentPublishingOperationStatus.Success, status, $"for successful {resultType}");
+                    Assert.That(status, Is.EqualTo(ContentPublishingOperationStatus.Success), $"for successful {resultType}");
                 }
                 else
                 {
-                    Assert.AreNotEqual(ContentPublishingOperationStatus.Success, status, $"for failed {resultType}");
+                    Assert.That(status, Is.Not.EqualTo(ContentPublishingOperationStatus.Success), $"for failed {resultType}");
                 }
             }
         });
