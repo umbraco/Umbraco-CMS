@@ -13,6 +13,8 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
     where TContentDto : INodeDto
     where TContentVersionDto : IContentVersionDto
 {
+    private static readonly DateTime _earliestSupportedDate = new(1753, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     private readonly IScopeAccessor _scopeAccessor;
 
     /// <summary>
@@ -41,7 +43,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
             return [];
         }
 
-        return FetchEligibleForCleanup(ambientScope, GetVersionMetaQuery(ambientScope.SqlContext), olderThan, maxCount);
+        return FetchEligibleForCleanup(ambientScope, GetVersionMetaQuery(ambientScope.SqlContext), ToSupportedDate(olderThan), maxCount);
     }
 
     /// <inheritdoc />
@@ -53,6 +55,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
             return [];
         }
 
+        cutoff = ToSupportedDate(cutoff);
         Sql<ISqlContext> query = GetCleanupCandidatesQuery(ambientScope.SqlContext)
             .InnerJoin<TContentVersionDto>()
             .On<ContentVersionDto, TContentVersionDto>(left => left.Id, right => right.Id)
@@ -73,7 +76,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
 
         var versionDate = ambientScope.SqlContext.SqlSyntax.GetFieldName<ContentVersionDto>(x => x.VersionDate);
         var dateClause = string.Join(" OR ", filter.VersionDates.Select((_, index) => $"({versionDate} > @{index * 2} AND {versionDate} <= @{(index * 2) + 1})"));
-        object[] dates = filter.VersionDates.SelectMany(x => new object[] { x.After, x.UpTo }).ToArray();
+        object[] dates = filter.VersionDates.SelectMany(x => new object[] { ToSupportedDate(x.After), ToSupportedDate(x.UpTo) }).ToArray();
 
         var results = new List<ContentVersionCleanupCandidate>();
         foreach (IEnumerable<int> group in filter.ContentTypeIds.InGroupsOf(Constants.Sql.MaxParameterCount))
@@ -87,6 +90,11 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
 
         return results.OrderBy(x => x.ContentId).Take(maxCount).ToArray();
     }
+
+    /// <summary>
+    ///     Limits a date to the earliest one every supported database can compare with, which is that of SQL Server's datetime.
+    /// </summary>
+    private static DateTime ToSupportedDate(DateTime date) => date < _earliestSupportedDate ? _earliestSupportedDate : date;
 
     private static Sql<ISqlContext> GetCleanupCandidatesQuery(ISqlContext sqlContext)
     {
@@ -117,11 +125,29 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
             return [];
         }
 
+        ISqlSyntaxProvider syntax = ambientScope.SqlContext.SqlSyntax;
+        var publishedVersionId = syntax.GetFieldName<TContentVersionDto>(x => x.Id);
+        var isPublished = $"CASE WHEN {publishedVersionId} IS NULL THEN 0 ELSE 1 END AS {syntax.GetQuotedColumnName("currentPublishedVersion")}";
+
         var results = new List<ContentVersionMeta>();
-        foreach (IEnumerable<int> group in contentIds.InGroupsOf(Constants.Sql.MaxParameterCount))
+        foreach (IEnumerable<int> group in contentIds.InGroupsOf(Constants.Sql.MaxParameterCount / 3))
         {
-            Sql<ISqlContext> query = GetVersionMetaQuery(ambientScope.SqlContext)
-                .WhereIn<ContentVersionDto>(x => x.NodeId, group.ToArray());
+            // Joining only the published versions, and repeating the ids for each table, prevents a scan of those tables per group.
+            var ids = group.ToArray();
+            Sql<ISqlContext> query = ambientScope.SqlContext.Sql()
+                .Select(GetQuotedSelectColumns(syntax, isPublished))
+                .From<TContentDto>()
+                .InnerJoin<ContentDto>()
+                .On<TContentDto, ContentDto>(left => left.NodeId, right => right.NodeId)
+                .InnerJoin<ContentVersionDto>()
+                .On<ContentDto, ContentVersionDto>(left => left.NodeId, right => right.NodeId)
+                .LeftJoin<TContentVersionDto>()
+                .On($"{syntax.GetFieldName<ContentVersionDto>(x => x.Id)} = {publishedVersionId} AND {syntax.GetFieldName<TContentVersionDto>(x => x.Published)} = @0", true)
+                .LeftJoin<UserDto>()
+                .On<UserDto, ContentVersionDto>(left => left.Id, right => right.UserId)
+                .WhereIn<ContentVersionDto>(x => x.NodeId, ids)
+                .WhereIn<ContentDto>(x => x.NodeId, ids)
+                .WhereIn<TContentDto>(x => x.NodeId, ids);
             results.AddRange(ambientScope.Database.Fetch<ContentVersionMeta>(query));
         }
 
@@ -163,13 +189,16 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
             .On<UserDto, ContentVersionDto>(left => left.Id, right => right.UserId);
 
     private string GetQuotedSelectColumns(ISqlSyntaxProvider syntax) =>
+        GetQuotedSelectColumns(syntax, syntax.ColumnWithAlias(ContentVersionDtoTableName, "published", "currentPublishedVersion"));
+
+    private string GetQuotedSelectColumns(ISqlSyntaxProvider syntax, string isPublished) =>
         $@"
 {syntax.ColumnWithAlias(ContentVersionDto.TableName, "id", "versionId")},
 {syntax.ColumnWithAlias(ContentDtoTableName, "nodeId", "contentId")},
 {syntax.ColumnWithAlias(ContentDto.TableName, "contentTypeId", "contentTypeId")},
 {syntax.ColumnWithAlias(ContentVersionDto.TableName, "userId", "userId")},
 {syntax.ColumnWithAlias(ContentVersionDto.TableName, "versionDate", "versionDate")},
-{syntax.ColumnWithAlias(ContentVersionDtoTableName,"published", "currentPublishedVersion")},
+{isPublished},
 {syntax.ColumnWithAlias(ContentVersionDto.TableName, "current", "currentDraftVersion")},
 {syntax.ColumnWithAlias(ContentVersionDto.TableName, "preventCleanup", "preventCleanup")},
 {syntax.ColumnWithAlias(UserDto.TableName, "userName", "username")}

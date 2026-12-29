@@ -18,7 +18,8 @@ namespace Umbraco.Cms.Core.Services;
 internal abstract class ContentVersionServiceBase<TContent>
     where TContent : class, IPublishableContentBase
 {
-    private const int ItemsPerBatch = 500;
+    private const int CandidatesPerBatch = 500;
+    private const int ItemsPerBatch = 50;
 
     private readonly IAuditService _auditService;
     private readonly IContentVersionCleanupPolicy _contentVersionCleanupPolicy;
@@ -237,8 +238,8 @@ internal abstract class ContentVersionServiceBase<TContent>
 
         while (maxToDelete is null || deleted.Count < maxToDelete)
         {
-            (IReadOnlyCollection<ContentVersionCleanupCandidate> candidates, IReadOnlyCollection<ContentVersionMeta> versions) =
-                GetBatch(() => _contentVersionRepository.GetCleanupCandidates(afterContentId, cutoff, ItemsPerBatch));
+            IReadOnlyCollection<ContentVersionCleanupCandidate> candidates =
+                GetCandidates(() => _contentVersionRepository.GetCleanupCandidates(afterContentId, cutoff, CandidatesPerBatch));
 
             if (candidates.Count == 0)
             {
@@ -254,7 +255,7 @@ internal abstract class ContentVersionServiceBase<TContent>
             }
 
             ContentVersionCleanupCandidate[] remaining = candidates.Where(x => x.ContentId <= lastItemId).ToArray();
-            afterContentId = CleanupBatch(asAtDate, remaining, versions, maxToDelete, deleted) ?? afterContentId;
+            afterContentId = CleanupCandidates(asAtDate, remaining, maxToDelete, deleted) ?? afterContentId;
 
             if (remaining.Length < candidates.Count && (remaining.Length == 0 || afterContentId == remaining.Max(x => x.ContentId)))
             {
@@ -279,10 +280,10 @@ internal abstract class ContentVersionServiceBase<TContent>
             var afterContentId = 0;
             while (maxToDelete is null || deleted.Count < maxToDelete)
             {
-                (IReadOnlyCollection<ContentVersionCleanupCandidate> candidates, IReadOnlyCollection<ContentVersionMeta> versions) =
-                    GetBatch(() => _contentVersionRepository.GetCleanupCandidates(afterContentId, filter, ItemsPerBatch));
+                IReadOnlyCollection<ContentVersionCleanupCandidate> candidates =
+                    GetCandidates(() => _contentVersionRepository.GetCleanupCandidates(afterContentId, filter, CandidatesPerBatch));
 
-                if (CleanupBatch(asAtDate, candidates, versions, maxToDelete, deleted) is not int lastContentId)
+                if (CleanupCandidates(asAtDate, candidates, maxToDelete, deleted) is not int lastContentId)
                 {
                     break;
                 }
@@ -298,23 +299,26 @@ internal abstract class ContentVersionServiceBase<TContent>
     private int? GetMaxVersionsToDelete()
         => _contentSettings.CurrentValue.ContentVersionCleanupPolicy.MaxVersionsToDeletePerRun is > 0 and var max ? max : null;
 
-    private (IReadOnlyCollection<ContentVersionCleanupCandidate> Candidates, IReadOnlyCollection<ContentVersionMeta> Versions) GetBatch(
-        Func<IReadOnlyCollection<ContentVersionCleanupCandidate>> getCandidates)
+    private IReadOnlyCollection<ContentVersionCleanupCandidate> GetCandidates(Func<IReadOnlyCollection<ContentVersionCleanupCandidate>> getCandidates)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true);
-        IReadOnlyCollection<ContentVersionCleanupCandidate> candidates = getCandidates();
-        return (candidates, candidates.Count == 0 ? [] : _contentVersionRepository.GetVersionsForCleanup(candidates.Select(x => x.ContentId).ToArray()));
+        return getCandidates();
+    }
+
+    private IReadOnlyCollection<ContentVersionMeta> GetVersions(IReadOnlyCollection<ContentVersionCleanupCandidate> candidates)
+    {
+        using ICoreScope scope = _scopeProvider.CreateCoreScope(autoComplete: true);
+        return _contentVersionRepository.GetVersionsForCleanup(candidates.Select(x => x.ContentId).ToArray());
     }
 
     /// <summary>
     ///     Deletes the versions of the candidates that the policy selects and adds them to <paramref name="deleted" />, stopping
-    ///     after the item that reaches the maximum.
+    ///     after the item that reaches the maximum. Versions are loaded for a limited number of items at a time.
     /// </summary>
     /// <returns>The id of the last processed item, or <c>null</c> when there are no candidates.</returns>
-    private int? CleanupBatch(
+    private int? CleanupCandidates(
         DateTime asAtDate,
         IReadOnlyCollection<ContentVersionCleanupCandidate> candidates,
-        IReadOnlyCollection<ContentVersionMeta> versions,
         int? maxToDelete,
         List<ContentVersionMeta> deleted)
     {
@@ -328,24 +332,25 @@ internal abstract class ContentVersionServiceBase<TContent>
             _logger.LogDebug("Discovered {Count} candidate(s) for ContentVersion cleanup", candidates.Count);
         }
 
-        ILookup<int, ContentVersionMeta> toDeleteByItem = _contentVersionCleanupPolicy.SelectVersionsToDelete(asAtDate, versions)
-            .Where(x => x is { CurrentDraftVersion: false, CurrentPublishedVersion: false, PreventCleanup: false })
-            .ToLookup(x => x.ContentId);
-
         int? lastContentId = null;
-        var batch = new List<ContentVersionMeta>();
-        foreach (ContentVersionCleanupCandidate candidate in candidates.OrderBy(x => x.ContentId))
-        {
-            if (maxToDelete.HasValue && deleted.Count + batch.Count >= maxToDelete && batch.Count > 0)
-            {
-                break;
-            }
+        var toDelete = new List<ContentVersionMeta>();
+        bool ReachedMaximum() => maxToDelete.HasValue && toDelete.Count > 0 && deleted.Count + toDelete.Count >= maxToDelete;
 
-            batch.AddRange(toDeleteByItem[candidate.ContentId]);
-            lastContentId = candidate.ContentId;
+        foreach (ContentVersionCleanupCandidate[] items in candidates.OrderBy(x => x.ContentId).Chunk(ItemsPerBatch).TakeWhile(_ => !ReachedMaximum()))
+        {
+            ILookup<int, ContentVersionMeta> toDeleteByItem = _contentVersionCleanupPolicy.SelectVersionsToDelete(asAtDate, GetVersions(items))
+                .Where(x => x is { CurrentDraftVersion: false, CurrentPublishedVersion: false, PreventCleanup: false })
+                .ToLookup(x => x.ContentId);
+
+            foreach (ContentVersionCleanupCandidate item in items.TakeWhile(_ => !ReachedMaximum()))
+            {
+                toDelete.AddRange(toDeleteByItem[item.ContentId]);
+                lastContentId = item.ContentId;
+            }
         }
 
-        deleted.AddRange(DeleteWithNotifications(batch));
+        // Deleted together, because deleting in small batches is slower.
+        deleted.AddRange(DeleteWithNotifications(toDelete));
         return lastContentId;
     }
 

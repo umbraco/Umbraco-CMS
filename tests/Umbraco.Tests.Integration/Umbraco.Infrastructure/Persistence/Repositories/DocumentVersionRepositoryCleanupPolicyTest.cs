@@ -166,6 +166,60 @@ internal sealed class DocumentVersionRepositoryCleanupPolicyTest : UmbracoIntegr
         });
     }
 
+    [Test]
+    public async Task GetCleanupCandidates_WithDatesBeforeTheEarliestDateTheDatabaseSupports_DoesNotFail()
+    {
+        var template = await CreateTemplateAsync();
+        var contentType = await CreateContentTypeAsync("longDurations", template);
+        var contentId = CreateContentWithHistoricVersions(contentType);
+        DateTime earliest = DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
+        var filter = new ContentVersionCleanupFilter(
+            [contentType.Id],
+            [new ContentVersionDateRange(earliest, earliest.AddHours(1)), new ContentVersionDateRange(earliest, DateTime.UtcNow.AddDays(1))]);
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var sut = new DocumentVersionRepository(ScopeAccessor);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sut.GetCleanupCandidates(0, earliest, 10), Is.Empty);
+            Assert.That(sut.GetCleanupCandidates(0, filter, 10).Select(x => x.ContentId), Is.EqualTo(new[] { contentId }));
+        });
+    }
+
+    [Test]
+    public async Task GetVersionsForCleanup_ReturnsEveryVersionOfTheGivenItemsWithItsState()
+    {
+        var template = await CreateTemplateAsync();
+        var contentType = await CreateContentTypeAsync("versionStates", template);
+        var publishedId = CreateContentWithHistoricVersions(contentType);
+        IContent draft = ContentBuilder.CreateSimpleContent(contentType);
+        ContentService.Save(draft);
+        var draftId = draft.Id;
+        CreateContentWithHistoricVersions(contentType);
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var sut = new DocumentVersionRepository(ScopeAccessor);
+        var expected = new[] { publishedId, draftId }
+            .SelectMany(id => sut.GetPagedItemsByContentId(id, 0, 100, out _))
+            .Select(Describe)
+            .ToArray();
+
+        // More items than fit in the parameters of one query.
+        ContentVersionMeta[] versions = sut.GetVersionsForCleanup(Enumerable.Range(1_000_000, 2_500).Append(publishedId).Append(draftId).ToArray()).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(versions.Select(Describe), Is.EquivalentTo(expected));
+            Assert.That(versions.Where(x => x.CurrentPublishedVersion).Select(x => x.ContentId), Is.EqualTo(new[] { publishedId }));
+            Assert.That(versions.Where(x => x.CurrentDraftVersion).Select(x => x.ContentId), Is.EquivalentTo(new[] { publishedId, draftId }));
+            Assert.That(versions.Count(x => !x.CurrentPublishedVersion && !x.CurrentDraftVersion), Is.EqualTo(HistoricVersions));
+        });
+
+        static object Describe(ContentVersionMeta x)
+            => (x.VersionId, x.ContentId, x.ContentTypeId, x.UserId, x.VersionDate, x.CurrentPublishedVersion, x.CurrentDraftVersion, x.PreventCleanup, x.Username);
+    }
+
     private IReadOnlyCollection<ContentVersionMeta> GetEligibleVersions(DateTime asAtDate, int defaultKeepAllVersionsNewerThanDays)
     {
         using (ScopeProvider.CreateScope())
