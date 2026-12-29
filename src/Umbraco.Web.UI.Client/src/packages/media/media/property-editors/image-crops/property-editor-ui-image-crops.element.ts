@@ -2,7 +2,7 @@ import { html, customElement, property, css, repeat, state, query } from '@umbra
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import type { UmbPropertyEditorUiElement } from '@umbraco-cms/backoffice/property-editor';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
-import { generateAlias } from '@umbraco-cms/backoffice/utils';
+import { toCamelCase } from '@umbraco-cms/backoffice/utils';
 import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 
@@ -187,11 +187,11 @@ export class UmbPropertyEditorUIImageCropsElement extends UmbLitElement implemen
 
 	#onLabelInput() {
 		const value = this._labelInput.value ?? '';
-		const aliasValue = generateAlias(value);
+		const aliasValue = toCamelCase(value);
 		const alias = this.shadowRoot?.querySelector('#alias') as HTMLInputElement;
 		if (!alias) return;
 
-		const oldAliasValue = generateAlias(this.#oldInputValue);
+		const oldAliasValue = toCamelCase(this.#oldInputValue);
 		if (alias.value === oldAliasValue || !alias.value) {
 			alias.value = aliasValue;
 		}
