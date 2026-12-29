@@ -801,6 +801,7 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
             if (scope.Notifications.PublishCancelable(savingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
             {
+                scope.Complete();
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
 
@@ -1000,6 +1001,12 @@ public class ContentService : PublishableContentServiceBase<IContent>, IContentS
                 results.Add(result);
                 if (!result.Success)
                 {
+                    // other failures may already have saved the root, which should be rolled back
+                    if (result.Result is PublishResultType.FailedPublishCancelledByEvent or PublishResultType.FailedPublishUnsavedChanges)
+                    {
+                        scope.Complete();
+                    }
+
                     return results;
                 }
 

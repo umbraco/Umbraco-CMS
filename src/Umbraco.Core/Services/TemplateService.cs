@@ -1,6 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -226,9 +224,12 @@ public class TemplateService : RepositoryService, ITemplateService
             return TemplateOperationStatus.DuplicateAlias;
         }
 
-        if (_templateRepository.Exists(templateToUpdate.Id) is false)
+        using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
-            return TemplateOperationStatus.TemplateNotFound;
+            if (_templateRepository.Exists(templateToUpdate.Id) is false)
+            {
+                return TemplateOperationStatus.TemplateNotFound;
+            }
         }
 
         return TemplateOperationStatus.Success;
@@ -240,7 +241,7 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <param name="template">The template to save.</param>
     /// <param name="auditType">The type of audit entry to create.</param>
     /// <param name="userKey">The key of the user performing the operation.</param>
-    /// <param name="scopeValidatorAsync">An optional validation function to execute within the scope.</param>
+    /// <param name="scopeValidatorAsync">An optional validation function to execute before the write scope is created.</param>
     /// <param name="contentTypeAlias">The optional content type alias for the saving notification.</param>
     /// <returns>An attempt result containing the template and operation status.</returns>
     private async Task<Attempt<ITemplate, TemplateOperationStatus>> SaveAsync(
@@ -255,58 +256,61 @@ public class TemplateService : RepositoryService, ITemplateService
             return Attempt.FailWithStatus(TemplateOperationStatus.InvalidAlias, template);
         }
 
-        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        TemplateOperationStatus scopeValidatorStatus = scopeValidatorAsync is not null
+            ? await scopeValidatorAsync()
+            : TemplateOperationStatus.Success;
+        if (scopeValidatorStatus != TemplateOperationStatus.Success)
         {
-            TemplateOperationStatus scopeValidatorStatus = scopeValidatorAsync is not null
-                ? await scopeValidatorAsync()
-                : TemplateOperationStatus.Success;
-            if (scopeValidatorStatus != TemplateOperationStatus.Success)
-            {
-                return Attempt.FailWithStatus(scopeValidatorStatus, template);
-            }
-
-            var layoutTemplateAlias = _templateContentParserService.LayoutTemplateAlias(template.Content);
-            ITemplate? layoutTemplate = layoutTemplateAlias.IsNullOrWhiteSpace()
-                ? null
-                : await GetAsync(layoutTemplateAlias);
-
-            // fail if the template content specifies a layout template but said template does not exist
-            if (layoutTemplateAlias.IsNullOrWhiteSpace() == false && layoutTemplate == null)
-            {
-                return Attempt.FailWithStatus(TemplateOperationStatus.LayoutTemplateNotFound, template);
-            }
-
-            // detect circular references
-            if (layoutTemplateAlias is not null
-                && layoutTemplate is not null
-                && await HasCircularReference(layoutTemplateAlias, template, layoutTemplate))
-            {
-                return Attempt.FailWithStatus(TemplateOperationStatus.CircularLayoutTemplateReference, template);
-            }
-
-            await SetLayoutTemplateAsync(template, layoutTemplate, userKey);
-
-            EventMessages eventMessages = EventMessagesFactory.Get();
-            var savingNotification = new TemplateSavingNotification(
-                template,
-                eventMessages,
-                !contentTypeAlias.IsNullOrWhiteSpace(),
-                contentTypeAlias ?? string.Empty);
-            if (await scope.Notifications.PublishCancelableAsync(savingNotification))
-            {
-                scope.Complete();
-                return Attempt.FailWithStatus(TemplateOperationStatus.CancelledByNotification, template);
-            }
-
-            _templateRepository.Save(template);
-
-            scope.Notifications.Publish(
-                new TemplateSavedNotification(template, eventMessages).WithStateFrom(savingNotification));
-
-            await Audit(auditType, userKey, template.Id, UmbracoObjectTypes.Template.GetName());
-            scope.Complete();
-            return Attempt.SucceedWithStatus(TemplateOperationStatus.Success, template);
+            return Attempt.FailWithStatus(scopeValidatorStatus, template);
         }
+
+        var layoutTemplateAlias = _templateContentParserService.LayoutTemplateAlias(template.Content);
+        ITemplate? layoutTemplate = layoutTemplateAlias.IsNullOrWhiteSpace()
+            ? null
+            : await GetAsync(layoutTemplateAlias);
+
+        // fail if the template content specifies a layout template but said template does not exist
+        if (layoutTemplateAlias.IsNullOrWhiteSpace() == false && layoutTemplate == null)
+        {
+            return Attempt.FailWithStatus(TemplateOperationStatus.LayoutTemplateNotFound, template);
+        }
+
+        // detect circular references
+        if (layoutTemplateAlias is not null
+            && layoutTemplate is not null
+            && await HasCircularReference(layoutTemplateAlias, template, layoutTemplate))
+        {
+            return Attempt.FailWithStatus(TemplateOperationStatus.CircularLayoutTemplateReference, template);
+        }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+
+        TemplateOperationStatus layoutTemplateStatus = await SetLayoutTemplateAsync(template, layoutTemplate, userKey);
+        if (layoutTemplateStatus != TemplateOperationStatus.Success)
+        {
+            return Attempt.FailWithStatus(layoutTemplateStatus, template);
+        }
+
+        EventMessages eventMessages = EventMessagesFactory.Get();
+        var savingNotification = new TemplateSavingNotification(
+            template,
+            eventMessages,
+            !contentTypeAlias.IsNullOrWhiteSpace(),
+            contentTypeAlias ?? string.Empty);
+        if (await scope.Notifications.PublishCancelableAsync(savingNotification))
+        {
+            scope.Complete();
+            return Attempt.FailWithStatus(TemplateOperationStatus.CancelledByNotification, template);
+        }
+
+        _templateRepository.Save(template);
+
+        scope.Notifications.Publish(
+            new TemplateSavedNotification(template, eventMessages).WithStateFrom(savingNotification));
+
+        await Audit(auditType, userKey, template.Id, UmbracoObjectTypes.Template.GetName());
+        scope.Complete();
+        return Attempt.SucceedWithStatus(TemplateOperationStatus.Success, template);
     }
 
     /// <inheritdoc />
@@ -353,11 +357,12 @@ public class TemplateService : RepositoryService, ITemplateService
     /// <param name="template">The template to update.</param>
     /// <param name="layoutTemplate">The layout template to set, or null to remove the layout template.</param>
     /// <param name="userKey">The key of the user performing the operation.</param>
-    private async Task SetLayoutTemplateAsync(ITemplate template, ITemplate? layoutTemplate, Guid userKey)
+    /// <returns>The status of updating the descendants of the template.</returns>
+    private async Task<TemplateOperationStatus> SetLayoutTemplateAsync(ITemplate template, ITemplate? layoutTemplate, Guid userKey)
     {
         if (template.LayoutTemplateAlias == layoutTemplate?.Alias)
         {
-            return;
+            return TemplateOperationStatus.Success;
         }
 
         var concreteTemplate = (Template)template;
@@ -400,7 +405,11 @@ public class TemplateService : RepositoryService, ITemplateService
                         childTemplate.Path = layoutTemplate.Path + "," + template.Id + "," + childTemplatePath;
 
                         //Save the children with the updated path
-                        await UpdateAsync(childTemplate, userKey);
+                        Attempt<ITemplate, TemplateOperationStatus> updateAttempt = await UpdateAsync(childTemplate, userKey);
+                        if (updateAttempt.Success is false)
+                        {
+                            return updateAttempt.Status;
+                        }
                     }
                 }
             }
@@ -411,6 +420,8 @@ public class TemplateService : RepositoryService, ITemplateService
             concreteTemplate.LayoutTemplateId = new Lazy<int>(() => -1);
             concreteTemplate.LayoutTemplateAlias = null;
         }
+
+        return TemplateOperationStatus.Success;
     }
 
     /// <summary>

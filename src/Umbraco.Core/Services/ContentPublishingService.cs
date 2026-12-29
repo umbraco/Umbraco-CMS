@@ -138,6 +138,7 @@ internal sealed class ContentPublishingService : ContentPublishingServiceBase<IC
         IContent? content = _contentService.GetById(key);
         if (content is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(
                 ContentPublishingOperationStatus.ContentNotFound,
                 new ContentPublishingBranchInternalResult

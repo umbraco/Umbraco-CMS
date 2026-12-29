@@ -372,11 +372,13 @@ internal sealed class ElementEditingService
         IElement? element = await GetAsync(key);
         if (element is null)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.NotFound);
         }
 
         if (mustBeInRecycleBin && element.Trashed is false)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.NotInTrash);
         }
 
@@ -386,11 +388,13 @@ internal sealed class ElementEditingService
             EntityContainer? container = await _containerService.GetAsync(containerKey.Value);
             if (container is null)
             {
+                scope.Complete();
                 return Attempt.Fail(ContentEditingOperationStatus.ParentNotFound);
             }
 
             if (container.Trashed)
             {
+                scope.Complete();
                 return Attempt.Fail(ContentEditingOperationStatus.InTrash);
             }
 
@@ -400,6 +404,7 @@ internal sealed class ElementEditingService
         IContentType? contentType = ContentTypeService.Get(element.ContentType.Key);
         if (contentType is null)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.ContentTypeNotFound);
         }
 
@@ -408,6 +413,7 @@ internal sealed class ElementEditingService
         Guid? targetParentKey = containerKey.HasValue && containerKey.Value != Guid.Empty ? containerKey.Value : null;
         if (await IsAllowedInLibraryByContentTypeFilters(contentType, targetParentKey) is false)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.NotAllowed);
         }
 
@@ -492,6 +498,7 @@ internal sealed class ElementEditingService
         TNotification movingNotification = movingNotificationFactory(toMove,  eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(movingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.CancelledByNotification);
         }
 
@@ -572,6 +579,7 @@ internal sealed class ElementEditingService
         OperationResult saveResult = ContentService.Save(copy, userId);
         if (saveResult.Success is false)
         {
+            scope.Complete();
             return null;
         }
 
