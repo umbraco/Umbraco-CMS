@@ -734,7 +734,7 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
             // Content and audit entries outlive the user who made them, so only the reference is removed.
             $"UPDATE {QuoteTableName(NodeDto.TableName)} SET {QuoteColumnName(NodeDto.UserIdColumnName)} = NULL WHERE {QuoteColumnName(NodeDto.UserIdColumnName)} = @id",
             $"UPDATE {QuoteTableName(ContentVersionDto.TableName)} SET {userColName} = NULL WHERE {userColName} = @id",
-            $"UPDATE {QuoteTableName(ContentVersionCultureVariationDto.TableName)} SET {QuoteColumnName("availableUserId")} = NULL WHERE {QuoteColumnName("availableUserId")} = @id",
+            $"UPDATE {QuoteTableName(ContentVersionCultureVariationDto.TableName)} SET {QuoteColumnName(ContentVersionCultureVariationDto.UpdateUserIdColumnName)} = NULL WHERE {QuoteColumnName(ContentVersionCultureVariationDto.UpdateUserIdColumnName)} = @id",
             $"UPDATE {QuoteTableName(LogDto.TableName)} SET {userColName} = NULL WHERE {userColName} = @id",
             $"DELETE FROM {QuoteTableName(Constants.DatabaseSchema.Tables.User)} WHERE id = @id",
         };

@@ -11,10 +11,10 @@ internal sealed class ContentVersionCultureVariationDto
 {
     public const string TableName = Constants.DatabaseSchema.Tables.ContentVersionCultureVariation;
     public const string PrimaryKeyColumnName = Constants.DatabaseSchema.Columns.PrimaryKeyNameId;
+    public const string UpdateUserIdColumnName = "availableUserId";
 
     private const string LanguageIdColumnName = "languageId";
     private const string VersionIdColumnName = "versionId";
-    private const string UpdateUserIdColumnName = "availableUserId";
     private const string UpdateDateColumnName = "date";
     private const string NameColumnName = "name";
 
