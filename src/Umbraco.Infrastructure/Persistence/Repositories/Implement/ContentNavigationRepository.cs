@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
@@ -106,14 +107,16 @@ public class ContentNavigationRepository : RepositoryBase, INavigationRepository
 
     private Sql<ISqlContext> SelectNavigation(bool mayIncludeNodesWithoutContent)
     {
+        ISqlSyntaxProvider syntax = SqlSyntax;
+
         Sql<ISqlContext> sql = Sql()
             .Select(
-                $"n.{SqlSyntax.GetQuotedColumnName(NodeDto.IdColumnName)} as {SqlSyntax.GetQuotedColumnName(NodeDto.IdColumnName)}",
-                $"n.{SqlSyntax.GetQuotedColumnName(NodeDto.KeyColumnName)} as {SqlSyntax.GetQuotedColumnName(NodeDto.KeyColumnName)}",
-                $"ctn.{SqlSyntax.GetQuotedColumnName(NodeDto.KeyColumnName)} as {SqlSyntax.GetQuotedColumnName(NavigationDto.ContentTypeKeyColumnName)}",
-                $"n.{SqlSyntax.GetQuotedColumnName(NodeDto.ParentIdColumnName)}  as  {SqlSyntax.GetQuotedColumnName(NodeDto.ParentIdColumnName)}",
-                $"n.{SqlSyntax.GetQuotedColumnName(NodeDto.SortOrderColumnName)}  as  {SqlSyntax.GetQuotedColumnName(NodeDto.SortOrderColumnName)}",
-                $"n.{SqlSyntax.GetQuotedColumnName(NodeDto.TrashedColumnName)}  as  {SqlSyntax.GetQuotedColumnName(NodeDto.TrashedColumnName)}")
+                $"n.{syntax.GetQuotedColumnName(NodeDto.IdColumnName)} as {syntax.GetQuotedColumnName(NodeDto.IdColumnName)}",
+                $"n.{syntax.GetQuotedColumnName(NodeDto.KeyColumnName)} as {syntax.GetQuotedColumnName(NodeDto.KeyColumnName)}",
+                $"ctn.{syntax.GetQuotedColumnName(NodeDto.KeyColumnName)} as {syntax.GetQuotedColumnName(NavigationDto.ContentTypeKeyColumnName)}",
+                $"n.{syntax.GetQuotedColumnName(NodeDto.ParentIdColumnName)}  as  {syntax.GetQuotedColumnName(NodeDto.ParentIdColumnName)}",
+                $"n.{syntax.GetQuotedColumnName(NodeDto.SortOrderColumnName)}  as  {syntax.GetQuotedColumnName(NodeDto.SortOrderColumnName)}",
+                $"n.{syntax.GetQuotedColumnName(NodeDto.TrashedColumnName)}  as  {syntax.GetQuotedColumnName(NodeDto.TrashedColumnName)}")
             .From<NodeDto>("n");
 
         // Nodes without a content row are only returned by a LEFT JOIN. Where the query cannot match such a node,

@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
@@ -56,12 +57,13 @@ public class NotificationsRepository : RepositoryBase, INotificationsRepository
     {
         var nodeIdsA = nodeIds.ToArray();
 
+        ISqlSyntaxProvider syntax = SqlSyntax;
         Sql<ISqlContext> sql = Sql()
             .Select($@"DISTINCT
-{SqlSyntax.GetQuotedTableName("umbracoNode")}.id {SqlSyntax.GetQuotedName("nodeId")},
-{SqlSyntax.GetQuotedTableName("umbracoUser")}.id {SqlSyntax.GetQuotedName("userId")},
-{SqlSyntax.GetQuotedTableName("umbracoNode")}.{SqlSyntax.GetQuotedColumnName("nodeObjectType")},
-{SqlSyntax.GetQuotedTableName("umbracoUser2NodeNotify")}.action")
+{syntax.GetQuotedTableName("umbracoNode")}.id {syntax.GetQuotedName("nodeId")},
+{syntax.GetQuotedTableName("umbracoUser")}.id {syntax.GetQuotedName("userId")},
+{syntax.GetQuotedTableName("umbracoNode")}.{syntax.GetQuotedColumnName("nodeObjectType")},
+{syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.action")
             .From<User2NodeNotifyDto>()
             .InnerJoin<NodeDto>().On<User2NodeNotifyDto, NodeDto>(left => left.NodeId, right => right.NodeId)
             .InnerJoin<UserDto>().On<User2NodeNotifyDto, UserDto>(left => left.UserId, right => right.Id)
@@ -89,12 +91,13 @@ public class NotificationsRepository : RepositoryBase, INotificationsRepository
     /// </returns>
     public IEnumerable<Notification> GetUserNotifications(IUser user)
     {
+        ISqlSyntaxProvider syntax = SqlSyntax;
         Sql<ISqlContext> sql = Sql()
             .Select($@"DISTINCT
-{SqlSyntax.GetQuotedTableName("umbracoNode")}.id {SqlSyntax.GetQuotedName("nodeId")},
-{SqlSyntax.GetQuotedTableName("umbracoUser2NodeNotify")}.{SqlSyntax.GetQuotedColumnName("userId")},
-{SqlSyntax.GetQuotedTableName("umbracoNode")}.{SqlSyntax.GetQuotedColumnName("nodeObjectType")},
-{SqlSyntax.GetQuotedTableName("umbracoUser2NodeNotify")}.action")
+{syntax.GetQuotedTableName("umbracoNode")}.id {syntax.GetQuotedName("nodeId")},
+{syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.{syntax.GetQuotedColumnName("userId")},
+{syntax.GetQuotedTableName("umbracoNode")}.{syntax.GetQuotedColumnName("nodeObjectType")},
+{syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.action")
             .From<User2NodeNotifyDto>()
             .InnerJoin<NodeDto>()
             .On<User2NodeNotifyDto, NodeDto>(dto => dto.NodeId, dto => dto.NodeId)
@@ -136,12 +139,13 @@ public class NotificationsRepository : RepositoryBase, INotificationsRepository
     /// </returns>
     public IEnumerable<Notification> GetEntityNotifications(IEntity entity)
     {
+        ISqlSyntaxProvider syntax = SqlSyntax;
         Sql<ISqlContext> sql = Sql()
             .Select($@"DISTINCT
-{SqlSyntax.GetQuotedTableName("umbracoNode")}.id {SqlSyntax.GetQuotedName("nodeId")},
-{SqlSyntax.GetQuotedTableName("umbracoUser2NodeNotify")}.{SqlSyntax.GetQuotedColumnName("userId")},
-{SqlSyntax.GetQuotedTableName("umbracoNode")}.{SqlSyntax.GetQuotedColumnName("nodeObjectType")},
-{SqlSyntax.GetQuotedTableName("umbracoUser2NodeNotify")}.action")
+{syntax.GetQuotedTableName("umbracoNode")}.id {syntax.GetQuotedName("nodeId")},
+{syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.{syntax.GetQuotedColumnName("userId")},
+{syntax.GetQuotedTableName("umbracoNode")}.{syntax.GetQuotedColumnName("nodeObjectType")},
+{syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.action")
             .From<User2NodeNotifyDto>()
             .InnerJoin<NodeDto>()
             .On<User2NodeNotifyDto, NodeDto>(dto => dto.NodeId, dto => dto.NodeId)

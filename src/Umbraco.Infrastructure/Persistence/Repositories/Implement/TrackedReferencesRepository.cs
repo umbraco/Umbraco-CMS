@@ -26,7 +26,9 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
         /// <param name="umbracoMapper">The mapper used to map between Umbraco entities and models.</param>
         public TrackedReferencesRepository(IScopeAccessor scopeAccessor, AppCaches appCaches, IUmbracoMapper umbracoMapper)
             : base(scopeAccessor, appCaches)
-            => _umbracoMapper = umbracoMapper;
+        {
+            _umbracoMapper = umbracoMapper;
+        }
 
         /// <inheritdoc/>
         public IEnumerable<RelationItemModel> GetPagedRelationsForItem(
