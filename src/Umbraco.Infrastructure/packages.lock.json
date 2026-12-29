@@ -14,9 +14,9 @@
       },
       "HtmlAgilityPack": {
         "type": "Direct",
-        "requested": "[1.13.1, )",
-        "resolved": "1.13.1",
-        "contentHash": "wkKKu0oltLJQRBf862+O0yqBAvo+RVisLXFFTlThWCuw1gjATkna1ZKQBcwHUyJUUZhkPUvyxFJcyqXSAvNkag=="
+        "requested": "[1.13.2, )",
+        "resolved": "1.13.2",
+        "contentHash": "aRdHf89RC1hE+XuvPXNwq6w2tNJpCRfxE+ubiEVtyxJPz5RyoilwRd/k3m/VpE8E0nXclmYMD+UfgOgwW0d1LA=="
       },
       "MailKit": {
         "type": "Direct",
