@@ -16,7 +16,7 @@ export class UmbBlockWorkspaceViewEditPropertiesElement extends UmbLitElement {
 	#workspaceContext?: typeof UMB_BLOCK_WORKSPACE_CONTEXT.TYPE;
 	#propertyStructureHelper = new UmbContentTypePropertyStructureHelper<UmbContentTypeModel>(this);
 	#properties?: Array<UmbPropertyTypeModel>;
-	#visiblePropertiesUniques: Array<string> = [];
+	#visiblePropertiesUniques = new Set<string>();
 
 	@property({ attribute: false })
 	public get managerName(): UmbBlockWorkspaceElementManagerNames | undefined {
@@ -98,14 +98,10 @@ export class UmbBlockWorkspaceViewEditPropertiesElement extends UmbLitElement {
 				propertyViewGuard.isPermittedForVariantAndProperty(propertyVariantId, property, this._workspaceVariantId!),
 				(permitted) => {
 					if (permitted) {
-						this.#visiblePropertiesUniques.push(property.unique);
+						this.#visiblePropertiesUniques.add(property.unique);
 						this.#calculateVisibleProperties();
-					} else {
-						const index = this.#visiblePropertiesUniques.indexOf(property.unique);
-						if (index !== -1) {
-							this.#visiblePropertiesUniques.splice(index, 1);
-							this.#calculateVisibleProperties();
-						}
+					} else if (this.#visiblePropertiesUniques.delete(property.unique)) {
+						this.#calculateVisibleProperties();
 					}
 				},
 				`propertyViewGuard-permittedForVariantAndProperty-${property.unique}`,
@@ -115,7 +111,7 @@ export class UmbBlockWorkspaceViewEditPropertiesElement extends UmbLitElement {
 
 	#calculateVisibleProperties() {
 		this._visibleProperties = this.#properties!.filter((property) =>
-			this.#visiblePropertiesUniques.includes(property.unique),
+			this.#visiblePropertiesUniques.has(property.unique),
 		);
 	}
 
