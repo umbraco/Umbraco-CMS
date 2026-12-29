@@ -1,6 +1,6 @@
 import { umbGenerateWorkspaceLink } from './generate-workspace-link.function.js';
 import { UmbPathPattern } from '@umbraco-cms/backoffice/router';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const PATTERN = new UmbPathPattern<{ unique: string }>('edit/:unique', '/section/workspace/entity');
 

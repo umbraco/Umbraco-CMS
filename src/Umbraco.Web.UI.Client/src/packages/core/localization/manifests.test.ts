@@ -1,5 +1,5 @@
 import { manifests } from './manifests.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 type LocaleWithTextInfo = Intl.Locale & { getTextInfo(): { direction: 'ltr' | 'rtl' } };
 

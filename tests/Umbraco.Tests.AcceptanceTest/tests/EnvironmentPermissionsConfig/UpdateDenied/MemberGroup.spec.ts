@@ -4,36 +4,41 @@ import {expect} from '@playwright/test';
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const memberGroupName = 'LockedMemberGroup';
 
-test('blocks updating a member group in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
-  await umbracoUi.memberGroup.goToSection(ConstantHelper.sections.members);
-  await umbracoUi.memberGroup.clickMemberGroupsMenu();
-
-  await test.step('Collection', async () => {
-    await umbracoUi.memberGroup.isCollectionActionWithNameVisible('Create');
-    await umbracoUi.memberGroup.isEntityActionVisibleInCollectionRowForName(memberGroupName, 'Delete');
-  });
-
-  await test.step('Root', async () => {
-    await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Member Groups', 'Create');
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.memberGroup.clickMemberGroupLinkByName(memberGroupName);
-    await umbracoUi.memberGroup.isReadOnlyTagVisible();
-    await umbracoUi.memberGroup.isSaveButtonEnabled(false);
-    await umbracoUi.memberGroup.isWorkspaceNameEditable(false);
-  });
+  await umbracoUi.memberGroup.goToMemberGroups();
 });
 
-test('blocks updating a member group through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const memberGroup = await umbracoApi.memberGroup.getByName(memberGroupName);
+test('can create and delete member groups from the member groups collection', async ({umbracoUi}) => {
+  // Assert
+  await umbracoUi.memberGroup.isCollectionActionWithNameVisible('Create');
+  await umbracoUi.memberGroup.isEntityActionVisibleInCollectionRowForName(memberGroupName, 'Delete');
+});
 
+test('can create a member group from the member groups tree item', async ({umbracoUi}) => {
+  // Assert
+  await umbracoUi.memberGroup.isInlineEntityActionVisibleForName('Member Groups', 'Create');
+});
+
+test('cannot edit a member group in the workspace', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.put(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberGroup}/${memberGroup.id}`, memberGroup);
+  await umbracoUi.memberGroup.clickMemberGroupLinkByName(memberGroupName);
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Update');
+  await umbracoUi.memberGroup.isReadOnlyTagVisible();
+  await umbracoUi.memberGroup.isSaveButtonEnabled(false);
+  await umbracoUi.memberGroup.isWorkspaceNameEditable(false);
+});
+
+test('cannot update a member group through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const memberGroup = await umbracoApi.memberGroup.getByName(memberGroupName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberGroup}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${memberGroup.id}`, memberGroup);
+
+  // Assert
+  expect(updateResponse.status()).toBe(403);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MemberGroup.Update');
 });

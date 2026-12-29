@@ -1,7 +1,8 @@
 import { UMB_DATA_TYPE_PERMISSION_CREATE } from '../../permissions/constants.js';
 import { UmbDataTypeItemStore } from '../../repository/item/data-type-item.store.js';
 import { UmbDataTypePickerFlowModalElement } from './data-type-picker-flow-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -21,7 +22,7 @@ class UmbTestDataTypePickerFlowModalHostElement extends UmbControllerHostElement
 describe('UmbDataTypePickerFlowModalElement', () => {
 	let element: UmbDataTypePickerFlowModalElement;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'propertyEditorUi',
 			alias: EDITOR_UI_ALIAS,
@@ -35,7 +36,7 @@ describe('UmbDataTypePickerFlowModalElement', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(EDITOR_UI_ALIAS);
 	});
 

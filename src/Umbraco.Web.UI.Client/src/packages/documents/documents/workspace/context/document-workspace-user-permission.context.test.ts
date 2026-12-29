@@ -1,7 +1,8 @@
 import { UmbDocumentWorkspaceContext } from './document-workspace.context.js';
 import { TEST_MANIFESTS, UmbTestDocumentWorkspaceHostElement } from './document-workspace-context.test-utils.js';
 import { UMB_DOCUMENT_PERMISSION_CREATE, UMB_DOCUMENT_PERMISSION_UPDATE } from '../../permissions/constants.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UMB_GLOBAL_PERMISSION_TYPE, umbPermissionRegistry } from '@umbraco-cms/backoffice/permission';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
@@ -17,11 +18,11 @@ describe('UmbDocumentWorkspaceContext (permissions)', () => {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	let context: UmbDocumentWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

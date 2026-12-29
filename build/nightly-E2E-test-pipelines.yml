@@ -424,33 +424,35 @@ stages:
           DatabaseType: SQLServer
           SA_PASSWORD: UmbracoAcceptance123!
           additionalEnvironmentVariables: false
+          testArguments: DefaultConfig
+          windowsTestArguments: DefaultConfig --grep-invert "RelationType"
         strategy:
           matrix:
             LinuxPart1Of3:
-              testCommand: "npm run test -- --shard=1/3"
+              testCommand: 'npm run build && node shard.js 1/3 ${{ variables.testArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             LinuxPart2Of3:
-              testCommand: "npm run test -- --shard=2/3"
+              testCommand: 'npm run build && node shard.js 2/3 ${{ variables.testArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             LinuxPart3Of3:
-              testCommand: "npm run test -- --shard=3/3"
+              testCommand: 'npm run build && node shard.js 3/3 ${{ variables.testArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "ubuntu-latest"
               CONNECTIONSTRINGS__UMBRACODBDSN: "Server=(local);Database=Umbraco;User Id=sa;Password=$(SA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
             WindowsPart1Of3:
-              testCommand: "npm run testWindows -- --shard=1/3"
+              testCommand: 'npm run build && node shard.js 1/3 ${{ variables.windowsTestArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart2Of3:
-              testCommand: "npm run testWindows -- --shard=2/3"
+              testCommand: 'npm run build && node shard.js 2/3 ${{ variables.windowsTestArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
             WindowsPart3Of3:
-              testCommand: "npm run testWindows -- --shard=3/3"
+              testCommand: 'npm run build && node shard.js 3/3 ${{ variables.windowsTestArguments }}'
               testFolder: "DefaultConfig"
               vmImage: "windows-latest"
         pool:

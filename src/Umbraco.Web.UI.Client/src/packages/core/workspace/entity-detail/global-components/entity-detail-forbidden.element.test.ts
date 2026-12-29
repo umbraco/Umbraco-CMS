@@ -1,5 +1,6 @@
 import { UmbEntityDetailForbiddenElement } from './entity-detail-forbidden.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbEntityDetailForbiddenElement', () => {
 	let element: UmbEntityDetailForbiddenElement;

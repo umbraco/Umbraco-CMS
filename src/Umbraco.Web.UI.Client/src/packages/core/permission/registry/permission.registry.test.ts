@@ -9,7 +9,7 @@ import {
 	withoutConsoleError,
 } from './permission.test-utils.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
 
@@ -181,7 +181,7 @@ describe('UmbPermissionRegistry', () => {
 			const [first, second] = api.instances.map((instance) => instance.receivedPermissions.at(-1));
 			expect(Object.isFrozen(first)).to.be.true;
 			expect(Object.isFrozen(second)).to.be.true;
-			expect(() => first?.push({ type: TEST_TYPE, allow: [UPDATE] })).to.throw();
+			expect(() => first?.push({ type: TEST_TYPE, allow: [UPDATE] })).to.throw(TypeError);
 			expect(second).to.deep.equal([{ type: TEST_TYPE, allow: [READ] }]);
 		});
 	});

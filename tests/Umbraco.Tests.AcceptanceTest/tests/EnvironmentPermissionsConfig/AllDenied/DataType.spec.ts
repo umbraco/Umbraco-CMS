@@ -5,51 +5,113 @@ import {expect} from '@playwright/test';
 const dataTypeName = 'LockedDataType';
 const dataTypeFolderName = 'LockedDataTypeFolder';
 
-test('blocks every change to a data type in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.dataType.goToSection(ConstantHelper.sections.settings);
-  const settingsSectionUrl = umbracoUi.page.url();
-
-  await test.step('Tree', async () => {
-    await umbracoUi.dataType.isInlineEntityActionVisibleForName('Data Types', 'ReloadChildrenOf');
-    await umbracoUi.dataType.isSidebarActionsMenuVisibleForName('Data Types', false);
-    await umbracoUi.dataType.clickRootFolderCaretButton();
-    await umbracoUi.dataType.isInlineEntityActionVisibleForName(dataTypeFolderName, 'ReloadChildrenOf');
-    await umbracoUi.dataType.isSidebarActionsMenuVisibleForName(dataTypeFolderName, false);
-    await umbracoUi.dataType.isSidebarActionsMenuVisibleForName(dataTypeName, false);
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.dataType.goToDataType(dataTypeName);
-    await umbracoUi.dataType.isReadOnlyTagVisible();
-    await umbracoUi.dataType.isSaveButtonEnabled(false);
-    await umbracoUi.dataType.isWorkspaceNameEditable(false);
-    await umbracoUi.dataType.isPropertyEditorUiWithNameReadOnly('number');
-    await umbracoUi.dataType.isReplacePropertyEditorButtonVisible(false);
-  });
-
-  await test.step('Create route', async () => {
-    await umbracoUi.page.goto(`${settingsSectionUrl}/workspace/data-type/create/parent/data-type-root/null`);
-    await umbracoUi.dataType.isEntityDetailForbiddenVisible();
-    await umbracoUi.dataType.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
 });
 
-test('blocks every change to a data type through the Management API', async ({umbracoApi}) => {
+test('cannot open the actions menu of the data types root', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.dataType.isInlineEntityActionVisibleForName('Data Types', 'ReloadChildrenOf');
+
+  // Assert
+  await umbracoUi.dataType.isSidebarActionsMenuVisibleForName('Data Types', false);
+});
+
+test('cannot open the actions menu of a data type folder', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.dataType.clickRootFolderCaretButton();
+  await umbracoUi.dataType.isInlineEntityActionVisibleForName(dataTypeFolderName, 'ReloadChildrenOf');
+
+  // Assert
+  await umbracoUi.dataType.isSidebarActionsMenuVisibleForName(dataTypeFolderName, false);
+});
+
+test('cannot open the actions menu of a data type', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.dataType.clickRootFolderCaretButton();
+  await umbracoUi.dataType.isInlineEntityActionVisibleForName(dataTypeFolderName, 'ReloadChildrenOf');
+
+  // Assert
+  await umbracoUi.dataType.isSidebarActionsMenuVisibleForName(dataTypeName, false);
+});
+
+test('cannot edit a data type in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.dataType.goToDataType(dataTypeName);
+
+  // Assert
+  await umbracoUi.dataType.isReadOnlyTagVisible();
+  await umbracoUi.dataType.isSaveButtonEnabled(false);
+  await umbracoUi.dataType.isWorkspaceNameEditable(false);
+  await umbracoUi.dataType.isPropertyEditorUiWithNameReadOnly('number');
+  await umbracoUi.dataType.isReplacePropertyEditorButtonVisible(false);
+});
+
+test('cannot open the create data type workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.dataType.goToWorkspaceRoute('data-type/create/parent/data-type-root/null');
+
+  // Assert
+  await umbracoUi.dataType.isEntityDetailForbiddenVisible();
+  await umbracoUi.dataType.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a data type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const dataType = await umbracoApi.dataType.getByName(dataTypeName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataTypeFolder}`;
 
   // Act
   const createResponse = await umbracoApi.post(url, {});
-  const updateResponse = await umbracoApi.put(`${url}/${dataType.id}`, dataType);
-  const deleteResponse = await umbracoApi.delete(`${url}/${dataType.id}`);
+  const copyResponse = await umbracoApi.post(`${url}/${dataType.id}/copy`, {target: null});
+  const createFolderResponse = await umbracoApi.post(folderUrl, {});
 
   // Assert
   expect(createResponse.status()).toBe(403);
   expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Create');
+  expect(copyResponse.status()).toBe(403);
+  expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Create');
+  expect(createFolderResponse.status()).toBe(403);
+  expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Create');
+});
+
+test('cannot update a data type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const dataType = await umbracoApi.dataType.getByName(dataTypeName);
+  const dataTypeFolder = await umbracoApi.dataType.getByName(dataTypeFolderName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataTypeFolder}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${dataType.id}`, dataType);
+  const moveResponse = await umbracoApi.put(`${url}/${dataType.id}/move`, {target: null});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${dataTypeFolder.id}`, {name: 'Renamed'});
+
+  // Assert
   expect(updateResponse.status()).toBe(403);
   expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
+  expect(moveResponse.status()).toBe(403);
+  expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
+  expect(renameFolderResponse.status()).toBe(403);
+  expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Update');
+});
+
+test('cannot delete a data type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const dataType = await umbracoApi.dataType.getByName(dataTypeName);
+  const dataTypeFolder = await umbracoApi.dataType.getByName(dataTypeFolderName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dataTypeFolder}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${dataType.id}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${dataTypeFolder.id}`);
+
+  // Assert
   expect(deleteResponse.status()).toBe(403);
   expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Delete');
+  expect(deleteFolderResponse.status()).toBe(403);
+  expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.DataType.Delete');
 });

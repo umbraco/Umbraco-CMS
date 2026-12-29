@@ -1,4 +1,5 @@
-import { assert, aTimeout, expect } from '@open-wc/testing';
+import { assert, expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import { UmbDocumentWorkspaceContext } from './document-workspace.context.js';
@@ -16,11 +17,11 @@ describe('UmbDocumentWorkspaceContext content type variance transform', () => {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	let context: UmbDocumentWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 
@@ -50,7 +51,9 @@ describe('UmbDocumentWorkspaceContext content type variance transform', () => {
 				eventUnique: 'variance-transform-test',
 			}),
 		);
-		await aTimeout(100);
+		await vi.waitFor(() =>
+			expect(context.getData()!.variants.every((v) => (v.culture === null) !== variesByCulture)).to.equal(true),
+		);
 	}
 
 	it('moves the invariant variant to the default culture when the type becomes culture variant', async () => {
@@ -114,6 +117,8 @@ describe('UmbDocumentWorkspaceContext content type variance transform', () => {
 		const before = context.getData()!.variants;
 
 		await setContentTypeVariesByCulture(true);
+		// Nothing changes to wait for, so give a wrong transform time to land.
+		await aTimeout(100);
 
 		expect(context.getData()!.variants).to.deep.equal(before);
 	});

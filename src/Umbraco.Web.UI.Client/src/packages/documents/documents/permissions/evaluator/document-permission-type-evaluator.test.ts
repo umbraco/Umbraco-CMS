@@ -10,7 +10,8 @@ import type { UmbDocumentPermissionMeta } from '../types.js';
 import { UMB_DOCUMENT_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UMB_DOCUMENT_RECYCLE_BIN_ROOT_ENTITY_TYPE } from '../../recycle-bin/root/entity.js';
 import { UmbDocumentPermissionTypeEvaluator } from './document-permission-type-evaluator.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import type { UmbPermission, UmbPermissionTypeEvaluatorResult } from '@umbraco-cms/backoffice/permission';
 
 const READ = UMB_DOCUMENT_PERMISSION_READ;

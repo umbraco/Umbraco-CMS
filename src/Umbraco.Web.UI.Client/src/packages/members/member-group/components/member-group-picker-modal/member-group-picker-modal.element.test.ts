@@ -1,6 +1,7 @@
 import { useMockHandlers, resetMockHandlers } from '../../../../../../mocks/index.js';
 import type { UmbMemberGroupPickerModalElement } from './member-group-picker-modal.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 import './member-group-picker-modal.element.js';
 
