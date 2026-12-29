@@ -6,5 +6,12 @@ export interface UmbClipboardCopyPropertyValueTranslator<
 	PropertyValueModelType = any,
 	ClipboardEntryValueType = any,
 > extends UmbApi {
-	translate: (propertyValue: PropertyValueModelType) => Promise<ClipboardEntryValueType>;
+	/**
+	 * Translates a property value to a clipboard entry value.
+	 * @param {PropertyValueModelType} propertyValue - The property value to translate.
+	 * @returns {Promise<ClipboardEntryValueType | undefined>} The clipboard entry value, or `undefined` when the property
+	 * value holds nothing this translator's clipboard entry value type can represent. The entry is then copied without
+	 * a value of that type.
+	 */
+	translate: (propertyValue: PropertyValueModelType) => Promise<ClipboardEntryValueType | undefined>;
 }

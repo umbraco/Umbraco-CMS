@@ -31,6 +31,15 @@ class UmbTestClipboardCopyPropertyValueTranslator2
 	}
 }
 
+class UmbTestClipboardCopyPropertyValueTranslatorWithoutValue
+	extends UmbControllerBase
+	implements UmbClipboardCopyPropertyValueTranslator<TestValueType, TestValueType>
+{
+	async translate(): Promise<TestValueType | undefined> {
+		return undefined;
+	}
+}
+
 const copyTranslatorManifest1 = {
 	type: 'clipboardCopyPropertyValueTranslator',
 	alias: 'Test.ClipboardCopyPropertyValueTranslator1',
@@ -47,6 +56,17 @@ const copyTranslatorManifest2 = {
 	api: UmbTestClipboardCopyPropertyValueTranslator2,
 	fromPropertyEditorUi: TEST_PROPERTY_EDITOR_UI_ALIAS,
 	toClipboardEntryValueType: TEST_CLIPBOARD_ENTRY_VALUE_TYPE_2,
+};
+
+const TEST_CLIPBOARD_ENTRY_VALUE_TYPE_WITHOUT_VALUE = 'testClipboardEntryValueTypeWithoutValue';
+
+const copyTranslatorManifestWithoutValue = {
+	type: 'clipboardCopyPropertyValueTranslator',
+	alias: 'Test.ClipboardCopyPropertyValueTranslatorWithoutValue',
+	name: 'Test Clipboard Copy Property Value Translator Without Value',
+	api: UmbTestClipboardCopyPropertyValueTranslatorWithoutValue,
+	fromPropertyEditorUi: TEST_PROPERTY_EDITOR_UI_ALIAS,
+	toClipboardEntryValueType: TEST_CLIPBOARD_ENTRY_VALUE_TYPE_WITHOUT_VALUE,
 };
 
 @customElement('test-controller-host')
@@ -97,6 +117,21 @@ describe('UmbClipboardCopyPropertyValueTranslatorValueResolver', () => {
 		it('includes entries with the values by the registered translators', () => {
 			expect(clipboardEntryValue[0].value).to.equal(propertyValue + '1');
 			expect(clipboardEntryValue[1].value).to.equal(propertyValue + '2');
+		});
+	});
+
+	describe('resolve, when a translator has no value to give', () => {
+		beforeEach(() => {
+			umbExtensionsRegistry.register(copyTranslatorManifestWithoutValue);
+		});
+
+		it('leaves that value type out of the entry', async () => {
+			const values = await resolver.resolve(propertyValue, TEST_PROPERTY_EDITOR_UI_ALIAS);
+
+			expect(values.map((value) => value.type)).to.deep.equal([
+				TEST_CLIPBOARD_ENTRY_VALUE_TYPE_1,
+				TEST_CLIPBOARD_ENTRY_VALUE_TYPE_2,
+			]);
 		});
 	});
 });

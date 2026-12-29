@@ -35,6 +35,8 @@ Two consequences follow from this keying, and most mistakes come from missing th
 
 **A copy runs every matching copy translator.** Register two for the same property editor and one copy produces one entry carrying both values, and an entry with several values can be pasted by any editor that understands *any one* of them.
 
+A copy translator returns `undefined` when the property value holds nothing its format can represent — for example, a value that mixes kinds of items, of which only some fit the format. The entry is then written without a value of that type, so it is not offered to editors that would paste an empty value.
+
 This is the mechanism for interop, and it decides how widely a copy can travel. An editor whose value is richer than a common format should register a translator for both: the rich format so it round-trips losslessly into its own kind, and the common one so simpler editors can accept it. Registering only the rich format makes the entry unpasteable anywhere else.
 
 ## Availability is two facts
