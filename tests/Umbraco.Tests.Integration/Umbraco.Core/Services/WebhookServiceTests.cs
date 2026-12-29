@@ -1,3 +1,4 @@
+using System.Data.Common;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
@@ -152,6 +153,30 @@ internal sealed class WebhookServiceTests : UmbracoIntegrationTest
         Assert.IsNotNull(updatedWebhook);
         Assert.AreEqual(1, updatedWebhook.Events.Length);
         Assert.IsTrue(updatedWebhook.Events.Contains(Constants.WebhookEvents.Aliases.ContentDelete));
+    }
+
+    [TestCase(1, 2)]
+    [TestCase(2, 1)]
+    public async Task Update_Fails_And_Is_Rolled_Back_When_References_Cannot_Be_Inserted(int contentTypeKeyCount, int eventCount)
+    {
+        var originalContentTypeKey = Guid.NewGuid();
+        var createdWebhook = await WebhookService.CreateAsync(new Webhook("https://example.com", true, [originalContentTypeKey], [Constants.WebhookEvents.Aliases.ContentPublish]));
+
+        // A repeated reference violates the primary key of its table.
+        IWebhook webhook = await WebhookService.GetAsync(createdWebhook.Result.Key);
+        webhook.Url = "https://example.org";
+        webhook.ContentTypeKeys = Enumerable.Repeat(Guid.NewGuid(), contentTypeKeyCount).ToArray();
+        webhook.Events = Enumerable.Repeat(Constants.WebhookEvents.Aliases.ContentDelete, eventCount).ToArray();
+
+        Assert.That(async () => await WebhookService.UpdateAsync(webhook), Throws.InstanceOf<DbException>());
+
+        var storedWebhook = await WebhookService.GetAsync(createdWebhook.Result.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.That(storedWebhook.Url, Is.EqualTo("https://example.com"));
+            Assert.That(storedWebhook.ContentTypeKeys, Is.EqualTo(new[] { originalContentTypeKey }));
+            Assert.That(storedWebhook.Events, Is.EqualTo(new[] { Constants.WebhookEvents.Aliases.ContentPublish }));
+        });
     }
 
     [Test]

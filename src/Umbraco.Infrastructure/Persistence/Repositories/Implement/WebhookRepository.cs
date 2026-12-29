@@ -3,7 +3,6 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Factories;
-using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
@@ -21,6 +20,10 @@ public class WebhookRepository : IWebhookRepository
     /// </summary>
     /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
     public WebhookRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
+
+    private IUmbracoDatabase Database
+        => _scopeAccessor.AmbientScope?.Database
+        ?? throw new NotSupportedException("Need to be executed in a scope");
 
     /// <summary>
     /// Asynchronously retrieves a paged list of webhooks.
@@ -64,14 +67,14 @@ public class WebhookRepository : IWebhookRepository
         webhook.AddingEntity();
         WebhookDto webhookDto = WebhookFactory.BuildDto(webhook);
 
-        var result = await _scopeAccessor.AmbientScope?.Database.InsertAsync(webhookDto)!;
+        var result = await Database.InsertAsync(webhookDto);
 
         var id = Convert.ToInt32(result);
         webhook.Id = id;
 
-        await _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(WebhookFactory.BuildEvent2WebhookDto(webhook))!;
-        await _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(WebhookFactory.BuildEntityKey2WebhookDto(webhook))!;
-        await _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(WebhookFactory.BuildHeaders2WebhookDtos(webhook))!;
+        await Database.InsertBulkAsync(WebhookFactory.BuildEvent2WebhookDto(webhook));
+        await Database.InsertBulkAsync(WebhookFactory.BuildEntityKey2WebhookDto(webhook));
+        await Database.InsertBulkAsync(WebhookFactory.BuildHeaders2WebhookDtos(webhook));
 
         return webhook;
     }
@@ -172,18 +175,16 @@ public class WebhookRepository : IWebhookRepository
     /// <returns>A task representing the asynchronous delete operation.</returns>
     public async Task DeleteAsync(IWebhook webhook)
     {
-        IUmbracoDatabase database = _scopeAccessor.AmbientScope!.Database;
-
         // Queued requests reference the webhook by key without a foreign key, so they don't cascade.
-        Sql<ISqlContext> deleteRequestsSql = database.SqlContext.Sql()
+        Sql<ISqlContext> deleteRequestsSql = Database.SqlContext.Sql()
             .Delete<WebhookRequestDto>()
             .Where<WebhookRequestDto>(x => x.WebhookKey == webhook.Key);
-        await database.ExecuteAsync(deleteRequestsSql);
+        await Database.ExecuteAsync(deleteRequestsSql);
 
-        Sql<ISqlContext> sql = database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Database.SqlContext.Sql()
             .Delete<WebhookDto>()
             .Where<WebhookDto>(x => x.Key == webhook.Key);
-        await database.ExecuteAsync(sql);
+        await Database.ExecuteAsync(sql);
     }
 
     /// <summary>
@@ -195,46 +196,40 @@ public class WebhookRepository : IWebhookRepository
     {
         webhook.UpdatingEntity();
         WebhookDto dto = WebhookFactory.BuildDto(webhook);
-        await _scopeAccessor.AmbientScope?.Database.UpdateAsync(dto)!;
+        await Database.UpdateAsync(dto);
 
         // Delete and re-insert the many to one references (event & entity keys)
         DeleteManyToOneReferences(dto.Id);
-        InsertManyToOneReferences(webhook);
+        await InsertManyToOneReferencesAsync(webhook);
     }
 
     private void DeleteManyToOneReferences(int webhookId)
     {
-        IUmbracoDatabase? database = _scopeAccessor.AmbientScope?.Database;
-        if (database is null)
-        {
-            return;
-        }
-
-        Sql<ISqlContext> sql = database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Database.SqlContext.Sql()
             .Delete<Webhook2ContentTypeKeysDto>()
             .Where<Webhook2ContentTypeKeysDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
 
-        sql = database.SqlContext.Sql()
+        sql = Database.SqlContext.Sql()
             .Delete<Webhook2EventsDto>()
             .Where<Webhook2EventsDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
 
-        sql = database.SqlContext.Sql()
+        sql = Database.SqlContext.Sql()
             .Delete<Webhook2HeadersDto>()
             .Where<Webhook2HeadersDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
     }
 
-    private void InsertManyToOneReferences(IWebhook webhook)
+    private async Task InsertManyToOneReferencesAsync(IWebhook webhook)
     {
         IEnumerable<Webhook2ContentTypeKeysDto> buildEntityKey2WebhookDtos = WebhookFactory.BuildEntityKey2WebhookDto(webhook);
         IEnumerable<Webhook2EventsDto> buildEvent2WebhookDtos = WebhookFactory.BuildEvent2WebhookDto(webhook);
         IEnumerable<Webhook2HeadersDto> header2WebhookDtos = WebhookFactory.BuildHeaders2WebhookDtos(webhook);
 
-        _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(buildEntityKey2WebhookDtos);
-        _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(buildEvent2WebhookDtos);
-        _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(header2WebhookDtos);
+        await Database.InsertBulkAsync(buildEntityKey2WebhookDtos);
+        await Database.InsertBulkAsync(buildEvent2WebhookDtos);
+        await Database.InsertBulkAsync(header2WebhookDtos);
     }
 
     private async Task<IEnumerable<IWebhook>> DtosToEntities(IEnumerable<WebhookDto> dtos)
