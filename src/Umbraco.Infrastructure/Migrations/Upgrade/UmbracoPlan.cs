@@ -149,6 +149,9 @@ public partial class UmbracoPlan : MigrationPlan
         // To 19.1.0
         To<V_19_1_0.RepairDocumentUrlSegmentsAndAliases>("{13E3D2F2-3925-4E1C-94FF-16C1096AB159}");
         To<V_19_1_0.AddEnvironmentIdentifier>("{D7F535B6-B079-4196-ABED-A8E4998AE143}");
+
+        // To 20.0.0
+        To<V_20_0_0.MigrateValueListItemsToOptions>("{3B8E5D41-7A2C-4F96-8D1E-6C0A9F2B4E73}");
     }
 
     /// <summary>

@@ -1,8 +1,12 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
-using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Infrastructure.Persistence.Dtos;
+using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_19_0_0;
 
@@ -20,15 +24,15 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_19_0_0;
 /// The stored values are left as they are: both editors read the same JSON array, and the single dropdown takes the
 /// first value of one holding several.
 /// </para>
+/// <para>
+/// Updates the stored data types directly, so the change does not depend on the configuration being valid for the
+/// current version.
+/// </para>
 /// </remarks>
 public class MigrateSingleDropDownDataTypes : AsyncMigrationBase
 {
     private const string MultipleConfigurationKey = "multiple";
     private const string SingleDropDownEditorUiAlias = "Umb.PropertyEditorUi.Dropdown.Single";
-
-    private readonly IDataTypeService _dataTypeService;
-    private readonly PropertyEditorCollection _propertyEditors;
-    private readonly ILogger<MigrateSingleDropDownDataTypes> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MigrateSingleDropDownDataTypes"/> class.
@@ -37,80 +41,96 @@ public class MigrateSingleDropDownDataTypes : AsyncMigrationBase
     /// <param name="dataTypeService">The service used to load and update data types.</param>
     /// <param name="propertyEditors">The property editors, used to resolve the single dropdown editor.</param>
     /// <param name="logger">The logger.</param>
+    [Obsolete("Use the non-obsolete constructor instead. Scheduled for removal in Umbraco 22.")]
     public MigrateSingleDropDownDataTypes(
         IMigrationContext context,
         IDataTypeService dataTypeService,
         PropertyEditorCollection propertyEditors,
         ILogger<MigrateSingleDropDownDataTypes> logger)
-        : base(context)
+        : this(context)
     {
-        _dataTypeService = dataTypeService;
-        _propertyEditors = propertyEditors;
-        _logger = logger;
     }
 
-    /// <inheritdoc/>
-    protected override Task MigrateAsync() => ExecuteMigration(_dataTypeService, _propertyEditors, _logger);
-
     /// <summary>
-    /// Performs the migration.
+    /// Initializes a new instance of the <see cref="MigrateSingleDropDownDataTypes"/> class.
     /// </summary>
-    /// <remarks>
-    /// Extracted into an internal static method to support integration testing.
-    /// </remarks>
-    /// <param name="dataTypeService">The data type service.</param>
-    /// <param name="propertyEditors">The property editors.</param>
-    /// <param name="logger">The logger.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    internal static async Task ExecuteMigration(
-        IDataTypeService dataTypeService,
-        PropertyEditorCollection propertyEditors,
-        ILogger logger)
-    {
-        IDataType[] dataTypes = (await dataTypeService.GetByEditorAliasAsync(Constants.PropertyEditors.Aliases.MultipleDropDown)).ToArray();
+    /// <param name="context">The migration context.</param>
+    [ActivatorUtilitiesConstructor]
+    public MigrateSingleDropDownDataTypes(IMigrationContext context)
+        : base(context)
 
-        foreach (IDataType dataType in dataTypes)
+        // The update bypasses the data type service, so make sure all caches are rebuilt afterwards.
+        => RebuildCache = true;
+
+    /// <inheritdoc/>
+    protected override Task MigrateAsync()
+    {
+        List<DataTypeDto> dataTypeDtos = Database.Fetch<DataTypeDto>(
+            Database.SqlContext.Sql()
+                .Select<DataTypeDto>(r => r.Select(x => x.NodeDto))
+                .From<DataTypeDto>()
+                .InnerJoin<NodeDto>()
+                .On<DataTypeDto, NodeDto>(left => left.NodeId, right => right.NodeId)
+                .Where<DataTypeDto>(x => x.EditorAlias == Constants.PropertyEditors.Aliases.MultipleDropDown));
+
+        foreach (DataTypeDto dataTypeDto in dataTypeDtos)
         {
-            var holdsSingleValue = HoldsSingleValue(dataType);
+            JsonObject? configuration;
+            try
+            {
+                configuration = string.IsNullOrWhiteSpace(dataTypeDto.Configuration)
+                    ? null
+                    : JsonNode.Parse(dataTypeDto.Configuration) as JsonObject;
+            }
+            catch (JsonException exception)
+            {
+                Logger.LogWarning(
+                    exception,
+                    "Could not parse the configuration of data type {DataTypeName} ({DataTypeKey}); leaving it on {EditorAlias}.",
+                    dataTypeDto.NodeDto.Text,
+                    dataTypeDto.NodeDto.UniqueId,
+                    dataTypeDto.EditorAlias);
+                continue;
+            }
+
+            var holdsSingleValue = HoldsSingleValue(configuration);
 
             // The configuration value no longer selects anything, so it goes whether or not the editor changes.
-            var configurationChanged = dataType.ConfigurationData.Remove(MultipleConfigurationKey);
+            var configurationChanged = configuration?.Remove(MultipleConfigurationKey) ?? false;
 
             if (holdsSingleValue is false)
             {
                 if (configurationChanged)
                 {
-                    await dataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey);
+                    Database.Execute(Database.SqlContext.Sql()
+                        .Update<DataTypeDto>(u => u.Set(x => x.Configuration, configuration!.ToJsonString()))
+                        .Where<DataTypeDto>(x => x.NodeId == dataTypeDto.NodeId));
                 }
 
                 continue;
             }
 
-            if (propertyEditors.TryGet(Constants.PropertyEditors.Aliases.SingleDropDown, out IDataEditor? editor) is false)
-            {
-                logger.LogError(
-                    "Could not move data type {DataTypeName} ({DataTypeKey}) onto {EditorAlias}, as no such property editor was found.",
-                    dataType.Name,
-                    dataType.Key,
-                    Constants.PropertyEditors.Aliases.SingleDropDown);
-                continue;
-            }
+            var updatedConfiguration = configurationChanged ? configuration!.ToJsonString() : dataTypeDto.Configuration;
+            Database.Execute(Database.SqlContext.Sql()
+                .Update<DataTypeDto>(u => u
+                    .Set(x => x.EditorAlias, Constants.PropertyEditors.Aliases.SingleDropDown)
+                    .Set(x => x.EditorUiAlias, SingleDropDownEditorUiAlias)
+                    .Set(x => x.Configuration, updatedConfiguration))
+                .Where<DataTypeDto>(x => x.NodeId == dataTypeDto.NodeId));
 
-            dataType.Editor = editor;
-            dataType.EditorUiAlias = SingleDropDownEditorUiAlias;
-
-            await dataTypeService.UpdateAsync(dataType, Constants.Security.SuperUserKey);
-
-            logger.LogInformation(
+            Logger.LogInformation(
                 "Moved data type {DataTypeName} ({DataTypeKey}), configured to hold a single value, onto {EditorAlias}.",
-                dataType.Name,
-                dataType.Key,
+                dataTypeDto.NodeDto.Text,
+                dataTypeDto.NodeDto.UniqueId,
                 Constants.PropertyEditors.Aliases.SingleDropDown);
         }
+
+        return Task.CompletedTask;
     }
 
-    private static bool HoldsSingleValue(IDataType dataType)
-        => dataType.ConfigurationData.TryGetValue(MultipleConfigurationKey, out var multiple) is false
+    private static bool HoldsSingleValue(JsonObject? configuration)
+        => configuration is null
+           || configuration.TryGetPropertyValue(MultipleConfigurationKey, out JsonNode? multiple) is false
            || multiple?.ToString() is not { Length: > 0 } configured
            || bool.TryParse(configured, out var holdsMultiple) is false
            || holdsMultiple is false;
