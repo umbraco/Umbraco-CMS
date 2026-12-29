@@ -209,8 +209,6 @@ public class DomainService : RepositoryService, IDomainService
             return Attempt.FailWithStatus(DomainOperationStatus.ContentNotFound, new DomainUpdateResult());
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IEnumerable<ILanguage> allLanguages = await _languageService.GetAllAsync();
         var languageIdByIsoCode = allLanguages.ToDictionary(l => l.IsoCode, l => l.Id);
 
@@ -254,6 +252,8 @@ public class DomainService : RepositoryService, IDomainService
 
         // calculate the new domain assignments
         IDomain[] newAssignedDomains = CalculateNewAssignedDomains(content.Id, updateModel, currentlyAssignedDomains, languageIdByIsoCode);
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 

@@ -190,12 +190,14 @@ internal sealed class ImageCropperPropertyValueEditor : DataValueEditor, IDispos
             if (string.IsNullOrWhiteSpace(editorImageCropperValue?.Src) && string.IsNullOrWhiteSpace(currentPath) is false)
             {
                 DeleteFileIfOwned(currentPath, contentKey, propertyTypeKey);
+                scope.Complete();
                 return null; // clear
             }
 
             if (editorImageCropperValue is null)
             {
                 // nothing to begin with and nothing supplied => store null, not the serialized JSON text "null"
+                scope.Complete();
                 return null;
             }
 
@@ -214,6 +216,7 @@ internal sealed class ImageCropperPropertyValueEditor : DataValueEditor, IDispos
                 editorImageCropperValue.Src = currentSource;
             }
 
+            scope.Complete();
             return _jsonSerializer.Serialize(editorImageCropperValue); // unchanged
         }
 

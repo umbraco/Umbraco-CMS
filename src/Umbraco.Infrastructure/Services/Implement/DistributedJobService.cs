@@ -152,6 +152,7 @@ public class DistributedJobService : IDistributedJobService
         if (job is null)
         {
             _logger.LogWarning("Could not finish a distributed job with the name '{JobName}'", jobName);
+            scope.Complete();
             return;
         }
 

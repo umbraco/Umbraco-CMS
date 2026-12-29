@@ -1,6 +1,5 @@
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services.OperationStatus;
 
@@ -17,13 +16,11 @@ internal sealed class UserTwoFactorLoginService : TwoFactorLoginServiceBase, IUs
     /// <param name="twoFactorLoginService">The two-factor login service.</param>
     /// <param name="twoFactorSetupGenerators">The two-factor setup generators.</param>
     /// <param name="userService">The user service.</param>
-    /// <param name="scopeProvider">The scope provider.</param>
     public UserTwoFactorLoginService(
         ITwoFactorLoginService twoFactorLoginService,
         IEnumerable<ITwoFactorProvider> twoFactorSetupGenerators,
-        IUserService userService,
-        ICoreScopeProvider scopeProvider)
-        : base(twoFactorLoginService, twoFactorSetupGenerators, scopeProvider) =>
+        IUserService userService)
+        : base(twoFactorLoginService, twoFactorSetupGenerators) =>
         _userService = userService;
 
     /// <inheritdoc cref="IUserTwoFactorLoginService.DisableAsync" />

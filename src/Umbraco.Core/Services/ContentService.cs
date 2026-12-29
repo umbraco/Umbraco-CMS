@@ -1512,6 +1512,7 @@ public class ContentService : RepositoryService, IContentService
         if (scope.Notifications.PublishCancelable(savingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
         {
+            scope.Complete();
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
 
@@ -1568,6 +1569,7 @@ public class ContentService : RepositoryService, IContentService
         if (scope.Notifications.PublishCancelable(savingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
         {
+            scope.Complete();
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
 
@@ -1640,6 +1642,7 @@ public class ContentService : RepositoryService, IContentService
             if (scope.Notifications.PublishCancelable(savingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
             {
+                scope.Complete();
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
 
@@ -1720,6 +1723,7 @@ public class ContentService : RepositoryService, IContentService
             if (scope.Notifications.PublishCancelable(savingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
             {
+                scope.Complete();
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
 
@@ -2152,6 +2156,8 @@ public class ContentService : RepositoryService, IContentService
             // now take a write lock since we'll be updating
             scope.WriteLock(Constants.Locks.ContentTree);
 
+            var cancelledSchedules = new List<(IContent Content, ContentScheduleCollection Schedule)>();
+
             foreach (IContent d in _documentRepository.GetContentForExpiration(date))
             {
                 ContentScheduleCollection contentSchedule = _documentRepository.GetContentSchedule(d.Id);
@@ -2197,6 +2203,8 @@ public class ContentService : RepositoryService, IContentService
                 }
                 else
                 {
+                    IReadOnlyList<ContentSchedule> pendingSchedules = contentSchedule.GetPending(ContentScheduleAction.Expire, date);
+
                     // Clear this schedule for this culture
                     contentSchedule.Clear(ContentScheduleAction.Expire, date);
                     _documentRepository.PersistContentSchedule(d, contentSchedule);
@@ -2206,11 +2214,27 @@ public class ContentService : RepositoryService, IContentService
                         _logger.LogError(null, "Failed to unpublish document id={DocumentId}, key={DocumentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
                     }
 
+                    if (result.Result is PublishResultType.FailedPublishCancelledByEvent)
+                    {
+                        foreach (ContentSchedule pending in pendingSchedules)
+                        {
+                            contentSchedule.Add(pending.Culture, null, pending.Date);
+                        }
+
+                        cancelledSchedules.Add((d, contentSchedule));
+                    }
+
                     results.Add(result);
                 }
             }
 
             _documentRepository.ClearSchedule(date, ContentScheduleAction.Expire);
+
+            // the schedules of all content are cleared, so restore those of cancelled operations to retry them on the next run
+            foreach ((IContent content, ContentScheduleCollection schedule) in cancelledSchedules)
+            {
+                _documentRepository.PersistContentSchedule(content, schedule);
+            }
         }
 
         scope.Complete();
@@ -2526,6 +2550,12 @@ public class ContentService : RepositoryService, IContentService
                 results.Add(result);
                 if (!result.Success)
                 {
+                    // other failures may already have saved the root, which should be rolled back
+                    if (result.Result is PublishResultType.FailedPublishCancelledByEvent or PublishResultType.FailedPublishUnsavedChanges)
+                    {
+                        scope.Complete();
+                    }
+
                     return results;
                 }
 

@@ -144,6 +144,7 @@ public class WebhookService : IWebhookService
         IWebhook? webhook = await _webhookRepository.GetAsync(key);
         if (webhook is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(WebhookOperationStatus.NotFound, webhook);
         }
 

@@ -62,11 +62,13 @@ public class UserDataService : RepositoryService, IUserDataService
         IUserData? existingUserData = await _userDataRepository.GetAsync(userData.Key);
         if (existingUserData is not null)
         {
+            scope.Complete();
             return Attempt<IUserData, UserDataOperationStatus>.Fail(UserDataOperationStatus.AlreadyExists, userData);
         }
 
         if (await ReferencedUserExits(userData) is false)
         {
+            scope.Complete();
             return Attempt<IUserData, UserDataOperationStatus>.Fail(UserDataOperationStatus.UserNotFound, userData);
         }
 
@@ -83,11 +85,13 @@ public class UserDataService : RepositoryService, IUserDataService
         IUserData? existingUserData = await _userDataRepository.GetAsync(userData.Key);
         if (existingUserData is null)
         {
+            scope.Complete();
             return Attempt<IUserData, UserDataOperationStatus>.Fail(UserDataOperationStatus.NotFound, userData);
         }
 
         if (await ReferencedUserExits(userData) is false)
         {
+            scope.Complete();
             return Attempt<IUserData, UserDataOperationStatus>.Fail(UserDataOperationStatus.UserNotFound, userData);
         }
 
@@ -104,6 +108,7 @@ public class UserDataService : RepositoryService, IUserDataService
         IUserData? existingUserData = await _userDataRepository.GetAsync(key);
         if (existingUserData is null)
         {
+            scope.Complete();
             return Attempt<UserDataOperationStatus>.Fail(UserDataOperationStatus.NotFound);
         }
 

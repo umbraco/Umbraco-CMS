@@ -323,7 +323,7 @@ public class EntityService : RepositoryService, IEntityService
     /// <inheritdoc />
     public IEnumerable<IEntitySlim> GetChildren(Guid? key, UmbracoObjectTypes objectType)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         if (ResolveKey(key, objectType, out int parentId) is false)
         {
@@ -488,7 +488,7 @@ public class EntityService : RepositoryService, IEntityService
         IQuery<IUmbracoEntity>? filter = null,
         Ordering? ordering = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         var parentId = 0;
         var parentIdResolved = parentObjectTypes.Any(parentObjectType => ResolveKey(parentKey, parentObjectType, out parentId));
@@ -515,7 +515,6 @@ public class EntityService : RepositoryService, IEntityService
             filter,
             ordering);
 
-        scope.Complete();
         return children;
     }
 
@@ -540,7 +539,7 @@ public class EntityService : RepositoryService, IEntityService
         IQuery<IUmbracoEntity>? filter = null,
         Ordering? ordering = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         if (ResolveKey(key, objectType, out int parentId) is false)
         {
@@ -566,7 +565,6 @@ public class EntityService : RepositoryService, IEntityService
             ordering,
             out totalRecords);
 
-        scope.Complete();
         return children;
     }
 

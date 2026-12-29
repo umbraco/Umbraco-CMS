@@ -230,6 +230,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
             IDictionaryItem? dictionaryItem = _dictionaryRepository.Get(id);
             if (dictionaryItem == null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus<IDictionaryItem?, DictionaryItemOperationStatus>(DictionaryItemOperationStatus.ItemNotFound, null);
             }
 
@@ -278,6 +279,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
             // validate parent if applicable
             if (parentId.HasValue && parent == null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DictionaryItemOperationStatus.ParentNotFound, dictionaryItem);
             }
 
@@ -287,6 +289,7 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
                 IEnumerable<IDictionaryItem> descendants = _dictionaryRepository.GetDictionaryItemDescendants(dictionaryItem.Key);
                 if (descendants.Any(item => item.Key == parent.Key))
                 {
+                    scope.Complete();
                     return Attempt.FailWithStatus(DictionaryItemOperationStatus.InvalidParent, dictionaryItem);
                 }
             }
@@ -349,18 +352,21 @@ internal sealed class DictionaryItemService : RepositoryService, IDictionaryItem
             DictionaryItemOperationStatus status = operationValidation();
             if (status != DictionaryItemOperationStatus.Success)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(status, dictionaryItem);
             }
 
             // validate the parent
             if (HasValidParent(dictionaryItem) == false)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DictionaryItemOperationStatus.ParentNotFound, dictionaryItem);
             }
 
             // do we have an item key collision (item keys must be unique)?
             if (HasItemKeyCollision(dictionaryItem))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DictionaryItemOperationStatus.DuplicateItemKey, dictionaryItem);
             }
 

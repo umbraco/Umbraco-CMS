@@ -351,8 +351,6 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         Guid userKey,
         Guid[]? groupMembersKeys = null)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IUser? performingUser = await _userService.GetAsync(userKey);
         if (performingUser is null)
         {
@@ -373,6 +371,8 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             _logger.LogInformation("The performing user is not allowed to create the user group. The authorization status returned was: {AuthorizationStatus}", isAuthorized);
             return Attempt.FailWithStatus(UserGroupOperationStatus.Unauthorized, userGroup);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new UserGroupSavingNotification(userGroup, eventMessages);
@@ -426,7 +426,8 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             return Attempt.FailWithStatus(commonValidationStatus, userGroup);
         }
 
-        if (_userGroupRepository.Get(userGroup.Alias) is not null)
+        // Pass an array, as the overload that takes a single alias throws when the alias is empty.
+        if ((await GetAsync([userGroup.Alias])).Any())
         {
             return Attempt.FailWithStatus(UserGroupOperationStatus.DuplicateAlias, userGroup);
         }
@@ -439,8 +440,6 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         IUserGroup userGroup,
         Guid userKey)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IUser? performingUser = await _userService.GetAsync(userKey);
         if (performingUser is null)
         {
@@ -460,6 +459,8 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             _logger.LogInformation("The performing user is not allowed to update the user group. The authorization status returned was: {AuthorizationStatus}", isAuthorized);
             return Attempt.FailWithStatus(UserGroupOperationStatus.Unauthorized, userGroup);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new UserGroupSavingNotification(userGroup, eventMessages);
@@ -494,8 +495,6 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
     /// <inheritdoc />
     public async Task<Attempt<UserGroupOperationStatus>> AddUsersToUserGroupAsync(UsersToUserGroupManipulationModel addUsersModel, Guid performingUserKey)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         Attempt<ResolvedUserToUserGroupManipulationModel?, UserGroupOperationStatus> resolveAttempt = await ResolveUserGroupManipulationModel(addUsersModel, performingUserKey);
 
         if (resolveAttempt.Success is false)
@@ -517,16 +516,12 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
 
         _userService.Save(resolvedModel.Users);
 
-        scope.Complete();
-
         return Attempt.Succeed(UserGroupOperationStatus.Success);
     }
 
     /// <inheritdoc />
     public async Task<Attempt<UserGroupOperationStatus>> RemoveUsersFromUserGroupAsync(UsersToUserGroupManipulationModel removeUsersModel, Guid performingUserKey)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         Attempt<ResolvedUserToUserGroupManipulationModel?, UserGroupOperationStatus> resolveAttempt = await ResolveUserGroupManipulationModel(removeUsersModel, performingUserKey);
 
         if (resolveAttempt.Success is false)
@@ -559,8 +554,6 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         }
 
         _userService.Save(resolvedModel.Users);
-
-        scope.Complete();
 
         return Attempt.Succeed(UserGroupOperationStatus.Success);
     }
@@ -619,7 +612,8 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             return UserGroupOperationStatus.NotFound;
         }
 
-        IUserGroup? existingByAlias = _userGroupRepository.Get(userGroup.Alias);
+        // Pass an array, as the overload that takes a single alias throws when the alias is empty.
+        IUserGroup? existingByAlias = (await GetAsync([userGroup.Alias])).FirstOrDefault();
         if (existingByAlias is not null && existingByAlias.Key != userGroup.Key)
         {
             return UserGroupOperationStatus.DuplicateAlias;

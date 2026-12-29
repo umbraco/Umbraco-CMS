@@ -141,7 +141,6 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? existingMemberGroup = await GetAsync(memberGroup.Key);
         if (existingMemberGroup is not null)
         {
@@ -152,6 +151,8 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
         {
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var savingNotification = new MemberGroupSavingNotification(memberGroup, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -177,6 +178,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         if (memberGroup is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.NotFound, null);
         }
 
@@ -205,14 +207,14 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IMemberGroup? existingMemberGroup = await GetByNameAsync(memberGroup.Name!);
 
         if (existingMemberGroup is not null && existingMemberGroup.Key != memberGroup.Key)
         {
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var savingNotification = new MemberGroupSavingNotification(memberGroup, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))

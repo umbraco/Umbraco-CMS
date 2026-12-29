@@ -17,6 +17,7 @@ using Umbraco.Cms.Core.Packaging;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
@@ -1687,6 +1688,12 @@ namespace Umbraco.Cms.Infrastructure.Packaging
             }
 
             _localizationService.Save(dictionaryItem, userId);
+            if (dictionaryItem.HasIdentity is false)
+            {
+                _logger.LogWarning("Failed to create dictionary item {Key} during package import", key);
+                return items;
+            }
+
             items.Add(dictionaryItem);
 
             items.AddRange(ImportDictionaryItems(
@@ -2025,13 +2032,16 @@ namespace Umbraco.Cms.Infrastructure.Packaging
 
             foreach (ITemplate template in templates)
             {
-                if (template.Id > 0)
+                Attempt<ITemplate, TemplateOperationStatus> saveResult = template.Id > 0
+                    ? await _templateService.UpdateAsync(template, Constants.Security.SuperUserKey)
+                    : await _templateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+                if (saveResult.Success is false)
                 {
-                    await _templateService.UpdateAsync(template, Constants.Security.SuperUserKey);
-                }
-                else
-                {
-                    await _templateService.CreateAsync(template, Constants.Security.SuperUserKey);
+                    _logger.LogWarning(
+                        "Failed to import template {TemplateAlias} during package import: {Status}",
+                        template.Alias,
+                        saveResult.Status);
                 }
             }
 

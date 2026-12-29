@@ -191,6 +191,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         EntityContainer? container = _entityContainerRepository.Get(id);
         if (container == null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<EntityContainer?, EntityContainerOperationStatus>(EntityContainerOperationStatus.NotFound, null);
         }
 
@@ -235,6 +236,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         EntityContainerOperationStatus operationValidationStatus = operationValidation();
         if (operationValidationStatus != EntityContainerOperationStatus.Success)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<EntityContainer?, EntityContainerOperationStatus>(operationValidationStatus, container);
         }
 

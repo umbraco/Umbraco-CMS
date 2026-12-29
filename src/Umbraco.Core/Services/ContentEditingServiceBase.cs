@@ -369,6 +369,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         TContent? content = ContentService.GetById(key);
         if (content == null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, content);
         }
 
@@ -379,6 +380,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
             ContentEditingOperationStatus status = trashStatusRequirement is ContentTrashStatusRequirement.MustBeTrashed
                 ? ContentEditingOperationStatus.NotInTrash
                 : ContentEditingOperationStatus.InTrash;
+            scope.Complete();
             return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(status, content);
         }
 
@@ -401,6 +403,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
                 RelationDirectionFilter.Child,
                 excludeRelationTypeIds: excludeRelationTypeIds))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(referenceFailStatus, content);
             }
         }
@@ -431,11 +434,13 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         TContent? content = ContentService.GetById(key);
         if (content is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, content);
         }
 
         if (mustBeInRecycleBin && content.Trashed is false)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(ContentEditingOperationStatus.NotInTrash, content);
         }
 
@@ -444,12 +449,14 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         (int? ParentId, ContentEditingOperationStatus OperationStatus) parent = await TryGetAndValidateParentIdAsync(parentKey, contentType);
         if (parent.OperationStatus != ContentEditingOperationStatus.Success)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(parent.OperationStatus, content);
         }
 
         // special case for move: short circuit the operation if the content is already under the correct parent.
         if ((parent.ParentId == null && content.ParentId == Constants.System.Root) || (parent.ParentId != null && parent.ParentId == content.ParentId))
         {
+            scope.Complete();
             return Attempt.SucceedWithStatus<TContent?, ContentEditingOperationStatus>(ContentEditingOperationStatus.Success, content);
         }
 
@@ -461,6 +468,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
             TContent parentContent = ContentService.GetById(parentKey.Value) ?? throw new InvalidOperationException("The content parent ID was validated, but the parent was not found");
             if (parentContent.Path.GetIdsFromPath().Contains(content.Id))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(ContentEditingOperationStatus.ParentInvalid, content);
             }
         }
@@ -488,6 +496,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         TContent? content = ContentService.GetById(key);
         if (content is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, content);
         }
 
@@ -496,6 +505,7 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
         (int? ParentId, ContentEditingOperationStatus OperationStatus) parent = await TryGetAndValidateParentIdAsync(parentKey, contentType);
         if (parent.OperationStatus != ContentEditingOperationStatus.Success)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(parent.OperationStatus, content);
         }
 

@@ -190,6 +190,7 @@ internal sealed class ContentBlueprintEditingService
         IContent? blueprint = await GetAsync(key);
         if (blueprint is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(ContentEditingOperationStatus.NotFound, blueprint);
         }
 
@@ -208,6 +209,7 @@ internal sealed class ContentBlueprintEditingService
         IContent? toMove = await GetAsync(key);
         if (toMove is null)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.NotFound);
         }
 
@@ -217,6 +219,7 @@ internal sealed class ContentBlueprintEditingService
             EntityContainer? container = await _containerService.GetAsync(containerKey.Value);
             if (container is null)
             {
+                scope.Complete();
                 return Attempt.Fail(ContentEditingOperationStatus.ParentNotFound);
             }
 
@@ -225,6 +228,7 @@ internal sealed class ContentBlueprintEditingService
 
         if (toMove.ParentId == parentId)
         {
+            scope.Complete();
             return Attempt.Succeed(ContentEditingOperationStatus.Success);
         }
 

@@ -150,12 +150,13 @@ public class PackagingService : IPackagingService
     /// <inheritdoc/>
     public async Task<Attempt<PackageDefinition?, PackageOperationStatus>> DeleteCreatedPackageAsync(Guid key, Guid userKey)
     {
-        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         PackageDefinition? package = await GetCreatedPackageByKeyAsync(key);
         if (package == null)
         {
             return Attempt.FailWithStatus<PackageDefinition?, PackageOperationStatus>(PackageOperationStatus.NotFound, null);
         }
+
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         Attempt<AuditLogOperationStatus> result = await _auditService.AddAsync(AuditType.Delete, userKey, -1, "Package", $"Created package '{package.Name}' deleted. Package key: {key}");
         if (result is { Success: false, Result: AuditLogOperationStatus.UserNotFound })
@@ -208,9 +209,11 @@ public class PackagingService : IPackagingService
         {
             if (string.IsNullOrEmpty(package.Name))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(PackageOperationStatus.InvalidName, package);
             }
 
+            scope.Complete();
             return Attempt.FailWithStatus(PackageOperationStatus.DuplicateItemName, package);
         }
 
@@ -231,6 +234,7 @@ public class PackagingService : IPackagingService
         await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (_createdPackages.SavePackage(package) == false)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(PackageOperationStatus.NotFound, package);
         }
 

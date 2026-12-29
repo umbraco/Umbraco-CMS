@@ -974,7 +974,6 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <returns>An attempt indicating the operation status.</returns>
     private async Task<Attempt<ContentTypeOperationStatus>> InternalSaveAsync(TItem item, Guid performingUserKey)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         Attempt<ContentTypeOperationStatus> validationAttempt = ValidateCommon(item);
@@ -982,6 +981,8 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         {
             return Attempt.Fail(validationAttempt.Result);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         SavingNotification<TItem> savingNotification = GetSavingNotification(item, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -1057,11 +1058,13 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
 
         if (item is null)
         {
+            scope.Complete();
             return ContentTypeOperationStatus.NotFound;
         }
 
         if (CanDelete(item) is false)
         {
+            scope.Complete();
             return ContentTypeOperationStatus.NotAllowed;
         }
 
@@ -1880,6 +1883,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         EntityContainer? container = _containerRepository?.Get(containerId);
         if (container == null)
         {
+            scope.Complete();
             return OperationResult.Attempt.NoOperation(eventMessages);
         }
 

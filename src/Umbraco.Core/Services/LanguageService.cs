@@ -172,11 +172,13 @@ internal sealed class LanguageService : RepositoryService, ILanguageService
             ILanguage? language = _languageRepository.GetByIsoCode(isoCode);
             if (language == null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus<ILanguage?, LanguageOperationStatus>(LanguageOperationStatus.NotFound, null);
             }
 
             if (language.IsDefault)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus<ILanguage?, LanguageOperationStatus>(LanguageOperationStatus.MissingDefault, language);
             }
 
@@ -225,12 +227,14 @@ internal sealed class LanguageService : RepositoryService, ILanguageService
             LanguageOperationStatus status = operationValidation();
             if (status != LanguageOperationStatus.Success)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(status, language);
             }
 
             // validate the fallback language - within write-lock (important!)
             if (HasInvalidFallbackLanguage(language))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(LanguageOperationStatus.InvalidFallback, language);
             }
 
