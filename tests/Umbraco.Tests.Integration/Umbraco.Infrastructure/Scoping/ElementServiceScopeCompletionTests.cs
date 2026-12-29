@@ -121,6 +121,10 @@ internal sealed class ElementServiceScopeCompletionTests : UmbracoIntegrationTes
         => AssertAmbientScopeIsPersistedAsync(() => GetRequiredService<IUserService>().GetElementPermissionsAsync(SuperUser, [_missing]));
 
     [Test]
+    public Task Publishing_Missing_Branch_Does_Not_Roll_Back_Ambient_Scope()
+        => AssertAmbientScopeIsPersistedAsync(() => GetRequiredService<IContentPublishingService>().PublishBranchAsync(_missing, ["*"], PublishBranchFilter.Default, SuperUser, false));
+
+    [Test]
     public Task Creating_Template_With_Missing_Layout_Does_Not_Roll_Back_Ambient_Scope()
         => AssertAmbientScopeIsPersistedAsync(() => GetRequiredService<ITemplateService>().CreateAsync("Child", "child", "@{ Layout = \"missing.cshtml\"; }", SuperUser));
 
