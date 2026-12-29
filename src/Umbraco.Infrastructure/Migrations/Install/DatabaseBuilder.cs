@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
@@ -114,8 +115,20 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Install
         /// <returns>True if a connection can be established; otherwise, false.</returns>
         public bool CanConnect(string? connectionString, string providerName)
         {
+            return CanConnect(connectionString, providerName, out _);
+        }
+
+        /// <summary>
+        /// Determines whether it is possible to connect to a database using the specified connection string and provider.
+        /// </summary>
+        /// <param name="connectionString">The connection string to the database.</param>
+        /// <param name="providerName">The name of the database provider.</param>
+        /// <param name="exception">The exception that occurred during the connection attempt, if any.</param>
+        /// <returns>True if a connection can be established; otherwise, false.</returns>
+        private bool CanConnect(string? connectionString, string providerName, [NotNullWhen(false)] out DbException? exception)
+        {
             DbProviderFactory? factory = _dbProviderFactoryCreator.CreateFactory(providerName);
-            return DbConnectionExtensions.IsConnectionAvailable(connectionString, factory);
+            return DbConnectionExtensions.IsConnectionAvailable(connectionString, factory, out exception);
         }
 
         /// <summary>
@@ -262,9 +275,9 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Install
                 return Task.FromResult(Attempt.Fail(InstallOperationStatus.MissingProviderName));
             }
 
-            if (providerMeta.RequiresConnectionTest && CanConnect(connectionString, providerName) is false)
+            if (providerMeta.RequiresConnectionTest && CanConnect(connectionString, providerName, out DbException? exception) is false)
             {
-                return Task.FromResult(Attempt.Fail(InstallOperationStatus.DatabaseConnectionFailed));
+                return Task.FromResult(Attempt.Fail(providerMeta.GetConnectionFailureStatus(exception)));
             }
 
             return Task.FromResult(Attempt.Succeed(InstallOperationStatus.Success));

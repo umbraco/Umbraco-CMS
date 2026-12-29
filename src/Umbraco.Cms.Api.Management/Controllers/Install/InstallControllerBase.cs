@@ -37,7 +37,19 @@ public abstract class InstallControllerBase : ManagementApiControllerBase
                     .Build()),
                 InstallOperationStatus.DatabaseConnectionFailed => BadRequest(problemDetailsBuilder
                     .WithTitle("Invalid database configuration")
-                    .WithDetail("Could not connect to the database.")
+                    .WithDetail("Could not connect to the database. See the log files for details.")
+                    .Build()),
+                InstallOperationStatus.DatabaseLoginFailed => BadRequest(problemDetailsBuilder
+                    .WithTitle("Invalid database configuration")
+                    .WithDetail("The database login failed. Check the username and password. See the log files for details.")
+                    .Build()),
+                InstallOperationStatus.DatabaseNotAccessible => BadRequest(problemDetailsBuilder
+                    .WithTitle("Invalid database configuration")
+                    .WithDetail("The database does not exist, or the user does not have access to it. See the log files for details.")
+                    .Build()),
+                InstallOperationStatus.DatabaseServerUnreachable => BadRequest(problemDetailsBuilder
+                    .WithTitle("Invalid database configuration")
+                    .WithDetail("Could not reach the database server. Check the server address and that the server is running. See the log files for details.")
                     .Build()),
                 InstallOperationStatus.InstallFailed => StatusCode(StatusCodes.Status500InternalServerError, problemDetailsBuilder
                     .WithTitle("Install failed")

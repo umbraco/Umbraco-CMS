@@ -1,5 +1,7 @@
+using System.Data.Common;
 using System.Runtime.Serialization;
 using Umbraco.Cms.Core.Install.Models;
+using Umbraco.Cms.Core.Services.OperationStatus;
 
 namespace Umbraco.Cms.Infrastructure.Persistence;
 
@@ -98,6 +100,13 @@ public interface IDatabaseProviderMetadata
     /// <param name="connectionString">The connection string to evaluate.</param>
     /// <returns><c>true</c> if the connection string could have been built using <see cref="GenerateConnectionString"/>; otherwise, <c>false</c>.</returns>
     public bool CanRecognizeConnectionString(string? connectionString) => false;
+
+    /// <summary>
+    ///     Determines why a connection to the database failed, based on the specified exception.
+    /// </summary>
+    /// <param name="exception">The exception thrown while connecting to the database.</param>
+    /// <returns>The status describing the failure, or <see cref="InstallOperationStatus.DatabaseConnectionFailed" /> if the provider can't tell the reason.</returns>
+    public InstallOperationStatus GetConnectionFailureStatus(DbException exception) => InstallOperationStatus.DatabaseConnectionFailed;
 
     /// <summary>
     ///     Generates a connection string for the specified database model using this provider's format.
