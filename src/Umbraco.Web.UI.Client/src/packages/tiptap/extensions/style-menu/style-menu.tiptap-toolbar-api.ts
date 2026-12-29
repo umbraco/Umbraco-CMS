@@ -1,5 +1,6 @@
 import { UmbTiptapToolbarElementApiBase } from '../tiptap-toolbar-element-api-base.js';
-import { hasClassNames } from '../../utils/class-names.function.js';
+import { hasClassNames, splitClassNames } from '../../utils/class-names.function.js';
+import { getSelectedList } from '../../utils/selected-list.function.js';
 import type { MetaTiptapToolbarStyleMenuItem } from '../../extensions/types.js';
 import type { ChainedCommands, Editor, ProseMirrorNode } from '../../externals.js';
 
@@ -53,6 +54,11 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 	#isTagActive(editor: Editor, tag: string, data: UmbTiptapToolbarStyleMenuItemData): boolean {
 		const ext = this.#commands[tag];
 		if (!ext) return false;
+		if (this.#isAttributedList(data)) {
+			const list = getSelectedList(editor);
+			if (!list || list.node.type.name !== ext.type) return false;
+			return this.#hasAttributes(list.node.attrs, data);
+		}
 		const tagMatch = ext.isActive?.(editor) ?? editor.isActive(ext.type) ?? false;
 		return tagMatch && this.#hasAttributes(editor.getAttributes(ext.type), data);
 	}
@@ -80,17 +86,17 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 	}
 
 	#hasMarkWithAttributes(editor: Editor, data: UmbTiptapToolbarStyleMenuItemData): boolean {
-		const { state } = editor;
-		const { empty } = state.selection;
-
-		if (empty) {
-			const marks = [...(state.storedMarks ?? []), ...state.selection.$head.marks()];
-			return marks.some((mark) => this.#hasAttributes(mark.attrs, data));
-		}
+		if (editor.state.selection.empty) return this.#hasCaretMarkWithAttributes(editor, data);
 
 		return this.#someNodeAroundSelection(editor, (node) =>
 			node.marks.some((mark) => this.#hasAttributes(mark.attrs, data)),
 		);
+	}
+
+	#hasCaretMarkWithAttributes(editor: Editor, data: UmbTiptapToolbarStyleMenuItemData): boolean {
+		const { state } = editor;
+		const marks = [...(state.storedMarks ?? []), ...state.selection.$head.marks()];
+		return marks.some((mark) => this.#hasAttributes(mark.attrs, data));
 	}
 
 	#someNodeAroundSelection(editor: Editor, predicate: (node: ProseMirrorNode) => boolean): boolean {
@@ -111,11 +117,59 @@ export default class UmbTiptapToolbarStyleMenuApi extends UmbTiptapToolbarElemen
 		return idMatch && classMatch;
 	}
 
+	#isAttributedList(data: UmbTiptapToolbarStyleMenuItemData): boolean {
+		if (!['ol', 'ul'].includes(data.tag ?? '')) return false;
+		return !!(data.id || data.class);
+	}
+
+	#toggleListClass(attrs: Record<string, unknown>, className?: string): void {
+		if (!className || !('class' in attrs)) return;
+		const classes = splitClassNames(attrs.class);
+		const toggleClasses = splitClassNames(className);
+		const next = hasClassNames(attrs.class, className)
+			? classes.filter((name) => !toggleClasses.includes(name))
+			: [...new Set([...classes, ...toggleClasses])];
+		attrs.class = next.join(' ') || null;
+	}
+
+	#toggleListId(attrs: Record<string, unknown>, id?: string): void {
+		if (!id || !('id' in attrs)) return;
+		attrs.id = attrs.id === id ? null : id;
+	}
+
+	#isSelectionInList(editor: Editor): boolean {
+		return editor.isActive('orderedList') || editor.isActive('bulletList');
+	}
+
+	#executeListAttributes(editor: Editor, data: UmbTiptapToolbarStyleMenuItemData, type?: string): boolean {
+		if (!this.#isAttributedList(data)) return false;
+		const list = getSelectedList(editor);
+		if (!list || list.node.type.name !== type) {
+			// Do not toggle a list if the selection crosses list boundaries.
+			return !list && this.#isSelectionInList(editor);
+		}
+
+		const attrs = { ...list.node.attrs };
+		this.#toggleListClass(attrs, data.class);
+		this.#toggleListId(attrs, data.id);
+		editor
+			.chain()
+			.focus()
+			.command(({ tr }) => {
+				tr.setNodeMarkup(list.pos, undefined, attrs);
+				return true;
+			})
+			.run();
+		return true;
+	}
+
 	override execute(editor?: Editor, item?: MetaTiptapToolbarStyleMenuItem) {
 		if (!editor || !item?.data) return;
 		const { tag, id, class: className } = item.data;
-		const focus = editor.chain().focus();
 		const ext = tag ? this.#commands[tag] : null;
+		if (this.#executeListAttributes(editor, item.data, ext?.type)) return;
+
+		const focus = editor.chain().focus();
 		(ext?.command?.(focus) ?? focus).toggleId(id, ext?.type).toggleClassName(className, ext?.type).run();
 	}
 }

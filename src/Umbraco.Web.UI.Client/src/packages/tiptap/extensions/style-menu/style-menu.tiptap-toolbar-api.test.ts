@@ -7,6 +7,7 @@ import {
 	Heading,
 	Image,
 	ListItem,
+	OrderedList,
 	Paragraph,
 	Text,
 } from '../../externals.js';
@@ -27,7 +28,7 @@ describe('UmbTiptapToolbarStyleMenuApi', () => {
 	let editor: Editor;
 	let api: UmbTiptapToolbarStyleMenuApi;
 
-	const attributeTypes = ['blockquote', 'bold', 'bulletList', 'heading', 'image', 'listItem', 'paragraph'];
+	const attributeTypes = ['blockquote', 'bold', 'bulletList', 'heading', 'image', 'listItem', 'orderedList', 'paragraph'];
 
 	const item = (data: MetaTiptapToolbarStyleMenuItem['data']): MetaTiptapToolbarStyleMenuItem => ({
 		label: 'Test style',
@@ -55,6 +56,7 @@ describe('UmbTiptapToolbarStyleMenuApi', () => {
 				Text,
 				Heading,
 				BulletList,
+				OrderedList,
 				ListItem,
 				Bold,
 				Image,
@@ -200,6 +202,48 @@ describe('UmbTiptapToolbarStyleMenuApi', () => {
 	});
 
 	describe('execute', () => {
+		for (const tag of ['ol', 'ul']) {
+			it(`applies and removes a class on the innermost ${tag} without changing the parent`, () => {
+				setContent(
+					`<${tag} class="outer"><li><p>Outer</p><${tag} class="keep"><li><p>Inner</p></li></${tag}></li></${tag}>`,
+					12,
+				);
+				const style = item({ tag, class: 'custom-list' });
+				expect(api.isActive(editor, style)).to.equal(false);
+
+				api.execute(editor, style);
+				const html = document.createElement('div');
+				html.innerHTML = editor.getHTML();
+				const outer = html.querySelector(tag);
+				const inner = outer?.querySelector(tag);
+				expect(outer?.className).to.equal('outer');
+				expect(inner?.className).to.equal('keep custom-list');
+				expect(inner?.textContent).to.equal('Inner');
+				expect(api.isActive(editor, style)).to.equal(true);
+
+				api.execute(editor, style);
+				html.innerHTML = editor.getHTML();
+				expect(html.querySelector(tag)?.querySelector(tag)?.className).to.equal('keep');
+				expect(api.isActive(editor, style)).to.equal(false);
+			});
+		}
+
+		it('ignores a parent list class when the selection is in a nested list', () => {
+			setContent('<ol class="custom-list"><li><p>Outer</p><ol><li><p>Inner</p></li></ol></li></ol>', 12);
+			expect(api.isActive(editor, item({ tag: 'ol', class: 'custom-list' }))).to.equal(false);
+		});
+
+		it('preserves the ordered list start and nesting when setting an id', () => {
+			setContent('<ol start="4"><li><p>Outer</p><ol start="7"><li><p>Inner</p></li></ol></li></ol>', 12);
+			api.execute(editor, item({ tag: 'ol', id: 'nested-list' }));
+			const html = document.createElement('div');
+			html.innerHTML = editor.getHTML();
+			const outer = html.querySelector('ol');
+			const inner = outer?.querySelector('ol');
+			expect(outer?.getAttribute('start')).to.equal('4');
+			expect(inner?.getAttribute('start')).to.equal('7');
+			expect(inner?.id).to.equal('nested-list');
+		});
 		it('turns a class-only style fully off after one toggle, even split across an ancestor and its content', () => {
 			setContent('<blockquote class="callout"><p>text</p></blockquote>', 2);
 			expect(api.isActive(editor, item({ class: 'callout' }))).to.equal(true);
