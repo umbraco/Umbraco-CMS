@@ -303,9 +303,12 @@ public class TemplateService : RepositoryService, ITemplateService
             return TemplateOperationStatus.DuplicateAlias;
         }
 
-        if (await GetAsync(templateToUpdate.Id) is null)
+        using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
-            return TemplateOperationStatus.TemplateNotFound;
+            if (_templateRepository.Exists(templateToUpdate.Id) is false)
+            {
+                return TemplateOperationStatus.TemplateNotFound;
+            }
         }
 
         return TemplateOperationStatus.Success;
