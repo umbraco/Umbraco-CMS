@@ -1229,7 +1229,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                     {
                         foreach (ContentSchedule pending in pendingSchedules)
                         {
-                            contentSchedule.Add(new ContentSchedule(pending.Culture, pending.Date, pending.Action));
+                            contentSchedule.Add(pending.Culture, null, pending.Date);
                         }
 
                         cancelledSchedules.Add((d, contentSchedule));
