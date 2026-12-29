@@ -260,6 +260,7 @@ export default {
 		historyIncludingVariants: 'History (all variants)',
 	},
 	calendarDuration: {
+		positive: 'Duration must be longer than zero.',
 		years: 'Years',
 		months: 'Months',
 		days: 'Days',
@@ -2545,6 +2546,7 @@ export default {
 		duplicateUsername: "Username '%0%' is already taken",
 		legacyOption: 'Legacy option',
 		legacyOptionDescription: 'This option is no longer supported, please select something else',
+		numberInteger: 'Value must be a whole number.',
 		numberMinimum: "Value must be greater than or equal to '%0%'.",
 		numberMaximum: "Value must be less than or equal to '%0%'.",
 		numberMisconfigured: "Minimum value '%0%' must be less than the maximum value '%1%'.",

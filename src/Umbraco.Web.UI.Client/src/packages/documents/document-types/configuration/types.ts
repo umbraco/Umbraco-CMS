@@ -23,6 +23,6 @@ export type UmbDocumentTypeCleanupRulesModel = {
 
 export type UmbDocumentTypeCleanupConfigurationModel = {
 	enableCleanup: boolean;
-	global: UmbDocumentTypeCleanupRulesModel;
+	inherited: UmbDocumentTypeCleanupRulesModel;
 	configured: UmbDocumentTypeCleanupRulesModel;
 };

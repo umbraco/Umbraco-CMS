@@ -83,7 +83,7 @@ class UmbDocumentTypeMockDB extends UmbEntityMockDbBase<UmbMockDocumentTypeModel
 	getCleanupConfiguration(alias: string): DocumentTypeCleanupConfigurationResponseModel {
 		return {
 			enableCleanup: true,
-			global: {
+			inherited: {
 				keepLast: 0,
 				keepHourly: 0,
 				keepDaily: 0,

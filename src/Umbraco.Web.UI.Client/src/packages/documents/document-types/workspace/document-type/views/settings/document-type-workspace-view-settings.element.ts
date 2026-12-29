@@ -100,13 +100,10 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 	#requestCleanupConfiguration(alias: string | undefined) {
 		clearTimeout(this.#cleanupConfigurationTimer);
 		if (alias !== this.#cleanupConfigurationAlias) {
-			this._cleanupConfiguration = this._cleanupConfiguration && { ...this._cleanupConfiguration, configured: {} };
+			this._cleanupConfiguration = undefined;
 		}
 		this.#cleanupConfigurationAlias = alias;
-		if (!alias) {
-			this._cleanupConfiguration = undefined;
-			return;
-		}
+		if (alias === undefined) return;
 
 		this.#cleanupConfigurationTimer = setTimeout(async () => {
 			const { data } = await this.#configurationRepository.requestCleanupConfiguration(alias);
@@ -185,7 +182,7 @@ export class UmbDocumentTypeWorkspaceViewSettingsElement extends UmbLitElement i
 								html`<umb-document-type-history-cleanup
 									.value=${this._cleanup ?? { preventCleanup: false }}
 									.configuration=${this._cleanupConfiguration}
-									?readonly=${this._isReadOnly}
+									?readonly=${this._isReadOnly || !this._cleanupConfiguration}
 									@change=${(event: UmbChangeEvent) =>
 										this.#workspaceContext?.setCleanup(
 											(event.target as UmbDocumentTypeHistoryCleanupElement).value,

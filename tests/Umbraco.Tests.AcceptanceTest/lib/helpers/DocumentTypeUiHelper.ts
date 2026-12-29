@@ -107,13 +107,13 @@ export class DocumentTypeUiHelper extends UiBaseLocators {
   }
 
   async enterHistoryCleanupCount(rule: string, value: number) {
-    const input = this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] ~ uui-input input`);
+    const input = this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] ~ umb-form-validation-message uui-input input`);
     await this.enterText(input, value.toString());
     await input.blur();
   }
 
   async enterHistoryCleanupDuration(rule: string, parts: {years?: number; months?: number; days?: number; hours?: number}) {
-    const fields = this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] ~ umb-input-calendar-duration uui-input input`);
+    const fields = this.page.locator(`umb-document-type-history-cleanup uui-select[data-rule="${rule}"] ~ umb-form-validation-message umb-input-calendar-duration uui-input input`);
     const values = [parts.years, parts.months, parts.days, parts.hours];
     for (let index = 0; index < values.length; index++) {
       await this.enterText(fields.nth(index), values[index]?.toString() ?? '');

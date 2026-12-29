@@ -28,7 +28,7 @@ export class UmbDocumentTypeConfigurationServerDataSource extends UmbControllerB
 	}
 
 	/**
-	 * Gets the global history cleanup settings and the ones that configuration or code enforce for a document type.
+	 * Gets the history cleanup settings that a document type inherits, and the ones that configuration or code lock.
 	 * @param {string} alias - The alias of the document type.
 	 * @returns {Promise<UmbDataSourceResponse<UmbDocumentTypeCleanupConfigurationModel>>} - The cleanup configuration.
 	 * @memberof UmbDocumentTypeConfigurationServerDataSource
@@ -42,7 +42,7 @@ export class UmbDocumentTypeConfigurationServerDataSource extends UmbControllerB
 		);
 
 		if (data) {
-			return { data: { enableCleanup: data.enableCleanup, global: data.global, configured: data.configured } };
+			return { data: { enableCleanup: data.enableCleanup, inherited: data.inherited, configured: data.configured } };
 		}
 
 		return { error };

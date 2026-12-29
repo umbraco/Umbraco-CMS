@@ -21,7 +21,7 @@ export class UmbDocumentTypeConfigurationRepository extends UmbRepositoryBase {
 	}
 
 	/**
-	 * Requests the global history cleanup settings and the ones that configuration or code enforce for a document type.
+	 * Requests the history cleanup settings that a document type inherits, and the ones that configuration or code lock.
 	 * @param {string} alias - The alias of the document type.
 	 * @returns {Promise<UmbRepositoryResponse<UmbDocumentTypeCleanupConfigurationModel>>} - The cleanup configuration.
 	 * @memberof UmbDocumentTypeConfigurationRepository

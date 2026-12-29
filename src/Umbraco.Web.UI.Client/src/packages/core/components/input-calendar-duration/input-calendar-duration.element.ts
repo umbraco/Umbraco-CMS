@@ -11,14 +11,15 @@ const MAX_PART = 2147483647;
 
 /**
  * An input for a calendar duration of years, months, days and hours. Its value is an ISO 8601 duration such as `P1Y6M`,
- * or `undefined` while every field is empty or any field is invalid; an empty field counts as zero.
+ * or `undefined` while every field is empty or any field is invalid; an empty field counts as zero. An invalid field keeps
+ * the text that was typed.
  * @element umb-input-calendar-duration
  * @fires change - When a part changes.
  */
 @customElement('umb-input-calendar-duration')
 export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitElement) {
 	@state()
-	private _parts: Partial<Record<UmbCalendarDurationPart, number>> = {};
+	private _parts: Partial<Record<UmbCalendarDurationPart, string>> = {};
 
 	/**
 	 * The accessible name of the group of fields.
@@ -62,17 +63,17 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 			return;
 		}
 
-		const parts: Partial<Record<UmbCalendarDurationPart, number>> = {};
-		PARTS.filter((part) => duration[part] !== 0).forEach((part) => (parts[part] = duration[part]));
-		this._parts = Object.keys(parts).length ? parts : { days: 0 };
+		const parts: Partial<Record<UmbCalendarDurationPart, string>> = {};
+		PARTS.filter((part) => duration[part] !== 0).forEach((part) => (parts[part] = duration[part].toString()));
+		this._parts = Object.keys(parts).length ? parts : { days: '0' };
 	}
 	public override get value(): string | undefined {
-		if (this.#hasInvalidPart() || PARTS.every((part) => this._parts[part] === undefined)) return undefined;
+		if (this.#hasInvalidPart() || PARTS.every((part) => !this._parts[part])) return undefined;
 		return formatCalendarDuration({
-			years: this._parts.years ?? 0,
-			months: this._parts.months ?? 0,
-			days: this._parts.days ?? 0,
-			hours: this._parts.hours ?? 0,
+			years: Number(this._parts.years ?? 0),
+			months: Number(this._parts.months ?? 0),
+			days: Number(this._parts.days ?? 0),
+			hours: Number(this._parts.hours ?? 0),
 		});
 	}
 
@@ -84,19 +85,33 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 			() => this.required && !this.#hasInvalidPart() && this.value === undefined,
 		);
 		this.addValidator(
-			'rangeUnderflow',
-			() => this.localize.term('validation_invalidValue'),
-			() => this.positive && this.value !== undefined && PARTS.every((part) => !this._parts[part]),
+			'badInput',
+			() => this.localize.term('validation_numberInteger'),
+			() => this.#hasPart((number) => !Number.isInteger(number)),
 		);
 		this.addValidator(
-			'badInput',
-			() => this.localize.term('validation_invalidValue'),
-			() => this.#hasInvalidPart(),
+			'rangeUnderflow',
+			() => this.localize.term('validation_numberMinimum', 0),
+			() => this.#hasPart((number) => number < 0),
+		);
+		this.addValidator(
+			'rangeOverflow',
+			() => this.localize.term('validation_numberMaximum', MAX_PART),
+			() => this.#hasPart((number) => number > MAX_PART),
+		);
+		this.addValidator(
+			'customError',
+			() => this.localize.term('calendarDuration_positive'),
+			() => this.positive && this.value !== undefined && !this.#hasPart((number) => number > 0),
 		);
 	}
 
+	#hasPart(predicate: (number: number) => boolean) {
+		return PARTS.some((part) => !!this._parts[part] && predicate(Number(this._parts[part])));
+	}
+
 	#hasInvalidPart() {
-		return PARTS.some((part) => Number.isNaN(this._parts[part]));
+		return this.#hasPart((number) => !Number.isInteger(number) || number < 0 || number > MAX_PART);
 	}
 
 	override firstUpdated() {
@@ -110,10 +125,7 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 	}
 
 	#onInput(part: UmbCalendarDurationPart, event: InputEvent & { target: HTMLInputElement }) {
-		const text = event.target.value.trim();
-		const number = text === '' ? undefined : Number(text);
-		const valid = number !== undefined && Number.isInteger(number) && number >= 0 && number <= MAX_PART;
-		this._parts = { ...this._parts, [part]: number === undefined ? undefined : valid ? number : Number.NaN };
+		this._parts = { ...this._parts, [part]: event.target.value };
 		this.dispatchEvent(new UmbChangeEvent());
 	}
 
@@ -128,7 +140,7 @@ export class UmbInputCalendarDurationElement extends UmbFormControlMixin(UmbLitE
 						max=${MAX_PART}
 						step="1"
 						label=${label}
-						.value=${this._parts[part]?.toString() ?? ''}
+						.value=${this._parts[part] ?? ''}
 						?readonly=${this.readonly}
 						@input=${(event: InputEvent & { target: HTMLInputElement }) => this.#onInput(part, event)}></uui-input>
 					<span class="unit" aria-hidden="true">${label}</span>
