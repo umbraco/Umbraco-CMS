@@ -64,8 +64,12 @@ export class UmbBlockGridManagerContext<
 		}
 		return undefined;
 	});
+	/**
+	 * The number of columns of the grid, or `undefined` until the editor configuration has been applied.
+	 */
 	gridColumns = this._editorConfiguration.asObservablePart((x) => {
-		const value = x?.getValueByAlias('gridColumns') as string | undefined;
+		if (!x) return undefined;
+		const value = x.getValueByAlias('gridColumns') as string | undefined;
 		return parseInt(value && value !== '' ? value : '12');
 	});
 
