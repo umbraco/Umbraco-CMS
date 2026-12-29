@@ -42,12 +42,7 @@
   </ItemGroup>
   <!-- Umbraco packages -->
   <ItemGroup>
-    <!--
-      HOLD at 0.5.0 - do not bump. 0.6.0 fails packing Umbraco.Templates: it raises an
-      "Invalid Path '$.symbols.FinalVersion.parameters.cases.[0].value'" error against
-      UmbracoDockerCompose/.template.config/template.json. Revisit once a fixed release ships.
-    -->
-    <PackageVersion Include="Umbraco.JsonSchema.Extensions" Version="0.5.0" />
+    <PackageVersion Include="Umbraco.JsonSchema.Extensions" Version="0.6.0" />
   </ItemGroup>
   <!-- Third-party packages -->
   <ItemGroup>
