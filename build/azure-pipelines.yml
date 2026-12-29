@@ -436,7 +436,7 @@ stages:
               nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
 
           # Test
-          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/tests/Umbraco.Tests.Integration/integration.runsettings --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
           - task: PublishTestResults@2
             displayName: Publish test results
@@ -477,7 +477,7 @@ stages:
             displayName: Use .NET SDK from global.json
             inputs:
               useGlobalJson: true
-          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/tests/Umbraco.Tests.Integration/integration.runsettings --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
           - task: PublishTestResults@2
             displayName: Publish test results
@@ -593,7 +593,7 @@ stages:
               nonWindowsNonReleaseTestFilter: ${{ parameters.nonWindowsIntegrationNonReleaseTestFilter }}
 
           # Test
-          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(fullTestFilter)" --configuration $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/tests/Umbraco.Tests.Integration/integration.runsettings --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
           - task: PublishTestResults@2
             displayName: Publish test results
@@ -677,7 +677,7 @@ stages:
             displayName: Start SQL Server LocalDB (Windows)
             condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
 
-          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build --report-trx --results-directory $(Agent.TempDirectory)/testresults
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "FullyQualifiedName~Umbraco.Search" --configuration $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/tests/Umbraco.Tests.Integration/integration.runsettings --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
           - task: PublishTestResults@2
             displayName: Publish test results

@@ -186,13 +186,16 @@ stages:
               useGlobalJson: true
 
           # Test
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(testFilter)" --configuration $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/tests/Umbraco.Tests.Integration/integration.runsettings --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Integration Tests SQLite - $(Agent.OS)
-              arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
 
       # Integration Tests (SQL Server)
       - job:
@@ -321,13 +324,16 @@ stages:
             condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
 
           # Test
-          - task: DotNetCoreCLI@2
+          - script: dotnet test tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj --filter "$(testFilter)" --configuration $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/tests/Umbraco.Tests.Integration/integration.runsettings --report-trx --results-directory $(Agent.TempDirectory)/testresults
             displayName: Run dotnet test
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: "tests/Umbraco.Tests.Integration/Umbraco.Tests.Integration.csproj"
+              testResultsFormat: VSTest
+              testResultsFiles: "*.trx"
+              searchFolder: $(Agent.TempDirectory)/testresults
               testRunTitle: Integration Tests SQL Server - $(Agent.OS)
-              arguments: '--filter "$(testFilter)" --configuration $(buildConfiguration) --no-build -- NUnit.AssemblySelectLimit=100000'
 
           # Stop SQL Server
           - pwsh: docker stop mssql

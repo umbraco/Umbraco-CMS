@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <NUnit>
+    <!-- Above this number of selected tests, the adapter ignores the filter and runs the whole assembly, without reporting the tests that weren't selected. -->
+    <AssemblySelectLimit>100000</AssemblySelectLimit>
+  </NUnit>
+</RunSettings>
