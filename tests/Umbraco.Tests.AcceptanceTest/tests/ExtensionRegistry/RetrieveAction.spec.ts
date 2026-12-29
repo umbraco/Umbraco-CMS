@@ -25,7 +25,6 @@ test('can retrieve unique id and entity type of document', async ({umbracoApi, u
 
   // Act
   await umbracoUi.content.goToContentWithName(contentName);
-  await umbracoUi.content.waitForWorkspaceNameToBeFocused();
   await umbracoUi.content.clickWorkspaceActionMenuButton();
   await umbracoUi.content.clickEntityActionWithName('Retrieve');
 
@@ -41,7 +40,6 @@ test('can retrieve unique id and entity type of media', async ({umbracoApi, umbr
 
   // Act
   await umbracoUi.media.goToMediaWithName(mediaName);
-  await umbracoUi.media.waitForWorkspaceNameToBeFocused();
   await umbracoUi.media.clickWorkspaceActionMenuButton();
   await umbracoUi.media.clickEntityActionWithName('Retrieve');
 
