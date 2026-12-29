@@ -8,6 +8,7 @@ import {
 	type UmbCodeEditorHost,
 	type UmbCodeEditorRange,
 } from '../models/index.js';
+import { shadowCaretRangeFromPoint } from './shadow-caret-range-from-point.function.js';
 import { UMB_THEME_CONTEXT } from '@umbraco-cms/backoffice/themes';
 import type { PropertyValues, Ref } from '@umbraco-cms/backoffice/external/lit';
 import {
@@ -181,6 +182,14 @@ export class UmbCodeEditorElement extends UmbLitElement implements UmbCodeEditor
 
 		const { UmbCodeEditorController } = await import('../code-editor.controller.js');
 		this.#controllerClass = UmbCodeEditorController;
+
+		// Without this, Monaco measures characters from the left and mirrors clicks in right-to-left text (#24023).
+		if ('caretPositionFromPoint' in document) {
+			const shadowRoot = this.shadowRoot!;
+			Object.assign(shadowRoot, {
+				caretRangeFromPoint: (x: number, y: number) => shadowCaretRangeFromPoint(shadowRoot, x, y),
+			});
+		}
 
 		// Removed while loading: the container is gone, so connectedCallback creates the editor instead.
 		if (this.isConnected) {
