@@ -28,6 +28,8 @@ internal sealed class ContainerServiceScopeCompletionTests : UmbracoIntegrationT
 
     private IDataTypeContainerService ContainerService => GetRequiredService<IDataTypeContainerService>();
 
+    private IElementContainerService ElementContainerService => GetRequiredService<IElementContainerService>();
+
     private IContentBlueprintEditingService ContentBlueprintEditingService => GetRequiredService<IContentBlueprintEditingService>();
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder
@@ -85,6 +87,32 @@ internal sealed class ContainerServiceScopeCompletionTests : UmbracoIntegrationT
     }
 
     [Test]
+    public async Task Restoring_Container_That_Is_Not_Trashed_Does_Not_Roll_Back_Ambient_Scope()
+    {
+        EntityContainer container = await CreateElementContainerAsync("Container");
+
+        await AssertAmbientScopeIsPersistedAsync(async () =>
+        {
+            Attempt<EntityContainerOperationStatus> result = await ElementContainerService.RestoreAsync(container.Key, null, SuperUser);
+            Assert.AreEqual(EntityContainerOperationStatus.NotInTrash, result.Result);
+        });
+    }
+
+    [Test]
+    public async Task Moving_Container_To_Trashed_Parent_Does_Not_Roll_Back_Ambient_Scope()
+    {
+        EntityContainer container = await CreateElementContainerAsync("Container");
+        EntityContainer target = await CreateElementContainerAsync("Target");
+        Assert.IsTrue((await ElementContainerService.MoveToRecycleBinAsync(target.Key, SuperUser)).Success);
+
+        await AssertAmbientScopeIsPersistedAsync(async () =>
+        {
+            Attempt<EntityContainerOperationStatus> result = await ElementContainerService.MoveAsync(container.Key, target.Key, SuperUser);
+            Assert.AreEqual(EntityContainerOperationStatus.InTrash, result.Result);
+        });
+    }
+
+    [Test]
     public async Task Cancelled_Blueprint_Move_Does_Not_Roll_Back_Ambient_Scope()
     {
         IContentType contentType = new ContentTypeBuilder()
@@ -121,10 +149,13 @@ internal sealed class ContainerServiceScopeCompletionTests : UmbracoIntegrationT
 
         await AssertAmbientScopeIsPersistedAsync(async () =>
         {
-            Attempt<EntityContainerOperationStatus> result = await GetRequiredService<IElementContainerService>().EmptyRecycleBinAsync(SuperUser);
+            Attempt<EntityContainerOperationStatus> result = await ElementContainerService.EmptyRecycleBinAsync(SuperUser);
             Assert.AreEqual(EntityContainerOperationStatus.CancelledByNotification, result.Result);
         });
     }
+
+    private async Task<EntityContainer> CreateElementContainerAsync(string name)
+        => (await ElementContainerService.CreateAsync(null, name, null, SuperUser)).Result!;
 
     private async Task<EntityContainer> CreateContainerAsync(string name, Guid? parentKey = null)
         => (await ContainerService.CreateAsync(null, name, parentKey, SuperUser)).Result!;
