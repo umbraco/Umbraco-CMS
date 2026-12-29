@@ -1,9 +1,9 @@
 using NPoco;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Factories;
-using Umbraco.Cms.Infrastructure.Persistence.SqlSyntax;
 using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Extensions;
 
@@ -12,15 +12,16 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// <summary>
 /// Represents a repository responsible for managing webhook entities within the persistence layer of Umbraco CMS.
 /// </summary>
-public class WebhookRepository : IWebhookRepository
+public class WebhookRepository : RepositoryBase, IWebhookRepository
 {
-    private readonly IScopeAccessor _scopeAccessor;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="WebhookRepository"/> class.
     /// </summary>
     /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    public WebhookRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
+    public WebhookRepository(IScopeAccessor scopeAccessor)
+        : base(scopeAccessor, AppCaches.NoCache)
+    {
+    }
 
     /// <summary>
     /// Asynchronously retrieves a paged list of webhooks.
@@ -30,20 +31,11 @@ public class WebhookRepository : IWebhookRepository
     /// <returns>A task representing the asynchronous operation. The task result contains a <see cref="PagedModel{IWebhook}"/> with the requested webhooks and the total count.</returns>
     public async Task<PagedModel<IWebhook>> GetAllAsync(int skip, int take)
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return new PagedModel<IWebhook>
-            {
-                Items = Enumerable.Empty<IWebhook>(),
-                Total = 0,
-            };
-        }
-
-        Sql<ISqlContext>? sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<WebhookDto>()
             .From<WebhookDto>();
 
-        List<WebhookDto>? webhookDtos = await _scopeAccessor.AmbientScope.Database.FetchAsync<WebhookDto>(sql);
+        List<WebhookDto> webhookDtos = await Database.FetchAsync<WebhookDto>(sql);
 
         return new PagedModel<IWebhook>
         {
@@ -64,14 +56,14 @@ public class WebhookRepository : IWebhookRepository
         webhook.AddingEntity();
         WebhookDto webhookDto = WebhookFactory.BuildDto(webhook);
 
-        var result = await _scopeAccessor.AmbientScope?.Database.InsertAsync(webhookDto)!;
+        var result = await Database.InsertAsync(webhookDto);
 
         var id = Convert.ToInt32(result);
         webhook.Id = id;
 
-        await _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(WebhookFactory.BuildEvent2WebhookDto(webhook))!;
-        await _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(WebhookFactory.BuildEntityKey2WebhookDto(webhook))!;
-        await _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(WebhookFactory.BuildHeaders2WebhookDtos(webhook))!;
+        await Database.InsertBulkAsync(WebhookFactory.BuildEvent2WebhookDto(webhook));
+        await Database.InsertBulkAsync(WebhookFactory.BuildEntityKey2WebhookDto(webhook));
+        await Database.InsertBulkAsync(WebhookFactory.BuildHeaders2WebhookDtos(webhook));
 
         return webhook;
     }
@@ -83,17 +75,12 @@ public class WebhookRepository : IWebhookRepository
     /// <returns>A task that represents the asynchronous operation. The task result contains the webhook entity if found; otherwise, null.</returns>
     public async Task<IWebhook?> GetAsync(Guid key)
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return null;
-        }
-
-        Sql<ISqlContext>? sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<WebhookDto>()
             .From<WebhookDto>()
             .Where<WebhookDto>(x => x.Key == key);
 
-        WebhookDto? webhookDto = await _scopeAccessor.AmbientScope.Database.FirstOrDefaultAsync<WebhookDto>(sql);
+        WebhookDto? webhookDto = await Database.FirstOrDefaultAsync<WebhookDto>(sql);
 
         return webhookDto is null ? null : await DtoToEntity(webhookDto);
     }
@@ -107,21 +94,12 @@ public class WebhookRepository : IWebhookRepository
     /// </returns>
     public async Task<PagedModel<IWebhook>> GetByIdsAsync(IEnumerable<Guid> keys)
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return new PagedModel<IWebhook>
-            {
-                Items = Enumerable.Empty<IWebhook>(),
-                Total = 0,
-            };
-        }
-
-        Sql<ISqlContext>? sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<WebhookDto>()
             .From<WebhookDto>()
             .WhereIn<WebhookDto>(x => x.Key, keys);
 
-        List<WebhookDto>? webhookDtos = await _scopeAccessor.AmbientScope?.Database.FetchAsync<WebhookDto>(sql)!;
+        List<WebhookDto> webhookDtos = await Database.FetchAsync<WebhookDto>(sql);
 
         return new PagedModel<IWebhook>
         {
@@ -140,23 +118,14 @@ public class WebhookRepository : IWebhookRepository
     /// </returns>
     public async Task<PagedModel<IWebhook>> GetByAliasAsync(string alias)
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return new PagedModel<IWebhook>
-            {
-                Items = Enumerable.Empty<IWebhook>(),
-                Total = 0,
-            };
-        }
-
-        Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .SelectAll()
             .From<WebhookDto>()
             .InnerJoin<Webhook2EventsDto>()
             .On<WebhookDto, Webhook2EventsDto>(left => left.Id, right => right.WebhookId)
             .Where<Webhook2EventsDto>(x => x.Event == alias);
 
-        List<WebhookDto>? webhookDtos = await _scopeAccessor.AmbientScope?.Database.FetchAsync<WebhookDto>(sql)!;
+        List<WebhookDto> webhookDtos = await Database.FetchAsync<WebhookDto>(sql);
 
         return new PagedModel<IWebhook>
         {
@@ -172,18 +141,16 @@ public class WebhookRepository : IWebhookRepository
     /// <returns>A task representing the asynchronous delete operation.</returns>
     public async Task DeleteAsync(IWebhook webhook)
     {
-        IUmbracoDatabase database = _scopeAccessor.AmbientScope!.Database;
-
         // Queued requests reference the webhook by key without a foreign key, so they don't cascade.
-        Sql<ISqlContext> deleteRequestsSql = database.SqlContext.Sql()
+        Sql<ISqlContext> deleteRequestsSql = Sql()
             .Delete<WebhookRequestDto>()
             .Where<WebhookRequestDto>(x => x.WebhookKey == webhook.Key);
-        await database.ExecuteAsync(deleteRequestsSql);
+        await Database.ExecuteAsync(deleteRequestsSql);
 
-        Sql<ISqlContext> sql = database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<WebhookDto>()
             .Where<WebhookDto>(x => x.Key == webhook.Key);
-        await database.ExecuteAsync(sql);
+        await Database.ExecuteAsync(sql);
     }
 
     /// <summary>
@@ -195,7 +162,7 @@ public class WebhookRepository : IWebhookRepository
     {
         webhook.UpdatingEntity();
         WebhookDto dto = WebhookFactory.BuildDto(webhook);
-        await _scopeAccessor.AmbientScope?.Database.UpdateAsync(dto)!;
+        await Database.UpdateAsync(dto);
 
         // Delete and re-insert the many to one references (event & entity keys)
         DeleteManyToOneReferences(dto.Id);
@@ -204,26 +171,20 @@ public class WebhookRepository : IWebhookRepository
 
     private void DeleteManyToOneReferences(int webhookId)
     {
-        IUmbracoDatabase? database = _scopeAccessor.AmbientScope?.Database;
-        if (database is null)
-        {
-            return;
-        }
-
-        Sql<ISqlContext> sql = database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<Webhook2ContentTypeKeysDto>()
             .Where<Webhook2ContentTypeKeysDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
 
-        sql = database.SqlContext.Sql()
+        sql = Sql()
             .Delete<Webhook2EventsDto>()
             .Where<Webhook2EventsDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
 
-        sql = database.SqlContext.Sql()
+        sql = Sql()
             .Delete<Webhook2HeadersDto>()
             .Where<Webhook2HeadersDto>(x => x.WebhookId == webhookId);
-        database.Execute(sql);
+        Database.Execute(sql);
     }
 
     private void InsertManyToOneReferences(IWebhook webhook)
@@ -232,9 +193,9 @@ public class WebhookRepository : IWebhookRepository
         IEnumerable<Webhook2EventsDto> buildEvent2WebhookDtos = WebhookFactory.BuildEvent2WebhookDto(webhook);
         IEnumerable<Webhook2HeadersDto> header2WebhookDtos = WebhookFactory.BuildHeaders2WebhookDtos(webhook);
 
-        _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(buildEntityKey2WebhookDtos);
-        _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(buildEvent2WebhookDtos);
-        _scopeAccessor.AmbientScope?.Database.InsertBulkAsync(header2WebhookDtos);
+        Database.InsertBulkAsync(buildEntityKey2WebhookDtos);
+        Database.InsertBulkAsync(buildEvent2WebhookDtos);
+        Database.InsertBulkAsync(header2WebhookDtos);
     }
 
     private async Task<IEnumerable<IWebhook>> DtosToEntities(IEnumerable<WebhookDto> dtos)
@@ -251,28 +212,23 @@ public class WebhookRepository : IWebhookRepository
 
     private async Task<IWebhook> DtoToEntity(WebhookDto dto)
     {
-        List<Webhook2ContentTypeKeysDto>? webhookEntityKeyDtos = null;
-        List<Webhook2EventsDto>? event2WebhookDtos = null;
-        List<Webhook2HeadersDto>? headersWebhookDtos = null;
-        IUmbracoDatabase? database = _scopeAccessor.AmbientScope?.Database;
-        if (database is not null)
-        {
-            Sql<ISqlContext> sql = database.SqlContext.Sql()
-                .Select<Webhook2ContentTypeKeysDto>()
-                .From<Webhook2ContentTypeKeysDto>()
-                .Where<Webhook2ContentTypeKeysDto>(x => x.WebhookId == dto.Id);
-            webhookEntityKeyDtos = await database.FetchAsync<Webhook2ContentTypeKeysDto>(sql);
-            sql = database.SqlContext.Sql()
-                .Select<Webhook2EventsDto>()
-                .From<Webhook2EventsDto>()
-                .Where<Webhook2EventsDto>(x => x.WebhookId == dto.Id);
-            event2WebhookDtos = await database.FetchAsync<Webhook2EventsDto>(sql);
-            sql = database.SqlContext.Sql()
-                .Select<Webhook2HeadersDto>()
-                .From<Webhook2HeadersDto>()
-                .Where<Webhook2HeadersDto>(x => x.WebhookId == dto.Id);
-            headersWebhookDtos = await database.FetchAsync<Webhook2HeadersDto>(sql);
-        }
+        Sql<ISqlContext> sql = Sql()
+            .Select<Webhook2ContentTypeKeysDto>()
+            .From<Webhook2ContentTypeKeysDto>()
+            .Where<Webhook2ContentTypeKeysDto>(x => x.WebhookId == dto.Id);
+        List<Webhook2ContentTypeKeysDto> webhookEntityKeyDtos = await Database.FetchAsync<Webhook2ContentTypeKeysDto>(sql);
+
+        sql = Sql()
+            .Select<Webhook2EventsDto>()
+            .From<Webhook2EventsDto>()
+            .Where<Webhook2EventsDto>(x => x.WebhookId == dto.Id);
+        List<Webhook2EventsDto> event2WebhookDtos = await Database.FetchAsync<Webhook2EventsDto>(sql);
+
+        sql = Sql()
+            .Select<Webhook2HeadersDto>()
+            .From<Webhook2HeadersDto>()
+            .Where<Webhook2HeadersDto>(x => x.WebhookId == dto.Id);
+        List<Webhook2HeadersDto> headersWebhookDtos = await Database.FetchAsync<Webhook2HeadersDto>(sql);
 
         Webhook entity = WebhookFactory.BuildEntity(dto, webhookEntityKeyDtos, event2WebhookDtos, headersWebhookDtos);
 

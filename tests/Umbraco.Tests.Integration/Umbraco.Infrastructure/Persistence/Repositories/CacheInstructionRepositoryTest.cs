@@ -1,8 +1,8 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Linq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
@@ -29,7 +29,7 @@ internal sealed class CacheInstructionRepositoryTest : UmbracoIntegrationTest
         var sp = ScopeProvider;
         using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)sp);
+            var repo = new CacheInstructionRepository((IScopeAccessor)sp, AppCaches.Disabled);
             for (var i = 0; i < Count; i++)
             {
                 repo.Add(new CacheInstruction(0, _date, Instructions, OriginIdentiy, InstructionCount));
@@ -47,7 +47,7 @@ internal sealed class CacheInstructionRepositoryTest : UmbracoIntegrationTest
         var sp = ScopeProvider;
         using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)sp);
+            var repo = new CacheInstructionRepository((IScopeAccessor)sp, AppCaches.Disabled);
             for (var i = 0; i < 5; i++)
             {
                 repo.Add(new CacheInstruction(0, _date, Instructions, OriginIdentiy, InstructionCount));
@@ -65,7 +65,7 @@ internal sealed class CacheInstructionRepositoryTest : UmbracoIntegrationTest
         var sp = ScopeProvider;
         using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)sp);
+            var repo = new CacheInstructionRepository((IScopeAccessor)sp, AppCaches.Disabled);
 
             var existsBefore = repo.Exists(1);
 
@@ -89,7 +89,7 @@ internal sealed class CacheInstructionRepositoryTest : UmbracoIntegrationTest
         var sp = ScopeProvider;
         using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)sp);
+            var repo = new CacheInstructionRepository((IScopeAccessor)sp, AppCaches.Disabled);
             repo.Add(new CacheInstruction(0, date, Instructions, OriginIdentiy, InstructionCount));
 
             var dtos = ScopeAccessor.AmbientScope.Database.Fetch<CacheInstructionDto>("WHERE id > -1");
@@ -110,7 +110,7 @@ internal sealed class CacheInstructionRepositoryTest : UmbracoIntegrationTest
         var sp = ScopeProvider;
         using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)sp);
+            var repo = new CacheInstructionRepository((IScopeAccessor)sp, AppCaches.Disabled);
             for (var i = 0; i < 5; i++)
             {
                 repo.Add(new CacheInstruction(0, _date, Instructions, OriginIdentiy, InstructionCount));
@@ -130,7 +130,7 @@ internal sealed class CacheInstructionRepositoryTest : UmbracoIntegrationTest
         var sp = ScopeProvider;
         using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)sp);
+            var repo = new CacheInstructionRepository((IScopeAccessor)sp, AppCaches.Disabled);
             for (var i = 0; i < 5; i++)
             {
                 var date = i == 0 ? DateTime.UtcNow.AddDays(-2) : DateTime.UtcNow;

@@ -69,10 +69,10 @@ internal sealed class ContentNavigationRepositoryTest : UmbracoIntegrationTestWi
     }
 
     [Test]
-    public void Returns_Nothing_Without_An_Ambient_Scope()
+    public void Throws_Without_An_Ambient_Scope()
     {
         INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider);
 
-        Assert.That(repository.GetContentNodeWithAncestors(Subpage.Key, Constants.ObjectTypes.Document), Is.Empty);
+        Assert.Throws<InvalidOperationException>(() => repository.GetContentNodeWithAncestors(Subpage.Key, Constants.ObjectTypes.Document));
     }
 }

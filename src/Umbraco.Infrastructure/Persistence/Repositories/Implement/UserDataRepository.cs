@@ -1,4 +1,5 @@
 using NPoco;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -9,15 +10,17 @@ using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 
-internal sealed class UserDataRepository : IUserDataRepository
+internal sealed class UserDataRepository : RepositoryBase, IUserDataRepository
 {
-    private readonly IScopeAccessor _scopeAccessor;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="UserDataRepository"/> class.
     /// </summary>
     /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    public UserDataRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
+    /// <param name="appCaches">The application caches.</param>
+    public UserDataRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
+        : base(scopeAccessor, appCaches)
+    {
+    }
 
     /// <summary>
     /// Asynchronously retrieves user data by the specified unique key.
@@ -26,32 +29,22 @@ internal sealed class UserDataRepository : IUserDataRepository
     /// <returns>A task that represents the asynchronous operation. The task result contains the user data if found; otherwise, null.</returns>
     public async Task<IUserData?> GetAsync(Guid key)
     {
-        if (_scopeAccessor.AmbientScope is null)
-        {
-            return null;
-        }
-
-        Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<UserDataDto>()
             .From<UserDataDto>()
             .Where<UserDataDto>(dataDto => dataDto.Key == key)
             .OrderBy<UserDataDto>(dto => dto.Identifier); // need to order to skiptake;
 
-        UserDataDto? dto = await _scopeAccessor.AmbientScope.Database.FirstOrDefaultAsync<UserDataDto>(sql)!;
+        UserDataDto? dto = await Database.FirstOrDefaultAsync<UserDataDto>(sql);
 
         return dto is null ? null : Map(dto);
     }
 
     public async Task<PagedModel<IUserData>> GetAsync(int skip, int take, IUserDataFilter? filter = null)
     {
-        Sql<ISqlContext>? sql = _scopeAccessor.AmbientScope?.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<UserDataDto>()
             .From<UserDataDto>();
-
-        if (sql is null)
-        {
-            return new PagedModel<IUserData>();
-        }
 
         if (filter is not null)
         {
@@ -59,12 +52,12 @@ internal sealed class UserDataRepository : IUserDataRepository
         }
 
         // Fetching the total before applying OrderBy to avoid issue with count subquery.
-        var totalItems = _scopeAccessor.AmbientScope?.Database.Count(sql!) ?? 0;
+        var totalItems = await Database.CountAsync(sql);
 
         sql = sql.OrderBy<UserDataDto>(dto => dto.Identifier); // need to order to skiptake
 
-        List<UserDataDto>? userDataDtos =
-            await _scopeAccessor.AmbientScope?.Database.SkipTakeAsync<UserDataDto>(skip, take, sql)!;
+        List<UserDataDto> userDataDtos =
+            await Database.SkipTakeAsync<UserDataDto>(skip, take, sql);
 
         return new PagedModel<IUserData> { Total = totalItems, Items = DtosToModels(userDataDtos) };
     }
@@ -76,7 +69,7 @@ internal sealed class UserDataRepository : IUserDataRepository
     /// <returns>A task that represents the asynchronous save operation. The task result contains the same <paramref name="userData"/> instance that was provided as input.</returns>
     public async Task<IUserData> Save(IUserData userData)
     {
-        await _scopeAccessor.AmbientScope?.Database.InsertAsync(Map(userData))!;
+        await Database.InsertAsync(Map(userData));
         return userData;
     }
 
@@ -87,7 +80,7 @@ internal sealed class UserDataRepository : IUserDataRepository
     /// <returns>A task that represents the asynchronous operation. The task result contains the same <see cref="IUserData"/> instance provided as input.</returns>
     public async Task<IUserData> Update(IUserData userData)
     {
-        await _scopeAccessor.AmbientScope?.Database.UpdateAsync(Map(userData))!;
+        await Database.UpdateAsync(Map(userData));
         return userData;
     }
 
@@ -98,11 +91,11 @@ internal sealed class UserDataRepository : IUserDataRepository
     /// <returns>A task that represents the asynchronous delete operation.</returns>
     public async Task Delete(IUserData userData)
     {
-        Sql<ISqlContext> sql = _scopeAccessor.AmbientScope!.Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<UserDataDto>()
             .Where<UserDataDto>(dto => dto.Key == userData.Key);
 
-        await _scopeAccessor.AmbientScope?.Database.ExecuteAsync(sql)!;
+        await Database.ExecuteAsync(sql);
     }
 
     private static Sql<ISqlContext> ApplyFilter(Sql<ISqlContext> sql, IUserDataFilter filter)

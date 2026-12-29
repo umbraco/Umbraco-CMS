@@ -1,5 +1,6 @@
 using NPoco;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -12,28 +13,16 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// <summary>
 /// Provides methods for accessing and managing webhook log entries in the persistence layer.
 /// </summary>
-public class WebhookLogRepository : IWebhookLogRepository
+public class WebhookLogRepository : RepositoryBase, IWebhookLogRepository
 {
-    private readonly IScopeAccessor _scopeAccessor;
-
-    private IUmbracoDatabase Database
-    {
-        get
-        {
-            if (_scopeAccessor.AmbientScope is null)
-            {
-                throw new NotSupportedException("Need to be executed in a scope");
-            }
-
-            return _scopeAccessor.AmbientScope.Database;
-        }
-    }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="WebhookLogRepository"/> class with the specified scope accessor.
     /// </summary>
     /// <param name="scopeAccessor">An accessor that provides the current database scope for repository operations.</param>
-    public WebhookLogRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
+    public WebhookLogRepository(IScopeAccessor scopeAccessor)
+        : base(scopeAccessor, AppCaches.NoCache)
+    {
+    }
 
     /// <summary>
     /// Asynchronously creates a new webhook log entry in the database and sets the <c>Id</c> property of the provided <paramref name="log"/> instance to the generated identifier.
@@ -69,7 +58,7 @@ public class WebhookLogRepository : IWebhookLogRepository
 
     private async Task<PagedModel<WebhookLog>> GetPagedAsyncInternal(Guid? webhookKey, int skip, int take)
     {
-        Sql<ISqlContext> sql = Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<WebhookLogDto>()
             .From<WebhookLogDto>()
             .Where<WebhookLogDto>(x => !webhookKey.HasValue || x.WebhookKey == webhookKey)
@@ -93,7 +82,7 @@ public class WebhookLogRepository : IWebhookLogRepository
     /// <returns>A task representing the asynchronous operation, containing an enumerable of webhook logs older than the specified date.</returns>
     public async Task<IEnumerable<WebhookLog>> GetOlderThanDate(DateTime date)
     {
-        Sql<ISqlContext> sql = Database.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Select<WebhookLogDto>()
             .From<WebhookLogDto>()
             .Where<WebhookLogDto>(log => log.Date < date);
@@ -110,7 +99,7 @@ public class WebhookLogRepository : IWebhookLogRepository
     /// <returns>A task that represents the asynchronous delete operation.</returns>
     public async Task DeleteByIds(int[] ids)
     {
-        Sql<ISqlContext> query = Database.SqlContext.Sql()
+        Sql<ISqlContext> query = Sql()
             .Delete<WebhookLogDto>()
             .WhereIn<WebhookLogDto>(x => x.Id, ids);
 

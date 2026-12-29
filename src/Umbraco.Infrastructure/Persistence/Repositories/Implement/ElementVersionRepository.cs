@@ -1,3 +1,4 @@
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Scoping;
@@ -13,8 +14,9 @@ internal sealed class ElementVersionRepository : ContentVersionRepositoryBase<El
     /// Initializes a new instance of the <see cref="ElementVersionRepository"/> class.
     /// </summary>
     /// <param name="scopeAccessor">An <see cref="IScopeAccessor"/> used to manage the database scope for repository operations.</param>
-    public ElementVersionRepository(IScopeAccessor scopeAccessor)
-        : base(scopeAccessor)
+    /// <param name="appCaches">The application caches.</param>
+    public ElementVersionRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
+        : base(scopeAccessor, appCaches)
     {
     }
 

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
@@ -45,7 +46,7 @@ public class SyncBootStateAccessorTest : UmbracoIntegrationTest
         // and save the last synced external id matching it
         await using (var scope = ScopeProvider.CreateScope())
         {
-            var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider);
+            var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
             repo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));
             scope.Complete();
         }

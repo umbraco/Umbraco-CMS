@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -43,7 +44,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
 
         await using (ScopeProvider.CreateScope())
         {
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            var sut = new DocumentVersionRepository(ScopeAccessor, AppCaches.Disabled);
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(1), null);
 
             Assert.Multiple(() =>
@@ -82,7 +83,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
         {
             ScopeAccessor.AmbientScope.Database.Update<ContentVersionDto>("set preventCleanup = 1 where id in (1,3)");
 
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            var sut = new DocumentVersionRepository(ScopeAccessor, AppCaches.Disabled);
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(1), null);
 
             Assert.Multiple(() =>
@@ -125,7 +126,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
                 $"UPDATE {syntax.GetQuotedTableName("umbracoContentVersion")} SET {syntax.GetQuotedColumnName("versionDate")} = @0 WHERE {syntax.GetQuotedColumnName("id")} = 1",
                 DateTime.UtcNow.AddDays(-10));
 
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            var sut = new DocumentVersionRepository(ScopeAccessor, AppCaches.Disabled);
 
             // Cutoff at 5 days ago — should only return version 1.
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow.AddDays(-5), null);
@@ -166,7 +167,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
                 $"UPDATE {syntax.GetQuotedTableName("umbracoContentVersion")} SET {syntax.GetQuotedColumnName("versionDate")} = @0 WHERE {syntax.GetQuotedColumnName("id")} IN (1, 2, 3)",
                 DateTime.UtcNow.AddDays(-10));
 
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            var sut = new DocumentVersionRepository(ScopeAccessor, AppCaches.Disabled);
 
             // Request at most 2 — should return the 2 oldest of the 3 eligible.
             var results = sut.GetContentVersionsEligibleForCleanup(DateTime.UtcNow, 2);
@@ -206,7 +207,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
             query.Select<ContentVersionDto>()
                 .From<ContentVersionDto>();
 
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            var sut = new DocumentVersionRepository(ScopeAccessor, AppCaches.Disabled);
             sut.DeleteVersions(new[] { 1, 2, 3 });
 
             var after = ScopeAccessor.AmbientScope.Database.Fetch<ContentVersionDto>(query);
@@ -251,7 +252,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
             Assert.Greater(beforeDocumentVersions, 2, "Should have more than 2 document versions before delete");
             Assert.Greater(beforePropertyData, 6, "Should have more than 6 property data rows before delete");
 
-            var sut = new DocumentVersionRepository(ScopeAccessor);
+            var sut = new DocumentVersionRepository(ScopeAccessor, AppCaches.Disabled);
             // Delete the 2 historic versions (IDs 1 and 2)
             sut.DeleteVersions(new[] { 1, 2 });
 
@@ -293,7 +294,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
 
         await using (ScopeProvider.CreateScope())
         {
-            var sut = new DocumentVersionRepository((IScopeAccessor)ScopeProvider);
+            var sut = new DocumentVersionRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total);
             var page2 = sut.GetPagedItemsByContentId(content.Id, 1, 2, out var page2Total);
 
@@ -333,7 +334,7 @@ internal sealed class DocumentVersionRepositoryTest : UmbracoIntegrationTest
 
         await using (ScopeProvider.CreateScope())
         {
-            var sut = new DocumentVersionRepository((IScopeAccessor)ScopeProvider);
+            var sut = new DocumentVersionRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
             var page1 = sut.GetPagedItemsByContentId(content.Id, 0, 2, out var page1Total, 1);
             var page2 = sut.GetPagedItemsByContentId(content.Id, 1, 2, out var page2Total, 1);
 

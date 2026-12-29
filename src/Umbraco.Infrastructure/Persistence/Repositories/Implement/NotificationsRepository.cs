@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using NPoco;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.Membership;
@@ -14,19 +15,18 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
 /// <summary>
 /// Provides methods for managing notification entities in the persistence layer of Umbraco CMS.
 /// </summary>
-public class NotificationsRepository : INotificationsRepository
+public class NotificationsRepository : RepositoryBase, INotificationsRepository
 {
-    private readonly IScopeAccessor _scopeAccessor;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="NotificationsRepository"/> class.
     /// </summary>
     /// <param name="scopeAccessor">
     /// The <see cref="IScopeAccessor"/> used to manage the database scope for repository operations.
     /// </param>
-    public NotificationsRepository(IScopeAccessor scopeAccessor) => _scopeAccessor = scopeAccessor;
-
-    private IScope? AmbientScope => _scopeAccessor.AmbientScope;
+    public NotificationsRepository(IScopeAccessor scopeAccessor)
+        : base(scopeAccessor, AppCaches.NoCache)
+    {
+    }
 
     /// <summary>
     /// Gets notifications for the specified users filtered by action, node IDs, and object type.
@@ -38,16 +38,10 @@ public class NotificationsRepository : INotificationsRepository
     /// <returns>An enumerable of <see cref="Notification"/> objects matching the specified criteria.</returns>
     public IEnumerable<Notification> GetUsersNotifications(IEnumerable<int> userIds, string? action, IEnumerable<int> nodeIds, Guid objectType)
     {
-        if (AmbientScope is null)
-        {
-            return [];
-        }
-
         var nodeIdsA = nodeIds.ToArray();
 
-
-        ISqlSyntaxProvider syntax = AmbientScope.SqlContext.SqlSyntax;
-        Sql<ISqlContext> sql = AmbientScope.SqlContext.Sql()
+        ISqlSyntaxProvider syntax = SqlSyntax;
+        Sql<ISqlContext> sql = Sql()
             .Select($@"DISTINCT
 {syntax.GetQuotedTableName("umbracoNode")}.id {syntax.GetQuotedName("nodeId")},
 {syntax.GetQuotedTableName("umbracoUser")}.id {syntax.GetQuotedName("userId")},
@@ -67,7 +61,7 @@ public class NotificationsRepository : INotificationsRepository
         sql
             .OrderBy<UserDto>(x => x.Id)
             .OrderBy<NodeDto>(dto => dto.NodeId);
-        return AmbientScope.Database.Fetch<UserNotificationDto>(sql)
+        return Database.Fetch<UserNotificationDto>(sql)
             .Select(x => new Notification(x.NodeId, x.UserId, x.Action, objectType));
     }
 
@@ -80,13 +74,8 @@ public class NotificationsRepository : INotificationsRepository
     /// </returns>
     public IEnumerable<Notification> GetUserNotifications(IUser user)
     {
-        if (AmbientScope is null)
-        {
-            return [];
-        }
-
-        ISqlSyntaxProvider syntax = AmbientScope.SqlContext.SqlSyntax;
-        Sql<ISqlContext> sql = AmbientScope.SqlContext.Sql()
+        ISqlSyntaxProvider syntax = SqlSyntax;
+        Sql<ISqlContext> sql = Sql()
             .Select($@"DISTINCT
 {syntax.GetQuotedTableName("umbracoNode")}.id {syntax.GetQuotedName("nodeId")},
 {syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.{syntax.GetQuotedColumnName("userId")},
@@ -98,7 +87,7 @@ public class NotificationsRepository : INotificationsRepository
             .Where<User2NodeNotifyDto>(dto => dto.UserId == user.Id)
             .OrderBy<NodeDto>(dto => dto.NodeId);
 
-        List<UserNotificationDto> dtos = AmbientScope.Database.Fetch<UserNotificationDto>(sql);
+        List<UserNotificationDto> dtos = Database.Fetch<UserNotificationDto>(sql);
 
         // need to map the results
         return dtos.Select(d => new Notification(d.NodeId, d.UserId, d.Action, d.NodeObjectType)).ToList();
@@ -133,13 +122,8 @@ public class NotificationsRepository : INotificationsRepository
     /// </returns>
     public IEnumerable<Notification> GetEntityNotifications(IEntity entity)
     {
-        if (AmbientScope is null)
-        {
-            return [];
-        }
-
-        ISqlSyntaxProvider syntax = AmbientScope.SqlContext.SqlSyntax;
-        Sql<ISqlContext> sql = AmbientScope.SqlContext.Sql()
+        ISqlSyntaxProvider syntax = SqlSyntax;
+        Sql<ISqlContext> sql = Sql()
             .Select($@"DISTINCT
 {syntax.GetQuotedTableName("umbracoNode")}.id {syntax.GetQuotedName("nodeId")},
 {syntax.GetQuotedTableName("umbracoUser2NodeNotify")}.{syntax.GetQuotedColumnName("userId")},
@@ -151,7 +135,7 @@ public class NotificationsRepository : INotificationsRepository
             .Where<User2NodeNotifyDto>(dto => dto.NodeId == entity.Id)
             .OrderBy<NodeDto>(dto => dto.NodeId);
 
-        List<UserNotificationDto> dtos = AmbientScope.Database.Fetch<UserNotificationDto>(sql);
+        List<UserNotificationDto> dtos = Database.Fetch<UserNotificationDto>(sql);
 
         // need to map the results
         return dtos.Select(d => new Notification(d.NodeId, d.UserId, d.Action, d.NodeObjectType)).ToList();
@@ -164,15 +148,10 @@ public class NotificationsRepository : INotificationsRepository
     /// <returns>The number of notifications that were deleted.</returns>
     public int DeleteNotifications(IEntity entity)
     {
-        if (AmbientScope == null)
-        {
-            return 0;
-        }
-
-        Sql<ISqlContext> sql = AmbientScope.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<User2NodeNotifyDto>()
             .Where<User2NodeNotifyDto>(dto => dto.NodeId == entity.Id);
-        return AmbientScope.Database.Execute(sql);
+        return Database.Execute(sql);
     }
 
     /// <summary>
@@ -182,29 +161,19 @@ public class NotificationsRepository : INotificationsRepository
     /// <returns>The number of notifications that were deleted.</returns>
     public int DeleteNotifications(IUser user)
     {
-        if (AmbientScope == null)
-        {
-            return 0;
-        }
-
-        Sql<ISqlContext> sql = AmbientScope.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<User2NodeNotifyDto>()
             .Where<User2NodeNotifyDto>(dto => dto.UserId == user.Id);
-        return AmbientScope.Database.Execute(sql);
+        return Database.Execute(sql);
     }
 
     public int DeleteNotifications(IUser user, IEntity entity)
     {
-        if (AmbientScope == null)
-        {
-            return 0;
-        }
-
         // delete all settings on the node for this user
-        Sql<ISqlContext> sql = AmbientScope.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .Delete<User2NodeNotifyDto>()
             .Where<User2NodeNotifyDto>(dto => dto.NodeId == entity.Id && dto.UserId == user.Id);
-        return AmbientScope.Database.Execute(sql);
+        return Database.Execute(sql);
     }
 
     /// <summary>
@@ -217,23 +186,17 @@ public class NotificationsRepository : INotificationsRepository
     /// <returns><c>true</c> if the notification was successfully created and assigned to <paramref name="notification"/>; otherwise, <c>false</c>.</returns>
     public bool TryCreateNotification(IUser user, IEntity entity, string action, [NotNullWhen(true)] out Notification? notification)
     {
-        if (AmbientScope is null)
-        {
-            notification = null;
-            return false;
-        }
-
-        Sql<ISqlContext>? sql = AmbientScope.SqlContext.Sql()
+        Sql<ISqlContext> sql = Sql()
             .SelectDistinct<NodeDto>(c => c.NodeObjectType)
             .From<NodeDto>()
             .Where<NodeDto>(nodeDto => nodeDto.NodeId == entity.Id);
 
         // We must use FirstOrDefault over ExecuteScalar when retrieving a Guid, to ensure we go through the full NPoco mapping pipeline.
         // Without that, though it will succeed on SQLite and SQLServer, it could fail on other database providers.
-        Guid nodeType = AmbientScope.Database.FirstOrDefault<Guid>(sql);
+        Guid nodeType = Database.FirstOrDefault<Guid>(sql);
 
         var dto = new User2NodeNotifyDto { Action = action, NodeId = entity.Id, UserId = user.Id };
-        AmbientScope.Database.Insert(dto);
+        Database.Insert(dto);
         notification = new Notification(dto.NodeId, dto.UserId, dto.Action, nodeType);
         return true;
     }
