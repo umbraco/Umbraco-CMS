@@ -1,5 +1,5 @@
 import type {UUIButtonState, UUIInputElement} from '@umbraco-cms/backoffice/external/uui';
-import {css, html, nothing, customElement, state, until} from '@umbraco-cms/backoffice/external/lit';
+import {css, html, nothing, customElement, state, until, type PropertyValues} from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 
 import { loadCustomView, renderCustomView } from '../../utils/load-custom-view.function.js';
@@ -29,6 +29,17 @@ export default class UmbMfaPageElement extends UmbLitElement {
       this.#authContext = authContext;
       this.#loadProviders();
     });
+  }
+
+  protected override async firstUpdated(changedProperties: PropertyValues) {
+    super.firstUpdated(changedProperties);
+
+    // Browsers only honour `autofocus` while the document loads, but this page is rendered
+    // after the login form has been submitted, so move focus to the code field ourselves.
+    const codeInput = this.shadowRoot?.querySelector<UUIInputElement>('#mfacode');
+    if (!codeInput) return;
+    await codeInput.updateComplete;
+    codeInput.focus();
   }
 
   #loadProviders() {
