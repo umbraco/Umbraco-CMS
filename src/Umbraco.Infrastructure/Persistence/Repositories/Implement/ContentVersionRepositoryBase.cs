@@ -35,7 +35,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
     /// <inheritdoc />
     public IReadOnlyCollection<ContentVersionMeta> GetContentVersionsEligibleForCleanup(DateTime olderThan, int? maxCount)
     {
-        return FetchEligibleForCleanup(GetEligibleForCleanupQuery(), olderThan, maxCount);
+        return FetchEligibleForCleanup(GetContentVersionQuery(), olderThan, maxCount);
     }
 
     /// <inheritdoc />
@@ -47,7 +47,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
         var policyKeepAll = syntax.GetFieldName<ContentVersionCleanupPolicyDto>(x => x.KeepAllVersionsNewerThanDays);
 
         // Content types without a policy, or whose policy doesn't prevent cleanup and whose keep-all period is unset or equal to the default.
-        Sql<ISqlContext> defaultRetentionQuery = GetEligibleForCleanupQuery()
+        Sql<ISqlContext> defaultRetentionQuery = GetContentVersionQuery()
             .LeftJoin<ContentVersionCleanupPolicyDto>()
             .On<ContentDto, ContentVersionCleanupPolicyDto>(left => left.ContentTypeId, right => right.ContentTypeId)
             .Where(
@@ -65,7 +65,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
 
         foreach (var keepAllVersionsNewerThanDays in ownKeepAllPeriods)
         {
-            Sql<ISqlContext> ownRetentionQuery = GetEligibleForCleanupQuery()
+            Sql<ISqlContext> ownRetentionQuery = GetContentVersionQuery()
                 .InnerJoin<ContentVersionCleanupPolicyDto>()
                 .On<ContentDto, ContentVersionCleanupPolicyDto>(left => left.ContentTypeId, right => right.ContentTypeId)
                 .Where<ContentVersionCleanupPolicyDto>(x => !x.PreventCleanup && x.KeepAllVersionsNewerThanDays == keepAllVersionsNewerThanDays);
@@ -100,7 +100,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
         return results;
     }
 
-    private Sql<ISqlContext> GetEligibleForCleanupQuery() =>
+    private Sql<ISqlContext> GetContentVersionQuery() =>
         Sql()
             .Select(GetQuotedSelectColumns(SqlSyntax))
             .From<TContentDto>()
@@ -140,17 +140,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
     /// <inheritdoc />
     public IEnumerable<ContentVersionMeta> GetPagedItemsByContentId(int contentId, long pageIndex, int pageSize, out long totalRecords, int? languageId = null)
     {
-        Sql<ISqlContext> query = Sql()
-            .Select(GetQuotedSelectColumns(SqlSyntax))
-            .From<TContentDto>()
-            .InnerJoin<ContentDto>()
-            .On<TContentDto, ContentDto>(left => left.NodeId, right => right.NodeId)
-            .InnerJoin<ContentVersionDto>()
-            .On<ContentDto, ContentVersionDto>(left => left.NodeId, right => right.NodeId)
-            .InnerJoin<TContentVersionDto>()
-            .On<ContentVersionDto, TContentVersionDto>(left => left.Id, right => right.Id)
-            .LeftJoin<UserDto>()
-            .On<UserDto, ContentVersionDto>(left => left.Id, right => right.UserId)
+        Sql<ISqlContext> query = GetContentVersionQuery()
             .LeftJoin<ContentVersionCultureVariationDto>()
             .On<ContentVersionCultureVariationDto, ContentVersionDto>(left => left.VersionId, right => right.Id)
             .Where<ContentVersionDto>(x => x.NodeId == contentId);
@@ -231,17 +221,7 @@ internal abstract class ContentVersionRepositoryBase<TContentDto, TContentVersio
     /// <inheritdoc />
     public ContentVersionMeta? Get(int versionId)
     {
-        Sql<ISqlContext> query = Sql()
-            .Select(GetQuotedSelectColumns(SqlSyntax))
-            .From<TContentDto>()
-            .InnerJoin<ContentDto>()
-            .On<TContentDto, ContentDto>(left => left.NodeId, right => right.NodeId)
-            .InnerJoin<ContentVersionDto>()
-            .On<ContentDto, ContentVersionDto>(left => left.NodeId, right => right.NodeId)
-            .InnerJoin<TContentVersionDto>()
-            .On<ContentVersionDto, TContentVersionDto>(left => left.Id, right => right.Id)
-            .LeftJoin<UserDto>()
-            .On<UserDto, ContentVersionDto>(left => left.Id, right => right.UserId)
+        Sql<ISqlContext> query = GetContentVersionQuery()
             .Where<ContentVersionDto>(x => x.Id == versionId);
 
         ContentVersionMeta result = Database.Single<ContentVersionMeta>(query);
