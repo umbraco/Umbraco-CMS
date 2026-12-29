@@ -200,7 +200,7 @@ The best example of a full-stack workspace context extension. The publishing fea
 
 ### Kinds for workspace contexts
 
-Workspace contexts can use [kinds](./architecture.md#kinds) for shared patterns:
+Workspace contexts can use [kinds](./manifests.md#kinds) for shared patterns:
 
 ```typescript
 {
