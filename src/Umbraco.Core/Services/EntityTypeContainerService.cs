@@ -303,11 +303,13 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         EntityContainer? container = _entityContainerRepository.Get(key);
         if (container is null)
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.NotFound);
         }
 
         if (mustBeInRecycleBin && container.Trashed is false)
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.NotInTrash);
         }
 
@@ -319,12 +321,14 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
             EntityContainer? parent = _entityContainerRepository.Get(parentKey.Value);
             if (parent is null)
             {
+                scope.Complete();
                 return Attempt.Fail(EntityContainerOperationStatus.ParentNotFound);
             }
 
             if (parent.Trashed)
             {
                 // Cannot move to a trashed container.
+                scope.Complete();
                 return Attempt.Fail(EntityContainerOperationStatus.InTrash);
             }
 
@@ -372,7 +376,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
     /// <typeparam name="TNotification">
     ///     The type of the cancelable notification published before the move is performed.
     /// </typeparam>
-    /// <param name="scope">The scope the move is running in. Note that this method never completes the scope.</param>
+    /// <param name="scope">The scope the move is running in. This method only completes the scope when returning before anything has been written.</param>
     /// <param name="key">The key of the container to move.</param>
     /// <param name="parentId">The ID of the node to move the container to, for example the tree root or the recycle bin.</param>
     /// <param name="parentPath">The path of the node identified by <paramref name="parentId" />, used to build the new paths.</param>
@@ -414,6 +418,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         EntityContainer? container = _entityContainerRepository.Get(key);
         if (container is null)
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.NotFound);
         }
 
@@ -428,6 +433,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         EntityContainerOperationStatus validateMoveResult = validateMove(container);
         if (validateMoveResult != EntityContainerOperationStatus.Success)
         {
+            scope.Complete();
             return Attempt.Fail(validateMoveResult);
         }
 
@@ -438,6 +444,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         // trashed.
         if (trash is false && _entityContainerRepository.HasDuplicateName(parentId, container.Name!))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.DuplicateName);
         }
 
@@ -447,6 +454,7 @@ internal abstract class EntityTypeContainerService<TTreeEntity, TEntityContainer
         TNotification movingNotification = movingNotificationFactory(container, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(movingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.CancelledByNotification);
         }
 
