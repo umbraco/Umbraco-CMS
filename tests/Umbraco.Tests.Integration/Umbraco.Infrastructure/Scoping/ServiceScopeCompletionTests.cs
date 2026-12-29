@@ -165,7 +165,11 @@ internal sealed class ServiceScopeCompletionTests : UmbracoIntegrationTestWithCo
 
         public static Guid? CancelForKey
         {
-            get => _cancelForKey;
+            get
+            {
+                return _cancelForKey;
+            }
+
             set
             {
                 _cancelForKey = value;

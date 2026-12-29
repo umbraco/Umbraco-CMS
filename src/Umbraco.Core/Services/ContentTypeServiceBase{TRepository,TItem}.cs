@@ -974,15 +974,15 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
     /// <returns>An attempt indicating the operation status.</returns>
     private async Task<Attempt<ContentTypeOperationStatus>> InternalSaveAsync(TItem item, Guid performingUserKey)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
 
         Attempt<ContentTypeOperationStatus> validationAttempt = ValidateCommon(item);
         if (validationAttempt.Success is false)
         {
-            scope.Complete();
             return Attempt.Fail(validationAttempt.Result);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         SavingNotification<TItem> savingNotification = GetSavingNotification(item, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))

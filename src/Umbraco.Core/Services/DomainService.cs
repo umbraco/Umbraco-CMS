@@ -209,15 +209,12 @@ public class DomainService : RepositoryService, IDomainService
             return Attempt.FailWithStatus(DomainOperationStatus.ContentNotFound, new DomainUpdateResult());
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IEnumerable<ILanguage> allLanguages = await _languageService.GetAllAsync();
         var languageIdByIsoCode = allLanguages.ToDictionary(l => l.IsoCode, l => l.Id);
 
         // validate language ISO codes
         if (HasInvalidIsoCode(updateModel, languageIdByIsoCode.Keys))
         {
-            scope.Complete();
             return Attempt.FailWithStatus(DomainOperationStatus.LanguageNotFound, new DomainUpdateResult());
         }
 
@@ -228,7 +225,6 @@ public class DomainService : RepositoryService, IDomainService
 
             if(Uri.IsWellFormedUriString(domainModel.DomainName, UriKind.RelativeOrAbsolute) is false)
             {
-                scope.Complete();
                 return Attempt.FailWithStatus(DomainOperationStatus.InvalidDomainName, new DomainUpdateResult());
             }
         }
@@ -236,7 +232,6 @@ public class DomainService : RepositoryService, IDomainService
         // make sure we're not attempting to assign duplicate domains
         if (updateModel.Domains.GroupBy(domain => domain.DomainName).Any(group => group.Count() > 1))
         {
-            scope.Complete();
             return Attempt.FailWithStatus(DomainOperationStatus.DuplicateDomainName, new DomainUpdateResult());
         }
 
@@ -247,7 +242,6 @@ public class DomainService : RepositoryService, IDomainService
         IDomain[] conflicts = GetDomainNameConflicts(content.Id, updateModel, allDomains);
         if (conflicts.Any())
         {
-            scope.Complete();
             return Attempt.FailWithStatus(
                 DomainOperationStatus.ConflictingDomainName,
                 new DomainUpdateResult { ConflictingDomains = conflicts });
@@ -258,6 +252,8 @@ public class DomainService : RepositoryService, IDomainService
 
         // calculate the new domain assignments
         IDomain[] newAssignedDomains = CalculateNewAssignedDomains(content.Id, updateModel, currentlyAssignedDomains, languageIdByIsoCode);
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 

@@ -141,19 +141,18 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IMemberGroup? existingMemberGroup = await GetAsync(memberGroup.Key);
         if (existingMemberGroup is not null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateKey, null);
         }
 
         if (await NameAlreadyExistsAsync(memberGroup))
         {
-            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var savingNotification = new MemberGroupSavingNotification(memberGroup, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -208,15 +207,14 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         EventMessages eventMessages = EventMessagesFactory.Get();
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IMemberGroup? existingMemberGroup = await GetByNameAsync(memberGroup.Name!);
 
         if (existingMemberGroup is not null && existingMemberGroup.Key != memberGroup.Key)
         {
-            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var savingNotification = new MemberGroupSavingNotification(memberGroup, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))

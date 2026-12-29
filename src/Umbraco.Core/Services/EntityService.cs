@@ -488,21 +488,19 @@ public class EntityService : RepositoryService, IEntityService
         IQuery<IUmbracoEntity>? filter = null,
         Ordering? ordering = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         var parentId = 0;
         var parentIdResolved = parentObjectTypes.Any(parentObjectType => ResolveKey(parentKey, parentObjectType, out parentId));
         if (parentIdResolved is false)
         {
             totalRecords = 0;
-            scope.Complete();
             return Enumerable.Empty<IEntitySlim>();
         }
 
         if (take == 0)
         {
             totalRecords = CountChildren(parentId, childObjectType, filter: filter);
-            scope.Complete();
             return Enumerable.Empty<IEntitySlim>();
         }
 
@@ -517,7 +515,6 @@ public class EntityService : RepositoryService, IEntityService
             filter,
             ordering);
 
-        scope.Complete();
         return children;
     }
 
@@ -542,19 +539,17 @@ public class EntityService : RepositoryService, IEntityService
         IQuery<IUmbracoEntity>? filter = null,
         Ordering? ordering = null)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         if (ResolveKey(key, objectType, out int parentId) is false)
         {
             totalRecords = 0;
-            scope.Complete();
             return Enumerable.Empty<IEntitySlim>();
         }
 
         if (take == 0)
         {
             totalRecords = CountChildren(parentId, objectType, true, filter);
-            scope.Complete();
             return Enumerable.Empty<IEntitySlim>();
         }
 
@@ -570,7 +565,6 @@ public class EntityService : RepositoryService, IEntityService
             ordering,
             out totalRecords);
 
-        scope.Complete();
         return children;
     }
 

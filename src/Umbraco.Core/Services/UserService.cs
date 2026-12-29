@@ -649,7 +649,6 @@ internal partial class UserService : RepositoryService, IUserService
             return Attempt.Fail(UserOperationStatus.PasswordResetUnavailable);
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
 
         ICoreBackOfficeUserManager userManager = serviceScope.ServiceProvider.GetRequiredService<ICoreBackOfficeUserManager>();
@@ -659,7 +658,6 @@ internal partial class UserService : RepositoryService, IUserService
         Attempt<UserOperationStatus> canCreateUriAttempt = await uriProvider.CanCreateForgotPasswordUriAsync();
         if (canCreateUriAttempt.Success is false)
         {
-            scope.Complete();
             return Attempt.Fail(canCreateUriAttempt.Result);
         }
 
@@ -667,9 +665,10 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (user is null)
         {
-            scope.Complete();
             return Attempt.Fail(UserOperationStatus.UserNotFound);
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         Attempt<Uri, UserOperationStatus> uriAttempt = await uriProvider.CreateForgotPasswordUriAsync(user);
         if (uriAttempt.Success is false)
@@ -793,13 +792,11 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<UserInvitationResult, UserOperationStatus>> ResendInvitationAsync(Guid performingUserKey, UserResendInviteModel model)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
 
         IUser? performingUser = await GetAsync(performingUserKey);
         if (performingUser == null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.MissingUser, new UserInvitationResult());
         }
 
@@ -807,15 +804,15 @@ internal partial class UserService : RepositoryService, IUserService
         IUser? invitedUser = await userStore.GetAsync(model.InvitedUserKey);
         if (invitedUser == null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.UserNotFound, new UserInvitationResult());
         }
 
         if (invitedUser.UserState != UserState.Invited)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.NotInInviteState, new UserInvitationResult());
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         // re-inviting so update invite date
         invitedUser.InvitedDate = DateTime.UtcNow;
@@ -1023,7 +1020,6 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<IUser?, UserOperationStatus>> UpdateProfileAsync(Guid userKey, UserUpdateProfileModel model)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
         IBackOfficeUserStore userStore = serviceScope.ServiceProvider.GetRequiredService<IBackOfficeUserStore>();
 
@@ -1031,14 +1027,12 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (existingUser is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.UserNotFound, existingUser);
         }
 
         UserOperationStatus validationStatus = ValidateUserProfileUpdateModel(model);
         if (validationStatus is not UserOperationStatus.Success)
         {
-            scope.Complete();
             return Attempt.FailWithStatus<IUser?, UserOperationStatus>(validationStatus, existingUser);
         }
 
@@ -1047,25 +1041,22 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (saveStatus is not UserOperationStatus.Success)
         {
-            scope.Complete();
             return Attempt.FailWithStatus<IUser?, UserOperationStatus>(saveStatus, existingUser);
         }
 
-        scope.Complete();
         return Attempt.SucceedWithStatus<IUser?, UserOperationStatus>(UserOperationStatus.Success, updated);
     }
 
     /// <inheritdoc/>
     public async Task<UserOperationStatus> SetAvatarAsync(Guid userKey, Guid temporaryFileKey)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         IUser? user = await GetAsync(userKey);
         if (user is null)
         {
-            scope.Complete();
             return UserOperationStatus.UserNotFound;
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         TemporaryFileModel? avatarTemporaryFile = await _temporaryFileService.GetAsync(temporaryFileKey);
         _temporaryFileService.EnlistDeleteIfScopeCompletes(temporaryFileKey, ScopeProvider);
@@ -1252,32 +1243,27 @@ internal partial class UserService : RepositoryService, IUserService
     private async Task<Attempt<PasswordChangedModel, UserOperationStatus>> ChangePasswordAsync(IUser performingUser, ChangeUserPasswordModel model)
     {
         IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IBackOfficeUserStore userStore = serviceScope.ServiceProvider.GetRequiredService<IBackOfficeUserStore>();
 
         IUser? user = await userStore.GetAsync(model.UserKey);
         if (user is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.UserNotFound, new PasswordChangedModel());
         }
 
         if (user.Kind != UserKind.Default)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.InvalidUserType, new PasswordChangedModel());
         }
 
         // require old password for self change when outside of invite or resetByToken flows
         if (performingUser.UserState != UserState.Invited && performingUser.Username == user.Username && string.IsNullOrEmpty(model.OldPassword) && string.IsNullOrEmpty(model.ResetPasswordToken))
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.SelfOldPasswordRequired, new PasswordChangedModel());
         }
 
         if (performingUser.IsAdmin() is false && user.IsAdmin())
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.Forbidden, new PasswordChangedModel());
         }
 
@@ -1286,10 +1272,11 @@ internal partial class UserService : RepositoryService, IUserService
             Attempt<UserOperationStatus> verifyPasswordResetAsync = await VerifyPasswordResetAsync(model.UserKey, model.ResetPasswordToken);
             if (verifyPasswordResetAsync.Result != UserOperationStatus.Success)
             {
-                scope.Complete();
                 return Attempt.FailWithStatus(verifyPasswordResetAsync.Result, new PasswordChangedModel());
             }
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IBackOfficePasswordChanger passwordChanger = serviceScope.ServiceProvider.GetRequiredService<IBackOfficePasswordChanger>();
         Attempt<PasswordChangedModel?> result = await passwordChanger.ChangeBackOfficePassword(
@@ -1314,13 +1301,12 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<PagedModel<IUser>?, UserOperationStatus>> GetAllAsync(Guid performingUserKey, int skip, int take)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         IUser? requestingUser = await GetAsync(performingUserKey);
 
         if (requestingUser is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus<PagedModel<IUser>?, UserOperationStatus>(UserOperationStatus.MissingUser, null);
         }
 
@@ -1334,10 +1320,8 @@ internal partial class UserService : RepositoryService, IUserService
             Attempt<IEnumerable<string>, UserOperationStatus> userGroupKeyConversionAttempt =
                 GetUserGroupAliasesFromKeys(baseFilter.ExcludeUserGroups);
 
-
             if (userGroupKeyConversionAttempt.Success is false)
             {
-                scope.Complete();
                 return Attempt.FailWithStatus<PagedModel<IUser>?, UserOperationStatus>(UserOperationStatus.MissingUserGroup, null);
             }
 
@@ -1356,7 +1340,6 @@ internal partial class UserService : RepositoryService, IUserService
 
         var pagedResult = new PagedModel<IUser> { Items = result, Total = totalRecords };
 
-        scope.Complete();
         return Attempt.SucceedWithStatus<PagedModel<IUser>?, UserOperationStatus>(UserOperationStatus.Success, pagedResult);
     }
 
@@ -1369,13 +1352,12 @@ internal partial class UserService : RepositoryService, IUserService
         UserOrder orderBy = UserOrder.UserName,
         Direction orderDirection = Direction.Ascending)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
 
         IUser? requestingUser = await GetAsync(userKey);
 
         if (requestingUser is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.MissingUser, new PagedModel<IUser>());
         }
 
@@ -1390,10 +1372,8 @@ internal partial class UserService : RepositoryService, IUserService
             Attempt<IEnumerable<string>, UserOperationStatus> userGroupKeyConversionAttempt =
                 GetUserGroupAliasesFromKeys(mergedFilter.ExcludeUserGroups);
 
-
             if (userGroupKeyConversionAttempt.Success is false)
             {
-                scope.Complete();
                 return Attempt.FailWithStatus(UserOperationStatus.MissingUserGroup, new PagedModel<IUser>());
             }
 
@@ -1407,7 +1387,6 @@ internal partial class UserService : RepositoryService, IUserService
 
             if (userGroupKeyConversionAttempt.Success is false)
             {
-                scope.Complete();
                 return Attempt.FailWithStatus(UserOperationStatus.MissingUserGroup, new PagedModel<IUser>());
             }
 
@@ -1441,7 +1420,6 @@ internal partial class UserService : RepositoryService, IUserService
             // This means that we've only chosen to include a user state that is not allowed, so we'll return an empty result
             if (includeUserStates.Count == 0)
             {
-                scope.Complete();
                 return Attempt.SucceedWithStatus(UserOperationStatus.Success, new PagedModel<IUser>());
             }
         }
@@ -1461,8 +1439,6 @@ internal partial class UserService : RepositoryService, IUserService
             excludedUserGroupAliases?.ToArray(),
             includeUserStates?.ToArray(),
             baseQuery);
-
-        scope.Complete();
 
         var model = new PagedModel<IUser> { Items = result, Total = totalRecords };
 
@@ -1557,18 +1533,15 @@ internal partial class UserService : RepositoryService, IUserService
             return UserOperationStatus.Success;
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
         {
-            scope.Complete();
             return UserOperationStatus.MissingUser;
         }
 
         if (keys.Contains(performingUser.Key))
         {
-            scope.Complete();
             return UserOperationStatus.CannotDeleteSelf;
         }
 
@@ -1578,9 +1551,10 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (usersToDisable.Length != keys.Count)
         {
-            scope.Complete();
             return UserOperationStatus.UserNotFound;
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         foreach (IUser user in usersToDisable)
         {
@@ -1609,18 +1583,15 @@ internal partial class UserService : RepositoryService, IUserService
             return UserOperationStatus.Success;
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
         {
-            scope.Complete();
             return UserOperationStatus.MissingUser;
         }
 
         if (keys.Contains(performingUser.Key))
         {
-            scope.Complete();
             return UserOperationStatus.CannotDisableSelf;
         }
 
@@ -1630,7 +1601,6 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (usersToDisable.Length != keys.Count)
         {
-            scope.Complete();
             return UserOperationStatus.UserNotFound;
         }
 
@@ -1638,7 +1608,6 @@ internal partial class UserService : RepositoryService, IUserService
         {
             if (user.UserState is UserState.Invited)
             {
-                scope.Complete();
                 return UserOperationStatus.CannotDisableInvitedUser;
             }
 
@@ -1648,7 +1617,6 @@ internal partial class UserService : RepositoryService, IUserService
 
         Save(usersToDisable);
 
-        scope.Complete();
         return UserOperationStatus.Success;
     }
 
@@ -1660,12 +1628,10 @@ internal partial class UserService : RepositoryService, IUserService
             return UserOperationStatus.Success;
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
         {
-            scope.Complete();
             return UserOperationStatus.MissingUser;
         }
 
@@ -1675,7 +1641,6 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (usersToEnable.Length != keys.Count)
         {
-            scope.Complete();
             return UserOperationStatus.UserNotFound;
         }
 
@@ -1686,7 +1651,6 @@ internal partial class UserService : RepositoryService, IUserService
 
         Save(usersToEnable);
 
-        scope.Complete();
         return UserOperationStatus.Success;
     }
 
@@ -1734,12 +1698,10 @@ internal partial class UserService : RepositoryService, IUserService
             return Attempt.SucceedWithStatus(UserOperationStatus.Success, new UserUnlockResult());
         }
 
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.MissingUser, new UserUnlockResult());
         }
 
@@ -1748,6 +1710,8 @@ internal partial class UserService : RepositoryService, IUserService
         IBackOfficeUserStore userStore = serviceScope.ServiceProvider.GetRequiredService<IBackOfficeUserStore>();
 
         IEnumerable<IUser> usersToUnlock = await userStore.GetUsersAsync(keys);
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         foreach (IUser user in usersToUnlock)
         {
@@ -2026,14 +1990,13 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<PasswordChangedModel, UserOperationStatus>> CreateInitialPasswordAsync(Guid userKey, string token, string password)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
-
         Attempt<UserOperationStatus> verifyInviteAttempt = await VerifyInviteAsync(userKey, token);
         if (verifyInviteAttempt.Result != UserOperationStatus.Success)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(verifyInviteAttempt.Result, new PasswordChangedModel());
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         Attempt<PasswordChangedModel, UserOperationStatus> changePasswordAttempt = await ChangePasswordAsync(userKey, new ChangeUserPasswordModel() { NewPassword = password, UserKey = userKey });
 
@@ -2051,7 +2014,6 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<PasswordChangedModel, UserOperationStatus>> ResetPasswordAsync(Guid userKey, string token, string password)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
@@ -2060,9 +2022,10 @@ internal partial class UserService : RepositoryService, IUserService
         IUser? user = await userStore.GetAsync(userKey);
         if (user is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.UserNotFound, new PasswordChangedModel());
         }
+
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         var savingNotification = new UserPasswordResettingNotification(user, evtMsgs);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
@@ -2141,18 +2104,16 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<IEnumerable<NodePermissions>, UserOperationStatus>> GetMediaPermissionsAsync(Guid userKey, IEnumerable<Guid> mediaKeys)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         Attempt<Dictionary<Guid, int>?> idAttempt = CreateIdKeyMap(mediaKeys, UmbracoObjectTypes.Media);
 
         if (idAttempt.Success is false || idAttempt.Result is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.MediaNodeNotFound, Enumerable.Empty<NodePermissions>());
         }
 
         Attempt<IEnumerable<NodePermissions>, UserOperationStatus> permissions =
             await GetPermissionsAsync(userKey, idAttempt.Result, [UmbracoObjectTypes.Media]);
-        scope.Complete();
 
         return permissions;
     }
@@ -2160,18 +2121,16 @@ internal partial class UserService : RepositoryService, IUserService
     /// <inheritdoc/>
     public async Task<Attempt<IEnumerable<NodePermissions>, UserOperationStatus>> GetDocumentPermissionsAsync(Guid userKey, IEnumerable<Guid> contentKeys)
     {
-        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         Attempt<Dictionary<Guid, int>?> idAttempt = CreateIdKeyMap(contentKeys, UmbracoObjectTypes.Document);
 
         if (idAttempt.Success is false || idAttempt.Result is null)
         {
-            scope.Complete();
             return Attempt.FailWithStatus(UserOperationStatus.ContentNodeNotFound, Enumerable.Empty<NodePermissions>());
         }
 
         Attempt<IEnumerable<NodePermissions>, UserOperationStatus> permissions =
             await GetPermissionsAsync(userKey, idAttempt.Result, [UmbracoObjectTypes.Document]);
-        scope.Complete();
 
         return permissions;
     }

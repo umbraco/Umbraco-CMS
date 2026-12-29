@@ -1,5 +1,4 @@
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Extensions;
@@ -12,7 +11,6 @@ namespace Umbraco.Cms.Core.Services;
 internal abstract class TwoFactorLoginServiceBase
 {
     private readonly ITwoFactorLoginService _twoFactorLoginService;
-    private readonly ICoreScopeProvider _scopeProvider;
     private readonly IDictionary<string, ITwoFactorProvider> _twoFactorSetupGenerators;
 
     /// <summary>
@@ -20,11 +18,9 @@ internal abstract class TwoFactorLoginServiceBase
     /// </summary>
     /// <param name="twoFactorLoginService">The two-factor login service for managing 2FA data.</param>
     /// <param name="twoFactorSetupGenerators">The collection of two-factor providers.</param>
-    /// <param name="scopeProvider">The scope provider for unit of work operations.</param>
-    protected TwoFactorLoginServiceBase(ITwoFactorLoginService twoFactorLoginService, IEnumerable<ITwoFactorProvider> twoFactorSetupGenerators, ICoreScopeProvider scopeProvider)
+    protected TwoFactorLoginServiceBase(ITwoFactorLoginService twoFactorLoginService, IEnumerable<ITwoFactorProvider> twoFactorSetupGenerators)
     {
         _twoFactorLoginService = twoFactorLoginService;
-        _scopeProvider = scopeProvider;
         _twoFactorSetupGenerators = twoFactorSetupGenerators.ToDictionary(x => x.ProviderName);
     }
 
@@ -102,11 +98,8 @@ internal abstract class TwoFactorLoginServiceBase
         string secret,
         string code)
     {
-        await using var scope = _scopeProvider.CreateCoreScope();
-
         if ((await _twoFactorLoginService.GetEnabledTwoFactorProviderNamesAsync(userOrMemberKey)).Contains(providerName))
         {
-            scope.Complete();
             return Attempt.Fail(TwoFactorOperationStatus.ProviderAlreadySetup);
         }
 
@@ -117,13 +110,11 @@ internal abstract class TwoFactorLoginServiceBase
         }
         catch (InvalidOperationException)
         {
-            scope.Complete();
             return Attempt.Fail(TwoFactorOperationStatus.ProviderNameNotFound);
         }
 
         if (valid is false)
         {
-            scope.Complete();
             return Attempt.Fail(TwoFactorOperationStatus.InvalidCode);
         }
 
@@ -135,10 +126,8 @@ internal abstract class TwoFactorLoginServiceBase
             ProviderName = providerName,
         };
 
-
         await _twoFactorLoginService.SaveAsync(twoFactorLogin);
 
-        scope.Complete();
         return Attempt.Succeed(TwoFactorOperationStatus.Success);
     }
 

@@ -535,13 +535,12 @@ internal sealed class ContentPublishingService : IContentPublishingService
 
     private Task<Attempt<ContentPublishingOperationStatus>> UnpublishInvariantAsync(IContent content, int userId)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
-
         if (content.ContentType.VariesByCulture())
         {
-            scope.Complete();
             return Task.FromResult(Attempt.Fail(ContentPublishingOperationStatus.CannotPublishInvariantWhenVariant));
         }
+
+        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         PublishResult result = _contentService.Unpublish(content, null, userId);
         scope.Complete();
