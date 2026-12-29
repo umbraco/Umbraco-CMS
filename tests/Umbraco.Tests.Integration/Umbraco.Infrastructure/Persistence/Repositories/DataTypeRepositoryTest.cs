@@ -1,6 +1,7 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
@@ -49,7 +50,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by Id should hit the database.
         repository.Get(dataType.Id);
@@ -84,7 +85,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(dataType.Key);
@@ -152,7 +153,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by ID should hit the database.
         repository.Get(dataType.Id);
@@ -190,7 +191,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IDataType so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(dataType.Key);
@@ -246,7 +247,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         CreateDataType(repository);
 
         // Clear the isolated cache so the next GetAll hits the database.
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         database.EnableSqlCount = true;
 
@@ -323,7 +324,7 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         var dataType = CreateDataType(repository);
 
         // Clear the isolated cache so the next retrieval hits the database.
-        realCache.IsolatedCaches.ClearCache<IDataType>();
+        ClearIsolatedCache<IDataType>(realCache);
 
         var guidRepo = (IReadRepository<Guid, IDataType>)repository;
 
@@ -343,6 +344,51 @@ internal sealed class DataTypeRepositoryTest : UmbracoIntegrationTest
         Assert.IsNotNull(cached);
         Assert.AreEqual(dataType.Key, cached!.Key);
         Assert.AreEqual(0, database.SqlCount);
+    }
+
+    [Test]
+    public void Retrieval_By_Id_After_Retrieval_By_Key_Is_Cached_For_Negative_Id_Independent_Of_Current_Culture()
+    {
+        var culture = new CultureInfo("sv-SE");
+        Assume.That((-1).ToString(culture), Is.Not.EqualTo("-1"), "The runtime does not format a negative number with a culture-specific minus sign.");
+
+        var realCache = CreateAppCaches();
+
+        var provider = ScopeProvider;
+        var scopeAccessor = ScopeAccessor;
+
+        using var scope = provider.CreateScope();
+        var repository = CreateRepository((IScopeAccessor)provider, realCache);
+
+        var database = scopeAccessor.AmbientScope.Database;
+
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            // Retrieval by key populates the cache by Id as well.
+            var dataType = repository.Get(Cms.Core.Constants.DataTypes.Guids.TextstringGuid);
+            Assert.IsNotNull(dataType);
+            Assert.Less(dataType!.Id, 0);
+
+            database.EnableSqlCount = true;
+
+            repository.Get(dataType.Id);
+            Assert.AreEqual(0, database.SqlCount);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((Scope)ScopeAccessor.AmbientScope).GetRepositoryCache<T>(globalCache).Clear();
     }
 
     private static AppCaches CreateAppCaches() =>

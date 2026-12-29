@@ -98,8 +98,14 @@ public abstract class UmbracoIntegrationTest : UmbracoIntegrationTestBase
     [TearDown]
     public async Task TearDownAsync()
     {
-        await _host.StopAsync();
-        (Services as IDisposable)?.Dispose();
+        try
+        {
+            await _host.StopAsync();
+        }
+        finally
+        {
+            (Services as IDisposable)?.Dispose();
+        }
     }
 
     /// <summary>
@@ -127,7 +133,7 @@ public abstract class UmbracoIntegrationTest : UmbracoIntegrationTestBase
             {
                 ConfigureServices(services);
                 ConfigureTestServices(services);
-                services.AddUnique(CreateLoggerFactory());
+                services.AddUnique(_ => CreateLoggerFactory());
 
                 if (!TestOptions.Boot)
                 {

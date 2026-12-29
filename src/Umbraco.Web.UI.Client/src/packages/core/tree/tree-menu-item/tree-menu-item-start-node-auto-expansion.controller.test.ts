@@ -1,5 +1,6 @@
 import { UmbTreeMenuItemStartNodeAutoExpansionController } from './tree-menu-item-start-node-auto-expansion.controller.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbControllerHostElementMixin, type UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -73,7 +74,7 @@ describe('UmbTreeMenuItemStartNodeAutoExpansionController', () => {
 	let menuItemContext: UmbTestMenuItemContext;
 	let controller: UmbTreeMenuItemStartNodeAutoExpansionController;
 
-	before(() => {
+	beforeAll(() => {
 		for (const alias of [TREE_REPOSITORY_ALIAS, OTHER_TREE_REPOSITORY_ALIAS]) {
 			umbExtensionsRegistry.register({
 				type: 'repository',
@@ -84,7 +85,7 @@ describe('UmbTreeMenuItemStartNodeAutoExpansionController', () => {
 		}
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TREE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(OTHER_TREE_REPOSITORY_ALIAS);
 	});

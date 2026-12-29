@@ -107,7 +107,7 @@ test.skip('can not create content with an entity picker using the collection dat
   // Act
   await umbracoUi.content.goToContentWithName(contentName);
   await umbracoUi.content.chooseCollectionMenuItemWithName('Example 1');
-  await umbracoUi.content.isTextWithExactNameVisible('This field need more items');
+  await umbracoUi.content.isTextWithExactNameVisible(ConstantHelper.validationMessages.minimumTwoEntriesRequiresOneMore);
   await umbracoUi.content.clickSaveAndPublishButton();
   await umbracoUi.content.doesErrorNotificationHaveText(NotificationConstantHelper.error.documentCouldNotBePublished);
   await umbracoUi.content.chooseCollectionMenuItemWithName('Example 3');

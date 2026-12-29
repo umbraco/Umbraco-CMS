@@ -1,5 +1,6 @@
 import { UmbPropertyEditorUIValuesWithLabelsElement } from './property-editor-ui-values-with-labels.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import type { UUIInputElement } from '@umbraco-cms/backoffice/external/uui';
 import type { UmbInputValueWithLabelElement } from './input-value-with-label.element.js';

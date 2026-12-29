@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Scoping;
 
@@ -46,6 +47,9 @@ internal sealed class ElementContainerRepository : EntityContainerRepository, IE
         // Element containers can be referenced as start nodes on individual users (umbracoUserStartNode)
         // and on user groups (umbracoUserGroup.startElementId). Both reference umbracoNode.id via FK,
         // so we must clear those references before deleting the underlying node.
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+
         var args = new { id = entity.Id };
         Database.Execute(
             $"DELETE FROM {QuoteTableName(Constants.DatabaseSchema.Tables.UserStartNode)} WHERE {QuoteColumnName("startNode")} = @id",

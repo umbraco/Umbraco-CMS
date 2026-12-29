@@ -3,7 +3,9 @@ import { manifests as elementDetailRepositoryManifests } from '../repository/det
 import { UmbDocumentTypeDetailStore } from '../../documents/document-types/repository/detail/document-type-detail.store.js';
 import { UmbDataTypeDetailStore } from '../../data-type/repository/detail/data-type-detail.store.js';
 import { UmbDataTypeItemStore } from '../../data-type/repository/item/data-type-item.store.js';
-import { manifests as userPermissionConditionManifests } from '../user-permissions/conditions/manifests.js';
+import { manifests as elementPermissionManifests } from '../permissions/manifests.js';
+import { ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS } from '../permissions/element-permission.test-utils.js';
+import { UmbCurrentUserElementPermissionSourceController } from '../permissions/current-user/current-user-element-permission-source.controller.js';
 import { manifests as dataTypeItemManifests } from '../../data-type/repository/item/manifests.js';
 import { manifests as elementReferenceRepositoryManifests } from '../reference/repository/manifests.js';
 import { UmbCurrentUserContext, UmbCurrentUserStore } from '@umbraco-cms/backoffice/current-user';
@@ -21,7 +23,8 @@ import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 
 export const TEST_MANIFESTS = [
 	...elementDetailRepositoryManifests,
-	...userPermissionConditionManifests,
+	...elementPermissionManifests,
+	...ELEMENT_ENTITY_USER_PERMISSION_MANIFESTS,
 	...dataTypeItemManifests,
 	...elementReferenceRepositoryManifests,
 ];
@@ -80,6 +83,7 @@ export class UmbTestElementWorkspaceHostElement extends UmbControllerHostElement
 		new UmbNotificationContext(this);
 		new UmbCurrentUserStore(this);
 		new UmbMockAppLanguageContext(this);
+		new UmbCurrentUserElementPermissionSourceController(this);
 	}
 
 	public async init() {

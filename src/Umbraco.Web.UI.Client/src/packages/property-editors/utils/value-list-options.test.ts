@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbParseValueListOptions } from './value-list-options.js';
 
 describe('umbParseValueListOptions', () => {

@@ -149,16 +149,16 @@ export class UmbDocumentTreeItemElement extends UmbTreeItemElementBase<
 				flex-grow: 0;
 				flex-shrink: 0;
 				width: calc((2 + var(--umb-tree-item-indent, 0)) * var(--uui-size-4));
-				margin-right: 3px;
+				margin-inline-end: 3px;
 			}
 			.peek-child::after {
 				content: '';
 				position: absolute;
 				top: -11px;
-				right: -9px;
-				border-left: 1px solid var(--uui-color-border-standalone);
+				inset-inline-end: -9px;
+				border-inline-start: 1px solid var(--uui-color-border-standalone);
 				border-bottom: 1px solid var(--uui-color-border-standalone);
-				border-bottom-left-radius: var(--uui-border-radius);
+				border-end-start-radius: var(--uui-border-radius);
 				width: 16px;
 				height: 29px;
 			}
