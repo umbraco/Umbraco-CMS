@@ -2191,6 +2191,7 @@ internal partial class UserService : RepositoryService, IUserService
 
         if (idAttempt.Success is false || idAttempt.Result is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(failedOperationStatus, Enumerable.Empty<NodePermissions>());
         }
 

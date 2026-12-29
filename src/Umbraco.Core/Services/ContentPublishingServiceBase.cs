@@ -403,6 +403,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
 
         if (content.ContentType.VariesByCulture())
         {
+            scope.Complete();
             return Task.FromResult(Attempt.Fail(ContentPublishingOperationStatus.CannotPublishInvariantWhenVariant));
         }
 

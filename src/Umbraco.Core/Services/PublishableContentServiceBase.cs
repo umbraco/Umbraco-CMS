@@ -939,6 +939,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
         if (PublishCancelableSynchronously(scope, savingNotification))
         {
+            scope.Complete();
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
 
@@ -1002,6 +1003,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
         if (PublishCancelableSynchronously(scope, savingNotification))
         {
+            scope.Complete();
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
 
@@ -1101,6 +1103,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
             if (PublishCancelableSynchronously(scope, savingNotification))
             {
+                scope.Complete();
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
 

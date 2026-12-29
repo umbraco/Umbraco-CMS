@@ -155,11 +155,13 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         EntityContainer? container = _entityContainerRepository.Get(key);
         if (container is null)
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.NotFound);
         }
 
         if (mustBeInRecycleBin && container.Trashed is false)
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.NotInTrash);
         }
 
@@ -171,12 +173,14 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
             EntityContainer? parent = _entityContainerRepository.Get(parentKey.Value);
             if (parent is null)
             {
+                scope.Complete();
                 return Attempt.Fail(EntityContainerOperationStatus.ParentNotFound);
             }
 
             if (parent.Trashed)
             {
                 // cannot move to a trashed container
+                scope.Complete();
                 return Attempt.Fail(EntityContainerOperationStatus.InTrash);
             }
 
@@ -228,6 +232,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         var emptyingNotification = new ElementEmptyingRecycleBinNotification(eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(emptyingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.CancelledByNotification);
         }
 
@@ -238,6 +243,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         var deletingNotification = new ElementDeletingNotification(rootElements, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.CancelledByNotification);
         }
 

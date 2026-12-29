@@ -273,6 +273,7 @@ public class TemplateService : RepositoryService, ITemplateService
             // fail if the template content specifies a layout template but said template does not exist
             if (layoutTemplateAlias.IsNullOrWhiteSpace() == false && layoutTemplate == null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(TemplateOperationStatus.LayoutTemplateNotFound, template);
             }
 
@@ -281,6 +282,7 @@ public class TemplateService : RepositoryService, ITemplateService
                 && layoutTemplate is not null
                 && await HasCircularReference(layoutTemplateAlias, template, layoutTemplate))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(TemplateOperationStatus.CircularLayoutTemplateReference, template);
             }
 
