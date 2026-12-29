@@ -59,8 +59,8 @@ export class UmbEntityActionsDropdownElement extends UmbLitElement {
 			@focusout=${(e: FocusEvent) => {
 				const relatedTarget = e.relatedTarget as HTMLElement | null;
 				if (!relatedTarget) return;
-				const allowedTags = ['umb-entity-action-list', 'uui-scroll-container', 'uui-menu-item', 'umb-entity-action'];
-				if (allowedTags.includes(relatedTarget.tagName.toLowerCase())) return;
+				// Focus on elements internal to the dropdown is retargeted to the dropdown itself.
+				if (this.contains(relatedTarget) || this._dropdownElement?.contains(relatedTarget)) return;
 				this.#onActionExecuted();
 			}}
 			.label=${this.label}
