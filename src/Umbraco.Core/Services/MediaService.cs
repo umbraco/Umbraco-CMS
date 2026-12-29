@@ -733,20 +733,41 @@ namespace Umbraco.Cms.Core.Services
             using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
             scope.ReadLock(Constants.Locks.MediaTree);
 
-            //if the id is System Root, then just get all
-            if (id != Constants.System.Root)
+            if (TryGetDescendantQuery(id, out IQuery<IMedia>? query) is false)
             {
-                TreeEntityPath[] mediaPath = _entityRepository.GetAllPaths(Constants.ObjectTypes.Media, id).ToArray();
-                if (mediaPath.Length == 0)
-                {
-                    totalChildren = 0;
-                    return Enumerable.Empty<IMedia>();
-                }
-
-                return GetPagedLocked(GetPagedDescendantQuery(mediaPath[0].Path), pageIndex, pageSize, out totalChildren, filter, ordering);
+                totalChildren = 0;
+                return Enumerable.Empty<IMedia>();
             }
 
-            return GetPagedLocked(GetPagedDescendantQuery(null), pageIndex, pageSize, out totalChildren, filter, ordering);
+            return GetPagedLocked(query, pageIndex, pageSize, out totalChildren, filter, ordering);
+        }
+
+        /// <inheritdoc />
+        public IEnumerable<IMedia> GetDescendantsAfterId(int id, int afterId, int batchSize)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+
+            using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+            scope.ReadLock(Constants.Locks.MediaTree);
+
+            return TryGetDescendantQuery(id, out IQuery<IMedia>? query)
+                ? _mediaRepository.GetBatchAfterId(query, afterId, batchSize, propertyAliases: null, filter: null)
+                : [];
+        }
+
+        // gets the query for the descendants of a media item, or false if there is no such media item
+        private bool TryGetDescendantQuery(int id, out IQuery<IMedia>? query)
+        {
+            //if the id is System Root, then just get all
+            if (id == Constants.System.Root)
+            {
+                query = GetPagedDescendantQuery(null);
+                return true;
+            }
+
+            TreeEntityPath? mediaPath = _entityRepository.GetAllPaths(Constants.ObjectTypes.Media, id).FirstOrDefault();
+            query = mediaPath is null ? null : GetPagedDescendantQuery(mediaPath.Path);
+            return mediaPath is not null;
         }
 
         /// <summary>

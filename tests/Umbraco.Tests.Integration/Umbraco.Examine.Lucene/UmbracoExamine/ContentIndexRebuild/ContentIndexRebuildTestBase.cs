@@ -184,7 +184,7 @@ internal abstract partial class ContentIndexRebuildTestBase : UmbracoIntegration
         return builder.ToString();
     }
 
-    private static string NodeName(ValueSet valueSet)
+    protected static string NodeName(ValueSet valueSet)
         => valueSet.Values.TryGetValue(UmbracoExamineFieldNames.NodeNameFieldName, out IReadOnlyList<object>? names) && names.Count > 0
             ? names[0].ToString() ?? string.Empty
             : valueSet.Id;

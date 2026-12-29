@@ -64,23 +64,20 @@ internal sealed class DeliveryApiContentIndexHelper : IDeliveryApiContentIndexHe
 
     internal void EnumerateApplicableDescendantsForContentIndex(int rootContentId, Action<IContent[]> actionToPerform, int pageSize)
     {
-        var itemIndex = 0;
-        long total;
-
         IQuery<IContent> query = _umbracoDatabaseFactory.SqlContext.Query<IContent>().Where(content => content.Trashed == false);
 
-        IContent[] descendants;
+        // seek past each batch rather than skipping to the next page, so that every batch costs the same
+        IContent[] descendants = [];
         do
         {
             descendants = _contentService
-                .GetPagedDescendants(rootContentId, itemIndex / pageSize, pageSize, out total, propertyAliases: null, filter: query, ordering: Ordering.By("Path"))
-                .Where(descendant => _deliveryApiSettings.IsAllowedContentType(descendant.ContentType.Alias))
+                .GetDescendantsAfterId(rootContentId, descendants.LastOrDefault()?.Id ?? int.MinValue, pageSize, propertyAliases: null, filter: query)
                 .ToArray();
 
-            actionToPerform(descendants);
-
-            itemIndex += pageSize;
+            actionToPerform(descendants
+                .Where(descendant => _deliveryApiSettings.IsAllowedContentType(descendant.ContentType.Alias))
+                .ToArray());
         }
-        while (descendants.Length > 0 && itemIndex < total);
+        while (descendants.Length == pageSize);
     }
 }

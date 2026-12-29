@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services;
@@ -275,17 +276,10 @@ public class ContentIndexPopulator : IndexPopulator<IUmbracoContentIndex>
     /// <param name="propertyAliases">The aliases of the properties to load, or <c>null</c> to load all properties.</param>
     protected void IndexAllContent(int contentParentId, int pageIndex, int pageSize, IReadOnlyList<IIndex> indexes, string[]? propertyAliases)
     {
-        IContent[] content;
-
-        do
+        foreach (IContent[] content in GetDescendantBatches(contentParentId, pageIndex, pageSize, propertyAliases, filter: null))
         {
-            content = _contentService.GetPagedDescendants(contentParentId, pageIndex, pageSize, out _, propertyAliases, filter: null, ordering: null).ToArray();
-
             ValueSetIndexer.IndexItems(indexes, _contentValueSetBuilder.GetValueSets(content));
-
-            pageIndex++;
         }
-        while (content.Length == pageSize);
     }
 
     [Obsolete("Please use the overload taking the property aliases to load. Scheduled for removal in Umbraco 19.")]
@@ -302,41 +296,50 @@ public class ContentIndexPopulator : IndexPopulator<IUmbracoContentIndex>
     /// <param name="propertyAliases">The aliases of the properties to load, or <c>null</c> to load all properties.</param>
     protected void IndexPublishedContent(int contentParentId, int pageIndex, int pageSize, IReadOnlyList<IIndex> indexes, string[]? propertyAliases)
     {
-        IContent[] content;
+        // content is only indexed when all its ancestors are published too
+        var publishedIds = new HashSet<int>();
+        var idsWithLaterAncestors = new List<int>();
 
-        var publishedPages = new HashSet<int>();
-
-        do
+        // add the published filter
+        // note: We will filter for published variants in the validator
+        foreach (IContent[] content in GetDescendantBatches(contentParentId, pageIndex, pageSize, propertyAliases, PublishedQuery))
         {
-            // add the published filter
-            // note: We will filter for published variants in the validator
-            content = _contentService.GetPagedDescendants(contentParentId, pageIndex, pageSize, out _, propertyAliases, PublishedQuery, Ordering.By("Path")).ToArray();
+            publishedIds.UnionWith(content.Select(x => x.Id));
 
-            var indexableContent = new List<IContent>();
-
-            foreach (IContent item in content)
-            {
-                if (item.Level == 1)
-                {
-                    // first level pages are always published so no need to filter them
-                    indexableContent.Add(item);
-                    publishedPages.Add(item.Id);
-                }
-                else
-                {
-                    if (publishedPages.Contains(item.ParentId))
-                    {
-                        // only index when parent is published
-                        publishedPages.Add(item.Id);
-                        indexableContent.Add(item);
-                    }
-                }
-            }
-
-            ValueSetIndexer.IndexItems(indexes, _contentValueSetBuilder.GetValueSets(indexableContent.ToArray()));
-
-            pageIndex++;
+            // the batches come in identifier order, so the ancestors of an item are known by now, unless one has a greater
+            // identifier (when the item has been moved below content created after it): that is checked once all are known
+            ILookup<bool, IContent> hasLaterAncestor = content.ToLookup(x => x.AncestorIds().Any(id => id > x.Id));
+            idsWithLaterAncestors.AddRange(hasLaterAncestor[true].Select(x => x.Id));
+            IndexWithPublishedAncestors(hasLaterAncestor[false], publishedIds, indexes);
         }
-        while (content.Length == pageSize);
+
+        foreach (int[] ids in idsWithLaterAncestors.Chunk(pageSize))
+        {
+            IndexWithPublishedAncestors(_contentService.GetByIds(ids), publishedIds, indexes);
+        }
+    }
+
+    private void IndexWithPublishedAncestors(IEnumerable<IContent> content, HashSet<int> publishedIds, IReadOnlyList<IIndex> indexes)
+        => ValueSetIndexer.IndexItems(
+            indexes,
+            _contentValueSetBuilder.GetValueSets(content.Where(x => x.AncestorIds().All(publishedIds.Contains)).ToArray()));
+
+    /// <summary>
+    ///     Gets the descendants of the given parent in identifier order, a batch at a time, starting with the given page.
+    /// </summary>
+    /// <remarks>
+    ///     Each batch after the first seeks past the previous one instead of skipping to its page, so getting a batch
+    ///     costs the same wherever it is, and getting all of them takes linear rather than quadratic time.
+    /// </remarks>
+    private IEnumerable<IContent[]> GetDescendantBatches(int contentParentId, int pageIndex, int pageSize, string[]? propertyAliases, IQuery<IContent>? filter)
+    {
+        IContent[] content = _contentService.GetPagedDescendants(contentParentId, pageIndex, pageSize, out _, propertyAliases, filter, Ordering.By("id")).ToArray();
+        yield return content;
+
+        while (content.Length == pageSize)
+        {
+            content = _contentService.GetDescendantsAfterId(contentParentId, content[^1].Id, pageSize, propertyAliases, filter).ToArray();
+            yield return content;
+        }
     }
 }

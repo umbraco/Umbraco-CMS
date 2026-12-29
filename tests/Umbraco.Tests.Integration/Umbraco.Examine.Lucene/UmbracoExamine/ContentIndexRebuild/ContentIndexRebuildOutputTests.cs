@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Examine;
 using Umbraco.Cms.Infrastructure.Persistence;
+using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Attributes;
 
@@ -53,6 +54,40 @@ internal sealed class ContentIndexRebuildOutputTests : ContentIndexRebuildTestBa
             CapturedIndex captured = Rebuild(publishedValuesOnly, batchSize);
             AssertMatchesSnapshot(snapshotName, RenderSnapshot(captured.ValueSets));
         }
+    }
+
+    [Test]
+    public void Published_Rebuild_Indexes_Content_Moved_Below_Later_Content_Only_Below_Published_Ancestors()
+    {
+        IContentType contentType = ContentTypeBuilder.CreateBasicContentType("movedPage", "Moved page");
+        ContentTypeService.Save(contentType);
+
+        IContent SaveAndPublish(IContent content)
+        {
+            ContentService.Save(content);
+            ContentService.Publish(content, ["*"]);
+            return content;
+        }
+
+        // created before the content they are moved below, so they come before their new ancestors in identifier order
+        IContent moved = SaveAndPublish(ContentService.Create("Moved", Constants.System.Root, contentType));
+        SaveAndPublish(ContentService.Create("Child of moved", moved.Id, contentType));
+        IContent movedBelowUnpublished = SaveAndPublish(ContentService.Create("Moved below unpublished", Constants.System.Root, contentType));
+        SaveAndPublish(ContentService.Create("Child of moved below unpublished", movedBelowUnpublished.Id, contentType));
+
+        IContent publishedParent = SaveAndPublish(ContentService.Create("Published parent", Constants.System.Root, contentType));
+        IContent unpublishedParent = ContentService.Create("Unpublished parent", Constants.System.Root, contentType);
+        ContentService.Save(unpublishedParent);
+
+        ContentService.Move(moved, publishedParent.Id);
+        ContentService.Move(movedBelowUnpublished, unpublishedParent.Id);
+
+        // one item per batch, so that the moved content is in an earlier batch than its new ancestors
+        CapturedIndex captured = Rebuild(publishedValuesOnly: true, batchSize: 1);
+
+        Assert.That(
+            captured.ValueSets.Select(NodeName),
+            Is.EquivalentTo(new[] { "Published parent", "Moved", "Child of moved" }));
     }
 
     [TestCase(1)]
