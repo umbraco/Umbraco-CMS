@@ -19,6 +19,10 @@ export class UmbPartialViewCodeEditorWorkspaceViewElement extends UmbLitElement 
 	@state()
 	private _isReadOnly = false;
 
+	// The editor drops inserted text until it has loaded
+	@state()
+	private _isCodeEditorLoaded = false;
+
 	@query('umb-code-editor')
 	private _codeEditor?: UmbCodeEditorElement;
 
@@ -63,18 +67,20 @@ export class UmbPartialViewCodeEditorWorkspaceViewElement extends UmbLitElement 
 	}
 
 	override render() {
+		const isInsertDisabled = this._isReadOnly || !this._isCodeEditorLoaded;
+
 		return html`
 			<uui-box>
 				<div slot="header" id="code-editor-menu-container">
 					<umb-templating-insert-menu
 						@insert=${this.#insertSnippet}
-						?disabled=${this._isReadOnly}
+						?disabled=${isInsertDisabled}
 						hidePartialViews></umb-templating-insert-menu>
 					<uui-button
 						look="secondary"
 						id="query-builder-button"
 						label=${this.localize.term('template_queryBuilder')}
-						?disabled=${this._isReadOnly}
+						?disabled=${isInsertDisabled}
 						@click=${this.#openQueryBuilder}>
 						<uui-icon name="icon-wand"></uui-icon>
 						<umb-localize key="template_queryBuilder">Query builder</umb-localize>
@@ -96,6 +102,7 @@ export class UmbPartialViewCodeEditorWorkspaceViewElement extends UmbLitElement 
 				language="razor"
 				.code=${this._content ?? ''}
 				?readonly=${this._isReadOnly}
+				@loaded=${() => (this._isCodeEditorLoaded = true)}
 				@input=${this.#onCodeEditorInput}></umb-code-editor>
 		`;
 	}
