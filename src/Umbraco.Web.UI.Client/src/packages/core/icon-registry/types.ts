@@ -9,6 +9,12 @@ export interface UmbIconDefinition<JsType = any> {
 	keywords?: Array<string>;
 	groups?: Array<string>;
 	related?: Array<string>;
+	/**
+	 * Mirror the icon horizontally when it renders in a right-to-left context.
+	 * Set it for icons that point along the reading direction, such as back and forward arrows.
+	 * Leave it off for icons that show a physical direction, objects, logos, numerals or text.
+	 */
+	mirrorInRtl?: boolean;
 }
 
 export type UmbIconDictionary = Array<UmbIconDefinition>;

@@ -100,6 +100,7 @@ const collectDictionaryIcons = async () => {
 					keywords,
 					groups,
 					related: iconDef.related,
+					mirrorInRtl: iconDef.mirrorInRtl,
 				};
 
 				icons.push(icon);
@@ -135,6 +136,7 @@ const collectDictionaryIcons = async () => {
 					keywords: iconDef.keywords,
 					groups: iconDef.groups,
 					related: iconDef.related,
+					mirrorInRtl: iconDef.mirrorInRtl,
 				};
 
 				icons.push(icon);
@@ -164,6 +166,7 @@ const collectDictionaryIcons = async () => {
 					keywords: iconDef.keywords,
 					groups: iconDef.groups,
 					related: iconDef.related,
+					mirrorInRtl: iconDef.mirrorInRtl,
 				};
 
 				icons.push(icon);
@@ -194,6 +197,7 @@ const collectDictionaryIcons = async () => {
 						keywords: iconDef.keywords,
 						groups: iconDef.groups,
 						related: iconDef.related,
+						mirrorInRtl: iconDef.mirrorInRtl,
 					};
 
 					icons.push(icon);
@@ -269,6 +273,7 @@ const generateJS = (icons) => {
 			${icon.keywords?.length ? `keywords: ${JSON.stringify(icon.keywords)},` : ''}
 			${icon.groups?.length ? `groups: ${JSON.stringify(icon.groups)},` : ''}
 			${icon.related?.length ? `related: ${JSON.stringify(icon.related)},` : ''}
+			${icon.mirrorInRtl ? 'mirrorInRtl: true,' : ''}
 			path: () => import("./icons/${icon.fileName}.js"),
 		}`
 			.replace(/\t/g, '') // Regex removes white space [NL]

@@ -78,6 +78,7 @@ export class IconManagerAppElement extends LitElement {
 					groups: entry.groups ?? [],
 					legacy: entry.legacy ?? false,
 					internal: entry.internal ?? false,
+					mirrorInRtl: entry.mirrorInRtl ?? false,
 					svgMarkup,
 					lucideTags: tags,
 					isNew: false,
@@ -98,6 +99,7 @@ export class IconManagerAppElement extends LitElement {
 					groups: [],
 					legacy: false,
 					internal: false,
+					mirrorInRtl: false,
 					svgMarkup: iconNodesToSvg(nodes),
 					lucideTags: iconTags[lucideName] ?? [],
 					isNew: false,
@@ -196,6 +198,7 @@ export class IconManagerAppElement extends LitElement {
 			if (icon.groups.length) entry.groups = icon.groups;
 			if (icon.legacy) entry.legacy = true;
 			if (icon.internal) entry.internal = true;
+			if (icon.mirrorInRtl) entry.mirrorInRtl = true;
 			(dictionary[icon.category] as Record<string, unknown>[]).push(entry);
 		}
 

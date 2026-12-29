@@ -73,6 +73,11 @@ export class IconEditorElement extends LitElement {
 		this.#dispatchUpdate({ internal: checkbox.checked });
 	}
 
+	#onMirrorInRtlChange(e: Event) {
+		const checkbox = e.target as HTMLInputElement;
+		this.#dispatchUpdate({ mirrorInRtl: checkbox.checked });
+	}
+
 	#onClose() {
 		this.dispatchEvent(new CustomEvent('editor-close', { bubbles: true, composed: true }));
 	}
@@ -223,6 +228,9 @@ export class IconEditorElement extends LitElement {
 					<div class="flags">
 						<uui-checkbox .checked=${this.icon.legacy} @change=${this.#onLegacyChange}>Legacy</uui-checkbox>
 						<uui-checkbox .checked=${this.icon.internal} @change=${this.#onInternalChange}>Internal</uui-checkbox>
+						<uui-checkbox .checked=${this.icon.mirrorInRtl} @change=${this.#onMirrorInRtlChange}
+							>Mirror in right-to-left</uui-checkbox
+						>
 					</div>
 				</div>
 			</div>
