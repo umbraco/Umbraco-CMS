@@ -85,7 +85,7 @@ export class UmbDictionaryTableCollectionViewElement extends UmbLitElement {
 				data: [
 					{
 						columnAlias: 'name',
-						value: html`<a style="font-weight:bold" href=${editPath}> ${dictionary.name}</a> `,
+						value: html`<a style="font-weight:bold;white-space:nowrap" href=${editPath}> ${dictionary.name}</a> `,
 					},
 					...languages.map((language) => {
 						return {
@@ -126,6 +126,8 @@ export class UmbDictionaryTableCollectionViewElement extends UmbLitElement {
 			:host {
 				display: flex;
 				flex-direction: column;
+				min-width: 0;
+				overflow-x: auto;
 			}
 		`,
 	];
