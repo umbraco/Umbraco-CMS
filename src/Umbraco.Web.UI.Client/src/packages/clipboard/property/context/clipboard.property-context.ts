@@ -12,6 +12,7 @@ import {
 	UmbClipboardCopyPropertyValueTranslatorValueResolver,
 	UmbClipboardPastePropertyValueTranslatorValueResolver,
 } from '../value-translator/index.js';
+import { UmbClipboardPasteCultureController } from './clipboard-paste-culture.controller.js';
 import { UMB_CLIPBOARD_PROPERTY_CONTEXT } from './clipboard.property-context-token.js';
 import { UmbContextBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -339,7 +340,12 @@ export class UmbClipboardPropertyContext extends UmbContextBase {
 			value: propertyValue,
 		});
 
-		return clonedValue.value;
+		const culture = this.#propertyContext?.getVariantId()?.culture;
+		if (!culture) return clonedValue.value;
+
+		// A clipboard entry keeps the culture it was copied from, and an editor only finds values of its own culture.
+		const pastedValue = await new UmbClipboardPasteCultureController(this).process<ValueType>(clonedValue, culture);
+		return pastedValue.value;
 	}
 
 	/**
