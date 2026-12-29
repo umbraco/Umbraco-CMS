@@ -155,6 +155,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         var emptyingNotification = new ElementEmptyingRecycleBinNotification(eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(emptyingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.CancelledByNotification);
         }
 
@@ -165,6 +166,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
         var deletingNotification = new ElementDeletingNotification(rootElements, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(deletingNotification))
         {
+            scope.Complete();
             return Attempt.Fail(EntityContainerOperationStatus.CancelledByNotification);
         }
 

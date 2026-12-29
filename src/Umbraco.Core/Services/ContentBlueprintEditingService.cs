@@ -263,11 +263,13 @@ internal sealed class ContentBlueprintEditingService
         IContentType? contentType = ContentTypeService.Get(toMove.ContentTypeId);
         if (contentType is null)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.ContentTypeNotFound);
         }
 
         if (contentType.IsElement || await IsAllowedForBlueprintsByContentTypeFilters(contentType, targetContainerKey) is false)
         {
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.NotAllowed);
         }
 
@@ -279,7 +281,7 @@ internal sealed class ContentBlueprintEditingService
         var movingNotification = new ContentMovingBlueprintNotification(moveEventInfo, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(movingNotification))
         {
-            // Nothing has been written yet, and the scope is not completed, so there is nothing to roll back.
+            scope.Complete();
             return Attempt.Fail(ContentEditingOperationStatus.CancelledByNotification);
         }
 
