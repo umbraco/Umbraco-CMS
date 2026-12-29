@@ -3,7 +3,6 @@
 
 using NUnit.Framework;
 using Umbraco.Cms.Core;
-using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
@@ -25,7 +24,7 @@ internal sealed class ContentNavigationRepositoryTest : UmbracoIntegrationTestWi
         ContentService.Save(grandchild);
 
         using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
+        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider);
 
         List<INavigationModel> chain = repository.GetContentNodeWithAncestors(grandchild.Key, Constants.ObjectTypes.Document).ToList();
 
@@ -44,7 +43,7 @@ internal sealed class ContentNavigationRepositoryTest : UmbracoIntegrationTestWi
     public void Trashed_Nodes_Are_Flagged_And_Their_Chain_Stops_At_The_Recycle_Bin()
     {
         using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
+        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider);
 
         List<INavigationModel> chain = repository.GetContentNodeWithAncestors(Trashed.Key, Constants.ObjectTypes.Document).ToList();
 
@@ -60,7 +59,7 @@ internal sealed class ContentNavigationRepositoryTest : UmbracoIntegrationTestWi
     public void Returns_Nothing_For_An_Unknown_Key_Or_Another_Object_Type()
     {
         using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
+        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider);
 
         Assert.Multiple(() =>
         {
@@ -72,7 +71,7 @@ internal sealed class ContentNavigationRepositoryTest : UmbracoIntegrationTestWi
     [Test]
     public void Throws_Without_An_Ambient_Scope()
     {
-        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider, AppCaches.Disabled);
+        INavigationRepository repository = new ContentNavigationRepository((IScopeAccessor)ScopeProvider);
 
         Assert.Throws<InvalidOperationException>(() => repository.GetContentNodeWithAncestors(Subpage.Key, Constants.ObjectTypes.Document));
     }

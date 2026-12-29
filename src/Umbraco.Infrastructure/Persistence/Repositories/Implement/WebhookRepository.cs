@@ -1,7 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using NPoco;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -20,21 +18,8 @@ public class WebhookRepository : RepositoryBase, IWebhookRepository
     /// Initializes a new instance of the <see cref="WebhookRepository"/> class.
     /// </summary>
     /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    /// <param name="appCaches">The application caches.</param>
-    public WebhookRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
-        : base(scopeAccessor, appCaches)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="WebhookRepository"/> class.
-    /// </summary>
-    /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
     public WebhookRepository(IScopeAccessor scopeAccessor)
-        : this(
-            scopeAccessor,
-            StaticServiceProvider.Instance.GetRequiredService<AppCaches>())
+        : base(scopeAccessor, AppCaches.NoCache)
     {
     }
 

@@ -230,7 +230,7 @@ namespace Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement
                        && (node.NodeId == relation.ChildId
                            || (relationType.Dual && relation.ParentId == node.NodeId)));
 
-            var totalRecords = Database.Count(sql);
+            var totalRecords = await Database.CountAsync(sql);
 
             // no need to process further if no records are found
             if (totalRecords < 1)

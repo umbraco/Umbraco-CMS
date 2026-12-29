@@ -1,8 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using NPoco;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Scoping;
@@ -20,21 +18,8 @@ public class NodeCountRepository : RepositoryBase, INodeCountRepository
     /// Initializes a new instance of the <see cref="NodeCountRepository"/> class with the specified scope accessor.
     /// </summary>
     /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    /// <param name="appCaches">The application caches.</param>
-    public NodeCountRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
-        : base(scopeAccessor, appCaches)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="NodeCountRepository"/> class with the specified scope accessor.
-    /// </summary>
-    /// <param name="scopeAccessor">Provides access to the current database scope for repository operations.</param>
-    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
     public NodeCountRepository(IScopeAccessor scopeAccessor)
-        : this(
-            scopeAccessor,
-            StaticServiceProvider.Instance.GetRequiredService<AppCaches>())
+        : base(scopeAccessor, AppCaches.NoCache)
     {
     }
 

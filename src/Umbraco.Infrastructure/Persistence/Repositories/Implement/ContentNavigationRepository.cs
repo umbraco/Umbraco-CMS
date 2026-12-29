@@ -1,8 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using NPoco;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence.Repositories;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
@@ -22,21 +20,8 @@ public class ContentNavigationRepository : RepositoryBase, INavigationRepository
     /// Initializes a new instance of the <see cref="ContentNavigationRepository"/> class, which provides methods for content navigation persistence.
     /// </summary>
     /// <param name="scopeAccessor">An accessor for the current database scope, used to manage transactional operations within the repository.</param>
-    /// <param name="appCaches">The application caches.</param>
-    public ContentNavigationRepository(IScopeAccessor scopeAccessor, AppCaches appCaches)
-        : base(scopeAccessor, appCaches)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ContentNavigationRepository"/> class, which provides methods for content navigation persistence.
-    /// </summary>
-    /// <param name="scopeAccessor">An accessor for the current database scope, used to manage transactional operations within the repository.</param>
-    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 22.")]
     public ContentNavigationRepository(IScopeAccessor scopeAccessor)
-        : this(
-            scopeAccessor,
-            StaticServiceProvider.Instance.GetRequiredService<AppCaches>())
+        : base(scopeAccessor, AppCaches.NoCache)
     {
     }
 

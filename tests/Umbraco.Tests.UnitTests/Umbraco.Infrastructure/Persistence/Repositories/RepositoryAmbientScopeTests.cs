@@ -101,7 +101,9 @@ internal sealed class RepositoryAmbientScopeTests
         where TRepository : IContentVersionRepository
         =>
         [
+#pragma warning disable CS0618 // Type or member is obsolete
             Call<IContentVersionRepository, TRepository>("GetContentVersionsEligibleForCleanup", x => x.GetContentVersionsEligibleForCleanup(DateTime.UtcNow, 10)),
+#pragma warning restore CS0618 // Type or member is obsolete
             Call<IContentVersionRepository, TRepository>("GetContentVersionsEligibleForCleanup with retention", x => x.GetContentVersionsEligibleForCleanup(DateTime.UtcNow, 7, 10)),
             Call<IContentVersionRepository, TRepository>("GetCleanupPolicies", x => x.GetCleanupPolicies()),
             Call<IContentVersionRepository, TRepository>("GetPagedItemsByContentId", x => x.GetPagedItemsByContentId(1, 0, 10, out _)),

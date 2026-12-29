@@ -52,7 +52,7 @@ internal sealed class UserDataRepository : RepositoryBase, IUserDataRepository
         }
 
         // Fetching the total before applying OrderBy to avoid issue with count subquery.
-        var totalItems = Database.Count(sql);
+        var totalItems = await Database.CountAsync(sql);
 
         sql = sql.OrderBy<UserDataDto>(dto => dto.Identifier); // need to order to skiptake
 
