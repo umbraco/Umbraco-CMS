@@ -86,4 +86,21 @@ describe('UmbBulkMoveToDocumentRepository', () => {
 
 		expect(errors).to.have.lengthOf(1);
 	});
+
+	it('adds no error of its own when the server already explained why the move was cancelled', async () => {
+		const errors = await moveRejectedWith(
+			HttpResponse.json(
+				{
+					type: 'Error',
+					title: 'Cancelled by notification',
+					status: 400,
+					operationStatus: 'CancelledByNotification',
+					notifiedByServer: true,
+				},
+				{ status: 400 },
+			),
+		);
+
+		expect(errors).to.have.lengthOf(0);
+	});
 });

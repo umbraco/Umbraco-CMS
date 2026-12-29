@@ -1,4 +1,4 @@
-import { apiErrorWasNotified } from './api-error-was-notified.function.js';
+import { apiErrorWasNotified, apiErrorUserWasInformed } from './api-error-was-notified.function.js';
 import { UmbApiError, UmbCancelError, UmbError } from '../umb-error.js';
 import { expect } from 'vitest';
 import type { UmbProblemDetails } from '../types.js';
@@ -61,5 +61,31 @@ describe('apiErrorWasNotified', () => {
 		expect(apiErrorWasNotified(undefined)).to.be.false;
 		expect(apiErrorWasNotified(null)).to.be.false;
 		expect(apiErrorWasNotified('boom')).to.be.false;
+	});
+});
+
+describe('apiErrorUserWasInformed', () => {
+	it('reports that the user was informed when the server notified about a cancelled operation', () => {
+		expect(
+			apiErrorUserWasInformed(
+				apiError({ status: 400, operationStatus: 'CancelledByNotification', notifiedByServer: true }),
+			),
+		).to.be.true;
+	});
+
+	it('reports that the user was informed when tryExecute notified', () => {
+		expect(apiErrorUserWasInformed(apiError({ status: 400, title: 'Parent not published' }))).to.be.true;
+		expect(apiErrorUserWasInformed(apiError({ status: 400, operationStatus: 'CancelledByNotification' }))).to.be.true;
+	});
+
+	[401, 403, 404].forEach((status) => {
+		it(`reports that the user was not informed of a ${status}`, () => {
+			expect(apiErrorUserWasInformed(apiError({ status }))).to.be.false;
+		});
+	});
+
+	it('reports that the user was not informed of a cancel error or a missing error', () => {
+		expect(apiErrorUserWasInformed(new UmbCancelError('cancelled'))).to.be.false;
+		expect(apiErrorUserWasInformed(undefined)).to.be.false;
 	});
 });

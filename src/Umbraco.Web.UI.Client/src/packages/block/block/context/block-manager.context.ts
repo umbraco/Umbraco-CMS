@@ -56,7 +56,7 @@ import type { UmbElementDetailModel } from '@umbraco-cms/backoffice/element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_MODAL_MANAGER_CONTEXT, umbConfirmModal, umbInfoModal } from '@umbraco-cms/backoffice/modal';
 import { UmbRepositoryDetailsManager } from '@umbraco-cms/backoffice/repository';
-import { UmbApiError, apiErrorWasNotified } from '@umbraco-cms/backoffice/resources';
+import { UmbApiError, apiErrorUserWasInformed } from '@umbraco-cms/backoffice/resources';
 import {
 	UMB_VALIDATION_CONTEXT,
 	UmbValidationCleanUpByUniqueManager,
@@ -882,7 +882,7 @@ export abstract class UmbBlockManagerContext<
 		if (!error) return { status: 'published' };
 
 		if (UmbApiError.isUmbApiError(error) && isPublishValidationError(error)) return { status: 'validation-failed' };
-		return { status: 'publish-failed', notified: apiErrorWasNotified(error) };
+		return { status: 'publish-failed', notified: apiErrorUserWasInformed(error) };
 	}
 
 	/**
