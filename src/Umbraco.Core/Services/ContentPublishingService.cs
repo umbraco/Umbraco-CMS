@@ -346,6 +346,7 @@ internal sealed class ContentPublishingService : IContentPublishingService
         IContent? content = _contentService.GetById(key);
         if (content is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(
                 ContentPublishingOperationStatus.ContentNotFound,
                 new ContentPublishingBranchInternalResult
@@ -538,6 +539,7 @@ internal sealed class ContentPublishingService : IContentPublishingService
 
         if (content.ContentType.VariesByCulture())
         {
+            scope.Complete();
             return Task.FromResult(Attempt.Fail(ContentPublishingOperationStatus.CannotPublishInvariantWhenVariant));
         }
 

@@ -106,6 +106,7 @@ internal abstract class TwoFactorLoginServiceBase
 
         if ((await _twoFactorLoginService.GetEnabledTwoFactorProviderNamesAsync(userOrMemberKey)).Contains(providerName))
         {
+            scope.Complete();
             return Attempt.Fail(TwoFactorOperationStatus.ProviderAlreadySetup);
         }
 
@@ -116,11 +117,13 @@ internal abstract class TwoFactorLoginServiceBase
         }
         catch (InvalidOperationException)
         {
+            scope.Complete();
             return Attempt.Fail(TwoFactorOperationStatus.ProviderNameNotFound);
         }
 
         if (valid is false)
         {
+            scope.Complete();
             return Attempt.Fail(TwoFactorOperationStatus.InvalidCode);
         }
 

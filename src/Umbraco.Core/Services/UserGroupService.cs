@@ -356,6 +356,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         IUser? performingUser = await _userService.GetAsync(userKey);
         if (performingUser is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(UserGroupOperationStatus.MissingUser, userGroup);
         }
 
@@ -363,6 +364,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             await ValidateUserGroupCreationAsync(userGroup);
         if (validationAttempt.Success is false)
         {
+            scope.Complete();
             return validationAttempt;
         }
 
@@ -371,6 +373,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         if (isAuthorized != UserGroupAuthorizationStatus.Success)
         {
             _logger.LogInformation("The performing user is not allowed to create the user group. The authorization status returned was: {AuthorizationStatus}", isAuthorized);
+            scope.Complete();
             return Attempt.FailWithStatus(UserGroupOperationStatus.Unauthorized, userGroup);
         }
 
@@ -444,12 +447,14 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         IUser? performingUser = await _userService.GetAsync(userKey);
         if (performingUser is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(UserGroupOperationStatus.MissingUser, userGroup);
         }
 
         UserGroupOperationStatus validationStatus = await ValidateUserGroupUpdateAsync(userGroup);
         if (validationStatus is not UserGroupOperationStatus.Success)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(validationStatus, userGroup);
         }
 
@@ -458,6 +463,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         if (isAuthorized != UserGroupAuthorizationStatus.Success)
         {
             _logger.LogInformation("The performing user is not allowed to update the user group. The authorization status returned was: {AuthorizationStatus}", isAuthorized);
+            scope.Complete();
             return Attempt.FailWithStatus(UserGroupOperationStatus.Unauthorized, userGroup);
         }
 
@@ -500,6 +506,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
 
         if (resolveAttempt.Success is false)
         {
+            scope.Complete();
             return Attempt.Fail(resolveAttempt.Status);
         }
 
@@ -531,6 +538,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
 
         if (resolveAttempt.Success is false)
         {
+            scope.Complete();
             return Attempt.Fail(resolveAttempt.Status);
         }
 
@@ -544,6 +552,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
             // We can't remove a user from a group they're not part of.
             if (user.Groups.Select(x => x.Key).Contains(resolvedModel.UserGroup.Key) is false)
             {
+                scope.Complete();
                 return Attempt.Fail(UserGroupOperationStatus.UserNotInGroup);
             }
 
@@ -555,6 +564,7 @@ internal sealed class UserGroupService : RepositoryService, IUserGroupService
         if (resolvedModel.UserGroup.Key == Constants.Security.AdminGroupKey
             && resolvedModel.UserGroup.UserCount <= resolvedModel.Users.Length)
         {
+            scope.Complete();
             return Attempt.Fail(UserGroupOperationStatus.AdminGroupCannotBeEmpty);
         }
 

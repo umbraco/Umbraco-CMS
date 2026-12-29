@@ -572,6 +572,7 @@ namespace Umbraco.Cms.Core.Services.Implement
                     container = await _dataTypeContainerService.GetAsync(containerKey.Value);
                     if (container is null)
                     {
+                        scope.Complete();
                         return Attempt.FailWithStatus(DataTypeOperationStatus.ParentNotFound, toMove);
                     }
 
@@ -580,6 +581,7 @@ namespace Umbraco.Cms.Core.Services.Implement
 
                 if (toMove.ParentId == parentId)
                 {
+                    scope.Complete();
                     return Attempt.SucceedWithStatus(DataTypeOperationStatus.Success, toMove);
                 }
 
@@ -708,6 +710,7 @@ namespace Umbraco.Cms.Core.Services.Implement
 
             if (_dataTypeRepository.Get(dataType.Key) is not null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DataTypeOperationStatus.DuplicateKey, dataType);
             }
 
@@ -789,6 +792,7 @@ namespace Umbraco.Cms.Core.Services.Implement
             IDataType? dataType = _dataTypeRepository.Get(id);
             if (dataType == null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DataTypeOperationStatus.NotFound, dataType);
             }
 
@@ -1010,6 +1014,7 @@ namespace Umbraco.Cms.Core.Services.Implement
             DataTypeOperationStatus status = operationValidation();
             if (status != DataTypeOperationStatus.Success)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(status, dataType);
             }
 
@@ -1022,11 +1027,13 @@ namespace Umbraco.Cms.Core.Services.Implement
 
             if (string.IsNullOrWhiteSpace(dataType.Name))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DataTypeOperationStatus.InvalidName, dataType);
             }
 
             if (dataType.Name is { Length: > Constants.Validation.MaxNameLength })
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(DataTypeOperationStatus.InvalidName, dataType);
             }
 

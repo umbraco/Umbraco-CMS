@@ -84,6 +84,7 @@ internal sealed class KeyValueService : IKeyValueService
             IKeyValue? keyValue = _repository.Get(key);
             if (keyValue == null || keyValue.Value != originalValue)
             {
+                scope.Complete();
                 return false;
             }
 

@@ -339,6 +339,7 @@ public class TemplateService : RepositoryService, ITemplateService
                 : TemplateOperationStatus.Success;
             if (scopeValidatorStatus != TemplateOperationStatus.Success)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(scopeValidatorStatus, template);
             }
 
@@ -350,6 +351,7 @@ public class TemplateService : RepositoryService, ITemplateService
             // fail if the template content specifies a master template but said template does not exist
             if (masterTemplateAlias.IsNullOrWhiteSpace() == false && masterTemplate == null)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(TemplateOperationStatus.MasterTemplateNotFound, template);
             }
 
@@ -358,6 +360,7 @@ public class TemplateService : RepositoryService, ITemplateService
                 && masterTemplate is not null
                 && await HasCircularReference(masterTemplateAlias, template, masterTemplate))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(TemplateOperationStatus.CircularMasterTemplateReference, template);
             }
 

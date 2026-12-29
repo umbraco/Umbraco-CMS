@@ -698,6 +698,7 @@ public class RelationService : RepositoryService, IRelationService
             RelationTypeOperationStatus status = operationValidation();
             if (status != RelationTypeOperationStatus.Success)
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(status, relationType);
             }
 
@@ -766,6 +767,7 @@ public class RelationService : RepositoryService, IRelationService
         IRelationType? relationType = _relationTypeRepository.Get(key);
         if (relationType is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IRelationType?, RelationTypeOperationStatus>(RelationTypeOperationStatus.NotFound, null);
         }
 

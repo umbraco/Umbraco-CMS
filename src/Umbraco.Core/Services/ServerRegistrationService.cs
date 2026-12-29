@@ -103,6 +103,7 @@ public sealed class ServerRegistrationService : RepositoryService, IServerRegist
                 ?.FirstOrDefault(x => x.ServerIdentity?.InvariantEquals(serverIdentity) ?? false);
             if (server == null)
             {
+                scope.Complete();
                 return;
             }
 

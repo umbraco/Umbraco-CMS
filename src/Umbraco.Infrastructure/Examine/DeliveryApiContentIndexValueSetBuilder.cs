@@ -97,9 +97,9 @@ internal sealed class DeliveryApiContentIndexValueSetBuilder : IDeliveryApiConte
 
                 yield return new ValueSet(_deliveryApiCompositeIdHandler.IndexId(content.Id, indexCulture), IndexTypes.Content, content.ContentType.Alias, indexValues);
             }
-
-            scope.Complete();
         }
+
+        scope.Complete();
     }
 
     private string?[] AvailableCultures(IContent content)

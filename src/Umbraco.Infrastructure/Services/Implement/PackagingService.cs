@@ -154,6 +154,7 @@ public class PackagingService : IPackagingService
         PackageDefinition? package = await GetCreatedPackageByKeyAsync(key);
         if (package == null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<PackageDefinition?, PackageOperationStatus>(PackageOperationStatus.NotFound, null);
         }
 
@@ -208,9 +209,11 @@ public class PackagingService : IPackagingService
         {
             if (string.IsNullOrEmpty(package.Name))
             {
+                scope.Complete();
                 return Attempt.FailWithStatus(PackageOperationStatus.InvalidName, package);
             }
 
+            scope.Complete();
             return Attempt.FailWithStatus(PackageOperationStatus.DuplicateItemName, package);
         }
 
@@ -231,6 +234,7 @@ public class PackagingService : IPackagingService
         await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         if (_createdPackages.SavePackage(package) == false)
         {
+            scope.Complete();
             return Attempt.FailWithStatus(PackageOperationStatus.NotFound, package);
         }
 

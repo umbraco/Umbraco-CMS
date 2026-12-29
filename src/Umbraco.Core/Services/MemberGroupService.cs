@@ -145,11 +145,13 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
         IMemberGroup? existingMemberGroup = await GetAsync(memberGroup.Key);
         if (existingMemberGroup is not null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateKey, null);
         }
 
         if (await NameAlreadyExistsAsync(memberGroup))
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
 
@@ -177,6 +179,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         if (memberGroup is null)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.NotFound, null);
         }
 
@@ -211,6 +214,7 @@ internal sealed class MemberGroupService : RepositoryService, IMemberGroupServic
 
         if (existingMemberGroup is not null && existingMemberGroup.Key != memberGroup.Key)
         {
+            scope.Complete();
             return Attempt.FailWithStatus<IMemberGroup?, MemberGroupOperationStatus>(MemberGroupOperationStatus.DuplicateName, null);
         }
 

@@ -980,6 +980,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         Attempt<ContentTypeOperationStatus> validationAttempt = ValidateCommon(item);
         if (validationAttempt.Success is false)
         {
+            scope.Complete();
             return Attempt.Fail(validationAttempt.Result);
         }
 
@@ -1057,11 +1058,13 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
 
         if (item is null)
         {
+            scope.Complete();
             return ContentTypeOperationStatus.NotFound;
         }
 
         if (CanDelete(item) is false)
         {
+            scope.Complete();
             return ContentTypeOperationStatus.NotAllowed;
         }
 
@@ -1880,6 +1883,7 @@ public abstract class ContentTypeServiceBase<TRepository, TItem> : ContentTypeSe
         EntityContainer? container = _containerRepository?.Get(containerId);
         if (container == null)
         {
+            scope.Complete();
             return OperationResult.Attempt.NoOperation(eventMessages);
         }
 

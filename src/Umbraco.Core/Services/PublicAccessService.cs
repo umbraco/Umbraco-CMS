@@ -136,7 +136,8 @@ internal sealed class PublicAccessService : RepositoryService, IPublicAccessServ
             entry = _publicAccessRepository.GetMany().FirstOrDefault(x => x.ProtectedNodeId == content.Id);
             if (entry == null)
             {
-                return OperationResult.Attempt.Cannot<PublicAccessEntry>(evtMsgs); // causes rollback
+                scope.Complete();
+                return OperationResult.Attempt.Cannot<PublicAccessEntry>(evtMsgs);
             }
 
             PublicAccessRule? existingRule =
@@ -148,6 +149,7 @@ internal sealed class PublicAccessService : RepositoryService, IPublicAccessServ
             else
             {
                 // If they are both the same already then there's nothing to update, exit
+                scope.Complete();
                 return OperationResult.Attempt.Succeed(evtMsgs, entry);
             }
 
@@ -186,14 +188,16 @@ internal sealed class PublicAccessService : RepositoryService, IPublicAccessServ
             entry = _publicAccessRepository.GetMany().FirstOrDefault(x => x.ProtectedNodeId == content.Id);
             if (entry == null)
             {
-                return Attempt<OperationResult?>.Fail(); // causes rollback // causes rollback
+                scope.Complete();
+                return Attempt<OperationResult?>.Fail();
             }
 
             PublicAccessRule? existingRule =
                 entry.Rules.FirstOrDefault(x => x.RuleType == ruleType && x.RuleValue == ruleValue);
             if (existingRule == null)
             {
-                return Attempt<OperationResult?>.Fail(); // causes rollback // causes rollback
+                scope.Complete();
+                return Attempt<OperationResult?>.Fail();
             }
 
             entry.RemoveRule(existingRule);
@@ -439,11 +443,13 @@ internal sealed class PublicAccessService : RepositoryService, IPublicAccessServ
 
             if (attempt.Success is false)
             {
+                scope.Complete();
                 return Attempt.Fail(attempt.Status);
             }
 
             if (attempt.Result is null)
             {
+                scope.Complete();
                 return Attempt.Fail(PublicAccessOperationStatus.EntryNotFound);
             }
 
