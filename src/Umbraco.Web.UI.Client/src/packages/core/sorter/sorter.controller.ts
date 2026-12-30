@@ -513,8 +513,6 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 					return false;
 				}
 
-				e.dataTransfer.setData('text/umb-sorter-item-accepted', 'true');
-
 				// Set states:
 				UmbSorterController.activeItem = activeItem;
 				UmbSorterController.activeElement = undefined;
