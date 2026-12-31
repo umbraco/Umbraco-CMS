@@ -16,9 +16,7 @@ function createMockFetchFn(urlMap: Record<string, string>): { fetchFn: FetchFn; 
 	const calls: Array<Array<string>> = [];
 	const fetchFn: FetchFn = async (uniques) => {
 		calls.push([...uniques]);
-		const data = uniques
-			.filter((u) => u in urlMap)
-			.map((u) => ({ unique: u, url: urlMap[u] }));
+		const data = uniques.filter((u) => u in urlMap).map((u) => ({ unique: u, url: urlMap[u] }));
 		return { data };
 	};
 	return { fetchFn, calls };
@@ -49,6 +47,23 @@ describe('batchImagingRequest', () => {
 		expect(r1).to.equal('http://example.com/1.jpg');
 		expect(r2).to.equal('http://example.com/2.jpg');
 		expect(r3).to.equal('http://example.com/3.jpg');
+	});
+
+	it('keeps the URLs of each culture apart', async () => {
+		const calls: Array<string | null | undefined> = [];
+		const fetchFn: FetchFn = async (uniques, requestModel) => {
+			calls.push(requestModel?.culture);
+			return { data: uniques.map((u) => ({ unique: u, url: `http://example.com/${requestModel?.culture}/${u}.jpg` })) };
+		};
+
+		const danish = await batchImagingRequest('id-1', { ...model, culture: 'da-DK' }, fetchFn);
+		const english = await batchImagingRequest('id-1', { ...model, culture: 'en-US' }, fetchFn);
+		const danishAgain = await batchImagingRequest('id-1', { ...model, culture: 'da-DK' }, fetchFn);
+
+		expect(calls).to.deep.equal(['da-DK', 'en-US']);
+		expect(danish).to.equal('http://example.com/da-DK/id-1.jpg');
+		expect(english).to.equal('http://example.com/en-US/id-1.jpg');
+		expect(danishAgain).to.equal('http://example.com/da-DK/id-1.jpg');
 	});
 
 	it('returns undefined for uniques not found in the response', async () => {

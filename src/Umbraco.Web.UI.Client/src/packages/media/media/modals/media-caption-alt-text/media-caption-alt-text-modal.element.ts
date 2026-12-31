@@ -1,5 +1,5 @@
 import { UmbMediaDetailRepository } from '../../repository/index.js';
-import { UmbMediaUrlRepository } from '../../url/index.js';
+import { UmbMediaUrlRepository, umbGetMediaUrl } from '../../url/index.js';
 import type {
 	UmbMediaCaptionAltTextModalData,
 	UmbMediaCaptionAltTextModalValue,
@@ -39,11 +39,11 @@ export class UmbMediaCaptionAltTextModalElement extends UmbModalBaseElement<
 
 		const { data: mediaUrlData } = await this.#mediaUrlRepository.requestItems([this.#mediaUnique]);
 
-		const url = mediaUrlData?.[0].url ?? '';
-
 		const variantContext = await this.getContext(UMB_VARIANT_CONTEXT);
 		const displayCulture = await variantContext?.getDisplayCulture();
 		const fallbackCulture = await variantContext?.getFallbackCulture();
+
+		const url = umbGetMediaUrl(mediaUrlData?.[0], displayCulture) ?? '';
 
 		this.value = {
 			...this.value,

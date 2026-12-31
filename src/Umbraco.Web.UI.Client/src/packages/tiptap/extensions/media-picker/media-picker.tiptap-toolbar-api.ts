@@ -8,6 +8,7 @@ import { ImageCropModeModel } from '@umbraco-cms/backoffice/external/backend-api
 import { UmbImagingRepository } from '@umbraco-cms/backoffice/imaging';
 import { UMB_MEDIA_CAPTION_ALT_TEXT_MODAL, UMB_MEDIA_PICKER_MODAL } from '@umbraco-cms/backoffice/media';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
+import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbMediaCaptionAltTextModalValue } from '@umbraco-cms/backoffice/media';
 
@@ -148,10 +149,15 @@ export default class UmbTiptapToolbarMediaPickerToolbarExtensionApi extends UmbT
 		const width = media.width || this.maxImageSize;
 		const height = media.height || this.maxImageSize;
 
+		// Media whose file varies by culture is inserted with the file of the culture being edited.
+		const variantContext = await this.getContext(UMB_VARIANT_CONTEXT);
+		const culture = await variantContext?.getDisplayCulture();
+
 		const { data } = await this.#imagingRepository.requestResizedItems([mediaUnique], {
 			width,
 			height,
 			mode: ImageCropModeModel.MAX,
+			culture,
 		});
 
 		if (!data?.length || !data[0]?.url) {

@@ -62,9 +62,6 @@ const mapper = (item: MediaUrlInfoResponseModel): UmbMediaUrlModel => {
 		unique: item.id,
 		url,
 		extension,
-		/*info: item.urlInfos.map((urlInfo) => ({
-			...urlInfo,
-			extension: '',
-		})),*/
+		urls: item.urlInfos.map((urlInfo) => ({ culture: urlInfo.culture, url: urlInfo.url ?? undefined })),
 	};
 };

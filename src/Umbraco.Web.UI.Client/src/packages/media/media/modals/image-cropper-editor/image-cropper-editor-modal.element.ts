@@ -1,5 +1,5 @@
 import { UMB_MEDIA_PICKER_MODAL } from '../media-picker/media-picker-modal.token.js';
-import { UmbMediaUrlRepository } from '../../url/index.js';
+import { UmbMediaUrlRepository, umbGetMediaUrl } from '../../url/index.js';
 import type { UmbCropModel, UmbMediaItemModel } from '../../types.js';
 import type { UmbImageCropperPropertyEditorValue } from '../../components/index.js';
 import type { UmbInputImageCropperFieldElement } from '../../components/input-image-cropper/image-cropper-field.element.js';
@@ -13,6 +13,7 @@ import { UmbTemporaryFileConfigRepository } from '@umbraco-cms/backoffice/tempor
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UMB_MODAL_MANAGER_CONTEXT, UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UMB_WORKSPACE_MODAL } from '@umbraco-cms/backoffice/workspace';
+import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
 import type { UmbModalManagerContext } from '@umbraco-cms/backoffice/modal';
 
 import './components/index.js';
@@ -95,15 +96,19 @@ export class UmbImageCropperEditorModalElement extends UmbModalBaseElement<
 
 	async #getSrc() {
 		const { data } = await this.#urlRepository.requestItems([this._unique]);
-		const item = data?.[0];
 
-		if (!item?.url) {
+		// Media whose file varies by culture is cropped on the file of the culture being edited.
+		const variantContext = await this.getContext(UMB_VARIANT_CONTEXT);
+		const url = umbGetMediaUrl(data?.[0], await variantContext?.getDisplayCulture());
+		const extension = url?.split(/[#?]/)[0].split('.').pop()?.toLowerCase();
+
+		if (!url) {
 			this._isCroppable = false;
 			this._imageCropperValue = undefined;
 			return;
 		}
 
-		if (item.extension && this.#imageFileTypes?.includes(item.extension)) {
+		if (extension && this.#imageFileTypes?.includes(extension)) {
 			this._isCroppable = true;
 		}
 
@@ -119,7 +124,7 @@ export class UmbImageCropperEditorModalElement extends UmbModalBaseElement<
 
 		const value: UmbImageCropperPropertyEditorValue = {
 			...this.value,
-			src: item.url,
+			src: url,
 			crops,
 			focalPoint: this.value.focalPoint ?? null,
 		};

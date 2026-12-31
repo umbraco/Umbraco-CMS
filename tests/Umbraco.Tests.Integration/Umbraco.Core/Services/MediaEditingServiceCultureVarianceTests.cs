@@ -366,6 +366,38 @@ internal sealed class MediaEditingServiceCultureVarianceTests : UmbracoIntegrati
         Assert.AreNotEqual("Updated English", MediaService.GetById(createModel.Key.Value)!.GetCultureName("en-US"));
     }
 
+    [Test]
+    public async Task Can_Create_Culture_Variant_Media_Concurrently()
+    {
+        if (BaseTestDatabase.IsSqlite())
+        {
+            Assert.Ignore("SQLite allows one writer at a time, so concurrent saves can't deadlock on the media tree lock.");
+        }
+
+        var mediaType = await CreateCultureVariantMediaTypeAsync();
+        mediaType.AllowedContentTypes = [new ContentTypeSort(mediaType.Key, 0, mediaType.Alias)];
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+        var parent = MediaService.CreateMedia("ignored", Constants.System.Root, mediaType.Alias);
+        parent.SetCultureName("Parent", "en-US");
+        MediaService.Save(parent);
+
+        var creates = new List<Task<Attempt<MediaCreateResult, ContentEditingOperationStatus>>>();
+        using (ExecutionContext.SuppressFlow())
+        {
+            for (var i = 0; i < 24; i++)
+            {
+                MediaCreateModel createModel = CreateModel(mediaType, "en-US", "da-DK");
+                createModel.ParentKey = parent.Key;
+                creates.Add(Task.Run(() => MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey)));
+            }
+        }
+
+        Attempt<MediaCreateResult, ContentEditingOperationStatus>[] results = await Task.WhenAll(creates);
+
+        Assert.That(results.Select(result => result.Status), Is.All.EqualTo(ContentEditingOperationStatus.Success));
+        Assert.AreEqual(24, MediaService.CountChildren(parent.Id));
+    }
+
     [TestCase("en-US", new[] { "Apple", "Zebra" })]
     [TestCase("da-DK", new[] { "Zebra", "Apple" })]
     public async Task Can_Sort_Children_By_Name_In_A_Culture(string culture, string[] expectedEnglishNames)

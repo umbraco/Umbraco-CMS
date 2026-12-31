@@ -1,7 +1,9 @@
-import { UmbMediaUrlRepository } from '../../media/url/index.js';
+import { UmbMediaUrlRepository, umbGetMediaUrl } from '../../media/url/index.js';
+import type { UmbMediaUrlModel } from '../../media/url/types.js';
 import { css, customElement, html, nothing, property, state, when } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
 
 @customElement('umb-media-image')
 export class UmbMediaImageElement extends UmbLitElement {
@@ -42,6 +44,28 @@ export class UmbMediaImageElement extends UmbLitElement {
 
 	#intersectionObserver?: IntersectionObserver;
 
+	#item?: UmbMediaUrlModel;
+
+	#culture?: string | null;
+
+	constructor() {
+		super();
+
+		// Media whose file varies by culture shows the file of the culture being displayed.
+		this.consumeContext(UMB_VARIANT_CONTEXT, (context) => {
+			this.observe(
+				context?.displayCulture,
+				(culture) => {
+					this.#culture = culture;
+					if (this.#item) {
+						this._imageUrl = umbGetMediaUrl(this.#item, this.#culture) ?? '';
+					}
+				},
+				'_observeDisplayCulture',
+			);
+		});
+	}
+
 	override connectedCallback() {
 		super.connectedCallback();
 
@@ -67,7 +91,8 @@ export class UmbMediaImageElement extends UmbLitElement {
 		if (!this.unique) throw new Error('Unique is missing');
 		const { data } = await this.#mediaRepository.requestItems([this.unique]);
 
-		this._imageUrl = data?.[0]?.url ?? '';
+		this.#item = data?.[0];
+		this._imageUrl = umbGetMediaUrl(this.#item, this.#culture) ?? '';
 		this._isLoading = false;
 	}
 

@@ -1,10 +1,11 @@
+import type { UmbSortChildrenOfMediaByFieldArgs } from '../types.js';
 import { UmbSortChildrenOfMediaServerDataSource } from './sort-children-of.server.data.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { ContentSortFieldModel } from '@umbraco-cms/backoffice/external/backend-api';
+import { UMB_APP_LANGUAGE_CONTEXT } from '@umbraco-cms/backoffice/language';
 import type {
 	UmbSortChildrenByFieldOption,
 	UmbSortChildrenOfArgs,
-	UmbSortChildrenOfByFieldArgs,
 	UmbSortChildrenOfRepository,
 } from '@umbraco-cms/backoffice/tree';
 
@@ -18,10 +19,12 @@ export class UmbSortChildrenOfMediaRepository extends UmbControllerBase implemen
 		return this.#dataSource.sortChildrenOf(args);
 	}
 
-	async sortChildrenOfByField(args: UmbSortChildrenOfByFieldArgs) {
+	async sortChildrenOfByField(args: UmbSortChildrenOfMediaByFieldArgs) {
 		if (args.unique === undefined) throw new Error('Unique is missing');
 
-		return this.#dataSource.sortChildrenOfByField(args);
+		// culture variant media is sorted by its name in the given culture, or else the language the user is viewing
+		const culture = args.culture ?? (await this.getContext(UMB_APP_LANGUAGE_CONTEXT))?.getAppCulture();
+		return this.#dataSource.sortChildrenOfByField({ ...args, culture });
 	}
 
 	async requestSortByFieldOptions(): Promise<Array<UmbSortChildrenByFieldOption>> {
