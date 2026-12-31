@@ -116,7 +116,7 @@ Full spec: See OpenApi.json or Swagger UI at `/umbraco/swagger`
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | Technologies, project structure, dependencies, design patterns and the reasons behind them, SignalR hubs, limitations, performance |
 | [docs/adding-endpoints.md](docs/adding-endpoints.md) | Controller naming and patterns, error handling with `Attempt` and ProblemDetails, the add-an-endpoint workflow, quality gates, common pitfalls |
-| [docs/versioning.md](docs/versioning.md) | Versioning an endpoint the backoffice calls without renaming its generated client method |
+| [docs/versioning.md](docs/versioning.md) | Versioning an endpoint the backoffice calls without renaming its generated client method, and keeping the API working for an already-loaded older client during a rolling upgrade |
 | [docs/security.md](docs/security.md) | Authorization policies, external login providers, input validation, security anti-patterns |
 | [docs/build-and-test.md](docs/build-and-test.md) | Project build and test commands, test locations and focus |
 | [docs/known-issues.md](docs/known-issues.md) | Domain edge cases, known gotchas, code smells, technical debt |

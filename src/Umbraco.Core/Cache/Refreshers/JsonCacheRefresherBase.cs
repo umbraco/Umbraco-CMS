@@ -41,6 +41,9 @@ public abstract class JsonCacheRefresherBase<TNotification, TJsonPayload> : Cach
     {
     }
 
+    /// <inheritdoc />
+    public virtual string? GetRefreshAllPayload() => null;
+
     #region Json
 
     /// <summary>

@@ -23,4 +23,15 @@ public interface IJsonCacheRefresher : ICacheRefresher
     /// clear in-memory state should override this member.
     /// </remarks>
     void RefreshInternal(string json) => Refresh(json);
+
+    /// <summary>
+    /// Gets a payload that refreshes everything this refresher's payloads can cover.
+    /// </summary>
+    /// <returns>The payload, or <c>null</c> when the refresher has no such payload.</returns>
+    /// <remarks>
+    /// Used in place of a payload this refresher can't read, for example one written by a newer release that shares the
+    /// cache instructions during a rolling upgrade, so the caches the unreadable payload would have refreshed don't go
+    /// stale. When this returns <c>null</c>, the unreadable instruction is skipped.
+    /// </remarks>
+    string? GetRefreshAllPayload() => null;
 }

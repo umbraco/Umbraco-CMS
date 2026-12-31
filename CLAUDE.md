@@ -17,6 +17,7 @@ This file is the entry point to the repository's agent documentation. It holds t
 | Before you... | Read or use |
 |---|---|
 | Change a public C# type, constructor, method or interface | [docs/breaking-changes.md](docs/breaking-changes.md) |
+| Change schema, stored data, cache refresher payloads, cached formats, locks, auth or the Management API in a minor or patch | [docs/rolling-upgrades.md](docs/rolling-upgrades.md): expand, never contract. An earlier release of the same major keeps running against the same shared state |
 | Deprecate or remove a public backoffice (TypeScript) API | [Backoffice: deprecation](src/Umbraco.Web.UI.Client/docs/deprecation.md) and the `general-deprecate-api` skill |
 | Add a service, or decide which project new code belongs in | [docs/architecture.md](docs/architecture.md) |
 | Create a branch, write a commit message, or open a PR | [docs/git-workflow.md](docs/git-workflow.md) |
@@ -105,6 +106,7 @@ Build, test and format commands are in [docs/build-and-ci.md](docs/build-and-ci.
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | Projects, repository structure, project dependencies, architecture patterns, persistence layers, API versioning, known limitations |
 | [docs/breaking-changes.md](docs/breaking-changes.md) | Obsolete constructors and methods, default interface implementations, removal schedule |
+| [docs/rolling-upgrades.md](docs/rolling-upgrades.md) | Runtime compatibility with an earlier release of the same major during a rolling upgrade, distributed background jobs |
 | [docs/git-workflow.md](docs/git-workflow.md) | Branch naming, PR process and naming, commit messages |
 | [docs/build-and-ci.md](docs/build-and-ci.md) | Commands, package management, build configuration, build and release pipelines, pull request builds, SBOM pipeline, Claude GitHub workflows and labels |
 | [docs/testing.md](docs/testing.md) | Running tests, integration-test database configuration |

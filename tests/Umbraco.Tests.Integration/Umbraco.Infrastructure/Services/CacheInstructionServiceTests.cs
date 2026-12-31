@@ -1,21 +1,20 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Changes;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Infrastructure.Services;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
-using Umbraco.Extensions;
 using IScope = Umbraco.Cms.Infrastructure.Scoping.IScope;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
@@ -35,10 +34,15 @@ internal sealed class CacheInstructionServiceTests : UmbracoIntegrationTest
     {
         base.CustomTestSetup(builder);
         builder.AddNotificationHandler<UserCacheRefresherNotification, UserCacheRefresherNotificationHandler>();
+        builder.CacheRefreshers().Add<RecordingCacheRefresher>();
     }
 
     [TearDown]
-    public void ClearNotificationHandler() => UserCacheRefresherNotificationHandler.Refreshing = null;
+    public void ClearNotificationHandler()
+    {
+        UserCacheRefresherNotificationHandler.Refreshing = null;
+        RecordingCacheRefresher.Reset();
+    }
 
     [Test]
     public void Does_Not_Hold_A_Scope_While_Refreshing_Caches()
@@ -358,6 +362,77 @@ internal sealed class CacheInstructionServiceTests : UmbracoIntegrationTest
         Assert.That(notified, Is.EqualTo(1));
     }
 
+    [Test]
+    public void Instructions_After_One_For_An_Unregistered_Refresher_Are_Still_Processed()
+    {
+        var sut = (CacheInstructionService)GetRequiredService<ICacheInstructionService>();
+
+        sut.DeliverInstructions(
+            [
+                new RefreshInstruction(Guid.NewGuid(), RefreshMethodType.RefreshAll, Guid.Empty, 0, null!, null!),
+                CreateRecordingInstruction("""[{"changeTypes":"RefreshNode"}]"""),
+            ],
+            AlternateIdentity);
+
+        sut.ProcessAllInstructions(CacheRefreshers, CancellationToken, LocalIdentity);
+
+        Assert.That(RecordingCacheRefresher.Refreshed, Is.EqualTo(new[] { TreeChangeTypes.RefreshNode }));
+    }
+
+    [Test]
+    public void Instructions_After_One_With_An_Unreadable_Payload_Are_Still_Processed()
+    {
+        var sut = (CacheInstructionService)GetRequiredService<ICacheInstructionService>();
+
+        sut.DeliverInstructions(
+            [
+                new RefreshInstruction(UserCacheRefresher.UniqueId, RefreshMethodType.RefreshByJson, Guid.Empty, 0, null!, """[{"key":"not-a-guid"}]"""),
+                CreateRecordingInstruction("""[{"changeTypes":"RefreshNode"}]"""),
+            ],
+            AlternateIdentity);
+
+        sut.ProcessAllInstructions(CacheRefreshers, CancellationToken, LocalIdentity);
+
+        Assert.That(RecordingCacheRefresher.Refreshed, Is.EqualTo(new[] { TreeChangeTypes.RefreshNode }));
+    }
+
+    [Test]
+    public void Unreadable_Payload_Is_Replaced_By_The_Refreshers_Refresh_All_Payload()
+    {
+        var sut = (CacheInstructionService)GetRequiredService<ICacheInstructionService>();
+        RecordingCacheRefresher.ProvidesRefreshAllPayload = true;
+
+        // An enum value this release doesn't define, as a newer release could send.
+        sut.DeliverInstructions([CreateRecordingInstruction("""[{"changeTypes":"NotAChangeType"}]""")], AlternateIdentity);
+
+        sut.ProcessAllInstructions(CacheRefreshers, CancellationToken, LocalIdentity);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RecordingCacheRefresher.RefreshedInternal, Is.EqualTo(new[] { TreeChangeTypes.RefreshAll }));
+            Assert.That(RecordingCacheRefresher.Refreshed, Is.EqualTo(new[] { TreeChangeTypes.RefreshAll }));
+        });
+    }
+
+    [Test]
+    public void Unreadable_Payload_Is_Skipped_When_The_Refresher_Has_No_Refresh_All_Payload()
+    {
+        var sut = (CacheInstructionService)GetRequiredService<ICacheInstructionService>();
+
+        sut.DeliverInstructions([CreateRecordingInstruction("""[{"changeTypes":"NotAChangeType"}]""")], AlternateIdentity);
+
+        var result = sut.ProcessAllInstructions(CacheRefreshers, CancellationToken, LocalIdentity);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RecordingCacheRefresher.Refreshed, Is.Empty);
+            Assert.That(result.LastId, Is.EqualTo(1), "The unreadable instruction was not consumed, so it would be processed again.");
+        });
+    }
+
+    private static RefreshInstruction CreateRecordingInstruction(string jsonPayload)
+        => new(RecordingCacheRefresher.UniqueId, RefreshMethodType.RefreshByJson, Guid.Empty, 0, null!, jsonPayload);
+
     private void CreateAndDeliveryMultipleInstructions(CacheInstructionService sut)
     {
         for (var i = 0; i < 3; i++)
@@ -372,5 +447,44 @@ internal sealed class CacheInstructionServiceTests : UmbracoIntegrationTest
         public static Action<UserCacheRefresherNotification>? Refreshing { get; set; }
 
         public void Handle(UserCacheRefresherNotification notification) => Refreshing?.Invoke(notification);
+    }
+
+    internal sealed class RecordingCacheRefresher : PayloadCacheRefresherBase<UserCacheRefresherNotification, RecordingCacheRefresher.JsonPayload>
+    {
+        public static readonly Guid UniqueId = new("6D1F0E5B-2A8C-4F3E-9B7D-1C4A5E8F2B90");
+
+        public RecordingCacheRefresher(AppCaches appCaches, IJsonSerializer serializer, IEventAggregator eventAggregator, ICacheRefresherNotificationFactory factory)
+            : base(appCaches, serializer, eventAggregator, factory)
+        {
+        }
+
+        public static bool ProvidesRefreshAllPayload { get; set; }
+
+        public static List<TreeChangeTypes> Refreshed { get; } = [];
+
+        public static List<TreeChangeTypes> RefreshedInternal { get; } = [];
+
+        public override Guid RefresherUniqueId => UniqueId;
+
+        public override string Name => nameof(RecordingCacheRefresher);
+
+        public static void Reset()
+        {
+            ProvidesRefreshAllPayload = false;
+            Refreshed.Clear();
+            RefreshedInternal.Clear();
+        }
+
+        public override void Refresh(JsonPayload[] payloads) => Refreshed.AddRange(payloads.Select(x => x.ChangeTypes));
+
+        public override void RefreshInternal(JsonPayload[] payloads) => RefreshedInternal.AddRange(payloads.Select(x => x.ChangeTypes));
+
+        public override string? GetRefreshAllPayload()
+            => ProvidesRefreshAllPayload ? Serialize(new JsonPayload { ChangeTypes = TreeChangeTypes.RefreshAll }) : null;
+
+        public sealed class JsonPayload
+        {
+            public TreeChangeTypes ChangeTypes { get; init; }
+        }
     }
 }

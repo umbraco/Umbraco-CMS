@@ -155,7 +155,7 @@ Follow the procedure in `references/impact-analysis.md`.
 
 ### 6. Breaking Changes Check
 
-**Skip this step if PR scope is docs-only or test-only. If config-only, only check for dependency version changes that could break consumers.**
+**Skip this step if PR scope is docs-only or test-only. If config-only, only check for dependency version changes that could break consumers or change a persisted format (see "Rolling-Upgrade (Runtime) Compatibility" in the reference).**
 
 Follow the procedure in `references/breaking-changes.md`.
 

@@ -42,3 +42,15 @@ produced:
 - Update `OpenApi.json` and regenerate the backoffice client afterwards (see [Updating `OpenApi.json`](../CLAUDE.md#updating-openapijson)).
 
 Operation ID generation itself lives in Api.Common: see [OpenAPI and Serialization](../../Umbraco.Cms.Api.Common/docs/openapi-and-serialization.md).
+
+## Runtime compatibility across releases
+
+A browser keeps running the backoffice bundle it loaded until it reloads. During a rolling upgrade ([rolling upgrades](../../../docs/rolling-upgrades.md)), that bundle talks to a newer release after a slot swap, or to a mix of releases in a farm without sticky sessions.
+
+So within a major, the API must keep serving an **already-loaded older client**:
+
+- Don't remove or rename endpoints, request or response properties, or enum values that client sends or expects.
+- Don't make an existing request property required.
+- Where a newer client calls a new endpoint that an older server in the same farm may answer, handle the 404 gracefully.
+
+The backoffice OpenIddict application is created or updated at startup by every instance (`BackOfficeApplicationManager`). Changes to its descriptor (permissions, redirect URIs, client type) must be additive, so that the definition each release writes works for both.

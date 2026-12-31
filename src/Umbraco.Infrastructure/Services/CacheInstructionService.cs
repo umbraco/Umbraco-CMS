@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,7 @@ namespace Umbraco.Cms
             private readonly IRepositoryCacheVersionService _repositoryCacheVersionService;
             private readonly IProfilingLogger _profilingLogger;
             private readonly Lock _syncLock = new();
+            private readonly ConcurrentDictionary<Guid, byte> _unregisteredRefresherIds = new();
 
             /// <summary>
             /// Initializes a new instance of the <see cref="CacheInstructionService"/> class.
@@ -470,7 +472,7 @@ namespace Umbraco.Cms
                 // Execute remote instructions & update lastId.
                 try
                 {
-                    var result = NotifyRefreshers(cacheRefreshers, instructionBatch, processed, target, cancellationToken);
+                    var result = NotifyRefreshers(cacheRefreshers, instructionBatch, instruction.Id, processed, target, cancellationToken);
                     if (result)
                     {
                         // If all instructions were processed, set the last id.
@@ -490,7 +492,7 @@ namespace Umbraco.Cms
                     // We cannot throw here because this invalid instruction will just keep getting processed over and over and errors
                     // will be thrown over and over. The only thing we can do is ignore and move on.
                     lastId = instruction.Id;
-                    return false;
+                    return true;
                 }
             }
 
@@ -504,6 +506,7 @@ namespace Umbraco.Cms
             private bool NotifyRefreshers(
                 CacheRefresherCollection cacheRefreshers,
                 IEnumerable<RefreshInstruction> instructions,
+                int dtoId,
                 HashSet<RefreshInstruction> processed,
                 RefreshTarget target,
                 CancellationToken cancellationToken)
@@ -522,32 +525,68 @@ namespace Umbraco.Cms
                         continue;
                     }
 
-                    switch (instruction.RefreshType)
+                    // Each instruction is handled on its own, so one that can't be executed doesn't cost the rest of the
+                    // batch their cache refresh. It can never succeed on this server, so it's skipped rather than retried.
+                    if (cacheRefreshers[instruction.RefresherId] is null)
                     {
-                        case RefreshMethodType.RefreshAll:
-                            RefreshAll(cacheRefreshers, instruction.RefresherId);
-                            break;
-                        case RefreshMethodType.RefreshByGuid:
-                            RefreshByGuid(cacheRefreshers, instruction.RefresherId, instruction.GuidId);
-                            break;
-                        case RefreshMethodType.RefreshById:
-                            RefreshById(cacheRefreshers, instruction.RefresherId, instruction.IntId);
-                            break;
-                        case RefreshMethodType.RefreshByIds:
-                            RefreshByIds(cacheRefreshers, instruction.RefresherId, instruction.JsonIds);
-                            break;
-                        case RefreshMethodType.RefreshByJson:
-                            RefreshByJson(cacheRefreshers, instruction.RefresherId, instruction.JsonPayload, target);
-                            break;
-                        case RefreshMethodType.RemoveById:
-                            RemoveById(cacheRefreshers, instruction.RefresherId, instruction.IntId);
-                            break;
+                        LogUnregisteredRefresher(instruction.RefresherId);
+                    }
+                    else
+                    {
+                        try
+                        {
+                            ExecuteInstruction(cacheRefreshers, instruction, target);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError(
+                                ex,
+                                "DISTRIBUTED CACHE IS NOT UPDATED. Failed to execute a {RefreshType} instruction for cache refresher {RefresherId} in instructions {DtoId}. The instruction is being skipped.",
+                                instruction.RefreshType,
+                                instruction.RefresherId,
+                                dtoId);
+                        }
                     }
 
                     processed.Add(instruction);
                 }
 
                 return true;
+            }
+
+            private void LogUnregisteredRefresher(Guid refresherId)
+            {
+                if (_unregisteredRefresherIds.TryAdd(refresherId, 0))
+                {
+                    _logger.LogWarning(
+                        "Skipping cache instructions for cache refresher {RefresherId}, which isn't registered. A newer release sharing the cache instructions may have added it, for example during a rolling upgrade.",
+                        refresherId);
+                }
+            }
+
+            private void ExecuteInstruction(CacheRefresherCollection cacheRefreshers, RefreshInstruction instruction, RefreshTarget target)
+            {
+                switch (instruction.RefreshType)
+                {
+                    case RefreshMethodType.RefreshAll:
+                        RefreshAll(cacheRefreshers, instruction.RefresherId);
+                        break;
+                    case RefreshMethodType.RefreshByGuid:
+                        RefreshByGuid(cacheRefreshers, instruction.RefresherId, instruction.GuidId);
+                        break;
+                    case RefreshMethodType.RefreshById:
+                        RefreshById(cacheRefreshers, instruction.RefresherId, instruction.IntId);
+                        break;
+                    case RefreshMethodType.RefreshByIds:
+                        RefreshByIds(cacheRefreshers, instruction.RefresherId, instruction.JsonIds);
+                        break;
+                    case RefreshMethodType.RefreshByJson:
+                        RefreshByJson(cacheRefreshers, instruction.RefresherId, instruction.JsonPayload, target);
+                        break;
+                    case RefreshMethodType.RemoveById:
+                        RemoveById(cacheRefreshers, instruction.RefresherId, instruction.IntId);
+                        break;
+                }
             }
 
             private void RefreshAll(CacheRefresherCollection cacheRefreshers, Guid uniqueIdentifier)
@@ -594,6 +633,28 @@ namespace Umbraco.Cms
                     return;
                 }
 
+                try
+                {
+                    RefreshByJson(refresher, jsonPayload, target);
+                }
+                catch (JsonException ex)
+                {
+                    var refreshAllPayload = refresher.GetRefreshAllPayload();
+                    if (refreshAllPayload is null)
+                    {
+                        throw;
+                    }
+
+                    _logger.LogWarning(
+                        ex,
+                        "Could not read a payload for cache refresher {RefresherId}, so everything it covers is being refreshed instead. A newer release sharing the cache instructions may have extended the payload, for example during a rolling upgrade.",
+                        refresher.RefresherUniqueId);
+                    RefreshByJson(refresher, refreshAllPayload, target);
+                }
+            }
+
+            private static void RefreshByJson(IJsonCacheRefresher refresher, string jsonPayload, RefreshTarget target)
+            {
                 refresher.RefreshInternal(jsonPayload);
                 if (target == RefreshTarget.AllCaches)
                 {
