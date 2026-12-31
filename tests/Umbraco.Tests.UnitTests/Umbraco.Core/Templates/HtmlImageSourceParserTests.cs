@@ -330,4 +330,17 @@ public class HtmlImageSourceParserTests
             """<div><img data-udi="umb://media/81BB2036034F418BB61FC7160D68DCD4" src="/media/1001/image.jpg" /></div>""",
             actual);
     }
+
+    [Test]
+    public void Ensure_ImageSources_Leaves_The_Source_Empty_For_Media_Without_A_File()
+    {
+        var sourceHtml = """<div><img data-udi="umb://media/81BB2036034F418BB61FC7160D68DCD4" src="/media/1001/image.jpg?rmode=max&amp;width=40" /></div>""";
+
+        var parser = new HtmlImageSourceParser(guid => string.Empty, NoopSigner());
+        var actual = parser.EnsureImageSources(sourceHtml);
+
+        Assert.AreEqual(
+            """<div><img data-udi="umb://media/81BB2036034F418BB61FC7160D68DCD4" src="" /></div>""",
+            actual);
+    }
 }

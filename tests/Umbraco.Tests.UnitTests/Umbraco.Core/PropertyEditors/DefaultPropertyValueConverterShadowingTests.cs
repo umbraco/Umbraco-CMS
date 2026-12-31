@@ -18,6 +18,7 @@ using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Templates;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 
@@ -51,7 +52,8 @@ public class DefaultPropertyValueConverterShadowingTests
             Mock.Of<IPublishedUrlProvider>(),
             Mock.Of<IPublishedValueFallback>(),
             Mock.Of<IJsonSerializer>(),
-            Mock.Of<IApiMediaWithCropsBuilder>());
+            Mock.Of<IApiMediaWithCropsBuilder>(),
+            Mock.Of<IPublishedMediaStatusFilteringService>());
 
         IPublishedPropertyType propertyType = PublishedPropertyType(
             Constants.PropertyEditors.Aliases.MediaPicker3,
@@ -73,7 +75,8 @@ public class DefaultPropertyValueConverterShadowingTests
             Mock.Of<IPublishedUrlProvider>(),
             Mock.Of<IPublishedValueFallback>(),
             Mock.Of<IJsonSerializer>(),
-            Mock.Of<IApiMediaWithCropsBuilder>());
+            Mock.Of<IApiMediaWithCropsBuilder>(),
+            Mock.Of<IPublishedMediaStatusFilteringService>());
 
         IPublishedPropertyType propertyType = PublishedPropertyType(
             Constants.PropertyEditors.Aliases.SingleMediaPicker,

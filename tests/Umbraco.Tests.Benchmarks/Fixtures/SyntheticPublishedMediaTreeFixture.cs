@@ -184,7 +184,7 @@ internal sealed class SyntheticPublishedMediaTreeFixture
         var mediaCache = new MediaCache(cacheService, navigationService);
 
         NavigationQueryService = navigationService;
-        StatusFilteringService = new PublishedMediaStatusFilteringService(mediaCache, cacheService);
+        StatusFilteringService = new PublishedMediaStatusFilteringService(mediaCache, cacheService, Mock.Of<IVariationContextAccessor>());
 
         Root = (await cacheService.GetByKeyAsync(RootKey))!;
     }

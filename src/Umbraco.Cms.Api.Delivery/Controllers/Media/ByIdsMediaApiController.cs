@@ -1,9 +1,12 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
 using Umbraco.Extensions;
 
@@ -12,8 +15,23 @@ namespace Umbraco.Cms.Api.Delivery.Controllers.Media;
 [ApiVersion("2.0")]
 public class ByIdsMediaApiController : MediaApiControllerBase
 {
-    public ByIdsMediaApiController(IPublishedMediaCache publishedMediaCache, IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder)
-        : base(publishedMediaCache, apiMediaWithCropsResponseBuilder)
+    [ActivatorUtilitiesConstructor]
+    public ByIdsMediaApiController(
+        IPublishedMediaCache publishedMediaCache,
+        IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
+        : base(publishedMediaCache, apiMediaWithCropsResponseBuilder, publishedMediaStatusFilteringService)
+    {
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    public ByIdsMediaApiController(
+        IPublishedMediaCache publishedMediaCache,
+        IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder)
+        : this(
+            publishedMediaCache,
+            apiMediaWithCropsResponseBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
     {
     }
 
@@ -30,10 +48,7 @@ public class ByIdsMediaApiController : MediaApiControllerBase
 
     private IActionResult HandleRequest(HashSet<Guid> ids)
     {
-        IPublishedContent[] mediaItems = ids
-            .Select(PublishedMediaCache.GetById)
-            .WhereNotNull()
-            .ToArray();
+        IPublishedContent[] mediaItems = GetAvailableMedia(ids).ToArray();
 
         IApiMediaWithCropsResponse[] apiMediaItems = mediaItems
             .Select(BuildApiMediaWithCrops)

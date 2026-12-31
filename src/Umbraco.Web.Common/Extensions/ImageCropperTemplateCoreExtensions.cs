@@ -192,6 +192,10 @@ public static class ImageCropperTemplateCoreExtensions
     /// ]]></example>
     /// </param>
     /// <param name="urlMode">The url mode.</param>
+    /// <param name="culture">
+    ///     The culture of the media file to crop, which matters when the file varies by culture; <c>null</c> for the
+    ///     current culture.
+    /// </param>
     /// <returns>
     ///     The URL of the cropped image.
     /// </returns>
@@ -211,7 +215,8 @@ public static class ImageCropperTemplateCoreExtensions
         bool useCropDimensions = false,
         bool cacheBuster = true,
         string? furtherOptions = null,
-        UrlMode urlMode = UrlMode.Default) =>
+        UrlMode urlMode = UrlMode.Default,
+        string? culture = null) =>
         mediaItem.GetCropUrl(
             imageUrlGenerator,
             publishedValueFallback,
@@ -229,7 +234,165 @@ public static class ImageCropperTemplateCoreExtensions
             useCropDimensions,
             cacheBuster,
             furtherOptions,
-            urlMode);
+            urlMode,
+            culture);
+
+    /// <summary>
+    ///     Gets the underlying image processing service URL from the IPublishedContent item.
+    /// </summary>
+    /// <param name="mediaItem">The IPublishedContent item.</param>
+    /// <param name="imageUrlGenerator">The image URL generator.</param>
+    /// <param name="publishedValueFallback">The published value fallback.</param>
+    /// <param name="publishedUrlProvider">The published URL provider.</param>
+    /// <param name="width">The width of the output image.</param>
+    /// <param name="height">The height of the output image.</param>
+    /// <param name="propertyAlias">Property alias of the property containing the JSON data.</param>
+    /// <param name="cropAlias">The crop alias.</param>
+    /// <param name="quality">Quality percentage of the output image.</param>
+    /// <param name="imageCropMode">The image crop mode.</param>
+    /// <param name="imageCropAnchor">The image crop anchor.</param>
+    /// <param name="preferFocalPoint">
+    ///     Use focal point, to generate an output image using the focal point instead of the
+    ///     predefined crop.
+    /// </param>
+    /// <param name="useCropDimensions">
+    ///     Use crop dimensions to have the output image sized according to the predefined crop
+    ///     sizes, this will override the width and height parameters.
+    /// </param>
+    /// <param name="cacheBuster">
+    ///     Add a serialized date of the last edit of the item to ensure client cache refresh when
+    ///     updated.
+    /// </param>
+    /// <param name="furtherOptions">
+    ///     These are any query string parameters (formatted as query strings) that ImageProcessor supports. For example:
+    ///     <example><![CDATA[
+    /// furtherOptions: "bgcolor=fff"
+    /// ]]></example>
+    /// </param>
+    /// <param name="urlMode">The url mode.</param>
+    /// <returns>
+    ///     The URL of the cropped image.
+    /// </returns>
+    [Obsolete("Please use the overload taking a culture. Scheduled for removal in Umbraco 22.")]
+    public static string? GetCropUrl(
+        this IPublishedContent mediaItem,
+        IImageUrlGenerator imageUrlGenerator,
+        IPublishedValueFallback publishedValueFallback,
+        IPublishedUrlProvider publishedUrlProvider,
+        int? width,
+        int? height,
+        string propertyAlias,
+        string? cropAlias,
+        int? quality,
+        ImageCropMode? imageCropMode,
+        ImageCropAnchor? imageCropAnchor,
+        bool preferFocalPoint,
+        bool useCropDimensions,
+        bool cacheBuster,
+        string? furtherOptions,
+        UrlMode urlMode)
+        => mediaItem.GetCropUrl(
+            imageUrlGenerator,
+            publishedValueFallback,
+            publishedUrlProvider,
+            width,
+            height,
+            propertyAlias,
+            cropAlias,
+            quality,
+            imageCropMode,
+            imageCropAnchor,
+            preferFocalPoint,
+            useCropDimensions,
+            cacheBuster,
+            furtherOptions,
+            urlMode,
+            culture: null);
+
+    /// <summary>
+    ///     Gets the underlying image processing service URL from the MediaWithCrops item.
+    /// </summary>
+    /// <param name="mediaWithCrops">The MediaWithCrops item.</param>
+    /// <param name="imageUrlGenerator">The image URL generator.</param>
+    /// <param name="publishedValueFallback">The published value fallback.</param>
+    /// <param name="publishedUrlProvider">The published URL provider.</param>
+    /// <param name="width">The width of the output image.</param>
+    /// <param name="height">The height of the output image.</param>
+    /// <param name="propertyAlias">Property alias of the property containing the JSON data.</param>
+    /// <param name="cropAlias">The crop alias.</param>
+    /// <param name="quality">Quality percentage of the output image.</param>
+    /// <param name="imageCropMode">The image crop mode.</param>
+    /// <param name="imageCropAnchor">The image crop anchor.</param>
+    /// <param name="preferFocalPoint">
+    ///     Use focal point, to generate an output image using the focal point instead of the
+    ///     predefined crop.
+    /// </param>
+    /// <param name="useCropDimensions">
+    ///     Use crop dimensions to have the output image sized according to the predefined crop
+    ///     sizes, this will override the width and height parameters.
+    /// </param>
+    /// <param name="cacheBuster">
+    ///     Add a serialized date of the last edit of the item to ensure client cache refresh when
+    ///     updated.
+    /// </param>
+    /// <param name="furtherOptions">
+    ///     These are any query string parameters (formatted as query strings) that ImageProcessor supports. For example:
+    ///     <example><![CDATA[
+    /// furtherOptions: "bgcolor=fff"
+    /// ]]></example>
+    /// </param>
+    /// <param name="urlMode">The url mode.</param>
+    /// <param name="culture">
+    ///     The culture of the media file to crop, which matters when the file varies by culture; <c>null</c> for the
+    ///     current culture.
+    /// </param>
+    /// <returns>
+    ///     The URL of the cropped image.
+    /// </returns>
+    public static string? GetCropUrl(
+        this MediaWithCrops mediaWithCrops,
+        IImageUrlGenerator imageUrlGenerator,
+        IPublishedValueFallback publishedValueFallback,
+        IPublishedUrlProvider publishedUrlProvider,
+        int? width = null,
+        int? height = null,
+        string propertyAlias = Constants.Conventions.Media.File,
+        string? cropAlias = null,
+        int? quality = null,
+        ImageCropMode? imageCropMode = null,
+        ImageCropAnchor? imageCropAnchor = null,
+        bool preferFocalPoint = false,
+        bool useCropDimensions = false,
+        bool cacheBuster = true,
+        string? furtherOptions = null,
+        UrlMode urlMode = UrlMode.Default,
+        string? culture = null)
+    {
+        if (mediaWithCrops == null)
+        {
+            throw new ArgumentNullException(nameof(mediaWithCrops));
+        }
+
+        return mediaWithCrops.Content.GetCropUrl(
+            imageUrlGenerator,
+            publishedValueFallback,
+            publishedUrlProvider,
+            mediaWithCrops.LocalCrops,
+            false,
+            width,
+            height,
+            propertyAlias,
+            cropAlias,
+            quality,
+            imageCropMode,
+            imageCropAnchor,
+            preferFocalPoint,
+            useCropDimensions,
+            cacheBuster,
+            furtherOptions,
+            urlMode,
+            culture);
+    }
 
     /// <summary>
     ///     Gets the underlying image processing service URL from the MediaWithCrops item.
@@ -267,35 +430,28 @@ public static class ImageCropperTemplateCoreExtensions
     /// <returns>
     ///     The URL of the cropped image.
     /// </returns>
+    [Obsolete("Please use the overload taking a culture. Scheduled for removal in Umbraco 22.")]
     public static string? GetCropUrl(
         this MediaWithCrops mediaWithCrops,
         IImageUrlGenerator imageUrlGenerator,
         IPublishedValueFallback publishedValueFallback,
         IPublishedUrlProvider publishedUrlProvider,
-        int? width = null,
-        int? height = null,
-        string propertyAlias = Constants.Conventions.Media.File,
-        string? cropAlias = null,
-        int? quality = null,
-        ImageCropMode? imageCropMode = null,
-        ImageCropAnchor? imageCropAnchor = null,
-        bool preferFocalPoint = false,
-        bool useCropDimensions = false,
-        bool cacheBuster = true,
-        string? furtherOptions = null,
-        UrlMode urlMode = UrlMode.Default)
-    {
-        if (mediaWithCrops == null)
-        {
-            throw new ArgumentNullException(nameof(mediaWithCrops));
-        }
-
-        return mediaWithCrops.Content.GetCropUrl(
+        int? width,
+        int? height,
+        string propertyAlias,
+        string? cropAlias,
+        int? quality,
+        ImageCropMode? imageCropMode,
+        ImageCropAnchor? imageCropAnchor,
+        bool preferFocalPoint,
+        bool useCropDimensions,
+        bool cacheBuster,
+        string? furtherOptions,
+        UrlMode urlMode)
+        => mediaWithCrops.GetCropUrl(
             imageUrlGenerator,
             publishedValueFallback,
             publishedUrlProvider,
-            mediaWithCrops.LocalCrops,
-            false,
             width,
             height,
             propertyAlias,
@@ -307,8 +463,8 @@ public static class ImageCropperTemplateCoreExtensions
             useCropDimensions,
             cacheBuster,
             furtherOptions,
-            urlMode);
-    }
+            urlMode,
+            culture: null);
 
     /// <summary>
     ///     Gets the underlying image processing service URL from the image path.
@@ -524,25 +680,26 @@ public static class ImageCropperTemplateCoreExtensions
         bool useCropDimensions = false,
         bool cacheBuster = true,
         string? furtherOptions = null,
-        UrlMode urlMode = UrlMode.Default)
+        UrlMode urlMode = UrlMode.Default,
+        string? culture = null)
     {
         if (mediaItem == null)
         {
             throw new ArgumentNullException(nameof(mediaItem));
         }
 
-        if (mediaItem.HasProperty(propertyAlias) == false || mediaItem.HasValue(publishedValueFallback, propertyAlias) == false)
+        if (mediaItem.HasProperty(propertyAlias) == false || mediaItem.HasValue(publishedValueFallback, propertyAlias, culture) == false)
         {
             return null;
         }
 
-        var mediaItemUrl = mediaItem.MediaUrl(publishedUrlProvider, propertyAlias: propertyAlias, mode: urlMode);
+        var mediaItemUrl = mediaItem.MediaUrl(publishedUrlProvider, culture: culture, mode: urlMode, propertyAlias: propertyAlias);
 
         // Only get crops from media when required and used
         if (localCropsOnly == false && (imageCropMode == ImageCropMode.Crop || imageCropMode == null))
         {
             // Get the default cropper value from the value converter
-            var cropperValue = mediaItem.Value(publishedValueFallback, propertyAlias);
+            var cropperValue = mediaItem.Value(publishedValueFallback, propertyAlias, culture);
 
             var mediaCrops = cropperValue as ImageCropperValue;
 
@@ -566,8 +723,8 @@ public static class ImageCropperTemplateCoreExtensions
         var cacheBusterValue =
             cacheBuster ? mediaItem.UpdateDate.ToFileTimeUtc().ToString("x", CultureInfo.InvariantCulture) : null;
 
-        var sourceWidth = mediaItem.Value<int?>(Constants.Conventions.Media.Width);
-        var sourceHeight = mediaItem.Value<int?>(Constants.Conventions.Media.Height);
+        var sourceWidth = mediaItem.Value<int?>(publishedValueFallback, Constants.Conventions.Media.Width, culture);
+        var sourceHeight = mediaItem.Value<int?>(publishedValueFallback, Constants.Conventions.Media.Height, culture);
 
         return GetCropUrl(
             mediaItemUrl,

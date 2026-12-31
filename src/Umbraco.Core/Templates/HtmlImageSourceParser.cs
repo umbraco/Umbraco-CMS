@@ -128,6 +128,13 @@ public sealed partial class HtmlImageSourceParser
                 return match.Value;
             }
 
+            if (mediaUrl.Length == 0)
+            {
+                // The media has no file to show, for example none in the requested culture. The query string on its
+                // own would point the image at the page itself.
+                return match.Value.Remove(src.Index, src.Length).Insert(src.Index, "src=\"\"");
+            }
+
             // Re-sign the URL so a rotated HMAC secret key doesn't break previously-authored images.
             // No-op when HMAC isn't configured.
             var queryString = src.Groups[2].Value;

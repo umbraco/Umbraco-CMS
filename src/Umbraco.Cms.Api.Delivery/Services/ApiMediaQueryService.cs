@@ -115,7 +115,7 @@ internal sealed class ApiMediaQueryService : IApiMediaQueryService
         }
 
         IPublishedContent? parent = Guid.TryParse(childrenOf, out Guid parentKey)
-            ? mediaCache.GetById(parentKey)
+            ? _publishedMediaStatusFilteringService.FilterAvailable([parentKey], culture: null).FirstOrDefault()
             : TryGetByPath(childrenOf, mediaCache);
 
         return parent?.Children(_mediaNavigationQueryService, _publishedMediaStatusFilteringService) ?? [];
@@ -212,5 +212,5 @@ internal sealed class ApiMediaQueryService : IApiMediaQueryService
 
     private IEnumerable<IPublishedContent> GetRootContent(IPublishedMediaCache mediaCache)
         => _mediaNavigationQueryService.TryGetRootKeys(out IEnumerable<Guid> rootKeys) is false ? []
-            : rootKeys.Select(x => mediaCache.GetById(false, x)).WhereNotNull();
+            : _publishedMediaStatusFilteringService.FilterAvailable(rootKeys, culture: null);
 }

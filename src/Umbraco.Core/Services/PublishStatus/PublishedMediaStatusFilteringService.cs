@@ -9,24 +9,29 @@ namespace Umbraco.Cms.Core.Services.Navigation;
 /// Filters published media based on availability.
 /// </summary>
 /// <remarks>
-/// NOTE: this class is basically a no-op implementation of IDocumentPublishStatusQueryService, because the published
-/// content extensions need a media equivalent to the content implementation.
-/// Incidentally, if we'll ever support variant and/or draft media, this comes in really handy :-)
+/// Media has no publishing, so media is available when it exists - and, when it varies by culture, has a name in the
+/// requested culture.
 /// </remarks>
 internal sealed class PublishedMediaStatusFilteringService : IPublishedMediaStatusFilteringService
 {
     private readonly IPublishedMediaCache _publishedMediaCache;
     private readonly IMediaCacheService _mediaCacheService;
+    private readonly IVariationContextAccessor _variationContextAccessor;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PublishedMediaStatusFilteringService"/> class.
     /// </summary>
     /// <param name="publishedMediaCache">The published media cache for retrieving media items.</param>
     /// <param name="mediaCacheService">The media cache service used to materialise candidate keys in batches.</param>
-    public PublishedMediaStatusFilteringService(IPublishedMediaCache publishedMediaCache, IMediaCacheService mediaCacheService)
+    /// <param name="variationContextAccessor">The variation context accessor, used for the culture when none is requested.</param>
+    public PublishedMediaStatusFilteringService(
+        IPublishedMediaCache publishedMediaCache,
+        IMediaCacheService mediaCacheService,
+        IVariationContextAccessor variationContextAccessor)
     {
         _publishedMediaCache = publishedMediaCache;
         _mediaCacheService = mediaCacheService;
+        _variationContextAccessor = variationContextAccessor;
     }
 
     /// <inheritdoc />
@@ -37,10 +42,27 @@ internal sealed class PublishedMediaStatusFilteringService : IPublishedMediaStat
     /// that need to enumerate the result more than once should buffer it themselves (.ToList() / .ToArray()).
     /// </remarks>
     public IEnumerable<IPublishedContent> FilterAvailable(IEnumerable<Guid> candidateKeys, string? culture)
-        => ChunkedTieredResolver.Resolve<Guid, IPublishedContent>(
-            candidateKeys,
-            ResolveCachedItems,
-            ResolvePersistedItems);
+    {
+        culture = ResolveCulture(culture);
+
+        return ChunkedTieredResolver.Resolve<Guid, IPublishedContent>(
+                candidateKeys,
+                ResolveCachedItems,
+                ResolvePersistedItems)
+            .Where(content => IsAvailableInCulture(content, culture));
+    }
+
+    /// <inheritdoc />
+    public bool IsAvailable(IPublishedContent media, string? culture)
+        => IsAvailableInCulture(media, ResolveCulture(culture));
+
+    private static bool IsAvailableInCulture(IPublishedContent media, string culture)
+        => culture == Constants.System.InvariantCulture
+           || media.ContentType.VariesByCulture() is false
+           || media.Cultures.ContainsKey(culture);
+
+    private string ResolveCulture(string? culture)
+        => culture ?? _variationContextAccessor.VariationContext?.Culture ?? string.Empty;
 
     /// <inheritdoc />
     public IEnumerable<IPublishedContent> Unfiltered(IEnumerable<Guid> candidateKeys)

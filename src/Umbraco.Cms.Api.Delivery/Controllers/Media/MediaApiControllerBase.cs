@@ -1,35 +1,62 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Api.Common.Builders;
 using Umbraco.Cms.Api.Delivery.Caching;
 using Umbraco.Cms.Api.Delivery.Filters;
 using Umbraco.Cms.Api.Delivery.Routing;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.DeliveryApi;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Api.Delivery.Controllers.Media;
 
 [DeliveryApiMediaAccess]
+[ContextualizeFromAcceptHeaders]
 [VersionedDeliveryApiRoute("media")]
 [ApiExplorerSettings(GroupName = "Media")]
 [OutputCache(PolicyName = Constants.DeliveryApi.OutputCache.MediaCachePolicy)]
 public abstract class MediaApiControllerBase : DeliveryApiControllerBase
 {
     private readonly IApiMediaWithCropsResponseBuilder _apiMediaWithCropsResponseBuilder;
+    private readonly IPublishedMediaStatusFilteringService _publishedMediaStatusFilteringService;
     private IPublishedMediaCache _publishedMediaCache;
 
-    protected MediaApiControllerBase(IPublishedMediaCache publishedMediaCache, IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder)
+    protected MediaApiControllerBase(
+        IPublishedMediaCache publishedMediaCache,
+        IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
     {
         _publishedMediaCache = publishedMediaCache;
         _apiMediaWithCropsResponseBuilder = apiMediaWithCropsResponseBuilder;
+        _publishedMediaStatusFilteringService = publishedMediaStatusFilteringService;
+    }
+
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    protected MediaApiControllerBase(
+        IPublishedMediaCache publishedMediaCache,
+        IApiMediaWithCropsResponseBuilder apiMediaWithCropsResponseBuilder)
+        : this(
+            publishedMediaCache,
+            apiMediaWithCropsResponseBuilder,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
+    {
     }
 
     protected IPublishedMediaCache PublishedMediaCache => _publishedMediaCache;
+
+    /// <summary>
+    ///     Gets the media items that are available in the requested culture.
+    /// </summary>
+    /// <param name="ids">The keys of the media items.</param>
+    /// <returns>The available media items; culture variant media without a name in the requested culture is left out.</returns>
+    protected IEnumerable<IPublishedContent> GetAvailableMedia(IEnumerable<Guid> ids)
+        => _publishedMediaStatusFilteringService.FilterAvailable(ids, culture: null);
 
     protected IApiMediaWithCropsResponse BuildApiMediaWithCrops(IPublishedContent media)
         => _apiMediaWithCropsResponseBuilder.Build(media);

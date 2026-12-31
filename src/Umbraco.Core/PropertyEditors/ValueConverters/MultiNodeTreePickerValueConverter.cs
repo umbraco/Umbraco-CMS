@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Extensions;
 
@@ -34,6 +35,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
     private readonly IPublishedMediaCache _mediaCache;
     private readonly IPublishedMemberCache _memberCache;
     private readonly IVariationContextAccessor _variationContextAccessor;
+    private readonly IPublishedMediaStatusFilteringService _publishedMediaStatusFilteringService;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MultiNodeTreePickerValueConverter" /> class.
@@ -46,6 +48,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
     /// <param name="mediaCache">The published media cache.</param>
     /// <param name="memberCache">The published member cache.</param>
     /// <param name="variationContextAccessor">The variation context accessor.</param>
+    /// <param name="publishedMediaStatusFilteringService">The service that filters out media that isn't available in the current culture.</param>
     public MultiNodeTreePickerValueConverter(
         IUmbracoContextAccessor umbracoContextAccessor,
         IMemberService memberService,
@@ -54,7 +57,8 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
         IPublishedContentCache contentCache,
         IPublishedMediaCache mediaCache,
         IPublishedMemberCache memberCache,
-        IVariationContextAccessor variationContextAccessor)
+        IVariationContextAccessor variationContextAccessor,
+        IPublishedMediaStatusFilteringService publishedMediaStatusFilteringService)
     {
         _umbracoContextAccessor = umbracoContextAccessor;
         _memberService = memberService;
@@ -64,6 +68,41 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
         _mediaCache = mediaCache;
         _memberCache = memberCache;
         _variationContextAccessor = variationContextAccessor;
+        _publishedMediaStatusFilteringService = publishedMediaStatusFilteringService;
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MultiNodeTreePickerValueConverter" /> class.
+    /// </summary>
+    /// <param name="umbracoContextAccessor">The Umbraco context accessor.</param>
+    /// <param name="memberService">The member service.</param>
+    /// <param name="apiContentBuilder">The API content builder.</param>
+    /// <param name="apiMediaBuilder">The API media builder.</param>
+    /// <param name="contentCache">The published content cache.</param>
+    /// <param name="mediaCache">The published media cache.</param>
+    /// <param name="memberCache">The published member cache.</param>
+    /// <param name="variationContextAccessor">The variation context accessor.</param>
+    [Obsolete("Please use the constructor taking all parameters. Scheduled for removal in Umbraco 22.")]
+    public MultiNodeTreePickerValueConverter(
+        IUmbracoContextAccessor umbracoContextAccessor,
+        IMemberService memberService,
+        IApiContentBuilder apiContentBuilder,
+        IApiMediaBuilder apiMediaBuilder,
+        IPublishedContentCache contentCache,
+        IPublishedMediaCache mediaCache,
+        IPublishedMemberCache memberCache,
+        IVariationContextAccessor variationContextAccessor)
+        : this(
+            umbracoContextAccessor,
+            memberService,
+            apiContentBuilder,
+            apiMediaBuilder,
+            contentCache,
+            mediaCache,
+            memberCache,
+            variationContextAccessor,
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
+    {
     }
 
     /// <summary>
@@ -93,7 +132,8 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
             contentCache,
             mediaCache,
             memberCache,
-            StaticServiceProvider.Instance.GetRequiredService<IVariationContextAccessor>())
+            StaticServiceProvider.Instance.GetRequiredService<IVariationContextAccessor>(),
+            StaticServiceProvider.Instance.GetRequiredService<IPublishedMediaStatusFilteringService>())
     {
     }
 
@@ -183,7 +223,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
                         {
                             UmbracoObjectTypes.Document => (documents ??= ReadBatch(udis, Constants.UdiEntityType.Document, keys => _contentCache.GetByIds(preview, keys)))
                                 .GetValueOrDefault(guidUdi.Guid),
-                            UmbracoObjectTypes.Media => (media ??= ReadBatch(udis, Constants.UdiEntityType.Media, _mediaCache.GetByIds))
+                            UmbracoObjectTypes.Media => (media ??= ReadBatch(udis, Constants.UdiEntityType.Media, ReadAvailableMedia))
                                 .GetValueOrDefault(guidUdi.Guid),
                             _ => GetMember(guidUdi.Guid),
                         };
@@ -268,8 +308,7 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
                 .Select(content => _apiContentBuilder.Build(content))
                 .WhereNotNull()
                 .ToArray(),
-            Constants.UdiEntityType.Media => _mediaCache
-                .GetByIds(Array.ConvertAll(entityTypeUdis, udi => udi.Guid))
+            Constants.UdiEntityType.Media => ReadAvailableMedia(Array.ConvertAll(entityTypeUdis, udi => udi.Guid))
                 .Select(media => _apiMediaBuilder.Build(media))
                 .WhereNotNull()
                 .ToArray(),
@@ -277,6 +316,10 @@ public class MultiNodeTreePickerValueConverter : PropertyValueConverterBase, IDe
             _ => DefaultValue()
         };
     }
+
+    // reads the media in one batch, leaving out media that isn't available in the current culture
+    private IReadOnlyList<IPublishedContent> ReadAvailableMedia(IReadOnlyCollection<Guid> keys)
+        => _mediaCache.GetByIds(keys).Where(media => _publishedMediaStatusFilteringService.IsAvailable(media, culture: null)).ToArray();
 
     private bool IsAvailableInRequestedCulture(IPublishedContent content)
         => _variationContextAccessor.VariationContext?.Culture is not { } culture

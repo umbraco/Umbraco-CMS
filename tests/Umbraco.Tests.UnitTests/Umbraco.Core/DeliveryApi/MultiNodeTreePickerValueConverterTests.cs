@@ -38,7 +38,8 @@ public class MultiNodeTreePickerValueConverterTests : PropertyValueConverterTest
             CacheManager.Content,
             CacheManager.Media,
             CacheManager.Members,
-            variationContextAccessor ?? CreateVariationContextAccessor());
+            variationContextAccessor ?? CreateVariationContextAccessor(),
+            PublishedMediaStatusFilteringService);
     }
 
     private PublishedDataType MultiNodePickerPublishedDataType(bool multiSelect, string entityType) =>
