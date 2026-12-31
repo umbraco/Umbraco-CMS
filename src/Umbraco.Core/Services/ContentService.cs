@@ -48,13 +48,6 @@ public class ContentService : RepositoryService, IContentService
 
     #region Constructors
 
-    // TODO (V19): Remove obsolete constructors and the ActivatorUtilitiesConstructor attribute.
-    // Also update UmbracoBuilder where this service is registered using:
-    //   Services.AddUnique<IContentService>(sp => ActivatorUtilities.CreateInstance<ContentService>(sp));
-    // We do this to allow the ActivatorUtilitiesConstructor to be used (it's otherwise ignored by AddUnique).
-    // Revert it to:
-    //   Services.AddUnique<IContentService, ContentService>();
-
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentService"/> class.
     /// </summary>
@@ -63,6 +56,7 @@ public class ContentService : RepositoryService, IContentService
     /// <param name="eventMessagesFactory">The event messages factory.</param>
     /// <param name="documentRepository">The document repository.</param>
     /// <param name="entityRepository">The entity repository.</param>
+    /// <param name="auditRepository">Not used.</param>
     /// <param name="auditService">The audit service.</param>
     /// <param name="contentTypeRepository">The content type repository.</param>
     /// <param name="documentBlueprintRepository">The document blueprint repository.</param>
@@ -76,13 +70,15 @@ public class ContentService : RepositoryService, IContentService
     /// <param name="optionsMonitor">The content settings options monitor.</param>
     /// <param name="relationService">The relation service.</param>
     /// <param name="auditTriggerAccessor">The audit trigger accessor.</param>
-    [ActivatorUtilitiesConstructor]
     public ContentService(
         ICoreScopeProvider provider,
         ILoggerFactory loggerFactory,
         IEventMessagesFactory eventMessagesFactory,
         IDocumentRepository documentRepository,
         IEntityRepository entityRepository,
+#pragma warning disable IDE0060 // Remove unused parameter
+        IAuditRepository auditRepository, // TODO (V19): Remove the unused parameter once the obsolete constructors are removed.
+#pragma warning restore IDE0060 // Remove unused parameter
         IAuditService auditService,
         IContentTypeRepository contentTypeRepository,
         IDocumentBlueprintRepository documentBlueprintRepository,
@@ -148,6 +144,7 @@ public class ContentService : RepositoryService, IContentService
             eventMessagesFactory,
             documentRepository,
             entityRepository,
+            StaticServiceProvider.Instance.GetRequiredService<IAuditRepository>(),
             auditService,
             contentTypeRepository,
             documentBlueprintRepository,
@@ -192,6 +189,7 @@ public class ContentService : RepositoryService, IContentService
             eventMessagesFactory,
             documentRepository,
             entityRepository,
+            auditRepository,
             StaticServiceProvider.Instance.GetRequiredService<IAuditService>(),
             contentTypeRepository,
             documentBlueprintRepository,
@@ -237,6 +235,7 @@ public class ContentService : RepositoryService, IContentService
             eventMessagesFactory,
             documentRepository,
             entityRepository,
+            auditRepository,
             auditService,
             contentTypeRepository,
             documentBlueprintRepository,
