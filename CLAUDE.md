@@ -28,6 +28,8 @@ This file is the entry point to the repository's agent documentation. It holds t
 | Change the build pipeline, SBOM steps, package versions or the Claude GitHub workflows | [docs/build-and-ci.md](docs/build-and-ci.md) |
 | Work on backoffice client code (`src/Umbraco.Web.UI.Client/`) | [Backoffice CLAUDE.md](src/Umbraco.Web.UI.Client/CLAUDE.md) |
 | Review a branch or PR | the `umb-review` skill |
+| Retarget an open PR to a different base branch | the `umb-retarget-pr` skill |
+| Merge one release or dev branch up into the next major's | the `umb-merge-up` skill |
 | Bump the version number | the `umb-bump-version` skill |
 | Tidy up release notes | the `umb-release-notes` skill |
 | Update NuGet dependencies for a minor release | the `umb-update-server-dependencies-for-minor` skill |
