@@ -1,6 +1,7 @@
 import { UmbContentPublishModalElement } from './content-publish-modal.element.js';
 import type { UmbContentPublishModalData, UmbContentPublishModalValue } from './types.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { umbLocalizationManager, type UmbLocalizationSet } from '@umbraco-cms/backoffice/localization-api';
 import { UmbPublishableVariantState, type UmbEntityVariantOptionModel } from '@umbraco-cms/backoffice/variant';
@@ -53,7 +54,7 @@ function getSelectAllCheckbox(element: UmbContentPublishModalElement) {
 }
 
 describe('UmbContentPublishModalElement', () => {
-	before(() => {
+	beforeAll(() => {
 		const localization: UmbLocalizationSet = {
 			$code: 'en',
 			$dir: 'ltr',

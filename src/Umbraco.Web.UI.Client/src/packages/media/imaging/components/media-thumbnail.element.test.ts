@@ -1,5 +1,6 @@
 import { UmbMediaThumbnailElement } from './media-thumbnail.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 // 1x1 transparent PNG.
 const TRANSPARENT_PNG =

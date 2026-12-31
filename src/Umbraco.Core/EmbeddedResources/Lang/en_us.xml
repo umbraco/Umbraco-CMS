@@ -531,13 +531,13 @@
     <key alias="MediaFolderCreation">Media folder creation</key>
   </area>
   <area alias="analytics">
-    <key alias="minimalLevelDescription">We will only send an anonymized site ID to let us know that the site exists.</key>
-    <key alias="basicLevelDescription">We will send an anonymized site ID, Umbraco version, and packages installed</key>
+    <key alias="minimalLevelDescription">We will only send an anonymized site ID and environment ID to let us know that the site exists.</key>
+    <key alias="basicLevelDescription">We will send an anonymized site ID and environment ID, Umbraco version, and packages installed</key>
     <key alias="detailedLevelDescription">
       <![CDATA[
           We will send:
           <ul>
-            <li>Anonymized site ID, Umbraco version, and packages installed.</li>
+            <li>Anonymized site ID and environment ID, Umbraco version, and packages installed.</li>
             <li>Number of: Root nodes, Content nodes, Macros, Media, Document Types, Property Types, Compositions, Templates, Languages, Domains, User Group, Users, Members, Backoffice external login providers, Webhooks, rich text datatypes, blocks used in rich text datatypes, and Property Editors in use.</li>
             <li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li>
             <li>Configuration settings: Modelsbuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li>

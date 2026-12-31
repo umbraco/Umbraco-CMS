@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - v*/dev
     paths:
       - src/Umbraco.Web.UI.Client/package.json
       - src/Umbraco.Web.UI.Client/package-lock.json
@@ -28,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: src/Umbraco.Web.UI.Client/.nvmrc
           cache: npm

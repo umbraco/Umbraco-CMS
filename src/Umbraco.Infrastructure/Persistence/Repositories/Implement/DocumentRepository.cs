@@ -198,6 +198,14 @@ internal class DocumentRepository : PublishableContentRepositoryBase<IContent, D
 
     protected override Guid NodeObjectTypeId => Constants.ObjectTypes.Document;
 
+    /// <inheritdoc />
+    protected override void PersistDeletedItem(IContent entity)
+    {
+        // The delete clauses also remove the document's domains
+        MarkCacheWritten<IDomain>();
+        base.PersistDeletedItem(entity);
+    }
+
     protected override IEnumerable<string> GetEntityDeleteClauses()
     {
         var nodeId = QuoteColumnName("nodeId");

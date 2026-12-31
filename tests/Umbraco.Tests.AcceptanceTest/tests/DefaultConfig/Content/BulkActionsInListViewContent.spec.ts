@@ -49,7 +49,8 @@ test('can bulk publish multiple child content items from list view', async ({umb
   await umbracoUi.content.clickPublishModalButton();
 
   // Assert
-  await umbracoUi.content.doesSuccessNotificationHaveText(NotificationConstantHelper.success.published);
+  // The items are published one after the other, and the notification only shows once the last one is done.
+  await umbracoUi.content.doesSuccessNotificationHaveText(NotificationConstantHelper.success.published, true, false, ConstantHelper.timeout.veryLong);
   expect(await umbracoApi.document.getChildrenAmount(documentId)).toEqual(2);
   const firstChildData = await umbracoApi.document.getByName(firstChildContentName);
   expect(firstChildData.variants[0].state).toBe(expectedState);

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import { umbExtractVariantValues } from './merge-variant-values.function.js';
 

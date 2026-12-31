@@ -1,11 +1,12 @@
 import type { UmbCollectionViewElementBase } from '../view/umb-collection-view-element-base.js';
 import { UmbDefaultCollectionContext } from './collection-default.context.js';
 import { UMB_COLLECTION_CONTEXT } from './collection-default.context-token.js';
-import { css, html, customElement, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, html, customElement, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 import { createExtensionElement } from '@umbraco-cms/backoffice/extension-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
 
 const manifest: UmbExtensionManifestKind = {
@@ -38,6 +39,9 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 	@state()
 	private _initialLoadDone = false;
 
+	@state()
+	private _error?: Error;
+
 	constructor() {
 		super();
 		this.consumeContext(UMB_COLLECTION_CONTEXT, async (context) => {
@@ -45,6 +49,7 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 			this.#observeIsLoading();
 			this.#observeCurrentView();
 			this.#observeTotalItems();
+			this.#observeError();
 			this.#getEmptyStateLabel();
 			this.#collectionContext?.loadCollection();
 		});
@@ -109,6 +114,10 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 		);
 	}
 
+	#observeError() {
+		this.observe(this.#collectionContext?.error, (error) => (this._error = error), 'umbCollectionErrorObserver');
+	}
+
 	#getEmptyStateLabel() {
 		this._emptyLabel = this.#collectionContext?.getEmptyLabel();
 	}
@@ -126,8 +135,14 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 
 		return html`
 			<div id="view">${this._viewElement}</div>
-			${this.renderToolbar()} ${this._hasItems ? this.#renderContent() : this._renderEmptyState()}
+			${this.#isForbidden() && !this._hasItems ? nothing : this.renderToolbar()}
+			${this._hasItems ? this.#renderContent() : this._error ? this.#renderError() : this._renderEmptyState()}
 		`;
+	}
+
+	// Filtering cannot grant access, while after other errors the toolbar lets the user change the filter.
+	#isForbidden() {
+		return UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
 	}
 
 	protected renderToolbar() {
@@ -144,6 +159,16 @@ export class UmbCollectionDefaultElement extends UmbLitElement {
 
 	#renderContent() {
 		return html`${this.renderPagination()} ${this.renderSelectionActions()}`;
+	}
+
+	#renderError() {
+		return html`
+			<div id="empty-state" class="uui-text">
+				<h4>
+					${this.localize.term(this.#isForbidden() ? 'collection_loadForbiddenMessage' : 'collection_loadErrorMessage')}
+				</h4>
+			</div>
+		`;
 	}
 
 	protected _renderEmptyState() {

@@ -1,7 +1,8 @@
 import { UmbContextToken } from '../token/context-token.js';
 import type { UmbContextMinimal } from '../types.js';
 import { provideContext } from './context-provide.decorator.js';
-import { aTimeout, elementUpdated, expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, elementUpdated, fixture } from '@open-wc/testing-helpers';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { forEachBlockLayoutEntryOf } from './index.js';
 import type { UmbBlockGridLayoutModel } from '../types.js';
 
