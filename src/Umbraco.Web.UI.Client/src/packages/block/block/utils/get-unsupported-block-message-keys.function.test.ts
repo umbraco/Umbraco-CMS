@@ -1,5 +1,5 @@
 import { getUnsupportedBlockMessageKeys } from './get-unsupported-block-message-keys.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('getUnsupportedBlockMessageKeys', () => {
 	it('explains that the library element was deleted', () => {

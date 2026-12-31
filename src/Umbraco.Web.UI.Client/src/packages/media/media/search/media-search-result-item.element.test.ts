@@ -2,7 +2,7 @@ import type { UmbMediaSearchItemModel } from './types.js';
 import type { UmbMediaSearchResultItemElement } from './media-search-result-item.element.js';
 import './media-search-result-item.element.js';
 import { UMB_MEDIA_ENTITY_TYPE } from '../entity.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UMB_APP_LANGUAGE_CONTEXT } from '@umbraco-cms/backoffice/language';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

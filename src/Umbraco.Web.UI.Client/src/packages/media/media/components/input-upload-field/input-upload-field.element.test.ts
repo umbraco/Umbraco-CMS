@@ -1,6 +1,6 @@
 import type { UmbInputUploadFieldElement } from './input-upload-field.element.js';
 import './input-upload-field.element.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbTemporaryFileStore } from '@umbraco-cms/backoffice/temporary-file';

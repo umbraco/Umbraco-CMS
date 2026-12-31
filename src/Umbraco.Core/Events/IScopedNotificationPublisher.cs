@@ -45,6 +45,7 @@ public interface IScopedNotificationPublisher
     ///     Invokes publishing of all pending notifications within the current scope
     /// </summary>
     /// <param name="completed"></param>
+    [Obsolete("Use ScopeExitAsync instead. Synchronous code that can't await it can keep calling this method instead of blocking on ScopeExitAsync. Scheduled for removal in Umbraco 21.")]
     void ScopeExit(bool completed);
 
     /// <summary>
@@ -53,10 +54,5 @@ public interface IScopedNotificationPublisher
     /// <param name="completed">Whether the scope completed; pending notifications are only published when it did.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    // TODO (V20): Remove the default implementation.
-    Task ScopeExitAsync(bool completed, CancellationToken cancellationToken = default)
-    {
-        ScopeExit(completed);
-        return Task.CompletedTask;
-    }
+    Task ScopeExitAsync(bool completed, CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,5 @@
 import { umbMockManager } from '../mock-manager.js';
+import { resolveTrackedReferences } from '../db/tracked-reference.resolver.js';
 import type {
 	PagedIReferenceResponseModel,
 	PagedReferenceByIdModel,
@@ -13,6 +14,11 @@ function getPaging(request: Request) {
 
 function getReferencedByMap() {
 	return umbMockManager.getDataSet().referencedBy;
+}
+
+/** The items referencing `id` that still exist. */
+function getReferencingItems(map: NonNullable<ReturnType<typeof getReferencedByMap>>, id: string) {
+	return resolveTrackedReferences(map[id] ?? []);
 }
 
 function pageIds(ids: Array<string>, request: Request): PagedReferenceByIdModel {
@@ -32,7 +38,9 @@ export function getReferencedByPage(
 	legacyItems: () => PagedIReferenceResponseModel['items'],
 ): PagedIReferenceResponseModel {
 	const map = getReferencedByMap();
-	const data: PagedIReferenceResponseModel['items'] = map ? (map[id] ?? []) : legacyItems();
+	const data: PagedIReferenceResponseModel['items'] = map
+		? getReferencingItems(map, id).sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
+		: legacyItems();
 	const { skip, take } = getPaging(request);
 	return { total: data.length, items: data.slice(skip, skip + take) };
 }
@@ -44,7 +52,7 @@ export function getReferencedByPage(
 export function getAreReferencedPage(request: Request): PagedReferenceByIdModel {
 	const map = getReferencedByMap();
 	const requested = new URL(request.url).searchParams.getAll('id');
-	return pageIds(map ? requested.filter((id) => map[id]?.length) : [], request);
+	return pageIds(map ? requested.filter((id) => getReferencingItems(map, id).length) : [], request);
 }
 
 /**
@@ -74,7 +82,7 @@ export function getReferencedDescendantsPage(
 	};
 
 	return pageIds(
-		Object.keys(map).filter((key) => map[key].length && isDescendant(key)),
+		Object.keys(map).filter((key) => isDescendant(key) && getReferencingItems(map, key).length),
 		request,
 	);
 }

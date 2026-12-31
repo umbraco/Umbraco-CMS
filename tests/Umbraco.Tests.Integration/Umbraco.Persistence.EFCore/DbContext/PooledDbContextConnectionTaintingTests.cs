@@ -137,6 +137,34 @@ public class PooledDbContextConnectionTaintingTests : UmbracoIntegrationTest
         Assert.AreEqual(originalConnectionString, connectionStringAfterDisposal);
     }
 
+    [Test]
+    public async Task Pooled_DbContext_Preserves_ConnectionString_After_Asynchronous_Scope_Disposal()
+    {
+        if (BaseTestDatabase.IsSqlite())
+        {
+            Assert.Ignore("SQLite does not lose the connection string on SetDbConnection(null); this test targets SQL Server.");
+        }
+
+        string? originalConnectionString;
+        await using (PooledTestDbContext pristineContext = await DbContextFactory.CreateDbContextAsync())
+        {
+            originalConnectionString = pristineContext.Database.GetConnectionString();
+        }
+
+        Assert.IsNotNull(originalConnectionString, "Precondition: factory context should have a connection string.");
+
+        await using (IEFCoreScope<PooledTestDbContext> scope = EFCoreScopeProvider.CreateScope())
+        {
+            await scope.ExecuteWithContextAsync<Task>(async db => await db.Database.ExecuteSqlRawAsync("SELECT 1"));
+            scope.Complete();
+        }
+
+        await using PooledTestDbContext reusedContext = await DbContextFactory.CreateDbContextAsync();
+
+        Assert.AreEqual(originalConnectionString, reusedContext.Database.GetConnectionString());
+        Assert.DoesNotThrowAsync(async () => await reusedContext.Database.CanConnectAsync());
+    }
+
     internal class PooledTestDbContext : Microsoft.EntityFrameworkCore.DbContext
     {
         public PooledTestDbContext(DbContextOptions<PooledTestDbContext> options)

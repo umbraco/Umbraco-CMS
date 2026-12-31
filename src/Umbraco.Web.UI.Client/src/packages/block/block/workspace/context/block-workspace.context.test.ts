@@ -3,7 +3,8 @@ import { UMB_BLOCK_ENTRIES_CONTEXT } from '../../context/block-entries.context-t
 import type { UmbBlockDataModel, UmbBlockLayoutBaseModel } from '../../types.js';
 import { UmbElementDetailStore } from '../../../../elements/repository/detail/element-detail.store.js';
 import { UmbBlockWorkspaceContext } from './block-workspace.context.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -78,7 +79,7 @@ describe('UmbBlockWorkspaceContext', () => {
 		let entries: UmbTestBlockEntriesContext;
 		let workspace: UmbBlockWorkspaceContext;
 
-		before(async () => {
+		beforeAll(async () => {
 			await useMockSet('blocksReusableContent');
 		});
 

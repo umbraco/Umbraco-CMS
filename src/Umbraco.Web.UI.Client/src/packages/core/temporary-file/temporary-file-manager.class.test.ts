@@ -3,7 +3,7 @@ import { UmbTemporaryFileRepository } from './temporary-file.repository.js';
 import { UmbTemporaryFileConfigStore } from './config/config.store.js';
 import { UmbTemporaryFileStore } from './store/temporary-file.store.js';
 import { TemporaryFileStatus } from './types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbId } from '@umbraco-cms/backoffice/id';
@@ -25,12 +25,12 @@ describe('UmbTemporaryFileManager', () => {
 	let host: UmbTestTemporaryFileManagerHostElement;
 	let manager: UmbTemporaryFileManager;
 
-	before(() => {
+	beforeAll(() => {
 		// Uploads are sent with XMLHttpRequest to report progress, which the mocked API doesn't intercept.
 		UmbTemporaryFileRepository.prototype.upload = async () => ({});
 	});
 
-	after(() => {
+	afterAll(() => {
 		UmbTemporaryFileRepository.prototype.upload = originalUpload;
 	});
 

@@ -1,7 +1,8 @@
 import type { UmbInputImageCropperElement } from './input-image-cropper.element.js';
 import type { UmbInputImageCropperFieldElement } from './image-cropper-field.element.js';
 import './input-image-cropper.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbTemporaryFileConfigStore, UmbTemporaryFileStore } from '@umbraco-cms/backoffice/temporary-file';

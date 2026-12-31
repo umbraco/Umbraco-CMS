@@ -1,5 +1,5 @@
 import { umbFormatDonutShare } from './format-donut-share.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const localizeIn = (locale: string) => ({
 	number: (value: number | string, options?: Intl.NumberFormatOptions) =>

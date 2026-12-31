@@ -11,6 +11,28 @@
 		<title>Umbraco</title>
 		<script type="module">
 			import '../Umbraco.Web.UI.Client/node_modules/@umbraco-ui/uui/dist/themes/light.css';
+			import darkCss from '../Umbraco.Web.UI.Client/node_modules/@umbraco-ui/uui/dist/themes/dark.css?url';
+			import highContrastCss from '../Umbraco.Web.UI.Client/node_modules/@umbraco-ui/uui/dist/themes/high-contrast.css?url';
+			// Mirrors the theme links and stored-theme override in UmbracoLogin/Index.cshtml.
+			let alias;
+			try {
+				alias = localStorage.getItem('umb-theme-alias');
+			} catch {}
+			alias ||= 'umb-auto-theme';
+			const themes = {
+				'umb-dark-theme': { href: darkCss, media: 'all', scheme: 'dark' },
+				'umb-high-contrast-theme': { href: highContrastCss, media: 'all', scheme: 'light' },
+				'umb-auto-theme': { href: darkCss, media: '(prefers-color-scheme: dark)', scheme: 'auto' },
+			};
+			if (Object.hasOwn(themes, alias)) {
+				const { href, media, scheme } = themes[alias];
+				const link = document.createElement('link');
+				link.rel = 'stylesheet';
+				link.href = href;
+				link.media = media;
+				document.head.appendChild(link);
+				document.documentElement.dataset.umbColorScheme = scheme;
+			}
 			const { startMockServiceWorker } = await import('./src/mocks/index.ts');
 			await startMockServiceWorker();
 			await import('./src/index.ts');
@@ -19,7 +41,7 @@
 			body {
 				margin: 0;
 				padding: 0;
-				background-color: #f4f4f4;
+				background-color: var(--uui-color-background);
 			}
 		</style>
 	</head>

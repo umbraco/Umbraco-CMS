@@ -1,5 +1,5 @@
 import { umbNeedsPublishConfirmation } from './needs-publish-confirmation.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('umbNeedsPublishConfirmation', () => {
 	it('needs confirmation when there is more than one variant, without checking references', async () => {

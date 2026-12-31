@@ -25,41 +25,41 @@ public class IndexDocumentService : IIndexDocumentService
     }
 
     /// <inheritdoc />
-    public async Task AddAsync(IndexDocument indexDocument)
+    public async Task AddAsync(IndexDocument indexDocument, CancellationToken cancellationToken)
     {
         await using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        await _indexDocumentRepository.AddAsync(indexDocument);
+        await _indexDocumentRepository.AddAsync(indexDocument, cancellationToken);
         scope.Complete();
     }
 
     /// <inheritdoc />
-    public async Task DeleteAsync(Guid[] ids, bool published)
+    public async Task DeleteAsync(Guid[] ids, bool published, CancellationToken cancellationToken)
     {
         await using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        await _indexDocumentRepository.DeleteAsync(ids, published);
+        await _indexDocumentRepository.DeleteAsync(ids, published, cancellationToken);
         scope.Complete();
     }
 
     /// <inheritdoc />
-    public async Task<IndexDocument?> GetAsync(Guid id, bool published)
+    public async Task<IndexDocument?> GetAsync(Guid id, bool published, CancellationToken cancellationToken)
     {
         await using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IndexDocument? document = await _indexDocumentRepository.GetAsync(id, published);
+        IndexDocument? document = await _indexDocumentRepository.GetAsync(id, published, cancellationToken);
         scope.Complete();
 
         return document;
     }
 
     /// <inheritdoc />
-    public async Task DeleteAllAsync()
+    public async Task DeleteAllAsync(CancellationToken cancellationToken)
     {
         await using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        await _indexDocumentRepository.DeleteAllAsync();
+        await _indexDocumentRepository.DeleteAllAsync(cancellationToken);
         scope.Complete();
     }
 
     /// <inheritdoc />
-    public async Task DeleteCulturesAsync(IReadOnlyCollection<string> isoCodes)
+    public async Task DeleteCulturesAsync(IReadOnlyCollection<string> isoCodes, CancellationToken cancellationToken)
     {
         long total;
         long currentPage = 1;
@@ -70,7 +70,7 @@ public class IndexDocumentService : IIndexDocumentService
         var changes = new List<(Guid Key, bool Published, IndexDocument? Updated)>();
         do
         {
-            PagedModel<IndexDocument> page = await _indexDocumentRepository.GetPagedAsync(currentPage, pageSize);
+            PagedModel<IndexDocument> page = await _indexDocumentRepository.GetPagedAsync(currentPage, pageSize, cancellationToken);
             total = page.Total;
 
             foreach (IndexDocument document in page.Items)
@@ -107,7 +107,7 @@ public class IndexDocumentService : IIndexDocumentService
         // insert all updates
         foreach (IndexDocument update in changes.Select(change => change.Updated).WhereNotNull())
         {
-            await _indexDocumentRepository.AddAsync(update);
+            await _indexDocumentRepository.AddAsync(update, cancellationToken);
         }
 
         async Task DeleteDocumentsAsync(bool published)
@@ -118,7 +118,7 @@ public class IndexDocumentService : IIndexDocumentService
                 .ToArray();
             if (keys.Length > 0)
             {
-                await _indexDocumentRepository.DeleteAsync(keys, published);
+                await _indexDocumentRepository.DeleteAsync(keys, published, cancellationToken);
             }
         }
 

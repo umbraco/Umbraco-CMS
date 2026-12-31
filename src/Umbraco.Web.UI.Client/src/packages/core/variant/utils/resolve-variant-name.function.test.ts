@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbGetVariantDisplayName, umbResolveVariantName } from './resolve-variant-name.function.js';
 
 describe('umbResolveVariantName', () => {

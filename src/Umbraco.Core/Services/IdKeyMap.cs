@@ -23,6 +23,10 @@ namespace Umbraco.Cms.Core.Services;
 ///         External mappers can be registered (e.g., from NuCache) to provide lookups from
 ///         alternative sources before hitting the database.
 ///     </para>
+///     <para>
+///         A pair read from the database inside a scope can be uncommitted, so it is only used by that scope until the
+///         scope completes, and dropped when the scope is rolled back.
+///     </para>
 /// </remarks>
 public class IdKeyMap : IIdKeyMap, IDisposable
 {
@@ -35,6 +39,11 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     // belong to two entries at once.
     private readonly Dictionary<int, TypedId<Guid>> _id2Key = [];
     private readonly Dictionary<Guid, TypedId<int>> _key2Id = [];
+
+    // Defines the key under which this map enlists its buffer of pairs read inside a scope in that scope's context. It's
+    // unique per instance, so each map enlists its own buffer and only its own buffer's pairs are added to it, even when
+    // more than one map is used inside the same scope.
+    private readonly string _scopeBufferKey = $"{nameof(IdKeyMap)}_{Guid.NewGuid()}";
 
     // note - for pure read-only we might want to *not* enforce a transaction?
 
@@ -195,6 +204,14 @@ public class IdKeyMap : IIdKeyMap, IDisposable
                 return PopulateAndGetIdForKey(key, umbracoObjectType);
 #endif
 
+        // Captured before the lookup below creates its own scope: without an ambient scope, that read commits on its own, so
+        // its pair can go straight into the map.
+        IScopeContext? scopeContext = _scopeProvider.Context;
+        if (GetScopeBuffer(scopeContext)?.TryGetId(key, umbracoObjectType, out var bufferedId) is true)
+        {
+            return Attempt.Succeed(bufferedId);
+        }
+
         // optimize for read speed: reading database outside a lock means that we could read
         // multiple times, but we don't lock the cache while accessing the database = better
         int? val = null;
@@ -213,6 +230,12 @@ public class IdKeyMap : IIdKeyMap, IDisposable
             {
                 val = _idKeyMapRepository.GetIdForKey(key, umbracoObjectType);
                 scope.Complete();
+            }
+
+            if (val != null && scopeContext is not null)
+            {
+                GetOrEnlistScopeBuffer(scopeContext)?.Add(val.Value, key, umbracoObjectType);
+                return Attempt.Succeed(val.Value);
             }
         }
 
@@ -250,6 +273,20 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     {
         if (pairs.Count == 0)
         {
+            return;
+        }
+
+        // A caller can't always tell whether a pair it holds is committed (a cache filled by a read inside an open
+        // transaction can hold rows that are later rolled back), so pairs supplied inside a scope wait for it to complete too.
+        IScopeContext? scopeContext = _scopeProvider.Context;
+        if (scopeContext is not null)
+        {
+            ScopeBuffer? scopeBuffer = GetOrEnlistScopeBuffer(scopeContext);
+            foreach ((int id, Guid key) in pairs)
+            {
+                scopeBuffer?.Add(id, key, umbracoObjectType);
+            }
+
             return;
         }
 
@@ -293,6 +330,14 @@ public class IdKeyMap : IIdKeyMap, IDisposable
             {
                 _locker.ExitReadLock();
             }
+        }
+
+        // Pairs supplied inside a scope wait for it to complete, as in the overload taking a collection.
+        IScopeContext? scopeContext = _scopeProvider.Context;
+        if (scopeContext is not null)
+        {
+            GetOrEnlistScopeBuffer(scopeContext)?.Add(id, key, umbracoObjectType);
+            return;
         }
 
         // The lock does not support recursion, so the read lock above must be released before taking the
@@ -382,6 +427,14 @@ public class IdKeyMap : IIdKeyMap, IDisposable
                 return PopulateAndGetKeyForId(id, umbracoObjectType);
 #endif
 
+        // Captured before the lookup below creates its own scope: without an ambient scope, that read commits on its own, so
+        // its pair can go straight into the map.
+        IScopeContext? scopeContext = _scopeProvider.Context;
+        if (GetScopeBuffer(scopeContext)?.TryGetKey(id, umbracoObjectType, out Guid bufferedKey) is true)
+        {
+            return Attempt.Succeed(bufferedKey);
+        }
+
         // optimize for read speed: reading database outside a lock means that we could read
         // multiple times, but we don't lock the cache while accessing the database = better
         Guid? val = null;
@@ -400,6 +453,12 @@ public class IdKeyMap : IIdKeyMap, IDisposable
             {
                 val = _idKeyMapRepository.GetIdForKey(id, umbracoObjectType);
                 scope.Complete();
+            }
+
+            if (val != null && scopeContext is not null)
+            {
+                GetOrEnlistScopeBuffer(scopeContext)?.Add(id, val.Value, umbracoObjectType);
+                return Attempt.Succeed(val.Value);
             }
         }
 
@@ -434,6 +493,8 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     /// </remarks>
     public void ClearCache()
     {
+        GetScopeBuffer(_scopeProvider.Context)?.Clear();
+
         try
         {
             _locker.EnterWriteLock();
@@ -452,6 +513,8 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     /// <inheritdoc />
     public void ClearCache(int id)
     {
+        GetScopeBuffer(_scopeProvider.Context)?.Remove(id);
+
         try
         {
             _locker.EnterWriteLock();
@@ -474,6 +537,8 @@ public class IdKeyMap : IIdKeyMap, IDisposable
     /// <inheritdoc />
     public void ClearCache(Guid key)
     {
+        GetScopeBuffer(_scopeProvider.Context)?.Remove(key);
+
         try
         {
             _locker.EnterWriteLock();
@@ -483,6 +548,37 @@ public class IdKeyMap : IIdKeyMap, IDisposable
             }
 
             _id2Key.Remove(id.Id);
+        }
+        finally
+        {
+            if (_locker.IsWriteLockHeld)
+            {
+                _locker.ExitWriteLock();
+            }
+        }
+    }
+
+    private ScopeBuffer? GetScopeBuffer(IScopeContext? scopeContext)
+        => scopeContext?.GetEnlisted<ScopeBuffer>(_scopeBufferKey);
+
+    // A pair read from the database inside a scope can be uncommitted, so it's only added once the scope completes. The
+    // scope context exits after the transaction commits and before the scope's notifications are published, so a cache
+    // refresher that clears a pair still runs after the pair is added.
+    private ScopeBuffer? GetOrEnlistScopeBuffer(IScopeContext scopeContext)
+        => scopeContext.Enlist(_scopeBufferKey, () => new ScopeBuffer(), (completed, buffer) =>
+        {
+            if (completed && buffer is not null)
+            {
+                PopulateCache(buffer);
+            }
+        });
+
+    private void PopulateCache(ScopeBuffer buffer)
+    {
+        try
+        {
+            _locker.EnterWriteLock();
+            buffer.CopyTo(_id2Key, _key2Id);
         }
         finally
         {
@@ -539,6 +635,88 @@ public class IdKeyMap : IIdKeyMap, IDisposable
         ///     Gets the identifier value.
         /// </summary>
         public T Id { get; }
+    }
+
+    /// <summary>
+    ///     Holds the pairs read from the database inside a scope until that scope completes.
+    /// </summary>
+    private sealed class ScopeBuffer
+    {
+        private readonly Lock _lock = new();
+        private readonly Dictionary<int, TypedId<Guid>> _id2Key = [];
+        private readonly Dictionary<Guid, TypedId<int>> _key2Id = [];
+
+        public void Add(int id, Guid key, UmbracoObjectTypes umbracoObjectType)
+        {
+            lock (_lock)
+            {
+                _id2Key[id] = new TypedId<Guid>(key, umbracoObjectType);
+                _key2Id[key] = new TypedId<int>(id, umbracoObjectType);
+            }
+        }
+
+        public bool TryGetId(Guid key, UmbracoObjectTypes umbracoObjectType, out int id)
+        {
+            lock (_lock)
+            {
+                var found = _key2Id.TryGetValue(key, out TypedId<int> value) && value.UmbracoObjectType == umbracoObjectType;
+                id = value.Id;
+                return found;
+            }
+        }
+
+        public bool TryGetKey(int id, UmbracoObjectTypes umbracoObjectType, out Guid key)
+        {
+            lock (_lock)
+            {
+                var found = _id2Key.TryGetValue(id, out TypedId<Guid> value) && value.UmbracoObjectType == umbracoObjectType;
+                key = value.Id;
+                return found;
+            }
+        }
+
+        public void Remove(int id)
+        {
+            lock (_lock)
+            {
+                if (_id2Key.Remove(id, out TypedId<Guid> key))
+                {
+                    _key2Id.Remove(key.Id);
+                }
+            }
+        }
+
+        public void Remove(Guid key)
+        {
+            lock (_lock)
+            {
+                if (_key2Id.Remove(key, out TypedId<int> id))
+                {
+                    _id2Key.Remove(id.Id);
+                }
+            }
+        }
+
+        public void Clear()
+        {
+            lock (_lock)
+            {
+                _id2Key.Clear();
+                _key2Id.Clear();
+            }
+        }
+
+        public void CopyTo(Dictionary<int, TypedId<Guid>> id2Key, Dictionary<Guid, TypedId<int>> key2Id)
+        {
+            lock (_lock)
+            {
+                foreach ((var id, TypedId<Guid> key) in _id2Key)
+                {
+                    id2Key[id] = key;
+                    key2Id[key.Id] = new TypedId<int>(id, key.UmbracoObjectType);
+                }
+            }
+        }
     }
 
     // ReSharper disable ClassNeverInstantiated.Local
