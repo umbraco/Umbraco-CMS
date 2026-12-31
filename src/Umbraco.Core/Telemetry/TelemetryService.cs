@@ -47,11 +47,17 @@ internal sealed class TelemetryService : ITelemetryService
         return new TelemetryReportData
         {
             Id = telemetryId,
+            EnvironmentId = GetEnvironmentId(),
             Version = GetVersion(),
             Packages = await GetPackageTelemetryAsync().ConfigureAwait(false),
             Detailed = _usageInformationService.GetDetailed(),
         };
     }
+
+    private Guid? GetEnvironmentId()
+        => _siteIdentifierService.TryGetOrCreateEnvironmentIdentifier(out Guid environmentId)
+        ? environmentId
+        : null;
 
     private string? GetVersion()
         => _metricsConsentService.GetConsentLevel() == TelemetryLevel.Minimal

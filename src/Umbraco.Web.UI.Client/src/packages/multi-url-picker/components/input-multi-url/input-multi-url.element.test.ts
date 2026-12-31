@@ -1,7 +1,8 @@
 import { resetMockHandlers, useMockHandlers } from '../../../../../mocks/index.js';
 import type { UmbLinkPickerLink } from '../../link-picker-modal/types.js';
 import { UmbInputMultiUrlElement } from './input-multi-url.element.js';
-import { expect, fixture, html, oneEvent, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, oneEvent, waitUntil } from '@open-wc/testing-helpers';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -251,7 +252,10 @@ describe('UmbInputMultiUrlElement', () => {
 			urlRequests = [];
 
 			await setUrls([mediaLink('aaaa'), mediaLink('bbbb'), mediaLink('cccc'), mediaLink('dddd')]);
-			await waitUntil(() => renderedNames().includes('Name of dddd'), 'the added link was resolved');
+			await waitUntil(
+				() => renderedNames().includes('Name of dddd') && urlRequests.length > 0,
+				'the added link was resolved',
+			);
 
 			expect(itemRequests.flat()).to.eql(['dddd']);
 			expect(urlRequests.flat()).to.eql(['dddd']);

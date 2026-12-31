@@ -1,4 +1,5 @@
 import type { UmbMbcsSiteCode } from './catalog.js';
+import type { UmbMbcsLanguage } from './localized-text.js';
 
 interface UmbMbcsStorySection {
 	headline: string;
@@ -163,5 +164,154 @@ const outdoorShop: UmbMbcsOurStoryCopy = {
 	},
 };
 
-export const getOurStoryCopy = (site: UmbMbcsSiteCode): UmbMbcsOurStoryCopy =>
-	site === 'LO' ? littleOnes : outdoorShop;
+const littleOnesDa: UmbMbcsOurStoryCopy = {
+	heroSubheadline: 'Ti år med tøj til børn, der aldrig sidder stille.',
+	intro: {
+		headline: 'Tøj, der kan følge med barndommen',
+		paragraphs: [
+			'Little Ones begyndte ved et køkkenbord i København med to forældre, en bunke bodyer, der var blevet for små, og ét stædigt spørgsmål: Hvorfor går børnetøj så tit i stykker, længe før børnene vokser ud af det?',
+			'Ti år senere er det stadig det spørgsmål, vi starter hver kollektion med. Vi designer til den måde, børn faktisk lever på: De klatrer, kravler, plasker i vandpytter og falder i søvn i bilen. Alt, hvad vi laver, skal være blødt nok til den første uge og stærkt nok til at gå i arv til den tredje i søskendeflokken.',
+		],
+	},
+	beginning: {
+		headline: 'Sådan begyndte det',
+		caption: 'Hvor det hele begyndte',
+		paragraphs: [
+			'Den første Little Ones-kollektion bestod af tolv styles, syet i små serier og solgt fra en enkel webshop. Der var intet marketingbudget – kun forældre, der fortalte andre forældre, at tøjet var behageligt, nemt at vaske og stadig så godt ud efter en vinter i vuggestuen.',
+			'Den mund-til-mund-omtale har præget alt, hvad der er kommet siden. Vi lærte at lytte: til den trætte forælder, der har brug for en lynlås, der kan lukkes med én hånd, til den lille, der nægter at have noget, der kradser, og til bedsteforælderen, der bare gerne vil give noget, der føles helt særligt.',
+		],
+	},
+	design: {
+		headline: 'Designet til det virkelige liv',
+		caption: 'Vores yngste testpilot prøver en ny strik',
+		paragraphs: [
+			'Hvert design starter med en tegning, men det er børnene, der gør det færdigt. Vores børnepanel har hver prøve på i flere uger, før den går i produktion, og dommen er ærlig: Klør den, strammer den eller er den umulig at få på, ryger den ud.',
+			'Vi holder snittene enkle og detaljerne brugbare. Flade sømme, rummelige halsåbninger, justerbare linninger og plads til at vokse er ikke noget, vi tilføjer til sidst – det er dér, designet begynder.',
+			'Printene er håndtegnet af illustratorer, vi kender personligt, så de ræve, dinosaurer og striber, du ser i shoppen, er aldrig bare et mønster fra et katalog.',
+		],
+	},
+	timeline: {
+		headline: 'Ti år i korte træk',
+		lead: 'Nogle af de øjeblikke, der har gjort Little Ones til det, vi er i dag.',
+		entries: [
+			{ year: '2016', text: 'Little Ones bliver grundlagt i København med en første kollektion på tolv styles.' },
+			{ year: '2018', text: 'Vi skifter til økologisk bomuld i alle vores basisvarer.' },
+			{ year: '2019', text: 'Det første børnepanel bliver dannet, og test bliver en fast del af hvert design.' },
+			{ year: '2021', text: 'Vores første butik åbner i København.' },
+			{ year: '2023', text: 'Vi lancerer vores returordning, der giver tøj, børnene er vokset ud af, et nyt liv.' },
+			{ year: '2024', text: 'Vi åbner i Hamburg og året efter i Odense.' },
+			{ year: '2026', text: 'Ti år med Little Ones – og vi er stadig kun lige begyndt.' },
+		],
+	},
+	makers: {
+		headline: 'Lavet sammen med folk, vi kender',
+		caption: 'På besøg hos en af vores strikpartnere',
+		paragraphs: [
+			'Vi arbejder med et lille antal partnere og besøger dem jævnligt. Vores strik kommer fra et familiedrevet strikkeri i Portugal, vores vævede styles fra værksteder, vi har samarbejdet med i årevis, og vores køredragter bliver syet færdige af lokale syersker.',
+			'Lange samarbejder betyder, at vi kan tale åbent om kvalitet, arbejdsforhold og det, der kan gøres bedre. Vores adfærdskodeks for leverandører er offentligt, og vi vil hellere ændre en partners arbejdsgange sammen med dem end bare gå vores vej.',
+		],
+	},
+	values: {
+		headline: 'Det står vi for',
+		paragraphs: [
+			'Kvalitet frem for kvantitet. Vi laver færre styles og gør dem bedre, så tøjet kan gå i arv fra barn til barn i stedet for at ende bagerst i skuffen.',
+			'Ærlighed om materialer. På hver produktside kan du se, hvad tøjet er lavet af, og hvordan du passer på det – for god pleje er den billigste måde at få tøj til at holde.',
+			'Ansvar, skridt for skridt. Vi påstår ikke, at vi er perfekte. Vi sætter klare mål, fortæller åbent om, hvor langt vi er nået, og bliver ved med at blive bedre – fra plastikfri emballage til vores beslutning om ikke at deltage i Black Friday.',
+		],
+	},
+	productsLead: {
+		headline: 'Styles, der bærer vores historie',
+		text: 'Et udvalg af det tøj, der bedst viser, hvad Little Ones handler om.',
+	},
+	articlesLead: {
+		headline: 'Bag sømmene',
+		text: 'Læs mere om de mennesker, steder og processer, der ligger bag vores tøj.',
+	},
+	closing: {
+		headline: 'Kom forbi og sig hej',
+		paragraphs: [
+			'Den bedste måde at lære Little Ones at kende på er at tage tøjet i hånden og mærke på det. Du finder os i vores butikker i København, Hamburg og Odense, hvor personalet altid gerne hjælper med størrelser, gaver og spørgsmål om pleje.',
+			'Kan du ikke komme forbi? Vores kundeservice er kun en besked væk, og vi svarer på dem alle.',
+		],
+	},
+};
+
+const outdoorShopDa: UmbMbcsOurStoryCopy = {
+	heroSubheadline: 'Ti år med tøj, der er lavet til at blive brugt, repareret og brugt igen.',
+	intro: {
+		headline: 'Bygget til vejret, lavet til at holde',
+		paragraphs: [
+			'The Outdoor Shop begyndte med en jakke. Det var en god jakke, men efter to vintre gik lynlåsen i stykker, foret blev slidt igennem, og ingen kunne fortælle os, hvordan den kunne repareres. Vi besluttede, at der måtte findes en bedre måde at lave – og passe på – det tøj, vi går i.',
+			'Ti år senere går den tanke igen i alt, hvad vi gør. Vi laver tøj til det danske klima: blæst fra kysten, regn, der kommer fra siden, og lange aftener, der kalder på en god sweater. Og vi står ved det med en reparationsservice og livstidsgaranti.',
+		],
+	},
+	beginning: {
+		headline: 'Sådan begyndte det',
+		caption: 'Den første kollektion, lagt frem til lookbooken',
+		paragraphs: [
+			'Den første kollektion var lille: en håndfuld strik, to jakker og en regnjakke. Vi testede det hele selv på vandreture, på cyklen til og fra arbejde og på weekendture, og vi tegnede designene om, hver gang noget ikke holdt.',
+			'De første kunder blev vores bedste kritikere. De fortalte os, hvilke lommer der sad forkert, hvilken uld der fnuldrede, og hvilke farver de faktisk gik med. Mange af de samtaler kan stadig ses i vores designs i dag.',
+		],
+	},
+	design: {
+		headline: 'Design med mådehold',
+		caption: 'En ny frakke bliver prøvet i studiet',
+		paragraphs: [
+			'Vi designer i en skandinavisk ånd: enkle linjer, en begrænset farvepalet og detaljer, der gør sig fortjent til deres plads. En lomme sidder, hvor dine hænder vil have den, en krave sidder, som den skal, og intet er der bare for syns skyld.',
+			'Farverne er valgt, så de passer sammen, og en sweater fra sidste vinter går stadig fint til en frakke fra i år. Sådan bliver en garderobe både mindre og bedre på samme tid.',
+			'Hvert stykke tøj bliver testet for holdbarhed, før det kommer i butikken – fra slidstyrke og sømstyrke til hvordan stoffet opfører sig efter halvtreds vaske.',
+		],
+	},
+	timeline: {
+		headline: 'Ti år i korte træk',
+		lead: 'Nogle af de øjeblikke, der har formet The Outdoor Shop.',
+		entries: [
+			{ year: '2016', text: 'The Outdoor Shop bliver grundlagt med en første kollektion af strik og overtøj.' },
+			{ year: '2018', text: 'Vores reparationsværksted åbner, og vi indfører livstidsgarantien.' },
+			{ year: '2019', text: 'Vi begynder at bruge genanvendte og certificerede materialer i hele sortimentet.' },
+			{ year: '2021', text: 'Vores første butik åbner i Hamburg.' },
+			{ year: '2023', text: 'Den første lookbook bliver fotograferet langs den danske kyst.' },
+			{ year: '2025', text: 'Vi åbner butikker i København og Aalborg.' },
+			{ year: '2026', text: 'Ti år på bagen og et reparationsværksted, der har lappet tusindvis af stykker tøj.' },
+		],
+	},
+	makers: {
+		headline: 'Lavet af folk, vi stoler på',
+		caption: 'Indenfor hos en af vores strikpartnere',
+		paragraphs: [
+			'Vores strik bliver lavet på et familiedrevet strikkeri i Portugal, vores overtøj på fabrikker, vi selv har besøgt og auditeret, og vores lædervarer af håndværkere, der har arbejdet med materialet i generationer.',
+			'Vi offentliggør vores adfærdskodeks for leverandører og samarbejder med vores partnere over mange år, fordi lange samarbejder er den sikreste vej til god kvalitet og ordentlige forhold.',
+		],
+	},
+	values: {
+		headline: 'Det står vi for',
+		paragraphs: [
+			'Køb mindre, køb bedre. Vi vil hellere have, at du ejer få ting, du holder af og bruger i årevis, end en garderobe, du aldrig når at bruge.',
+			'Reparér frem for at købe nyt. Vores reparationsværksted, plejeguides og livstidsgaranti findes, så dit tøj kan blive ved – længe efter den første sæson.',
+			'Åbne om det, vi gør. Fra materialer til certificeringer forklarer vi vores valg og fortæller om, hvor langt vi er nået – også dér, hvor vi stadig har arbejde foran os.',
+		],
+	},
+	productsLead: {
+		headline: 'Styles, der bærer vores historie',
+		text: 'Et udvalg af det tøj, der bedst viser, hvad The Outdoor Shop handler om.',
+	},
+	articlesLead: {
+		headline: 'Bag sømmene',
+		text: 'Mød menneskerne og se processerne bag det, vi laver.',
+	},
+	closing: {
+		headline: 'Kom forbi og sig hej',
+		paragraphs: [
+			'Den bedste måde at forstå vores tøj på er at prøve det. Besøg os i København, Hamburg eller Aalborg, hvor personalet kan hjælpe dig med at finde den rette pasform – eller fortælle dig, hvordan du giver en gammel favorit et længere liv.',
+			'Kan du ikke komme forbi, er vores kundeservice kun en besked væk.',
+		],
+	},
+};
+
+const copyBySite: Record<UmbMbcsSiteCode, Record<UmbMbcsLanguage, UmbMbcsOurStoryCopy>> = {
+	LO: { en: littleOnes, da: littleOnesDa },
+	GU: { en: outdoorShop, da: outdoorShopDa },
+};
+
+export const getOurStoryCopy = (site: UmbMbcsSiteCode, language: UmbMbcsLanguage): UmbMbcsOurStoryCopy =>
+	copyBySite[site][language];

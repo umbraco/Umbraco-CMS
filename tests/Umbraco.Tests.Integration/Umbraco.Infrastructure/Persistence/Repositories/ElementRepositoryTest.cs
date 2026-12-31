@@ -49,6 +49,14 @@ public class ElementRepositoryTest : UmbracoIntegrationTest
     private IConfigurationEditorJsonSerializer ConfigurationEditorJsonSerializer =>
         GetRequiredService<IConfigurationEditorJsonSerializer>();
 
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((Scope)ScopeAccessor.AmbientScope).GetRepositoryCache<T>(globalCache).Clear();
+    }
+
     private ElementRepository CreateRepository(IScopeAccessor scopeAccessor, out ContentTypeRepository contentTypeRepository, out DataTypeRepository dtdRepository, AppCaches appCaches = null)
     {
         appCaches ??= AppCaches;
@@ -182,7 +190,7 @@ public class ElementRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IElement so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IElement>();
+        ClearIsolatedCache<IElement>(realCache);
 
         // Initial request by ID should hit the database.
         repository.Get(element.Id);
@@ -223,7 +231,7 @@ public class ElementRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IElement so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IElement>();
+        ClearIsolatedCache<IElement>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(element.Key);

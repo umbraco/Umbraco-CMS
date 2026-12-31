@@ -1,7 +1,7 @@
 import { Document, Editor, Paragraph, Text } from '../../externals.js';
 import { HtmlDatasetAttributes } from './html-attr-dataset.tiptap-extension.js';
 import { UmbLink } from '../link/link.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('HtmlDatasetAttributes', () => {
 	let editor: Editor;

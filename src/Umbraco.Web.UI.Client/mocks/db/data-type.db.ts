@@ -4,7 +4,8 @@ import { umbMockManager } from '../mock-manager.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbMockEntityFolderManager } from './utils/entity/entity-folder.manager.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityNamedItemManager } from './utils/entity/entity-named-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockEntitySearchManager } from './utils/entity/entity-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbId } from '@umbraco-cms/backoffice/id';
 import {
@@ -31,19 +32,20 @@ export interface UmbDataTypeFilterOptions {
 	orderBy: string;
 	orderDirection: string;
 	editorUiAlias?: string;
-	filter?: string;
+	name?: string;
 }
 
 const editorUiAliasFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockDataTypeModel) =>
-	item.editorUiAlias === filterOptions.editorUiAlias;
+	!filterOptions.editorUiAlias || item.editorUiAlias === filterOptions.editorUiAlias;
 
-const dataQueryFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockDataTypeModel) =>
-	queryFilter(filterOptions.filter ?? '', item.name);
+const nameFilter = (filterOptions: UmbDataTypeFilterOptions, item: UmbMockDataTypeModel) =>
+	queryFilter(filterOptions.name ?? '', item.name);
 
 class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockDataTypeModel>(this, (item) => treeItemMapper(item, this));
 	folder = new UmbMockEntityFolderManager<UmbMockDataTypeModel>(this, createFolderMockMapper);
-	item = new UmbMockEntityNamedItemManager<UmbMockDataTypeModel>(this, itemResponseMapper);
+	item = new UmbMockEntityItemManager<UmbMockDataTypeModel>(this, itemResponseMapper);
+	search = new UmbMockEntitySearchManager<UmbMockDataTypeModel>(this, (item) => [item.name]);
 	detail = new UmbMockEntityDetailManager<UmbMockDataTypeModel>(this, createDetailMockMapper, detailResponseMapper);
 
 	constructor(data: Array<UmbMockDataTypeModel>) {
@@ -59,11 +61,11 @@ class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 			orderBy: options.orderBy || 'name',
 			orderDirection: options.orderDirection || 'asc',
 			editorUiAlias: options.editorUiAlias,
-			filter: options.filter,
+			name: options.name,
 		};
 
 		const filteredItems = allItems.filter(
-			(item) => editorUiAliasFilter(filterOptions, item) && dataQueryFilter(filterOptions, item),
+			(item) => !item.isFolder && editorUiAliasFilter(filterOptions, item) && nameFilter(filterOptions, item),
 		);
 		const totalItems = filteredItems.length;
 
@@ -77,10 +79,12 @@ class UmbDataTypeMockDB extends UmbEntityMockDbBase<UmbMockDataTypeModel> {
 	}
 }
 
-const treeItemMapper = (model: UmbMockDataTypeModel, db: UmbDataTypeMockDB): DataTypeTreeItemResponseModel => {
+const treeItemMapper = (
+	model: UmbMockDataTypeModel,
+	db: UmbDataTypeMockDB,
+): Omit<DataTypeTreeItemResponseModel, 'hasChildren'> => {
 	return {
 		name: model.name,
-		hasChildren: model.hasChildren,
 		id: model.id,
 		parent: model.parent,
 		parentIsFolder: model.parent ? (db.read(model.parent.id)?.isFolder ?? false) : false,
@@ -98,7 +102,6 @@ const createFolderMockMapper = (request: CreateFolderRequestModel): UmbMockDataT
 		id: request.id ? request.id : UmbId.new(),
 		parent: request.parent,
 		isFolder: true,
-		hasChildren: false,
 		editorAlias: '',
 		editorUiAlias: '',
 		isDeletable: true,
@@ -119,7 +122,6 @@ const createDetailMockMapper = (request: CreateDataTypeRequestModel): UmbMockDat
 		values: request.values,
 		canIgnoreStartNodes: false,
 		isFolder: false,
-		hasChildren: false,
 		isDeletable: true,
 		flags: [],
 		noAccess: false,
