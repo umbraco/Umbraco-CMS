@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbValidationMessagesManager } from './validation-messages.manager';
 import type { UmbValidationMessage } from './validation-messages.manager';
 import type { UmbValidationMessageTranslator } from '../translators/validation-message-path-translator.interface.js';

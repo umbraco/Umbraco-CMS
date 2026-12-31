@@ -97,6 +97,10 @@ export class UmbImageCropperFocusSetterElement extends UmbLitElement {
 		this.style.setProperty('--dot-radius', `${this.#DOT_RADIUS}px`);
 	}
 
+	override focus(options?: FocusOptions) {
+		this.focalPointElement?.focus(options);
+	}
+
 	async #initializeImage() {
 		await this.updateComplete; // Wait for the @query to be resolved
 

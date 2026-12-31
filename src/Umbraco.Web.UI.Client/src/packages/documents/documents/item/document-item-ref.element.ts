@@ -107,6 +107,7 @@ export class UmbDocumentItemRefElement extends UmbEntityItemRefFrameMixin(UmbLit
 		return !this.readonly && !this.selectOnly && !this.disabled && this._userHasSectionAccess && !!this._unique;
 	}
 
+	// TODO: Render the path with umb-document-ancestor-path once the ancestors are tree items. [MR]
 	#setAncestors(ancestors: Array<UmbDocumentItemModel> | undefined) {
 		this.#ancestorResolvers.forEach((resolver) => resolver.destroy());
 		this.#ancestorResolvers = (ancestors ?? []).map((ancestor) => {
@@ -169,8 +170,11 @@ export class UmbDocumentItemRefElement extends UmbEntityItemRefFrameMixin(UmbLit
 				@selected=${this.#onSelected}
 				@deselected=${this.#onDeselected}>
 				<slot name="actions" slot="actions"></slot>
+				<slot name="detail" slot="detail"></slot>
 				${this.#renderIcon()}${this.#renderIsDraft()} ${this.#renderIsTrashed()}
-				${this._ancestorPath ? html`<span slot="detail" class="ancestor-path">${this._ancestorPath}</span>` : nothing}
+				${this._ancestorPath
+					? html`<span slot="detail" class="ancestor-path"><bdi>${this._ancestorPath}</bdi></span>`
+					: nothing}
 			</uui-ref-node>
 			${this.renderEntityFrame()}
 		`;
@@ -183,12 +187,16 @@ export class UmbDocumentItemRefElement extends UmbEntityItemRefFrameMixin(UmbLit
 
 	#renderIsTrashed() {
 		if (!this._isTrashed) return nothing;
-		return html`<uui-tag size="s" slot="tag" color="danger">Trashed</uui-tag>`;
+		return html`<uui-tag size="s" slot="tag" color="danger"
+			><umb-localize key="content_trashed">Trashed</umb-localize></uui-tag
+		>`;
 	}
 
 	#renderIsDraft() {
 		if (!this._isDraft) return nothing;
-		return html`<uui-tag size="s" slot="tag" look="secondary" color="default">Draft</uui-tag>`;
+		return html`<uui-tag size="s" slot="tag" look="secondary" color="default"
+			><umb-localize key="content_draft">Draft</umb-localize></uui-tag
+		>`;
 	}
 
 	static override readonly styles = [

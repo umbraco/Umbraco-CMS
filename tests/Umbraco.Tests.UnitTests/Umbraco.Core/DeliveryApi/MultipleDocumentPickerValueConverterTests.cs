@@ -2,6 +2,7 @@ using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -152,15 +153,120 @@ public class MultipleDocumentPickerValueConverterTests : PropertyValueConverterT
         Assert.AreEqual("TheContentType", content.ContentType);
     }
 
-    private MultipleDocumentPickerValueConverter CreateValueConverter()
+    [Test]
+    public void MultipleDocumentPickerValueConverter_YieldsNothingForUnroutableContent()
+    {
+        var routeBuilder = new Mock<IApiContentRouteBuilder>();
+        routeBuilder
+            .Setup(builder => builder.Build(PublishedContent, It.IsAny<string?>()))
+            .Returns((IApiContentRoute?)null);
+        var valueConverter = CreateValueConverter(routeBuilder.Object);
+
+        var result = valueConverter.ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedElement>(),
+            PropertyType(),
+            PropertyCacheLevel.Element,
+            Serialize(PublishedContent.Key),
+            false,
+            false) as IEnumerable<IApiContent>;
+
+        Assert.NotNull(result);
+        Assert.IsEmpty(result);
+    }
+
+    [TestCase("nl-NL", new[] { "nl-NL", "invariant" })]
+    [TestCase("NL-nl", new[] { "nl-NL", "invariant" })]
+    [TestCase("da-DK", new[] { "invariant" })]
+    [TestCase("", new[] { "invariant" })]
+    [TestCase(null, new[] { "nl-NL", "en-US", "invariant" })]
+    public void MultipleDocumentPickerValueConverter_WithPreview_OmitsDocumentsWithoutTheRequestedCultureFromDeliveryApiOutput(string? requestedCulture, string[] expectedDocuments)
+    {
+        var documentsByName = new Dictionary<string, IPublishedContent>
+        {
+            ["nl-NL"] = CreateCultureVariantContent("nl-NL"),
+            ["en-US"] = CreateCultureVariantContent("en-US"),
+            ["invariant"] = DraftContent,
+        };
+        PublishedContentCacheMock
+            .Setup(cache => cache.GetByIds(true, It.IsAny<IReadOnlyCollection<Guid>>()))
+            .Returns([.. documentsByName.Values]);
+
+        var result = CreateValueConverter(apiContentBuilder: CreateKeyOnlyApiContentBuilder(), variationContextAccessor: CreateVariationContextAccessor(requestedCulture)).ConvertIntermediateToDeliveryApiObject(
+            Mock.Of<IPublishedElement>(),
+            PropertyType(),
+            PropertyCacheLevel.Element,
+            Serialize([.. documentsByName.Values.Select(document => document.Key)]),
+            true,
+            false) as IEnumerable<IApiContent>;
+
+        Assert.That(result?.Select(content => content.Id), Is.EqualTo(expectedDocuments.Select(name => documentsByName[name].Key)));
+    }
+
+    // Only the Delivery API output omits documents without the requested culture for now. The Razor output will do the same
+    // in a new major; until then it keeps its existing behaviour.
+    [Test]
+    public void MultipleDocumentPickerValueConverter_WithPreview_ConvertIntermediateToObject_ReturnsDocumentsWithoutTheRequestedCulture()
+    {
+        IPublishedContent document = CreateCultureVariantContent("nl-NL");
+        PublishedContentCacheMock
+            .Setup(cache => cache.GetByIds(true, It.IsAny<IReadOnlyCollection<Guid>>()))
+            .Returns([document]);
+
+        var result = CreateValueConverter(variationContextAccessor: CreateVariationContextAccessor("da-DK")).ConvertIntermediateToObject(
+            Mock.Of<IPublishedElement>(),
+            PropertyType(),
+            PropertyCacheLevel.Element,
+            Serialize(document.Key),
+            true) as IEnumerable<IPublishedContent>;
+
+        Assert.That(result?.Select(content => content.Key), Is.EqualTo(new[] { document.Key }));
+    }
+
+    private MultipleDocumentPickerValueConverter CreateValueConverter(
+        IApiContentRouteBuilder? routeBuilder = null,
+        IApiContentBuilder? apiContentBuilder = null,
+        IVariationContextAccessor? variationContextAccessor = null)
         => new(
             Serializer(),
             PublishedContentCacheMock.Object,
-            new ApiContentBuilder(
+            apiContentBuilder ?? new ApiContentBuilder(
                 new ApiContentNameProvider(),
-                CreateContentRouteBuilder(ApiContentPathProvider, CreateGlobalSettings()),
+                routeBuilder ?? CreateContentRouteBuilder(ApiContentPathProvider, CreateGlobalSettings()),
                 CreateOutputExpansionStrategyAccessor(),
-                CreateVariationContextAccessor()));
+                CreateVariationContextAccessor()),
+            variationContextAccessor ?? CreateVariationContextAccessor());
+
+    private static IApiContentBuilder CreateKeyOnlyApiContentBuilder()
+    {
+        var apiContentBuilder = new Mock<IApiContentBuilder>();
+        apiContentBuilder
+            .Setup(builder => builder.Build(It.IsAny<IPublishedContent>()))
+            .Returns((IPublishedContent content) => Mock.Of<IApiContent>(apiContent => apiContent.Id == content.Key));
+        return apiContentBuilder.Object;
+    }
+
+    private IVariationContextAccessor CreateVariationContextAccessor(string? culture)
+    {
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = culture is null ? null : new VariationContext(culture);
+        return variationContextAccessor;
+    }
+
+    private static IPublishedContent CreateCultureVariantContent(string isoCode)
+    {
+        var contentType = new Mock<IPublishedContentType>();
+        contentType.SetupGet(type => type.ItemType).Returns(PublishedItemType.Content);
+        contentType.SetupGet(type => type.Variations).Returns(ContentVariation.Culture);
+
+        var content = new Mock<IPublishedContent>();
+        content.SetupGet(item => item.Key).Returns(Guid.NewGuid());
+        content.SetupGet(item => item.ContentType).Returns(contentType.Object);
+        content.SetupGet(item => item.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>(StringComparer.OrdinalIgnoreCase)
+        {
+            [isoCode] = new PublishedCultureInfo(isoCode, isoCode, null, DateTime.MinValue),
+        });
+        return content.Object;
+    }
 
     private static IPublishedPropertyType PropertyType()
     {

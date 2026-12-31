@@ -6,3 +6,4 @@ export * from './workspace/constants.js';
 export * from './paths.js';
 export { UMB_LANGUAGE_ENTITY_TYPE, UMB_LANGUAGE_ROOT_ENTITY_TYPE } from './entity.js';
 export { UMB_APP_LANGUAGE_CONTEXT } from './global-contexts/app-language.context-token.js';
+export * from './permissions/constants.js';

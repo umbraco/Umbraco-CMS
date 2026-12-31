@@ -1,6 +1,7 @@
 import type { UmbAuthTimeoutModalElement } from './umb-auth-timeout-modal.element.js';
 import './umb-auth-timeout-modal.element.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 
 describe('UmbAuthTimeoutModalElement', () => {
 	let element: UmbAuthTimeoutModalElement;

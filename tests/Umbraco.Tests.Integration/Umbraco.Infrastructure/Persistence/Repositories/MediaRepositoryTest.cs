@@ -46,6 +46,14 @@ internal sealed class MediaRepositoryTest : UmbracoIntegrationTest
     private Media _testImage;
     private Media _testFile;
 
+    // After a write, the scope reads its own cache, so clear that one as well
+    private void ClearIsolatedCache<T>(AppCaches appCaches)
+    {
+        IAppPolicyCache globalCache = appCaches.IsolatedCaches.GetOrCreate<T>();
+        globalCache.Clear();
+        ((Scope)ScopeAccessor.AmbientScope).GetRepositoryCache<T>(globalCache).Clear();
+    }
+
     private MediaRepository CreateRepository(IScopeProvider provider, out MediaTypeRepository mediaTypeRepository, AppCaches appCaches = null)
     {
         appCaches ??= AppCaches.NoCache;
@@ -145,7 +153,7 @@ internal sealed class MediaRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IMedia so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IMedia>();
+        ClearIsolatedCache<IMedia>(realCache);
 
         // Initial request by ID should hit the database.
         repository.Get(media.Id);
@@ -186,7 +194,7 @@ internal sealed class MediaRepositoryTest : UmbracoIntegrationTest
         database.EnableSqlCount = true;
 
         // Clear the isolated cache for IMedia so the next retrieval hits the database
-        realCache.IsolatedCaches.ClearCache<IMedia>();
+        ClearIsolatedCache<IMedia>(realCache);
 
         // Initial request by key should hit the database.
         repository.Get(media.Key);

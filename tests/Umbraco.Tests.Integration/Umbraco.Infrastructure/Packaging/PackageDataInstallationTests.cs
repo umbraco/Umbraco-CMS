@@ -124,7 +124,7 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
 
         // Assert
         var mRBasePage = contentTypes.First(x => x.Alias == "MRBasePage");
-        using var scope = ScopeProvider.CreateScope();
+        await using var scope = ScopeProvider.CreateScope();
         foreach (var propertyType in mRBasePage.PropertyTypes)
         {
             var propertyTypeDto =
@@ -833,7 +833,7 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
         // key-value canary alongside it. If any child scope inside the install pipeline disposes
         // without Complete(), the outer scope rolls back and the canary disappears.
         const string canaryKey = "Tests.NestedStylesheet.Canary";
-        using (var scope = ScopeProvider.CreateCoreScope())
+        await using (var scope = ScopeProvider.CreateCoreScope())
         {
             packagingService.InstallCompiledPackageData(packageXml);
             keyValueService.SetValue(canaryKey, "ok");

@@ -42,6 +42,36 @@ public class HybridCacheSerializerTests
     }
 
     [Test]
+    public void Round_Trip_Keeps_Culture_And_Property_Lookups_Case_Insensitive()
+    {
+        // Built the way the database cache repository builds them, with case-insensitive keys.
+        var properties = new Dictionary<string, PropertyData[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["title"] = [new PropertyData { Culture = "en-US", Segment = string.Empty, Value = "Home" }],
+        };
+        var cultureInfos = new Dictionary<string, CultureVariation>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en-US"] = new CultureVariation { Name = "Home", UrlSegment = "home", Date = DateTime.UtcNow },
+        };
+        var node = new ContentCacheNode
+        {
+            Id = 1234,
+            Key = Guid.NewGuid(),
+            Data = new ContentData("Home", null, 1, DateTime.UtcNow, -1, null, true, properties, cultureInfos),
+        };
+
+        ContentCacheNode result = RoundTrip(node);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Data!.CultureInfos!.Keys, Is.EqualTo(new[] { "en-US" }));
+            Assert.That(result.Data.CultureInfos.ContainsKey("en-us"), Is.True);
+            Assert.That(result.Data.Properties.Keys, Is.EqualTo(new[] { "title" }));
+            Assert.That(result.Data.Properties.ContainsKey("TITLE"), Is.True);
+        });
+    }
+
+    [Test]
     public void Reads_A_Node_Written_Without_The_Entity_Type_As_Belonging_To_Any_Entity_Type()
     {
         var earlierNode = new NodeWithoutEntityType { Id = 1234, Key = Guid.NewGuid(), ContentTypeId = 5678, IsDraft = true };

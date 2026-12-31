@@ -1,6 +1,7 @@
 import { CompositionTypeModel } from '@umbraco-cms/backoffice/external/backend-api';
 import type { UmbMockDocumentTypeModel } from '../../mock-data-set.types.js';
 import { DATA_TYPE_IDS, DOCUMENT_TYPE_IDS, mbcsId } from './ids.js';
+import { PAGE_TEMPLATE_IDS } from './template.data.js';
 
 type UmbMbcsProperty = UmbMockDocumentTypeModel['properties'][number];
 type UmbMbcsContainer = UmbMockDocumentTypeModel['containers'][number];
@@ -50,9 +51,12 @@ interface UmbMbcsDocumentTypeOptions {
 	id: string;
 	alias: string;
 	name: string;
+	description?: string;
 	icon: string;
 	allowedAsRoot?: boolean;
 	isElement?: boolean;
+	allowedInLibrary?: boolean;
+	variesByCulture?: boolean;
 	parent?: string;
 	properties?: Array<UmbMbcsPropertyOptions>;
 	containers?: Array<UmbMbcsContainer>;
@@ -65,17 +69,16 @@ const documentType = (options: UmbMbcsDocumentTypeOptions): UmbMockDocumentTypeM
 	id: options.id,
 	alias: options.alias,
 	name: options.name,
-	description: null,
+	description: options.description ?? null,
 	icon: options.icon,
-	allowedTemplates: [],
-	defaultTemplate: null,
+	allowedTemplates: PAGE_TEMPLATE_IDS[options.id] ? [{ id: PAGE_TEMPLATE_IDS[options.id] }] : [],
+	defaultTemplate: PAGE_TEMPLATE_IDS[options.id] ? { id: PAGE_TEMPLATE_IDS[options.id] } : null,
 	allowedAsRoot: options.allowedAsRoot ?? false,
-	allowedInLibrary: false,
+	allowedInLibrary: options.allowedInLibrary ?? false,
 	noAccess: false,
-	variesByCulture: true,
+	variesByCulture: options.variesByCulture ?? true,
 	variesBySegment: false,
 	isElement: options.isElement ?? false,
-	hasChildren: false,
 	parent: options.parent ? { id: options.parent } : null,
 	isFolder: false,
 	properties: toProperties(options.properties ?? []),
@@ -114,6 +117,8 @@ const imageBlockTab = tab('Content');
 const textBlockTab = tab('Content');
 const productTeaserTab = tab('Content');
 const articleTeaserTab = tab('Content');
+const promoBannerTab = tab('Content');
+const sizeGuideTab = tab('Content');
 
 const { textstring, textarea, mediaPicker, toggle } = DATA_TYPE_IDS;
 
@@ -125,9 +130,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 			name: 'Blocks',
 			icon: 'icon-folder',
 		}),
-		hasChildren: true,
 		isFolder: true,
-		allowedAsRoot: true,
 		variesByCulture: false,
 	},
 	documentType({
@@ -188,6 +191,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		properties: [
 			{ alias: 'siteName', name: 'Site name', dataTypeId: textstring, container: siteTab.id, varies: true },
 			{ alias: 'logo', name: 'Logo', dataTypeId: mediaPicker, container: siteTab.id },
+			{ alias: 'promotions', name: 'Promotions', dataTypeId: DATA_TYPE_IDS.promotionsPicker, container: siteTab.id },
 		],
 		allowedChildren: [
 			DOCUMENT_TYPE_IDS.contentPage,
@@ -215,6 +219,12 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 			{ alias: 'title', name: 'Title', dataTypeId: textstring, container: productsTab.id, varies: true },
 			{ alias: 'intro', name: 'Intro', dataTypeId: textarea, container: productsTab.id, varies: true },
 			{ alias: 'heroImage', name: 'Hero image', dataTypeId: mediaPicker, container: productsTab.id },
+			{
+				alias: 'promotions',
+				name: 'Promotions',
+				dataTypeId: DATA_TYPE_IDS.promotionsPicker,
+				container: productsTab.id,
+			},
 		],
 		allowedChildren: [DOCUMENT_TYPE_IDS.product],
 		compositions: [DOCUMENT_TYPE_IDS.seoComposition, DOCUMENT_TYPE_IDS.pageContentComposition],
@@ -260,6 +270,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 			{ alias: 'colour', name: 'Colour', dataTypeId: textstring, container: productTab.id, varies: true },
 			{ alias: 'material', name: 'Material', dataTypeId: textstring, container: productTab.id, varies: true },
 			{ alias: 'inStock', name: 'In stock', dataTypeId: DATA_TYPE_IDS.toggleDefaultOn, container: productTab.id },
+			{ alias: 'sizeGuide', name: 'Size guide', dataTypeId: DATA_TYPE_IDS.sizeGuidePicker, container: productTab.id },
 		],
 		allowedChildren: [DOCUMENT_TYPE_IDS.productDocument],
 		compositions: [DOCUMENT_TYPE_IDS.seoComposition],
@@ -395,6 +406,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		id: DOCUMENT_TYPE_IDS.productMaterial,
 		alias: 'productMaterial',
 		name: 'Product Material',
+		description: 'One material the product is made from, with a close-up image of the fabric.',
 		icon: 'icon-palette',
 		isElement: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
@@ -414,6 +426,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		id: DOCUMENT_TYPE_IDS.materialShowcaseBlock,
 		alias: 'materialShowcaseBlock',
 		name: 'Material Showcase',
+		description: 'Show the materials a collection is made from. Use it where the fabric is a selling point.',
 		icon: 'icon-palette',
 		isElement: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
@@ -463,6 +476,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		name: 'Hero Block',
 		icon: 'icon-picture',
 		isElement: true,
+		allowedInLibrary: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
 		containers: [heroBlockTab],
 		properties: [
@@ -487,8 +501,10 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		id: DOCUMENT_TYPE_IDS.imageBlock,
 		alias: 'imageBlock',
 		name: 'Image Block',
+		description: 'A standalone image, such as a lookbook or in-store photo. Add a caption when it needs context.',
 		icon: 'icon-picture',
 		isElement: true,
+		allowedInLibrary: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
 		containers: [imageBlockTab],
 		properties: [
@@ -500,8 +516,10 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		id: DOCUMENT_TYPE_IDS.textBlock,
 		alias: 'textBlock',
 		name: 'Text Block',
+		description: 'Body copy for the page. Use it for any section that is mainly text.',
 		icon: 'icon-font',
 		isElement: true,
+		allowedInLibrary: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
 		containers: [textBlockTab],
 		properties: [
@@ -518,6 +536,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		id: DOCUMENT_TYPE_IDS.productTeaserBlock,
 		alias: 'productTeaserBlock',
 		name: 'Product Teaser',
+		description: "Highlight a product and link to its product page. Add a label such as 'New in' to make it stand out.",
 		icon: 'icon-tag',
 		isElement: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
@@ -536,6 +555,7 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 		id: DOCUMENT_TYPE_IDS.articleTeaserBlock,
 		alias: 'articleTeaserBlock',
 		name: 'Article Teaser',
+		description: 'Link to an article, to add depth to a page or keep visitors reading.',
 		icon: 'icon-article',
 		isElement: true,
 		parent: DOCUMENT_TYPE_IDS.blocksFolder,
@@ -547,6 +567,43 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 				dataTypeId: DATA_TYPE_IDS.articlePickerSingle,
 				container: articleTeaserTab.id,
 			},
+		],
+	}),
+	documentType({
+		id: DOCUMENT_TYPE_IDS.promoBanner,
+		alias: 'promoBanner',
+		name: 'Promo Banner',
+		icon: 'icon-megaphone',
+		isElement: true,
+		allowedInLibrary: true,
+		parent: DOCUMENT_TYPE_IDS.blocksFolder,
+		containers: [promoBannerTab],
+		properties: [
+			{ alias: 'headline', name: 'Headline', dataTypeId: textstring, container: promoBannerTab.id, varies: true },
+			{ alias: 'body', name: 'Body', dataTypeId: textarea, container: promoBannerTab.id, varies: true },
+			{ alias: 'image', name: 'Image', dataTypeId: mediaPicker, container: promoBannerTab.id },
+			{
+				alias: 'link',
+				name: 'Link',
+				dataTypeId: DATA_TYPE_IDS.multiUrlPickerSingle,
+				container: promoBannerTab.id,
+			},
+		],
+	}),
+	documentType({
+		id: DOCUMENT_TYPE_IDS.sizeGuide,
+		alias: 'sizeGuide',
+		name: 'Size Guide',
+		icon: 'icon-ruler',
+		isElement: true,
+		allowedInLibrary: true,
+		variesByCulture: false,
+		parent: DOCUMENT_TYPE_IDS.blocksFolder,
+		containers: [sizeGuideTab],
+		properties: [
+			{ alias: 'title', name: 'Title', dataTypeId: textstring, container: sizeGuideTab.id },
+			{ alias: 'chart', name: 'Size chart', dataTypeId: mediaPicker, container: sizeGuideTab.id },
+			{ alias: 'notes', name: 'Notes', dataTypeId: textarea, container: sizeGuideTab.id },
 		],
 	}),
 ];

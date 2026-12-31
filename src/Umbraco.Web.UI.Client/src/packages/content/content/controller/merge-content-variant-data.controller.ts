@@ -2,13 +2,14 @@ import type { UmbContentLikeDetailModel, UmbPotentialContentValueModel } from '.
 import { _sortContentValuesByVariant } from '../utils/sort-content-values-by-variant.function.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { createExtensionApi } from '@umbraco-cms/backoffice/extension-api';
-import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
+import { UmbExtensionsManifestCache } from '@umbraco-cms/backoffice/extension-registry';
+import { UmbPropertyValueIndex, type ManifestPropertyValueResolver } from '@umbraco-cms/backoffice/property';
 import {
-	UmbVariantId,
 	umbVariantIdsToCultures,
 	umbVariantObjectSortCompare,
 	type UmbEntityVariantModel,
 	type UmbVariantDataModel,
+	type UmbVariantId,
 } from '@umbraco-cms/backoffice/variant';
 
 /**
@@ -31,7 +32,53 @@ function defaultCompareVariantDataMethod(a: UmbVariantDataModel, b: UmbVariantDa
 	return a.culture === b.culture;
 }
 
+// Equal exactly when the default compare methods above consider two variants equal.
+const variantCultureKey = (variant: { culture: string | null }) => `${variant.culture}`;
+
+/**
+ * Finds the first variant in `list[0..end)` that `compare` matches with `variant`.
+ * @param {Array<T>} list - The variants to search.
+ * @param {T} variant - The variant to match.
+ * @param {(a: T, b: T) => boolean} compare - Called with the list entry first and `variant` second.
+ * @param {number} end - The index to stop before.
+ * @returns {number} The index of the match, or -1 when there is none.
+ */
+function indexOfMatch<T>(list: Array<T>, variant: T, compare: (a: T, b: T) => boolean, end: number): number {
+	for (let i = 0; i < end; i++) {
+		if (compare(list[i], variant)) return i;
+	}
+	return -1;
+}
+
 export class UmbMergeContentVariantDataController extends UmbControllerBase {
+	#resolvers = new UmbExtensionsManifestCache<ManifestPropertyValueResolver>(
+		this,
+		'propertyValueResolver',
+		(manifest, editorAlias) => manifest.forEditorAlias === editorAlias,
+	);
+	#persistedValuesIndex?: UmbPropertyValueIndex<UmbPotentialContentValueModel>;
+	#draftValuesIndex?: UmbPropertyValueIndex<UmbPotentialContentValueModel>;
+
+	/**
+	 * Supplies a prebuilt index over the persisted `values` passed to {@link process}, so it does not have to build its own.
+	 * Useful when several controllers merge against the same persisted data. The index must have been built from exactly
+	 * those values; no check is made. It applies to the top-level values only, not to values nested inside property values.
+	 * @param {UmbPropertyValueIndex<UmbPotentialContentValueModel>} index - An index over the persisted `values`.
+	 */
+	setPersistedValuesIndex(index: UmbPropertyValueIndex<UmbPotentialContentValueModel>): void {
+		this.#persistedValuesIndex = index;
+	}
+
+	/**
+	 * Supplies a prebuilt index over the draft (current) `values` passed to {@link process}, so it does not have to build its own.
+	 * Useful when several controllers merge the same draft data. The index must have been built from exactly
+	 * those values; no check is made. It applies to the top-level values only, not to values nested inside property values.
+	 * @param {UmbPropertyValueIndex<UmbPotentialContentValueModel>} index - An index over the draft `values`.
+	 */
+	setDraftValuesIndex(index: UmbPropertyValueIndex<UmbPotentialContentValueModel>): void {
+		this.#draftValuesIndex = index;
+	}
+
 	/**
 	 * Merges content variant data based on selected variants and variants to process.
 	 * @param {UmbContentLikeDetailModel | undefined} persistedData - The persisted content variant data.
@@ -54,6 +101,8 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 			persistedData?.values,
 			currentData.values,
 			variantsToProcess,
+			this.#persistedValuesIndex,
+			this.#draftValuesIndex,
 		);
 
 		if (currentData.variants) {
@@ -63,6 +112,7 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 				currentData.variants,
 				selectedVariants,
 				defaultCompareVariantMethod,
+				variantCultureKey,
 			).sort(umbVariantObjectSortCompare);
 		}
 
@@ -76,19 +126,26 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 	 * @param {Array<UmbPotentialContentValueModel> | undefined} persistedValues - The persisted values.
 	 * @param {Array<UmbPotentialContentValueModel> | undefined} draftValues - The draft values.
 	 * @param {Array<UmbVariantId>} variantsToProcess - The variants to process.
+	 * @param {UmbPropertyValueIndex<UmbPotentialContentValueModel>} [suppliedPersistedIndex] - A prebuilt index over `persistedValues`, built here when omitted.
+	 * @param {UmbPropertyValueIndex<UmbPotentialContentValueModel>} [suppliedDraftIndex] - A prebuilt index over `draftValues`, built here when omitted.
 	 * @returns {Promise<Array<UmbPotentialContentValueModel>>} - A promise that resolves to the processed values.
 	 */
 	async #processValues<T extends UmbPotentialContentValueModel = UmbPotentialContentValueModel>(
 		persistedValues: Array<T> | undefined,
 		draftValues: Array<T> | undefined,
 		variantsToProcess: Array<UmbVariantId>,
+		suppliedPersistedIndex?: UmbPropertyValueIndex<UmbPotentialContentValueModel>,
+		suppliedDraftIndex?: UmbPropertyValueIndex<UmbPotentialContentValueModel>,
 	): Promise<Array<T>> {
-		// Make array of unique values, based on persistedValues and draftValues. Both alias, culture and segment has to be taken into account. [NL]
+		const persistedIndex = suppliedPersistedIndex ?? new UmbPropertyValueIndex(persistedValues ?? []);
+		const draftIndex = suppliedDraftIndex ?? new UmbPropertyValueIndex(draftValues ?? []);
 
-		const uniqueValues = [...(persistedValues ?? []), ...(draftValues ?? [])].filter(
-			(n, i, self) =>
-				i === self.findIndex((v) => v.alias === n.alias && v.culture === n.culture && v.segment === n.segment),
-		);
+		// Make array of unique values, based on persistedValues and draftValues. Both alias, culture and segment has to be taken into account. [NL]
+		// Each list is unique on its own, so a draft value only takes part when it is not already persisted.
+		const uniqueValues = [
+			...(persistedValues ?? []),
+			...(draftValues ?? []).filter((value) => persistedIndex.find(value.alias, value) === undefined),
+		];
 
 		const culturesToProcess = umbVariantIdsToCultures(variantsToProcess);
 
@@ -96,15 +153,11 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 		const values = (
 			await Promise.all(
 				uniqueValues.map((value) => {
-					const persistedValue = persistedValues?.find(
-						(x) => x.alias === value.alias && x.culture === value.culture && x.segment === value.segment,
-					);
+					const persistedValue = persistedIndex.find(value.alias, value);
 
 					// Should this value be saved?
 					if (culturesToProcess.includes(value.culture ?? null)) {
-						const draftValue = draftValues?.find(
-							(x) => x.alias === value.alias && x.culture === value.culture && x.segment === value.segment,
-						);
+						const draftValue = draftIndex.find(value.alias, value);
 
 						return this.#processValue(persistedValue, draftValue, variantsToProcess);
 					} else {
@@ -140,12 +193,7 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 			return undefined;
 		}
 
-		// Find the resolver for this editor alias:
-		const manifest = umbExtensionsRegistry.getByTypeAndFilter(
-			'propertyValueResolver',
-			(x) => x.forEditorAlias === editorAlias,
-		)[0];
-
+		const manifest = this.#resolvers.getManifests(editorAlias)[0];
 		if (!manifest) {
 			// No resolver found, then we can continue using the draftValue as is.
 			return draftValue;
@@ -156,6 +204,8 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 			// If api is not to be found, then we can continue using the draftValue as is.
 			return draftValue;
 		}
+
+		// TODO: Setting the manifest on the api is legacy, the implementation should not have to do this. [NL]
 		api.manifest = manifest;
 
 		let newValue = draftValue;
@@ -211,6 +261,7 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 						values,
 						variantsToProcess,
 						api.compareVariants ?? defaultCompareVariantDataMethod,
+						api.compareVariants ? api.variantKey : variantCultureKey,
 					);
 				})) ?? newValue;
 		}
@@ -225,6 +276,7 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 	 * @param {Array<UmbVariantDataModel>} draftVariants - The draft value.
 	 * @param {Array<UmbVariantId>} variantsToProcess - The variants to be processed.
 	 * @param {(UmbVariantDataModel, UmbVariantDataModel) => boolean} compare - The compare method, which compares the unique properties of the variants.
+	 * @param {(UmbVariantDataModel) => string} [key] - Returns a key that is equal exactly when `compare` considers two variants equal. When given, variants are matched by lookup instead of comparing every pair.
 	 * @returns {UmbVariantDataModel[]} A new array of variants.
 	 */
 	#processVariants<VariantModel extends { culture: string | null } = UmbEntityVariantModel>(
@@ -232,26 +284,91 @@ export class UmbMergeContentVariantDataController extends UmbControllerBase {
 		draftVariants: Array<VariantModel>,
 		variantsToProcess: Array<UmbVariantId>,
 		compare: (a: VariantModel, b: VariantModel) => boolean,
+		key?: (variant: VariantModel) => string,
 	): Array<VariantModel> {
-		const uniqueVariants = [...(persistedVariants ?? []), ...(draftVariants ?? [])].filter(
-			(n, i, self) => i === self.findIndex((v) => compare(v, n)),
-		);
+		if (key) {
+			return this.#processVariantsByKey(persistedVariants, draftVariants, variantsToProcess, key);
+		}
 
-		// Take the draft variants that are meant to be processed, otherwise keep the persisted ones.
-		return uniqueVariants
-			.map((value) => {
-				const persistedVariant = persistedVariants?.find((x) => compare(x, value));
-				const variantId = UmbVariantId.CreateFromPartial(value);
+		const persisted = persistedVariants ?? [];
+		const draft = draftVariants ?? [];
 
-				// Should this variant be processed?
-				if (variantId.oneOf(variantsToProcess)) {
-					const draftVariant = draftVariants?.find((x) => compare(x, value));
+		// Each variant is taken from the draft when it is being processed, otherwise from the persisted data. When the
+		// side it should come from does not have it, it is left out.
+		// When a list holds the same variant twice the first one wins.
+		// The result lists persisted variants first, then the draft-only ones.
+		const result: Array<VariantModel> = [];
 
-					return draftVariant;
-				} else {
-					return persistedVariant;
-				}
-			})
-			.filter((x) => x !== undefined) as Array<VariantModel>;
+		// 1. Every variant in the persisted data, skipping repeats of an earlier persisted variant:
+		//    - being processed: use the first matching draft variant, or leave it out when the draft no longer has it.
+		//    - not being processed: keep the persisted variant.
+		for (let i = 0; i < persisted.length; i++) {
+			const variant = persisted[i];
+			if (indexOfMatch(persisted, variant, compare, i) !== -1) continue;
+
+			if (variantsToProcess.some((x) => x.compare(variant))) {
+				const draftIndex = indexOfMatch(draft, variant, compare, draft.length);
+				if (draftIndex !== -1) result.push(draft[draftIndex]);
+			} else {
+				result.push(variant);
+			}
+		}
+
+		// 2. Every variant only found in the draft, skipping repeats of an earlier draft variant:
+		//    - being processed: add the draft variant.
+		//    - not being processed: leave it out, as that draft change is not part of this merge.
+		//    The cheap process check runs first, so variants that are not processed never scan the lists.
+		for (let i = 0; i < draft.length; i++) {
+			const variant = draft[i];
+			if (!variantsToProcess.some((x) => x.compare(variant))) continue;
+			if (indexOfMatch(persisted, variant, compare, persisted.length) !== -1) continue;
+			if (indexOfMatch(draft, variant, compare, i) !== -1) continue;
+			result.push(variant);
+		}
+
+		return result;
+	}
+
+	#processVariantsByKey<VariantModel extends { culture: string | null }>(
+		persistedVariants: Array<VariantModel> | undefined,
+		draftVariants: Array<VariantModel>,
+		variantsToProcess: Array<UmbVariantId>,
+		key: (variant: VariantModel) => string,
+	): Array<VariantModel> {
+		// Index both lists by key. When a list holds the same key twice the first one wins, and the maps
+		// keep the order of the lists, so iterating them below follows the original order.
+		const persistedByKey = this.#mapFirstByKey(persistedVariants ?? [], key);
+		const draftByKey = this.#mapFirstByKey(draftVariants ?? [], key);
+
+		// Each variant is taken from the draft when it is being processed, otherwise from the persisted data. When the
+		// side it should come from does not have it, it is left out.
+		// The result keeps the order of the pairwise path: persisted variants first, then the draft-only ones.
+		const result: Array<VariantModel> = [];
+
+		// 1. Every variant in the persisted data:
+		//    - being processed: use the draft variant with the same key, or leave it out when the draft no longer has it.
+		//    - not being processed: keep the persisted variant.
+		for (const [variantKey, variant] of persistedByKey) {
+			const picked = variantsToProcess.some((x) => x.compare(variant)) ? draftByKey.get(variantKey) : variant;
+			if (picked) result.push(picked);
+		}
+
+		// 2. Every variant only found in the draft (keys present in the persisted data were handled in step 1):
+		//    - being processed: add the draft variant.
+		//    - not being processed: leave it out, as that draft change is not part of this merge.
+		for (const [variantKey, variant] of draftByKey) {
+			if (persistedByKey.has(variantKey)) continue;
+			if (variantsToProcess.some((x) => x.compare(variant))) result.push(variant);
+		}
+		return result;
+	}
+
+	#mapFirstByKey<VariantModel>(variants: Array<VariantModel>, key: (variant: VariantModel) => string) {
+		const map = new Map<string, VariantModel>();
+		for (const variant of variants) {
+			const variantKey = key(variant);
+			if (!map.has(variantKey)) map.set(variantKey, variant);
+		}
+		return map;
 	}
 }

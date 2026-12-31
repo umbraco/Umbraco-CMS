@@ -6,6 +6,7 @@ import {
 	UMB_BLOCK_ENTRY_IS_READ_ONLY_CONDITION_ALIAS,
 	UMB_BLOCK_ENTRY_IS_UNSUPPORTED_CONDITION_ALIAS,
 	UMB_BLOCK_WORKSPACE_HAS_CONTENT_CONDITION_ALIAS,
+	UMB_BLOCK_WORKSPACE_SHOW_CONTENT_EDIT_CONDITION_ALIAS,
 	UMB_BLOCK_ENTRY_VARIES_BY_VARIANT_CONDITION_ALIAS,
 	UMB_BLOCK_WORKSPACE_VARIES_BY_VARIANT_CONDITION_ALIAS,
 } from './constants.js';
@@ -19,9 +20,10 @@ import UmbBlockEntryShowContentEditCondition from './block-entry-show-content-ed
 import UmbBlockWorkspaceHasContentCondition from './block-workspace-has-content.condition.js';
 import UmbBlockEntryVariesByVariantCondition from './block-entry-varies-by-variant.condition.js';
 import UmbBlockWorkspaceHasSettingsCondition from './block-workspace-has-settings.condition.js';
-import UmbBlockWorkspaceVariesByVariantCondition from './block-workspace-varies-by-variant.condition.js';
 import UmbBlockWorkspaceIsExposedCondition from './block-workspace-is-exposed.condition.js';
 import UmbBlockWorkspaceIsReadOnlyCondition from './block-workspace-is-readonly.condition.js';
+import UmbBlockWorkspaceShowContentEditCondition from './block-workspace-show-content-edit.condition.js';
+import UmbBlockWorkspaceVariesByVariantCondition from './block-workspace-varies-by-variant.condition.js';
 import type { ManifestCondition } from '@umbraco-cms/backoffice/extension-api';
 
 export const manifests: Array<ManifestCondition> = [
@@ -36,6 +38,12 @@ export const manifests: Array<ManifestCondition> = [
 		name: 'Block Workspace Has Content Condition',
 		alias: UMB_BLOCK_WORKSPACE_HAS_CONTENT_CONDITION_ALIAS,
 		api: UmbBlockWorkspaceHasContentCondition,
+	},
+	{
+		type: 'condition',
+		name: 'Block Workspace Show Content Edit Condition',
+		alias: UMB_BLOCK_WORKSPACE_SHOW_CONTENT_EDIT_CONDITION_ALIAS,
+		api: UmbBlockWorkspaceShowContentEditCondition,
 	},
 	{
 		type: 'condition',

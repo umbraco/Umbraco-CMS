@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { isAboveZeroAndBelowMinimum } from './is-above-zero-and-below-minimum.function.js';
 
 describe('isAboveZeroAndBelowMinimum', () => {
