@@ -1,11 +1,16 @@
 import { UMB_DOCUMENT_COLLECTION_CONTEXT } from '../../document-collection.context-token.js';
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../../entity.js';
 import { UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN } from '../../../paths.js';
-import type { UmbDocumentCollectionItemModel } from '../../types.js';
-import { css, customElement, html, state } from '@umbraco-cms/backoffice/external/lit';
-import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import type { UmbDocumentCollectionFilterModel, UmbDocumentCollectionItemModel } from '../../types.js';
+import { css, customElement, html, state, type PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { UmbCollectionViewElementBase } from '@umbraco-cms/backoffice/collection';
 import type { UmbCollectionColumnConfiguration } from '@umbraco-cms/backoffice/collection';
+import { UmbTreeItemOpenEvent } from '@umbraco-cms/backoffice/tree';
+import { UmbElementControllerHost } from '@umbraco-cms/backoffice/controller-api';
+import { UmbAncestorsEntityContext, UmbEntityContext } from '@umbraco-cms/backoffice/entity';
+import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
+import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
 import type {
 	UmbTableColumn,
 	UmbTableConfig,
@@ -16,26 +21,19 @@ import type {
 	UmbTableSelectedEvent,
 } from '@umbraco-cms/backoffice/components';
 
-import './column-layouts/document-entity-actions-table-column-view.element.js';
 import './column-layouts/document-table-column-name.element.js';
 import './column-layouts/document-table-column-property-value.element.js';
 import './column-layouts/document-table-column-state.element.js';
 
 @customElement('umb-document-table-collection-view')
-export class UmbDocumentTableCollectionViewElement extends UmbLitElement {
+export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElementBase<UmbDocumentCollectionItemModel> {
 	@state()
 	private _userDefinedProperties?: Array<UmbCollectionColumnConfiguration>;
 
 	@state()
-	private _items?: Array<UmbDocumentCollectionItemModel>;
-
-	@state()
-	private _tableConfig: UmbTableConfig = {
-		allowSelection: true,
-	};
-
-	@state()
 	private _tableColumns: Array<UmbTableColumn> = [];
+
+	#tableConfig: UmbTableConfig = { allowSelection: false, allowSelectAll: false, selectOnly: false };
 
 	#systemColumns: Array<UmbTableColumn> = [
 		{
@@ -56,9 +54,62 @@ export class UmbDocumentTableCollectionViewElement extends UmbLitElement {
 	private _tableItems: Array<UmbTableItem> = [];
 
 	@state()
-	private _selection: Array<string> = [];
+	private _orderingColumn = '';
+
+	@state()
+	private _orderingDesc = false;
 
 	#collectionContext?: typeof UMB_DOCUMENT_COLLECTION_CONTEXT.TYPE;
+
+	#rowContextsMap = new Map<
+		string,
+		{
+			host: UmbElementControllerHost;
+			entityContext: UmbEntityContext;
+			entityContentTypeContext: UmbEntityContentTypeEntityContext;
+			ancestorsContext: UmbAncestorsEntityContext;
+		}
+	>();
+
+	#onRowRendered = (element: HTMLElement | undefined, row: UmbTableItem) => {
+		let rowContexts = this.#rowContextsMap.get(row.id);
+
+		if (!element) {
+			if (rowContexts) {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(row.id);
+			}
+			return;
+		}
+
+		if (!rowContexts) {
+			const host = new UmbElementControllerHost(element);
+			host.hostConnected();
+			rowContexts = {
+				host,
+				entityContext: new UmbEntityContext(host),
+				entityContentTypeContext: new UmbEntityContentTypeEntityContext(host),
+				ancestorsContext: new UmbAncestorsEntityContext(host),
+			};
+			this.#rowContextsMap.set(row.id, rowContexts);
+		}
+
+		this.#syncRowContexts(row.id);
+	};
+
+	#syncRowContexts(unique: string) {
+		const rowContexts = this.#rowContextsMap.get(unique);
+		if (!rowContexts) return;
+
+		const item = this._items.find((x) => x.unique === unique);
+		const documentTypeUnique = item?.contentType?.unique;
+
+		rowContexts.entityContext.setEntityType(item?.entityType);
+		rowContexts.entityContext.setUnique(unique);
+		rowContexts.entityContentTypeContext.setEntityType(documentTypeUnique ? UMB_DOCUMENT_TYPE_ENTITY_TYPE : undefined);
+		rowContexts.entityContentTypeContext.setUnique(documentTypeUnique);
+		rowContexts.ancestorsContext.setAncestors(item?.ancestors ?? []);
+	}
 
 	constructor() {
 		super();
@@ -77,27 +128,48 @@ export class UmbDocumentTableCollectionViewElement extends UmbLitElement {
 			this.#collectionContext.userDefinedProperties,
 			(userDefinedProperties) => {
 				this._userDefinedProperties = userDefinedProperties;
-				this.#createTableHeadings();
 			},
 			'_observeUserDefinedProperties',
 		);
 
 		this.observe(
-			this.#collectionContext.items,
-			(items) => {
-				this._items = items;
-				this.#createTableItems(this._items);
+			this.#collectionContext.filter,
+			(filter) => {
+				const { orderBy, orderDirection } = filter as UmbDocumentCollectionFilterModel;
+				this._orderingColumn = orderBy ?? '';
+				this._orderingDesc = orderDirection === 'desc';
 			},
-			'_observeItems',
+			'_observeOrdering',
 		);
+	}
 
-		this.observe(
-			this.#collectionContext.selection.selection,
-			(selection) => {
-				this._selection = selection as string[];
-			},
-			'_observeSelection',
-		);
+	override willUpdate(changedProperties: PropertyValues) {
+		super.willUpdate(changedProperties);
+
+		if (
+			changedProperties.has('_selectable') ||
+			changedProperties.has('_multiple') ||
+			changedProperties.has('_selectOnly')
+		) {
+			this.#tableConfig = {
+				allowSelection: this._selectable,
+				allowSelectAll: this._multiple,
+				selectOnly: this._selectOnly,
+			};
+		}
+
+		// The rows carry their own selectability and href, so they are rebuilt when selection or select-only
+		// mode changes too - not just when the underlying items change.
+		if (
+			changedProperties.has('_items') ||
+			changedProperties.has('_userDefinedProperties') ||
+			changedProperties.has('_selectable') ||
+			changedProperties.has('_selectOnly') ||
+			changedProperties.has('_hideItemActions')
+		) {
+			this.#createTableHeadings();
+			this.#createTableItems();
+		}
 	}
 
 	#createTableHeadings() {
@@ -115,32 +187,47 @@ export class UmbDocumentTableCollectionViewElement extends UmbLitElement {
 			this._tableColumns = [
 				...this.#systemColumns,
 				...userColumns,
-				{ name: '', alias: 'entityActions', align: 'right' },
+				...(this._hideItemActions
+					? []
+					: [
+							{
+								name: '',
+								alias: 'entityActions',
+								align: 'right',
+								elementName: 'umb-entity-actions-table-column-view',
+							} as UmbTableColumn,
+						]),
 			];
 		}
 	}
 
-	#createTableItems(items: Array<UmbDocumentCollectionItemModel>) {
-		this._tableItems = items.map((item) => {
+	#createTableItems() {
+		this._tableItems = this._items.map((item) => {
 			if (!item.unique) throw new Error('Item id is missing.');
+
+			// While select-only (i.e. in a picker), the name must not navigate away from the picker. An item with
+			// children still needs a way to be opened, so it drills further into it via an open event instead.
+			const editPath = UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN.generateAbsolute({ unique: item.unique });
+			const href = this._selectOnly ? undefined : editPath;
+			const hasCollection = !!item.contentType?.collection;
+			const indicatorHref = href && hasCollection ? `${href}?openCollection=true` : href;
+			const onOpen =
+				item.hasChildren || hasCollection
+					? () => this.dispatchEvent(new UmbTreeItemOpenEvent({ unique: item.unique, entityType: item.entityType }))
+					: undefined;
 
 			const data =
 				this._tableColumns?.map((column) => {
 					if (column.alias === 'entityActions') {
 						return {
 							columnAlias: 'entityActions',
-							value: html`<umb-document-entity-actions-table-column-view
-								.value=${item}></umb-document-entity-actions-table-column-view>`,
+							value: undefined,
 						};
 					}
 
-					const editPath = UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN.generateAbsolute({
-						unique: item.unique,
-					});
-
 					return {
 						columnAlias: column.alias,
-						value: { item, editPath },
+						value: { item, href, onOpen },
 					};
 				}) ?? [];
 
@@ -148,26 +235,63 @@ export class UmbDocumentTableCollectionViewElement extends UmbLitElement {
 				id: item.unique,
 				icon: item.documentType.icon,
 				entityType: UMB_DOCUMENT_ENTITY_TYPE,
+				childrenIndicator:
+					item.hasChildren || hasCollection
+						? {
+								href: indicatorHref,
+								onOpen,
+								renderExpandSymbol: hasCollection
+									? () => html`<umb-icon name="icon-list" style="font-size: 8px;"></umb-icon>`
+									: undefined,
+							}
+						: undefined,
+				selectable: this._isSelectableItem(item),
+				// select-only disables all row interaction, which would leave no way to open an item with
+				// children while a selection is in progress.
+				selectOnly: item.hasChildren || hasCollection ? false : undefined,
 				data: data,
 			};
 		});
+
+		const currentIds = new Set(this._tableItems.map((row) => row.id));
+		for (const [id, rowContexts] of this.#rowContextsMap) {
+			if (currentIds.has(id)) {
+				// Retained rows are not re-rendered by the table, so their contexts are refreshed here.
+				this.#syncRowContexts(id);
+			} else {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(id);
+			}
+		}
 	}
 
-	#handleSelect(event: UmbTableSelectedEvent) {
+	#onSelected(event: UmbTableSelectedEvent) {
 		event.stopPropagation();
-		const table = event.target as UmbTableElement;
-		const selection = table.selection;
-		this.#collectionContext?.selection.setSelection(selection);
+		const itemId = event.getItemId();
+
+		// We get the same event for both single and multiple selection.
+		if (itemId) {
+			this._selectItem(itemId);
+		} else {
+			const target = event.target as UmbTableElement;
+			this._setSelection(target.selection);
+		}
 	}
 
-	#handleDeselect(event: UmbTableDeselectedEvent) {
+	#onDeselected(event: UmbTableDeselectedEvent) {
 		event.stopPropagation();
-		const table = event.target as UmbTableElement;
-		const selection = table.selection;
-		this.#collectionContext?.selection.setSelection(selection);
+		const itemId = event.getItemId();
+
+		// We get the same event for both single and multiple deselection.
+		if (itemId) {
+			this._deselectItem(itemId);
+		} else {
+			const target = event.target as UmbTableElement;
+			this._setSelection(target.selection);
+		}
 	}
 
-	#handleOrdering(event: UmbTableOrderedEvent) {
+	#onOrdering(event: UmbTableOrderedEvent) {
 		const table = event.target as UmbTableElement;
 		const orderingColumn = table.orderingColumn;
 		const orderingDesc = table.orderingDesc;
@@ -177,16 +301,27 @@ export class UmbDocumentTableCollectionViewElement extends UmbLitElement {
 		});
 	}
 
+	override disconnectedCallback() {
+		super.disconnectedCallback();
+		for (const [, rowContexts] of this.#rowContextsMap) {
+			rowContexts.host.destroy();
+		}
+		this.#rowContextsMap.clear();
+	}
+
 	override render() {
 		return html`
 			<umb-table
-				.config=${this._tableConfig}
+				.config=${this.#tableConfig}
 				.columns=${this._tableColumns}
 				.items=${this._tableItems}
 				.selection=${this._selection}
-				@selected=${this.#handleSelect}
-				@deselected=${this.#handleDeselect}
-				@ordered=${this.#handleOrdering}></umb-table>
+				.orderingColumn=${this._orderingColumn}
+				.orderingDesc=${this._orderingDesc}
+				.onRowRendered=${this.#onRowRendered}
+				@selected=${this.#onSelected}
+				@deselected=${this.#onDeselected}
+				@ordered=${this.#onOrdering}></umb-table>
 		`;
 	}
 

@@ -20,6 +20,10 @@ import {
 	type UmbDocumentBlueprintItemBaseModel,
 } from '@umbraco-cms/backoffice/document-blueprint';
 import type { UmbEntityUnique } from '@umbraco-cms/backoffice/entity';
+import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/section';
+import { UMB_SETTINGS_SECTION_ALIAS } from '@umbraco-cms/backoffice/settings';
+import { UMB_SERVER_CONTEXT } from '@umbraco-cms/backoffice/server';
 
 @customElement('umb-document-create-options-modal')
 export class UmbDocumentCreateOptionsModalElement extends UmbModalBaseElement<
@@ -45,6 +49,43 @@ export class UmbDocumentCreateOptionsModalElement extends UmbModalBaseElement<
 
 	@state()
 	private _loading = true;
+
+	@state()
+	private _hasSettingsAccess = false;
+
+	@state()
+	private _isProductionMode?: boolean;
+
+	constructor() {
+		super();
+
+		createExtensionApiByAlias(this, UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS, [
+			{
+				config: {
+					match: UMB_SETTINGS_SECTION_ALIAS,
+				},
+				onChange: (permitted: boolean) => {
+					this._hasSettingsAccess = permitted;
+				},
+			},
+		]);
+
+		this.consumeContext(UMB_SERVER_CONTEXT, (context) => {
+			this.observe(
+				context?.isProductionMode,
+				(isProductionMode) => {
+					this._isProductionMode = isProductionMode;
+				},
+				'_observeIsProductionMode',
+			);
+		});
+	}
+
+	// Document Type structure can't be edited without Settings access, and shouldn't be in Production mode.
+	// Until the runtime mode is known, treat it as Production (safe default).
+	get #canEditDocumentTypeStructure() {
+		return this._hasSettingsAccess && this._isProductionMode === false;
+	}
 
 	override async firstUpdated() {
 		const parentUnique = this.data?.parent.unique;
@@ -76,10 +117,12 @@ export class UmbDocumentCreateOptionsModalElement extends UmbModalBaseElement<
 	}
 
 	async #retrieveAllowedDocumentTypesOf(unique: string | null, parentContentUnique: string | null) {
-		const { data } = await this.#documentTypeStructureRepository.requestAllowedChildrenOf(unique, parentContentUnique);
+		const { data } = await this.#documentTypeStructureRepository.requestAllAllowedChildrenOf(
+			unique,
+			parentContentUnique,
+		);
 
 		if (data) {
-			// TODO: implement pagination, or get 1000?
 			this._allowedDocumentTypes = data.items;
 		}
 		this._loading = false;
@@ -164,7 +207,19 @@ export class UmbDocumentCreateOptionsModalElement extends UmbModalBaseElement<
 	}
 
 	#renderNoDocumentTypes() {
-		if (this.data?.documentType?.unique) {
+		const isChild = !!this.data?.documentType?.unique;
+
+		if (!this.#canEditDocumentTypeStructure) {
+			return isChild
+				? html`<umb-localize key="create_noDocumentTypesWithNoSettingsAccess">
+						The selected page in the content tree doesn't allow for any pages to be created below it.
+					</umb-localize>`
+				: html`<umb-localize key="create_noDocumentTypesAllowedAtRootWithNoSettingsAccess">
+						There are no Document Types allowed for creating content at the root.
+					</umb-localize>`;
+		}
+
+		if (isChild) {
 			return html`
 				<umb-localize key="create_noDocumentTypes">
 					There are no allowed Document Types available for creating content here. You must enable these in
@@ -179,15 +234,15 @@ export class UmbDocumentCreateOptionsModalElement extends UmbModalBaseElement<
 					label=${this.localize.term('create_noDocumentTypesEditPermissions')}
 					@click=${() => this._rejectModal()}></uui-button>
 			`;
-		} else {
-			return html`
-				<umb-localize key="create_noDocumentTypesAllowedAtRoot">
-					There are no allowed Document Types available for creating content here. You must enable these in
-					<strong>Document Types</strong> within the <strong>Settings</strong> section, by changing the
-					<strong>Allow as root</strong> option under <strong>Structure</strong>.
-				</umb-localize>
-			`;
 		}
+
+		return html`
+			<umb-localize key="create_noDocumentTypesAllowedAtRoot">
+				There are no allowed Document Types available for creating content here. You must enable these in
+				<strong>Document Types</strong> within the <strong>Settings</strong> section, by changing the
+				<strong>Allow as root</strong> option under <strong>Structure</strong>.
+			</umb-localize>
+		`;
 	}
 
 	#renderDocumentTypes() {

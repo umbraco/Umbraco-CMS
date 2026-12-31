@@ -21,7 +21,7 @@ internal sealed class SearchTests : ExamineBaseTest
     private IDocumentUrlService DocumentUrlService => GetRequiredService<IDocumentUrlService>();
 
     [SetUp]
-    public void Setup()
+    public new void Setup()
     {
         DocumentUrlService.InitAsync(false, CancellationToken.None).GetAwaiter().GetResult();
     }
@@ -58,7 +58,7 @@ internal sealed class SearchTests : ExamineBaseTest
             .ToArray();
         var contentService = Mock.Of<IContentService>(
             x => x.GetPagedDescendants(
-                     It.IsAny<int>(), It.IsAny<long>(), It.IsAny<int>(), out totalRecs, It.IsAny<IQuery<IContent>>(), It.IsAny<Ordering>())
+                     It.IsAny<int>(), It.IsAny<long>(), It.IsAny<int>(), out totalRecs, It.IsAny<string[]>(), It.IsAny<IQuery<IContent>>(), It.IsAny<Ordering>())
                  ==
                  allRecs);
 

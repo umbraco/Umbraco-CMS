@@ -31,9 +31,13 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
     private IDocumentUrlAliasService DocumentUrlAliasService => GetRequiredService<IDocumentUrlAliasService>();
 
+    private IDocumentUrlService DocumentUrlService => GetRequiredService<IDocumentUrlService>();
+
     private IDocumentUrlAliasRepository DocumentUrlAliasRepository => GetRequiredService<IDocumentUrlAliasRepository>();
 
     private ICoreScopeProvider CoreScopeProvider => GetRequiredService<ICoreScopeProvider>();
+
+    private IKeyValueService KeyValueService => GetRequiredService<IKeyValueService>();
 
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
@@ -65,6 +69,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
     [SetUp]
     public async Task SetupTestData()
     {
+        await DocumentUrlService.InitAsync(false, CancellationToken.None);
         await DocumentUrlAliasService.InitAsync(false, CancellationToken.None);
 
         // Create template
@@ -534,7 +539,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - the alias should be stored in the database
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == content.Key)
@@ -576,7 +581,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - the alias should be stored in the database
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == content.Key)
@@ -599,7 +604,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify original alias exists in database
         List<PublishedDocumentUrlAlias> aliasesBefore;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesBefore = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == documentKey)
@@ -621,7 +626,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Alias should be removed from database
         List<PublishedDocumentUrlAlias> aliasesAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesAfter = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == documentKey)
@@ -807,7 +812,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify in database
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -815,6 +820,107 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         }
 
         Assert.That(storedAliases, Is.Empty);
+    }
+
+    [Test]
+    public async Task RebuildAllAliasesAsync_Ignores_Draft_Alias_Edit_On_Published_Document()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+        var documentKey = new Guid(PageWithSingleAliasKey);
+
+        // The page is published (from setup) with alias "my-single-alias". Edit the alias as a draft only.
+        var content = ContentService.GetById(documentKey)!;
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "my-single-alias-draft-edit");
+        ContentService.Save(content, -1);
+
+        // Act - a full rebuild (as happens on startup after the rebuild key changes) must read the
+        // published property value, not the current draft one.
+        await DocumentUrlAliasService.RebuildAllAliasesAsync();
+
+        // Assert - the published alias should still resolve; the unpublished draft alias should not.
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias", isoCode), Does.Contain(documentKey));
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias-draft-edit", isoCode), Is.Empty);
+    }
+
+    [Test]
+    public async Task RebuildAllAliasesAsync_Removes_Orphaned_Alias_For_Document_Without_Published_Alias()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+        var documentKey = new Guid(PageWithNoAliasKey);
+
+        // Simulate a stale row persisted by an older (buggy) version: an alias row exists in the table for a
+        // published document whose published version has no umbracoUrlAlias value. The rebuild must clear it.
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            DocumentUrlAliasRepository.Save(new[]
+            {
+                new PublishedDocumentUrlAlias
+                {
+                    DocumentKey = documentKey,
+                    NullableLanguageId = null,
+                    Alias = "orphaned-alias",
+                },
+            });
+        }
+
+        // Act - rebuild.
+        await DocumentUrlAliasService.RebuildAllAliasesAsync();
+
+        // Assert - the orphaned alias is gone from the database (and so cannot be reloaded into the cache).
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("orphaned-alias", isoCode), Is.Empty);
+
+        List<PublishedDocumentUrlAlias> storedAliases;
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            storedAliases = DocumentUrlAliasRepository.GetAll().Where(a => a.DocumentKey == documentKey).ToList();
+        }
+
+        Assert.That(storedAliases, Is.Empty);
+    }
+
+    [Test]
+    public async Task RebuildAllAliasesAsync_Ignores_Alias_For_Unpublished_Culture()
+    {
+        // Arrange - a second language and a culture-variant content type with a culture-varied alias.
+        var secondLanguage = new LanguageBuilder()
+            .WithCultureInfo("fr-FR")
+            .WithIsDefault(false)
+            .Build();
+        await LanguageService.CreateAsync(secondLanguage, Constants.Security.SuperUserKey);
+
+        var defaultIsoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+
+        var template = TemplateBuilder.CreateTextPageTemplate("unpublishCultureTemplate");
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var variantContentType = CreateCultureVariantContentTypeWithUrlAlias(template.Id, "pageWithAliasUnpublishCulture");
+        await ContentTypeService.CreateAsync(variantContentType, Constants.Security.SuperUserKey);
+
+        var content = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(defaultIsoCode, "Multi Culture Page")
+            .WithCultureName("fr-FR", "Page Multi Culture")
+            .Build();
+        content.ParentId = RootPage.Id;
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "default-culture-alias", defaultIsoCode);
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "french-culture-alias", "fr-FR");
+        ContentService.Save(content, -1);
+        ContentService.Publish(content, [defaultIsoCode, "fr-FR"]);
+
+        await DocumentUrlAliasService.CreateOrUpdateAliasesAsync(content.Key);
+
+        // Sanity check - both aliases resolve while both cultures are published.
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("default-culture-alias", defaultIsoCode), Does.Contain(content.Key));
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("french-culture-alias", "fr-FR"), Does.Contain(content.Key));
+
+        // Act - unpublish only the French culture (the document stays published via the default culture),
+        // then rebuild the whole table from scratch.
+        ContentService.Unpublish(content, "fr-FR");
+        await DocumentUrlAliasService.RebuildAllAliasesAsync();
+
+        // Assert - the still-published culture's alias resolves; the unpublished culture's alias does not.
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("default-culture-alias", defaultIsoCode), Does.Contain(content.Key));
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("french-culture-alias", "fr-FR"), Is.Empty);
     }
 
     [Test]
@@ -867,7 +973,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         // Note: The content type created in setup is invariant (no culture variance),
         // so aliases should be stored with NULL LanguageId
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll().ToList();
         }
@@ -956,7 +1062,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
     {
         // Verify invariant content was created in setup
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -988,7 +1094,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Act - check stored alias
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == content.Key)
@@ -1012,7 +1118,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify aliases are stored with NULL languageId (invariant)
         List<PublishedDocumentUrlAlias> aliasesBefore;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesBefore = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1042,7 +1148,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - aliases should now be stored with specific languageId (handler triggered by ContentType save)
         List<PublishedDocumentUrlAlias> aliasesAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesAfter = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1065,7 +1171,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify invariant aliases exist
         List<PublishedDocumentUrlAlias> invariantAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             invariantAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1095,7 +1201,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify aliases are stored with specific languageId (variant) - handler triggered by ContentType save
         List<PublishedDocumentUrlAlias> variantAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             variantAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1121,7 +1227,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - aliases should now be stored with NULL languageId (handler triggered by ContentType save)
         List<PublishedDocumentUrlAlias> aliasesAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesAfter = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1224,6 +1330,190 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         }
 
         Assert.That(stored, Has.Count.EqualTo(1));
+    }
+
+    #endregion
+
+    #region Draft Alias Should Not Affect Published Routing (Issue #23206)
+
+    [Test]
+    public async Task CreateOrUpdateAliasesAsync_Ignores_Draft_Alias_Colliding_With_Published_Alias_On_Another_Document()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+
+        // Page A is already published (from setup) with alias "my-single-alias".
+        // Page B is saved as a draft only, reusing the same alias.
+        var pageB = ContentBuilder.CreateSimpleContent(ContentType, "Page B", RootPage.Id);
+        pageB.SetValue(Constants.Conventions.Content.UrlAlias, "my-single-alias");
+        ContentService.Save(pageB, -1);
+
+        await DocumentUrlAliasService.CreateOrUpdateAliasesAsync(pageB.Key);
+
+        // Only the published page (A) should resolve for the shared alias - the unpublished
+        // draft (B) must not evict or shadow it.
+        var result = (await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias", isoCode)).ToList();
+
+        Assert.That(result, Does.Contain(new Guid(PageWithSingleAliasKey)), "Published page should still resolve for the alias.");
+        Assert.That(result, Does.Not.Contain(pageB.Key), "Unpublished draft should not be resolvable via the alias.");
+    }
+
+    [Test]
+    public async Task CreateOrUpdateAliasesAsync_Ignores_Draft_Alias_Edit_On_Published_Document()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+        var documentKey = new Guid(PageWithSingleAliasKey);
+
+        // Re-fetch the published content and change its alias without publishing.
+        var content = ContentService.GetById(documentKey)!;
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "my-single-alias-draft-edit");
+        ContentService.Save(content, -1);
+
+        await DocumentUrlAliasService.CreateOrUpdateAliasesAsync(content.Key);
+
+        // The still-published alias should keep resolving; the unpublished draft alias should not.
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias", isoCode), Does.Contain(documentKey));
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias-draft-edit", isoCode), Is.Empty);
+    }
+
+    [Test]
+    public async Task CreateOrUpdateAliasesAsync_Ignores_Draft_Alias_Edit_On_Published_Variant_Culture()
+    {
+        // Arrange - create a culture-variant content type with a CULTURE-VARIED umbracoUrlAlias property,
+        // publish one culture with an alias, then edit that culture's alias as a draft without re-publishing.
+        var template = TemplateBuilder.CreateTextPageTemplate("variantDraftEditTemplate");
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var variantContentType = CreateCultureVariantContentTypeWithUrlAlias(template.Id, "pageWithVariantAliasDraftEdit");
+        await ContentTypeService.CreateAsync(variantContentType, Constants.Security.SuperUserKey);
+
+        var defaultLanguage = (await LanguageService.GetDefaultLanguageAsync())!;
+
+        var content = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(defaultLanguage.IsoCode, "Page With Variant Alias Draft Edit")
+            .Build();
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "variant-published-alias", defaultLanguage.IsoCode);
+        content.ParentId = RootPage.Id;
+        ContentService.Save(content, -1);
+        ContentService.Publish(content, [defaultLanguage.IsoCode]);
+
+        await DocumentUrlAliasService.CreateOrUpdateAliasesAsync(content.Key);
+
+        // Sanity check - the published alias resolves before the draft edit.
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("variant-published-alias", defaultLanguage.IsoCode), Does.Contain(content.Key));
+
+        // Act - edit the alias for the published culture and save without re-publishing.
+        var draftContent = ContentService.GetById(content.Key)!;
+        draftContent.SetValue(Constants.Conventions.Content.UrlAlias, "variant-draft-alias", defaultLanguage.IsoCode);
+        ContentService.Save(draftContent, -1);
+
+        await DocumentUrlAliasService.CreateOrUpdateAliasesAsync(draftContent.Key);
+
+        // Assert - the published alias should still resolve; the unpublished draft alias should not.
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("variant-published-alias", defaultLanguage.IsoCode), Does.Contain(content.Key));
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("variant-draft-alias", defaultLanguage.IsoCode), Is.Empty);
+    }
+
+    [Test]
+    public async Task Unpublished_Document_Does_Not_Resolve_Via_Its_Former_Alias()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+        var pageAKey = new Guid(PageWithSingleAliasKey);
+
+        // Page A is published (from setup) with alias "my-single-alias". Unpublish it,
+        // then change its alias and save without publishing (issue #23948).
+        var pageA = ContentService.GetById(pageAKey)!;
+        ContentService.Unpublish(pageA);
+        pageA = ContentService.GetById(pageAKey)!;
+        pageA.SetValue(Constants.Conventions.Content.UrlAlias, "archived-single-alias");
+        ContentService.Save(pageA, -1);
+
+        // Page B takes over the alias and is published.
+        var pageB = ContentBuilder.CreateSimpleContent(ContentType, "Page B", RootPage.Id);
+        pageB.SetValue(Constants.Conventions.Content.UrlAlias, "my-single-alias");
+        ContentService.Save(pageB, -1);
+        ContentService.Publish(pageB, ["*"]);
+
+        var result = (await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias", isoCode)).ToList();
+
+        Assert.That(result, Does.Not.Contain(pageAKey), "Unpublished page should not resolve via its former alias.");
+        Assert.That(result, Is.EqualTo(new[] { pageB.Key }));
+    }
+
+    [Test]
+    public async Task RebuildAllAliasesAsync_Ignores_Alias_For_Unpublished_Document()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+        var pageAKey = new Guid(PageWithSingleAliasKey);
+
+        ContentService.Unpublish(ContentService.GetById(pageAKey)!);
+        await DocumentUrlAliasService.RebuildAllAliasesAsync();
+
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias", isoCode), Is.Empty);
+    }
+
+    [Test]
+    public async Task InitAsync_Rebuilds_And_Flushes_Rows_When_Persisted_Rebuild_Value_Is_Outdated()
+    {
+        var isoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+        var pageAKey = new Guid(PageWithSingleAliasKey);
+
+        ContentService.Unpublish(ContentService.GetById(pageAKey)!);
+
+        // An unpublished document's alias is a row the current rebuild rules would not produce.
+        await using (ICoreScope scope = CoreScopeProvider.CreateCoreScope())
+        {
+            DocumentUrlAliasRepository.Save([new PublishedDocumentUrlAlias { DocumentKey = pageAKey, NullableLanguageId = null, Alias = "my-single-alias" }]);
+            KeyValueService.SetValue(global::Umbraco.Cms.Core.Services.DocumentUrlAliasService.RebuildKey, "outdated");
+            scope.Complete();
+        }
+
+        await DocumentUrlAliasService.InitAsync(false, CancellationToken.None);
+
+        List<PublishedDocumentUrlAlias> stored;
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        {
+            stored = DocumentUrlAliasRepository.GetAll().Where(a => a.DocumentKey == pageAKey).ToList();
+        }
+
+        Assert.That(stored, Is.Empty);
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("my-single-alias", isoCode), Is.Empty);
+    }
+
+    [Test]
+    public async Task CreateOrUpdateAliasesAsync_Ignores_Alias_For_Unpublished_Culture()
+    {
+        var secondLanguage = new LanguageBuilder()
+            .WithCultureInfo("fr-FR")
+            .WithIsDefault(false)
+            .Build();
+        await LanguageService.CreateAsync(secondLanguage, Constants.Security.SuperUserKey);
+
+        var defaultIsoCode = (await LanguageService.GetDefaultLanguageAsync()).IsoCode;
+
+        var template = TemplateBuilder.CreateTextPageTemplate("unpublishCultureRefreshTemplate");
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+
+        var variantContentType = CreateCultureVariantContentTypeWithUrlAlias(template.Id, "pageWithAliasUnpublishCultureRefresh");
+        await ContentTypeService.CreateAsync(variantContentType, Constants.Security.SuperUserKey);
+
+        var content = new ContentBuilder()
+            .WithContentType(variantContentType)
+            .WithCultureName(defaultIsoCode, "Multi Culture Page")
+            .WithCultureName("fr-FR", "Page Multi Culture")
+            .Build();
+        content.ParentId = RootPage.Id;
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "default-culture-alias", defaultIsoCode);
+        content.SetValue(Constants.Conventions.Content.UrlAlias, "french-culture-alias", "fr-FR");
+        ContentService.Save(content, -1);
+        ContentService.Publish(content, [defaultIsoCode, "fr-FR"]);
+
+        // Unpublish only the French culture; the document stays published via the default culture.
+        ContentService.Unpublish(content, "fr-FR");
+        await DocumentUrlAliasService.CreateOrUpdateAliasesAsync(content.Key);
+
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("default-culture-alias", defaultIsoCode), Does.Contain(content.Key));
+        Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("french-culture-alias", "fr-FR"), Is.Empty);
     }
 
     #endregion

@@ -3,6 +3,7 @@ import { UMB_DATA_TYPE_ENTITY_TYPE, UMB_DATA_TYPE_ROOT_ENTITY_TYPE } from '../..
 import { UmbDataTypeCollectionRepository } from '../../collection/index.js';
 import type { UmbDataTypeItemModel } from '../../repository/index.js';
 import { UMB_CREATE_DATA_TYPE_WORKSPACE_PATH_PATTERN } from '../../paths.js';
+import { UMB_DATA_TYPE_PERMISSION_CREATE } from '../../permissions/constants.js';
 import { UMB_DATA_TYPE_PICKER_FLOW_DATA_TYPE_PICKER_MODAL } from './data-type-picker-flow-data-type-picker-modal.token.js';
 import type {
 	UmbDataTypePickerFlowModalData,
@@ -13,7 +14,7 @@ import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registr
 import { umbFocus } from '@umbraco-cms/backoffice/lit-element';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbModalRouteRegistrationController } from '@umbraco-cms/backoffice/router';
-import { UmbPaginationManager, debounce, fromCamelCase } from '@umbraco-cms/backoffice/utils';
+import { UmbPaginationManager, debounce, fromCamelCaseIfCamelCase } from '@umbraco-cms/backoffice/utils';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UMB_CONTENT_TYPE_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/content-type';
 import { UMB_PROPERTY_TYPE_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/property-type';
@@ -21,6 +22,7 @@ import { UmbPropertyEditorUISearchController } from '@umbraco-cms/backoffice/pro
 import type { ManifestPropertyEditorUi } from '@umbraco-cms/backoffice/property-editor';
 import type { UmbModalRouteBuilder } from '@umbraco-cms/backoffice/router';
 import type { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
+import { umbPermissionRegistry } from '@umbraco-cms/backoffice/permission';
 
 const MAX_SUGGESTIONS = 5;
 
@@ -56,6 +58,9 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 	@state()
 	private _isFiltering = false;
 
+	@state()
+	private _isCreateAllowed = false;
+
 	pagination = new UmbPaginationManager();
 
 	#collectionRepository;
@@ -81,6 +86,12 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 
 		this.#collectionRepository = new UmbDataTypeCollectionRepository(this);
 		this.#init();
+
+		this.observe(
+			umbPermissionRegistry.permissionDecision(this, { allOf: [UMB_DATA_TYPE_PERMISSION_CREATE] }),
+			({ permitted }) => (this._isCreateAllowed = permitted === true),
+			null,
+		);
 	}
 
 	#createDataType(propertyEditorUiAlias: string) {
@@ -253,6 +264,15 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 		await this.#performFiltering();
 	}
 
+	#resolveGroupName(group: string): string {
+		if (group.startsWith('#')) {
+			return this.localize.string(group);
+		}
+
+		// Backward compatibility: external packages may still register camelCase group names.
+		return fromCamelCaseIfCamelCase(group);
+	}
+
 	async #performFiltering() {
 		if (this.#currentFilterQuery) {
 			const filteredDataTypes = this.#dataTypes
@@ -277,7 +297,7 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 		// @ts-expect-error
 		const grouped = Object.groupBy(dataTypes, (dataType: UmbDataTypeItemModel) =>
-			fromCamelCase(this.#groupLookup[dataType.propertyEditorUiAlias] ?? 'Uncategorized'),
+			this.#resolveGroupName(this.#groupLookup[dataType.propertyEditorUiAlias] ?? 'Uncategorized'),
 		);
 
 		return Object.keys(grouped)
@@ -289,7 +309,7 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 		// @ts-expect-error
 		const grouped = Object.groupBy(uis, (propertyEditorUi: ManifestPropertyEditorUi) =>
-			fromCamelCase(propertyEditorUi.meta.group ?? 'Uncategorized'),
+			this.#resolveGroupName(propertyEditorUi.meta.group ?? 'Uncategorized'),
 		);
 
 		return Object.keys(grouped)
@@ -345,7 +365,9 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 		if (!this._groupedDataTypes) return nothing;
 		if (!this._groupedPropertyEditorUIs) return nothing;
 
-		if (this._groupedDataTypes.length === 0 && this._groupedPropertyEditorUIs.length === 0) {
+		const showCreate = this._isCreateAllowed && this._groupedPropertyEditorUIs.length > 0;
+
+		if (this._groupedDataTypes.length === 0 && !showCreate) {
 			return html`<p>Nothing matches your search, try another search term.</p>`;
 		}
 
@@ -360,7 +382,7 @@ export class UmbDataTypePickerFlowModalElement extends UmbModalBaseElement<
 				`,
 			)}
 			${when(
-				this._groupedPropertyEditorUIs.length > 0,
+				showCreate,
 				() => html`
 					<h5 class="choice-type-headline">
 						<umb-localize key="contentTypeEditor_searchResultEditors">Create a new configuration</umb-localize>

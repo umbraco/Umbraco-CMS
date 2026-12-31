@@ -35,7 +35,7 @@ public interface IUmbracoUserManager<TUser> : IDisposable
     ///     Gets the external logins associated with the specified user.
     /// </summary>
     /// <param name="user">The user whose external logins are being retrieved.</param>
-    /// <returns>A <see cref="Task{IList{UserLoginInfo}}"/> that represents the asynchronous operation, containing a list of external login information for the user.</returns>
+    /// <returns>A <see cref="Task{TResult}"/> of an <see cref="IList{T}"/> of <see cref="UserLoginInfo"/> that represents the asynchronous operation, containing a list of external login information for the user.</returns>
     Task<IList<UserLoginInfo>> GetLoginsAsync(TUser user);
 
     /// <summary>
@@ -391,7 +391,7 @@ public interface IUmbracoUserManager<TUser> : IDisposable
     /// </summary>
     /// <param name="user">The user for whom to generate the token.</param>
     /// <param name="tokenProvider">The token provider to use.</param>
-    /// <returns>A <see cref="Task{string}" /> that represents the asynchronous operation, containing the generated two-factor token.</returns>
+    /// <returns>A <see cref="Task{TResult}" /> of <see cref="string" /> that represents the asynchronous operation, containing the generated two-factor token.</returns>
     Task<string> GenerateTwoFactorTokenAsync(TUser user, string tokenProvider);
 
     /// <summary>

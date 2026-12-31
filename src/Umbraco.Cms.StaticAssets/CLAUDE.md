@@ -1,16 +1,12 @@
 # Umbraco.Cms.StaticAssets
 
+[← Repository root](../../CLAUDE.md)
+
 Static assets and Razor views for Umbraco CMS. This is a Razor Class Library (RCL) that packages all backoffice, login, and website assets for deployment.
 
 **Project Type**: Razor Class Library (NuGet package)
 **Target Framework**: net10.0
 **SDK**: Microsoft.NET.Sdk.Razor
-
----
-
-## 1. Architecture
-
-### Project Purpose
 
 This project packages all static assets required for Umbraco CMS at runtime:
 
@@ -18,19 +14,38 @@ This project packages all static assets required for Umbraco CMS at runtime:
 2. **Static Web Assets** - JavaScript, CSS, fonts, images served at runtime
 3. **Build Integration** - MSBuild targets that compile TypeScript/frontend projects on demand
 
-### Key Characteristic
-
 **No C# Source Code** - This is a pure asset packaging project. All functionality comes from referenced projects (`Umbraco.Cms.Api.Management`, `Umbraco.Web.Website`).
 
-### Folder Structure
+---
+
+## Docs
+
+| Doc | Covers |
+|---|---|
+| [docs/build-system.md](docs/build-system.md) | Frontend build integration in the `.csproj`, build targets, build conditions, building assets by hand, preserving assets during clean |
+| [docs/static-web-assets.md](docs/static-web-assets.md) | Asset categories and where they are served, logo assets, Block Grid demo views, backoffice localization files, Monaco editor, theming |
+
+## Read Before Acting
+
+| Before you... | Read |
+|---|---|
+| Change the frontend build targets or their conditions | [docs/build-system.md](docs/build-system.md) |
+| Add, rename or move a file under `wwwroot/` | [docs/static-web-assets.md](docs/static-web-assets.md) |
+| Change a logo or branding asset | [wwwroot/umbraco/assets/README.md](wwwroot/umbraco/assets/README.md) |
+| Change the backoffice source | [Umbraco.Web.UI.Client](../Umbraco.Web.UI.Client/CLAUDE.md) |
+| Change the login source | [Umbraco.Web.UI.Login](../Umbraco.Web.UI.Login/CLAUDE.md) |
+
+---
+
+## Folder Structure
 
 ```
 Umbraco.Cms.StaticAssets/
 ├── umbraco/                                # Razor Views (server-rendered)
 │   ├── UmbracoBackOffice/
-│   │   └── Index.cshtml                    # Backoffice SPA shell (69 lines)
+│   │   └── Index.cshtml                    # Backoffice SPA shell
 │   ├── UmbracoLogin/
-│   │   └── Index.cshtml                    # Login page (99 lines)
+│   │   └── Index.cshtml                    # Login page
 │   └── UmbracoWebsite/
 │       ├── NoNodes.cshtml                  # "No published content" page
 │       ├── NotFound.cshtml                 # 404 error page
@@ -49,10 +64,10 @@ Umbraco.Cms.StaticAssets/
 │       ├── login/                          # Built login SPA (from Umbraco.Web.UI.Login)
 │       └── website/                        # Frontend website assets (fonts, CSS)
 │
-└── Umbraco.Cms.StaticAssets.csproj         # Build configuration (149 lines)
+└── Umbraco.Cms.StaticAssets.csproj         # Build configuration
 ```
 
-### Project Dependencies
+## Project Dependencies
 
 ```xml
 <ProjectReference Include="..\Umbraco.Cms.Api.Management\Umbraco.Cms.Api.Management.csproj" />
@@ -61,25 +76,17 @@ Umbraco.Cms.StaticAssets/
 
 ---
 
-## 2. Commands
+## Razor Views
 
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
+| View | Purpose |
+|------|---------|
+| `UmbracoBackOffice/Index.cshtml` | Backoffice SPA entry point with `<umb-app>` web component |
+| `UmbracoLogin/Index.cshtml` | Login page with `<umb-auth>` web component |
+| `UmbracoWebsite/NoNodes.cshtml` | Welcome page when no content published |
+| `UmbracoWebsite/NotFound.cshtml` | 404 error page (debug info in debug mode) |
+| `UmbracoWebsite/Maintenance.cshtml` | Maintenance mode during upgrades |
 
----
-
-## 3. Key Components
-
-### Razor Views
-
-| View | Purpose | Line Count |
-|------|---------|------------|
-| `UmbracoBackOffice/Index.cshtml` | Backoffice SPA entry point with `<umb-app>` web component | 69 |
-| `UmbracoLogin/Index.cshtml` | Login page with `<umb-auth>` web component | 99 |
-| `UmbracoWebsite/NoNodes.cshtml` | Welcome page when no content published | 59 |
-| `UmbracoWebsite/NotFound.cshtml` | 404 error page (debug info in debug mode) | 79 |
-| `UmbracoWebsite/Maintenance.cshtml` | Maintenance mode during upgrades | 65 |
-
-### Backoffice Index View (umbraco/UmbracoBackOffice/Index.cshtml)
+## Backoffice Index View (umbraco/UmbracoBackOffice/Index.cshtml)
 
 Key injected services:
 - `IBackOfficePathGenerator` - Generates backoffice URL paths
@@ -92,7 +99,7 @@ Key features:
 - **Debug Mode** (line 16, 63-66): `?umbDebug=true` query param enables profiler
 - **NoScript Fallback** (lines 40-60): Displays message if JavaScript disabled
 
-### Login View (umbraco/UmbracoLogin/Index.cshtml)
+## Login View (umbraco/UmbracoLogin/Index.cshtml)
 
 Configures `<umb-auth>` web component with attributes:
 - `return-url` - Redirect after login
@@ -103,76 +110,7 @@ Configures `<umb-auth>` web component with attributes:
 
 ---
 
-## 4. Build System
-
-### Frontend Build Integration (csproj lines 36-90)
-
-The `.csproj` contains MSBuild targets that automatically build frontend projects when assets are missing.
-
-**Backoffice Build** (lines 36-90):
-```
-BackofficeProjectDirectory = ../Umbraco.Web.UI.Client/
-BackofficeAssetsPath = wwwroot/umbraco/backoffice
-```
-
-**Login Build** (lines 94-148):
-```
-LoginProjectDirectory = ../Umbraco.Web.UI.Login/
-LoginAssetsPath = wwwroot/umbraco/login
-```
-
-### Build Targets
-
-| Target | Purpose |
-|--------|---------|
-| `BuildStaticAssetsPreconditions` | Checks if build needed (Visual Studio only) |
-| `RestoreBackoffice` | Runs `npm i` if package-lock changed |
-| `BuildBackoffice` | Runs `npm run build:for:cms` |
-| `DefineBackofficeAssets` | Registers assets with StaticWebAssets system |
-| `CleanBackoffice` | Removes built assets on `dotnet clean` |
-
-### Build Conditions
-
-- **UmbracoBuild Variable**: When set (CI/CD), skips frontend builds (pre-built assets expected)
-- **Visual Studio Detection**: `'$(UmbracoBuild)' == ''` indicates VS build
-- **preserve.backoffice Marker**: Skip clean if `preserve.backoffice` file exists in solution root
-
----
-
-## 5. Static Web Assets
-
-### Asset Categories
-
-| Directory | Contents | Served At |
-|-----------|----------|-----------|
-| `wwwroot/umbraco/assets/` | Branding logos | Via `BackOfficeGraphicsController` API |
-| `wwwroot/umbraco/backoffice/` | Built backoffice SPA | `/umbraco/backoffice/*` |
-| `wwwroot/umbraco/login/` | Built login SPA | `/umbraco/login/*` |
-| `wwwroot/umbraco/website/` | Website assets (fonts, CSS) | `/umbraco/website/*` |
-| `wwwroot/App_Plugins/` | Block editor demo views | `/App_Plugins/*` |
-
-### Logo Assets (wwwroot/umbraco/assets/)
-
-Documented in `wwwroot/umbraco/assets/README.md` (16 lines):
-
-| File | Usage | API Endpoint |
-|------|-------|--------------|
-| `logo.svg` | Backoffice and public sites | `/umbraco/management/api/v1/security/back-office/graphics/logo` |
-| `logo_dark.svg` | Login screen (dark mode) | `.../graphics/login-logo-alternative` |
-| `logo_light.svg` | Login screen (light mode) | `.../graphics/login-logo` |
-| `logo_blue.svg` | Alternative branding | N/A |
-
-### Block Grid Demo Views (wwwroot/App_Plugins/Umbraco.BlockGridEditor.DefaultCustomViews/)
-
-Pre-built AngularJS templates for block grid editor demos:
-- `umbBlockGridDemoHeadlineBlock.html`
-- `umbBlockGridDemoImageBlock.html`
-- `umbBlockGridDemoRichTextBlock.html`
-- `umbBlockGridDemoTwoColumnLayoutBlock.html`
-
----
-
-## 6. Project-Specific Notes
+## Project-Specific Notes
 
 ### Static Web Asset Base Path
 
@@ -196,25 +134,6 @@ Comment notes `MapStaticAssets()` is not used (yet).
 
 2. **Excluded Content** (`.csproj:31`): `wwwroot/umbraco/assets/README.md` explicitly excluded from package.
 
-### Backoffice Localization
-
-The backoffice includes language files for 25+ languages in `wwwroot/umbraco/backoffice/assets/lang/`:
-- ar, bs, cs, cy, da, de, en, en-us, es, fr, he, hr, it, ja, ko, nb, nl, pl, pt, pt-br, ro, ru, sv, tr, uk, zh, zh-tw
-
-### Monaco Editor
-
-Full Monaco code editor included at `wwwroot/umbraco/backoffice/monaco-editor/` for rich code editing in backoffice.
-
-### Theming
-
-CSS themes in `wwwroot/umbraco/backoffice/css/`:
-- `umb-css.css` - Main styles
-- `uui-css.css` - UI library styles
-- `dark.theme.css` - Dark theme
-- `high-contrast.theme.css` - Accessibility theme
-- `umbraco-blockgridlayout.css` - Block grid styles
-- `rte-content.css` - Rich text editor content styles
-
 ---
 
 ## Quick Reference
@@ -225,36 +144,14 @@ CSS themes in `wwwroot/umbraco/backoffice/css/`:
 |------|---------|
 | `umbraco/UmbracoBackOffice/Index.cshtml` | Backoffice entry point |
 | `umbraco/UmbracoLogin/Index.cshtml` | Login page |
-| `wwwroot/umbraco/assets/README.md` | Asset documentation |
+| [wwwroot/umbraco/assets/README.md](wwwroot/umbraco/assets/README.md) | Asset documentation |
 | `Umbraco.Cms.StaticAssets.csproj` | Build targets for frontend |
 
 ### Related Projects
 
 | Project | Relationship |
 |---------|--------------|
-| `Umbraco.Web.UI.Client` | Source for backoffice assets (npm build) |
-| `Umbraco.Web.UI.Login` | Source for login assets (npm build) |
-| `Umbraco.Cms.Api.Management` | Razor view dependencies |
-| `Umbraco.Web.Website` | Razor view dependencies |
-
-### Build Commands (Manual)
-
-```bash
-# Build backoffice assets (from Umbraco.Web.UI.Client)
-cd src/Umbraco.Web.UI.Client
-npm install
-npm run build:for:cms
-
-# Build login assets (from Umbraco.Web.UI.Login)
-cd src/Umbraco.Web.UI.Login
-npm install
-npm run build
-```
-
-### Preserve Assets During Clean
-
-Create marker file to prevent asset deletion:
-```bash
-touch preserve.backoffice  # In solution root
-touch preserve.login       # In solution root
-```
+| [Umbraco.Web.UI.Client](../Umbraco.Web.UI.Client/CLAUDE.md) | Source for backoffice assets (npm build) |
+| [Umbraco.Web.UI.Login](../Umbraco.Web.UI.Login/CLAUDE.md) | Source for login assets (npm build) |
+| [Umbraco.Cms.Api.Management](../Umbraco.Cms.Api.Management/CLAUDE.md) | Razor view dependencies |
+| [Umbraco.Web.Website](../Umbraco.Web.Website/CLAUDE.md) | Razor view dependencies |

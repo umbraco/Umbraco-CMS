@@ -1,5 +1,7 @@
 import type { UmbMockDocumentModel } from '../../mock-data-set.types.js';
-import { DocumentVariantStateModel } from '@umbraco-cms/backoffice/external/backend-api';
+import type { DocumentVariantResponseModel } from '@umbraco-cms/backoffice/external/backend-api';
+
+type UmbDocumentVariantState = DocumentVariantResponseModel['state'];
 
 export const data: Array<UmbMockDocumentModel> = [
 	{
@@ -18,7 +20,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		isTrashed: false,
 		variants: [
 			{
-				state: DocumentVariantStateModel.DRAFT,
+				state: 'Draft' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:32:24.957009',
 				culture: 'en-US',
 				segment: null,
@@ -637,7 +639,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		],
 		variants: [
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'en-US',
 				segment: null,
@@ -648,7 +650,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'da-dk',
 				segment: null,
@@ -749,7 +751,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		],
 		variants: [
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'en-US',
 				segment: null,
@@ -760,7 +762,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'da',
 				segment: null,
@@ -771,7 +773,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'da',
 				segment: 'vip',
@@ -782,7 +784,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: null,
 				segment: 'vip-invariant',
@@ -793,7 +795,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: null,
 				segment: 'generic',
@@ -804,7 +806,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'no-no',
 				segment: null,
@@ -815,7 +817,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED_PENDING_CHANGES,
+				state: 'PublishedPendingChanges' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'es-es',
 				segment: null,
@@ -826,7 +828,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.NOT_CREATED,
+				state: 'NotCreated' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'pl-pl',
 				segment: null,
@@ -913,7 +915,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		],
 		variants: [
 			{
-				state: DocumentVariantStateModel.DRAFT,
+				state: 'Draft' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:32:24.957009',
 				culture: 'en-US',
 				segment: null,
@@ -943,7 +945,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		isTrashed: false,
 		variants: [
 			{
-				state: DocumentVariantStateModel.DRAFT,
+				state: 'Draft' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:32:24.957009',
 				culture: 'en-US',
 				segment: null,
@@ -988,7 +990,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		isTrashed: false,
 		variants: [
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:32:24.957009',
 				culture: 'en-US',
 				segment: null,
@@ -1013,14 +1015,14 @@ export const data: Array<UmbMockDocumentModel> = [
 						expose: [],
 					},
 					markup: `
-<p><a id="anchor"></a> Here is a link for <a target="_blank" data-router-slot="disabled" href="https://gist.github.com/leekelleher/9490718" type="external">all HTML tags</a>.</p>
+<p><a id="anchor"></a> Here is a link for <a target="_blank" href="https://gist.github.com/leekelleher/9490718" type="external">all HTML tags</a>.</p>
 
 <p>Some value for the RTE with an <a href="https://google.com">external link</a> and an <a type="document" href="/{localLink:c05da24d-7740-447b-9cdc-bd8ce2172e38}">internal link</a> foo foo</p>
 
 <p>The following tests the embed plugin:</p>
 <p><span class="umb-embed-holder" data-embed-height="240" data-embed-width="360" data-embed-constrain="false" data-embed-url="https://www.youtube.com/watch?v=QRIWz9SotY4"><iframe width="360" height="240" src="https://www.youtube.com/embed/QRIWz9SotY4?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen="allowfullscreen" title="Deep dive into Rich Text Editor"></iframe></span></p>
 
-<p><span id="foo">Some</span> value for the RTE with an <a target="" data-router-slot="disabled" href="https://google.com" type="external">external link</a> and an <a target="" data-router-slot="disabled" href="/{localLink:c05da24d-7740-447b-9cdc-bd8ce2172e38}" type="document">internal link</a>.</p>
+<p><span id="foo">Some</span> value for the RTE with an <a target="" href="https://google.com" type="external">external link</a> and an <a target="" href="/{localLink:c05da24d-7740-447b-9cdc-bd8ce2172e38}" type="document">internal link</a>.</p>
 
 <div data-foo-bar="123"><span>This is a plain old span tag.</span> <span style="color: red;">Hello </span><span style="color: blue;">world</span><span style="color: red;">.</span></div>
 
@@ -1276,7 +1278,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		],
 		variants: [
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'en-US',
 				segment: null,
@@ -1287,7 +1289,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:31:51.354764',
 				culture: 'da-dk',
 				segment: null,
@@ -1316,7 +1318,7 @@ export const data: Array<UmbMockDocumentModel> = [
 		isTrashed: false,
 		variants: [
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:32:24.957009',
 				culture: 'en-US',
 				segment: null,
@@ -1327,7 +1329,7 @@ export const data: Array<UmbMockDocumentModel> = [
 				flags: [],
 			},
 			{
-				state: DocumentVariantStateModel.PUBLISHED,
+				state: 'Published' as UmbDocumentVariantState,
 				publishDate: '2023-02-06T15:32:24.957009',
 				culture: 'da-dk',
 				segment: null,

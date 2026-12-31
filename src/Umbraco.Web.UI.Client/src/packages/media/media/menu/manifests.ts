@@ -11,10 +11,10 @@ export const manifests: Array<UmbExtensionManifest> = [
 	},
 	{
 		type: 'menuItem',
-		kind: 'tree',
 		alias: UMB_MEDIA_MENU_ITEM_ALIAS,
 		name: 'Media Menu Item',
-		weight: 100,
+		element: () => import('./media-menu-item.element.js'),
+		weight: 200,
 		meta: {
 			label: 'Media',
 			menus: [UMB_MEDIA_MENU_ALIAS],

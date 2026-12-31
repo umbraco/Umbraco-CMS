@@ -35,6 +35,9 @@ export const serverInformationHandlers = [
 			versionCheckPeriod: 7, // days
 			allowLocalLogin: true,
 			umbracoCssPath: '/css',
+			signalR: {
+				skipNegotiation: false,
+			},
 		});
 	}),
 	http.get(umbracoPath('/server/information'), () => {
@@ -43,6 +46,8 @@ export const serverInformationHandlers = [
 			assemblyVersion: version,
 			baseUtcOffset: '01:00:00',
 			runtimeMode: RuntimeModeModel.BACKOFFICE_DEVELOPMENT,
+			isDebugMode: true,
+			environmentPermissions: { denied: [] },
 		});
 	}),
 	http.get(umbracoPath('/server/troubleshooting'), () => {

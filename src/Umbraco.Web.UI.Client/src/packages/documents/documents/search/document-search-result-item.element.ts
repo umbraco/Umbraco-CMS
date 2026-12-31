@@ -1,4 +1,5 @@
 import type { UmbDocumentItemVariantModel } from '../item/repository/types.js';
+import { UmbDocumentVariantState } from '../variant-state.js';
 import type { UmbDocumentSearchItemModel } from './types.js';
 import {
 	classMap,
@@ -10,7 +11,6 @@ import {
 	state,
 	when,
 } from '@umbraco-cms/backoffice/external/lit';
-import { DocumentVariantStateModel } from '@umbraco-cms/backoffice/external/backend-api';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UMB_APP_LANGUAGE_CONTEXT } from '@umbraco-cms/backoffice/language';
 import type { UmbSearchResultItemModel } from '@umbraco-cms/backoffice/search';
@@ -67,8 +67,8 @@ export class UmbDocumentSearchResultItemElement extends UmbLitElement {
 	#getDraftState(): boolean {
 		if (this.item?.isTrashed) return false;
 		return (
-			this._variant?.state === DocumentVariantStateModel.DRAFT ||
-			this.item?.variants[0]?.state === DocumentVariantStateModel.DRAFT
+			this._variant?.state === UmbDocumentVariantState.DRAFT ||
+			this.item?.variants[0]?.state === UmbDocumentVariantState.DRAFT
 		);
 	}
 
@@ -110,11 +110,18 @@ export class UmbDocumentSearchResultItemElement extends UmbLitElement {
 					this.item.isTrashed,
 					() => html`
 						<uui-tag look="secondary">
-							<umb-localize key="mediaPicker_trashed">Trashed</umb-localize>
+							<umb-localize key="content_trashed">Trashed</umb-localize>
 						</uui-tag>
 					`,
 				)}
-				${when(!this.item.isTrashed && isDraft, () => html`<uui-tag look="secondary">Draft</uui-tag>`)}
+				${when(
+					!this.item.isTrashed && isDraft,
+					() => html`
+						<uui-tag look="secondary">
+							<umb-localize key="content_draft">Draft</umb-localize>
+						</uui-tag>
+					`,
+				)}
 			</div>
 		`;
 	}

@@ -2,11 +2,8 @@
 // See LICENSE for more details.
 
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Diagnostics;
-using System.Threading;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Infrastructure.Persistence;
 
@@ -122,7 +119,6 @@ public abstract class BaseTestDatabase
                 Thread.Sleep(100 * i);
                 if (i == maxIterations - 1)
                 {
-                    Debugger.Launch();
                     throw;
                 }
             }
