@@ -105,7 +105,7 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
     /// <param name="moving">The content type entity to move.</param>
     /// <param name="container">The target <see cref="EntityContainer"/> to move the entity into, or <c>null</c> to move to the root.</param>
     /// <returns>
-    /// An <see cref="IEnumerable{MoveEventInfo{TEntity}}"/> containing information about the moved entity and all its descendants that were updated as part of the move operation.
+    /// An <see cref="IEnumerable{T}"/> of <see cref="MoveEventInfo{TEntity}"/> containing information about the moved entity and all its descendants that were updated as part of the move operation.
     /// </returns>
     public IEnumerable<MoveEventInfo<TEntity>> Move(TEntity moving, EntityContainer? container)
     {
@@ -169,6 +169,13 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
     /// <returns></returns>
     public TEntity? Get(string alias) => PerformGet(alias);
 
+    /// <inheritdoc />
+    public override void Save(TEntity entity)
+    {
+        MarkCacheWritten<IContentTypeComposition>();
+        base.Save(entity);
+    }
+
     protected override IEnumerable<TEntity> PerformGetAll(params int[]? ids)
     {
         IEnumerable<TEntity>? result = GetAllWithFullCachePolicy();
@@ -195,6 +202,7 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
 
     protected override void PersistDeletedItem(TEntity entity)
     {
+        MarkCacheWritten<IContentTypeComposition>();
         base.PersistDeletedItem(entity);
         CommonRepository.ClearCache(); // always
     }

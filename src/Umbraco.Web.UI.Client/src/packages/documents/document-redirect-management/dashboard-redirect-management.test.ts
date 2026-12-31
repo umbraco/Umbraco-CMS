@@ -1,5 +1,6 @@
 import { UmbDashboardRedirectManagementElement } from './dashboard-redirect-management.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 
 import type { UmbDocumentRedirectUrlModel } from '@umbraco-cms/backoffice/document';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';

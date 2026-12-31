@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { fuzzyTokenize, fuzzyMatchScore } from './fuzzy.function.js';
 
 describe('tokenize', () => {

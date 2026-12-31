@@ -2,6 +2,7 @@ import { UMB_MEDIA_TYPE_FOLDER_ENTITY_TYPE } from '../../../entity.js';
 import { UMB_MEDIA_TYPE_FOLDER_REPOSITORY_ALIAS } from '../constants.js';
 import type { UmbMediaTypeFolderRepository } from '../repository/index.js';
 import { UMB_MEDIA_TYPE_ROOT_WORKSPACE_PATH } from '../../../paths.js';
+import { UMB_MEDIA_TYPE_PERMISSION_CREATE, UMB_MEDIA_TYPE_PERMISSION_UPDATE } from '../../../permissions/constants.js';
 import { UMB_EDIT_MEDIA_TYPE_FOLDER_WORKSPACE_PATH_PATTERN } from './paths.js';
 import { UMB_MEDIA_TYPE_FOLDER_WORKSPACE_ALIAS } from './constants.js';
 import { UmbMediaTypeFolderWorkspaceEditorElement } from './media-type-folder-editor.element.js';
@@ -10,6 +11,7 @@ import {
 	UmbEntityNamedDetailWorkspaceContextBase,
 	type UmbRoutableWorkspaceContext,
 	type UmbSubmittableWorkspaceContext,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import type { IRoutingInfo, PageComponent } from '@umbraco-cms/backoffice/router';
@@ -24,6 +26,11 @@ export class UmbMediaTypeFolderWorkspaceContext
 			workspaceAlias: UMB_MEDIA_TYPE_FOLDER_WORKSPACE_ALIAS,
 			entityType: UMB_MEDIA_TYPE_FOLDER_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_MEDIA_TYPE_FOLDER_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_MEDIA_TYPE_PERMISSION_CREATE,
+			update: UMB_MEDIA_TYPE_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

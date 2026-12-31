@@ -104,6 +104,9 @@ export class DataTypeApiHelper {
 
     for (const dataType of this.api.itemsOf(jsonDataTypes)) {
       if (dataType.name === name) {
+        if (dataType.isFolder) {
+          return this.getFolder(dataType.id);
+        }
         return this.get(dataType.id);
       } else if (dataType.isContainer || dataType.hasChildren) {
         const result = await this.recurseChildren(name, dataType.id, false);
@@ -1817,6 +1820,12 @@ export class DataTypeApiHelper {
       return value.every(item => valueData.value.includes(item));
     }
     return valueData?.value === value;
+  }
+
+  async doesApprovedColorHaveColorWithLabel(dataTypeName: string, color: string, label: string) {
+    const dataTypeData = await this.getByName(dataTypeName);
+    const valueData = dataTypeData.values.find(item => item.alias === 'items');
+    return valueData?.value.some(item => item.value === color && item.label === label) ?? false;
   }
 
   async doesApprovedColorHaveColor(dataTypeName: string, color: string) {

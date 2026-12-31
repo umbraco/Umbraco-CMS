@@ -1,22 +1,23 @@
-// import { expect, fixture, html } from '@open-wc/testing';
-// import { UmbIconPickerModalElement } from './icon-picker-modal.element.js';
-// import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
+import { UmbIconPickerModalElement } from './icon-picker-modal.element.js';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
+import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
-// describe('umb-icon-picker-modal', () => {
-// 	let element: UmbIconPickerModalElement;
+describe('UmbIconPickerModalElement', () => {
+	let element: UmbIconPickerModalElement;
 
-// 	beforeEach(async () => {
-// 		element = await fixture(html` <umb-icon-picker-modal></umb-icon-picker-modal> `);
-// 	});
+	beforeEach(async () => {
+		element = await fixture(html`<umb-icon-picker-modal></umb-icon-picker-modal>`);
+	});
 
-// 	it('is defined with its own instance', () => {
-// 		expect(element).to.be.instanceOf(UmbIconPickerModalElement);
-// 	});
+	it('is defined with its own instance', () => {
+		expect(element).to.be.instanceOf(UmbIconPickerModalElement);
+	});
 
-// if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
-// 	// TODO: Reinstate this test when the a11y audit is fixed on uui-color-picker
-// 	// it('passes the a11y audit', async () => {
-// 	// 	await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
-// 	// });
-// }
-// });
+	if ((window as UmbTestRunnerWindow).__UMBRACO_TEST_RUN_A11Y_TEST) {
+		// TODO: reinstate once uui-color-swatch stops nesting its button inside role="radio" (axe: nested-interactive).
+		it.skip('passes the a11y audit', async () => {
+			await expect(element).shadowDom.to.be.accessible(defaultA11yConfig);
+		});
+	}
+});
