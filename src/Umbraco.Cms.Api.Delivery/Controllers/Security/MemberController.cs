@@ -170,9 +170,8 @@ public class MemberController : DeliveryApiControllerBase
             return Challenge(properties, provider);
         }
 
-        // NOTE: if we're going to support 2FA for members, we need to:
-        //       - use SecuritySettings.MemberBypassTwoFactorForExternalLogins instead of the hardcoded value (true) for "bypassTwoFactor".
-        //       - handle IdentitySignInResult.TwoFactorRequired
+        // This flow can't complete two-factor authentication, so external member logins always bypass it, whatever
+        // SecuritySettings.MemberBypassTwoFactorForExternalLogins is set to (that setting applies to the website login).
         IdentitySignInResult result = await _memberSignInManager.ExternalLoginSignInAsync(loginInfo, false, true);
         if (result == IdentitySignInResult.Success)
         {

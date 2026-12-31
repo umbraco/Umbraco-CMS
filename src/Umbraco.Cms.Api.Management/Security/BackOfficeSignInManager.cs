@@ -23,6 +23,8 @@ namespace Umbraco.Cms.Api.Management.Security;
 /// </summary>
 public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUser>, IBackOfficeSignInManager
 {
+    private const string EmailVerifiedClaimType = "email_verified";
+
     private readonly IEventAggregator _eventAggregator;
     private readonly IOptions<BackOfficeAuthenticationTypeSettings> _backOfficeAuthenticationTypeSettings;
     private readonly IBackOfficeExternalLoginProviders _externalLogins;
@@ -271,6 +273,14 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             return AutoLinkSignInResult.FailedNoEmail;
         }
 
+        if (autoLinkOptions.RequireConfirmedEmail && HasConfirmedEmail(loginInfo, autoLinkOptions.IsEmailConfirmed) is false)
+        {
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': the auto-link options require a confirmed email address, and the provider has not confirmed it.",
+                loginInfo.LoginProvider);
+            return AutoLinkSignInResult.FailedEmailNotConfirmed;
+        }
+
         // Now we need to perform the auto-link, so first we need to lookup/create a user with the email address
         BackOfficeIdentityUser? autoLinkUser = await UserManager.FindByEmailAsync(email!);
         if (autoLinkUser != null)
@@ -290,7 +300,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
                                  autoLinkOptions.OnExternalLogin(autoLinkUser, loginInfo);
             if (shouldLinkUser)
             {
-                return await LinkUser(autoLinkUser, loginInfo);
+                return await LinkUser(autoLinkUser, loginInfo, createdForThisLogin: false);
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
@@ -337,7 +347,7 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
                                  autoLinkOptions.OnExternalLogin(autoLinkUser, loginInfo);
             if (shouldLinkUser)
             {
-                return await LinkUser(autoLinkUser, loginInfo);
+                return await LinkUser(autoLinkUser, loginInfo, createdForThisLogin: true);
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
@@ -347,6 +357,11 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             return ExternalLoginSignInResult.NotAllowed;
         }
     }
+
+    private static bool HasConfirmedEmail(ExternalLoginInfo loginInfo, Func<ExternalLoginInfo, bool>? isEmailConfirmed)
+        => isEmailConfirmed is not null
+            ? isEmailConfirmed(loginInfo)
+            : bool.TryParse(loginInfo.Principal.FindFirstValue(EmailVerifiedClaimType), out var emailVerified) && emailVerified;
 
     private async Task DeleteUserCreatedForRefusedLoginAsync(BackOfficeIdentityUser createdUser, ExternalLoginInfo loginInfo)
     {
@@ -379,8 +394,17 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
         }
     }
 
-    private async Task<SignInResult> LinkUser(BackOfficeIdentityUser autoLinkUser, ExternalLoginInfo loginInfo)
+    private async Task<SignInResult> LinkUser(BackOfficeIdentityUser autoLinkUser, ExternalLoginInfo loginInfo, bool createdForThisLogin)
     {
+        if (createdForThisLogin is false)
+        {
+            SignInResult? error = await PreSignInCheck(autoLinkUser);
+            if (error != null)
+            {
+                return error;
+            }
+        }
+
         IList<UserLoginInfo>? existingLogins = await _userManager.GetLoginsAsync(autoLinkUser);
         UserLoginInfo? exists = existingLogins.FirstOrDefault(x =>
             x.LoginProvider == loginInfo.LoginProvider && x.ProviderKey == loginInfo.ProviderKey);
@@ -399,19 +423,17 @@ public class BackOfficeSignInManager : UmbracoSignInManager<BackOfficeIdentityUs
             return await SignInOrTwoFactorAsync(autoLinkUser, false, loginInfo.LoginProvider);
         }
 
-        //If this fails, we should really delete the user since it will be in an inconsistent state!
+        if (createdForThisLogin is false)
+        {
+            return AutoLinkSignInResult.FailedLinkingUser(linkResult.Errors.Select(x => x.Description).ToList());
+        }
+
+        // A user created for this login can't be signed in with it, so it must not be left behind.
         IdentityResult? deleteResult = await _userManager.DeleteAsync(autoLinkUser);
-        if (deleteResult.Succeeded)
-        {
-            var errors = linkResult.Errors.Select(x => x.Description).ToList();
-            return AutoLinkSignInResult.FailedLinkingUser(errors);
-        }
-        else
-        {
-            //DOH! ... this isn't good, combine all errors to be shown
-            var errors = linkResult.Errors.Concat(deleteResult.Errors).Select(x => x.Description).ToList();
-            return AutoLinkSignInResult.FailedLinkingUser(errors);
-        }
+        IEnumerable<IdentityError> errors = deleteResult.Succeeded
+            ? linkResult.Errors
+            : linkResult.Errors.Concat(deleteResult.Errors);
+        return AutoLinkSignInResult.FailedLinkingUser(errors.Select(x => x.Description).ToList());
     }
 
     protected override async Task<SignInResult> SignInOrTwoFactorAsync(BackOfficeIdentityUser user, bool isPersistent, string? loginProvider = null, bool bypassTwoFactor = false)

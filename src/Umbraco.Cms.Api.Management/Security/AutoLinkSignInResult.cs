@@ -36,6 +36,12 @@ public class AutoLinkSignInResult : SignInResult
     public static AutoLinkSignInResult FailedNoName { get; } = new() { Succeeded = false };
 
     /// <summary>
+    /// Gets a result indicating the auto-link sign-in failed because the external login provider
+    /// hasn't confirmed the email address, and the auto-link options require a confirmed one.
+    /// </summary>
+    public static AutoLinkSignInResult FailedEmailNotConfirmed { get; } = new() { Succeeded = false };
+
+    /// <summary>
     /// Gets the collection of error messages related to the auto-link sign-in process.
     /// </summary>
     public IReadOnlyCollection<string> Errors { get; } = Array.Empty<string>();
