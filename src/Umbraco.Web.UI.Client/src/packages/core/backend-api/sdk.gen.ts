@@ -1970,7 +1970,7 @@ export class DocumentService {
     /**
      * Restores a document from the recycle bin.
      *
-     * Restores a document from the recycle bin to its original location or a specified parent.
+     * Restores a document from the recycle bin to the specified parent, or to the root if no parent is specified.
      */
     public static putRecycleBinDocumentByIdRestore<ThrowOnError extends boolean = true>(options: Options<PutRecycleBinDocumentByIdRestoreData, ThrowOnError>): RequestResult<PutRecycleBinDocumentByIdRestoreResponses, PutRecycleBinDocumentByIdRestoreErrors, ThrowOnError> {
         return (options.client ?? client).put<PutRecycleBinDocumentByIdRestoreResponses, PutRecycleBinDocumentByIdRestoreErrors, ThrowOnError>({

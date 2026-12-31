@@ -9,6 +9,7 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbModalBaseElement, umbOpenModal } from '@umbraco-cms/backoffice/modal';
 import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
 import type { UmbItemRepository } from '@umbraco-cms/backoffice/repository';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 @customElement('umb-restore-from-recycle-bin-modal')
 export class UmbRestoreFromRecycleBinModalElement extends UmbModalBaseElement<
@@ -26,6 +27,9 @@ export class UmbRestoreFromRecycleBinModalElement extends UmbModalBaseElement<
 
 	@state()
 	private _restoreItemName?: string;
+
+	@state()
+	private _refusedDestinationName?: string;
 
 	#recycleBinRepository?: UmbRecycleBinRepository;
 
@@ -142,6 +146,15 @@ export class UmbRestoreFromRecycleBinModalElement extends UmbModalBaseElement<
 
 		if (!error) {
 			this._submitModal();
+			return;
+		}
+
+		if (UmbApiError.isUmbApiError(error) && error.status === 403) {
+			this._refusedDestinationName = this._destinationItemName;
+			this._isAutomaticRestore = false;
+			this._destinationItem = undefined;
+			this._destinationItemName = undefined;
+			this.updateValue({ destination: undefined });
 		}
 	}
 
@@ -164,8 +177,11 @@ export class UmbRestoreFromRecycleBinModalElement extends UmbModalBaseElement<
 
 	#renderCustomSelectDestination() {
 		return html`
-			<h4><umb-localize key="recycleBin_itemCannotBeRestored"></umb-localize></h4>
-			<p><umb-localize key="recycleBin_itemCannotBeRestoredHelpText"></umb-localize></p>
+			${this._refusedDestinationName
+				? html`<h4>${this.localize.term('recycleBin_restoreNotAllowed')}</h4>
+						<p>${this.localize.term('recycleBin_restoreNotAllowedHelpText', this._refusedDestinationName)}</p>`
+				: html`<h4><umb-localize key="recycleBin_itemCannotBeRestored"></umb-localize></h4>
+						<p><umb-localize key="recycleBin_itemCannotBeRestoredHelpText"></umb-localize></p>`}
 			<h5><umb-localize key="recycleBin_restoreToTitle"></umb-localize>:</h5>
 			${this._destinationItem && this._destinationItemName
 				? html`<uui-ref-node name=${this._destinationItemName}>
