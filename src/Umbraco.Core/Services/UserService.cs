@@ -932,7 +932,8 @@ internal partial class UserService : RepositoryService, IUserService
         // User names can only contain the configured allowed characters. This is validated by ASP.NET Identity on create
         // as the setting is applied to the BackOfficeIdentityOptions, but we need to check ourselves for updates.
         var allowedUserNameCharacters = _securitySettings.AllowedUserNameCharacters;
-        if (model.UserName.Any(c => allowedUserNameCharacters.Contains(c) == false))
+        if (string.IsNullOrEmpty(allowedUserNameCharacters) is false &&
+            model.UserName.Any(c => allowedUserNameCharacters.Contains(c) == false))
         {
             scope.Complete();
             return Attempt.FailWithStatus<IUser?, UserOperationStatus>(UserOperationStatus.InvalidUserName, existingUser);

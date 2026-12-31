@@ -1018,7 +1018,13 @@ SELECT 4 AS {keyAlias}, COUNT(id) AS {valueAlias} FROM {userTableName}
 
     private void ClearRepositoryCacheForUserGroup(int id)
     {
+        // In a default mode scope, the global cache is only cleared once the scope completes
+        MarkCacheWritten<IUserGroup>();
         IAppPolicyCache userGroupCache = AppCaches.IsolatedCaches.GetOrCreate<IUserGroup>();
+        if (AmbientScope is Scope scope)
+        {
+            userGroupCache = scope.GetRepositoryCache<IUserGroup>(userGroupCache);
+        }
 
         string cacheKey = RepositoryCacheKeys.GetKey<IUserGroup, int>(id);
         userGroupCache.Clear(cacheKey);

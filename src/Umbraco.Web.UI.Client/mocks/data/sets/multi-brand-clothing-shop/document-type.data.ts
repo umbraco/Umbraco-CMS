@@ -1,6 +1,7 @@
 import { CompositionTypeModel } from '@umbraco-cms/backoffice/external/backend-api';
 import type { UmbMockDocumentTypeModel } from '../../mock-data-set.types.js';
 import { DATA_TYPE_IDS, DOCUMENT_TYPE_IDS, mbcsId } from './ids.js';
+import { PAGE_TEMPLATE_IDS } from './template.data.js';
 
 type UmbMbcsProperty = UmbMockDocumentTypeModel['properties'][number];
 type UmbMbcsContainer = UmbMockDocumentTypeModel['containers'][number];
@@ -70,15 +71,14 @@ const documentType = (options: UmbMbcsDocumentTypeOptions): UmbMockDocumentTypeM
 	name: options.name,
 	description: options.description ?? null,
 	icon: options.icon,
-	allowedTemplates: [],
-	defaultTemplate: null,
+	allowedTemplates: PAGE_TEMPLATE_IDS[options.id] ? [{ id: PAGE_TEMPLATE_IDS[options.id] }] : [],
+	defaultTemplate: PAGE_TEMPLATE_IDS[options.id] ? { id: PAGE_TEMPLATE_IDS[options.id] } : null,
 	allowedAsRoot: options.allowedAsRoot ?? false,
 	allowedInLibrary: options.allowedInLibrary ?? false,
 	noAccess: false,
 	variesByCulture: options.variesByCulture ?? true,
 	variesBySegment: false,
 	isElement: options.isElement ?? false,
-	hasChildren: false,
 	parent: options.parent ? { id: options.parent } : null,
 	isFolder: false,
 	properties: toProperties(options.properties ?? []),
@@ -130,7 +130,6 @@ export const data: Array<UmbMockDocumentTypeModel> = [
 			name: 'Blocks',
 			icon: 'icon-folder',
 		}),
-		hasChildren: true,
 		isFolder: true,
 		variesByCulture: false,
 	},

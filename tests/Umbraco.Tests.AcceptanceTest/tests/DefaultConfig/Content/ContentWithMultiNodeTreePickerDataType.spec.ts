@@ -400,6 +400,8 @@ test('can drill into a nested collection using the table view within the picker'
   // In table view, an item with children renders its name as an "open" button rather than a plain
   // label, so clicking the name drills into it instead of picking it.
   await umbracoUi.content.goToContentInListViewWithName(nestedCollectionContentName);
+  // The view can only be switched once the nested collection has replaced the outer one.
+  await umbracoUi.content.doesModalHaveText(nestedCollectionItemName);
   // Drilling in lands on a fresh collection view, which opens in its own default view mode.
   await umbracoUi.content.changeToListView();
   await umbracoUi.content.selectContentWithNameInListView(nestedCollectionItemName);

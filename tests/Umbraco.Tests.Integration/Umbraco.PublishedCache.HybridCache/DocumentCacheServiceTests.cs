@@ -197,7 +197,7 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         DocumentCacheService.Rebuild([variantContentType.Id]);
 
         // Assert - Verify cmsContentNu table has records for the content items
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -336,7 +336,7 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         DocumentCacheService.Rebuild([composedContentType.Id]);
 
         // Assert - Verify the cache includes properties from both the content type AND its composition
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -373,7 +373,7 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         await DatabaseCacheRebuilder.RebuildAsync(false);
 
         // Assert - Verify cmsContentNu table has records for the content items
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -462,7 +462,7 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         await DatabaseCacheRebuilder.RebuildAsync(false);
 
         // Assert - Verify cmsContentNu table has variant content with culture-specific values
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()
@@ -553,7 +553,7 @@ internal sealed partial class DocumentCacheServiceTests : UmbracoIntegrationTest
         await DatabaseCacheRebuilder.RebuildAsync(false);
 
         // Assert - Verify the cache includes properties from both the content type AND its composition
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var selectSql = SqlContext.Sql()
                 .Select<ContentNuDto>()

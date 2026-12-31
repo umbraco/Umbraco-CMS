@@ -18,6 +18,7 @@
 			try {
 				alias = localStorage.getItem('umb-theme-alias');
 			} catch {}
+			alias ||= 'umb-auto-theme';
 			const themes = {
 				'umb-dark-theme': { href: darkCss, media: 'all', scheme: 'dark' },
 				'umb-high-contrast-theme': { href: highContrastCss, media: 'all', scheme: 'light' },

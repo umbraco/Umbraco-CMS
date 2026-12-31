@@ -128,25 +128,12 @@ export class UmbAppAuthController extends UmbControllerBase {
 		await this.#retrievedContext.catch(() => undefined);
 		if (!this.#authContext?.getIsAuthorized()) return false;
 
-		const returnUrl = this.#getReturnUrl();
-		if (!returnUrl) return false;
+		const returnPath = this.#authContext.getRequestedReturnPath();
+		if (!returnPath) return false;
 
 		// A full page load, as the return URL need not be a backoffice route
-		location.replace(returnUrl.href);
+		location.replace(returnPath);
 		return true;
-	}
-
-	/**
-	 * The local URL in the page's `ReturnUrl` or `returnPath` query parameter.
-	 * @returns {URL | undefined} The return URL, or undefined if there is none, it is not a valid URL or it is not on this site.
-	 */
-	#getReturnUrl(): URL | undefined {
-		const searchParams = new URLSearchParams(window.location.search);
-		const value = searchParams.get('ReturnUrl') ?? searchParams.get('returnPath');
-		if (!value || !URL.canParse(value, window.location.origin)) return undefined;
-
-		const url = new URL(value, window.location.origin);
-		return url.origin === window.location.origin ? url : undefined;
 	}
 
 	/**

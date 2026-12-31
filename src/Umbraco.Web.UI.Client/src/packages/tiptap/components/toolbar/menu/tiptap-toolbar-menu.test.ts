@@ -2,7 +2,7 @@ import { UmbTiptapToolbarMenuElement } from './tiptap-toolbar-menu.element.js';
 import type { UmbCascadingMenuPopoverElement } from '../../cascading-menu-popover/cascading-menu-popover.element.js';
 import type { MetaTiptapToolbarMenuItem, UmbTiptapToolbarElementApi } from '../../../extensions/types.js';
 import type { Editor } from '../../../externals.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 /**
  * Editor stub whose `isDisabled` condition (caret inside a list) is independent of

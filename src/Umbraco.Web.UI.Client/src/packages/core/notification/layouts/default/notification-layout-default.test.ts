@@ -1,6 +1,7 @@
 import type { UmbNotificationDefaultData } from './notification-layout-default.element.js';
 import { UmbNotificationLayoutDefaultElement } from './notification-layout-default.element.js';
-import { fixture, expect, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import type { UUIToastNotificationLayoutElement } from '@umbraco-cms/backoffice/external/uui';
 import type { UmbTestRunnerWindow } from '@umbraco-cms/internal/test-utils';
 import { UmbNotificationHandler } from '../../notification-handler.js';

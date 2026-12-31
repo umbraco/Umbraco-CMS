@@ -919,6 +919,7 @@ declare global {
 		defaultdialogs_selectContentType: string;
 		defaultdialogs_selectEditor: string;
 		defaultdialogs_selectEditorConfiguration: string;
+		defaultdialogs_selectEditorConfigurationEmptyMessage: string;
 		defaultdialogs_selectEvent: string;
 		defaultdialogs_selectIcon: string;
 		defaultdialogs_selectItem: string;
@@ -1029,6 +1030,8 @@ declare global {
 		entityDetail_forbiddenTitle: (entityType: string) => string;
 		entityDetail_notFoundDescription: (entityType: string) => string;
 		entityDetail_notFoundTitle: (entityType: string) => string;
+		environmentPermissions_deniedDetail: string;
+		environmentPermissions_deniedTitle: string;
 		errorHandling_errorButDataWasSaved: string;
 		errorHandling_errorChangingProviderPassword: string;
 		errorHandling_errorExistsWithoutTab: string;

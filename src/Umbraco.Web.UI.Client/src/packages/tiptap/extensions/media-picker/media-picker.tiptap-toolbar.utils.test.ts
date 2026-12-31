@@ -4,7 +4,7 @@ import { UmbImage } from '../image/image.tiptap-extension.js';
 import { UmbLink } from '../link/link.tiptap-extension.js';
 import { Figure } from '../figure/figure.tiptap-extension.js';
 import { Figcaption } from '../figure/figcaption.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('media-picker.tiptap-toolbar.utils', () => {
 	let editor: Editor;

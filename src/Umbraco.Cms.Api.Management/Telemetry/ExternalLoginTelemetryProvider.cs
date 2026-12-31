@@ -32,7 +32,7 @@ public class ExternalLoginTelemetryProvider : IDetailedTelemetryProvider
     /// </returns>
     public IEnumerable<UsageInformation> GetInformation()
     {
-        IEnumerable<BackOfficeExternaLoginProviderScheme> providers = _externalLoginProviders.GetBackOfficeProvidersAsync().GetAwaiter().GetResult();
+        IEnumerable<BackOfficeExternalLoginProviderScheme> providers = _externalLoginProviders.GetBackOfficeProvidersAsync().GetAwaiter().GetResult();
         yield return new UsageInformation(Constants.Telemetry.BackofficeExternalLoginProviderCount, providers.Count());
     }
 }

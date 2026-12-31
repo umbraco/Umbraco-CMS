@@ -1,8 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -99,7 +97,7 @@ public class MigrationPlanTests
             .Returns<string>(k => k == "Umbraco.Tests.MigrationPlan" ? string.Empty : null);
 
         string state;
-        using (var s = scopeProvider.CreateScope())
+        await using (var s = scopeProvider.CreateScope())
         {
             // read current state
             var sourceState = kvs.GetValue("Umbraco.Tests.MigrationPlan") ?? string.Empty;

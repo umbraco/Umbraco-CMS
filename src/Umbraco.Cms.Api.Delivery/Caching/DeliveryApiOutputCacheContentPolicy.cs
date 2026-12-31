@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 
 namespace Umbraco.Cms.Api.Delivery.Caching;
@@ -30,6 +32,13 @@ internal sealed class DeliveryApiOutputCacheContentPolicy : DeliveryApiOutputCac
 
     /// <inheritdoc />
     protected override string AllItemsTag => Constants.DeliveryApi.OutputCache.AllContentTag;
+
+    /// <inheritdoc />
+    protected override bool HasAccess(IApiAccessService apiAccessService) => apiAccessService.HasPublicAccess();
+
+    /// <inheritdoc />
+    protected override bool CanStore(IPublishedContent item, IPublicAccessService publicAccessService)
+        => publicAccessService.IsProtected(item.Path).Success is false;
 
     /// <inheritdoc />
     protected override void AddItemTags(OutputCacheContext context, IPublishedContent item, IServiceProvider services)

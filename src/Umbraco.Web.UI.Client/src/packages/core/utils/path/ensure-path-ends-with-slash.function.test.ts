@@ -1,5 +1,5 @@
 import { ensurePathEndsWithSlash } from './ensure-path-ends-with-slash.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('ensurePathEndsWithSlash', () => {
 	it('appends a slash when one is missing', () => {

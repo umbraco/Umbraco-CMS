@@ -121,7 +121,15 @@ export class UmbMediaWorkspaceViewInfoElement extends UmbLitElement {
 			</div>
 			<div class="general-item">
 				<strong><umb-localize key="template_id">Id</umb-localize></strong>
-				<span>${this._mediaUnique}</span>
+				<span
+					><uui-button-copy-text
+						class="opaque"
+						.text=${this._mediaUnique}
+						label=${this.localize.term('general_copy')}
+						title=${this.localize.term('general_copy')}
+						>${this._mediaUnique}</uui-button-copy-text
+					></span
+				>
 			</div>
 		`;
 	}
@@ -195,6 +203,15 @@ export class UmbMediaWorkspaceViewInfoElement extends UmbLitElement {
 
 			.general-item:not(:last-child) {
 				margin-bottom: var(--uui-size-space-6);
+			}
+
+			uui-button-copy-text.opaque {
+				text-align: left;
+				--uui-button-content-align: left;
+				--uui-button-padding-top-factor: 0;
+				--uui-button-padding-bottom-factor: 0;
+				--uui-button-padding-left-factor: 0;
+				--uui-button-padding-right-factor: 0;
 			}
 		`,
 	];

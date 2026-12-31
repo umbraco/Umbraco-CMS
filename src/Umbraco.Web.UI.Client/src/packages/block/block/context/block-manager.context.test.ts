@@ -3,7 +3,8 @@ import type { UmbBlockDataObjectModel } from './block-manager.context.js';
 import type { UmbBlockWorkspaceOriginData } from '../workspace/index.js';
 import type { UmbBlockDataModel, UmbBlockLayoutBaseModel } from '../types.js';
 import { UmbElementDetailStore } from '../../../elements/repository/detail/element-detail.store.js';
-import { aTimeout, expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 import { UmbApiError } from '@umbraco-cms/backoffice/resources';
@@ -406,7 +407,7 @@ describe('UmbBlockManagerContext - external content (Library Elements)', () => {
 	let host: UmbTestBlockManagerContextHostElement;
 	let manager: UmbTestExternalContentBlockManagerContext;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('blocksReusableContent');
 	});
 

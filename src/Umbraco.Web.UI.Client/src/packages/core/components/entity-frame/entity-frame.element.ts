@@ -66,7 +66,7 @@ export class UmbEntityFrameElement extends LitElement {
 				gap: var(--uui-size-1);
 				min-height: calc(var(--uui-size-7) - var(--umb-entity-frame-border-width, 1px));
 				bottom: calc(100% - var(--umb-entity-frame-offset, 0px));
-				right: var(--umb-entity-frame-offset, 0px);
+				inset-inline-end: var(--umb-entity-frame-offset, 0px);
 				background: var(--umb-entity-frame-color, var(--uui-color-focus));
 				color: var(--umb-entity-frame-contrast-color, var(--uui-color-selected-contrast));
 				padding: calc(var(--umb-entity-frame-border-width, 1px) + 1px) var(--uui-size-2) 0;
@@ -83,9 +83,9 @@ export class UmbEntityFrameElement extends LitElement {
 				bottom: calc((var(--uui-border-radius) * -2) - var(--umb-entity-frame-border-width, 1px));
 				height: calc(var(--uui-border-radius) * 2);
 				width: var(--uui-border-radius);
-				right: 0;
+				inset-inline-end: 0;
 				z-index: -1;
-				border-top-right-radius: var(--uui-border-radius);
+				border-start-end-radius: var(--uui-border-radius);
 				box-shadow: 0 calc(var(--uui-border-radius) * -1) 0 0 var(--umb-entity-frame-color, var(--uui-color-focus));
 			}
 

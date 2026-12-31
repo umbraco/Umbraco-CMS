@@ -74,7 +74,8 @@ public class Searcher : IExamineSearcher
         AccessContext? accessContext = null,
         int skip = 0,
         int take = 10,
-        int maxSuggestions = 0)
+        int maxSuggestions = 0,
+        CancellationToken cancellationToken = default)
     {
         // Special case if no parameters are provided, return an empty list.
         if (query is null && filters is null && facets is null && sorters is null && culture is null && segment is null && accessContext is null)
@@ -119,7 +120,7 @@ public class Searcher : IExamineSearcher
 
         if (maxSuggestions > 0)
         {
-            IEnumerable<string> suggestions = await GetSuggestionsAsync(indexAlias, query, culture, segment, maxSuggestions);
+            IEnumerable<string> suggestions = await GetSuggestionsAsync(indexAlias, query, culture, segment, maxSuggestions, cancellationToken);
             return searchResult with { Suggestions = suggestions };
         }
 
@@ -834,13 +835,15 @@ public class Searcher : IExamineSearcher
     /// <param name="culture">The culture to search in.</param>
     /// <param name="segment">The segment to search in.</param>
     /// <param name="maxSuggestions">The maximum number of suggestions to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A list of suggestions, empty by default.</returns>
     protected virtual Task<IEnumerable<string>> GetSuggestionsAsync(
         string indexAlias,
         string? query,
         string? culture,
         string? segment,
-        int maxSuggestions)
+        int maxSuggestions,
+        CancellationToken cancellationToken)
     {
         return Task.FromResult<IEnumerable<string>>([]);
     }
