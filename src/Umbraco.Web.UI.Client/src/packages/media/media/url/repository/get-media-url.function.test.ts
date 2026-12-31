@@ -1,6 +1,6 @@
 import { umbGetMediaUrl } from './get-media-url.function.js';
 import type { UmbMediaUrlModel } from './types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const variantItem: UmbMediaUrlModel = {
 	unique: 'media-1',

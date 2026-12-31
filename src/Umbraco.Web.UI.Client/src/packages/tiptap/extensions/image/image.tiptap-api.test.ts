@@ -1,6 +1,7 @@
 import { Document, Editor, Paragraph, Text } from '../../externals.js';
 import UmbTiptapImageExtensionApi from './image.tiptap-api.js';
-import { aTimeout, expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbElement } from '@umbraco-cms/backoffice/element-api';
@@ -23,7 +24,7 @@ describe('UmbTiptapImageExtensionApi', () => {
 	let editor: Editor;
 	let changes: number;
 
-	before(() => {
+	beforeAll(() => {
 		UmbImagingRepository.prototype.requestResizedItems = async (
 			uniques: Array<string>,
 			model?: UmbImagingResizeModel,
@@ -35,7 +36,7 @@ describe('UmbTiptapImageExtensionApi', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		UmbImagingRepository.prototype.requestResizedItems = originalRequestResizedItems;
 	});
 
