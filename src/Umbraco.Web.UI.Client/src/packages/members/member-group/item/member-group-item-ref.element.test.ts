@@ -1,7 +1,8 @@
 import { UmbMemberGroupItemRefElement } from './member-group-item-ref.element.js';
 import { UMB_MEMBER_GROUP_ENTITY_TYPE } from '../entity.js';
 import { UMB_EDIT_MEMBER_GROUP_WORKSPACE_PATH_PATTERN } from '../paths.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from 'lit/decorators.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -39,7 +40,7 @@ describe('UmbMemberGroupItemRefElement', () => {
 		return element;
 	}
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Section User Permission Condition',
@@ -48,7 +49,7 @@ describe('UmbMemberGroupItemRefElement', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS);
 	});
 

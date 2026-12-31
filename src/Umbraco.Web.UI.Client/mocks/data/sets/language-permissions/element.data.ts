@@ -1,9 +1,5 @@
 import type { UmbMockElementModel } from '../../mock-data-set.types.js';
-import {
-	DANISH_ISO_CODE,
-	ENGLISH_ISO_CODE,
-	VIETNAMESE_ISO_CODE,
-} from './language.data.js';
+import { DANISH_ISO_CODE, ENGLISH_ISO_CODE, VIETNAMESE_ISO_CODE } from './language.data.js';
 import {
 	ELEMENT_THAT_DOES_NOT_VARY_BY_LANGUAGE_ELEMENT_TYPE_ID,
 	ELEMENT_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_ELEMENT_TYPE_ID,
@@ -21,8 +17,6 @@ const publishDate = '2024-01-15T10:05:00.000Z';
 const elementDefaults = {
 	createDate,
 	parent: null,
-	ancestors: [],
-	hasChildren: false,
 	isTrashed: false,
 	isFolder: false,
 	flags: [],
@@ -69,7 +63,7 @@ export const data: Array<UmbMockElementModel> = [
 		...elementDefaults,
 		id: ELEMENT_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_ELEMENT_ID,
 		name: elementName,
-		documentType: { id: ELEMENT_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_ELEMENT_TYPE_ID, icon: 'icon-brick' },
+		documentType: { id: ELEMENT_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_ELEMENT_TYPE_ID },
 		variants: [
 			createLanguageVariant('English', ENGLISH_ISO_CODE),
 			createLanguageVariant('Danish', DANISH_ISO_CODE),
@@ -92,7 +86,7 @@ export const data: Array<UmbMockElementModel> = [
 		...elementDefaults,
 		id: ELEMENT_THAT_DOES_NOT_VARY_BY_LANGUAGE_ELEMENT_ID,
 		name: 'Element that does not vary by language',
-		documentType: { id: ELEMENT_THAT_DOES_NOT_VARY_BY_LANGUAGE_ELEMENT_TYPE_ID, icon: 'icon-brick' },
+		documentType: { id: ELEMENT_THAT_DOES_NOT_VARY_BY_LANGUAGE_ELEMENT_TYPE_ID },
 		variants: [
 			{
 				state: UmbElementVariantState.PUBLISHED,

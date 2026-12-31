@@ -30,9 +30,9 @@ If you've got this far and are keen to get stuck in helping us fix a bug or impl
 In order to work with the Umbraco source code locally, first make sure you have the following installed.
 
 - Your favourite IDE: [Visual Studio 2022 v17+ with .NET 7+](https://visualstudio.microsoft.com/vs/), [Rider](https://www.jetbrains.com/rider/) or [Visual Studio Code](https://code.visualstudio.com/)
-- [dotnet SDK v9+](https://dotnet.microsoft.com/en-us/download)
-- [Node.js v20+](https://nodejs.org/en/download/)
-- npm v10+ (installed with Node.js)
+- [dotnet SDK v11+](https://dotnet.microsoft.com/en-us/download)
+- [Node.js v24+](https://nodejs.org/en/download/)
+- npm v11+ (installed with Node.js)
 - [Git command line](https://git-scm.com/download/)
 
 ### Familiarizing yourself with the code

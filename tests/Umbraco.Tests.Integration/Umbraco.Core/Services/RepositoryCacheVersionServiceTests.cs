@@ -30,7 +30,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
     [Test]
     public async Task SetCacheUpdatedAsync_Writes_Version_To_Database()
     {
-        using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
         var initial = await RepositoryCacheVersionRepository.GetAsync(GetCacheKey());
         Assert.IsNull(initial?.Version, "Initial cache version should be null before update.");
 
@@ -51,7 +51,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
         // We should be synced now.
         Assert.IsTrue(isSynced);
 
-        using (var scope = CoreScopeProvider.CreateCoreScope())
+        await using (var scope = CoreScopeProvider.CreateCoreScope())
         {
             // Simulate a remote update to the database
             await RepositoryCacheVersionRepository.SaveAsync(GetRepositoryRandomCacheVersion());
@@ -69,7 +69,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
         // Each service call runs in its own implicit root scope so deduplication does not apply.
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
         string? initialVersion;
-        using (var readScope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (var readScope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             initialVersion = (await RepositoryCacheVersionRepository.GetAsync(GetCacheKey()))?.Version;
         }
@@ -77,7 +77,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
 
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
         string? updatedVersion;
-        using (var readScope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (var readScope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             updatedVersion = (await RepositoryCacheVersionRepository.GetAsync(GetCacheKey()))?.Version;
         }
@@ -89,7 +89,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
     [Test]
     public async Task SetCacheUpdatedAsync_OnlyWritesOncePerScopeForSameEntityType()
     {
-        using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
 
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
         var firstVersion = (await RepositoryCacheVersionRepository.GetAsync(GetCacheKey()))?.Version;
@@ -106,7 +106,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
     public async Task SetCacheUpdatedAsync_DeduplicationResetsAfterScopeExit()
     {
         string? firstScopeVersion;
-        using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
             firstScopeVersion = (await RepositoryCacheVersionRepository.GetAsync(GetCacheKey()))?.Version;
@@ -115,7 +115,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
 
         // After the scope exits the deduplication state is cleared; a new scope must be able to write.
         string? secondScopeVersion;
-        using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
             secondScopeVersion = (await RepositoryCacheVersionRepository.GetAsync(GetCacheKey()))?.Version;
@@ -130,7 +130,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
     {
         var mediaKey = ((RepositoryCacheVersionService)RepositoryCacheVersionService).GetCacheKey<IMedia>();
 
-        using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
 
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IMedia>();
@@ -154,7 +154,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
     [Test]
     public async Task CacheVersion_Is_Unique_Per_Repository_Type()
     {
-        using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
+        await using var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true);
 
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IContent>();
         await RepositoryCacheVersionService.SetCacheUpdatedAsync<IMedia>();
@@ -175,7 +175,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
         Assert.IsTrue(await RepositoryCacheVersionService.IsCacheSyncedAsync<IContent>());
 
         // Simulate a remote update — local service is now out of sync.
-        using (var scope = CoreScopeProvider.CreateCoreScope())
+        await using (var scope = CoreScopeProvider.CreateCoreScope())
         {
             await RepositoryCacheVersionRepository.SaveAsync(GetRepositoryRandomCacheVersion());
             scope.Complete();
@@ -194,7 +194,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
     {
         // Write directly to DB — simulates another instance having written a version
         // before this instance ever checked.
-        using (var scope = CoreScopeProvider.CreateCoreScope())
+        await using (var scope = CoreScopeProvider.CreateCoreScope())
         {
             await RepositoryCacheVersionRepository.SaveAsync(GetRepositoryRandomCacheVersion());
             scope.Complete();
@@ -221,7 +221,7 @@ internal sealed class RepositoryCacheVersionServiceTests : UmbracoIntegrationTes
         var mediaKey = ((RepositoryCacheVersionService)RepositoryCacheVersionService).GetCacheKey<IMedia>();
 
         // Simulate remote updates for both entity types.
-        using (var scope = CoreScopeProvider.CreateCoreScope())
+        await using (var scope = CoreScopeProvider.CreateCoreScope())
         {
             await RepositoryCacheVersionRepository.SaveAsync(GetRepositoryRandomCacheVersion());
             await RepositoryCacheVersionRepository.SaveAsync(new RepositoryCacheVersion

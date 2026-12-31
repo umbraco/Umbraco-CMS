@@ -1,6 +1,7 @@
 import { UmbContentLanguageAccessWorkspaceController } from './content-language-access.workspace.controller.js';
 import { UMB_CONTENT_WORKSPACE_CONTEXT } from '../workspace/content-workspace.context-token.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

@@ -20,6 +20,13 @@ export const treeHandlers = [
 		return HttpResponse.json(response);
 	}),
 
+	http.get(umbracoPath(`/tree${UMB_SLUG}/ancestors`), ({ request }) => {
+		const descendantPath = new URL(request.url).searchParams.get('descendantPath');
+		if (!descendantPath) return new HttpResponse(null, { status: 400 });
+		const response = umbScriptMockDb.tree.getAncestorsOf({ descendantPath });
+		return HttpResponse.json(response);
+	}),
+
 	http.get(umbracoPath(`/tree${UMB_SLUG}/siblings`), ({ request }) => {
 		const url = new URL(request.url);
 		const path = url.searchParams.get('path');

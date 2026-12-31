@@ -1,5 +1,6 @@
 import { UmbTableElement, type UmbTableConfig, type UmbTableItem } from './table.element.js';
-import { expect, fixture, html, oneEvent } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, oneEvent } from '@open-wc/testing-helpers';
 
 function item(id: string, overrides: Partial<UmbTableItem> = {}): UmbTableItem {
 	return { id, data: [], ...overrides };

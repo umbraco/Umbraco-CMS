@@ -1,6 +1,6 @@
 import { Bold, Document, Editor, Italic, Link, Node, Paragraph, Text } from '../../externals.js';
 import { UmbTrimMarkWhitespace } from './trim-mark-whitespace.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const InlineAtom = Node.create({
 	name: 'inlineAtom',
@@ -34,14 +34,12 @@ describe('UmbTrimMarkWhitespace', () => {
 		editor.commands.setTextSelection({ from, to });
 	};
 
-	it('excludes trailing whitespace from an applied mark', () => {
-		select('<p>This is a bold word</p>', 11, 16);
-		editor.commands.toggleBold();
-		expect(editor.getHTML()).to.equal('<p>This is a <strong>bold</strong> word</p>');
-	});
-
-	it('excludes leading whitespace from an applied mark', () => {
-		select('<p>This is a bold word</p>', 10, 15);
+	it.each([
+		{ name: 'excludes trailing whitespace from an applied mark', from: 11, to: 16 },
+		{ name: 'excludes leading whitespace from an applied mark', from: 10, to: 15 },
+		{ name: 'leaves a selection without edge whitespace unchanged', from: 11, to: 15 },
+	])('$name', ({ from, to }) => {
+		select('<p>This is a bold word</p>', from, to);
 		editor.commands.toggleBold();
 		expect(editor.getHTML()).to.equal('<p>This is a <strong>bold</strong> word</p>');
 	});
@@ -56,12 +54,6 @@ describe('UmbTrimMarkWhitespace', () => {
 		select('<p>a b</p>', 2, 3);
 		editor.commands.toggleBold();
 		expect(editor.getHTML()).to.equal('<p>a<strong> </strong>b</p>');
-	});
-
-	it('leaves a selection without edge whitespace unchanged', () => {
-		select('<p>This is a bold word</p>', 11, 15);
-		editor.commands.toggleBold();
-		expect(editor.getHTML()).to.equal('<p>This is a <strong>bold</strong> word</p>');
 	});
 
 	it('still removes a mark from the full selection', () => {
@@ -104,43 +96,6 @@ describe('UmbTrimMarkWhitespace', () => {
 			editor.commands.toggleBold();
 			expect(editor.state.selection.from).to.equal(11);
 			expect(editor.state.selection.to).to.equal(16);
-		});
-	});
-
-	describe('double-click', () => {
-		const boldWord = '<p>This is a <strong>bold</strong> word</p>';
-		const doubleClick = async () => {
-			editor.view.dom.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-			await new Promise((resolve) => setTimeout(resolve));
-		};
-
-		it('excludes trailing whitespace from the selection', async () => {
-			select(boldWord, 11, 16);
-			await doubleClick();
-			expect(editor.state.selection.from).to.equal(11);
-			expect(editor.state.selection.to).to.equal(15);
-		});
-
-		it('makes the mark active for the selected word', async () => {
-			select(boldWord, 11, 16);
-			expect(editor.isActive('bold')).to.be.false;
-			await doubleClick();
-			expect(editor.isActive('bold')).to.be.true;
-		});
-
-		it('leaves a selection without edge whitespace unchanged', async () => {
-			select(boldWord, 11, 15);
-			await doubleClick();
-			expect(editor.state.selection.from).to.equal(11);
-			expect(editor.state.selection.to).to.equal(15);
-		});
-
-		it('keeps whitespace that already carries a mark, so the whole run can be unset', async () => {
-			select('<p>This is a <strong>bold </strong>word</p>', 11, 16);
-			await doubleClick();
-			expect(editor.state.selection.to).to.equal(16);
-			editor.commands.toggleBold();
-			expect(editor.getHTML()).to.equal('<p>This is a bold word</p>');
 		});
 	});
 

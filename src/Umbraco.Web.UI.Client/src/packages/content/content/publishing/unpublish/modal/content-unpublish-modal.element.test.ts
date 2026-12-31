@@ -4,7 +4,8 @@ import type { UmbContentUnpublishModalData, UmbContentUnpublishModalValue } from
 import type { UmbContentConfigurationModel, UmbContentConfigurationRepository } from '../../../configuration/types.js';
 import type { UmbEntityReferenceRepository } from '@umbraco-cms/backoffice/relations';
 import type { UmbEntityVariantOptionModel } from '@umbraco-cms/backoffice/variant';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbPublishableVariantState } from '@umbraco-cms/backoffice/variant';
@@ -71,7 +72,7 @@ class UmbTestConfigurationRepository implements UmbContentConfigurationRepositor
 describe('UmbContentUnpublishModalElement', () => {
 	let element: UmbContentUnpublishModalElement;
 
-	before(() => {
+	beforeAll(() => {
 		const referenceManifest: ManifestApi<UmbTestReferenceRepository> = {
 			type: 'my-test-type',
 			alias: REFERENCE_REPOSITORY_ALIAS,
@@ -89,7 +90,7 @@ describe('UmbContentUnpublishModalElement', () => {
 		umbExtensionsRegistry.register(configurationManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(REFERENCE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(CONFIGURATION_REPOSITORY_ALIAS);
 	});

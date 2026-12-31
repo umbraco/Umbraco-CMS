@@ -13,6 +13,7 @@ import {
 } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 import '../menu-item/collection-menu-item.element.js';
 
@@ -89,8 +90,12 @@ export class UmbDefaultCollectionMenuElement extends UmbLitElement {
 	@state()
 	private _totalPages = 1;
 
+	@state()
+	private _error?: Error;
+
 	#observeData() {
 		this.observe(this._api?.items, (items) => (this._items = items ?? []));
+		this.observe(this._api?.error, (error) => (this._error = error));
 		this.observe(this._api?.pagination.currentPage, (value) => (this._currentPage = value ?? 1));
 		this.observe(this._api?.pagination.totalPages, (value) => (this._totalPages = value ?? 1));
 	}
@@ -132,8 +137,16 @@ export class UmbDefaultCollectionMenuElement extends UmbLitElement {
 				(item) => item.unique,
 				(item) => this.#renderItem(item),
 			)}
-			${this.#renderPaging()}
+			${this.#renderError()} ${this.#renderPaging()}
 		`;
+	}
+
+	#renderError() {
+		if (!this._error || this._items.length > 0) return nothing;
+		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
+		return html`<p id="load-error">
+			${this.localize.term(forbidden ? 'collection_loadForbiddenMessage' : 'collection_loadErrorMessage')}
+		</p>`;
 	}
 
 	#renderItem(item: UmbCollectionItemModel) {

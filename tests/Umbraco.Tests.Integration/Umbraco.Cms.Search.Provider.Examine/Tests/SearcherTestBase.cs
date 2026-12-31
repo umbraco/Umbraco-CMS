@@ -125,7 +125,8 @@ public abstract class SearcherTestBase
                         Culture: null,
                         Segment: null),
                 ],
-                null);
+                null,
+                CancellationToken.None);
         }
 
         await Task.Delay(3000);
@@ -177,7 +178,7 @@ public abstract class SearcherTestBase
     private async Task EnsureIndex() => await DeleteIndex();
 
     private async Task DeleteIndex()
-        => await GetRequiredService<IIndexer>().ResetAsync(IndexAlias);
+        => await GetRequiredService<IIndexer>().ResetAsync(IndexAlias, CancellationToken.None);
 
     protected DateTimeOffset StartDate()
         => Date(2025, 01, 01);
