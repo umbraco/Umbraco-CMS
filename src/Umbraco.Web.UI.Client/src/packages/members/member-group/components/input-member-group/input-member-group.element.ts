@@ -12,7 +12,8 @@ import {
 	state,
 	when,
 } from '@umbraco-cms/backoffice/external/lit';
-import { splitStringToArray } from '@umbraco-cms/backoffice/utils';
+import { splitStringToArray, UmbDeprecation } from '@umbraco-cms/backoffice/utils';
+import { UUIBlinkAnimationValue, UUIBlinkKeyframes } from '@umbraco-cms/backoffice/external/uui';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbModalRouteRegistrationController } from '@umbraco-cms/backoffice/router';
@@ -111,8 +112,33 @@ export class UmbInputMemberGroupElement extends UmbFormControlMixin<string, type
 		return this.selection.length > 0 ? this.selection.join(',') : undefined;
 	}
 
+	#hasWarnedFilterDeprecation = false;
+
+	/**
+	 * @deprecated Deprecated since v17. Filtering member groups on the client breaks server-side pagination. Use `browsePickableFilter` to prevent member groups from being picked instead. Scheduled for removal in Umbraco 21.
+	 */
 	@property({ type: Object, attribute: false })
-	public filter: (memberGroup: UmbMemberGroupItemModel) => boolean = () => true;
+	public set filter(value: ((memberGroup: UmbMemberGroupItemModel) => boolean) | undefined) {
+		if (value && !this.#hasWarnedFilterDeprecation) {
+			this.#hasWarnedFilterDeprecation = true;
+			new UmbDeprecation({
+				deprecated: 'The `filter` property of umb-input-member-group',
+				removeInVersion: '21.0.0',
+				solution: 'Use `browsePickableFilter` to prevent member groups from being picked instead.',
+			}).warn();
+		}
+		this.#filter = value;
+	}
+	public get filter(): (memberGroup: UmbMemberGroupItemModel) => boolean {
+		return this.#filter ?? (() => true);
+	}
+	#filter?: (memberGroup: UmbMemberGroupItemModel) => boolean;
+
+	/**
+	 * Prevents items from being picked while browsing. Items for which this returns false are shown but cannot be picked.
+	 */
+	@property({ type: Object, attribute: false })
+	public browsePickableFilter?: (memberGroup: UmbMemberGroupItemModel) => boolean;
 
 	/**
 	 * Sets the input to readonly mode, meaning value cannot be changed but still able to read and select its content.
@@ -212,7 +238,8 @@ export class UmbInputMemberGroupElement extends UmbFormControlMixin<string, type
 
 	#openPicker() {
 		this.#pickerContext.openPicker({
-			filter: this.filter,
+			filter: this.#filter,
+			pickableFilter: this.browsePickableFilter,
 		});
 	}
 
@@ -307,13 +334,47 @@ export class UmbInputMemberGroupElement extends UmbFormControlMixin<string, type
 	}
 
 	static override styles = [
+		UUIBlinkKeyframes,
 		css`
 			#btn-add {
 				width: 100%;
 			}
 
+			uui-ref-node::after {
+				content: '';
+				position: absolute;
+				z-index: 1;
+				pointer-events: none;
+				inset: 0;
+				border: 1px solid transparent;
+				border-radius: var(--uui-border-radius);
+
+				transition: border-color 240ms ease-in;
+			}
+
 			uui-ref-node[drag-placeholder] {
-				opacity: 0.2;
+				--uui-color-focus: transparent;
+				color: transparent;
+			}
+
+			uui-ref-node[drag-placeholder]::after {
+				display: block;
+				border-width: 2px;
+				border-color: var(--uui-color-interactive-emphasis);
+				animation: ${UUIBlinkAnimationValue};
+			}
+			uui-ref-node[drag-placeholder]::before {
+				content: '';
+				position: absolute;
+				pointer-events: none;
+				inset: 0;
+				border-radius: var(--uui-border-radius);
+				background-color: var(--uui-color-interactive-emphasis);
+				opacity: 0.12;
+			}
+			uui-ref-node[drag-placeholder] > * {
+				transition: opacity 50ms 16ms;
+				opacity: 0;
 			}
 		`,
 	];

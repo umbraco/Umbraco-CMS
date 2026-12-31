@@ -31,4 +31,9 @@ public class ServerInformationResponseModel
     /// Gets or sets a value indicating whether the Umbraco server is running in debug mode.
     /// </summary>
     public bool IsDebugMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the permissions the environment applies to every user.
+    /// </summary>
+    public EnvironmentPermissionsResponseModel EnvironmentPermissions { get; set; } = new();
 }

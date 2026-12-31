@@ -6,7 +6,8 @@ import { UmbRequestReloadTreeItemChildrenEvent } from '../entity-actions/reload-
 import { UMB_TREE_ITEM_EXPANDABLE_CONTEXT } from './tree-item.context.token.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { UmbArrayState, UmbBooleanState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbArrayState, UmbBasicState, UmbBooleanState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import {
 	UmbPaginationManager,
 	UmbTargetPaginationManager,
@@ -60,6 +61,12 @@ export class UmbTreeItemChildrenManager<
 
 	#isLoading = new UmbBooleanState(false);
 	public readonly isLoading = this.#isLoading.asObservable();
+
+	#error = new UmbBasicState<Error | undefined>(undefined);
+	/**
+	 * The error of the latest request for the children, or `undefined` when it succeeded. A cancelled request is not an error.
+	 */
+	public readonly error = this.#error.asObservable();
 
 	#isLoadingPrevChildren = new UmbBooleanState(false);
 	public readonly isLoadingPrevChildren = this.#isLoadingPrevChildren.asObservable();
@@ -379,6 +386,8 @@ export class UmbTreeItemChildrenManager<
 				*/
 				this.#resetChildren(this.#children.getValue().length === 0 ? 'empty' : 'fallback');
 			}
+		} else {
+			this.#setError(error);
 		}
 
 		if (data) {
@@ -400,6 +409,10 @@ export class UmbTreeItemChildrenManager<
 		this.#isLoading.setValue(false);
 	}
 
+	#setError(error: Error | undefined) {
+		this.#error.setValue(UmbCancelError.isUmbCancelError(error) ? undefined : error);
+	}
+
 	/**
 	 * Loads the start nodes as the children of this manager. The start nodes are already known, so they are
 	 * paginated client side and only the current window is resolved into items.
@@ -418,7 +431,10 @@ export class UmbTreeItemChildrenManager<
 			? this.offsetPagination.getCurrentPageNumber() * this.offsetPagination.getPageSize()
 			: this.offsetPagination.getPageSize();
 
-		const { data, error } = await repository.requestTreeItems({ uniques: uniques.slice(skip, skip + take) });
+		const { data, error } = await repository.requestTreeItems({
+			...this.getAdditionalRequestArgs(),
+			uniques: uniques.slice(skip, skip + take),
+		});
 
 		if (UmbTreeItemsNotSupportedError.isUmbTreeItemsNotSupportedError(error)) {
 			// The repository cannot resolve the start nodes as items, so fall back to the children of the first of
@@ -426,6 +442,8 @@ export class UmbTreeItemChildrenManager<
 			this.#startNodeItemsNotSupported = true;
 			return this.#loadChildren(reload);
 		}
+
+		this.#setError(error);
 
 		if (error) {
 			this.#isLoading.setValue(false);
@@ -460,6 +478,7 @@ export class UmbTreeItemChildrenManager<
 		const skip = this.#children.getValue().length;
 
 		const { data, error } = await repository.requestTreeItems({
+			...this.getAdditionalRequestArgs(),
 			uniques: uniques.slice(skip, skip + this.offsetPagination.getPageSize()),
 		});
 
@@ -722,7 +741,7 @@ export class UmbTreeItemChildrenManager<
 			take: this.offsetPagination.getPageSize(),
 		};
 
-		const { data } = parent?.unique
+		const { data, error } = parent?.unique
 			? await repository.requestTreeItemsOf({
 					parent: { unique: parent.unique, entityType: parent.entityType },
 					skip: offsetPaging.skip,
@@ -738,6 +757,8 @@ export class UmbTreeItemChildrenManager<
 					foldersOnly,
 					...additionalArgs,
 				});
+
+		this.#setError(error);
 
 		if (data) {
 			const items = data.items as Array<TreeItemType>;

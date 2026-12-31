@@ -1,7 +1,8 @@
 import { UmbEntityCollectionItemElementBase } from './umb-entity-collection-item-element-base.element.js';
 import { UmbEntityContext, UMB_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';
 import { UmbSelectedEvent, UmbDeselectedEvent } from '@umbraco-cms/backoffice/event';
-import { expect, fixture, html, aTimeout, elementUpdated } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, aTimeout, elementUpdated } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbCollectionItemModel } from './types.js';

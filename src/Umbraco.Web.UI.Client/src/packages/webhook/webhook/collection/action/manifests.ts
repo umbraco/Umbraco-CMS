@@ -1,4 +1,6 @@
-import { UMB_COLLECTION_ALIAS_CONDITION } from '@umbraco-cms/backoffice/collection';
+import { UMB_WEBHOOK_PERMISSION_CREATE } from '../../permissions/constants.js';
+import { UMB_COLLECTION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/collection';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -12,8 +14,9 @@ export const manifests: Array<UmbExtensionManifest> = [
 			href: 'section/settings/workspace/webhook/create',
 		},
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_WEBHOOK_PERMISSION_CREATE] },
 			{
-				alias: UMB_COLLECTION_ALIAS_CONDITION,
+				alias: UMB_COLLECTION_CONDITION_ALIAS,
 				match: 'Umb.Collection.Webhook',
 			},
 		],

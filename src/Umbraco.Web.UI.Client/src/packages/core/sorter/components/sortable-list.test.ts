@@ -1,6 +1,7 @@
 import { UmbSortableListElement } from './sortable-list.element.js';
 import './sortable-list-item.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbSortableListElement', () => {
 	let element: UmbSortableListElement<string>;

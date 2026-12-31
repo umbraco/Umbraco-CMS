@@ -1,5 +1,5 @@
 import { appendCacheBust } from './append-cache-bust.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('appendCacheBust', () => {
 	it('appends the server cache-buster to a clean /App_Plugins path', () => {

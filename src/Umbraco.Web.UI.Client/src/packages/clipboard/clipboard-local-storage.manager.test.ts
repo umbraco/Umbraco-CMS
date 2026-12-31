@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbClipboardLocalStorageManager } from './clipboard-local-storage.manager.js';
 import { UMB_CLIPBOARD_ENTRY_ENTITY_TYPE } from './clipboard-entry/entity.js';
 import type { UmbClipboardEntryDetailModel } from './clipboard-entry/index.js';

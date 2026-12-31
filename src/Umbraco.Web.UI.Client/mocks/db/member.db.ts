@@ -29,8 +29,12 @@ const memberGroupFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemb
 	objectArrayFilter(filterOptions.memberGroupIds, item.groups, 'id');
 const memberTypeFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemberModel) =>
 	queryFilter(filterOptions.memberTypeId, item.memberType.id);
-const memberQueryFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemberModel) =>
-	queryFilter(filterOptions.filter, item.username);
+// Matches the name, email or username, like the server's member filter.
+const memberQueryFilter = (filterOptions: MemberFilterOptions, item: UmbMockMemberModel) => {
+	if (!filterOptions.filter) return true;
+	const query = filterOptions.filter.toLowerCase();
+	return [item.variants[0]?.name, item.email, item.username].some((value) => value?.toLowerCase().includes(query));
+};
 
 class UmbMemberMockDB extends UmbEntityMockDbBase<UmbMockMemberModel> {
 	item = new UmbMockEntityVariantItemManager<UmbMockMemberModel>(this, itemResponseMapper);
