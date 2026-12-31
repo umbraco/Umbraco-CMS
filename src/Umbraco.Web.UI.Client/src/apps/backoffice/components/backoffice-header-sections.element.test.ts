@@ -1,6 +1,7 @@
 import { UMB_BACKOFFICE_CONTEXT } from '../backoffice.context.js';
 import { UmbBackofficeHeaderSectionsElement } from './backoffice-header-sections.element.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

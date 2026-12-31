@@ -1,6 +1,6 @@
 import { mergeObservables } from './merge-observables.function.js';
 import { umbIsStatefulObservable, umbMarkAsStatefulObservable } from './stateful-observable.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { BehaviorSubject } from '@umbraco-cms/backoffice/external/rxjs';
 
 describe('mergeObservables', () => {

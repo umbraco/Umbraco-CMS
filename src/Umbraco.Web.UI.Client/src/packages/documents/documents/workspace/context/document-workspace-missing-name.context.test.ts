@@ -1,6 +1,6 @@
 import { UmbDocumentWorkspaceContext } from './document-workspace.context.js';
 import { TEST_MANIFESTS, UmbTestDocumentWorkspaceHostElement } from './document-workspace-context.test-utils.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
 import {
@@ -22,11 +22,11 @@ describe('UmbContentDetailWorkspaceContextBase (missing variant name)', () => {
 	let context: UmbDocumentWorkspaceContext;
 	let validation: UmbValidationController;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

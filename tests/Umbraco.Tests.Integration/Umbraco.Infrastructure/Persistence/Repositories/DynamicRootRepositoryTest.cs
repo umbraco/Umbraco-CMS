@@ -59,7 +59,7 @@ internal sealed class DynamicRootRepositoryTest : UmbracoIntegrationTest
         var queryStep = new DynamicRootQueryStep { Alias = "NearestDescendantOrSelf", AnyOfDocTypeKeys = [ItemContentType.Key] };
 
         ICollection<Guid> result;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             result = await DynamicRootRepository.NearestDescendantOrSelfAsync(ItemKeys, queryStep);
         }
@@ -73,7 +73,7 @@ internal sealed class DynamicRootRepositoryTest : UmbracoIntegrationTest
         var queryStep = new DynamicRootQueryStep { Alias = "NearestAncestorOrSelf", AnyOfDocTypeKeys = [ParentContentType.Key] };
 
         ICollection<Guid> result;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             result = await DynamicRootRepository.NearestAncestorsOrSelfAsync(ItemKeys, queryStep);
         }
