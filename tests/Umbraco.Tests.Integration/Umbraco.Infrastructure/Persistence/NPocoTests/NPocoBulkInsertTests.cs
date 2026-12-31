@@ -2,7 +2,6 @@
 // See LICENSE for more details.
 
 using System.Data;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
@@ -176,7 +175,7 @@ internal sealed class NPocoBulkInsertTests : UmbracoIntegrationTest
         // SqlBulkCopyHelper.BulkInsert(). Without our UmbracoSqlServerDatabaseType override,
         // NPoco uses SqlBulkCopyOptions.Default which bypasses FK validation during SqlBulkCopy,
         // causing SQL Server to mark constraints as untrusted (is_not_trusted = 1).
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
 
@@ -227,7 +226,7 @@ internal sealed class NPocoBulkInsertTests : UmbracoIntegrationTest
 
         // Replicate what WebhookRepository does when saving a webhook with associated events:
         // insert the webhook row, then InsertBulkAsync the event associations.
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
 

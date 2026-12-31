@@ -161,8 +161,12 @@ export class UmbLogViewerMessageElement extends UmbLitElement {
 					<div id="level">
 						<umb-log-viewer-level-tag .level=${this.level ? this.level : 'Information'}></umb-log-viewer-level-tag>
 					</div>
-					<div id="machine">${this.properties.find((property) => property.name === 'MachineName')?.value}</div>
-					<div id="message"><uui-scroll-container>${this.renderedMessage}</uui-scroll-container></div>
+					<div id="machine">
+						<bdi>${this.properties.find((property) => property.name === 'MachineName')?.value}</bdi>
+					</div>
+					<div id="message">
+						<uui-scroll-container><bdi>${this.renderedMessage}</bdi></uui-scroll-container>
+					</div>
 				</summary>
 				${this.exception ? html`<pre id="exception" dir="ltr">${this.exception}</pre>` : ''}
 				<ul id="properties-list">
@@ -171,15 +175,15 @@ export class UmbLogViewerMessageElement extends UmbLitElement {
 						<div class="property-value">${this.date?.toLocaleString(this.localize.lang())}</div>
 					</li>
 					<li class="property">
-						<div class="property-name">@MessageTemplate</div>
-						<div class="property-value">${this.messageTemplate}</div>
+						<div class="property-name"><bdi dir="ltr">@MessageTemplate</bdi></div>
+						<div class="property-value"><bdi>${this.messageTemplate}</bdi></div>
 					</li>
 					${this.properties.map(
 						(property) =>
 							html`<li class="property">
-								<div class="property-name">${property.name}:</div>
+								<div class="property-name"><bdi dir="ltr">${property.name}:</bdi></div>
 								<div class="property-value">
-									${property.value}
+									<bdi>${property.value}</bdi>
 									${this._propertiesWithSearchMenu.includes(property.name ?? '')
 										? html`<uui-button
 												compact
@@ -320,11 +324,11 @@ export class UmbLogViewerMessageElement extends UmbLitElement {
 				word-break: break-all;
 			}
 			#search-button {
-				margin-left: var(--uui-size-layout-1);
+				margin-inline-start: var(--uui-size-layout-1);
 			}
 
 			#copy-button {
-				margin-left: var(--uui-size-space-2);
+				margin-inline-start: var(--uui-size-space-2);
 			}
 
 			.property-name,

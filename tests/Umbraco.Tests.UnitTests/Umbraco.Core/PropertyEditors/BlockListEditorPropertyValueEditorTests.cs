@@ -182,6 +182,24 @@ public class BlockListEditorPropertyValueEditorTests
         AssertResultValue(result, 1, "C");
     }
 
+    [Test]
+    public void FromEditor_Empty_Layout_Key_Fallback_Is_Equivalent_To_The_Keyless_Value()
+    {
+        JsonObject keyless = CreateBlocksJson(1);
+        var editor = CreateValueEditor();
+        var stored = editor.FromEditor(new ContentPropertyData(keyless, null), null);
+
+        Assert.IsTrue(
+            editor.ArePropertyValuesEquivalent(stored, keyless.ToJsonString()),
+            "Persisting the empty-key fallback must not count as a different block value.");
+
+        JsonObject differentLayoutKey = CreateBlocksJson(1);
+        differentLayoutKey["layout"]!["Umbraco.BlockList"]![0]!["key"] = Guid.NewGuid().ToString();
+        Assert.IsFalse(
+            editor.ArePropertyValuesEquivalent(differentLayoutKey.ToJsonString(), keyless.ToJsonString()),
+            "A layout key other than the content key is a different layout.");
+    }
+
     private static JsonObject CreateBlocksJson(int numberOfBlocks, string? blockMessagePropertyValue = "A", string? blockMessage2PropertyValue = null)
     {
         var layoutItems = new JsonArray();

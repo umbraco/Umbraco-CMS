@@ -59,7 +59,7 @@ export class UmbPropertyEditorUINumberElement
 		this._min = range?.min;
 		this._max = range?.max;
 		this._step = this.#parseNumber(config.getValueByAlias('step'));
-		this._placeholder = this.localize.string(config.getValueByAlias<string>('placeholder') ?? '');
+		this._placeholder = this.localize.string(String(config.getValueByAlias('placeholder') ?? ''));
 	}
 
 	constructor() {

@@ -1,11 +1,14 @@
 import type { UmbMockElementModel } from '../data/mock-data-set.types.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
 import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityFolderManager } from './utils/entity/entity-folder.manager.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
 import { UmbMockElementPublishingManager } from './element-publishing.manager.js';
+import { umbMockManager } from '../mock-manager.js';
+import { umbDocumentTypeMockDb } from './document-type.db.js';
 import { UmbElementVariantState } from '@umbraco-cms/backoffice/element';
 import { UmbId } from '@umbraco-cms/backoffice/id';
 import type {
@@ -19,9 +22,17 @@ import type {
 	ElementRecycleBinItemResponseModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
 
+const defaultConfiguration: ElementConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+	disableUnpublishWhenReferenced: true,
+};
+
 export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockElementModel>(this, (item) => treeItemMapper(item, this));
 	item = new UmbMockEntityItemManager<UmbMockElementModel>(this, itemMapper);
+	search = new UmbMockContentSearchManager<UmbMockElementModel>(this, {
+		getContentTypeId: (item) => item.documentType?.id,
+	});
 	detail = new UmbMockEntityDetailManager<UmbMockElementModel>(this, createMockElementMapper, detailResponseMapper);
 	folder = new UmbMockEntityFolderManager<UmbMockElementModel>(this, createMockElementFolderMapper);
 	recycleBin = new UmbEntityRecycleBin<UmbMockElementModel>(this, recycleBinItemMapper);
@@ -32,16 +43,21 @@ export class UmbElementMockDB extends UmbEntityMockDbBase<UmbMockElementModel> {
 	}
 
 	getConfiguration(): ElementConfigurationResponseModel {
-		return {
-			disableDeleteWhenReferenced: true,
-			disableUnpublishWhenReferenced: true,
-		};
+		return umbMockManager.getDataSet().elementConfiguration ?? defaultConfiguration;
 	}
 }
 
-const treeItemMapper = (model: UmbMockElementModel, db: UmbElementMockDB): ElementTreeItemResponseModel => {
+/** An element can outlive its element type, so a missing type gives a reference without an icon instead of failing. */
+export const elementTypeReference = (id: string) => {
+	const documentType = umbDocumentTypeMockDb.read(id);
+	return { id, icon: documentType?.icon ?? '', collection: documentType?.collection };
+};
+
+const treeItemMapper = (
+	model: UmbMockElementModel,
+	db: UmbElementMockDB,
+): Omit<ElementTreeItemResponseModel, 'hasChildren'> => {
 	return {
-		hasChildren: model.hasChildren,
 		id: model.id,
 		parent: model.parent,
 		parentIsFolder: model.parent ? (db.read(model.parent.id)?.isFolder ?? false) : false,
@@ -49,7 +65,7 @@ const treeItemMapper = (model: UmbMockElementModel, db: UmbElementMockDB): Eleme
 		name: model.name,
 		isFolder: model.isFolder,
 		createDate: model.createDate,
-		documentType: model.documentType,
+		documentType: model.documentType ? elementTypeReference(model.documentType.id) : null,
 		variants: model.variants,
 		noAccess: model.noAccess,
 	};
@@ -59,9 +75,9 @@ const recycleBinItemMapper = (model: UmbMockElementModel): ElementRecycleBinItem
 	return {
 		id: model.id,
 		createDate: model.createDate,
-		hasChildren: model.hasChildren,
+		hasChildren: umbElementMockDb.tree.hasChildren(model.id),
 		parent: model.parent ? { id: model.parent.id } : null,
-		documentType: model.documentType,
+		documentType: model.documentType ? elementTypeReference(model.documentType.id) : null,
 		variants: model.variants,
 		isFolder: model.isFolder,
 		name: model.name,
@@ -69,28 +85,10 @@ const recycleBinItemMapper = (model: UmbMockElementModel): ElementRecycleBinItem
 };
 
 const createMockElementMapper = (request: CreateElementRequestModel): UmbMockElementModel => {
-	const isRoot = request.parent === null || request.parent === undefined;
-	let ancestors: Array<{ id: string }> = [];
-
-	if (!isRoot) {
-		const parentId = request.parent!.id;
-		const parentAncestors = umbElementMockDb.tree.getAncestorsOf({ descendantId: parentId }).map((ancestor) => {
-			return {
-				id: ancestor.id,
-			};
-		});
-		ancestors = [...parentAncestors, { id: parentId }];
-	}
-
 	const now = new Date().toISOString();
 
 	return {
-		ancestors,
-		documentType: {
-			id: request.documentType.id,
-			icon: 'icon-brick',
-		},
-		hasChildren: false,
+		documentType: { id: request.documentType.id },
 		id: request.id ? request.id : UmbId.new(),
 		createDate: now,
 		isTrashed: false,
@@ -118,21 +116,8 @@ const createMockElementMapper = (request: CreateElementRequestModel): UmbMockEle
 const createMockElementFolderMapper = (request: CreateFolderRequestModel): UmbMockElementModel => {
 	const now = new Date().toISOString();
 
-	let ancestors: Array<{ id: string }> = [];
-	if (request.parent) {
-		const parentId = request.parent.id;
-		const parentAncestors = umbElementMockDb.tree.getAncestorsOf({ descendantId: parentId }).map((ancestor) => {
-			return {
-				id: ancestor.id,
-			};
-		});
-		ancestors = [...parentAncestors, { id: parentId }];
-	}
-
 	return {
-		ancestors,
 		documentType: null,
-		hasChildren: false,
 		id: request.id ? request.id : UmbId.new(),
 		createDate: now,
 		isTrashed: false,
@@ -148,7 +133,7 @@ const createMockElementFolderMapper = (request: CreateFolderRequestModel): UmbMo
 
 const detailResponseMapper = (model: UmbMockElementModel): ElementResponseModel => {
 	return {
-		documentType: model.documentType!,
+		documentType: elementTypeReference(model.documentType!.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		values: model.values,
@@ -170,8 +155,8 @@ const detailResponseMapper = (model: UmbMockElementModel): ElementResponseModel 
 
 const itemMapper = (model: UmbMockElementModel): ElementItemResponseModel => {
 	return {
-		documentType: model.documentType!,
-		hasChildren: model.hasChildren,
+		documentType: elementTypeReference(model.documentType!.id),
+		hasChildren: umbElementMockDb.tree.hasChildren(model.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		parent: model.parent,

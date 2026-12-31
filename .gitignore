@@ -55,6 +55,7 @@ tools/docfx/
 .claude/*
 !.claude/skills/
 !.claude/plans/
+!.claude/hooks/
 !.claude/settings.json
 .env.local
 

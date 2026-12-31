@@ -1,5 +1,5 @@
 import { UmbEntityNamedDetailWorkspaceContextBase } from './entity-named-detail-workspace-base.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

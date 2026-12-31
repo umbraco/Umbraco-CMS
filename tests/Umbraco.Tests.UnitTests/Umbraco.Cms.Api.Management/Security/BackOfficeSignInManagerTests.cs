@@ -13,11 +13,11 @@ using Umbraco.Cms.Api.Management.Security;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Net;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Security;
 using Umbraco.Cms.Web.Common.Security;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Cms.Api.Management.Security;
@@ -29,6 +29,7 @@ public class BackOfficeSignInManagerTests
     private const string TestEmail = "test@example.com";
 
     private Mock<BackOfficeUserManager> _userManager = null!;
+    private Mock<IUserService> _userService = null!;
 
     [Test]
     public async Task Cannot_Auto_Link_External_Login_When_Auto_Linking_Is_Not_Enabled()
@@ -108,6 +109,98 @@ public class BackOfficeSignInManagerTests
 
         // Assert
         Assert.AreSame(ExternalLoginSignInResult.NotAllowed, actual);
+        _userService.Verify(x => x.Delete(It.IsAny<IUser>(), It.IsAny<bool>()), Times.Never);
+        _userManager.Verify(x => x.DeleteAsync(It.IsAny<BackOfficeIdentityUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Deletes_The_User_Created_For_It()
+    {
+        // Arrange
+        var autoLinkOptions = new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true)
+        {
+            OnExternalLogin = (_, _) => false,
+        };
+        BackOfficeSignInManager sut = CreateSut(autoLinkOptions);
+        IUser createdUser = SetupUserCreation();
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        Assert.AreSame(ExternalLoginSignInResult.NotAllowed, actual);
+        _userService.Verify(x => x.Delete(createdUser, true), Times.Once);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Does_Not_Delete_A_Linked_User()
+    {
+        // Arrange
+        var autoLinkOptions = new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true)
+        {
+            OnExternalLogin = (_, _) => false,
+        };
+        BackOfficeSignInManager sut = CreateSut(autoLinkOptions);
+        _userManager
+            .Setup(x => x.FindByLoginAsync(TestProvider, "provider-key"))
+            .ReturnsAsync(CreateUser());
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        Assert.AreSame(ExternalLoginSignInResult.NotAllowed, actual);
+        _userService.Verify(x => x.Delete(It.IsAny<IUser>(), It.IsAny<bool>()), Times.Never);
+        _userManager.Verify(x => x.DeleteAsync(It.IsAny<BackOfficeIdentityUser>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Admitted_External_Login_Does_Not_Delete_The_User_Created_For_It()
+    {
+        // Arrange
+        var autoLinkOptions = new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true)
+        {
+            OnExternalLogin = (_, _) => true,
+        };
+        BackOfficeSignInManager sut = CreateSut(autoLinkOptions);
+        SetupUserCreation();
+        _userManager
+            .Setup(x => x.GetLoginsAsync(It.IsAny<BackOfficeIdentityUser>()))
+            .ReturnsAsync([]);
+        _userManager
+            .Setup(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "stop before signing in" }));
+        _userManager
+            .Setup(x => x.DeleteAsync(It.IsAny<BackOfficeIdentityUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        _userManager.Verify(x => x.AddLoginAsync(It.IsAny<BackOfficeIdentityUser>(), It.IsAny<UserLoginInfo>()), Times.Once);
+        _userService.Verify(x => x.Delete(It.IsAny<IUser>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Refused_External_Login_Is_Not_Allowed_When_Deleting_The_Created_User_Fails()
+    {
+        // Arrange
+        var autoLinkOptions = new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true)
+        {
+            OnExternalLogin = (_, _) => false,
+        };
+        BackOfficeSignInManager sut = CreateSut(autoLinkOptions);
+        IUser createdUser = SetupUserCreation();
+        _userService
+            .Setup(x => x.Delete(createdUser, true))
+            .Throws(new InvalidOperationException("cannot delete"));
+
+        // Act
+        SignInResult actual = await sut.ExternalLoginSignInAsync(CreateExternalLoginInfoWithNameAndEmail(), false);
+
+        // Assert
+        Assert.AreSame(ExternalLoginSignInResult.NotAllowed, actual);
     }
 
     [Test]
@@ -180,6 +273,18 @@ public class BackOfficeSignInManagerTests
             ((AutoLinkSignInResult)actual).Errors);
     }
 
+    private IUser SetupUserCreation()
+    {
+        var createdKey = Guid.NewGuid();
+        IUser createdUser = Mock.Of<IUser>(x => x.Key == createdKey);
+        _userManager
+            .Setup(x => x.CreateAsync(It.IsAny<BackOfficeIdentityUser>()))
+            .Callback<BackOfficeIdentityUser>(user => user.Key = createdKey)
+            .ReturnsAsync(IdentityResult.Success);
+        _userService.Setup(x => x.GetAsync(createdKey)).ReturnsAsync(createdUser);
+        return createdUser;
+    }
+
     [Test]
     public async Task Can_Publish_Account_Locked_Notification_Asynchronously_When_Sign_In_Is_Locked_Out()
     {
@@ -203,6 +308,7 @@ public class BackOfficeSignInManagerTests
     private BackOfficeSignInManager CreateSut(ExternalSignInAutoLinkOptions? autoLinkOptions = null)
     {
         _userManager = MockUserManager();
+        _userService = new Mock<IUserService>();
 
         return new BackOfficeSignInManager(
             _userManager.Object,
@@ -217,7 +323,8 @@ public class BackOfficeSignInManagerTests
             Mock.Of<IEventAggregator>(),
             Options.Create(new SecuritySettings()),
             Options.Create(new BackOfficeAuthenticationTypeSettings()),
-            Mock.Of<IRequestCache>());
+            Mock.Of<IRequestCache>(),
+            _userService.Object);
     }
 
     private static Mock<BackOfficeUserManager> MockUserManager(IEventAggregator? eventAggregator = null)
@@ -246,14 +353,14 @@ public class BackOfficeSignInManagerTests
         {
             AutoLinkOptions = autoLinkOptions ?? new ExternalSignInAutoLinkOptions(autoLinkExternalAccount: true),
         };
-        var scheme = new BackOfficeExternaLoginProviderScheme(
+        var scheme = new BackOfficeExternalLoginProviderScheme(
             new BackOfficeExternalLoginProvider(
                 TestProvider,
                 Mock.Of<IOptionsMonitor<BackOfficeExternalLoginProviderOptions>>(x => x.Get(TestProvider) == options)),
             new AuthenticationScheme(TestProvider, TestProvider, typeof(IAuthenticationHandler)));
 
         return Mock.Of<IBackOfficeExternalLoginProviders>(x =>
-            x.GetAsync(TestProvider) == Task.FromResult<BackOfficeExternaLoginProviderScheme?>(scheme));
+            x.GetAsync(TestProvider) == Task.FromResult<BackOfficeExternalLoginProviderScheme?>(scheme));
     }
 
     private static ExternalLoginInfo CreateExternalLoginInfo(params Claim[] claims)
@@ -265,6 +372,9 @@ public class BackOfficeSignInManagerTests
 
     private static ExternalLoginInfo CreateExternalLoginInfoWithEmail(params Claim[] claims)
         => CreateExternalLoginInfo([new Claim(ClaimTypes.Email, TestEmail), .. claims]);
+
+    private static ExternalLoginInfo CreateExternalLoginInfoWithNameAndEmail()
+        => CreateExternalLoginInfoWithEmail(new Claim(ClaimTypes.Name, "Test User"));
 
     private sealed class HandleSignInBackOfficeSignInManager : BackOfficeSignInManager
     {
@@ -285,7 +395,8 @@ public class BackOfficeSignInManagerTests
                 Mock.Of<IEventAggregator>(),
                 Microsoft.Extensions.Options.Options.Create(new SecuritySettings()),
                 Microsoft.Extensions.Options.Options.Create(new BackOfficeAuthenticationTypeSettings()),
-                Mock.Of<IRequestCache>())
+                Mock.Of<IRequestCache>(),
+                Mock.Of<IUserService>())
         {
         }
 

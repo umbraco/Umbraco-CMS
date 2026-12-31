@@ -1,4 +1,5 @@
 import { UMB_DATA_TYPE_ROOT_WORKSPACE_ALIAS } from '../data-type-root/index.js';
+import { UMB_DATA_TYPE_PERMISSION_CREATE } from '../permissions/constants.js';
 import { manifests as folderManifests } from './folder/manifests.js';
 import { manifests as treeItemChildren } from './tree-item-children/manifests.js';
 import { UMB_DATA_TYPE_TREE_ALIAS, UMB_DATA_TYPE_TREE_REPOSITORY_ALIAS } from './constants.js';
@@ -7,6 +8,7 @@ import { UMB_DATA_TYPE_FOLDER_WORKSPACE_ALIAS } from './folder/workspace/index.j
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_TREE_ALIAS_CONDITION } from '@umbraco-cms/backoffice/tree';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
 	{
@@ -37,6 +39,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 		name: 'Data Type Tree Create Action',
 		alias: 'Umb.TreeAction.DataType.Create',
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_DATA_TYPE_PERMISSION_CREATE] },
 			{
 				alias: UMB_TREE_ALIAS_CONDITION,
 				match: UMB_DATA_TYPE_TREE_ALIAS,

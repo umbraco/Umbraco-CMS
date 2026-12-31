@@ -1,7 +1,8 @@
 import type { UmbEntityReferenceListElement, UmbEntityReferenceListSource } from './entity-reference-list.element.js';
 import './entity-reference-list.element.js';
 import type { UmbEntityReferenceRepository } from '../reference/types.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbItemRepository } from '@umbraco-cms/backoffice/repository';
@@ -59,7 +60,7 @@ class UmbTestItemRepository implements UmbItemRepository<UmbEntityModel> {
 describe('UmbEntityReferenceListElement', () => {
 	let element: UmbEntityReferenceListElement;
 
-	before(() => {
+	beforeAll(() => {
 		const referenceManifest: ManifestApi<UmbTestReferenceRepository> = {
 			type: 'my-test-type',
 			alias: REFERENCE_REPOSITORY_ALIAS,
@@ -77,7 +78,7 @@ describe('UmbEntityReferenceListElement', () => {
 		umbExtensionsRegistry.register(itemManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(REFERENCE_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(ITEM_REPOSITORY_ALIAS);
 	});

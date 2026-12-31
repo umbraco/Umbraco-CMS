@@ -1,6 +1,6 @@
 import type { UmbPropertyEditorRteValueType } from '../types.js';
 import { UmbRtePropertyValueEntityReferenceResolver } from './rte-property-value-entity-reference.resolver.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type {
 	ManifestPropertyValueEntityReference,
 	UmbPropertyValueData,

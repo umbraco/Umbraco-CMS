@@ -749,10 +749,14 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				z-index: 0;
 			}
 
+			umb-entity-frame {
+				z-index: 2;
+			}
+
 			#invalidLocation {
 				position: absolute;
 				top: -1em;
-				left: var(--uui-size-space-2);
+				inset-inline-start: var(--uui-size-space-2);
 				z-index: 2;
 			}
 
@@ -776,7 +780,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 			#actions {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 				opacity: var(--umb-block-grid-entry-actions-opacity, 0);
 				transition: opacity 120ms;
 				z-index: 1;
@@ -836,6 +840,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				&:hover,
 				&:focus-within {
 					--umb-entity-frame-opacity: 1;
+					--umb-entity-frame-tab-pointer-events: auto;
 					--umb-block-scale-handler-opacity: 1;
 				}
 			}

@@ -1,21 +1,19 @@
 import { UmbElementTypeStructureRepository } from '../../repository/structure/index.js';
 import { UMB_CREATE_ELEMENT_WORKSPACE_PATH_PATTERN } from '../../paths.js';
-import {
-	UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_CREATE,
-} from '../../user-permissions/constants.js';
 import type { UmbAllowedElementTypeModel } from '../../repository/structure/index.js';
 import type { UmbElementEntityTypeUnion } from '../../entity.js';
 import type {
 	UmbElementCreateOptionsModalData,
 	UmbElementCreateOptionsModalValue,
 } from './element-create-options-modal.token.js';
+import { UMB_ELEMENT_PERMISSION_CREATE } from '../../permissions/constants.js';
 import { css, customElement, html, nothing, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
 import { UmbExtensionsApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { createExtensionApiByAlias, umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import type { ManifestEntityCreateOptionAction } from '@umbraco-cms/backoffice/entity-create-option-action';
 import type { UmbExtensionApiInitializer } from '@umbraco-cms/backoffice/extension-api';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 @customElement('umb-element-create-options-modal')
 export class UmbElementCreateOptionsModalElement extends UmbModalBaseElement<
@@ -37,11 +35,11 @@ export class UmbElementCreateOptionsModalElement extends UmbModalBaseElement<
 
 	constructor() {
 		super();
-		createExtensionApiByAlias(this, UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS, [
+		createExtensionApiByAlias(this, UMB_PERMISSION_CONDITION_ALIAS, [
 			{
 				config: {
-					alias: UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-					allOf: [UMB_USER_PERMISSION_ELEMENT_CREATE],
+					alias: UMB_PERMISSION_CONDITION_ALIAS,
+					allOf: [UMB_ELEMENT_PERMISSION_CREATE],
 				},
 				onChange: (permitted: boolean) => {
 					this.#createPermitted = permitted;

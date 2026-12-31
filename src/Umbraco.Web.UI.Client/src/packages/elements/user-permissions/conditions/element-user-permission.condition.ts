@@ -6,7 +6,13 @@ import type { UmbConditionControllerArguments, UmbExtensionCondition } from '@um
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { IPermissionPresentationModelElementPermissionPresentationModel } from '@umbraco-cms/backoffice/external/backend-api';
 import { UmbConditionBase } from '@umbraco-cms/backoffice/extension-registry';
+import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 
+let hasWarnedDeprecation = false;
+
+/**
+ * @deprecated Deprecated since v18. Use `Umb.Condition.Permission` (`UMB_PERMISSION_CONDITION_ALIAS`) instead. Scheduled for removal in Umbraco 22.
+ */
 export class UmbElementUserPermissionCondition
 	extends UmbConditionBase<UmbElementUserPermissionConditionConfig>
 	implements UmbExtensionCondition
@@ -19,6 +25,15 @@ export class UmbElementUserPermissionCondition
 
 	constructor(host: UmbControllerHost, args: UmbConditionControllerArguments<UmbElementUserPermissionConditionConfig>) {
 		super(host, args);
+
+		if (!hasWarnedDeprecation) {
+			hasWarnedDeprecation = true;
+			new UmbDeprecation({
+				deprecated: 'The condition `Umb.Condition.UserPermission.Element` is deprecated.',
+				removeInVersion: '22.0.0',
+				solution: 'Use `Umb.Condition.Permission` with the same `allOf`/`oneOf` config instead.',
+			}).warn();
+		}
 
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
 			this.observe(

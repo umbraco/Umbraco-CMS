@@ -8,9 +8,7 @@ export const data: Array<UmbMockDocumentBlueprintModel> = [
 		id: 'the-simplest-document-id',
 		documentType: {
 			id: 'the-simplest-document-type-id',
-			icon: 'icon-document',
 		},
-		hasChildren: false,
 		isFolder: false,
 		parent: null,
 		name: 'The Simplest Document Blueprint',
@@ -42,9 +40,7 @@ export const data: Array<UmbMockDocumentBlueprintModel> = [
 		id: 'forbidden',
 		documentType: {
 			id: 'the-simplest-document-type-id',
-			icon: 'icon-document',
 		},
-		hasChildren: false,
 		isFolder: false,
 		parent: null,
 		name: 'A Forbidden Document Blueprint',
@@ -75,7 +71,6 @@ export const data: Array<UmbMockDocumentBlueprintModel> = [
 	{
 		id: 'document-blueprint-outer-folder-id',
 		documentType: null,
-		hasChildren: true,
 		isFolder: true,
 		parent: null,
 		name: 'Outer Document Blueprint Folder Without Access',
@@ -87,7 +82,6 @@ export const data: Array<UmbMockDocumentBlueprintModel> = [
 	{
 		id: 'document-blueprint-inner-folder-id',
 		documentType: null,
-		hasChildren: true,
 		isFolder: true,
 		parent: { id: 'document-blueprint-outer-folder-id' },
 		name: 'Inner Document Blueprint Folder',
@@ -98,11 +92,7 @@ export const data: Array<UmbMockDocumentBlueprintModel> = [
 	},
 	{
 		id: 'document-blueprint-in-inner-folder-id',
-		documentType: {
-			id: 'the-simplest-document-type-id',
-			icon: 'icon-document',
-		},
-		hasChildren: false,
+		documentType: { id: 'the-simplest-document-type-id' },
 		isFolder: false,
 		parent: { id: 'document-blueprint-inner-folder-id' },
 		name: 'Document Blueprint In The Inner Folder',
@@ -126,7 +116,6 @@ export const data: Array<UmbMockDocumentBlueprintModel> = [
 		// Holds nothing, so it reports no children and cannot be expanded.
 		id: 'document-blueprint-empty-folder-id',
 		documentType: null,
-		hasChildren: false,
 		isFolder: true,
 		parent: null,
 		name: 'Empty Document Blueprint Folder',

@@ -28,8 +28,8 @@ test.describe('content with culture and segment variations', () => {
     await umbracoApi.language.createDanishLanguage();
     const dataTypeData = await umbracoApi.dataType.getByName(dataTypeName);
     documentTypeId = await umbracoApi.documentType.createDocumentTypeWithPropertyEditor(documentTypeName, dataTypeName, dataTypeData.id, 'TestGroup', true, true, false, true, true);
+    // Each test opens the Content section only once its data exists, so the tree loads with it.
     await umbracoUi.goToBackOffice();
-    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
   });
 
   test.afterEach(async ({umbracoApi}) => {
@@ -39,6 +39,9 @@ test.describe('content with culture and segment variations', () => {
   });
 
   test('can create content with a property value in the default segment', async ({umbracoApi, umbracoUi}) => {
+    // Arrange
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
+
     // Act
     await umbracoUi.content.clickActionsMenuAtRoot();
     await umbracoUi.content.clickCreateActionMenuOption();
@@ -59,6 +62,7 @@ test.describe('content with culture and segment variations', () => {
   test('can save VIP segment-specific property value', async ({umbracoApi, umbracoUi}) => {
     // Arrange
     await umbracoApi.document.createDocumentWithEnglishCultureAndTextContent(contentName, documentTypeId, defaultSegmentValue, dataTypeName, true);
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
     await umbracoUi.content.goToContentWithName(contentName);
 
     // Act
@@ -87,6 +91,7 @@ test.describe('content with culture and segment variations', () => {
       culture: 'en-US',
       segment: null
     }, {value: vipSegmentValue, culture: 'en-US', segment: vipMemberSegmentAlias},]);
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
     await umbracoUi.content.goToContentWithName(contentName);
     await umbracoUi.content.clickSelectVariantButton();
     await umbracoUi.content.clickExpandSegmentButton('English');
@@ -119,6 +124,7 @@ test.describe('content with culture and segment variations', () => {
         {value: danishDefaultValue, culture: 'da', segment: null},
       ]
     );
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
     await umbracoUi.content.goToContentWithName(contentName);
 
     // Act
@@ -153,8 +159,8 @@ test.describe('content with segment-only variations', () => {
     await umbracoApi.documentType.ensureNameNotExists(documentTypeName);
     const dataTypeData = await umbracoApi.dataType.getByName(dataTypeName);
     documentTypeId = await umbracoApi.documentType.createDocumentTypeWithPropertyEditor(documentTypeName, dataTypeName, dataTypeData.id, 'TestGroup', false, false, false, true, true);
+    // Each test opens the Content section only once its data exists, so the tree loads with it.
     await umbracoUi.goToBackOffice();
-    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
   });
 
   test.afterEach(async ({umbracoApi}) => {
@@ -163,6 +169,9 @@ test.describe('content with segment-only variations', () => {
   });
 
   test('can create content with segment-only variation', async ({umbracoApi, umbracoUi}) => {
+    // Arrange
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
+
     // Act
     await umbracoUi.content.clickActionsMenuAtRoot();
     await umbracoUi.content.clickCreateActionMenuOption();
@@ -181,6 +190,7 @@ test.describe('content with segment-only variations', () => {
   test('can add VIP segment value to segment-only content', async ({umbracoApi, umbracoUi}) => {
     // Arrange
     await umbracoApi.document.createDocumentWithTextContent(contentName, documentTypeId, defaultSegmentValue, dataTypeName);
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
     await umbracoUi.content.goToContentWithName(contentName);
 
     // Act
@@ -212,6 +222,7 @@ test.describe('content with segment-only variations', () => {
         {value: vipSegmentValue, segment: vipMemberSegmentAlias},
       ]
     );
+    await umbracoUi.content.goToSection(ConstantHelper.sections.content);
     await umbracoUi.content.goToContentWithName(contentName);
     await umbracoUi.content.clickSelectVariantButton();
     await umbracoUi.content.clickSegmentVariantButton(vipMemberSegment);

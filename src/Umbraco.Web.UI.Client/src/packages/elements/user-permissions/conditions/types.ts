@@ -1,5 +1,8 @@
 import type { UmbConditionConfigBase } from '@umbraco-cms/backoffice/extension-api';
 
+/**
+ * @deprecated Deprecated since v18. Use `Umb.Condition.Permission` (`UMB_PERMISSION_CONDITION_ALIAS`) instead. Scheduled for removal in Umbraco 22.
+ */
 export type UmbElementUserPermissionConditionConfig = UmbConditionConfigBase<'Umb.Condition.UserPermission.Element'> & {
 	/**
 	 * The user must have all of the permissions in this array for the condition to be met.
@@ -21,6 +24,9 @@ export type UmbPermissionVerbsConfig = {
 	oneOf?: Array<string>;
 };
 
+/**
+ * @deprecated Deprecated since v18. Use `Umb.Condition.Permission` (`UMB_PERMISSION_CONDITION_ALIAS`) instead. Scheduled for removal in Umbraco 22.
+ */
 export type UmbElementOrElementFolderUserPermissionConditionConfig =
 	UmbConditionConfigBase<'Umb.Condition.UserPermission.ElementOrElementFolder'> & {
 		/**
