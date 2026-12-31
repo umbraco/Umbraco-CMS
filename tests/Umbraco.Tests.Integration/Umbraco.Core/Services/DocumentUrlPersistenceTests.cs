@@ -87,7 +87,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         builder.UrlSegmentProviders().Insert<ParentNameUrlSegmentProvider>();
 
         builder.Services.AddSingleton<ContentLoadHook>();
-        builder.Services.AddUnique<ContentService, ContentService>();
+        builder.Services.AddUnique<ContentService>(sp => ActivatorUtilities.CreateInstance<ContentService>(sp));
         builder.Services.AddUnique<IContentService>(sp => ContentLoadHookProxy.Create(
             sp.GetRequiredService<ContentService>(),
             sp.GetRequiredService<ContentLoadHook>()));
