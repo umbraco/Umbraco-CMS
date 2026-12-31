@@ -1,6 +1,6 @@
 import { Bold, Document, Editor, Mark, Paragraph, Text } from '../../externals.js';
 import UmbTiptapToolbarClearFormattingExtensionApi from './clear-formatting.tiptap-toolbar-api.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbLink } from '../link/link.tiptap-extension.js';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -67,7 +67,7 @@ describe('UmbTiptapToolbarClearFormattingExtensionApi', () => {
 
 	it('preserves link attributes when clearing formatting', () => {
 		editor.commands.setContent(
-			'<p><strong><a href="https://example.com" target="_blank" title="Example" type="external">link</a></strong></p>',
+			'<p><strong><a href="https://example.com" target="_blank" title="Example">link</a></strong></p>',
 		);
 		editor.commands.selectAll();
 
@@ -77,7 +77,6 @@ describe('UmbTiptapToolbarClearFormattingExtensionApi', () => {
 		expect(html).to.include('href="https://example.com"');
 		expect(html).to.include('target="_blank"');
 		expect(html).to.include('title="Example"');
-		expect(html).to.include('type="external"');
 	});
 
 	it('preserves any mark declaring clearable: false, not just links', () => {

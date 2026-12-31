@@ -1,5 +1,5 @@
 import { umbGenerateRoutePathBuilder } from './generate-route-path-builder.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('createRoutePathBuilder', () => {
 	it('should return a function that builds a route path without parameters', () => {

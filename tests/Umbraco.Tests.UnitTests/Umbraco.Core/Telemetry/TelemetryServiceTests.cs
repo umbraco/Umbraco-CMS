@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.Packaging;
 using Umbraco.Cms.Core.Semver;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Telemetry;
+using Umbraco.Cms.Core.Telemetry.Models;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Telemetry;
 
@@ -63,6 +64,7 @@ public class TelemetryServiceTests
 
         Assert.IsNotNull(result);
         Assert.AreEqual("9.1.1-rc", result.Version);
+        Assert.AreEqual(TelemetryReportData.CurrentSchemaVersion, result.SchemaVersion);
     }
 
     [Test]
@@ -135,6 +137,44 @@ public class TelemetryServiceTests
         });
     }
 
+    [TestCase(TelemetryLevel.Minimal)]
+    [TestCase(TelemetryLevel.Basic)]
+    [TestCase(TelemetryLevel.Detailed)]
+    public async Task Includes_The_Environment_Identifier_At_Every_Level(TelemetryLevel telemetryLevel)
+    {
+        var environmentIdentifier = Guid.NewGuid();
+        var metricsConsentService = new Mock<IMetricsConsentService>();
+        metricsConsentService.Setup(x => x.GetConsentLevel()).Returns(telemetryLevel);
+        var sut = new TelemetryService(
+            CreatePackagingService([]),
+            CreateUmbracoVersion(9, 1, 1),
+            CreateSiteIdentifierService(environmentIdentifier: environmentIdentifier),
+            Mock.Of<IUsageInformationService>(),
+            metricsConsentService.Object);
+
+        var result = await sut.GetTelemetryReportDataAsync();
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(environmentIdentifier, result.EnvironmentId);
+    }
+
+    [Test]
+    public async Task Reports_Without_The_Environment_Identifier_When_There_Is_None()
+    {
+        var sut = new TelemetryService(
+            CreatePackagingService([]),
+            CreateUmbracoVersion(9, 1, 1),
+            CreateSiteIdentifierService(),
+            Mock.Of<IUsageInformationService>(),
+            Mock.Of<IMetricsConsentService>());
+
+        var result = await sut.GetTelemetryReportDataAsync();
+
+        Assert.IsNotNull(result);
+        Assert.AreNotEqual(Guid.Empty, result.Id);
+        Assert.IsNull(result.EnvironmentId);
+    }
+
     private IPackagingService CreatePackagingService(IEnumerable<InstalledPackage> installedPackages)
     {
         var packagingServiceMock = new Mock<IPackagingService>();
@@ -148,11 +188,13 @@ public class TelemetryServiceTests
         return Mock.Of<IUmbracoVersion>(x => x.SemanticVersion == version);
     }
 
-    private ISiteIdentifierService CreateSiteIdentifierService(bool shouldSucceed = true)
+    private static ISiteIdentifierService CreateSiteIdentifierService(bool shouldSucceed = true, Guid? environmentIdentifier = null)
     {
         var mock = new Mock<ISiteIdentifierService>();
         var siteIdentifier = shouldSucceed ? Guid.NewGuid() : Guid.Empty;
         mock.Setup(x => x.TryGetOrCreateSiteIdentifier(out siteIdentifier)).Returns(shouldSucceed);
+        var storedEnvironmentIdentifier = environmentIdentifier ?? Guid.Empty;
+        mock.Setup(x => x.TryGetOrCreateEnvironmentIdentifier(out storedEnvironmentIdentifier)).Returns(environmentIdentifier.HasValue);
         return mock.Object;
     }
 }

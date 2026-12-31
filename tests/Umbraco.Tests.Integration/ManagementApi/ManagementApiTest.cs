@@ -5,7 +5,6 @@ using System.Net.Http.Json;
 using System.Net.Mime;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Serialization;
 using System.Web;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -191,7 +190,7 @@ public abstract class ManagementApiTest<T> : UmbracoTestServerTestBase
         string username;
         string password;
 
-        using (var scope = scopeProvider.CreateCoreScope())
+        await using (var scope = scopeProvider.CreateCoreScope())
         {
             var userService = GetRequiredService<IUserService>();
             using var serviceScope = GetRequiredService<IServiceScopeFactory>().CreateScope();

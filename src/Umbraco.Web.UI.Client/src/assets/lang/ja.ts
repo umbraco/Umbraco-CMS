@@ -11,6 +11,10 @@
 import type { UmbLocalizationDictionary } from '@umbraco-cms/backoffice/localization-api';
 export default {
 	actions: {
+		read: '読む',
+		enable: '有効',
+		resendInvite: '招待を再送信',
+		unlock: 'ロック解除',
 		assigndomain: 'ドメインの割り当て',
 		auditTrail: '動作記録',
 		browse: 'ノードの参照',
@@ -38,6 +42,7 @@ export default {
 		publish: '公開',
 		unpublish: '公開を止める',
 		refreshNode: '最新の情報に更新',
+		remove: '削除',
 		republish: 'サイトのリフレッシュ',
 		restore: '復元',
 		rename: '名前の変更',
@@ -74,8 +79,31 @@ export default {
 	},
 	auditTrails: {
 		atViewingFor: 'これらを表示',
+		delete: 'コンテンツを削除しました',
+		unpublish: 'コンテンツを非公開にしました',
+		unpublishvariant: 'コンテンツを非公開にしました (言語: %0%)',
+		publish: 'コンテンツを保存して公開しました',
+		publishvariant: 'コンテンツを保存して公開しました (言語: %0%)',
+		save: 'コンテンツを保存しました',
+		savevariant: 'コンテンツを保存しました (言語: %0%)',
+		move: 'コンテンツを移動しました',
+		copy: 'コンテンツを複製しました',
+		rollback: 'コンテンツを以前の版に戻しました',
+		sort: 'ユーザーが子項目を並べ替えました',
+		smallCopy: '複製',
+		smallPublish: '公開',
+		smallPublishVariant: '公開',
+		smallMove: '移動',
+		smallSave: '保存',
+		smallSaveVariant: '保存',
+		smallDelete: '削除',
+		smallUnpublish: '非公開',
+		smallUnpublishVariant: '非公開',
+		smallRollBack: '以前の版に戻す',
+		smallSort: '並べ替え',
 	},
 	buttons: {
+		choose: '選択',
 		clearSelection: '選択の消去',
 		select: '選択',
 		somethingElse: 'その他のアクション',
@@ -116,6 +144,7 @@ export default {
 	},
 	content: {
 		isPublished: '公開されました',
+		unpublishedChanges: '未公開の変更',
 		about: 'このページについて',
 		alias: 'エイリアス',
 		alternativeTextHelp: '(画像を電話でわかるように言葉で説明)',
@@ -145,6 +174,8 @@ export default {
 		parentNotPublished: "このページは公開されましたが、親ページの '%0%' が非公開のため閲覧できません",
 		parentNotPublishedAnomaly: 'このコンテントは公開されていますがキャッシュされていません(内部エラー)',
 		publish: '公開',
+		published: '公開済み',
+		publishedPendingChanges: '公開済み (未公開の変更あり)',
 		publishStatus: '公開状態',
 		releaseDate: '公開開始日時',
 		unpublishDate: '公開停止日時',
@@ -157,6 +188,7 @@ export default {
 		altTextOptional: '代替テキスト (オプション)',
 		type: '型',
 		unpublish: '非公開',
+		unpublished: '非公開',
 		updateDate: '最終更新日時',
 		updateDateDesc: 'このドキュメントが最後に更新された日時',
 		uploadClear: 'ファイルの消去',
@@ -165,8 +197,10 @@ export default {
 		notmemberof: 'グループのメンバーではありません',
 		childItems: '子コンテンツ',
 		target: 'ターゲット',
+		trashed: 'ごみ箱内',
 		saveModalTitle: '保存',
 		publishModalTitle: '公開',
+		draft: '下書き',
 	},
 	media: {
 		clickToUpload: 'クリックしてアップロードする',
@@ -261,6 +295,8 @@ export default {
 		closeThisWindow: 'このウィンドウを閉じる',
 		confirmdelete: (name: string) => `${name ? `<strong>${name}</strong> を` : ''}削除しますか？`,
 		confirmdisable: '無効にしますか？',
+		confirmremove: '本当に削除しますか？',
+		confirmRemoveItem: (name: string) => `${name ? `<strong>${name}</strong> を` : ''}削除しますか？`,
 		confirmlogout: 'ログアウトしますか？',
 		confirmSure: '本当にいいですか？',
 		confirmTrash: (name: string) => `<strong>${name}</strong> をごみ箱に移動しますか？`,
@@ -391,6 +427,8 @@ export default {
 		tableSplitNotSplittable: 'このセルは結合されたものではないので分離する事はできません。',
 	},
 	general: {
+		users: 'ユーザー',
+		message: 'メッセージ',
 		about: 'Umbracoについて',
 		action: 'アクション',
 		actions: 'アクション選択',
@@ -409,6 +447,7 @@ export default {
 		comment: 'コメント',
 		confirm: '確認',
 		constrainProportions: '縦横比',
+		content: 'コンテンツ',
 		continue: '続行',
 		copy: 'コピー',
 		copied: 'コピーしました！',
@@ -440,6 +479,7 @@ export default {
 		insert: '挿入',
 		install: 'インストール',
 		invalid: '無効',
+		info: '情報',
 		justify: '位置揃え',
 		label: 'ラベル',
 		language: '言語',
@@ -480,6 +520,7 @@ export default {
 		rights: '許可',
 		scheduledPublishing: 'スケジュール公開',
 		search: '検索',
+		searchNoResult: 'お探しのものは見つかりませんでした。',
 		server: 'サーバー',
 		show: '表示',
 		showPageOnSend: '送信後にページを表示',
@@ -537,6 +578,11 @@ export default {
 		color: 'テキストの色',
 		font: 'フォント',
 		text: 'テキスト',
+	},
+	globalSearch: {
+		documentsLabel: 'ドキュメント',
+		navigateSearchProviders: '検索プロバイダーを移動',
+		navigateSearchResults: '検索結果を移動',
 	},
 	headers: {
 		page: 'ページ',
@@ -757,6 +803,11 @@ export default {
 		rollbackTo: '以前の版に戻る',
 		selectVersion: '版の選択',
 		view: '表示',
+		versions: 'バージョン',
+		currentDraftVersion: '現在の下書きバージョン',
+		currentPublishedVersion: '現在の公開バージョン',
+		noSelectedVersionMessage: '選択されたバージョンはありません',
+		noVersionsAvailableMessage: '利用可能なバージョンはありません',
 	},
 	scripts: {
 		editscript: 'スクリプトファイルの編集',
@@ -769,6 +820,7 @@ export default {
 		installer: 'Umbraco 設定ウィザード',
 		media: 'メディア',
 		member: 'メンバー',
+		packages: 'パッケージ',
 		newsletters: 'ニュースレター',
 		settings: '設定',
 		statistics: '統計',
@@ -802,6 +854,7 @@ export default {
 		sortHelp:
 			'上下にアイテムをドラッグするなどして適当に配置したり、列のヘッダーをクリックしてコレクション全体をソートできます',
 		sortPleaseWait: ' 項目の並べ替えには少し時間がかかります。しばらくお待ちください。',
+		sortEmptyState: 'このノードには並べ替える子ノードがありません',
 		sortByFieldHeadline: 'フィールドで並べ替え',
 		sortByFieldSentence: 'すべての子項目を次で並べ替え:',
 		sortByFieldDirectionLabel: '方向',
@@ -815,6 +868,9 @@ export default {
 		sortByFieldCultureLabel: '言語',
 	},
 	speechBubbles: {
+		enableUserSuccess: '%0% を有効にしました',
+		unlockUsersSuccess: '%0% 人のユーザーのロックを解除しました',
+		unlockUserSuccess: '%0% のロックを解除しました',
 		validationFailedHeader: '検証',
 		validationFailedMessage: 'アイテムを保存する前に検証エラーを修正してください。',
 		operationFailedHeader: '失敗しました',
@@ -976,6 +1032,8 @@ export default {
 		confirmDeletePropertyMessage: 'プロパティ <strong>%0%</strong> を削除しますか？',
 		confirmDeleteTabNotice: 'このタブの下にある項目もすべて削除されます。',
 		confirmDeleteGroupNotice: 'このグループの下にある項目もすべて削除されます。',
+		historyCleanupPreventCleanup: 'クリーンアップを防止',
+		historyCleanupEnableCleanup: 'クリーンアップを有効化',
 	},
 	templateEditor: {
 		alternativeField: '代替フィールド',
@@ -1028,6 +1086,8 @@ export default {
 		uploadTranslationXml: '翻訳XMLのアップロード',
 	},
 	treeHeaders: {
+		content: 'コンテンツ',
+		media: 'メディア',
 		cacheBrowser: 'キャッシュの参照',
 		contentRecycleBin: 'ごみ箱',
 		createdPackages: 'パッケージの作成',
@@ -1066,6 +1126,25 @@ export default {
 		updateNoServerError: '更新の確認中にエラーが発生しました。詳細についてはスタックトレースを確認してください。',
 	},
 	user: {
+		createUserHeadline: (kind: string) => {
+			return kind === 'Api' ? 'API ユーザーを作成' : 'ユーザーを作成';
+		},
+		createUserDescription: (kind: string) => {
+			const defaultUserText = `ユーザーを作成して Umbraco へのアクセス権を付与します。ユーザーが作成されるとパスワードが生成され、そのユーザーと共有できます。`;
+			const apiUserText = `API ユーザーを作成して、外部サービスが Umbraco Management API で認証できるようにします。`;
+			return kind === 'Api' ? apiUserText : defaultUserText;
+		},
+		createUser: 'ユーザーを作成',
+		disableUserHeadline: (name: string) => `${name} を無効にする`,
+		disableUserConfirmation: 'このユーザーを無効にしてもよろしいですか？',
+		enableUserHeadline: (name: string) => `${name} を有効にする`,
+		enableUserConfirmation: 'このユーザーを有効にしてもよろしいですか？',
+		groupsHelp: 'グループを追加してアクセス権と権限を割り当てます',
+		inviteUser: 'ユーザーを招待',
+		inviteUserHelp: '新しいユーザーを招待して Umbraco へのアクセス権を付与します。Umbraco へのログイン方法が記載された招待メールがユーザーに送信されます。招待の有効期限は 72 時間です。',
+		sendInvite: '招待を送信',
+		unlockUserHeadline: (name: string) => `${name} のロックを解除`,
+		unlockUserConfirmation: 'このユーザーのロックを解除してもよろしいですか？',
 		administrators: '管理者',
 		categoryField: 'フィールドのカテゴリー',
 		changePassword: 'パスワードの変更',
@@ -1110,6 +1189,16 @@ export default {
 		yourProfile: 'あなたのプロフィール',
 		yourHistory: 'あなたの最新の履歴',
 		sessionExpires: 'セッションの期限',
+		invite: '招待',
+		kind: '種類',
+		userKindDefault: 'ユーザー',
+		userKindApi: 'API ユーザー',
+		selectUserGroup: (multiple: boolean) => {
+			return multiple ? 'ユーザーグループを選択' : 'ユーザーグループを選択';
+		},
+		chooseUserGroup: (multiple: boolean) => {
+			return multiple ? 'ユーザーグループを選択' : 'ユーザーグループを選択';
+		},
 	},
 	validation: {
 		validation: '検証',
@@ -1130,6 +1219,9 @@ export default {
 		invalidFalse: 'このフィールドはオンにする必要があります',
 		invalidPattern: '値が無効です。正しいパターンと一致しません',
 		customValidation: 'カスタム検証',
+		entriesShort: '最低 %0% 件の項目が必要です。あと <strong>%1%</strong> 件追加してください。',
+		entriesExceed: '最大 %0% 件までです。<strong>%1%</strong> 件多すぎます。',
+		itemMissingValueMessage: '項目 %0% に値がありません',
 	},
 	recycleBin: {
 		restoreItemTo: (from: string, to: string) => `<strong>${from}</strong> を<strong>${to}</strong> に復元します`,
@@ -1137,6 +1229,10 @@ export default {
 		itemCannotBeRestoredHelpText: 'この項目を自動的に復元できる場所がありません。以下から新しい場所を選択できます。',
 		restoreToTitle: '復元先',
 		selectRestoreLocation: '場所を選択',
+	},
+	references: {
+		labelUsedByItems: '以下の項目で使用されています',
+		labelDependsOnThis: '以下の項目がこれに依存しています',
 	},
 	logViewer: {
 		selectAllLogLevelFilters: 'すべて選択',
