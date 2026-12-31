@@ -248,7 +248,7 @@ internal abstract class FilePropertyContentIndexerTestBase : UmbracoIntegrationT
     protected async Task<string> AddLoremIpsumFileToMediaFileSystem(string extension)
     {
         var file = new FileInfo(TestFileHelper.LoremIpsumFilePath(extension));
-        var filePath = MediaFileManager.GetMediaPath(file.Name, Guid.NewGuid(), Guid.NewGuid());
+        var filePath = MediaFileManager.GetMediaPath(file.Name, Guid.NewGuid(), Guid.NewGuid(), culture: null, segment: null);
 
         await using FileStream stream = file.OpenRead();
         MediaFileManager.FileSystem.AddFile(filePath, stream);

@@ -365,6 +365,7 @@ public static class ContentExtensions
     ///         if any.
     ///     </para>
     /// </remarks>
+    [Obsolete("Please use the overload taking a culture and segment. Scheduled for removal in Umbraco 22.")]
     public static string StoreFile(
         this IContentBase content,
         MediaFileManager mediaFileManager,
@@ -373,6 +374,35 @@ public static class ContentExtensions
         string filename,
         Stream filestream,
         string filepath)
+        => content.StoreFile(mediaFileManager, contentTypeBaseServiceProvider, propertyTypeAlias, filename, filestream, filepath, culture: null, segment: null);
+
+    /// <summary>
+    ///     Stores a file for a culture and segment of a property.
+    /// </summary>
+    /// <param name="content"><see cref="IContentBase" />A content item.</param>
+    /// <param name="mediaFileManager">The media file manager.</param>
+    /// <param name="contentTypeBaseServiceProvider">The content type base service provider.</param>
+    /// <param name="propertyTypeAlias">The property alias.</param>
+    /// <param name="filename">The name of the file.</param>
+    /// <param name="filestream">A stream containing the file data.</param>
+    /// <param name="filepath">The original file path, if any.</param>
+    /// <param name="culture">The culture of the property value, or <c>null</c> for an invariant value.</param>
+    /// <param name="segment">The segment of the property value, or <c>null</c> for a segment-neutral value.</param>
+    /// <returns>The path to the file, relative to the media filesystem.</returns>
+    /// <remarks>
+    ///     Does not set the property value. Each culture and segment of a property gets its own path, so files with the
+    ///     same name stored for different variants don't overwrite each other.
+    /// </remarks>
+    public static string StoreFile(
+        this IContentBase content,
+        MediaFileManager mediaFileManager,
+        IContentTypeBaseServiceProvider contentTypeBaseServiceProvider,
+        string propertyTypeAlias,
+        string filename,
+        Stream filestream,
+        string filepath,
+        string? culture,
+        string? segment)
     {
         IContentTypeComposition? contentType = contentTypeBaseServiceProvider.GetContentTypeOf(content);
         IPropertyType? propertyType = contentType?
@@ -382,7 +412,7 @@ public static class ContentExtensions
             throw new ArgumentException("Invalid property type alias " + propertyTypeAlias + ".");
         }
 
-        return mediaFileManager.StoreFile(content, propertyType, filename, filestream, filepath);
+        return mediaFileManager.StoreFile(content, propertyType, filename, filestream, filepath, culture, segment);
     }
 
     private static void SetUploadFile(
@@ -407,7 +437,7 @@ public static class ContentExtensions
             oldpath = mediaFileManager.FileSystem.GetRelativePath(mediaFilePath!);
         }
 
-        var filepath = mediaFileManager.StoreFile(content, property.PropertyType, filename, filestream, oldpath);
+        var filepath = mediaFileManager.StoreFile(content, property.PropertyType, filename, filestream, oldpath, culture, segment);
 
         // NOTE: Here we are just setting the value to a string which means that any file based editor
         // will need to handle the raw string value and save it to it's correct (i.e. JSON)

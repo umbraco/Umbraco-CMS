@@ -34,7 +34,7 @@ public class ImageCropperPropertyValueEditorTests
     public void Clearing_Value_Deletes_A_File_The_Property_Owns()
     {
         ImageCropperPropertyValueEditor editor = CreateEditor(out Mock<IFileSystem> fileSystem, out MediaFileManager manager);
-        var ownedPath = manager.GetMediaPath("image.jpg", EditingItem, PropertyType);
+        var ownedPath = manager.GetMediaPath("image.jpg", EditingItem, PropertyType, culture: null, segment: null);
 
         editor.FromEditor(
             new ContentPropertyData("{\"src\":\"\"}", null) { ContentKey = EditingItem, PropertyTypeKey = PropertyType },
@@ -49,7 +49,7 @@ public class ImageCropperPropertyValueEditorTests
         ImageCropperPropertyValueEditor editor = CreateEditor(out Mock<IFileSystem> fileSystem, out MediaFileManager manager);
 
         // A tampered stored value referencing another item's file - clearing this property must not delete it.
-        var foreignPath = manager.GetMediaPath("secret.txt", OtherItem, PropertyType);
+        var foreignPath = manager.GetMediaPath("secret.txt", OtherItem, PropertyType, culture: null, segment: null);
 
         editor.FromEditor(
             new ContentPropertyData("{\"src\":\"\"}", null) { ContentKey = EditingItem, PropertyTypeKey = PropertyType },

@@ -36,7 +36,7 @@ public abstract class MediaPathSchemeBase
             return false;
         }
 
-        var expectedPath = fileManager.GetMediaPath(filename, itemGuid, propertyGuid);
+        var expectedPath = fileManager.GetMediaPath(filename, itemGuid, propertyGuid, culture: null, segment: null);
         return string.Equals(
             MediaFileManager.NormalizePathForComparison(filepath),
             MediaFileManager.NormalizePathForComparison(expectedPath),

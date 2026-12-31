@@ -186,7 +186,7 @@ public class ImageCropperPropertyEditor : DataEditor,
                     continue;
                 }
 
-                var copyPath = _mediaFileManager.CopyFile(notification.Copy, property.PropertyType, sourcePath);
+                var copyPath = _mediaFileManager.CopyFile(notification.Copy, property.PropertyType, sourcePath, propertyValue.Culture, propertyValue.Segment);
                 ImageCropperValue? newValue = (propVal is string stringValue && stringValue.DetectIsJson()
                     ? _jsonSerializer.Deserialize<ImageCropperValue>(stringValue)
                     : null) ?? new ImageCropperValue();
@@ -316,24 +316,24 @@ public class ImageCropperPropertyEditor : DataEditor,
         {
             // check if the published value contains data and return it
             var src = GetFileSrcFromPropertyValue(propertyValue.PublishedValue);
-            if (src != null && IsOwnedFile(_mediaFileManager.FileSystem.GetRelativePath(src), contentKey, prop.PropertyType.Key, out var publishedPath))
+            if (src != null && IsOwnedFile(_mediaFileManager.FileSystem.GetRelativePath(src), contentKey, prop.PropertyType.Key, propertyValue, out var publishedPath))
             {
                 yield return publishedPath;
             }
 
             // check if the edited value contains data and return it
             src = GetFileSrcFromPropertyValue(propertyValue.EditedValue);
-            if (src != null && IsOwnedFile(_mediaFileManager.FileSystem.GetRelativePath(src), contentKey, prop.PropertyType.Key, out var editedPath))
+            if (src != null && IsOwnedFile(_mediaFileManager.FileSystem.GetRelativePath(src), contentKey, prop.PropertyType.Key, propertyValue, out var editedPath))
             {
                 yield return editedPath;
             }
         }
     }
 
-    private bool IsOwnedFile(string relativePath, Guid contentKey, Guid propertyTypeKey, out string ownedPath)
+    private bool IsOwnedFile(string relativePath, Guid contentKey, Guid propertyTypeKey, IPropertyValue propertyValue, out string ownedPath)
     {
         ownedPath = relativePath;
-        if (_mediaFileManager.IsFileOwnedBy(relativePath, contentKey, propertyTypeKey))
+        if (_mediaFileManager.IsFileOwnedBy(relativePath, contentKey, propertyTypeKey, propertyValue.Culture, propertyValue.Segment))
         {
             return true;
         }

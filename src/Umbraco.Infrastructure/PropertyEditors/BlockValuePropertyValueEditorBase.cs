@@ -252,6 +252,8 @@ public abstract class BlockValuePropertyValueEditorBase<TValue, TLayout> : DataV
                 {
                     ContentKey = contentKey,
                     PropertyTypeKey = propertyType.Key,
+                    Culture = editedValue?.Culture,
+                    Segment = editedValue?.Segment,
                 };
 
                 // Get the property editor to do it's conversion.
