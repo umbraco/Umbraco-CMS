@@ -1,5 +1,4 @@
 using Umbraco.Cms.Core;
-using Umbraco.Cms.Core.Configuration;
 
 namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade;
 
@@ -86,5 +85,9 @@ public class UmbracoPremigrationPlan : MigrationPlan
         // The lock is required to persist relations after content is saved or trashed, and migrations in the main
         // plan do so, so it has to exist before that plan runs.
         To<V_17_10_0.AddRelationsLock>("{D7B2148A-85F4-415C-8574-4A5D8CC10DE1}");
+
+        // To 17.11.0
+        // The content repository reads and writes this column when persisting content schedules.
+        To<V_17_11_0.AddUserIdColumnToContentSchedule>("{6F2C8B14-3A9D-4E57-B0C6-1D8E4F7A2B93}");
     }
 }
