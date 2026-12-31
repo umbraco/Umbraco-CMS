@@ -50,11 +50,11 @@ export class UmbPropertyEditorUIToggleElement
 		if (!config) return;
 
 		this._showLabels = Boolean(config.getValueByAlias('showLabels'));
-		this._labelOn = this.localize.string(config.getValueByAlias<string>('labelOn') ?? '');
-		this._labelOff = this.localize.string(config.getValueByAlias<string>('labelOff') ?? '');
+		this._labelOn = this.localize.string(String(config.getValueByAlias('labelOn') ?? ''));
+		this._labelOff = this.localize.string(String(config.getValueByAlias('labelOff') ?? ''));
 
 		this._ariaLabel =
-			this.localize.string(config.getValueByAlias<string>('ariaLabel')) ||
+			this.localize.string(String(config.getValueByAlias('ariaLabel') ?? '')) ||
 			this.localize.term('general_toggleFor', [this.name]);
 	}
 

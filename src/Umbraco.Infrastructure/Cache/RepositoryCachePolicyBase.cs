@@ -4,9 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.Entities;
-using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Infrastructure.Scoping;
-using IScope = Umbraco.Cms.Infrastructure.Scoping.IScope;
 
 namespace Umbraco.Cms.Core.Cache;
 
@@ -45,25 +43,10 @@ public abstract class RepositoryCachePolicyBase<TEntity, TId> : IRepositoryCache
     {
     }
 
-    protected IAppPolicyCache Cache
-    {
-        get
-        {
-            IScope? ambientScope = _scopeAccessor.AmbientScope;
-            switch (ambientScope?.RepositoryCacheMode)
-            {
-                case RepositoryCacheMode.Default:
-                    return _globalCache;
-                case RepositoryCacheMode.Scoped:
-                    return ambientScope.IsolatedCaches.GetOrCreate<TEntity>();
-                case RepositoryCacheMode.None:
-                    return NoAppCache.Instance;
-                default:
-                    throw new NotSupportedException(
-                        $"Repository cache mode {ambientScope?.RepositoryCacheMode} is not supported.");
-            }
-        }
-    }
+    /// <summary>
+    ///     Gets the cache to read and write, depending on the ambient scope's <see cref="Scoping.RepositoryCacheMode" />.
+    /// </summary>
+    protected IAppPolicyCache Cache => RepositoryCacheSelector.Select<TEntity>(_scopeAccessor.AmbientScope, _globalCache);
 
     /// <inheritdoc />
     public abstract TEntity? Get(TId? id, Func<TId?, TEntity?> performGet, Func<TId[]?, IEnumerable<TEntity>?> performGetAll);
@@ -93,18 +76,11 @@ public abstract class RepositoryCachePolicyBase<TEntity, TId> : IRepositoryCache
     /// Ensures that the cache is synced with the database.
     /// </summary>
     protected void EnsureCacheIsSynced()
-    {
-        var synced = _cacheVersionService.IsCacheSyncedAsync<TEntity>().GetAwaiter().GetResult();
-        if (synced)
-        {
-            return;
-        }
-
-        _cacheSyncService.SyncInternal(CancellationToken.None);
-    }
+        => _cacheVersionService.EnsureCacheIsSynced<TEntity>(_cacheSyncService);
 
     /// <summary>
     /// Registers a change in the cache.
     /// </summary>
-    protected void RegisterCacheChange() => _cacheVersionService.SetCacheUpdatedAsync<TEntity>().GetAwaiter().GetResult();
+    // TODO (V20): call SetCacheUpdatedAsync once locks and notification publishing are asynchronous.
+    protected void RegisterCacheChange() => _cacheVersionService.SetCacheUpdated<TEntity>();
 }

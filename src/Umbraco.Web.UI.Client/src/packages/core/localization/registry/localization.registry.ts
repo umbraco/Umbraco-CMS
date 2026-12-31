@@ -3,8 +3,8 @@ import {
 	catchError,
 	distinctUntilChanged,
 	filter,
-	from,
 	map,
+	Observable,
 	of,
 	switchMap,
 	tap,
@@ -145,17 +145,20 @@ export class UmbLocalizationRegistry {
 					const currAliases = curr.map((ext) => ext.alias).sort();
 					return this.#arraysEqual(prevAliases, currAliases);
 				}),
-				// With switchMap, if a new language is selected before the previous translations finish loading,
-				// the previous promise is canceled (unsubscribed), and only the latest one is processed.
-				// This prevents race conditions and stale state.
+				// With switchMap, selecting a new language before the previous translations finish loading
+				// unsubscribes from the previous load. Unsubscribing cannot stop a promise that is already
+				// running, so the teardown marks the load as superseded and its result is dropped. This also
+				// applies when the registry is destroyed, so a late load never overwrites newer state.
 				switchMap((extensions) =>
-					from(
+					new Observable<void>((subscriber) => {
+						let superseded = false;
+
 						(async () => {
 							// Load all localizations
 							const translations = await Promise.all(extensions.map(this.#loadExtension));
 
-							// If there are no translations, return early
-							if (!translations.length) return;
+							// If a newer language was selected, or there are no translations, return early
+							if (superseded || !translations.length) return;
 
 							// Sort translations by their original extension weight (highest-to-lowest)
 							// This ensures that the translations with the lowest weight override the others
@@ -164,10 +167,17 @@ export class UmbLocalizationRegistry {
 							// Load the translations into the localization manager
 							umbLocalizationManager.registerManyLocalizations(translations);
 
-							// Set the browser language and direction based on the translations
-							this.#setBrowserLanguage(locale!, translations);
-						})(),
-					).pipe(
+							// Set the browser language and direction based on the extensions
+							this.#setBrowserLanguage(locale!, extensions);
+						})().then(
+							() => subscriber.complete(),
+							(error) => subscriber.error(error),
+						);
+
+						return () => {
+							superseded = true;
+						};
+					}).pipe(
 						// Caught on the inner observable so that an error only drops this load; caught on
 						// the outer pipe it would complete the subscription and stop all later language loads.
 						catchError((error) => {
@@ -216,15 +226,19 @@ export class UmbLocalizationRegistry {
 		} satisfies UmbLocalizationSetBase & { $weight: number };
 	};
 
-	#setBrowserLanguage(locale: Intl.Locale, translations: UmbLocalizationSetBase[]) {
+	#setBrowserLanguage(locale: Intl.Locale, extensions: Array<ManifestLocalization>) {
 		const newLang = locale.baseName.toLowerCase();
 
+		// Same precedence as the translations (lowest weight wins), among the extensions that declare a direction.
+		const declaringDirection = extensions
+			.filter((extension) => extension.meta.direction)
+			.sort((a, b) => (b.weight ?? 100) - (a.weight ?? 100))
+			.reverse();
 		// Regional match wins, then language-only match, then default to LTR.
-		const reverseTranslations = translations.slice().reverse();
 		const bestMatch =
-			reverseTranslations.find((t) => t.$code.toLowerCase() === newLang) ??
-			reverseTranslations.find((t) => t.$code.toLowerCase() === locale.language.toLowerCase());
-		const direction: 'ltr' | 'rtl' = bestMatch?.$dir ?? 'ltr';
+			declaringDirection.find((extension) => extension.meta.culture.toLowerCase() === newLang) ??
+			declaringDirection.find((extension) => extension.meta.culture.toLowerCase() === locale.language.toLowerCase());
+		const direction: 'ltr' | 'rtl' = bestMatch?.meta.direction ?? 'ltr';
 
 		if (document.documentElement.dir !== direction) {
 			document.documentElement.dir = direction;

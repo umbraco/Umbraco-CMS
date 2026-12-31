@@ -93,7 +93,7 @@ public class UmbracoTestDataController : SurfaceController
         var faker = new Faker(locale);
         var company = faker.Company.CompanyName();
 
-        using (var scope = _scopeProvider.CreateCoreScope())
+        await using (var scope = _scopeProvider.CreateCoreScope())
         {
             var imageIds = CreateMediaTree(company, faker, count, depth).ToList();
             var (contentIds, root) = await CreateContentTreeAsync(company, faker, count, depth, imageIds);

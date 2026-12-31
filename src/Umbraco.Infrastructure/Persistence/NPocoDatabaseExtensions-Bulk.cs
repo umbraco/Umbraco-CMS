@@ -1,7 +1,4 @@
-using System.Data;
-using System.Data.Common;
 using NPoco;
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Infrastructure.Persistence;
 
 namespace Umbraco.Extensions;
@@ -12,6 +9,42 @@ namespace Umbraco.Extensions;
 public static partial class NPocoDatabaseExtensions
 {
     /// <summary>
+    ///     The largest number of rows <see cref="InsertRows{T}"/> inserts with individual statements.
+    /// </summary>
+    internal const int MaxRowsForIndividualInserts = 100;
+
+    /// <summary>
+    ///     Inserts records with one statement per record when there are only a few, and with a bulk insert otherwise.
+    /// </summary>
+    /// <typeparam name="T">The type of the records.</typeparam>
+    /// <param name="database">The database.</param>
+    /// <param name="records">The records to insert.</param>
+    /// <remarks>
+    ///     A bulk insert validates foreign keys with a plan estimated for many rows, which on SQL Server scans the
+    ///     referenced index and so waits for uncommitted changes to rows the insert does not reference. An individual
+    ///     insert validates its key with a seek. Use this for writes that run inside another transaction, where such a
+    ///     wait would be held under that transaction's locks.
+    /// </remarks>
+    internal static void InsertRows<T>(this IUmbracoDatabase database, IReadOnlyCollection<T> records)
+    {
+        if (records.Count == 0)
+        {
+            return;
+        }
+
+        if (records.Count > MaxRowsForIndividualInserts)
+        {
+            database.InsertBulk(records);
+            return;
+        }
+
+        foreach (T record in records)
+        {
+            database.Insert(record);
+        }
+    }
+
+    /// <summary>
     ///     Determines whether a column should be part of a bulk-insert.
     /// </summary>
     /// <param name="pocoData">The PocoData object corresponding to the record's type.</param>
@@ -21,75 +54,4 @@ public static partial class NPocoDatabaseExtensions
     public static bool IncludeColumn(PocoData pocoData, KeyValuePair<string, PocoColumn> column) =>
         column.Value.ResultColumn == false
         && (pocoData.TableInfo.AutoIncrement == false || column.Key != pocoData.TableInfo.PrimaryKey);
-
-    /// <summary>
-    ///     Creates bulk-insert commands.
-    /// </summary>
-    /// <typeparam name="T">The type of the records.</typeparam>
-    /// <param name="database">The database.</param>
-    /// <param name="records">The records.</param>
-    /// <returns>The sql commands to execute.</returns>
-    internal static IDbCommand[] GenerateBulkInsertCommands<T>(this IUmbracoDatabase database, T[] records)
-    {
-        if (database.Connection == null)
-        {
-            throw new ArgumentException("Null database?.connection.", nameof(database));
-        }
-
-        PocoData pocoData = database.PocoDataFactory.ForType(typeof(T));
-
-        // get columns to include, = number of parameters per row
-        KeyValuePair<string, PocoColumn>[] columns =
-            pocoData.Columns.Where(c => IncludeColumn(pocoData, c)).ToArray();
-        var paramsPerRecord = columns.Length;
-
-        // format columns to sql
-        var tableName = database.DatabaseType.EscapeTableName(pocoData.TableInfo.TableName);
-        var columnNames = string.Join(
-            ", ",
-            columns.Select(c => tableName + "." + database.DatabaseType.EscapeSqlIdentifier(c.Key)));
-
-        // example:
-        // assume 4168 records, each record containing 8 fields, ie 8 command parameters
-        // max 2100 parameter per command
-        // Math.Floor(2100 / 8) = 262 record per command
-        // 4168 / 262 = 15.908... = there will be 16 command in total
-        // (if we have disabled db parameters, then all records will be included, in only one command)
-        var recordsPerCommand = paramsPerRecord == 0
-            ? int.MaxValue
-            : Convert.ToInt32(Math.Floor((double)Constants.Sql.MaxParameterCount / paramsPerRecord));
-        var commandsCount = Convert.ToInt32(Math.Ceiling((double)records.Length / recordsPerCommand));
-
-        var commands = new IDbCommand[commandsCount];
-        var recordsIndex = 0;
-        var recordsLeftToInsert = records.Length;
-        var prefix = database.DatabaseType.GetParameterPrefix(database.ConnectionString);
-        for (var commandIndex = 0; commandIndex < commandsCount; commandIndex++)
-        {
-            DbCommand command = database.CreateCommand(database.Connection, CommandType.Text, string.Empty);
-            var parameterIndex = 0;
-            var commandRecords = Math.Min(recordsPerCommand, recordsLeftToInsert);
-            var recordsValues = new string[commandRecords];
-            for (var commandRecordIndex = 0;
-                 commandRecordIndex < commandRecords;
-                 commandRecordIndex++, recordsIndex++, recordsLeftToInsert--)
-            {
-                T record = records[recordsIndex];
-                var recordValues = new string[columns.Length];
-                for (var columnIndex = 0; columnIndex < columns.Length; columnIndex++)
-                {
-                    database.AddParameter(command, columns[columnIndex].Value.GetValue(record));
-                    recordValues[columnIndex] = prefix + parameterIndex++;
-                }
-
-                recordsValues[commandRecordIndex] = "(" + string.Join(",", recordValues) + ")";
-            }
-
-            command.CommandText =
-                $"INSERT INTO {tableName} ({columnNames}) VALUES {string.Join(", ", recordsValues)}";
-            commands[commandIndex] = command;
-        }
-
-        return commands;
-    }
 }
