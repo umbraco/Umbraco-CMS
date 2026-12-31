@@ -86,6 +86,14 @@ public interface IMyService
 - Default impl should be functionally correct even if not optimal
 - If using `StaticServiceProvider` in a default impl, note this is temporary
 
+## Public Enums
+
+Members of a public enum get implicit, sequential values, and consumers may persist the integer (database, distributed cache, serialized payloads, API contracts). Inserting or reordering members shifts every later value, so for a `public` enum it is a breaking change.
+
+- Add new members at the **end**, including after a trailing `NotImplemented`/`Unknown`. Don't reorder existing members.
+- Where a grouping needs a particular declaration order, assign **explicit values** so later additions can't shift them.
+- This includes the `*OperationStatus` enums in `Umbraco.Core/Services/OperationStatus`.
+
 ## General Rules
 
 - **Removal policy**: Obsoleted members must remain for at least one full major version before removal. If obsoleted in version N, the earliest removal is version N+2. For example, something obsoleted in v17 is scheduled for removal in v19 (giving the whole of v18 as a deprecation period).
