@@ -7,6 +7,10 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbCollectionViewElementBase } from '@umbraco-cms/backoffice/collection';
 import type { UmbCollectionColumnConfiguration } from '@umbraco-cms/backoffice/collection';
 import { UmbTreeItemOpenEvent } from '@umbraco-cms/backoffice/tree';
+import { UmbElementControllerHost } from '@umbraco-cms/backoffice/controller-api';
+import { UmbAncestorsEntityContext, UmbEntityContext } from '@umbraco-cms/backoffice/entity';
+import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
+import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
 import type {
 	UmbTableColumn,
 	UmbTableConfig,
@@ -17,7 +21,6 @@ import type {
 	UmbTableSelectedEvent,
 } from '@umbraco-cms/backoffice/components';
 
-import './column-layouts/document-entity-actions-table-column-view.element.js';
 import './column-layouts/document-table-column-name.element.js';
 import './column-layouts/document-table-column-property-value.element.js';
 import './column-layouts/document-table-column-state.element.js';
@@ -57,6 +60,56 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 	private _orderingDesc = false;
 
 	#collectionContext?: typeof UMB_DOCUMENT_COLLECTION_CONTEXT.TYPE;
+
+	#rowContextsMap = new Map<
+		string,
+		{
+			host: UmbElementControllerHost;
+			entityContext: UmbEntityContext;
+			entityContentTypeContext: UmbEntityContentTypeEntityContext;
+			ancestorsContext: UmbAncestorsEntityContext;
+		}
+	>();
+
+	#onRowRendered = (element: HTMLElement | undefined, row: UmbTableItem) => {
+		let rowContexts = this.#rowContextsMap.get(row.id);
+
+		if (!element) {
+			if (rowContexts) {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(row.id);
+			}
+			return;
+		}
+
+		if (!rowContexts) {
+			const host = new UmbElementControllerHost(element);
+			host.hostConnected();
+			rowContexts = {
+				host,
+				entityContext: new UmbEntityContext(host),
+				entityContentTypeContext: new UmbEntityContentTypeEntityContext(host),
+				ancestorsContext: new UmbAncestorsEntityContext(host),
+			};
+			this.#rowContextsMap.set(row.id, rowContexts);
+		}
+
+		this.#syncRowContexts(row.id);
+	};
+
+	#syncRowContexts(unique: string) {
+		const rowContexts = this.#rowContextsMap.get(unique);
+		if (!rowContexts) return;
+
+		const item = this._items.find((x) => x.unique === unique);
+		const documentTypeUnique = item?.contentType?.unique;
+
+		rowContexts.entityContext.setEntityType(item?.entityType);
+		rowContexts.entityContext.setUnique(unique);
+		rowContexts.entityContentTypeContext.setEntityType(documentTypeUnique ? UMB_DOCUMENT_TYPE_ENTITY_TYPE : undefined);
+		rowContexts.entityContentTypeContext.setUnique(documentTypeUnique);
+		rowContexts.ancestorsContext.setAncestors(item?.ancestors ?? []);
+	}
 
 	constructor() {
 		super();
@@ -128,14 +181,22 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 					elementName: item.elementName || 'umb-document-table-column-property-value',
 					labelTemplate: item.nameTemplate,
 					allowSorting: true,
-					clipText: true,
 				};
 			});
 
 			this._tableColumns = [
 				...this.#systemColumns,
 				...userColumns,
-				...(this._hideItemActions ? [] : [{ name: '', alias: 'entityActions', align: 'right' } as UmbTableColumn]),
+				...(this._hideItemActions
+					? []
+					: [
+							{
+								name: '',
+								alias: 'entityActions',
+								align: 'right',
+								elementName: 'umb-entity-actions-table-column-view',
+							} as UmbTableColumn,
+						]),
 			];
 		}
 	}
@@ -148,17 +209,19 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 			// children still needs a way to be opened, so it drills further into it via an open event instead.
 			const editPath = UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN.generateAbsolute({ unique: item.unique });
 			const href = this._selectOnly ? undefined : editPath;
-			const onOpen = item.hasChildren
-				? () => this.dispatchEvent(new UmbTreeItemOpenEvent({ unique: item.unique, entityType: item.entityType }))
-				: undefined;
+			const hasCollection = !!item.contentType?.collection;
+			const indicatorHref = href && hasCollection ? `${href}?openCollection=true` : href;
+			const onOpen =
+				item.hasChildren || hasCollection
+					? () => this.dispatchEvent(new UmbTreeItemOpenEvent({ unique: item.unique, entityType: item.entityType }))
+					: undefined;
 
 			const data =
 				this._tableColumns?.map((column) => {
 					if (column.alias === 'entityActions') {
 						return {
 							columnAlias: 'entityActions',
-							value: html`<umb-document-entity-actions-table-column-view
-								.value=${item}></umb-document-entity-actions-table-column-view>`,
+							value: undefined,
 						};
 					}
 
@@ -172,14 +235,34 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 				id: item.unique,
 				icon: item.documentType.icon,
 				entityType: UMB_DOCUMENT_ENTITY_TYPE,
-				childrenIndicator: item.hasChildren ? { href, onOpen } : undefined,
+				childrenIndicator:
+					item.hasChildren || hasCollection
+						? {
+								href: indicatorHref,
+								onOpen,
+								renderExpandSymbol: hasCollection
+									? () => html`<umb-icon name="icon-list" style="font-size: 8px;"></umb-icon>`
+									: undefined,
+							}
+						: undefined,
 				selectable: this._isSelectableItem(item),
 				// select-only disables all row interaction, which would leave no way to open an item with
 				// children while a selection is in progress.
-				selectOnly: item.hasChildren ? false : undefined,
+				selectOnly: item.hasChildren || hasCollection ? false : undefined,
 				data: data,
 			};
 		});
+
+		const currentIds = new Set(this._tableItems.map((row) => row.id));
+		for (const [id, rowContexts] of this.#rowContextsMap) {
+			if (currentIds.has(id)) {
+				// Retained rows are not re-rendered by the table, so their contexts are refreshed here.
+				this.#syncRowContexts(id);
+			} else {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(id);
+			}
+		}
 	}
 
 	#onSelected(event: UmbTableSelectedEvent) {
@@ -218,6 +301,14 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 		});
 	}
 
+	override disconnectedCallback() {
+		super.disconnectedCallback();
+		for (const [, rowContexts] of this.#rowContextsMap) {
+			rowContexts.host.destroy();
+		}
+		this.#rowContextsMap.clear();
+	}
+
 	override render() {
 		return html`
 			<umb-table
@@ -227,6 +318,7 @@ export class UmbDocumentTableCollectionViewElement extends UmbCollectionViewElem
 				.selection=${this._selection}
 				.orderingColumn=${this._orderingColumn}
 				.orderingDesc=${this._orderingDesc}
+				.onRowRendered=${this.#onRowRendered}
 				@selected=${this.#onSelected}
 				@deselected=${this.#onDeselected}
 				@ordered=${this.#onOrdering}></umb-table>

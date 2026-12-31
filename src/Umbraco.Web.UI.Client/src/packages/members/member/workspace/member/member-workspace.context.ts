@@ -4,7 +4,11 @@ import { UmbMemberPropertyDatasetContext } from '../../property-dataset-context/
 import { UMB_MEMBER_ENTITY_TYPE, UMB_MEMBER_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UmbMemberKind } from '../../utils/index.js';
 import { UMB_MEMBER_DETAIL_REPOSITORY_ALIAS } from '../../repository/detail/manifests.js';
-import { UMB_CREATE_MEMBER_WORKSPACE_PATH_PATTERN, UMB_EDIT_MEMBER_WORKSPACE_PATH_PATTERN } from '../../paths.js';
+import {
+	UMB_CREATE_MEMBER_WORKSPACE_PATH_PATTERN,
+	UMB_EDIT_MEMBER_WORKSPACE_PATH_PATTERN,
+	UMB_MEMBER_ROOT_WORKSPACE_PATH,
+} from '../../paths.js';
 import {
 	UMB_MEMBER_WORKSPACE_ALIAS,
 	UMB_MEMBER_WORKSPACE_VIEW_MEMBER_ALIAS,
@@ -193,10 +197,26 @@ export class UmbMemberWorkspaceContext
 		});
 	}
 
+	protected override _getNavigationParentItemPath(): string {
+		return UMB_MEMBER_ROOT_WORKSPACE_PATH;
+	}
+
 	protected override async _processIncomingData(data: ContentModel): Promise<ContentModel> {
 		// External-only members have no content type — skip the base class's
-		// content type loading which would 404 on the empty Guid.
+		// content type loading which would 404 on the empty Guid. Instead, give the structure an
+		// invariant, property-less type, so this member still resolves a single invariant variant.
 		if (data.kind === UmbMemberKind.EXTERNAL_ONLY) {
+			const { error } = await this.structure.createScaffold({
+				unique: data.memberType.unique,
+				variesByCulture: false,
+				variesBySegment: false,
+			});
+
+			if (error) {
+				// Without a structure there are no variant options, and the workspace resolves to "not found".
+				console.error('Failed to scaffold the invariant member type for an external-only member:', error);
+			}
+
 			return data;
 		}
 
