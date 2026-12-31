@@ -3,6 +3,7 @@ import {
 	UMB_STYLESHEET_FOLDER_ENTITY_TYPE,
 	UMB_STYLESHEET_ROOT_ENTITY_TYPE,
 } from '../entity.js';
+import { UMB_STYLESHEET_PERMISSION_CREATE } from '../permissions/constants.js';
 import { manifests as folderManifests } from './folder/manifests.js';
 import { UMB_STYLESHEET_FOLDER_WORKSPACE_ALIAS } from './folder/workspace/constants.js';
 import { manifests as reloadTreeItemChildrenManifest } from './reload-tree-item-children/manifests.js';
@@ -17,6 +18,7 @@ import { UmbStylesheetTreeStore } from './stylesheet-tree.store.js';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_TREE_ALIAS_CONDITION } from '@umbraco-cms/backoffice/tree';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export { UMB_STYLESHEET_TREE_REPOSITORY_ALIAS, UMB_STYLESHEET_TREE_STORE_ALIAS, UMB_STYLESHEET_TREE_ALIAS };
 
@@ -68,6 +70,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 		name: 'Stylesheet Tree Create Action',
 		alias: 'Umb.TreeAction.Stylesheet.Create',
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_STYLESHEET_PERMISSION_CREATE] },
 			{
 				alias: UMB_TREE_ALIAS_CONDITION,
 				match: UMB_STYLESHEET_TREE_ALIAS,

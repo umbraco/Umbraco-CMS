@@ -197,9 +197,11 @@ public class UnattendedUpgradeBackgroundServiceTests
         var eventAggregator = new Mock<IEventAggregator>();
         SetupPublishAsync(eventAggregator);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator
             .Setup(x => x.Publish(It.IsAny<UmbracoApplicationStartedNotification>()))
             .Throws(new BootFailedException("a started handler failed"));
+#pragma warning restore CS0618 // Type or member is obsolete
 
         var sut = CreateSut(
             runtimeState.Object,
@@ -209,7 +211,9 @@ public class UnattendedUpgradeBackgroundServiceTests
         await sut.StartAsync(CancellationToken.None);
         await sut.ExecuteTask!;
 
+#pragma warning disable CS0618 // Type or member is obsolete
         eventAggregator.Verify(x => x.Publish(It.IsAny<UmbracoApplicationStartedNotification>()), Times.Once);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         runtimeState.Verify(
             x => x.Configure(RuntimeLevel.BootFailed, It.IsAny<RuntimeLevelReason>(), It.IsAny<Exception?>()),

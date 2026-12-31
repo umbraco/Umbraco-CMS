@@ -1,5 +1,7 @@
 # Manifests & Aliases
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 Every extension in the Backoffice is described by a **manifest** — a plain object that declares what the extension is, how it behaves, and when it should be active. Manifests are the fundamental building blocks of the extension-first architecture: all UI (sections, dashboards, property editors, workspaces, trees, actions) are registered via manifests. Any default behavior can be replaced, overridden, or removed.
 
 **Prerequisites**: [Architecture](./architecture.md)
@@ -283,7 +285,7 @@ Kinds are documented in detail in [Architecture — Kinds](./architecture.md#kin
 }
 ```
 
-The registry merges them: kind properties are the base, extension properties override, and `meta` is shallow-merged (extension meta extends kind meta).
+For how the registry merges the kind with the extension, see [Architecture — Kinds](./architecture.md#kinds).
 
 ---
 

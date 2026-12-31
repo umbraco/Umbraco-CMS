@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbBlockExposeModel } from '../types.js';
 import { umbBlockExposeSortCompare } from './block-expose-sort-compare.function.js';
 
