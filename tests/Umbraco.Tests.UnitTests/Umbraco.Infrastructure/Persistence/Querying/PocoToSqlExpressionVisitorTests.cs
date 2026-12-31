@@ -41,7 +41,7 @@ public class PocoToSqlExpressionVisitorTests : BaseUsingSqlSyntax
 
         var (sql, parameters) = Visit<NodeDto>(x => x.Path.StartsWith(filter.Name!));
 
-        Assert.AreEqual("upper([umbracoNode].[path]) LIKE upper(@0)", sql);
+        Assert.AreEqual("upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", sql);
         CollectionAssert.AreEqual(new object[] { "-1,1234%" }, parameters);
     }
 

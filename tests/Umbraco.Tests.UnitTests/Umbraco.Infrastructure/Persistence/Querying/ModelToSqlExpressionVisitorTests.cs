@@ -63,17 +63,17 @@ public class ModelToSqlExpressionVisitorTests : BaseUsingSqlSyntax
         CollectionAssert.AreEqual(new object[] { 5 }, parameters);
     }
 
-    [TestCase("StartsWith", "upper([umbracoNode].[path]) LIKE upper(@0)", "-1,123%")]
-    [TestCase("EndsWith", "upper([umbracoNode].[path]) LIKE upper(@0)", "%-1,123")]
-    [TestCase("Contains", "upper([umbracoNode].[path]) LIKE upper(@0)", "%-1,123%")]
+    [TestCase("StartsWith", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "-1,123%")]
+    [TestCase("EndsWith", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "%-1,123")]
+    [TestCase("Contains", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "%-1,123%")]
     [TestCase("Equals", "upper([umbracoNode].[path]) = upper(@0)", "-1,123")]
-    [TestCase("InvariantStartsWith", "upper([umbracoNode].[path]) LIKE upper(@0)", "-1,123%")]
-    [TestCase("InvariantEndsWith", "upper([umbracoNode].[path]) LIKE upper(@0)", "%-1,123")]
-    [TestCase("InvariantContains", "upper([umbracoNode].[path]) LIKE upper(@0)", "%-1,123%")]
+    [TestCase("InvariantStartsWith", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "-1,123%")]
+    [TestCase("InvariantEndsWith", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "%-1,123")]
+    [TestCase("InvariantContains", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "%-1,123%")]
     [TestCase("InvariantEquals", "upper([umbracoNode].[path]) = upper(@0)", "-1,123")]
-    [TestCase("SqlStartsWith", "upper([umbracoNode].[path]) LIKE upper(@0)", "-1,123%")]
-    [TestCase("SqlEndsWith", "upper([umbracoNode].[path]) LIKE upper(@0)", "%-1,123")]
-    [TestCase("SqlContains", "upper([umbracoNode].[path]) LIKE upper(@0)", "%-1,123%")]
+    [TestCase("SqlStartsWith", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "-1,123%")]
+    [TestCase("SqlEndsWith", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "%-1,123")]
+    [TestCase("SqlContains", "upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", "%-1,123%")]
     [TestCase("SqlEquals", "upper([umbracoNode].[path]) = upper(@0)", "-1,123")]
     public void Reads_Captured_String_Comparison_Argument(string method, string expectedSql, string expectedParameter)
     {
@@ -103,13 +103,24 @@ public class ModelToSqlExpressionVisitorTests : BaseUsingSqlSyntax
     }
 
     [Test]
+    public void Reads_Captured_String_Comparison_Argument_With_Wildcard_Characters_Escaped()
+    {
+        var filter = new Filter { Name = "a%b_c" };
+
+        var (sql, parameters) = Visit<IContent>(x => x.Path.Contains(filter.Name!));
+
+        Assert.AreEqual("upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", sql);
+        CollectionAssert.AreEqual(new object[] { "%a\\%b\\_c%" }, parameters);
+    }
+
+    [Test]
     public void Reads_Computed_String_Comparison_Argument()
     {
         var parent = new Filter { Name = "-1,123" };
 
         var (sql, parameters) = Visit<IContent>(x => x.Path.StartsWith(parent.Name + ","));
 
-        Assert.AreEqual("upper([umbracoNode].[path]) LIKE upper(@0)", sql);
+        Assert.AreEqual("upper([umbracoNode].[path]) LIKE upper(@0) ESCAPE '\\'", sql);
         CollectionAssert.AreEqual(new object[] { "-1,123,%" }, parameters);
     }
 
