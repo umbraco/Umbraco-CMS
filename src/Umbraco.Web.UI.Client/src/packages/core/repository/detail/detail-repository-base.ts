@@ -12,7 +12,7 @@ import type { UmbDetailStore } from '@umbraco-cms/backoffice/store';
 import type { UmbApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import type { UmbDeepPartialObject } from '@umbraco-cms/backoffice/utils';
-import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
+import { of, type Observable } from '@umbraco-cms/backoffice/external/rxjs';
 
 export abstract class UmbDetailRepositoryBase<
 	DetailModelType extends UmbEntityModel,
@@ -144,13 +144,14 @@ export abstract class UmbDetailRepositoryBase<
 	/**
 	 * Returns a promise with an observable of the detail for the given unique
 	 * @param {string} unique - The unique identifier of the detail
-	 * @returns {Promise<Observable<DetailModelType | undefined>>} An observable of the detail data
+	 * @returns {Promise<Observable<DetailModelType | undefined>>} An observable of the detail data, which emits undefined when the store is gone
 	 * @memberof UmbDetailRepositoryBase
 	 */
 	async byUnique(unique: string): Promise<Observable<DetailModelType | undefined>> {
 		if (!unique) throw new Error('Unique is missing');
 		await this.#init;
-		return this.#detailStore!.byUnique(unique);
+		// The store is gone when the host was detached in the meantime.
+		return this.#detailStore?.byUnique(unique) ?? of(undefined);
 	}
 
 	override destroy(): void {

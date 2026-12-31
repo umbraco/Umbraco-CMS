@@ -32,10 +32,6 @@ const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 		message: /this\._api\.loadTree is not a function/,
 	},
 	{
-		file: 'src/packages/documents/documents/components/document-picker-browser/document-picker-browser.element.test.ts',
-		message: /Cannot read properties of undefined \(reading 'byUnique'\)/,
-	},
-	{
 		file: 'src/packages/documents/documents/components/input-document/input-document.context.test.ts',
 		message: /_subject is undefined/,
 	},
@@ -58,10 +54,6 @@ const knownUnhandledErrors: Array<{ message: RegExp; file?: string }> = [
 	{
 		file: 'src/packages/documents/documents/publishing/workspace-context/document-publishing.workspace-context.test.ts',
 		message: /^Persisted and published data does not have the same unique$/,
-	},
-	{
-		file: 'src/packages/documents/documents/workspace/context/document-workspace-loading-flow.context.test.ts',
-		message: /Cannot read properties of undefined \(reading 'byUnique'\)/,
 	},
 ];
 
