@@ -1,4 +1,4 @@
-﻿import type { UmbMediaVariantOptionModel } from '../types.js';
+import type { UmbMediaVariantOptionModel } from '../types.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbWorkspaceSplitViewVariantSelectorElement } from '@umbraco-cms/backoffice/workspace';
 

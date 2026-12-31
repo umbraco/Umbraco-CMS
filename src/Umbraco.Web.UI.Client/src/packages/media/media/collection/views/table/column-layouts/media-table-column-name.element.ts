@@ -1,10 +1,9 @@
 import type { UmbEditableMediaCollectionItemModel } from '../../../types.js';
-import { resolveVariantName } from '../../../../item/index.js';
 import { css, customElement, html, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import type { UmbTableColumn, UmbTableColumnLayoutElement, UmbTableItem } from '@umbraco-cms/backoffice/components';
 import type { UUIButtonElement } from '@umbraco-cms/backoffice/external/uui';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 
 @customElement('umb-media-table-column-name')
 export class UmbMediaTableColumnNameElement extends UmbLitElement implements UmbTableColumnLayoutElement {
@@ -42,7 +41,7 @@ export class UmbMediaTableColumnNameElement extends UmbLitElement implements Umb
 	}
 
 	#updateName() {
-		this._name = resolveVariantName(this.#value?.item.variants, this.#displayCulture, this.#fallbackCulture);
+		this._name = umbResolveVariantName(this.#value?.item.variants, this.#displayCulture, this.#fallbackCulture);
 	}
 
 	#onClick(event: Event & { target: UUIButtonElement }) {

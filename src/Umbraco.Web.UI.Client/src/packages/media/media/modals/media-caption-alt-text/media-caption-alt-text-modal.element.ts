@@ -1,6 +1,5 @@
 import { UmbMediaDetailRepository } from '../../repository/index.js';
 import { UmbMediaUrlRepository } from '../../url/index.js';
-import { resolveVariantName } from '../../item/index.js';
 import type {
 	UmbMediaCaptionAltTextModalData,
 	UmbMediaCaptionAltTextModalValue,
@@ -10,7 +9,7 @@ import { imageSize } from '@umbraco-cms/backoffice/utils';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import type { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
 import type { UmbInputDimensionsElement } from '@umbraco-cms/backoffice/components';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 
 @customElement('umb-media-caption-alt-text-modal')
 export class UmbMediaCaptionAltTextModalElement extends UmbModalBaseElement<
@@ -48,7 +47,7 @@ export class UmbMediaCaptionAltTextModalElement extends UmbModalBaseElement<
 
 		this.value = {
 			...this.value,
-			altText: this.value?.altText ?? resolveVariantName(mediaData.variants, displayCulture, fallbackCulture),
+			altText: this.value?.altText ?? umbResolveVariantName(mediaData.variants, displayCulture, fallbackCulture),
 			url,
 		};
 

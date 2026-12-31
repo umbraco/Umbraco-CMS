@@ -9,7 +9,6 @@ import type {
 	UmbMediaItemModel,
 	UmbMediaItemVariantModel,
 } from '../../types.js';
-import { resolveVariantName } from '../../item/index.js';
 import { UmbMediaPickerContext } from './media-picker.context.js';
 import type { UmbMediaPathModel } from './types.js';
 import type { UmbMediaPickerFolderPathElement } from './components/media-picker-folder-path.element.js';
@@ -33,7 +32,7 @@ import { UmbPickerModalBaseElement } from '@umbraco-cms/backoffice/picker';
 import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
 import { UMB_PROPERTY_TYPE_BASED_PROPERTY_CONTEXT } from '@umbraco-cms/backoffice/content';
-import { UMB_VARIANT_CONTEXT } from '@umbraco-cms/backoffice/variant';
+import { UMB_VARIANT_CONTEXT, umbResolveVariantName } from '@umbraco-cms/backoffice/variant';
 import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbDropzoneChangeEvent } from '@umbraco-cms/backoffice/dropzone';
 import type { UmbEntityModel, UmbEntityOpenedEvent } from '@umbraco-cms/backoffice/entity';
@@ -139,8 +138,11 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 
 	#pagingMap = new Map<string, UmbPaginationManager>();
 	#contextCulture?: string | null;
-	#displayCulture?: string | null;
-	#fallbackCulture?: string | null;
+	@state()
+	private _displayCulture?: string | null;
+
+	@state()
+	private _fallbackCulture?: string | null;
 	#locationInteractionMemoryUnique: string = 'UmbMediaItemPickerLocation';
 	#viewInteractionMemoryUnique: string = 'UmbMediaItemPickerView';
 
@@ -158,10 +160,10 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 				this.#contextCulture = culture;
 			});
 			this.observe(context?.displayCulture, (displayCulture) => {
-				this.#displayCulture = displayCulture;
+				this._displayCulture = displayCulture;
 			});
 			this.observe(context?.fallbackCulture, (fallbackCulture) => {
-				this.#fallbackCulture = fallbackCulture;
+				this._fallbackCulture = fallbackCulture;
 			});
 		});
 
@@ -180,7 +182,7 @@ export class UmbMediaPickerModalElement extends UmbPickerModalBaseElement<
 	}
 
 	#resolveName(variants: Array<UmbMediaItemVariantModel>): string {
-		return resolveVariantName(variants, this.#displayCulture, this.#fallbackCulture);
+		return umbResolveVariantName(variants, this._displayCulture, this._fallbackCulture);
 	}
 
 	override async connectedCallback(): Promise<void> {
