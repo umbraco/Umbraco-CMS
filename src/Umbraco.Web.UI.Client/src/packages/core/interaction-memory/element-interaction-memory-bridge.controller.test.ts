@@ -2,7 +2,8 @@ import { UmbElementInteractionMemoryBridgeController } from './element-interacti
 import { UmbInteractionMemoriesChangeEvent } from './event/interaction-memories-change.event.js';
 import { UmbInteractionMemoryManager } from './interaction-memory.manager.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
-import { expect, oneEvent } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { oneEvent } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 
 @customElement('test-element-interaction-memory-bridge-host')

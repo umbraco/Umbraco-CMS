@@ -65,15 +65,15 @@ public abstract class TestBase : UmbracoIntegrationTest
     // of the document repository.
     private class NoopIndexDocumentRepository : IIndexDocumentRepository
     {
-        public Task AddAsync(IndexDocument indexDocument) => Task.CompletedTask;
+        public Task AddAsync(IndexDocument indexDocument, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<IndexDocument?> GetAsync(Guid id, bool published) => Task.FromResult<IndexDocument?>(null);
+        public Task<IndexDocument?> GetAsync(Guid id, bool published, CancellationToken cancellationToken) => Task.FromResult<IndexDocument?>(null);
 
-        public Task DeleteAsync(Guid[] ids, bool published) => Task.CompletedTask;
+        public Task DeleteAsync(Guid[] ids, bool published, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task DeleteAllAsync() => Task.CompletedTask;
+        public Task DeleteAllAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<PagedModel<IndexDocument>> GetPagedAsync(long currentPage, int pageSize)
+        public Task<PagedModel<IndexDocument>> GetPagedAsync(long currentPage, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedModel<IndexDocument>());
     }
 }

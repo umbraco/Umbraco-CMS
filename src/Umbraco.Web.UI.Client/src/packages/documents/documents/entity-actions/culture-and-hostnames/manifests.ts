@@ -1,7 +1,8 @@
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../entity.js';
-import { UMB_USER_PERMISSION_DOCUMENT_CULTURE_AND_HOSTNAMES } from '../../user-permissions/document/constants.js';
+import { UMB_DOCUMENT_PERMISSION_CULTURE_AND_HOSTNAMES } from '../../permissions/constants.js';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
 import { UMB_ENTITY_ACTION_GROUP_ROUTING } from '@umbraco-cms/backoffice/entity-action';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -20,8 +21,8 @@ export const manifests: Array<UmbExtensionManifest> = [
 		},
 		conditions: [
 			{
-				alias: 'Umb.Condition.UserPermission.Document',
-				allOf: [UMB_USER_PERMISSION_DOCUMENT_CULTURE_AND_HOSTNAMES],
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
+				allOf: [UMB_DOCUMENT_PERMISSION_CULTURE_AND_HOSTNAMES],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,

@@ -39,7 +39,10 @@ export class UmbExportDictionaryModalElement extends UmbModalBaseElement<
 						<uui-label for="includeDescendants" slot="label"
 							>${this.localize.term('defaultdialogs_includeDescendants')}</uui-label
 						>
-						<uui-toggle id="includeDescendants" name="includeDescendants"></uui-toggle>
+						<uui-toggle
+							id="includeDescendants"
+							name="includeDescendants"
+							aria-label=${this.localize.term('defaultdialogs_includeDescendants')}></uui-toggle>
 					</uui-form-layout-item>
 				</form>
 			</uui-form>

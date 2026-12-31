@@ -3,7 +3,8 @@ import { umbMockManager } from '../mock-manager.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbMockEntityFolderManager } from './utils/entity/entity-folder.manager.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityNamedItemManager } from './utils/entity/entity-named-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockEntitySearchManager } from './utils/entity/entity-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { pagedResult } from './utils/paged-result.js';
 import { UmbId } from '@umbraco-cms/backoffice/id';
@@ -32,7 +33,8 @@ const defaultConfiguration: DocumentTypeConfigurationResponseModel = {
 class UmbDocumentTypeMockDB extends UmbEntityMockDbBase<UmbMockDocumentTypeModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockDocumentTypeModel>(this, (item) => documentTypeTreeItemMapper(item, this));
 	folder = new UmbMockEntityFolderManager<UmbMockDocumentTypeModel>(this, createMockDocumentTypeFolderMapper);
-	item = new UmbMockEntityNamedItemManager<UmbMockDocumentTypeModel>(this, documentTypeItemMapper);
+	item = new UmbMockEntityItemManager<UmbMockDocumentTypeModel>(this, documentTypeItemMapper);
+	search = new UmbMockEntitySearchManager<UmbMockDocumentTypeModel>(this, (item) => [item.name]);
 	detail = new UmbMockEntityDetailManager<UmbMockDocumentTypeModel>(
 		this,
 		createMockDocumentTypeMapper,
@@ -96,7 +98,6 @@ const createMockDocumentTypeFolderMapper = (request: CreateFolderRequestModel): 
 		allowedDocumentTypes: [],
 		compositions: [],
 		isFolder: true,
-		hasChildren: false,
 		allowedTemplates: [],
 		cleanup: {
 			preventCleanup: false,
@@ -126,7 +127,6 @@ const createMockDocumentTypeMapper = (request: CreateDocumentTypeRequestModel): 
 		compositions: request.compositions,
 		parent: request.parent,
 		isFolder: false,
-		hasChildren: false,
 		allowedTemplates: [],
 		cleanup: {
 			preventCleanup: false,
@@ -163,10 +163,9 @@ const documentTypeDetailMapper = (item: UmbMockDocumentTypeModel): DocumentTypeR
 const documentTypeTreeItemMapper = (
 	item: UmbMockDocumentTypeModel,
 	db: UmbDocumentTypeMockDB,
-): DocumentTypeTreeItemResponseModel => {
+): Omit<DocumentTypeTreeItemResponseModel, 'hasChildren'> => {
 	return {
 		name: item.name,
-		hasChildren: item.hasChildren,
 		id: item.id,
 		parent: item.parent,
 		parentIsFolder: item.parent ? (db.read(item.parent.id)?.isFolder ?? false) : false,

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { getTextFromDescendants } from './get-text-from-descendants.function.js';
 
 describe('getTextFromDescendants', () => {

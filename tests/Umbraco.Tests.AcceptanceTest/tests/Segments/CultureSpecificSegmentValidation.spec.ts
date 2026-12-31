@@ -19,8 +19,8 @@ test.beforeEach(async ({umbracoApi, umbracoUi}) => {
   await umbracoApi.language.createFrenchLanguage();
   const dataTypeData = await umbracoApi.dataType.getByName(dataTypeName);
   documentTypeId = await umbracoApi.documentType.createDocumentTypeWithPropertyEditor(documentTypeName, dataTypeName, dataTypeData.id, 'TestGroup', true, true, true, true, true);
+  // Each test opens the Content section only once its data exists, so the tree loads with it.
   await umbracoUi.goToBackOffice();
-  await umbracoUi.content.goToSection(ConstantHelper.sections.content);
 });
 
 test.afterEach(async ({umbracoApi}) => {
@@ -33,6 +33,7 @@ test.afterEach(async ({umbracoApi}) => {
 test('can save content in culture without culture-specific segment', async ({umbracoApi, umbracoUi}) => {
   // Arrange
   await umbracoApi.document.createDocumentWithEnglishCultureAndTextContent(contentName, documentTypeId, englishDefaultValue, dataTypeName, true);
+  await umbracoUi.content.goToSection(ConstantHelper.sections.content);
   await umbracoUi.content.goToContentWithName(contentName);
 
   // Act
@@ -54,6 +55,7 @@ test('can save content in culture without culture-specific segment', async ({umb
 test('can publish content in culture without culture-specific segment', async ({umbracoApi, umbracoUi}) => {
   // Arrange
   await umbracoApi.document.createDocumentWithEnglishCultureAndTextContent(contentName, documentTypeId, englishDefaultValue, dataTypeName, true);
+  await umbracoUi.content.goToSection(ConstantHelper.sections.content);
   await umbracoUi.content.goToContentWithName(contentName);
 
   // Act

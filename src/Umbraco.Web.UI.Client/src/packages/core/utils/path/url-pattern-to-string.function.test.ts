@@ -1,5 +1,5 @@
 import { umbUrlPatternToString } from './url-pattern-to-string.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('umbUrlPatternToString', () => {
 	it('replaces a single parameter with its value', () => {

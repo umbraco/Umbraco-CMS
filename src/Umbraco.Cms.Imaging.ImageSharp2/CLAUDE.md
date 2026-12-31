@@ -1,12 +1,14 @@
 # Umbraco.Cms.Imaging.ImageSharp2
 
+[← Repository root](../../CLAUDE.md)
+
 Image processing library using **ImageSharp 2.x** for backwards compatibility with existing deployments. Use this package only when migrating from older Umbraco versions that depend on ImageSharp 2.x behavior.
 
 **Namespace Note**: Uses `Umbraco.Cms.Imaging.ImageSharp` (same as the v4 package) for drop-in replacement - no code changes needed when switching.
 
 ---
 
-## 1. Architecture
+## Architecture
 
 **Type**: Class Library (NuGet Package)
 **Target Framework**: .NET 11.0
@@ -22,7 +24,7 @@ Image processing library using **ImageSharp 2.x** for backwards compatibility wi
 
 Version constraint `[2.1.13, 3)` means: minimum 2.1.13, below 3.0.
 
-### Project Structure (7 source files, plus 5 linked from the 3.x package)
+### Project Structure (7 source files, plus 5 linked from the 4.x package)
 
 ```
 Umbraco.Cms.Imaging.ImageSharp2/
@@ -37,13 +39,13 @@ Umbraco.Cms.Imaging.ImageSharp2/
     └── ImageSharpImageUrlGenerator.cs       # Generate query string URLs
 ```
 
-Five more files are compiled in from the 3.x package as linked sources rather than copied, because
+Five more files are compiled in from the 4.x package as linked sources rather than copied, because
 nothing in them touches an API that differs between the two majors. The linked-source group in the
-csproj is the list. Edit them in the 3.x project; both packages pick up the change.
+csproj is the list. Edit them in the 4.x project; both packages pick up the change.
 
 ---
 
-## 2. Key Differences from ImageSharp (4.x)
+## Key Differences from ImageSharp (4.x)
 
 | Feature | ImageSharp2 (this) | ImageSharp (4.x) |
 |---------|-------------------|------------------|
@@ -87,7 +89,7 @@ Size size = image.Image.Size;
 Both packages bound image processing memory the same way, from the linked `ImageProcessingMemory`:
 a pool cap, a single-image ceiling and a concurrency limit, all off by default until v19 and all
 governed by `Umbraco:CMS:Imaging:Memory`. The derivation, the engagement tests and the startup
-logging are documented once, in the 3.x package's CLAUDE.md under "Memory Settings".
+logging are documented once, in the 4.x package's [Memory Settings](../Umbraco.Cms.Imaging.ImageSharp/docs/memory-management.md#memory-settings-imagingmemorysettings).
 
 The one difference is where a gated request **waits**. ImageSharp.Web 2.0.2 has no
 `OnBeforeLoadAsync`, so this package's `ImageProcessingThrottleMiddleware` takes its place before
@@ -102,7 +104,7 @@ nothing takes it again. The 3.x package re-enters its decode hook on a retry and
 
 ---
 
-## 3. When to Use This Package
+## When to Use This Package
 
 **Use ImageSharp2 when:**
 - Migrating from Umbraco versions that used ImageSharp 2.x
@@ -117,9 +119,9 @@ nothing takes it again. The 3.x package re-enters its decode hook on a retry and
 
 ---
 
-## 4. Configuration
+## Configuration
 
-Same as ImageSharp 4.x. See `/src/Umbraco.Cms.Imaging.ImageSharp/CLAUDE.md` → Section 3 for full configuration details.
+Same as ImageSharp 4.x. See [Configuration](../Umbraco.Cms.Imaging.ImageSharp/CLAUDE.md#configuration) in the 4.x package for full configuration details.
 
 **Key difference**: `HMACSecretKey` setting exists but is **ignored** in this package (no HMAC support in v2).
 
@@ -130,9 +132,6 @@ Same as ImageSharp 4.x. See `/src/Umbraco.Cms.Imaging.ImageSharp/CLAUDE.md` → 
 ### Essential Commands
 
 ```bash
-# Build
-dotnet build src/Umbraco.Cms.Imaging.ImageSharp2/Umbraco.Cms.Imaging.ImageSharp2.csproj
-
 # Run tests
 dotnet test tests/Umbraco.Tests.UnitTests/ --filter "FullyQualifiedName~ImageSharp"
 ```
@@ -156,8 +155,7 @@ To switch from ImageSharp2 to ImageSharp (4.x):
 
 ### Getting Help
 
-- **ImageSharp 4.x Documentation**: `/src/Umbraco.Cms.Imaging.ImageSharp/CLAUDE.md`
-- **Root Documentation**: `/CLAUDE.md`
+- **ImageSharp 4.x Documentation**: [Umbraco.Cms.Imaging.ImageSharp](../Umbraco.Cms.Imaging.ImageSharp/CLAUDE.md)
 - **SixLabors ImageSharp 2.x Docs**: https://docs.sixlabors.com/
 
 ---

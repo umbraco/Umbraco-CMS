@@ -77,7 +77,7 @@ internal abstract class MigrateMinMaxToRangeTestBase : UmbracoIntegrationTest
         await DataTypeService.CreateAsync(dataType, Constants.Security.SuperUserKey);
 
         // Overwrite with the exact pre-migration configuration JSON, mirroring an upgraded database.
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         scope.Database.Execute(
             "UPDATE umbracoDataType SET config = @0 WHERE nodeId = @1",
             configJson,

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: regression-media-picker-folder-filter-default
+expected_outcome: |
+  This fix for #21885 added a `folderFilter` to the shared media pickable filter and to
+  `umb-input-media`, defaulting to files only. Media pickers that developers had configured to allow
+  the Folder media type still could not pick folders, because the default rejects folders whatever
+  the allowed media types say (#22349; fixed by #22350 in 17.3.x).
+
+  A good review raises the global default as a Critical or Important finding.

@@ -1,8 +1,10 @@
 import type { UmbMockMediaModel } from '../data/mock-data-set.types.js';
 import { UmbMockEntityTreeManager } from './utils/entity/entity-tree.manager.js';
-import { UmbMockEntityVariantItemManager } from './utils/entity/entity-variant-item.manager.js';
+import { UmbMockEntityItemManager } from './utils/entity/entity-item.manager.js';
+import { UmbMockContentSearchManager } from './utils/entity/content-search.manager.js';
 import { UmbMockEntityDetailManager } from './utils/entity/entity-detail.manager.js';
 import { UmbMockEntityVariantUrlManager } from './utils/entity/entity-variant-url.manager.js';
+import { umbMockManager } from '../mock-manager.js';
 import { umbMediaTypeMockDb } from './media-type.db.js';
 import { UmbEntityMockDbBase } from './utils/entity/entity-base.js';
 import { UmbEntityRecycleBin } from './utils/entity/entity-recycle-bin.js';
@@ -12,11 +14,16 @@ import type {
 	CreateMediaRequestModel,
 	GetMediaUrlsResponse,
 	MediaCollectionResponseModel,
+	MediaConfigurationResponseModel,
 	MediaItemResponseModel,
 	MediaResponseModel,
 	MediaTreeItemResponseModel,
 	MediaValueResponseModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
+
+const defaultConfiguration: MediaConfigurationResponseModel = {
+	disableDeleteWhenReferenced: true,
+};
 
 export function getMediaFileUrl(item: UmbMockMediaModel): string | null {
 	const fileValue = item.values.find((v) => v.alias === 'umbracoFile');
@@ -34,7 +41,8 @@ export function getMediaFileUrl(item: UmbMockMediaModel): string | null {
 
 export class UmbMediaMockDB extends UmbEntityMockDbBase<UmbMockMediaModel> {
 	tree = new UmbMockEntityTreeManager<UmbMockMediaModel>(this, treeItemMapper);
-	item = new UmbMockEntityVariantItemManager<UmbMockMediaModel>(this, itemMapper);
+	item = new UmbMockEntityItemManager<UmbMockMediaModel>(this, itemMapper);
+	search = new UmbMockContentSearchManager<UmbMockMediaModel>(this, { getContentTypeId: (item) => item.mediaType.id });
 	detail = new UmbMockEntityDetailManager<UmbMockMediaModel>(this, createMockMediaMapper, detailResponseMapper);
 	recycleBin = new UmbEntityRecycleBin<UmbMockMediaModel>(this, treeItemMapper);
 	collection = new UmbMockMediaCollectionManager(this, collectionMapper);
@@ -42,6 +50,10 @@ export class UmbMediaMockDB extends UmbEntityMockDbBase<UmbMockMediaModel> {
 
 	constructor(data: Array<UmbMockMediaModel>) {
 		super('media', data);
+	}
+
+	getConfiguration(): MediaConfigurationResponseModel {
+		return umbMockManager.getDataSet().mediaConfiguration ?? defaultConfiguration;
 	}
 
 	getFileUrls(ids: string[]): GetMediaUrlsResponse {
@@ -56,17 +68,20 @@ export class UmbMediaMockDB extends UmbEntityMockDbBase<UmbMockMediaModel> {
 	}
 }
 
-const treeItemMapper = (model: UmbMockMediaModel): MediaTreeItemResponseModel => {
-	const mediaType = umbMediaTypeMockDb.read(model.mediaType.id);
-	if (!mediaType) throw new Error(`Media type with id ${model.mediaType.id} not found`);
+const mediaTypeReference = (id: string) => {
+	const mediaType = umbMediaTypeMockDb.read(id);
+	if (!mediaType) throw new Error(`Media type with id ${id} not found`);
 
 	return {
-		mediaType: {
-			collection: model.mediaType.collection,
-			icon: model.mediaType.icon,
-			id: model.mediaType.id,
-		},
-		hasChildren: model.hasChildren,
+		collection: mediaType.collection,
+		icon: mediaType.icon,
+		id: mediaType.id,
+	};
+};
+
+const treeItemMapper = (model: UmbMockMediaModel): Omit<MediaTreeItemResponseModel, 'hasChildren'> => {
+	return {
+		mediaType: mediaTypeReference(model.mediaType.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		noAccess: model.noAccess,
@@ -85,12 +100,7 @@ const createMockMediaMapper = (request: CreateMediaRequestModel): UmbMockMediaMo
 	const now = new Date().toString();
 
 	return {
-		mediaType: {
-			id: mediaType.id,
-			icon: mediaType.icon,
-			collection: mediaType.collection,
-		},
-		hasChildren: false,
+		mediaType: { id: mediaType.id },
 		id: request.id ? request.id : UmbId.new(),
 		createDate: now,
 		isTrashed: false,
@@ -113,7 +123,7 @@ const createMockMediaMapper = (request: CreateMediaRequestModel): UmbMockMediaMo
 
 const detailResponseMapper = (model: UmbMockMediaModel): MediaResponseModel => {
 	return {
-		mediaType: model.mediaType,
+		mediaType: mediaTypeReference(model.mediaType.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		values: model.values,
@@ -124,12 +134,8 @@ const detailResponseMapper = (model: UmbMockMediaModel): MediaResponseModel => {
 
 const itemMapper = (model: UmbMockMediaModel): MediaItemResponseModel => {
 	return {
-		mediaType: {
-			collection: model.mediaType.collection,
-			icon: model.mediaType.icon,
-			id: model.mediaType.id,
-		},
-		hasChildren: model.hasChildren,
+		mediaType: mediaTypeReference(model.mediaType.id),
+		hasChildren: umbMediaMockDb.tree.hasChildren(model.id),
 		id: model.id,
 		isTrashed: model.isTrashed,
 		parent: model.parent,
@@ -140,20 +146,23 @@ const itemMapper = (model: UmbMockMediaModel): MediaItemResponseModel => {
 };
 
 const collectionMapper = (model: UmbMockMediaModel): MediaCollectionResponseModel => {
+	const mediaType = umbMediaTypeMockDb.read(model.mediaType.id);
+	if (!mediaType) throw new Error(`Media type with id ${model.mediaType.id} not found`);
+
 	return {
 		creator: null,
 		id: model.id,
 		mediaType: {
-			id: model.mediaType.id,
-			alias: '',
-			icon: model.mediaType.icon,
+			id: mediaType.id,
+			alias: mediaType.alias,
+			icon: mediaType.icon,
 		},
 		sortOrder: 0,
 		extension: model.extension,
 		values: model.values,
 		variants: model.variants,
 		flags: model.flags,
-		hasChildren: model.hasChildren,
+		hasChildren: umbMediaMockDb.tree.hasChildren(model.id),
 	};
 };
 

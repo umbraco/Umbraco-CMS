@@ -8,8 +8,8 @@ import { umbFocus } from '@umbraco-cms/backoffice/lit-element';
 import {
 	UmbElementTypeStructureRepository,
 	UMB_ELEMENT_CURRENT_USER_PERMISSION_REPOSITORY_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_CREATE,
-	UMB_USER_PERMISSION_ELEMENT_PUBLISH,
+	UMB_ELEMENT_PERMISSION_CREATE,
+	UMB_ELEMENT_PERMISSION_PUBLISH,
 } from '@umbraco-cms/backoffice/element';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
@@ -96,7 +96,7 @@ export class UmbBlockTransferToElementLibraryModalElement extends UmbModalBaseEl
 
 	async #isCreateAndPublishPermittedAt(parentUnique: string | null): Promise<boolean> {
 		const verbs = parentUnique === null ? await this.#getRootVerbs() : await this.#getFolderVerbs(parentUnique);
-		return verbs.includes(UMB_USER_PERMISSION_ELEMENT_CREATE) && verbs.includes(UMB_USER_PERMISSION_ELEMENT_PUBLISH);
+		return verbs.includes(UMB_ELEMENT_PERMISSION_CREATE) && verbs.includes(UMB_ELEMENT_PERMISSION_PUBLISH);
 	}
 
 	async #getRootVerbs(): Promise<Array<string>> {

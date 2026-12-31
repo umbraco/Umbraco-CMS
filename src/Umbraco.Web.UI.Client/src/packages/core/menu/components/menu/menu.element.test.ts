@@ -1,6 +1,7 @@
 import type { ManifestMenu } from '../../menu.extension.js';
 import { UmbMenuElement } from './menu.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
@@ -16,7 +17,7 @@ describe('UmbMenuElement', () => {
 
 	const manifest: ManifestMenu = { type: 'menu', alias: MENU_ALIAS, name: 'Test Menu' };
 
-	before(() => {
+	beforeAll(() => {
 		for (const alias of MENU_ITEM_ALIASES) {
 			umbExtensionsRegistry.register({
 				type: 'menuItem',
@@ -28,7 +29,7 @@ describe('UmbMenuElement', () => {
 		}
 	});
 
-	after(() => {
+	afterAll(() => {
 		for (const alias of MENU_ITEM_ALIASES) {
 			umbExtensionsRegistry.unregister(alias);
 		}

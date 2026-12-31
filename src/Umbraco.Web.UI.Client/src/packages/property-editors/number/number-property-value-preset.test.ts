@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbIntegerPropertyValuePreset } from './integer-property-value-preset.js';
 import { UmbDecimalPropertyValuePreset } from './decimal-property-value-preset.js';
 import type { UmbPropertyEditorConfig } from '@umbraco-cms/backoffice/property-editor';

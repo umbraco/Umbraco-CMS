@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import en from '../../assets/lang/en.js';
 import { KNOWN_LOCALIZATION_KEYS } from './known-keys.const.generated.js';
 

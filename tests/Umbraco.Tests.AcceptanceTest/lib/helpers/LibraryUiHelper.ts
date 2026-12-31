@@ -1997,7 +1997,7 @@ export class LibraryUiHelper extends UiBaseLocators {
   }
 
   async clickConfirmToDeleteButtonAndWaitForElementToBeDeleted() {
-    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.element, this.clickConfirmToDeleteButton(), ConstantHelper.statusCodes.ok);
+    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.recycleBinElement, () => this.clickConfirmToDeleteButton(), ConstantHelper.statusCodes.ok, ConstantHelper.httpMethods.delete);
   }
 
   async clickEntityActionOnElementWithName(elementName: string) {

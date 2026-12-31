@@ -108,7 +108,7 @@ if ('outgoingHook' in api && api.outgoingHook instanceof UmbSequentialHookContro
 
 ## Interface changes
 
-Exposing the hook on a public interface adds a member that external implementers may not have. Treat it as breaking, use `docs/deprecation.md` and the `general-deprecate-api` skill, and check external implementers first.
+Exposing the hook on a public interface adds a member that external implementers may not have. Treat it as breaking, use [docs/deprecation.md](../../../docs/deprecation.md) and the `general-deprecate-api` skill, and check external implementers first.
 
 ## Testing
 

@@ -1,4 +1,5 @@
 import type { UmbMbcsSiteCode } from './catalog.js';
+import type { UmbMbcsLanguage } from './localized-text.js';
 
 export interface UmbMbcsAboutUsCopy {
 	lead: { headline: string; paragraphs: Array<string> };
@@ -74,4 +75,77 @@ const outdoorShop: UmbMbcsAboutUsCopy = {
 	},
 };
 
-export const getAboutUsCopy = (site: UmbMbcsSiteCode): UmbMbcsAboutUsCopy => (site === 'LO' ? littleOnes : outdoorShop);
+const littleOnesDa: UmbMbcsAboutUsCopy = {
+	lead: {
+		headline: 'Det hele starter med stoffet',
+		paragraphs: [
+			'Godt børnetøj bliver til længe før det første sting. Om en body stadig er blød efter halvtreds vaske, om et knæ overlever en hel sommer med kravleture, og om en jakke holder barnet tørt en grå dansk morgen, handler i bund og grund om én ting: hvad tøjet er lavet af.',
+			'Derfor bruger vi mere tid på at vælge materialer end på næsten noget andet. Vi tester fibrene mod det virkelige liv, stiller vores leverandører de svære spørgsmål og siger nej til materialer, der ser godt ud på papiret, men ikke holder på legepladsen.',
+			'Her er de materialer, vi stoler på – og hvad de hver især er gode til.',
+		],
+	},
+	showcase: {
+		headline: 'Kvalitetsmaterialer, valgt med omhu',
+		intro: 'Fibrene og finishen bag vores hverdagstøj.',
+		materials: [
+			'Organic cotton',
+			'Merino wool',
+			'Bamboo viscose',
+			'Recycled polyester',
+			'Linen',
+			'Waterproof membrane',
+		],
+	},
+	criteria: {
+		headline: 'Sådan vælger vi et materiale',
+		caption: 'Et nyt stof bliver tjekket for blødhed',
+		paragraphs: [
+			'Vi stiller fire spørgsmål til hvert eneste materiale. Er det skånsomt mod huden? Holder det? Kan det vaskes og bruges igen og igen? Og kan vi ærligt fortælle dig, hvor det kommer fra?',
+			'Hvis svaret på bare ét af dem er nej, kommer det ikke med i en kollektion – uanset hvor godt det ser ud.',
+		],
+	},
+	closing: {
+		headline: 'Kvalitet, du kan mærke',
+		paragraphs: [
+			'Du finder de samme materialer – og den samme ærlighed om dem – på hver eneste produktside. Vil du vide mere, kan du læse om, hvordan vi tænker ansvar, på vores side om bæredygtighed, og under Vores historie kan du se, hvor det hele begyndte.',
+		],
+	},
+};
+
+const outdoorShopDa: UmbMbcsAboutUsCopy = {
+	lead: {
+		headline: 'Det hele starter med stoffet',
+		paragraphs: [
+			'Et godt stykke tøj bliver til længe før det første sting. Om en sweater holder formen efter mange års vask, om en skaljakke holder dig tør ude ved kysten, og om en skjorte stadig ser godt ud efter ti år, handler om én ting: hvad den er lavet af.',
+			'Derfor er det materialerne, vi bruger mest tid på. Vi tester fibrene mod rigtigt vejr og rigtigt slid, stiller vores leverandører de svære spørgsmål og siger nej til materialer, der ser godt ud i et katalog, men ikke holder i længden.',
+			'Her er de materialer, vi stoler på – og hvad de hver især er gode til.',
+		],
+	},
+	showcase: {
+		headline: 'Kvalitetsmaterialer, valgt med omhu',
+		intro: 'Fibrene og finishen bag vores tøj.',
+		materials: ['Organic cotton', 'Merino wool', 'Linen', 'Recycled polyester', 'Silk', 'Waterproof membrane'],
+	},
+	criteria: {
+		headline: 'Sådan vælger vi et materiale',
+		caption: 'En ny strik bliver testet i studiet',
+		paragraphs: [
+			'Vi stiller fire spørgsmål til hvert eneste materiale. Føles det godt mod huden? Holder det? Kan det repareres og plejes ordentligt? Og kan vi ærligt fortælle dig, hvor det kommer fra?',
+			'Hvis svaret på bare ét af dem er nej, kommer det ikke med i en kollektion – uanset hvor godt det ser ud.',
+		],
+	},
+	closing: {
+		headline: 'Kvalitet, du kan mærke',
+		paragraphs: [
+			'Du finder de samme materialer – og den samme ærlighed om dem – på hver eneste produktside. Vil du vide mere, kan du læse om, hvordan vi tænker ansvar, på vores side om bæredygtighed, og under Vores historie kan du se, hvor det hele begyndte.',
+		],
+	},
+};
+
+const copyBySite: Record<UmbMbcsSiteCode, Record<UmbMbcsLanguage, UmbMbcsAboutUsCopy>> = {
+	LO: { en: littleOnes, da: littleOnesDa },
+	GU: { en: outdoorShop, da: outdoorShopDa },
+};
+
+export const getAboutUsCopy = (site: UmbMbcsSiteCode, language: UmbMbcsLanguage): UmbMbcsAboutUsCopy =>
+	copyBySite[site][language];
