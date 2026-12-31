@@ -81,7 +81,7 @@ internal class DocumentUrlAliasRepository : IDocumentUrlAliasRepository
             }
         }
 
-        Database.InsertBulk(toInsert.Values);
+        Database.InsertRows(toInsert.Values);
     }
 
     /// <inheritdoc/>

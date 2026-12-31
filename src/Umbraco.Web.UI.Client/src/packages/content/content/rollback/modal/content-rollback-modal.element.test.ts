@@ -2,7 +2,8 @@ import type { UmbContentRollbackModalElement } from './content-rollback-modal.el
 import type { UmbContentRollbackRepository } from '../rollback-repository.interface.js';
 import type { UmbContentRollbackVersionItemModel } from '../types.js';
 import './content-rollback-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';

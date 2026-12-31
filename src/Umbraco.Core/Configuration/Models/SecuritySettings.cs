@@ -167,7 +167,9 @@ public class SecuritySettings
     public bool MemberRequireUniqueEmail { get; set; } = StaticMemberRequireUniqueEmail;
 
     /// <summary>
-    ///     Gets or sets the set of allowed characters for a username
+    ///     Gets or sets the characters allowed in the usernames of back-office users and members.
+    ///     Set to an empty string to allow any character, matching ASP.NET Core Identity's
+    ///     <c>UserOptions.AllowedUserNameCharacters</c>.
     /// </summary>
     [DefaultValue(StaticAllowedUserNameCharacters)]
     public string AllowedUserNameCharacters { get; set; } = StaticAllowedUserNameCharacters;

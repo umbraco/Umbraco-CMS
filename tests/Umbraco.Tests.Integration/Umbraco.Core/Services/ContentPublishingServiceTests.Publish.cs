@@ -396,7 +396,7 @@ public partial class ContentPublishingServiceTests : UmbracoIntegrationTestWithC
         var (langEn, langDa, langBe, contentType) = await SetupVariantDoctypeAsync();
         var content = await CreateVariantContentAsync(langEn, langDa, langBe, contentType);
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var dtos = scope.Database.Fetch<PropertyDataDto>();
             Assert.AreEqual(18, dtos.Count);  // 3 properties * 3 cultures * 2 (published + edited).
@@ -409,7 +409,7 @@ public partial class ContentPublishingServiceTests : UmbracoIntegrationTestWithC
             Constants.Security.SuperUserKey);
         Assert.IsTrue(publishAttempt.Success);
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var dtos = scope.Database.Fetch<PropertyDataDto>();
             Assert.AreEqual(19, dtos.Count); // + 3 for published populated title property, - 2 for existing published properties of other cultures.

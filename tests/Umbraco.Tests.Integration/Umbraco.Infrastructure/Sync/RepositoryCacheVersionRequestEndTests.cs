@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -90,7 +89,7 @@ internal sealed class RepositoryCacheVersionRequestEndTests : UmbracoIntegration
     {
         var versionBefore = VersionInDatabase(_mediaCacheKey);
 
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             CacheVersionService.SetCacheUpdatedAsync<IMedia>().GetAwaiter().GetResult();
             scope.Complete();
@@ -108,7 +107,7 @@ internal sealed class RepositoryCacheVersionRequestEndTests : UmbracoIntegration
     {
         var versionBefore = VersionInDatabase(_contentCacheKey);
 
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             Textpage.Name = "Rolled back";
             ContentService.Save(Textpage);

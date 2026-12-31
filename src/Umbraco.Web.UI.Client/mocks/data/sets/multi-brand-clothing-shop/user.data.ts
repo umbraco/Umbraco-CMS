@@ -1,6 +1,47 @@
 import type { UmbMockUserModel } from '../../mock-data-set.types.js';
 import { UserKindModel, UserStateModel } from '@umbraco-cms/backoffice/external/backend-api';
-import { ADMIN_USER_GROUP_ID } from './user-group.data.js';
+import { MEDIA_FOLDER_IDS } from './catalog.js';
+import { mbcsId } from './ids.js';
+import {
+	ADMIN_USER_GROUP_ID,
+	LITTLE_ONES_EDITORS_USER_GROUP_ID,
+	OUTDOOR_SHOP_EDITORS_USER_GROUP_ID,
+} from './user-group.data.js';
+
+const editor = (
+	id: string,
+	name: string,
+	email: string,
+	userGroupId: string,
+	documentStartNodeId: string,
+	mediaStartNodeIds: Array<string>,
+): UmbMockUserModel => ({
+	id,
+	name,
+	email,
+	userName: '',
+	isAdmin: false,
+	kind: UserKindModel.DEFAULT,
+	state: UserStateModel.ACTIVE,
+	languageIsoCode: 'en-us',
+	avatarUrls: [],
+	createDate: '2024-02-01T09:00:00.000Z',
+	updateDate: '2024-02-01T09:00:00.000Z',
+	lastLoginDate: '2024-02-01T09:00:00.000Z',
+	lastLockoutDate: null,
+	lastPasswordChangeDate: '2024-02-01T09:00:00.000Z',
+	failedLoginAttempts: 0,
+	documentStartNodeIds: [{ id: documentStartNodeId }],
+	documentBlueprintStartNodeIds: [],
+	mediaStartNodeIds: mediaStartNodeIds.map((mediaId) => ({ id: mediaId })),
+	elementStartNodeIds: [],
+	hasDocumentRootAccess: false,
+	hasDocumentBlueprintRootAccess: false,
+	hasMediaRootAccess: false,
+	hasElementRootAccess: false,
+	userGroupIds: [{ id: userGroupId }],
+	flags: [],
+});
 
 export const data: Array<UmbMockUserModel> = [
 	{
@@ -30,4 +71,30 @@ export const data: Array<UmbMockUserModel> = [
 		userGroupIds: [{ id: ADMIN_USER_GROUP_ID }],
 		flags: [],
 	},
+	editor(
+		'mbcs-little-ones-editor-user-id',
+		'Freja Holm',
+		'freja.holm@example.com',
+		LITTLE_ONES_EDITORS_USER_GROUP_ID,
+		mbcsId('document', 1),
+		[
+			MEDIA_FOLDER_IDS.littleOnesProducts,
+			MEDIA_FOLDER_IDS.littleOnesArticles,
+			MEDIA_FOLDER_IDS.branding,
+			MEDIA_FOLDER_IDS.materials,
+		],
+	),
+	editor(
+		'mbcs-outdoor-shop-editor-user-id',
+		'Mads Lindberg',
+		'mads.lindberg@example.com',
+		OUTDOOR_SHOP_EDITORS_USER_GROUP_ID,
+		mbcsId('document', 2),
+		[
+			MEDIA_FOLDER_IDS.outdoorShopProducts,
+			MEDIA_FOLDER_IDS.outdoorShopArticles,
+			MEDIA_FOLDER_IDS.branding,
+			MEDIA_FOLDER_IDS.materials,
+		],
+	),
 ];

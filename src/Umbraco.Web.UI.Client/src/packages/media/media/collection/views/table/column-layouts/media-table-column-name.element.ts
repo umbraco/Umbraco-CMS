@@ -62,7 +62,7 @@ export class UmbMediaTableColumnNameElement extends UmbLitElement implements Umb
 	static override styles = [
 		css`
 			uui-button {
-				text-align: left;
+				text-align: start;
 			}
 		`,
 	];

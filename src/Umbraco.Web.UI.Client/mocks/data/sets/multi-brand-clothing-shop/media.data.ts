@@ -9,7 +9,7 @@ import {
 	productImageId,
 	type UmbMbcsSiteCode,
 } from './catalog.js';
-import { DATA_TYPE_IDS, MEDIA_TYPE_IDS } from './ids.js';
+import { MEDIA_TYPE_IDS } from './ids.js';
 
 const PHOTO_FILE_NAMES = new Set([
 	'material-red-gold',
@@ -39,18 +39,13 @@ const PHOTO_FILE_NAMES = new Set([
 
 const CREATE_DATE = '2026-01-15 10:00:00';
 
-const folder = (id: string, name: string, hasChildren = true): UmbMockMediaModel => ({
+const folder = (id: string, name: string): UmbMockMediaModel => ({
 	id,
 	createDate: CREATE_DATE,
 	parent: null,
-	hasChildren,
 	noAccess: false,
 	isTrashed: false,
-	mediaType: {
-		id: MEDIA_TYPE_IDS.folder,
-		icon: 'icon-folder',
-		collection: { id: DATA_TYPE_IDS.mediaCollection },
-	},
+	mediaType: { id: MEDIA_TYPE_IDS.folder },
 	values: [],
 	variants: [
 		{
@@ -69,10 +64,9 @@ const image = (id: string, parentId: string, name: string, fileName: string): Um
 	id,
 	createDate: CREATE_DATE,
 	parent: { id: parentId },
-	hasChildren: false,
 	noAccess: false,
 	isTrashed: false,
-	mediaType: { id: MEDIA_TYPE_IDS.image, icon: 'icon-picture' },
+	mediaType: { id: MEDIA_TYPE_IDS.image },
 	values: [
 		{
 			editorAlias: 'Umbraco.ImageCropper',

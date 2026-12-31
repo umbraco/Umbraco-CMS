@@ -1,17 +1,17 @@
 import { UMB_ELEMENT_ENTITY_TYPE } from '../entity.js';
-import {
-	UMB_USER_PERMISSION_ELEMENT_CREATE,
-	UMB_USER_PERMISSION_ELEMENT_DELETE,
-	UMB_USER_PERMISSION_ELEMENT_DUPLICATE,
-	UMB_USER_PERMISSION_ELEMENT_MOVE,
-	UMB_USER_PERMISSION_ELEMENT_PUBLISH,
-	UMB_USER_PERMISSION_ELEMENT_READ,
-	UMB_USER_PERMISSION_ELEMENT_ROLLBACK,
-	UMB_USER_PERMISSION_ELEMENT_UNPUBLISH,
-	UMB_USER_PERMISSION_ELEMENT_UPDATE,
-} from './constants.js';
 import { manifests as conditions } from './conditions/manifests.js';
 import { manifests as repositoryManifests } from './repository/manifests.js';
+import {
+	UMB_ELEMENT_PERMISSION_CREATE,
+	UMB_ELEMENT_PERMISSION_DELETE,
+	UMB_ELEMENT_PERMISSION_DUPLICATE,
+	UMB_ELEMENT_PERMISSION_MOVE,
+	UMB_ELEMENT_PERMISSION_PUBLISH,
+	UMB_ELEMENT_PERMISSION_READ,
+	UMB_ELEMENT_PERMISSION_ROLLBACK,
+	UMB_ELEMENT_PERMISSION_UNPUBLISH,
+	UMB_ELEMENT_PERMISSION_UPDATE,
+} from '../permissions/constants.js';
 import type {
 	ManifestEntityUserPermission,
 	ManifestGranularUserPermission,
@@ -25,7 +25,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		weight: 90,
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_CREATE],
+			verbs: [UMB_ELEMENT_PERMISSION_CREATE],
 			label: '#userPermissions_create',
 			description: '#userPermissions_create_element',
 		},
@@ -37,7 +37,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		weight: 80,
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_DELETE],
+			verbs: [UMB_ELEMENT_PERMISSION_DELETE],
 			label: '#userPermissions_delete',
 			description: '#userPermissions_delete_element',
 		},
@@ -48,7 +48,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		name: 'Duplicate Element User Permission',
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_DUPLICATE],
+			verbs: [UMB_ELEMENT_PERMISSION_DUPLICATE],
 			label: '#userPermissions_duplicate',
 			description: '#userPermissions_duplicate_element',
 			group: 'structure',
@@ -60,7 +60,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		name: 'Move Element User Permission',
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_MOVE],
+			verbs: [UMB_ELEMENT_PERMISSION_MOVE],
 			label: '#userPermissions_move',
 			description: '#userPermissions_move_element',
 			group: 'structure',
@@ -72,7 +72,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		name: 'Publish Element User Permission',
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_PUBLISH],
+			verbs: [UMB_ELEMENT_PERMISSION_PUBLISH],
 			label: '#userPermissions_publish',
 			description: '#userPermissions_publish_element',
 		},
@@ -84,7 +84,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		weight: 100,
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_READ],
+			verbs: [UMB_ELEMENT_PERMISSION_READ],
 			label: '#userPermissions_read',
 			description: '#userPermissions_read_element',
 		},
@@ -95,7 +95,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		name: 'Rollback Element User Permission',
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_ROLLBACK],
+			verbs: [UMB_ELEMENT_PERMISSION_ROLLBACK],
 			label: '#userPermissions_rollback',
 			description: '#userPermissions_rollback_element',
 			group: 'administration',
@@ -107,7 +107,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		name: 'Unpublish Element User Permission',
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_UNPUBLISH],
+			verbs: [UMB_ELEMENT_PERMISSION_UNPUBLISH],
 			label: '#userPermissions_unpublish',
 			description: '#userPermissions_unpublish_element',
 		},
@@ -118,7 +118,7 @@ const entityUserPermissions: Array<ManifestEntityUserPermission> = [
 		name: 'Update Element User Permission',
 		forEntityTypes: [UMB_ELEMENT_ENTITY_TYPE],
 		meta: {
-			verbs: [UMB_USER_PERMISSION_ELEMENT_UPDATE],
+			verbs: [UMB_ELEMENT_PERMISSION_UPDATE],
 			label: '#userPermissions_update',
 			description: '#userPermissions_update_element',
 		},

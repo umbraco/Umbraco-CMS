@@ -2734,10 +2734,12 @@ export default {
 		analyticsLevelSavedSuccess: 'Nível de telemetria guardado!',
 		analyticsDescription:
 			'Para melhorar o Umbraco e adicionar nova funcionalidade com base na informação mais relevante possível, gostaríamos de recolher informação de sistema e de utilização da sua instalação.<br>Dados agregados serão partilhados regularmente, bem como aprendizagens destas métricas.<br>Esperamos que nos ajude a recolher alguns dados valiosos.<br><br><strong>NÃO</strong> recolheremos quaisquer dados pessoais como conteúdo, código, informação do utilizador, e todos os dados serão totalmente anonimizados.',
-		minimalLevelDescription: 'Apenas enviaremos um ID de site anonimizado para nos informar que o site existe.',
-		basicLevelDescription: 'Enviaremos um ID de site anonimizado, versão do Umbraco e pacotes instalados',
+		minimalLevelDescription:
+			'Apenas enviaremos um ID de site e um ID de ambiente anonimizados para nos informar que o site existe.',
+		basicLevelDescription:
+			'Enviaremos um ID de site e um ID de ambiente anonimizados, versão do Umbraco e pacotes instalados',
 		detailedLevelDescription:
-			'Enviaremos: <ul><li>ID de site anonimizado, versão do Umbraco e pacotes instalados.</li><li>Número de: Nós raiz, Nós de conteúdo, Multimédia, Tipos de Documento, Modelos, Idiomas, Domínios, Grupo de utilizadores, Utilizadores, Membros, Fornecedores de login externo do backoffice e Editores de propriedade em uso.</li><li>Informação do sistema: Servidor web, SO do servidor, framework do servidor, idioma do SO do servidor e fornecedor da base de dados.</li><li>Definições de configuração: Modo ModelsBuilder, se existe caminho Umbraco personalizado, ambiente ASP, se a API de entrega está ativada e permite acesso público, e se está em modo de debug.</li></ul> <em>Poderemos alterar o que enviamos no nível Detalhado no futuro. Se assim for, será listado acima.<br>Ao escolher "Detalhado", concorda com a recolha de informação anonimizada atual e futura.</em>',
+			'Enviaremos: <ul><li>ID de site e ID de ambiente anonimizados, versão do Umbraco e pacotes instalados.</li><li>Número de: Nós raiz, Nós de conteúdo, Multimédia, Tipos de Documento, Modelos, Idiomas, Domínios, Grupo de utilizadores, Utilizadores, Membros, Fornecedores de login externo do backoffice e Editores de propriedade em uso.</li><li>Informação do sistema: Servidor web, SO do servidor, framework do servidor, idioma do SO do servidor e fornecedor da base de dados.</li><li>Definições de configuração: Modo ModelsBuilder, se existe caminho Umbraco personalizado, ambiente ASP, se a API de entrega está ativada e permite acesso público, e se está em modo de debug.</li></ul> <em>Poderemos alterar o que enviamos no nível Detalhado no futuro. Se assim for, será listado acima.<br>Ao escolher "Detalhado", concorda com a recolha de informação anonimizada atual e futura.</em>',
 	},
 	routing: {
 		routeNotFoundTitle: 'Não encontrado',

@@ -4,7 +4,7 @@ import { DivContainer } from './html-tag-div-container.tiptap-extension.js';
 import { HtmlClassAttribute } from '../html-attr-class/html-attr-class.tiptap-extension.js';
 import { HtmlStyleAttribute } from '../html-attr-style/html-attr-style.tiptap-extension.js';
 import { umbRteBlock, umbRteBlockInline } from '../block/block.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('html-tag-div-container.tiptap-extension', () => {
 	let editor: Editor;

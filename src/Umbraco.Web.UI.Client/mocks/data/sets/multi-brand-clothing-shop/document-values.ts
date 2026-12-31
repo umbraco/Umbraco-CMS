@@ -1,5 +1,6 @@
 import type { UmbMockDocumentModel } from '../../mock-data-set.types.js';
 import { CULTURES, mbcsElementUdi, mbcsId } from './ids.js';
+import { LANGUAGE_BY_CULTURE, type UmbMbcsLanguage, type UmbMbcsText } from './localized-text.js';
 
 export type UmbMbcsValue = UmbMockDocumentModel['values'][number];
 
@@ -11,12 +12,24 @@ const invariant = (editorAlias: string, alias: string, value: unknown): Array<Um
 	{ editorAlias, alias, culture: null, segment: null, value },
 ];
 
-const varying = (editorAlias: string, alias: string, value: unknown): Array<UmbMbcsValue> =>
-	CULTURES.map((culture) => ({ editorAlias, alias, culture, segment: null, value }));
+const varying = (
+	editorAlias: string,
+	alias: string,
+	valueFor: (language: UmbMbcsLanguage) => unknown,
+): Array<UmbMbcsValue> =>
+	CULTURES.map((culture) => ({
+		editorAlias,
+		alias,
+		culture,
+		segment: null,
+		value: valueFor(LANGUAGE_BY_CULTURE[culture]),
+	}));
 
-export const textValue = (alias: string, value: string) => varying('Umbraco.TextBox', alias, value);
+export const textValue = (alias: string, value: UmbMbcsText) =>
+	varying('Umbraco.TextBox', alias, (language) => value[language]);
 
-export const textareaValue = (alias: string, value: string) => varying('Umbraco.TextArea', alias, value);
+export const textareaValue = (alias: string, value: UmbMbcsText) =>
+	varying('Umbraco.TextArea', alias, (language) => value[language]);
 
 export const escapeMarkup = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -26,17 +39,19 @@ export const rteInlineBlockTag = (key: string) =>
 /**
  * @param alias The property alias.
  * @param markup The markup, or a function that receives the keys of the given blocks so it can place them.
- * @param blocks Blocks to embed in the rich text.
+ * @param blocks Blocks to embed in the rich text. They are shared by every culture, so each culture's markup places
+ * the same keys.
  */
 export const richTextValue = (
 	alias: string,
-	markup: string | ((blockKeys: Array<string>) => string),
+	markup: UmbMbcsText | ((blockKeys: Array<string>, language: UmbMbcsLanguage) => string),
 	blocks: Array<UmbMbcsBlock> = [],
 ) => {
 	const instances = blocks.map(withKeys);
+	const blockKeys = instances.map((block) => block.key);
 
-	return varying('Umbraco.RichText', alias, {
-		markup: typeof markup === 'function' ? markup(instances.map((block) => block.key)) : markup,
+	return varying('Umbraco.RichText', alias, (language) => ({
+		markup: typeof markup === 'function' ? markup(blockKeys, language) : markup[language],
 		blocks: {
 			layout: instances.length
 				? {
@@ -45,14 +60,15 @@ export const richTextValue = (
 							settingsUdi: null,
 							contentKey: block.key,
 							settingsKey: null,
+							key: block.key,
 						})),
 					}
 				: {},
 			contentData: instances.map(toContentData),
 			settingsData: [],
-			expose: instances.flatMap((block) => toExposeEntries(block)),
+			expose: toExposeEntries(instances),
 		},
-	});
+	}));
 };
 
 export const invariantTextValue = (alias: string, value: string) => invariant('Umbraco.TextBox', alias, value);
@@ -84,6 +100,12 @@ export const documentPickerValue = (alias: string, documentIds: Array<string>) =
 export const elementPickerValue = (alias: string, elementIds: Array<string>) =>
 	invariant('Umbraco.ElementPicker', alias, elementIds);
 
+export const libraryBlock = (elementTypeId: string, libraryElementId: string, columnSpan = 12): UmbMbcsBlock => ({
+	elementTypeId,
+	columnSpan,
+	libraryElementId,
+});
+
 export const mediaPickerValue = (alias: string, mediaId: string) =>
 	invariant('Umbraco.MediaPicker3', alias, [
 		{
@@ -103,13 +125,13 @@ export const documentLinkValue = (alias: string, documentId: string, name: strin
 type UmbMbcsBlockPropertyValue = {
 	alias: string;
 	editorAlias: string;
-	value: unknown;
-	varies?: boolean;
-};
+} & ({ value: unknown } | { valueFor: (language: UmbMbcsLanguage) => unknown });
 
 export interface UmbMbcsBlock {
 	elementTypeId: string;
 	columnSpan: number;
+	/** Set for a block that points at a library element instead of owning its content. */
+	libraryElementId?: string;
 	values?: Array<UmbMbcsBlockPropertyValue>;
 	areas?: Array<{ key: string; items: Array<UmbMbcsBlock> }>;
 }
@@ -121,7 +143,7 @@ interface UmbMbcsBlockInstance extends UmbMbcsBlock {
 
 const withKeys = (block: UmbMbcsBlock): UmbMbcsBlockInstance => ({
 	...block,
-	key: mbcsId('block', ++blockCounter),
+	key: block.libraryElementId ?? mbcsId('block', ++blockCounter),
 	areas: block.areas?.map((area) => ({ key: area.key, items: area.items.map(withKeys) })),
 });
 
@@ -130,16 +152,18 @@ const toLayoutItem = (block: UmbMbcsBlockInstance): Record<string, unknown> => (
 	columnSpan: block.columnSpan,
 	rowSpan: 1,
 	areas: (block.areas ?? []).map((area) => ({ key: area.key, items: area.items.map(toLayoutItem) })),
-	contentUdi: mbcsElementUdi(block.key),
-	settingsUdi: null,
-	contentKey: block.key,
-	settingsKey: null,
+	...(block.libraryElementId
+		? { contentKey: block.key, settingsKey: null, isExternalContent: true }
+		: {
+				contentUdi: mbcsElementUdi(block.key),
+				settingsUdi: null,
+				contentKey: block.key,
+				settingsKey: null,
+			}),
 });
 
-const flatten = (block: UmbMbcsBlockInstance): Array<UmbMbcsBlockInstance> => [
-	block,
-	...(block.areas ?? []).flatMap((area) => area.items.flatMap(flatten)),
-];
+const flatten = (block: UmbMbcsBlockInstance): Array<UmbMbcsBlockInstance> =>
+	block.libraryElementId ? [] : [block, ...(block.areas ?? []).flatMap((area) => area.items.flatMap(flatten))];
 
 /**
  * The Block Grid itself is invariant; text inside the blocks varies through the element types (block-level variation),
@@ -150,13 +174,13 @@ const toContentData = (block: UmbMbcsBlockInstance) => ({
 	key: block.key,
 	values: (block.values ?? []).flatMap(
 		(property): Array<UmbMbcsValue> =>
-			property.varies
+			'valueFor' in property
 				? CULTURES.map((culture) => ({
 						editorAlias: property.editorAlias,
 						alias: property.alias,
 						culture,
 						segment: null,
-						value: property.value,
+						value: property.valueFor(LANGUAGE_BY_CULTURE[culture]),
 					}))
 				: [
 						{
@@ -170,8 +194,13 @@ const toContentData = (block: UmbMbcsBlockInstance) => ({
 	),
 });
 
-const toExposeEntries = (block: UmbMbcsBlockInstance, cultures: ReadonlyArray<string> = CULTURES) =>
-	cultures.map((culture) => ({ contentKey: block.key, culture, segment: null }));
+/** Sorted by culture, then content key: the order the block manager keeps exposes in. */
+const toExposeEntries = (blocks: Array<UmbMbcsBlockInstance>, cultures: ReadonlyArray<string> = CULTURES) =>
+	blocks
+		.flatMap((block) => cultures.map((culture) => ({ contentKey: block.key, culture, segment: null })))
+		.sort((a, b) => compareOrdinal(a.culture, b.culture) || compareOrdinal(a.contentKey, b.contentKey));
+
+const compareOrdinal = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1);
 
 export const blockGridValue = (
 	alias: string,
@@ -184,7 +213,7 @@ export const blockGridValue = (
 	return invariant('Umbraco.BlockGrid', alias, {
 		contentData: all.map(toContentData),
 		settingsData: [],
-		expose: all.flatMap((block) => toExposeEntries(block, exposedCultures)),
+		expose: toExposeEntries(all, exposedCultures),
 		layout: { 'Umbraco.BlockGrid': instances.map(toLayoutItem) },
 	});
 };
@@ -195,7 +224,7 @@ const toBlockListValue = (blocks: Array<UmbMbcsBlock>) => {
 	return {
 		contentData: instances.map(toContentData),
 		settingsData: [],
-		expose: instances.flatMap((block) => toExposeEntries(block)),
+		expose: toExposeEntries(instances),
 		layout: {
 			'Umbraco.BlockList': instances.map((block) => ({
 				contentUdi: mbcsElementUdi(block.key),
@@ -217,25 +246,25 @@ export const blockBlockList = (alias: string, blocks: Array<UmbMbcsBlock>): UmbM
 	value: toBlockListValue(blocks),
 });
 
-export const blockText = (alias: string, value: string): UmbMbcsBlockPropertyValue => ({
+export const blockText = (alias: string, value: UmbMbcsText): UmbMbcsBlockPropertyValue => ({
 	alias,
 	editorAlias: 'Umbraco.TextBox',
-	value,
-	varies: true,
+	valueFor: (language) => value[language],
 });
 
-export const blockTextarea = (alias: string, value: string): UmbMbcsBlockPropertyValue => ({
+export const blockTextarea = (alias: string, value: UmbMbcsText): UmbMbcsBlockPropertyValue => ({
 	alias,
 	editorAlias: 'Umbraco.TextArea',
-	value,
-	varies: true,
+	valueFor: (language) => value[language],
 });
 
-export const blockRichText = (alias: string, markup: string): UmbMbcsBlockPropertyValue => ({
+export const blockRichText = (alias: string, markup: UmbMbcsText): UmbMbcsBlockPropertyValue => ({
 	alias,
 	editorAlias: 'Umbraco.RichText',
-	value: { markup, blocks: { layout: {}, contentData: [], settingsData: [], expose: [] } },
-	varies: true,
+	valueFor: (language) => ({
+		markup: markup[language],
+		blocks: { layout: {}, contentData: [], settingsData: [], expose: [] },
+	}),
 });
 
 export const blockMediaPicker = (alias: string, mediaId: string): UmbMbcsBlockPropertyValue => ({

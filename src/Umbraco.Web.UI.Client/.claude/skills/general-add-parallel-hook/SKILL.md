@@ -94,7 +94,7 @@ await this.loadHook.execute({ entityType: this.getEntityType(), unique });
 
 ## Step 4: Expose it on the interface (if needed)
 
-If other packages reach the hook through an interface (like `UmbContentWorkspaceContext`), add it there as `readonly`. Adding a member to a public interface is a breaking change for external implementers; follow `docs/deprecation.md` and the `general-deprecate-api` skill. Check whether the interface is implemented outside this repo before touching it.
+If other packages reach the hook through an interface (like `UmbContentWorkspaceContext`), add it there as `readonly`. Adding a member to a public interface is a breaking change for external implementers; follow [docs/deprecation.md](../../../docs/deprecation.md) and the `general-deprecate-api` skill. Check whether the interface is implemented outside this repo before touching it.
 
 ## Using a hook (adding a method)
 
