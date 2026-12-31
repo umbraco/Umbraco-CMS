@@ -352,6 +352,7 @@
     <key alias="invalidNull">La valeur ne peut pas être null</key>
     <key alias="invalidEmpty">La valeur ne peut pas être vide</key>
     <key alias="invalidPattern">Valeur non valide, elle ne correspond pas au modèle correct</key>
+    <key alias="invalidDate">Date non valide</key>
     <key alias="entriesShort"><![CDATA[Minimum %0% éléments, en nécessite <strong>%1%</strong> supplémentaires.]]></key>
     <key alias="entriesExceed"><![CDATA[Maximum %0% éléments, <strong>%1%</strong> en trop.]]></key>
   </area>
