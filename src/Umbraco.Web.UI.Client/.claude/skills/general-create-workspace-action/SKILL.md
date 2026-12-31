@@ -85,7 +85,7 @@ Dropdown item instead:
 }
 ```
 
-Higher `weight` sits further right. Add conditions such as `UMB_WORKSPACE_ENTITY_IS_NEW_CONDITION_ALIAS` or a permission condition to hide the action where it can't apply — see [Design Choices — Buttons](../../../docs/design-choices.md#buttons) for `look` and `color`.
+Higher `weight` sits further right. Add conditions such as `UMB_WORKSPACE_ENTITY_IS_NEW_CONDITION_ALIAS` or `Umb.Condition.Permission` (`general-add-permission` skill) to hide the action where it can't apply — see [Design Choices — Buttons](../../../docs/design-choices.md#buttons) for `look` and `color`.
 
 ## Step 4: Wire up
 

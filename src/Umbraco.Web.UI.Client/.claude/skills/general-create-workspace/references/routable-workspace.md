@@ -35,13 +35,17 @@ File: `{entity}-workspace.context.ts`
 
 ### Variant A: Simple (no parent hierarchy, like webhook)
 
+Leave out the permission constants import and the `UmbEntityDetailWorkspacePermissionBridgeController` when the entity has no permission verbs (see the `general-add-permission` skill).
+
 ```typescript
 import type { Umb{EntityName}DetailRepository } from '../repository/index.js';
 import { UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS } from '../repository/index.js';
 import { UMB_{ENTITY}_ENTITY_TYPE, UMB_{ENTITY}_ROOT_ENTITY_TYPE, UMB_{ENTITY}_WORKSPACE_ALIAS } from '../../entity.js';
 import type { Umb{EntityName}DetailModel } from '../types.js';
+import { UMB_{ENTITY}_PERMISSION_CREATE, UMB_{ENTITY}_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { Umb{EntityName}WorkspaceEditorElement } from './{entity}-workspace-editor.element.js';
 import {
+	UmbEntityDetailWorkspacePermissionBridgeController,
 	UmbEntityNamedDetailWorkspaceContextBase,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
@@ -61,6 +65,11 @@ export class Umb{EntityName}WorkspaceContext
 			workspaceAlias: UMB_{ENTITY}_WORKSPACE_ALIAS,
 			entityType: UMB_{ENTITY}_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_{ENTITY}_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_{ENTITY}_PERMISSION_CREATE,
+			update: UMB_{ENTITY}_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([
