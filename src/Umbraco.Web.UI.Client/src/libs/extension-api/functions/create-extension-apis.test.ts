@@ -1,7 +1,8 @@
 import type { ManifestApi } from '../types/index.js';
 import type { UmbApi } from '../models/api.interface.js';
 import { createExtensionApis } from './create-extension-apis.function.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 

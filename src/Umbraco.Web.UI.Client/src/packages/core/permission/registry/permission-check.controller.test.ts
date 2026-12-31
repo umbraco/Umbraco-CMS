@@ -10,7 +10,7 @@ import {
 	withoutConsoleError,
 } from './permission.test-utils.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
 

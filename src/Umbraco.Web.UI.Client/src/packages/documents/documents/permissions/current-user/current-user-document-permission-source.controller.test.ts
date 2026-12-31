@@ -10,7 +10,8 @@ import {
 	UmbTestDocumentPermissionHostElement,
 } from '../document-permission.test-utils.js';
 import { UmbCurrentUserDocumentPermissionSourceController } from './current-user-document-permission-source.controller.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { umbPermissionRegistry, type UmbPermission } from '@umbraco-cms/backoffice/permission';
 import type { Subscription } from '@umbraco-cms/backoffice/external/rxjs';
@@ -38,11 +39,11 @@ describe('UmbCurrentUserDocumentPermissionSourceController', () => {
 	let subscription: Subscription;
 	let permissions: Array<UmbPermission> | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(DOCUMENT_ENTITY_USER_PERMISSION_MANIFESTS.map((manifest) => manifest.alias));
 	});
 

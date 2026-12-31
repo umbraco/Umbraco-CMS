@@ -4,7 +4,7 @@ import { UmbTestPermissionHostElement, waitFor } from '../registry/permission.te
 import type { UmbPermission } from '../types.js';
 import type { ManifestGlobalPermission } from './global-permission.extension.js';
 import { UmbGlobalPermissionManifestSource } from './global-permission-manifest.source.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type {
 	UmbConditionConfigBase,
@@ -35,7 +35,7 @@ describe('UmbGlobalPermissionManifestSource', () => {
 	let results: Array<Array<UmbPermission> | undefined>;
 	let subscription: Subscription;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			alias: TOGGLE_CONDITION_ALIAS,
@@ -44,7 +44,7 @@ describe('UmbGlobalPermissionManifestSource', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TOGGLE_CONDITION_ALIAS);
 	});
 

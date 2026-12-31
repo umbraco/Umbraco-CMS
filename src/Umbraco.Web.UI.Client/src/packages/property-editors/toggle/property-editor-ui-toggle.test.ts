@@ -1,5 +1,6 @@
 import { UmbPropertyEditorUIToggleElement } from './property-editor-ui-toggle.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbPropertyEditorConfigCollection } from '@umbraco-cms/backoffice/property-editor';
 import type { UmbInputToggleElement } from '@umbraco-cms/backoffice/components';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';

@@ -1,6 +1,7 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -339,6 +340,84 @@ public class CoreRuntimeTests
         eventAggregator.Verify(
             x => x.PublishAsync(It.IsAny<UmbracoApplicationStartedNotification>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    /// <summary>
+    /// A disposed runtime holds no subscriptions to process-wide events, so it (and the services it references)
+    /// can be collected when the host it belongs to is discarded.
+    /// </summary>
+    [Test]
+    public async Task Dispose_AllowsRuntimeToBeCollected()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: true);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(runtime.IsAlive);
+    }
+
+    /// <summary>
+    /// Stopping the runtime is the start of the application shutting down, so the runtime stays subscribed to
+    /// unhandled exceptions (which keeps it alive) until it is disposed.
+    /// </summary>
+    [Test]
+    public async Task StopAsync_KeepsRuntimeSubscribedToUnhandledExceptions()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: false);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        try
+        {
+            Assert.IsTrue(runtime.IsAlive);
+        }
+        finally
+        {
+            (runtime.Target as CoreRuntime)?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// However often a runtime is started, it subscribes to unhandled exceptions once, so disposing it leaves
+    /// nothing that keeps it alive.
+    /// </summary>
+    [Test]
+    public async Task Dispose_AllowsRuntimeStartedMoreThanOnceToBeCollected()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: true, starts: 2);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(runtime.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> StartAndStopRuntime(bool dispose, int starts = 1)
+    {
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupAllNotifications(eventAggregator);
+
+        var sut = CreateSut(CreateMockRuntimeState(RuntimeLevel.Run).Object, eventAggregator.Object);
+
+        for (var start = 0; start < starts; start++)
+        {
+            await sut.StartAsync(CancellationToken.None);
+        }
+
+        await sut.StopAsync(CancellationToken.None);
+
+        if (dispose)
+        {
+            sut.Dispose();
+        }
+
+        return new WeakReference(sut);
     }
 
     /// <summary>

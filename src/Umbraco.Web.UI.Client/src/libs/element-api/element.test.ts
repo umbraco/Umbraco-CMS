@@ -1,5 +1,5 @@
 import { UmbElementMixin } from './element.mixin.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { type UmbObserverController, UmbStringState } from '@umbraco-cms/backoffice/observable-api';
 
