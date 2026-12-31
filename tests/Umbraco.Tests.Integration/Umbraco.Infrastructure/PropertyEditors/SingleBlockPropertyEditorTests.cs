@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Blocks;
+using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
@@ -9,6 +10,7 @@ using Umbraco.Cms.Infrastructure.PropertyEditors;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
+using Umbraco.Cms.Tests.Integration.Attributes;
 using Umbraco.Cms.Tests.Integration.Testing;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.PropertyEditors;
@@ -724,6 +726,80 @@ internal sealed class SingleBlockPropertyEditorTests : UmbracoIntegrationTest
             var itemVariation = toEditorValue.Expose[0];
             Assert.AreEqual(contentElementKey, itemVariation.ContentKey);
             Assert.AreEqual(null, itemVariation.Culture);
+        });
+    }
+
+    public static void AddContentCopyingNotificationHandler(IUmbracoBuilder builder)
+        => builder.AddNotificationHandler<ContentCopyingNotification, SingleBlockPropertyNotificationHandler>();
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(AddContentCopyingNotificationHandler))]
+    public async Task Copying_Content_Generates_New_Block_Keys()
+    {
+        var textPageContentType = ContentTypeBuilder.CreateTextPageContentType("myContentType");
+        textPageContentType.AllowedTemplates = [];
+        await ContentTypeService.CreateAsync(textPageContentType, Constants.Security.SuperUserKey);
+
+        var textPage = ContentBuilder.CreateTextpageContent(textPageContentType, "My Picked Content", -1);
+        ContentService.Save(textPage);
+
+        var elementType = ContentTypeBuilder.CreateAllTypesContentType("allTypesType", "All Types type");
+        elementType.IsElement = true;
+        await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
+
+        var singleBlockContentType = await CreateSingleBlockContentTypePage([elementType]);
+
+        var contentElementKey = Guid.NewGuid();
+        var settingsElementKey = Guid.NewGuid();
+        var blockValue = new SingleBlockValue(new SingleBlockLayoutItem { ContentKey = contentElementKey, SettingsKey = settingsElementKey })
+        {
+            ContentData =
+            [
+                new()
+                {
+                    Key = contentElementKey,
+                    ContentTypeAlias = elementType.Alias,
+                    ContentTypeKey = elementType.Key,
+                    Values = [new BlockPropertyValue { Alias = "contentPicker", Value = textPage.GetUdi() }],
+                }
+            ],
+            SettingsData =
+            [
+                new()
+                {
+                    Key = settingsElementKey,
+                    ContentTypeAlias = elementType.Alias,
+                    ContentTypeKey = elementType.Key,
+                    Values = [],
+                }
+            ],
+            Expose = [new BlockItemVariation(contentElementKey, null, null)],
+        };
+
+        var content = new ContentBuilder()
+            .WithContentType(singleBlockContentType)
+            .WithName("My Blocks")
+            .WithPropertyValues(new { block = JsonSerializer.Serialize(blockValue) })
+            .Build();
+        ContentService.Save(content);
+
+        var copy = ContentService.Copy(content, Constants.System.Root, false);
+        Assert.IsNotNull(copy);
+
+        var copiedValue = JsonSerializer.Deserialize<SingleBlockValue>(copy.GetValue<string>("block")!);
+        Assert.IsNotNull(copiedValue);
+
+        var copiedContentData = copiedValue.ContentData.Single();
+        var copiedSettingsData = copiedValue.SettingsData.Single();
+        var copiedLayout = copiedValue.GetLayouts()!.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.AreNotEqual(contentElementKey, copiedContentData.Key);
+            Assert.AreNotEqual(settingsElementKey, copiedSettingsData.Key);
+            Assert.AreEqual(copiedContentData.Key, copiedLayout.ContentKey);
+            Assert.AreEqual(copiedSettingsData.Key, copiedLayout.SettingsKey);
+            Assert.AreEqual(copiedContentData.Key, copiedValue.Expose.Single().ContentKey);
+            Assert.AreEqual(textPage.GetUdi().ToString(), copiedContentData.Values.Single().Value?.ToString());
         });
     }
 
