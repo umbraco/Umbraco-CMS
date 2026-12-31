@@ -33,7 +33,8 @@ import {
 } from '@umbraco-cms/backoffice/entity-action';
 import { UmbVariantId, umbExpandVariantIdsWithSegmentOptions } from '@umbraco-cms/backoffice/variant';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
-import { apiErrorWasNotified } from '@umbraco-cms/backoffice/resources';
+import { UmbApiError, apiErrorWasNotified } from '@umbraco-cms/backoffice/resources';
+import { UMB_VALIDATION_CONTEXT, UmbDataPathPropertyValueQuery } from '@umbraco-cms/backoffice/validation';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import type { UmbNotificationColor } from '@umbraco-cms/backoffice/notification';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -87,6 +88,7 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 	#currentUnique?: UmbEntityUnique;
 	#variesByCulture?: boolean;
 	#notificationContext?: typeof UMB_NOTIFICATION_CONTEXT.TYPE;
+	#validationContext?: typeof UMB_VALIDATION_CONTEXT.TYPE;
 	readonly #localize = new UmbLocalizationController(this);
 
 	workspaceAlias = UMB_DOCUMENT_WORKSPACE_ALIAS;
@@ -128,6 +130,10 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 
 		this.consumeContext(UMB_NOTIFICATION_CONTEXT, (context) => {
 			this.#notificationContext = context;
+		});
+
+		this.consumeContext(UMB_VALIDATION_CONTEXT, (context) => {
+			this.#validationContext = context;
 		});
 	}
 
@@ -581,10 +587,13 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 			() => {
 				// Notify only on the publish path. The validation-failure path below already
 				// notifies, so a shared top-level .catch would fire a second, contradictory toast. [JOV]
-				return this.#performSaveAndPublish(variantIds, saveData).catch((error) => {
-					// When the server reported why, the user has already seen it. Repeating a generic failure here
-					// would contradict it - and mislead, as a rejected publish still leaves the save in effect.
-					if (!apiErrorWasNotified(error?.cause)) {
+				return this.#performSaveAndPublish(variantIds, saveData).catch(async (error) => {
+					const invalidProperties = this.#getInvalidProperties(error?.cause);
+					if (invalidProperties.length > 0) {
+						await this.#reportInvalidProperties(invalidProperties, variantIds);
+					} else if (!apiErrorWasNotified(error?.cause)) {
+						// When the server reported why, the user has already seen it. Repeating a generic failure here
+						// would contradict it - and mislead, as a rejected publish still leaves the save in effect.
 						this.#notify('danger', 'speechBubbles_editContentPublishedFailed');
 					}
 					return Promise.reject(error);
@@ -592,6 +601,64 @@ export class UmbDocumentPublishingWorkspaceContext extends UmbContextBase implem
 			},
 			(reason?: unknown) => this.#saveWithoutPublishing(variantIds, saveData, reason),
 		);
+	}
+
+	#getInvalidProperties(error: unknown): Array<string> {
+		if (!UmbApiError.isUmbApiError(error)) return [];
+		const problemDetails = error.problemDetails;
+		if (
+			!problemDetails ||
+			!('invalidProperties' in problemDetails) ||
+			!Array.isArray(problemDetails.invalidProperties)
+		) {
+			return [];
+		}
+		return [
+			...new Set(
+				problemDetails.invalidProperties.filter(
+					(alias): alias is string => typeof alias === 'string' && alias.length > 0,
+				),
+			),
+		];
+	}
+
+	async #reportInvalidProperties(invalidProperties: Array<string>, variantIds: Array<UmbVariantId>): Promise<void> {
+		if (!this.#documentWorkspaceContext) return;
+
+		const docVariesByCulture = this.#documentWorkspaceContext.getVariesByCulture() ?? false;
+		const docVariesBySegment = this.#documentWorkspaceContext.getVariesBySegment() ?? false;
+		const propertyNames: Array<string> = [];
+
+		for (const alias of invalidProperties) {
+			const property = await this.#documentWorkspaceContext.structure.getPropertyStructureByAlias(alias);
+			propertyNames.push(property?.name ? this.#localize.string(property.name) : alias);
+
+			const variesByCulture = docVariesByCulture && (property?.variesByCulture ?? false);
+			const variesBySegment = docVariesBySegment && (property?.variesBySegment ?? false);
+
+			const targetVariants =
+				variesByCulture || variesBySegment
+					? variantIds.map(
+							(variantId) =>
+								new UmbVariantId(
+									variesByCulture ? variantId.culture : null,
+									variesBySegment ? variantId.segment : null,
+								),
+						)
+					: [UmbVariantId.CreateInvariant()];
+
+			for (const targetVariant of targetVariants) {
+				const path = `$.values[${UmbDataPathPropertyValueQuery({
+					alias,
+					culture: targetVariant.culture,
+					segment: targetVariant.segment,
+				})}].value`;
+				this.#validationContext?.messages.addMessage('server', path, '#validation_invalidValue');
+			}
+		}
+
+		const primaryVariantName = this.#documentWorkspaceContext.getName(variantIds[0]) ?? '';
+		this.#notify('danger', 'publish_contentPublishedFailedInvalid', primaryVariantName, propertyNames.join(', '));
 	}
 
 	/**

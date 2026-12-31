@@ -9,7 +9,7 @@ import {
 	TEST_MANIFESTS,
 	UmbTestDocumentWorkspaceHostElement,
 } from '../../workspace/context/document-workspace-context.test-utils.js';
-import { resetMockHandlers } from '../../../../../../mocks/index.js';
+import { resetMockHandlers, useMockHandlers } from '../../../../../../mocks/index.js';
 import { useServerAssignedDocumentKey } from '../../../../../../mocks/msw-handlers/document/server-assigned-key.js';
 import { UMB_DISCARD_CHANGES_MODAL, UmbModalManagerContext } from '@umbraco-cms/backoffice/modal';
 import { UmbDocumentPublishingServerDataSource } from '../repository/document-publishing.server.data-source.js';
@@ -27,6 +27,19 @@ import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import type { UmbItemRepository } from '@umbraco-cms/backoffice/repository';
 import { umbLanguageMockDb } from '../../../../../../mocks/db/language.db.js';
+import { umbracoPath } from '@umbraco-cms/backoffice/utils';
+import {
+	UMB_VALIDATION_CONTEXT,
+	UmbDataPathPropertyValueQuery,
+	type UmbValidationController,
+} from '@umbraco-cms/backoffice/validation';
+import { UMB_NOTIFICATION_CONTEXT, type UmbNotificationHandler } from '@umbraco-cms/backoffice/notification';
+import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
+import { umbLocalizationRegistry, type ManifestLocalization } from '@umbraco-cms/backoffice/localization';
+
+const { http, HttpResponse } = window.MockServiceWorker;
+
+class UmbTestContextConsumerController extends UmbControllerBase {}
 
 const SERVER_ASSIGNED_KEY = 'a0000000-0000-4000-8000-000000000001';
 const VARIANT_DOCUMENT_ID = 'variant-documents-variant-document-id';
@@ -520,6 +533,122 @@ describe('UmbDocumentPublishingWorkspaceContext', { timeout: 10000 }, function (
 
 			const opened = await runSaveAndPublishTrackingModal(() => publishingContext.saveAndPublish());
 			expect(opened, 'modal opened').to.be.true;
+		});
+	});
+
+	describe('save and publish — server invalidProperties', () => {
+		const TEST_LOCALIZATION_MANIFEST: ManifestLocalization = {
+			type: 'localization',
+			alias: 'Umb.Test.DocumentPublishingWorkspaceContext.Localization.En',
+			name: 'Test English',
+			weight: 100,
+			meta: {
+				culture: 'en',
+				localizations: {
+					publish: {
+						contentPublishedFailedInvalid:
+							'%0% could not be published because these properties: %1% did not pass validation rules.',
+					},
+				},
+			},
+		};
+
+		let validation: UmbValidationController;
+		let notifications: Array<UmbNotificationHandler>;
+		let originalConsoleError: typeof console.error;
+
+		function mockUpdateAndPublishFailure(problemDetails: Record<string, unknown>) {
+			useMockHandlers(
+				http.put(umbracoPath('/document/:id/update-and-publish'), () =>
+					HttpResponse.json(
+						{
+							type: 'Error',
+							title: 'Validation failed',
+							status: 400,
+							detail: 'One or more property values of the document failed validation.',
+							...problemDetails,
+						},
+						{ status: 400 },
+					),
+				),
+			);
+		}
+
+		async function publishCultureExpectingRejection(culture: UmbVariantId): Promise<boolean> {
+			let rejected = false;
+			await answerModalsWith({ selection: [culture.toString()] }, () =>
+				publishingContext.saveAndPublish().catch(() => {
+					rejected = true;
+				}),
+			);
+			return rejected;
+		}
+
+		function notificationMessages(): Array<string | undefined> {
+			return notifications.map(
+				(n) => (n.element.firstElementChild as { data?: { message?: string } } | null)?.data?.message,
+			);
+		}
+
+		beforeAll(() => {
+			umbExtensionsRegistry.register(TEST_LOCALIZATION_MANIFEST);
+			umbLocalizationRegistry.loadLanguage('en');
+		});
+
+		afterAll(() => {
+			umbExtensionsRegistry.unregister(TEST_LOCALIZATION_MANIFEST.alias);
+		});
+
+		beforeEach(async () => {
+			notifications = [];
+			const consumer = new UmbTestContextConsumerController(hostElement);
+			const consumedValidation = await consumer.consumeContext(UMB_VALIDATION_CONTEXT, () => {}).asPromise();
+			if (!consumedValidation) throw new Error('Could not resolve Validation Context');
+			validation = consumedValidation;
+
+			const notificationContext = await consumer.consumeContext(UMB_NOTIFICATION_CONTEXT, () => {}).asPromise();
+			notificationContext?.notifications.subscribe((items) => {
+				notifications = items;
+			});
+
+			originalConsoleError = console.error;
+			console.error = () => {};
+		});
+
+		afterEach(() => {
+			console.error = originalConsoleError;
+		});
+
+		it('marks each invalid property and names it in the notification', async () => {
+			mockUpdateAndPublishFailure({
+				operationStatus: 'ContentInvalid',
+				invalidProperties: ['text', 'variantText', 'unknownAlias'],
+			});
+
+			expect(await publishCultureExpectingRejection(DA), 'publish rejected').to.be.true;
+
+			const pathOf = (alias: string, culture: string | null) =>
+				`$.values[${UmbDataPathPropertyValueQuery({ alias, culture, segment: null })}].value`;
+			const paths = validation.messages
+				.getMessages()
+				.filter((m) => m.type === 'server')
+				.map((m) => m.path);
+			expect(paths).to.have.members([pathOf('text', null), pathOf('variantText', 'da'), pathOf('unknownAlias', null)]);
+			expect(notificationMessages()).to.include(
+				'Variant Dokument could not be published because these properties: Text, Variant Text, unknownAlias did not pass validation rules.',
+			);
+		});
+
+		it('does not add validation messages or property notification when 400 has no invalidProperties', async () => {
+			mockUpdateAndPublishFailure({
+				title: 'Parent not published',
+				detail: 'Could not publish the document because its parent was not published.',
+				operationStatus: 'PathNotPublished',
+			});
+
+			expect(await publishCultureExpectingRejection(DA), 'publish rejected').to.be.true;
+			expect(validation.messages.getMessages()).to.have.lengthOf(0);
+			expect(notificationMessages().some((m) => m?.includes('did not pass validation rules'))).to.be.false;
 		});
 	});
 });
