@@ -736,6 +736,13 @@ export type DocumentBlueprintItemResponseModel = {
     documentType: DocumentTypeReferenceResponseModel;
 };
 
+export type DocumentBlueprintReferenceResponseModel = {
+    $type: 'DocumentBlueprintReferenceResponseModel';
+    id: string;
+    name?: string | null;
+    documentType: TrackedReferenceDocumentTypeModel;
+};
+
 export type DocumentBlueprintResponseModel = {
     values: Array<DocumentValueResponseModel>;
     variants: Array<DocumentVariantResponseModel>;
@@ -2032,7 +2039,7 @@ export type PagedHelpPageResponseModel = {
 
 export type PagedIReferenceResponseModel = {
     total: number;
-    items: Array<DefaultReferenceResponseModel | DocumentReferenceResponseModel | DocumentTypePropertyTypeReferenceResponseModel | MediaReferenceResponseModel | MediaTypePropertyTypeReferenceResponseModel | MemberReferenceResponseModel | MemberTypePropertyTypeReferenceResponseModel>;
+    items: Array<DefaultReferenceResponseModel | DocumentBlueprintReferenceResponseModel | DocumentReferenceResponseModel | DocumentTypePropertyTypeReferenceResponseModel | MediaReferenceResponseModel | MediaTypePropertyTypeReferenceResponseModel | MemberReferenceResponseModel | MemberTypePropertyTypeReferenceResponseModel>;
 };
 
 export type PagedIndexResponseModel = {
@@ -3576,7 +3583,7 @@ export type PagedDocumentTreeItemResponseModelWritable = {
 
 export type PagedIReferenceResponseModelWritable = {
     total: number;
-    items: Array<DefaultReferenceResponseModel | DocumentReferenceResponseModelWritable | DocumentTypePropertyTypeReferenceResponseModel | MediaReferenceResponseModel | MediaTypePropertyTypeReferenceResponseModel | MemberReferenceResponseModel | MemberTypePropertyTypeReferenceResponseModel>;
+    items: Array<DefaultReferenceResponseModel | DocumentBlueprintReferenceResponseModel | DocumentReferenceResponseModelWritable | DocumentTypePropertyTypeReferenceResponseModel | MediaReferenceResponseModel | MediaTypePropertyTypeReferenceResponseModel | MemberReferenceResponseModel | MemberTypePropertyTypeReferenceResponseModel>;
 };
 
 export type PagedModelDocumentItemResponseModelWritable = {

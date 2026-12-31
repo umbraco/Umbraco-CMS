@@ -1,7 +1,7 @@
 using Umbraco.Cms.Api.Management.ViewModels;
+using Umbraco.Cms.Api.Management.ViewModels.TrackedReferences;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Api.Management.ViewModels.TrackedReferences;
 
 namespace Umbraco.Cms.Api.Management.Mapping.TrackedReferences;
 
@@ -18,6 +18,7 @@ public class TrackedReferenceViewModelsMapDefinition : IMapDefinition
     public void DefineMaps(IUmbracoMapper mapper)
     {
         mapper.Define<RelationItemModel, DocumentReferenceResponseModel>((source, context) => new DocumentReferenceResponseModel(), Map);
+        mapper.Define<RelationItemModel, DocumentBlueprintReferenceResponseModel>((source, context) => new DocumentBlueprintReferenceResponseModel(), Map);
         mapper.Define<RelationItemModel, MediaReferenceResponseModel>((source, context) => new MediaReferenceResponseModel(), Map);
         mapper.Define<RelationItemModel, MemberReferenceResponseModel>((source, context) => new MemberReferenceResponseModel(), Map);
         mapper.Define<RelationItemModel, DocumentTypePropertyTypeReferenceResponseModel>((source, context) => new DocumentTypePropertyTypeReferenceResponseModel(), Map);
@@ -34,6 +35,20 @@ public class TrackedReferenceViewModelsMapDefinition : IMapDefinition
         target.Id = source.NodeKey;
         target.Name = source.NodeName;
         target.Published = source.NodePublished;
+        target.DocumentType = new TrackedReferenceDocumentType
+        {
+            Id = source.ContentTypeKey,
+            Alias = source.ContentTypeAlias,
+            Icon = source.ContentTypeIcon,
+            Name = source.ContentTypeName,
+        };
+    }
+
+    // Umbraco.Code.MapAll
+    private void Map(RelationItemModel source, DocumentBlueprintReferenceResponseModel target, MapperContext context)
+    {
+        target.Id = source.NodeKey;
+        target.Name = source.NodeName;
         target.DocumentType = new TrackedReferenceDocumentType
         {
             Id = source.ContentTypeKey,
