@@ -4,6 +4,7 @@ import { manifests as userSectionManifests } from './section/manifests.js';
 import { manifests as currentUserManifests } from './current-user/manifests.js';
 import { manifests as userPermissionManifests } from './user-permission/manifests.js';
 import { manifests as changePasswordManifests } from './change-password/manifests.js';
+import * as entryPointModule from './entry-point.js';
 
 // We need to load any components that are not loaded by the user management bundle to register them in the browser.
 import './user-group/components/index.js';
@@ -29,5 +30,11 @@ export const extensions = [
 		js: {
 			manifests,
 		},
+	},
+	{
+		name: 'User Management Entry Point',
+		alias: 'Umb.EntryPoint.UserManagement',
+		type: 'backofficeEntryPoint',
+		js: entryPointModule,
 	},
 ];

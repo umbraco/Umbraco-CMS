@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbQueryMapperForJsonPaths } from './query-mapper-json-paths.function.js';
 import { assert } from 'chai';
 

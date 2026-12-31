@@ -64,7 +64,7 @@ public interface IDocumentPresentationFactory
     /// validating each culture's publish and unpublish schedule for correctness (e.g., ensuring times are in the future and unpublish is after publish).
     /// </summary>
     /// <param name="requestModel">The request model containing culture-specific scheduling information for publishing documents.</param>
-    /// <returns>An <see cref="Attempt{List{CulturePublishScheduleModel}, ContentPublishingOperationStatus}"/> containing the resulting list of culture publish schedules if validation succeeds, or a failure status with partial results if validation fails.</returns>
+    /// <returns>An <see cref="Attempt{TResult, TStatus}"/> with a <see cref="List{T}"/> of <see cref="CulturePublishScheduleModel"/> and a <see cref="ContentPublishingOperationStatus"/>, containing the resulting list of culture publish schedules if validation succeeds, or a failure status with partial results if validation fails.</returns>
     Attempt<List<CulturePublishScheduleModel>, ContentPublishingOperationStatus> CreateCulturePublishScheduleModels(
         PublishDocumentRequestModel requestModel)
     {

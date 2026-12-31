@@ -1,6 +1,6 @@
 import { UmbSignalRReconnectPolicy } from './signalr-reconnect-policy.js';
 import type { RetryContext } from '@umbraco-cms/backoffice/external/signalr';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const retryContext = (previousRetryCount: number): RetryContext => ({
 	previousRetryCount,

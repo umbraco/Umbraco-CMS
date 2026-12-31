@@ -1,6 +1,7 @@
 import { UmbBlockRefNameSlotMixin } from './block-ref-name-slot.mixin.js';
 import type { UmbBlockLabelUfmValueType } from '../../types.js';
-import { aTimeout, elementUpdated, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, elementUpdated, fixture, html } from '@open-wc/testing-helpers';
 import { customElement, property } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
