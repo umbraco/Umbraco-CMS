@@ -155,7 +155,9 @@ public class SecuritySettings
     public bool MemberRequireUniqueEmail { get; set; } = StaticMemberRequireUniqueEmail;
 
     /// <summary>
-    ///     Gets or sets the set of allowed characters for a username
+    ///     Gets or sets the characters allowed in the usernames of back-office users and members.
+    ///     Set to an empty string to allow any character, matching ASP.NET Core Identity's
+    ///     <c>UserOptions.AllowedUserNameCharacters</c>.
     /// </summary>
     [DefaultValue(StaticAllowedUserNameCharacters)]
     public string AllowedUserNameCharacters { get; set; } = StaticAllowedUserNameCharacters;
@@ -281,7 +283,7 @@ public class SecuritySettings
     ///     for the <c>Umbraco:CMS:Security:UserPassword</c> configuration section.
     ///     <para>
     ///         Do not use this property to read password configuration at runtime.
-    ///         Inject <see cref="IOptions{UserPasswordConfigurationSettings}"/> directly instead,
+    ///         Inject <see cref="Microsoft.Extensions.Options.IOptions{UserPasswordConfigurationSettings}"/> directly instead,
     ///         as that is the canonical registration used by all consumers.
     ///     </para>
     ///     <para>
@@ -299,12 +301,13 @@ public class SecuritySettings
     ///     for the <c>Umbraco:CMS:Security:MemberPassword</c> configuration section.
     ///     <para>
     ///         Do not use this property to read password configuration at runtime.
-    ///         Inject <see cref="IOptions{MemberPasswordConfigurationSettings}"/> directly instead,
+    ///         Inject <see cref="Microsoft.Extensions.Options.IOptions{MemberPasswordConfigurationSettings}"/> directly instead,
     ///         as that is the canonical registration used by all consumers.
     ///     </para>
     ///     <para>
     ///         TODO (V18): Remove the standalone <see cref="MemberPasswordConfigurationSettings"/>
     ///         registration and consolidate all consumers to use this property.
     ///     </para>
+    /// </remarks>
     public MemberPasswordConfigurationSettings MemberPassword { get; set; } = new();
 }

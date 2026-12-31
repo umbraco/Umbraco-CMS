@@ -413,7 +413,7 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Install
         /// <param name="plan">The Umbraco plan describing the upgrade steps.</param>
         /// <returns>A <see cref="Result"/> indicating the outcome of the upgrade, or <c>null</c> if no result is available.</returns>
         /// <remarks>
-        /// This method is obsolete. Use <see cref="UpgradeSchemaAndDataAsync"/> instead.
+        /// This method is obsolete. Use <see cref="UpgradeSchemaAndDataAsync(UmbracoPlan)"/> instead.
         /// </remarks>
         [Obsolete("Use UpgradeSchemaAndDataAsync instead. Scheduled for removal in Umbraco 18.")]
         public Result? UpgradeSchemaAndData(UmbracoPlan plan) => UpgradeSchemaAndData((MigrationPlan)plan);
@@ -424,7 +424,7 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Install
         /// <param name="plan">The migration plan to apply for upgrading the schema and data.</param>
         /// <returns>A <see cref="Result"/> indicating the outcome of the upgrade operation, or <c>null</c> if the upgrade did not produce a result.</returns>
         /// <remarks>
-        /// This method is obsolete. Use <see cref="UpgradeSchemaAndDataAsync"/> instead. Scheduled for removal in Umbraco 18.
+        /// This method is obsolete. Use <see cref="UpgradeSchemaAndDataAsync(MigrationPlan)"/> instead. Scheduled for removal in Umbraco 18.
         /// </remarks>
         [Obsolete("Use UpgradeSchemaAndDataAsync instead. Scheduled for removal in Umbraco 18.")]
         public Result? UpgradeSchemaAndData(MigrationPlan plan) => UpgradeSchemaAndDataAsync(plan).GetAwaiter().GetResult();
@@ -460,7 +460,7 @@ namespace Umbraco.Cms.Infrastructure.Migrations.Install
                 var upgrader = new Upgrader(plan);
                 ExecutedMigrationPlan result = await upgrader.ExecuteAsync(_migrationPlanExecutor, _scopeProvider, _keyValueService).ConfigureAwait(false);
 
-                _aggregator.Publish(new UmbracoPlanExecutedNotification { ExecutedPlan = result });
+                await _aggregator.PublishAsync(new UmbracoPlanExecutedNotification { ExecutedPlan = result });
 
                 // The migration may have failed, it this is the case, we throw the exception now that we've taken care of business.
                 if (result.Successful is false && result.Exception is not null)

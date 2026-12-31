@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration;
 using Umbraco.Cms.Core.Semver;
-using Umbraco.Cms.Infrastructure.Migrations.Upgrade.V_17_5_0;
 
 namespace Umbraco.Cms.Infrastructure.Migrations.Upgrade;
 
@@ -187,8 +186,15 @@ public partial class UmbracoPlan : MigrationPlan
         To<V_17_4_0.AddExternalMemberTables>("{D7E8F9A0-B1C2-4D3E-A5F6-7890ABCDEF12}");
         To<V_17_4_0.FixLabelDataTypeDbTypeFromConfiguration>("{3F9B6A1C-7D84-4E2B-9C15-6A2E8F3D5B47}");
 
-        // To 17.5.0
-        To<AddAuditLogTriggerAndTypeAlias>("{A3B7C1D9-E4F5-4A6B-8C2D-9E0F1A2B3C4D}");
+        // To 17.6.0
+        To<V_17_6_0.AddContentTypeIdIndexForContent>("{3A1A8047-74AE-491A-B2C4-0BAE4A1289EC}");
+
+        // To 17.10.0
+        To<V_17_10_0.RepairDocumentUrlSegmentsAndAliases>("{5B8E2C47-91D3-4A6F-B2E8-7C1D0F3A9E54}");
+        To<V_17_10_0.AddEnvironmentIdentifier>("{88FC7160-9CF3-42B6-B1F4-3329950546CD}");
+
+        // To 17.11.0
+        To<V_17_11_0.AddAuditLogTriggerAndTypeAlias>("{A3B7C1D9-E4F5-4A6B-8C2D-9E0F1A2B3C4D}");
 
         // To 18.0.0
         // TODO (V18): Enable on 18 branch
@@ -225,9 +231,9 @@ public partial class UmbracoPlan : MigrationPlan
             if (match.Success)
             {
                 trackedVersion = new SemVersion(
-                    int.Parse(match.Groups[1].Value),
-                    int.Parse(match.Groups[2].Value),
-                    int.Parse(match.Groups[3].Value));
+                    int.Parse(match.Groups[1].ValueSpan),
+                    int.Parse(match.Groups[2].ValueSpan),
+                    int.Parse(match.Groups[3].ValueSpan));
             }
 
             if (string.Equals(transition.TargetState, state, StringComparison.OrdinalIgnoreCase))

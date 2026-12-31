@@ -8,39 +8,33 @@ import {
 	UMB_CREATE_FROM_BLUEPRINT_DOCUMENT_WORKSPACE_PATH_PATTERN,
 	UMB_DOCUMENT_COLLECTION_ALIAS,
 	UMB_DOCUMENT_ENTITY_TYPE,
+	UMB_DOCUMENT_RECYCLE_BIN_ROOT_WORKSPACE_PATH,
 	UMB_DOCUMENT_SAVE_MODAL,
-	UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS,
 	UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN,
-	UMB_USER_PERMISSION_DOCUMENT_CREATE,
-	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
+	UMB_DOCUMENT_PERMISSION_CREATE,
+	UMB_DOCUMENT_PERMISSION_UPDATE,
 } from '../../constants.js';
 import { UmbDocumentValidationRepository } from '../../repository/validation/index.js';
 import { UMB_DOCUMENT_CONFIGURATION_CONTEXT } from '../../index.js';
+import { UMB_DOCUMENTS_SECTION_PATH } from '../../../section/paths.js';
 import { UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD, UMB_DOCUMENT_WORKSPACE_ALIAS } from '../constants.js';
-import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
-import { umbPeekError } from '@umbraco-cms/backoffice/notification';
 import { UmbContentDetailWorkspaceContextBase } from '@umbraco-cms/backoffice/content';
-import { UmbDeprecation, type UmbVariantGuardRule } from '@umbraco-cms/backoffice/utils';
+import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { UmbDocumentBlueprintDetailRepository } from '@umbraco-cms/backoffice/document-blueprint';
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
-import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
-import {
-	UmbEntityRestoredFromRecycleBinEvent,
-	UmbEntityTrashedEvent,
-	UmbIsTrashedEntityContext,
-} from '@umbraco-cms/backoffice/recycle-bin';
+import { UmbPreviewController } from '@umbraco-cms/backoffice/preview';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import {
+	UmbEntityDetailWorkspacePermissionBridgeController,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
+import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
+import type { UmbWorkspaceActionExecutionOptions } from '@umbraco-cms/backoffice/workspace';
 import type { UmbContentWorkspaceContext } from '@umbraco-cms/backoffice/content';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbDocumentTypeDetailModel } from '@umbraco-cms/backoffice/document-type';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
-import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
-import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
-import { UmbPreviewRepository } from '@umbraco-cms/backoffice/preview';
 
 type ContentModel = UmbDocumentDetailModel;
 type ContentTypeModel = UmbDocumentTypeDetailModel;
@@ -68,13 +62,9 @@ export class UmbDocumentWorkspaceContext
 
 	readonly templateId = this._data.createObservablePartOfCurrent((data) => data?.template?.unique || null);
 
-	#isTrashedContext = new UmbIsTrashedEntityContext(this);
 	#entityContentTypeContext = new UmbEntityContentTypeEntityContext(this);
 	#documentSegmentRepository = new UmbDocumentSegmentRepository(this);
-	#actionEventContext?: typeof UMB_ACTION_EVENT_CONTEXT.TYPE;
-	#localize = new UmbLocalizationController(this);
-	#previewWindow?: WindowProxy | null = null;
-	#previewWindowDocumentId?: string | null = null;
+	#previewController = new UmbPreviewController(this);
 
 	constructor(host: UmbControllerHost) {
 		super(host, {
@@ -116,12 +106,6 @@ export class UmbDocumentWorkspaceContext
 			};
 		});
 
-		this.consumeContext(UMB_ACTION_EVENT_CONTEXT, (actionEventContext) => {
-			this.#removeEventListeners();
-			this.#actionEventContext = actionEventContext;
-			this.#addEventListeners();
-		});
-
 		this.observe(
 			this.contentTypeUnique,
 			(unique) => {
@@ -134,26 +118,10 @@ export class UmbDocumentWorkspaceContext
 			null,
 		);
 
-		this.observe(
-			this.isNew,
-			(isNew) => {
-				if (isNew === undefined) return;
-				if (isNew) {
-					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_DOCUMENT_CREATE,
-						'You do not have permission to create documents.',
-					);
-				} else {
-					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_DOCUMENT_UPDATE,
-						'You do not have permission to update documents.',
-					);
-				}
-			},
-			null,
-		);
-
-		this.observe(this.isTrashed, (isTrashed) => this.#onTrashStateChange(isTrashed));
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_DOCUMENT_PERMISSION_CREATE,
+			update: UMB_DOCUMENT_PERMISSION_UPDATE,
+		});
 
 		this.routes.setRoutes([
 			{
@@ -206,25 +174,13 @@ export class UmbDocumentWorkspaceContext
 		]);
 	}
 
-	#enforceUserPermission(verb: string, message: string) {
-		// We set the initial permission state to false because the condition is false by default and only execute the callback if it changes.
-		this.#handleUserPermissionChange(verb, false, message);
-
-		createExtensionApiByAlias(this, UMB_DOCUMENT_USER_PERMISSION_CONDITION_ALIAS, [
-			{
-				config: {
-					allOf: [verb],
-				},
-				onChange: (permitted: boolean) => {
-					this.#handleUserPermissionChange(verb, permitted, message);
-				},
-			},
-		]);
-	}
-
-	override resetState(): void {
-		super.resetState();
-		this.#isTrashedContext.setIsTrashed(false);
+	protected override _getNavigationParentItemPath(entity: UmbEntityModel | undefined): string | undefined {
+		if (!entity?.unique) {
+			return this._data.getCurrent()?.isTrashed
+				? UMB_DOCUMENT_RECYCLE_BIN_ROOT_WORKSPACE_PATH
+				: UMB_DOCUMENTS_SECTION_PATH;
+		}
+		return UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN.generateAbsolute({ unique: entity.unique });
 	}
 
 	protected override async _loadSegmentsFor(unique: string): Promise<void> {
@@ -273,7 +229,10 @@ export class UmbDocumentWorkspaceContext
 		});
 	}
 
-	/** @deprecated will be removed in v.18 */
+	/**
+	 * @deprecated will be removed in v.18
+	 * @returns {string} The collection alias.
+	 */
 	getCollectionAlias() {
 		return UMB_DOCUMENT_COLLECTION_ALIAS;
 	}
@@ -306,13 +265,13 @@ export class UmbDocumentWorkspaceContext
 		this._data.updateCurrent({ template: templateUnique ? { unique: templateUnique } : null });
 	}
 
-	protected override async _handleSave() {
+	protected override async _handleSave(executionOptions?: UmbWorkspaceActionExecutionOptions) {
 		const elementStyle = (this.getHostElement() as HTMLElement).style;
 		elementStyle.setProperty('--uui-color-invalid', 'var(--uui-color-warning)');
 		elementStyle.setProperty('--uui-color-invalid-emphasis', 'var(--uui-color-warning-emphasis)');
 		elementStyle.setProperty('--uui-color-invalid-standalone', 'var(--uui-color-warning-standalone)');
 		elementStyle.setProperty('--uui-color-invalid-contrast', 'var(--uui-color-warning-contrast)');
-		await super._handleSave();
+		await super._handleSave(executionOptions);
 	}
 
 	public async saveAndPreview(urlProviderAlias?: string): Promise<void> {
@@ -344,46 +303,12 @@ export class UmbDocumentWorkspaceContext
 			await this.performCreateOrUpdate(variantIds, saveData);
 		}
 
-		// Check if preview window is still open and showing the same document
-		// If so, just focus it and let SignalR handle the refresh
-		try {
-			if (this.#previewWindow && !this.#previewWindow.closed && this.#previewWindowDocumentId === unique) {
-				this.#previewWindow.focus();
-				return;
-			}
-		} catch {
-			// Window reference is stale, continue to create new preview session
-			this.#previewWindow = null;
-			this.#previewWindowDocumentId = null;
-		}
-
-		// Preview not open, create new preview session and open window
-		const previewRepository = new UmbPreviewRepository(this);
-		const previewUrlData = await previewRepository.getPreviewUrl(
+		await this.#previewController.preview({
 			unique,
 			urlProviderAlias,
-			firstVariantId.culture ?? undefined,
-			firstVariantId.segment ?? undefined,
-		);
-
-		if (previewUrlData.url) {
-			// Add cache-busting parameter to ensure the preview tab reloads with the new preview session
-			const previewUrl = new URL(previewUrlData.url, window.document.baseURI);
-			previewUrl.searchParams.set('rnd', Date.now().toString());
-			this.#previewWindow = window.open(previewUrl.toString(), `umbpreview-${unique}`);
-			this.#previewWindowDocumentId = unique;
-			this.#previewWindow?.focus();
-			return;
-		}
-
-		if (previewUrlData.message) {
-			umbPeekError(this._host, {
-				color: 'danger',
-				headline: this.#localize.term('general_preview'),
-				message: previewUrlData.message,
-			});
-			throw new Error(previewUrlData.message);
-		}
+			culture: firstVariantId.culture,
+			segment: firstVariantId.segment,
+		});
 	}
 
 	public createPropertyDatasetContext(
@@ -391,68 +316,6 @@ export class UmbDocumentWorkspaceContext
 		variantId: UmbVariantId,
 	): UmbDocumentPropertyDatasetContext {
 		return new UmbDocumentPropertyDatasetContext(host, this, variantId);
-	}
-
-	async #handleUserPermissionChange(identifier: string, permitted: boolean, message: string) {
-		if (permitted) {
-			this.readOnlyGuard?.removeRule(identifier);
-			return;
-		}
-
-		this.readOnlyGuard?.addRule({
-			unique: identifier,
-			message,
-			/* This guard is a bit backwards. The rule is permitted to be read-only.
-			If the user does not have permission, we set it to true = permitted to be read-only. */
-			permitted: true,
-		});
-	}
-
-	#addEventListeners() {
-		this.#actionEventContext?.addEventListener(UmbEntityTrashedEvent.TYPE, this.#onRecycleBinEvent as EventListener);
-		this.#actionEventContext?.addEventListener(
-			UmbEntityRestoredFromRecycleBinEvent.TYPE,
-			this.#onRecycleBinEvent as EventListener,
-		);
-	}
-
-	#removeEventListeners() {
-		this.#actionEventContext?.removeEventListener(UmbEntityTrashedEvent.TYPE, this.#onRecycleBinEvent as EventListener);
-		this.#actionEventContext?.removeEventListener(
-			UmbEntityRestoredFromRecycleBinEvent.TYPE,
-			this.#onRecycleBinEvent as EventListener,
-		);
-	}
-
-	#onRecycleBinEvent = (event: UmbEntityTrashedEvent | UmbEntityRestoredFromRecycleBinEvent) => {
-		const unique = this.getUnique();
-		const entityType = this.getEntityType();
-		if (event.getUnique() !== unique || event.getEntityType() !== entityType) return;
-		this.reload();
-	};
-
-	#onTrashStateChange(isTrashed?: boolean) {
-		this.#isTrashedContext.setIsTrashed(isTrashed ?? false);
-
-		const guardUnique = `UMB_PREVENT_EDIT_TRASHED_ITEM`;
-
-		if (!isTrashed) {
-			this.readOnlyGuard.removeRule(guardUnique);
-			return;
-		}
-
-		const rule: UmbVariantGuardRule = {
-			unique: guardUnique,
-			permitted: true,
-		};
-
-		// TODO: Change to use property write guard when it supports making the name read-only.
-		this.readOnlyGuard.addRule(rule);
-	}
-
-	public override destroy(): void {
-		this.#removeEventListeners();
-		super.destroy();
 	}
 }
 

@@ -1,6 +1,8 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -18,6 +20,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Install;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Runtime;
+using Umbraco.Cms.Infrastructure.Sync;
 using IHostingEnvironment = Umbraco.Cms.Core.Hosting.IHostingEnvironment;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Infrastructure.Runtime;
@@ -339,9 +342,161 @@ public class CoreRuntimeTests
             Times.Once);
     }
 
+    /// <summary>
+    /// A disposed runtime holds no subscriptions to process-wide events, so it (and the services it references)
+    /// can be collected when the host it belongs to is discarded.
+    /// </summary>
+    [Test]
+    public async Task Dispose_AllowsRuntimeToBeCollected()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: true);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(runtime.IsAlive);
+    }
+
+    /// <summary>
+    /// Stopping the runtime is the start of the application shutting down, so the runtime stays subscribed to
+    /// unhandled exceptions (which keeps it alive) until it is disposed.
+    /// </summary>
+    [Test]
+    public async Task StopAsync_KeepsRuntimeSubscribedToUnhandledExceptions()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: false);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        try
+        {
+            Assert.IsTrue(runtime.IsAlive);
+        }
+        finally
+        {
+            (runtime.Target as CoreRuntime)?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// However often a runtime is started, it subscribes to unhandled exceptions once, so disposing it leaves
+    /// nothing that keeps it alive.
+    /// </summary>
+    [Test]
+    public async Task Dispose_AllowsRuntimeStartedMoreThanOnceToBeCollected()
+    {
+        WeakReference runtime = await StartAndStopRuntime(dispose: true, starts: 2);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(runtime.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> StartAndStopRuntime(bool dispose, int starts = 1)
+    {
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupAllNotifications(eventAggregator);
+
+        var sut = CreateSut(CreateMockRuntimeState(RuntimeLevel.Run).Object, eventAggregator.Object);
+
+        for (var start = 0; start < starts; start++)
+        {
+            await sut.StartAsync(CancellationToken.None);
+        }
+
+        await sut.StopAsync(CancellationToken.None);
+
+        if (dispose)
+        {
+            sut.Dispose();
+        }
+
+        return new WeakReference(sut);
+    }
+
+    /// <summary>
+    /// On a normal startup at Run level, CoreRuntime resolves the shared IServerRoleElector from its optional
+    /// service provider and makes it attempt to elect the server role before the starting notification is
+    /// published. The election guard/mechanics themselves belong to ServerRoleElector - see
+    /// ServerRoleElectorTests - this only verifies CoreRuntime's own responsibility: resolving and calling it.
+    /// </summary>
+    [Test]
+    public async Task StartAsync_WhenRunLevel_CallsServerRoleElector()
+    {
+        var runtimeState = CreateMockRuntimeState(RuntimeLevel.Run);
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupAllNotifications(eventAggregator);
+
+        var serverRoleElector = new Mock<IServerRoleElector>();
+        IServiceProvider serviceProvider = CreateServiceProvider(serverRoleElector.Object);
+
+        var sut = CreateSut(runtimeState.Object, eventAggregator.Object, serviceProvider);
+
+        await sut.StartAsync(CancellationToken.None);
+
+        serverRoleElector.Verify(x => x.TryElectOnceAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Below Run level (e.g. Install, where no connection string is configured yet) the election attempt
+    /// must not run at all.
+    /// </summary>
+    [Test]
+    public async Task StartAsync_WhenNotRunLevel_DoesNotCallServerRoleElector()
+    {
+        var runtimeState = CreateMockRuntimeState(RuntimeLevel.Install);
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupAllNotifications(eventAggregator);
+
+        var serverRoleElector = new Mock<IServerRoleElector>();
+        IServiceProvider serviceProvider = CreateServiceProvider(serverRoleElector.Object);
+
+        var sut = CreateSut(runtimeState.Object, eventAggregator.Object, serviceProvider);
+
+        await sut.StartAsync(CancellationToken.None);
+
+        serverRoleElector.Verify(x => x.TryElectOnceAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// When no IServerRoleElector is registered (e.g. a minimal test harness with no service provider at all,
+    /// covered by every other test in this fixture via CreateSut's default null serviceProvider), StartAsync
+    /// must not throw and must still publish the starting notification.
+    /// </summary>
+    [Test]
+    public async Task StartAsync_WhenNoServerRoleElectorRegistered_DoesNotFailStartup()
+    {
+        var runtimeState = CreateMockRuntimeState(RuntimeLevel.Run);
+        var eventAggregator = new Mock<IEventAggregator>();
+        SetupAllNotifications(eventAggregator);
+
+        IServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+        var sut = CreateSut(runtimeState.Object, eventAggregator.Object, serviceProvider);
+
+        Assert.DoesNotThrowAsync(() => sut.StartAsync(CancellationToken.None));
+
+        eventAggregator.Verify(
+            x => x.PublishAsync(It.IsAny<UmbracoApplicationStartingNotification>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    private static IServiceProvider CreateServiceProvider(IServerRoleElector serverRoleElector)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(serverRoleElector);
+        return services.BuildServiceProvider();
+    }
+
     private static CoreRuntime CreateSut(
         IRuntimeState runtimeState,
-        IEventAggregator eventAggregator)
+        IEventAggregator eventAggregator,
+        IServiceProvider? serviceProvider = null)
     {
         var loggerFactory = NullLoggerFactory.Instance;
 
@@ -368,7 +523,7 @@ public class CoreRuntimeTests
             eventAggregator,
             Mock.Of<IHostingEnvironment>(),
             Mock.Of<IUmbracoVersion>(),
-            null,
+            serviceProvider,
             lifetime.Object);
     }
 
@@ -424,6 +579,8 @@ public class CoreRuntimeTests
         mock.Setup(x => x.PublishAsync(It.IsAny<UmbracoApplicationStoppedNotification>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
+#pragma warning disable CS0618 // Type or member is obsolete
         mock.Setup(x => x.Publish(It.IsAny<INotification>()));
+#pragma warning restore CS0618 // Type or member is obsolete
     }
 }

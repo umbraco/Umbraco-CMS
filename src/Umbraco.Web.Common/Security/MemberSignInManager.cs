@@ -73,7 +73,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         {
             var ipAddress = _ipResolver.GetCurrentRequestIpAddress();
             var reason = GetFailedLoginReason(result);
-            _eventAggregator.Publish(new MemberLoginFailedNotification(ipAddress, user.Key, reason));
+            await _eventAggregator.PublishAsync(new MemberLoginFailedNotification(ipAddress, user.Key, reason));
         }
 
         return result;
@@ -215,7 +215,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
 
         if (result.RequiresTwoFactor)
         {
-            NotifyRequiresTwoFactor(user);
+            await NotifyRequiresTwoFactorAsync(user);
         }
 
         return result;
@@ -234,6 +234,9 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         // If there are no autolink options then the attempt is failed (user does not exist)
         if (autoLinkOptions == null || !autoLinkOptions.AutoLinkExternalAccount)
         {
+            Logger.LogInformation(
+                "External login auto-link skipped for provider '{LoginProvider}': auto-linking is not enabled for this provider.",
+                loginInfo.LoginProvider);
             return SignInResult.Failed;
         }
 
@@ -242,6 +245,12 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         // we are allowing auto-linking/creating of local accounts
         if (email.IsNullOrWhiteSpace())
         {
+            // Only claim *types* are logged here, never claim values, to avoid leaking personal
+            // information such as email addresses or names into the logs.
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': no claim resolving to ClaimTypes.Email was present. Available claim types: {ClaimTypes}",
+                loginInfo.LoginProvider,
+                string.Join(", ", loginInfo.Principal.Claims.Select(c => c.Type).Distinct()));
             return AutoLinkSignInResult.FailedNoEmail;
         }
 
@@ -274,7 +283,10 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         var name = loginInfo.Principal?.Identity?.Name;
         if (name.IsNullOrWhiteSpace())
         {
-            throw new InvalidOperationException("The Name value cannot be null");
+            Logger.LogWarning(
+                "External login auto-link failed for provider '{LoginProvider}': a Name value could not be resolved for the new user, and creating a user without a name is not supported.",
+                loginInfo.LoginProvider);
+            return AutoLinkSignInResult.FailedNoName;
         }
 
         autoLinkUser = MemberIdentityUser.CreateNew(email!, email!, autoLinkOptions.DefaultMemberTypeAlias, autoLinkOptions.DefaultIsApproved, name);
@@ -319,7 +331,40 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
             }
 
             LogFailedExternalLogin(loginInfo, autoLinkUser);
+
+            // The member was created above for this login only, so a refusal must not leave it behind.
+            await DeleteMemberCreatedForRefusedLoginAsync(autoLinkUser, loginInfo);
             return ExternalLoginSignInResult.NotAllowed;
+        }
+    }
+
+    private async Task DeleteMemberCreatedForRefusedLoginAsync(MemberIdentityUser createdMember, ExternalLoginInfo loginInfo)
+    {
+        try
+        {
+            IdentityResult deleteResult = await UserManager.DeleteAsync(createdMember);
+            if (deleteResult.Succeeded)
+            {
+                Logger.LogInformation(
+                    "Removed the member created for a login refused by external authentication provider '{LoginProvider}'. Member key: '{MemberKey}'",
+                    loginInfo.LoginProvider,
+                    createdMember.Key);
+                return;
+            }
+
+            Logger.LogError(
+                "Could not remove the member created for a login refused by external authentication provider '{LoginProvider}'. Member key: '{MemberKey}'. Errors: {Errors}",
+                loginInfo.LoginProvider,
+                createdMember.Key,
+                deleteResult.Errors.Select(x => x.Description));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Could not remove the member created for a login refused by external authentication provider '{LoginProvider}'. Member key: '{MemberKey}'",
+                loginInfo.LoginProvider,
+                createdMember.Key);
         }
     }
 
@@ -377,9 +422,10 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
 
     private void LogFailedExternalLogin(ExternalLoginInfo loginInfo, MemberIdentityUser user) =>
         Logger.LogWarning(
-            "The AutoLinkOptions of the external authentication provider '{LoginProvider}' have refused the login based on the OnExternalLogin method. Affected user id: '{UserId}'",
+            "The AutoLinkOptions of the external authentication provider '{LoginProvider}' have refused the login based on the OnExternalLogin method. Affected user id: '{UserId}', key: '{UserKey}'",
             loginInfo.LoginProvider,
-            user.Id);
+            user.Id,
+            user.Key);
 
     /// <inheritdoc />
     protected override async Task<SignInResult> HandleSignIn(MemberIdentityUser? user, string? username, SignInResult result)
@@ -392,7 +438,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         {
             if (user is not null)
             {
-                _eventAggregator.Publish(new MemberLoginSuccessNotification(ipAddress, user.Key));
+                await _eventAggregator.PublishAsync(new MemberLoginSuccessNotification(ipAddress, user.Key));
             }
         }
         else if (result.RequiresTwoFactor is false)
@@ -404,7 +450,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
             // - Failed 2FA verification (user is not null) via TwoFactorSignInAsync
             // Note: password failures for existing users are handled by PasswordSignInAsync(TUser) override.
             var reason = user is null ? MemberLoginFailedReason.MemberNotFound : GetFailedLoginReason(result);
-            _eventAggregator.Publish(new MemberLoginFailedNotification(ipAddress, user?.Key, reason));
+            await _eventAggregator.PublishAsync(new MemberLoginFailedNotification(ipAddress, user?.Key, reason));
         }
 
         return result;
@@ -420,7 +466,7 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
 
         if (user is not null)
         {
-            _eventAggregator.Publish(new MemberLogoutSuccessNotification(ipAddress, user.Key));
+            await _eventAggregator.PublishAsync(new MemberLogoutSuccessNotification(ipAddress, user.Key));
         }
     }
 
@@ -431,7 +477,17 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         _ => MemberLoginFailedReason.InvalidCredentials,
     };
 
+    [Obsolete("Use NotifyRequiresTwoFactorAsync instead. Scheduled for removal in Umbraco 21.")]
     protected void NotifyRequiresTwoFactor(MemberIdentityUser user) => Notify(
+        user,
+        currentUser => new MemberTwoFactorRequestedNotification(currentUser.Key));
+
+    /// <summary>
+    ///     Publishes a <see cref="MemberTwoFactorRequestedNotification" /> for the specified member.
+    /// </summary>
+    /// <param name="user">The member that is required to complete two-factor authentication.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task NotifyRequiresTwoFactorAsync(MemberIdentityUser user) => NotifyAsync(
         user,
         currentUser => new MemberTwoFactorRequestedNotification(currentUser.Key));
 
@@ -439,7 +495,17 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         where T : INotification
     {
         T notification = createNotification(currentUser);
+#pragma warning disable CS0618 // Type or member is obsolete
         _eventAggregator.Publish(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
+        return notification;
+    }
+
+    private async Task<T> NotifyAsync<T>(MemberIdentityUser currentUser, Func<MemberIdentityUser, T> createNotification)
+        where T : INotification
+    {
+        T notification = createNotification(currentUser);
+        await _eventAggregator.PublishAsync(notification);
         return notification;
     }
 
@@ -462,6 +528,8 @@ public class MemberSignInManager : UmbracoSignInManager<MemberIdentityUser>, IMe
         public static AutoLinkSignInResult FailedNotLinked { get; } = new() { Succeeded = false };
 
         public static AutoLinkSignInResult FailedNoEmail { get; } = new() { Succeeded = false };
+
+        public static AutoLinkSignInResult FailedNoName { get; } = new() { Succeeded = false };
 
         public IReadOnlyCollection<string> Errors { get; } = Array.Empty<string>();
 

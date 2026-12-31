@@ -1,4 +1,5 @@
 import type { UmbUserItemModel } from '../../repository/index.js';
+import type { UmbUserDetailModel } from '../../types.js';
 import { UmbUserPickerInputContext } from './user-input.context.js';
 import {
 	css,
@@ -14,7 +15,11 @@ import { splitStringToArray } from '@umbraco-cms/backoffice/utils';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
-import { UMB_VALIDATION_EMPTY_LOCALIZATION_KEY, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
+import {
+	isAboveZeroAndBelowMinimum,
+	UMB_VALIDATION_EMPTY_LOCALIZATION_KEY,
+	UmbFormControlMixin,
+} from '@umbraco-cms/backoffice/validation';
 import type { UmbRepositoryItemsStatus } from '@umbraco-cms/backoffice/repository';
 
 // TODO: Shall we rename to 'umb-input-user'? [LK]
@@ -32,6 +37,7 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 		},
 		identifier: 'Umb.SorterIdentifier.InputUser',
 		itemSelector: 'umb-entity-item-ref',
+		disabledItemSelector: '[error]',
 		containerSelector: 'uui-ref-list',
 		onChange: ({ model }) => {
 			this.selection = model;
@@ -46,7 +52,22 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 	 * @default false
 	 */
 	@property({ type: Boolean, reflect: true })
-	readonly = false;
+	public get readonly(): boolean {
+		return this.#readonly;
+	}
+	public set readonly(value: boolean) {
+		this.#readonly = value;
+		this.#updateSorterEnabled();
+	}
+	#readonly = false;
+
+	#updateSorterEnabled() {
+		if (this.readonly || this.max === 1) {
+			this.#sorter.disable();
+		} else {
+			this.#sorter.enable();
+		}
+	}
 
 	/**
 	 * Sets the input to required, meaning validation will fail if the value is empty.
@@ -73,13 +94,13 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 	}
 
 	/**
-	 * Min validation message.
-	 * @type {boolean}
+	 * Min validation message. When not set, a localized message stating the minimum and how many more items are needed is used.
+	 * @type {string}
 	 * @attr
-	 * @default
+	 * @default undefined
 	 */
 	@property({ type: String, attribute: 'min-message' })
-	minMessage = 'This field needs more items';
+	minMessage?: string;
 
 	/**
 	 * This is a maximum amount of selected items in this input.
@@ -93,16 +114,17 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 	}
 	public set max(value: number) {
 		this.#pickerContext.max = value;
+		this.#updateSorterEnabled();
 	}
 
 	/**
-	 * Max validation message.
-	 * @type {boolean}
+	 * Max validation message. When not set, a localized message stating the maximum and how many items are over it is used.
+	 * @type {string}
 	 * @attr
-	 * @default
+	 * @default undefined
 	 */
 	@property({ type: String, attribute: 'max-message' })
-	maxMessage = 'This field exceeds the allowed amount of items';
+	maxMessage?: string;
 
 	@property({ type: Array })
 	public set selection(uniques: Array<string>) {
@@ -119,6 +141,17 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 	}
 	public override get value(): string | undefined {
 		return this.selection.join(',');
+	}
+
+	/**
+	 * Prevents items from being picked while browsing. Items for which this returns false are shown but cannot be picked.
+	 */
+	@property({ type: Object, attribute: false })
+	public set browsePickableFilter(value: ((user: UmbUserDetailModel) => boolean) | undefined) {
+		this.#pickerContext.setModalData({ ...this.#pickerContext.getModalData(), pickableFilter: value });
+	}
+	public get browsePickableFilter(): ((user: UmbUserDetailModel) => boolean) | undefined {
+		return this.#pickerContext.getModalData()?.pickableFilter;
 	}
 
 	@state()
@@ -143,13 +176,25 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 
 		this.addValidator(
 			'rangeUnderflow',
-			() => this.minMessage,
-			() => !!this.min && this.#pickerContext.getSelection().length < this.min,
+			() =>
+				this.minMessage ||
+				this.localize.term(
+					'validation_entriesShort',
+					this.min,
+					(this.min ?? 0) - this.#pickerContext.getSelection().length,
+				),
+			() => isAboveZeroAndBelowMinimum(this.#pickerContext.getSelection().length, this.min),
 		);
 
 		this.addValidator(
 			'rangeOverflow',
-			() => this.maxMessage,
+			() =>
+				this.maxMessage ||
+				this.localize.term(
+					'validation_entriesExceed',
+					this.max,
+					this.#pickerContext.getSelection().length - (this.max ?? 0),
+				),
 			() => !!this.max && this.#pickerContext.getSelection().length > this.max,
 		);
 
@@ -196,7 +241,9 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 			<uui-ref-list>
 				${repeat(
 					this._statuses,
-					(status) => status.unique,
+					// Re-key on error state so the sorter re-evaluates `disabledItemSelector` when an item settles
+					// into "not found" — the sorter only checks this when an element is first mounted.
+					(status) => `${status.unique}:${status.state.type === 'error'}`,
 					(status) => this.#renderItem(status),
 				)}
 			</uui-ref-list>
@@ -215,7 +262,7 @@ export class UmbUserInputElement extends UmbFormControlMixin<string, typeof UmbL
 				.errorMessage=${status.state.error}
 				.errorDetail=${isError ? unique : undefined}
 				?standalone=${this.max === 1}
-				?readonly=${this.readonly}>
+				?readonly=${this.readonly || isError}>
 				<uui-action-bar slot="actions">
 					<uui-button
 						label=${this.localize.term('general_remove')}

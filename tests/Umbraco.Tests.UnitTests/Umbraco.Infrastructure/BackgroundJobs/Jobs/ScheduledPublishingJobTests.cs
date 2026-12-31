@@ -3,9 +3,11 @@
 
 using System.Data;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Scoping;
@@ -60,8 +62,25 @@ public class ScheduledPublishingJobTests
         _mockAuditTriggerAccessor.Verify(x => x.Set(It.IsAny<AuditTrigger>()), Times.Never);
     }
 
+    [Test]
+    public void Period_And_AlignToClock_Reflect_Configured_Settings()
+    {
+        var sut = CreateScheduledPublishing(settings: new ScheduledPublishingSettings
+        {
+            Period = TimeSpan.FromSeconds(10),
+            AlignToClock = true,
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(TimeSpan.FromSeconds(10), sut.Period);
+            Assert.IsTrue(sut.AlignToClock);
+        });
+    }
+
     private ScheduledPublishingJob CreateScheduledPublishing(
-        bool enabled = true)
+        bool enabled = true,
+        ScheduledPublishingSettings? settings = null)
     {
         if (enabled)
         {
@@ -96,6 +115,9 @@ public class ScheduledPublishingJobTests
 
         _mockAuditTriggerAccessor = new Mock<IAuditTriggerAccessor>();
 
+        var scheduledPublishingSettings =
+            Mock.Of<IOptionsMonitor<ScheduledPublishingSettings>>(x => x.CurrentValue == (settings ?? new ScheduledPublishingSettings()));
+
         return new ScheduledPublishingJob(
             _mockContentService.Object,
             mockUmbracoContextFactory.Object,
@@ -103,6 +125,7 @@ public class ScheduledPublishingJobTests
             mockServerMessenger.Object,
             mockScopeProvider.Object,
             TimeProvider.System,
+            scheduledPublishingSettings,
             _mockAuditTriggerAccessor.Object);
     }
 

@@ -1,7 +1,8 @@
 import type { UmbLocalizationSet, UmbLocalizationSetBase } from './localization.manager.js';
 import { umbLocalizationManager } from './localization.manager.js';
 import { UmbLocalizationController } from './localization.controller.js';
-import { aTimeout, elementUpdated, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, elementUpdated, fixture, html } from '@open-wc/testing-helpers';
 import { LitElement, customElement, property } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -83,8 +84,8 @@ describe('UmbLocalizationController', () => {
 
 	beforeEach(async () => {
 		umbLocalizationManager.registerManyLocalizations([english, danish, danishRegional]);
-		document.documentElement.lang = initialLanguage;
-		document.documentElement.dir = 'ltr';
+		umbLocalizationManager.documentLanguage = initialLanguage;
+		umbLocalizationManager.documentDirection = 'ltr';
 		await aTimeout(0);
 		const host = {
 			getHostElement: () => document.createElement('div'),
@@ -107,7 +108,7 @@ describe('UmbLocalizationController', () => {
 	});
 
 	it('should update the language when the language changes', async () => {
-		document.documentElement.lang = danishRegional.$code;
+		umbLocalizationManager.documentLanguage = danishRegional.$code;
 		await aTimeout(0);
 		expect(controller.lang()).to.equal(danishRegional.$code);
 	});
@@ -117,7 +118,7 @@ describe('UmbLocalizationController', () => {
 	});
 
 	it('should update the dir when the dir changes', async () => {
-		document.documentElement.dir = 'rtl';
+		umbLocalizationManager.documentDirection = 'rtl';
 		await aTimeout(0);
 		expect(controller.dir()).to.equal('rtl');
 	});
@@ -129,7 +130,7 @@ describe('UmbLocalizationController', () => {
 
 		it('should update the term when the language changes', async () => {
 			// Change language
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.term('close')).to.equal('Luk');
@@ -137,7 +138,7 @@ describe('UmbLocalizationController', () => {
 
 		it('should provide a secondary term when the term is not found on the regional language', async () => {
 			// Load Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.term('notOnRegional')).to.equal('Not on regional');
@@ -145,7 +146,7 @@ describe('UmbLocalizationController', () => {
 
 		it('should provide a fallback term from the fallback language when the term is not found on primary or secondary', async () => {
 			// Load Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.term('close')).to.equal('Luk'); // Primary
@@ -225,7 +226,7 @@ describe('UmbLocalizationController', () => {
 			expect(controller.date(new Date(2020, 11, 31))).to.equal('12/31/2020');
 
 			// Switch browser to Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.date(new Date(2020, 11, 31))).to.equal('31.12.2020');
@@ -258,7 +259,7 @@ describe('UmbLocalizationController', () => {
 			const enResult = controller.dateTime(date);
 
 			// Switch browser to Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			const daResult = controller.dateTime(date);
@@ -280,7 +281,7 @@ describe('UmbLocalizationController', () => {
 
 		it('should update the number when the language changes', async () => {
 			// Switch browser to Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.number(123456.789)).to.equal('123.456,789');
@@ -300,7 +301,7 @@ describe('UmbLocalizationController', () => {
 
 		it('should update the relative time when the language changes', async () => {
 			// Switch browser to Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.relativeTime(2, 'days')).to.equal('om 2 dage');
@@ -380,7 +381,7 @@ describe('UmbLocalizationController', () => {
 
 		it('should handle the three-tier fallback before using defaultValue', async () => {
 			// Switch to Danish regional
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			// Primary (da-dk) has 'close'
@@ -401,7 +402,7 @@ describe('UmbLocalizationController', () => {
 			expect(controller.termOrDefault('close', 'X')).to.equal('Close');
 
 			// Switch to Danish
-			document.documentElement.lang = danishRegional.$code;
+			umbLocalizationManager.documentLanguage = danishRegional.$code;
 			await aTimeout(0);
 
 			expect(controller.termOrDefault('close', 'X')).to.equal('Luk');
@@ -502,3 +503,4 @@ describe('UmbLocalizationController', () => {
 		});
 	});
 });
+

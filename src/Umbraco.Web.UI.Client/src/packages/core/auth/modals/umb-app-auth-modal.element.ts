@@ -1,13 +1,18 @@
-import { UmbModalBaseElement } from '../../modal/index.js';
-import type { UmbModalAppAuthConfig, UmbModalAppAuthValue } from './umb-app-auth-modal.token.js';
 import { UMB_AUTH_CONTEXT } from '../auth.context.token.js';
+import type { UmbModalAppAuthConfig, UmbModalAppAuthValue } from './umb-app-auth-modal.token.js';
+import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 
 import '../components/umb-auth-view.element.js';
 
 @customElement('umb-app-auth-modal')
 export class UmbAppAuthModalElement extends UmbModalBaseElement<UmbModalAppAuthConfig, UmbModalAppAuthValue> {
+	#succeeded = false;
+
+	// Runs once, although both the authorization state and the sign-in view report the same success
 	#onSuccess = () => {
+		if (this.#succeeded) return;
+		this.#succeeded = true;
 		this.value = { success: true };
 		this._submitModal();
 	};

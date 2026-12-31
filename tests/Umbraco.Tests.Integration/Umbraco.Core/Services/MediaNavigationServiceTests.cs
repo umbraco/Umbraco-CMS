@@ -7,7 +7,7 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Core.Services;
 internal sealed partial class MediaNavigationServiceTests : MediaNavigationServiceTestsBase
 {
     [SetUp]
-    public async Task Setup()
+    public new async Task Setup()
     {
         // Album
         //    - Image 1
@@ -67,7 +67,7 @@ internal sealed partial class MediaNavigationServiceTests : MediaNavigationServi
         // Create node at media root
         var createModel = CreateMediaCreateModel("Album 2", notCreatedAlbumKey, FolderMediaType.Key);
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             await MediaEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
         }

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbContentDetailWorkspaceTypeTransformController } from './content-detail-workspace-type-transform.controller.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
@@ -11,9 +11,12 @@ import type { UmbLanguageDetailModel } from '@umbraco-cms/backoffice/language';
 @customElement('umb-test-workspace-host')
 class UmbTestWorkspaceHostElement extends UmbControllerHostElementMixin(HTMLElement) {
 	#propertyTypesState = new UmbObjectState<Array<UmbPropertyTypeModel> | undefined>(undefined);
+	#ownerContentTypeState = new UmbObjectState<{ variesByCulture?: boolean } | undefined>(undefined);
 
 	structure = {
 		contentTypeProperties: this.#propertyTypesState.asObservable(),
+		ownerContentTypeObservablePart: <R>(fn: (contentType: { variesByCulture?: boolean } | undefined) => R) =>
+			this.#ownerContentTypeState.asObservablePart(fn),
 	};
 
 	#data: UmbContentDetailModel<UmbEntityVariantModel> | undefined;

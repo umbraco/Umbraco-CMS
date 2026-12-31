@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbClipboardLocalStorageManager } from './clipboard-local-storage.manager.js';
 import { UMB_CLIPBOARD_ENTRY_ENTITY_TYPE } from './clipboard-entry/entity.js';
 import type { UmbClipboardEntryDetailModel } from './clipboard-entry/index.js';
@@ -101,6 +101,32 @@ describe('UmbClipboardLocalStorageManager', () => {
 		it('returns a single entry from local storage', async () => {
 			const entry = await manager.getEntry('2');
 			expect(entry).to.deep.equal(clipboardEntries[1]);
+		});
+	});
+
+	describe('insecure contexts', () => {
+		it('stores and retrieves entries when crypto.subtle is unavailable', async () => {
+			// http://<ip> origins are insecure contexts where the browser removes crypto.subtle;
+			// simulate that by shadowing the globals for the duration of the test.
+			// isSecureContext is an own property of window, so its descriptor must be restored;
+			// crypto.subtle is a prototype getter, so deleting the shadowing own property suffices.
+			const originalIsSecureContext = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
+			Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
+			Object.defineProperty(window.crypto, 'subtle', { value: undefined, configurable: true });
+			try {
+				const insecureManager = new UmbClipboardLocalStorageManager(hostElement);
+				await insecureManager.setEntries(clipboardEntries);
+				const { entries, total } = await insecureManager.getEntries();
+				expect(entries).to.deep.equal(clipboardEntries);
+				expect(total).to.equal(clipboardEntries.length);
+			} finally {
+				if (originalIsSecureContext) {
+					Object.defineProperty(window, 'isSecureContext', originalIsSecureContext);
+				} else {
+					delete (window as { isSecureContext?: boolean }).isSecureContext;
+				}
+				delete (window.crypto as { subtle?: SubtleCrypto }).subtle;
+			}
 		});
 	});
 

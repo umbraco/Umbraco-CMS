@@ -1,41 +1,18 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { getCharacterCountState, isCharacterLimitExceeded } from './character-count.js';
 
 describe('getCharacterCountState', () => {
-	it('is not visible when far from limit', () => {
-		const state = getCharacterCountState(100, 50);
-		expect(state.visible).to.be.false;
-		expect(state.remaining).to.equal(50);
-	});
-
-	it('is visible at exactly 20% remaining', () => {
-		const state = getCharacterCountState(100, 80);
-		expect(state.visible).to.be.true;
-		expect(state.remaining).to.equal(20);
-	});
-
-	it('is visible when within 20% of limit', () => {
-		const state = getCharacterCountState(100, 90);
-		expect(state.visible).to.be.true;
-		expect(state.remaining).to.equal(10);
-	});
-
-	it('is visible at exactly 0 remaining', () => {
-		const state = getCharacterCountState(100, 100);
-		expect(state.visible).to.be.true;
-		expect(state.remaining).to.equal(0);
-	});
-
-	it('is not visible when limit is exceeded', () => {
-		const state = getCharacterCountState(100, 105);
-		expect(state.visible).to.be.false;
-		expect(state.remaining).to.equal(-5);
-	});
-
-	it('handles small maxChars correctly', () => {
-		const state = getCharacterCountState(5, 4);
-		expect(state.visible).to.be.true;
-		expect(state.remaining).to.equal(1);
+	it.each([
+		{ name: 'is not visible when far from limit', maxChars: 100, length: 50, visible: false, remaining: 50 },
+		{ name: 'is visible at exactly 20% remaining', maxChars: 100, length: 80, visible: true, remaining: 20 },
+		{ name: 'is visible when within 20% of limit', maxChars: 100, length: 90, visible: true, remaining: 10 },
+		{ name: 'is visible at exactly 0 remaining', maxChars: 100, length: 100, visible: true, remaining: 0 },
+		{ name: 'is not visible when limit is exceeded', maxChars: 100, length: 105, visible: false, remaining: -5 },
+		{ name: 'handles small maxChars correctly', maxChars: 5, length: 4, visible: true, remaining: 1 },
+	])('$name', ({ maxChars, length, visible, remaining }) => {
+		const state = getCharacterCountState(maxChars, length);
+		expect(state.visible).to.equal(visible);
+		expect(state.remaining).to.equal(remaining);
 	});
 });
 
