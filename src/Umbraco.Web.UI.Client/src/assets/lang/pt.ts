@@ -279,6 +279,7 @@ export default {
 		noVariantsToProcess: 'Não há variantes disponíveis',
 		releaseDate: 'Publicar em',
 		unpublishDate: 'Despublicar em',
+		scheduleForAllLanguages: 'Agendar para todos os idiomas selecionados',
 		removeDate: 'Limpar data',
 		setDate: 'Definir data',
 		sortDone: 'A ordem foi atualizada',
@@ -1297,10 +1298,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Cores',
-		colorsDescription: 'Adicionar, remover ou ordenar cores',
-		showLabelTitle: 'Incluir etiquetas?',
-		showLabelDescription:
-			'Armazena cores como um objeto JSON contendo tanto a string hexadecimal da cor como a etiqueta, em vez de apenas a string hexadecimal.',
+		colorsDescription:
+			'Adicione, remova ou ordene cores. Dê a cada cor uma etiqueta para que as tecnologias de apoio a possam identificar, mesmo quando as etiquetas não são mostradas.',
+		showLabelTitle: 'Mostrar etiquetas?',
+		showLabelDescription: 'Mostra a etiqueta de cada cor no seletor de cores, em vez de apenas a cor.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'Só pode selecionar itens do(s) tipo(s): %0%',
@@ -1448,6 +1449,17 @@ export default {
 			'Arraste os diferentes itens para cima ou para baixo abaixo para definir como devem ser organizados. Ou clique nos cabeçalhos das colunas para ordenar toda a coleção de itens',
 		sortPleaseWait: 'Por favor, aguarde. Os itens estão a ser ordenados, isto pode demorar um pouco.',
 		sortEmptyState: 'Este nó não tem nós filhos para ordenar',
+		sortByFieldHeadline: 'Ordenar por campo',
+		sortByFieldSentence: 'Ordenar todos os itens filhos por',
+		sortByFieldDirectionLabel: 'Direção',
+		sortByFieldAscending: 'Ascendente',
+		sortByFieldDescending: 'Descendente',
+		sortByFieldNameOption: 'Nome',
+		sortByFieldCreateDateOption: 'Criado',
+		sortByFieldUpdateDateOption: 'Última edição',
+		sortIndividuallyHeadline: 'Ordenar individualmente',
+		sortByFieldCultureSentence: 'em',
+		sortByFieldCultureLabel: 'Idioma',
 	},
 	speechBubbles: {
 		validationFailedHeader: 'Validação',
@@ -2478,10 +2490,10 @@ export default {
 		searchThisMessageWithGoogle: 'Pesquisar esta mensagem com Google',
 		searchWithBing: 'Pesquisar Com Bing',
 		searchThisMessageWithBing: 'Pesquisar esta mensagem com Bing',
-		searchOurUmbraco: 'Pesquisar Our Umbraco',
-		searchThisMessageOnOurUmbracoForumsAndDocs: 'Pesquisar esta mensagem nos fóruns e docs do Our Umbraco',
-		searchOurUmbracoWithGoogle: 'Pesquisar Our Umbraco com Google',
-		searchOurUmbracoForumsUsingGoogle: 'Pesquisar nos fóruns do Our Umbraco usando Google',
+		searchOurUmbraco: 'Pesquisar Umbraco',
+		searchThisMessageOnOurUmbracoForumsAndDocs: 'Pesquisar esta mensagem nos fóruns e docs do Umbraco',
+		searchOurUmbracoWithGoogle: 'Pesquisar Umbraco com Google',
+		searchOurUmbracoForumsUsingGoogle: 'Pesquisar nos fóruns do Umbraco usando Google',
 		searchUmbracoSource: 'Pesquisar Código Fonte Umbraco',
 		searchWithinUmbracoSourceCodeOnGithub: 'Pesquisar no código fonte do Umbraco no GitHub',
 		searchUmbracoIssues: 'Pesquisar Problemas Umbraco',
@@ -2559,10 +2571,6 @@ export default {
 			'Obrigado por escolher o Umbraco - achamos que isto pode ser o início de algo bonito. Embora possa parecer esmagador no início, fizemos muito para tornar a curva de aprendizagem o mais suave e rápida possível.',
 	},
 	welcomeDashboard: {
-		ourUmbracoHeadline: 'Our Umbraco - A Comunidade Mais Amigável',
-		ourUmbracoDescription:
-			'Our Umbraco, o site oficial da comunidade, é o seu balcão único para tudo relacionado com o Umbraco. Quer precise de uma resposta a uma pergunta, plugins interessantes ou um guia de como fazer algo no Umbraco, a melhor e mais amigável comunidade do mundo está apenas a um clique de distância.',
-		ourUmbracoButton: 'Visitar Our Umbraco',
 		documentationHeadline: 'Documentação',
 		documentationDescription: 'Encontre as respostas para todas as suas perguntas sobre o Umbraco',
 		communityHeadline: 'Comunidade',
@@ -2753,10 +2761,12 @@ export default {
 		analyticsLevelSavedSuccess: 'Nível de telemetria guardado!',
 		analyticsDescription:
 			'Para melhorar o Umbraco e adicionar nova funcionalidade com base na informação mais relevante possível, gostaríamos de recolher informação de sistema e de utilização da sua instalação.<br>Dados agregados serão partilhados regularmente, bem como aprendizagens destas métricas.<br>Esperamos que nos ajude a recolher alguns dados valiosos.<br><br><strong>NÃO</strong> recolheremos quaisquer dados pessoais como conteúdo, código, informação do utilizador, e todos os dados serão totalmente anonimizados.',
-		minimalLevelDescription: 'Apenas enviaremos um ID de site anonimizado para nos informar que o site existe.',
-		basicLevelDescription: 'Enviaremos um ID de site anonimizado, versão do Umbraco e pacotes instalados',
+		minimalLevelDescription:
+			'Apenas enviaremos um ID de site e um ID de ambiente anonimizados para nos informar que o site existe.',
+		basicLevelDescription:
+			'Enviaremos um ID de site e um ID de ambiente anonimizados, versão do Umbraco e pacotes instalados',
 		detailedLevelDescription:
-			'Enviaremos: <ul><li>ID de site anonimizado, versão do Umbraco e pacotes instalados.</li><li>Número de: Nós raiz, Nós de conteúdo, Multimédia, Tipos de Documento, Modelos, Idiomas, Domínios, Grupo de utilizadores, Utilizadores, Membros, Fornecedores de login externo do backoffice e Editores de propriedade em uso.</li><li>Informação do sistema: Servidor web, SO do servidor, framework do servidor, idioma do SO do servidor e fornecedor da base de dados.</li><li>Definições de configuração: Modo ModelsBuilder, se existe caminho Umbraco personalizado, ambiente ASP, se a API de entrega está ativada e permite acesso público, e se está em modo de debug.</li></ul> <em>Poderemos alterar o que enviamos no nível Detalhado no futuro. Se assim for, será listado acima.<br>Ao escolher "Detalhado", concorda com a recolha de informação anonimizada atual e futura.</em>',
+			'Enviaremos: <ul><li>ID de site e ID de ambiente anonimizados, versão do Umbraco e pacotes instalados.</li><li>Número de: Nós raiz, Nós de conteúdo, Multimédia, Tipos de Documento, Modelos, Idiomas, Domínios, Grupo de utilizadores, Utilizadores, Membros, Fornecedores de login externo do backoffice e Editores de propriedade em uso.</li><li>Informação do sistema: Servidor web, SO do servidor, framework do servidor, idioma do SO do servidor e fornecedor da base de dados.</li><li>Definições de configuração: Modo ModelsBuilder, se existe caminho Umbraco personalizado, ambiente ASP, se a API de entrega está ativada e permite acesso público, e se está em modo de debug.</li></ul> <em>Poderemos alterar o que enviamos no nível Detalhado no futuro. Se assim for, será listado acima.<br>Ao escolher "Detalhado", concorda com a recolha de informação anonimizada atual e futura.</em>',
 	},
 	routing: {
 		routeNotFoundTitle: 'Não encontrado',

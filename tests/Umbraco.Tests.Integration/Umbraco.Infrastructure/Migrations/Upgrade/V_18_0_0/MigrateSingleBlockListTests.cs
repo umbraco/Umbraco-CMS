@@ -7,7 +7,6 @@ using NPoco;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -25,7 +24,6 @@ using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Migrations.Upgrade.V_18_0_0;
 
@@ -576,7 +574,7 @@ internal sealed class MigrateSingleBlockListTests : UmbracoIntegrationTest
 
     private async Task AssertDataTypeIsSingleBlockAsync(int dataTypeId)
     {
-        using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
+        await using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
 
         Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
             .Select<DataTypeDto>()
@@ -618,7 +616,7 @@ internal sealed class MigrateSingleBlockListTests : UmbracoIntegrationTest
 
     private async Task<string?> GetStoredValueAsync(int contentId, string propertyAlias)
     {
-        using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
+        await using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
 
         Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
             .Select<PropertyDataDto>()

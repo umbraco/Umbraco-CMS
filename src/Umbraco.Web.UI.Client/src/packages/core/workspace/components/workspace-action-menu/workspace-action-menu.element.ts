@@ -73,7 +73,10 @@ export class UmbWorkspaceActionMenuElement extends UmbLitElement {
 						${repeat(
 							this.items,
 							(ext) => ext.alias,
-							(ext) => ext.component,
+							(ext, i) =>
+								html`${i > 0 && ext.manifest?.separatorBefore
+									? html`<umb-separator></umb-separator>`
+									: nothing}${ext.component}`,
 						)}
 					</uui-scroll-container>
 				</umb-popover-layout>
@@ -91,6 +94,11 @@ export class UmbWorkspaceActionMenuElement extends UmbLitElement {
 			#expand-symbol {
 				/* TODO: remove this hack and use a proper UUI symbol for this */
 				transform: rotate(-90deg);
+			}
+
+			/* The symbol turns the other way in right-to-left, so turn it back to keep the caret pointing up. */
+			#expand-symbol:dir(rtl) {
+				transform: rotate(90deg);
 			}
 
 			#expand-symbol[open] {

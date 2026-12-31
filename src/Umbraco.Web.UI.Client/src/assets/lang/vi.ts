@@ -282,6 +282,7 @@ export default {
 		noVariantsToProcess: 'Không có biến thể nào có sẵn',
 		releaseDate: 'Xuất bản vào',
 		unpublishDate: 'Hủy xuất bản vào',
+		scheduleForAllLanguages: 'Lên lịch cho tất cả ngôn ngữ đã chọn',
 		removeDate: 'Xóa ngày',
 		setDate: 'Đặt ngày',
 		sortDone: 'Thứ tự sắp xếp đã được cập nhật',
@@ -1458,6 +1459,17 @@ export default {
 			'Kéo các mục khác nhau lên hoặc xuống bên dưới để đặt cách chúng nên được sắp xếp. Hoặc nhấp vào tiêu đề cột để sắp xếp toàn bộ bộ sưu tập các mục',
 		sortPleaseWait: 'Vui lòng chờ. Các mục đang được sắp xếp, điều này có thể mất một thời gian.',
 		sortEmptyState: 'Nút này không có nút con nào để sắp xếp',
+		sortByFieldHeadline: 'Sắp xếp theo trường',
+		sortByFieldSentence: 'Sắp xếp tất cả các mục con theo',
+		sortByFieldDirectionLabel: 'Hướng',
+		sortByFieldAscending: 'Tăng dần',
+		sortByFieldDescending: 'Giảm dần',
+		sortByFieldNameOption: 'Tên',
+		sortByFieldCreateDateOption: 'Ngày tạo',
+		sortByFieldUpdateDateOption: 'Chỉnh sửa lần cuối',
+		sortIndividuallyHeadline: 'Sắp xếp riêng lẻ',
+		sortByFieldCultureSentence: 'bằng',
+		sortByFieldCultureLabel: 'Ngôn ngữ',
 	},
 	speechBubbles: {
 		validationFailedHeader: 'Xác thực',
@@ -2480,10 +2492,10 @@ export default {
 		searchThisMessageWithGoogle: 'Tìm kiếm tin nhắn này với Google',
 		searchWithBing: 'Tìm kiếm với Bing',
 		searchThisMessageWithBing: 'Tìm kiếm tin nhắn này bằng Bing',
-		searchOurUmbraco: 'Tìm kiếm Our Umbraco',
-		searchThisMessageOnOurUmbracoForumsAndDocs: 'Tìm kiếm thông báo này trên diễn đàn và tài liệu Our Umbraco',
-		searchOurUmbracoWithGoogle: 'Tìm kiếm Our Umbraco bằng Google',
-		searchOurUmbracoForumsUsingGoogle: 'Tìm kiếm diễn đàn Our Umbraco bằng Google',
+		searchOurUmbraco: 'Tìm kiếm Umbraco',
+		searchThisMessageOnOurUmbracoForumsAndDocs: 'Tìm kiếm thông báo này trên diễn đàn và tài liệu Umbraco',
+		searchOurUmbracoWithGoogle: 'Tìm kiếm Umbraco bằng Google',
+		searchOurUmbracoForumsUsingGoogle: 'Tìm kiếm diễn đàn Umbraco bằng Google',
 		searchUmbracoSource: 'Tìm kiếm mã nguồn Umbraco',
 		searchWithinUmbracoSourceCodeOnGithub: 'Tìm trong mã nguồn Umbraco trên GitHub',
 		searchUmbracoIssues: 'Tìm kiếm vấn đề của Umbraco',
@@ -2560,10 +2572,6 @@ export default {
 			'Cảm ơn bạn đã chọn Umbraco - chúng tôi nghĩ rằng đây có thể là khởi đầu của một điều gì đó tuyệt đẹp. Mặc dù có thể cảm thấy choáng ngợp vào đầu, nhưng chúng tôi đã làm rất nhiều để làm cho đường cong học tập trở nên mượt mà và nhanh chóng nhất có thể.',
 	},
 	welcomeDashboard: {
-		ourUmbracoHeadline: 'Our Umbraco – Cộng đồng thân thiện nhất',
-		ourUmbracoDescription:
-			'Our Umbraco, trang cộng đồng chính thức, là nơi tổng hợp mọi thứ về Umbraco. Dù bạn cần giải đáp thắc mắc, plugin thú vị hay hướng dẫn cách thực hiện trong Umbraco, cộng đồng thân thiện và tuyệt vời nhất thế giới chỉ cách bạn một cú nhấp chuột.',
-		ourUmbracoButton: 'Truy cập Our Umbraco',
 		documentationHeadline: 'Tài liệu',
 		documentationDescription: 'Tìm câu trả lời cho mọi thắc mắc về Umbraco của bạn',
 		communityHeadline: 'Cộng đồng',
@@ -2753,10 +2761,12 @@ export default {
 		analyticsLevelSavedSuccess: 'Mức độ telemetry đã được lưu!',
 		analyticsDescription:
 			'Để cải thiện Umbraco và bổ sung các chức năng mới dựa trên thông tin phù hợp nhất, chúng tôi muốn thu thập thông tin về hệ thống và cách sử dụng từ cài đặt của bạn..<br>Dữ liệu tổng hợp sẽ được chia sẻ định kỳ, cùng với những bài học rút ra từ các chỉ số này.<br>Hy vọng bạn sẽ giúp chúng tôi thu thập những dữ liệu giá trị.',
-		minimalLevelDescription: 'Chúng tôi chỉ gửi một ID trang ẩn danh để cho biết rằng trang web tồn tại.',
-		basicLevelDescription: 'Chúng tôi sẽ gửi một ID trang ẩn danh, phiên bản Umbraco và các gói đã cài đặt',
+		minimalLevelDescription:
+			'Chúng tôi chỉ gửi một ID trang và một ID môi trường ẩn danh để cho biết rằng trang web tồn tại.',
+		basicLevelDescription:
+			'Chúng tôi sẽ gửi một ID trang và một ID môi trường ẩn danh, phiên bản Umbraco và các gói đã cài đặt',
 		detailedLevelDescription:
-			'Chúng tôi sẽ gửi: <ul><li>ID trang web đã được ẩn danh, phiên bản Umbraco và các gói đã cài đặt.</li><li>Các số liệu: Số lượng nút gốc, nút nội dung, media, loại tài liệu, mẫu (template), ngôn ngữ, miền, nhóm người dùng, người dùng, thành viên, nhà cung cấp đăng nhập ngoài cho backoffice, và các trình chỉnh sửa thuộc tính đang được sử dụng.</li><li>Thông tin hệ thống: Máy chủ web, hệ điều hành máy chủ, framework của máy chủ, ngôn ngữ hệ điều hành máy chủ, và nhà cung cấp cơ sở dữ liệu.</li><li>Các thiết lập cấu hình: Chế độ ModelsBuilder, có hay không đường dẫn Umbraco tùy chỉnh, môi trường ASP, trạng thái bật/tắt của Delivery API và quyền truy cập công khai, cũng như trạng thái chạy chế độ debug.</li></ul> <em>Trong tương lai, chúng tôi có thể thay đổi nội dung dữ liệu được gửi ở mức “Chi tiết”. Nếu có, những thay đổi đó sẽ được liệt kê ở trên.<br>Bằng cách chọn “Chi tiết”, bạn đồng ý cho phép thu thập thông tin ẩn danh hiện tại và trong tương lai.</em>',
+			'Chúng tôi sẽ gửi: <ul><li>ID trang web và ID môi trường đã được ẩn danh, phiên bản Umbraco và các gói đã cài đặt.</li><li>Các số liệu: Số lượng nút gốc, nút nội dung, media, loại tài liệu, mẫu (template), ngôn ngữ, miền, nhóm người dùng, người dùng, thành viên, nhà cung cấp đăng nhập ngoài cho backoffice, và các trình chỉnh sửa thuộc tính đang được sử dụng.</li><li>Thông tin hệ thống: Máy chủ web, hệ điều hành máy chủ, framework của máy chủ, ngôn ngữ hệ điều hành máy chủ, và nhà cung cấp cơ sở dữ liệu.</li><li>Các thiết lập cấu hình: Chế độ ModelsBuilder, có hay không đường dẫn Umbraco tùy chỉnh, môi trường ASP, trạng thái bật/tắt của Delivery API và quyền truy cập công khai, cũng như trạng thái chạy chế độ debug.</li></ul> <em>Trong tương lai, chúng tôi có thể thay đổi nội dung dữ liệu được gửi ở mức “Chi tiết”. Nếu có, những thay đổi đó sẽ được liệt kê ở trên.<br>Bằng cách chọn “Chi tiết”, bạn đồng ý cho phép thu thập thông tin ẩn danh hiện tại và trong tương lai.</em>',
 	},
 	routing: {
 		routeNotFoundTitle: 'Không tìm thấy nội dung',

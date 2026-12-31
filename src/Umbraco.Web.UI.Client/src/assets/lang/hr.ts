@@ -1293,6 +1293,17 @@ export default {
 		sortHelp:
 			'Povucite različite stavke gore ili dolje ispod da postavite kako bi trebale biti raspoređene. Ili kliknite na\n       zaglavlja kolona za sortiranje cijele kolekcije stavki\n    ',
 		sortPleaseWait: 'Pričekajte. Stavke se sortiraju, ovo može potrajati.',
+		sortByFieldHeadline: 'Sortiraj po polju',
+		sortByFieldSentence: 'Sortiraj sve podređene stavke po',
+		sortByFieldDirectionLabel: 'Smjer',
+		sortByFieldAscending: 'Uzlazno',
+		sortByFieldDescending: 'Silazno',
+		sortByFieldNameOption: 'Naziv',
+		sortByFieldCreateDateOption: 'Kreirano',
+		sortByFieldUpdateDateOption: 'Zadnja izmjena',
+		sortIndividuallyHeadline: 'Sortiraj pojedinačno',
+		sortByFieldCultureSentence: 'na jeziku',
+		sortByFieldCultureLabel: 'Jezik',
 	},
 	speechBubbles: {
 		validationFailedHeader: 'Validacija',
@@ -2145,10 +2156,10 @@ export default {
 		searchThisMessageWithGoogle: 'Pretraži ovu poruku pomoću Google-a',
 		searchWithBing: 'Pretraži pomoću Bing-a',
 		searchThisMessageWithBing: 'Pretraži ovu poruku pomoću Bing-a',
-		searchOurUmbraco: 'Pretraži Our Umbraco',
-		searchThisMessageOnOurUmbracoForumsAndDocs: 'Pretraži ovu poruku na Our Umbraco forumu i dokumentaciji',
-		searchOurUmbracoWithGoogle: 'Pretraži Our Umbraco pomoću Google-a',
-		searchOurUmbracoForumsUsingGoogle: 'Pretraži Our Umbraco forume pomoću Google-a',
+		searchOurUmbraco: 'Pretraži Umbraco',
+		searchThisMessageOnOurUmbracoForumsAndDocs: 'Pretraži ovu poruku na Umbraco forumu i dokumentaciji',
+		searchOurUmbracoWithGoogle: 'Pretraži Umbraco pomoću Google-a',
+		searchOurUmbracoForumsUsingGoogle: 'Pretraži Umbraco forume pomoću Google-a',
 		searchUmbracoSource: 'Pretraži Umbraco Source',
 		searchWithinUmbracoSourceCodeOnGithub: 'Pretraži Umbraco source code on Github-u',
 		searchUmbracoIssues: 'Pretraži Umbraco Issues',
@@ -2370,9 +2381,10 @@ export default {
 		analyticsLevelSavedSuccess: 'Telemetrijska razina spremljena!',
 		analyticsDescription:
 			'\n      Kako bismo unaprijedili Umbraco i dodali nove funkcionalnosti na temelju relevantnih informacija,\n          <br>želimo prikupljati podatke o sustavu i uporabi iz vaše instalacije.\n          <br>Zbirni podaci bit će redovito dijeljeni, kao i saznanja dobivena iz tih metrika.\n          <br>Nadamo se da ćete nam pomoći prikupiti neke vrijedne podatke.\n          <br>\n          <br>NEĆEMO prikupljati osobne podatke poput sadržaja, koda, informacija o korisnicima, a svi podaci bit će potpuno anonimni.\n       ',
-		minimalLevelDescription: 'Poslat ćemo samo anonimni ID web-mjesta kako bismo znali da web-mjesto postoji.',
-		basicLevelDescription: 'Poslat ćemo anonimni ID web-mjesta, verziju Umbraco-a i instalirane pakete.',
+		minimalLevelDescription:
+			'Poslat ćemo samo anonimni ID web-mjesta i ID okruženja kako bismo znali da web-mjesto postoji.',
+		basicLevelDescription: 'Poslat ćemo anonimni ID web-mjesta i ID okruženja, verziju Umbraco-a i instalirane pakete.',
 		detailedLevelDescription:
-			'\n          Poslat ćemo:\n          <ul>\n            <li>Anonimni ID web-mjesta, verziju Umbraco-a i instalirane pakete.</li>\n            <li>Broj: korijenskih čvorova, čvorova sadržaja, makroa, medija, vrsta dokumenata, predložaka, jezika, domena, korisničkih grupa, korisnika, članova, vanjskih pružatelja prijave u Backoffice-u i uređivača svojstava u upotrebi.</li>\n            <li>Informacije o sustavu: web poslužitelj, operativni sustav poslužitelja, okvir poslužitelja, jezik operativnog sustava poslužitelja i pružatelj baze podataka.</li>\n            <li>Postavke konfiguracije: način Modelsbuilder-a, postoji li prilagođena putanja Umbraco-a, ASP okolina, je li omogućen dostavni API, dopušta li javni pristup i je li u načinu rada za otklanjanje pogrešaka.</li>\n          </ul>\n          <em>Moguće je da ćemo u budućnosti promijeniti podatke koje šaljemo na Detaljnoj razini. Ako se to dogodi, bit će navedeno iznad.\n          <br>Odabirom "Detaljno" pristajete na prikupljanje trenutnih i budućih anonimiziranih informacija.</em>\n       ',
+			'\n          Poslat ćemo:\n          <ul>\n            <li>Anonimni ID web-mjesta i ID okruženja, verziju Umbraco-a i instalirane pakete.</li>\n            <li>Broj: korijenskih čvorova, čvorova sadržaja, makroa, medija, vrsta dokumenata, predložaka, jezika, domena, korisničkih grupa, korisnika, članova, vanjskih pružatelja prijave u Backoffice-u i uređivača svojstava u upotrebi.</li>\n            <li>Informacije o sustavu: web poslužitelj, operativni sustav poslužitelja, okvir poslužitelja, jezik operativnog sustava poslužitelja i pružatelj baze podataka.</li>\n            <li>Postavke konfiguracije: način Modelsbuilder-a, postoji li prilagođena putanja Umbraco-a, ASP okolina, je li omogućen dostavni API, dopušta li javni pristup i je li u načinu rada za otklanjanje pogrešaka.</li>\n          </ul>\n          <em>Moguće je da ćemo u budućnosti promijeniti podatke koje šaljemo na Detaljnoj razini. Ako se to dogodi, bit će navedeno iznad.\n          <br>Odabirom "Detaljno" pristajete na prikupljanje trenutnih i budućih anonimiziranih informacija.</em>\n       ',
 	},
 } as UmbLocalizationDictionary;

@@ -1,107 +1,88 @@
 # Umbraco.Cms.Imaging.ImageSharp
 
+[← Repository root](../../CLAUDE.md)
+
 Image processing library using **ImageSharp 3.x** and **ImageSharp.Web** for on-the-fly image manipulation, resizing, cropping, and caching.
-
----
-
-## 1. Architecture
 
 **Type**: Class Library (NuGet Package)
 **Target Framework**: .NET 10.0
 **Purpose**: Provide image manipulation via query string parameters
 
-### Key Technologies
+## Key Technologies
 
 - **SixLabors.ImageSharp** - Image processing library
 - **SixLabors.ImageSharp.Web** - ASP.NET Core middleware for query string-based image manipulation
 
-### Dependencies
+Both packages validate a licence key at build time; the key and its renewal details are in [SIXLABORS-LICENSE.md](SIXLABORS-LICENSE.md).
 
-- `Umbraco.Web.Common` - Web infrastructure
+## Dependencies
 
-### Project Structure (7 source files)
+- [Umbraco.Web.Common](../Umbraco.Web.Common/CLAUDE.md) - Web infrastructure
+
+## Project Structure (13 source files)
 
 ```
 Umbraco.Cms.Imaging.ImageSharp/
 ├── ImageSharpComposer.cs                    # Auto-registration via IComposer
 ├── UmbracoBuilderExtensions.cs              # DI setup and middleware configuration
-├── ConfigureImageSharpMiddlewareOptions.cs  # Middleware options (caching, HMAC, size limits)
+├── ConfigureImageSharpMiddlewareOptions.cs  # Middleware options (caching, HMAC, size limits, decode throttle)
 ├── ConfigurePhysicalFileSystemCacheOptions.cs # File cache location
+├── ImageProcessingThrottleMiddleware.cs     # Bounds concurrent processing; owns the slot lifetime
+├── ImageProcessingSlot.cs                   # One request's claim on the concurrency limit
+├── ImageProcessingMemory.cs                 # Derives and applies the memory bounds (shared with ImageSharp2)
+├── ImageProcessingThrottle.cs               # How long a request waits, and how it is turned away
+├── ImageProcessingUnavailableException.cs   # Raised from the decode hook when the wait is given up on
 ├── ImageProcessors/
 │   └── CropWebProcessor.cs                  # Custom crop processor with EXIF awareness
 └── Media/
     ├── ImageSharpDimensionExtractor.cs      # Extract image dimensions (EXIF-aware)
-    └── ImageSharpImageUrlGenerator.cs       # Generate query string URLs for processing
+    ├── ImageSharpImageUrlGenerator.cs       # Generate query string URLs for processing
+    └── ImageSharpImageUrlTokenGenerator.cs  # Re-sign image URLs after an HMAC key rotation
 ```
 
-### Relationship to ImageSharp2
+## Relationship to ImageSharp2
 
 Two imaging packages exist:
 - **Umbraco.Cms.Imaging.ImageSharp** (this package) - Uses ImageSharp 3.x (default)
-- **Umbraco.Cms.Imaging.ImageSharp2** - Uses ImageSharp 2.x for backwards compatibility
+- **[Umbraco.Cms.Imaging.ImageSharp2](../Umbraco.Cms.Imaging.ImageSharp2/CLAUDE.md)** - Uses ImageSharp 2.x for backwards compatibility
 
 **Key difference**: ImageSharp 3.x WebP encoder defaults to Lossless (10x larger files), so this package explicitly sets `WebpFileFormatType.Lossy` at `ConfigureImageSharpMiddlewareOptions.cs:108-115`.
 
 ---
 
-## 2. Key Patterns
+## Docs
 
-### Query String Image Processing
+| Doc | Covers |
+|---|---|
+| [docs/memory-management.md](docs/memory-management.md) | `ImagingMemorySettings`: the pool cap, single-image ceiling and concurrency limit, how each is derived and when it engages, the two-stage decode throttle, startup logging, and why the bounds exist |
+| [docs/query-string-processing.md](docs/query-string-processing.md) | Query string parameters, EXIF orientation, HMAC request authorization, cache busting, WebP encoding, crop coordinates, supported file types, URL examples |
 
-Images are processed via URL query parameters handled by ImageSharp.Web middleware:
+## Read Before Acting
 
-| Parameter | Purpose | Example |
-|-----------|---------|---------|
-| `width` / `height` | Resize dimensions | `?width=800&height=600` |
-| `mode` | Crop mode (pad, crop, stretch, etc.) | `?mode=crop` |
-| `anchor` | Crop anchor position | `?anchor=center` |
-| `cc` | Crop coordinates (custom) | `?cc=0.1,0.1,0.1,0.1` |
-| `rxy` | Focal point | `?rxy=0.5,0.3` |
-| `format` | Output format | `?format=webp` |
-| `quality` | Compression quality | `?quality=80` |
-
-### Pipeline Integration
-
-ImageSharp middleware runs **before** static files in `UmbracoBuilderExtensions.cs:44-50`:
-```csharp
-options.AddFilter(new UmbracoPipelineFilter(nameof(ImageSharpComposer))
-{
-    PrePipeline = prePipeline => prePipeline.UseImageSharp()
-});
-```
-
-This ensures query strings are processed before serving static files.
-
-### EXIF Orientation Handling
-
-Both `ImageSharpDimensionExtractor` and `CropWebProcessor` account for EXIF rotation:
-
-```csharp
-// ImageSharpDimensionExtractor.cs:42-44 - Swap width/height for rotated images
-size = IsExifOrientationRotated(imageInfo)
-    ? new Size(imageInfo.Height, imageInfo.Width)
-    : new Size(imageInfo.Width, imageInfo.Height);
-```
-
-```csharp
-// CropWebProcessor.cs:64-65 - Transform crop coordinates for EXIF orientation
-Vector2 xy1 = ExifOrientationUtilities.Transform(new Vector2(left, top), Vector2.Zero, Vector2.One, orientation);
-```
-
-### HMAC Request Authorization
-
-When `HMACSecretKey` is configured, URLs are signed to prevent abuse (`ImageSharpImageUrlGenerator.cs:121-131`):
-```csharp
-if (_options.HMACSecretKey.Length != 0 && _requestAuthorizationUtilities is not null)
-{
-    var token = _requestAuthorizationUtilities.ComputeHMAC(uri, CommandHandling.Sanitize);
-    queryString.Add(RequestAuthorizationUtilities.TokenCommand, token);
-}
-```
+| Before you... | Read |
+|---|---|
+| Change memory bounds, the decode throttle or `ImageProcessingMemory` | [docs/memory-management.md](docs/memory-management.md) — also mirror the change in [Umbraco.Cms.Imaging.ImageSharp2](../Umbraco.Cms.Imaging.ImageSharp2/CLAUDE.md) where it is not a linked source |
+| Change middleware registration order | [Pipeline Integration](#pipeline-integration) |
+| Change URL generation, crop processing or HMAC signing | [docs/query-string-processing.md](docs/query-string-processing.md) |
+| Change size limits | [Security: Max Dimension Limits](#security-max-dimension-limits) |
 
 ---
 
-## 3. Configuration
+## Pipeline Integration
+
+The wiring lives in `UmbracoBuilderExtensions.cs`, in the pre-pipeline of the `ImageSharpComposer`
+pipeline filter, and its order matters:
+
+1. The memory bounds are applied first, while the pipeline is being built, so nothing can decode
+   before they are in force.
+2. `ImageProcessingThrottleMiddleware` is registered ahead of the imaging middleware, because it
+   must own the request before the decode hook fires.
+3. `UseImageSharp()` runs before static files, or the query string is ignored and the source is
+   served as-is.
+
+---
+
+## Configuration
 
 ### ImagingSettings (appsettings.json)
 
@@ -121,12 +102,22 @@ if (_options.HMACSecretKey.Length != 0 && _requestAuthorizationUtilities is not 
         "Resize": {
           "MaxWidth": 5000,
           "MaxHeight": 5000
+        },
+        "Memory": {
+          "Enabled": false,
+          "MaximumPoolSizeMegabytes": 0,
+          "MaximumConcurrentProcessing": 0,
+          "MaximumDecodedImageMegabytes": 0
         }
       }
     }
   }
 }
 ```
+
+### Memory Settings (`ImagingMemorySettings`)
+
+The `Memory` settings (off by default in v17/v18, on from v19) bound image processing memory. What each value is derived as, when each bound engages, and how a request waits are documented in [docs/memory-management.md](docs/memory-management.md).
 
 ### Security: Max Dimension Limits
 
@@ -136,15 +127,9 @@ if (_options.HMACSecretKey.Length != 0 && _requestAuthorizationUtilities is not 
 
 HMAC and the size limits do two separate jobs: HMAC controls *who* may request processing, while `MaxWidth`/`MaxHeight` control *how large* the output may be. The dimension ceiling therefore still applies to validly-signed requests — for legitimate (server-generated) URLs it is a no-op, and it remains a useful backstop if the HMAC secret key ever leaks.
 
-### Cache Busting
-
-Query parameters `rnd` or `v` trigger immutable cache headers (`ConfigureImageSharpMiddlewareOptions.cs:86-106`):
-- Disables `MustRevalidate`
-- Adds `immutable` directive
-
 ---
 
-## 4. Core Interfaces Implemented
+## Core Interfaces Implemented
 
 | Interface | Implementation | Purpose |
 |-----------|----------------|---------|
@@ -154,43 +139,11 @@ Query parameters `rnd` or `v` trigger immutable cache headers (`ConfigureImageSh
 
 ---
 
-## 5. Edge Cases
-
-### WebP Encoding Change (ImageSharp 3.x)
-
-`ConfigureImageSharpMiddlewareOptions.cs:108-115` - ImageSharp 3.x defaults WebP to Lossless for PNGs, creating ~10x larger files. This is overridden:
-```csharp
-options.Configuration.ImageFormatsManager.SetEncoder(
-    WebpFormat.Instance,
-    new WebpEncoder { FileFormat = WebpFileFormatType.Lossy });
-```
-
-### Crop Coordinates Format
-
-`CropWebProcessor.cs:50-56` - The `cc` parameter expects 4 values as distances from edges:
-- Format: `left,top,right,bottom` (0-1 range, percentages)
-- Right/bottom values are **distance from** those edges, not coordinates
-- Zero values (`0,0,0,0`) are ignored (no crop)
-
-### Supported File Types
-
-Dynamically determined from ImageSharp configuration (`ImageSharpDimensionExtractor.cs:24`):
-```csharp
-SupportedImageFileTypes = configuration.ImageFormats.SelectMany(f => f.FileExtensions).ToArray();
-```
-
-Default includes: jpg, jpeg, png, gif, bmp, webp, tiff, etc.
-
----
-
 ## Quick Reference
 
 ### Essential Commands
 
 ```bash
-# Build
-dotnet build src/Umbraco.Cms.Imaging.ImageSharp/Umbraco.Cms.Imaging.ImageSharp.csproj
-
 # Run tests
 dotnet test tests/Umbraco.Tests.UnitTests/ --filter "FullyQualifiedName~ImageSharp"
 ```
@@ -204,28 +157,8 @@ dotnet test tests/Umbraco.Tests.UnitTests/ --filter "FullyQualifiedName~ImageSha
 | `CropWebProcessor.cs` | Custom `cc` crop parameter |
 | `ImageSharpImageUrlGenerator.cs` | URL generation with HMAC signing |
 
-### URL Examples
-
-```
-# Basic resize
-/media/image.jpg?width=800
-
-# Crop to aspect ratio with focal point
-/media/image.jpg?width=800&height=600&mode=crop&rxy=0.5,0.3
-
-# Custom crop coordinates (10% from each edge)
-/media/image.jpg?cc=0.1,0.1,0.1,0.1
-
-# Format conversion with quality
-/media/image.jpg?format=webp&quality=80
-
-# Cache busted (immutable headers)
-/media/image.jpg?width=800&v=abc123
-```
-
 ### Getting Help
 
-- **Root Documentation**: `/CLAUDE.md`
 - **ImageSharp Docs**: https://docs.sixlabors.com/
 - **Umbraco Imaging**: https://docs.umbraco.com/umbraco-cms/reference/configuration/imagingsettings
 

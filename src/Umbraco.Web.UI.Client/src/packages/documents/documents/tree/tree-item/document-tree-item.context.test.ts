@@ -2,7 +2,8 @@ import { UmbDocumentTreeItemContext } from './document-tree-item.context.js';
 import type { UmbDocumentTreeItemModel, UmbDocumentTreeRootModel } from '../types.js';
 import { UMB_DOCUMENT_ENTITY_TYPE, UMB_DOCUMENT_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UmbDefaultTreeContext, UmbTreeItemOpenEvent } from '@umbraco-cms/backoffice/tree';
-import { aTimeout, expect, oneEvent } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, oneEvent } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
@@ -25,6 +26,11 @@ function createTreeItem(
 	hasCollection: boolean,
 	overrides?: Partial<UmbDocumentTreeItemModel>,
 ): UmbDocumentTreeItemModel {
+	const contentType = {
+		unique: 'document-type-unique-id',
+		icon: 'icon-document',
+		collection: hasCollection ? { unique: 'collection-unique-id' } : null,
+	};
 	return {
 		unique: 'document-unique-id',
 		entityType: UMB_DOCUMENT_ENTITY_TYPE,
@@ -39,11 +45,8 @@ function createTreeItem(
 		noAccess: false,
 		isTrashed: false,
 		isProtected: false,
-		documentType: {
-			unique: 'document-type-unique-id',
-			icon: 'icon-document',
-			collection: hasCollection ? { unique: 'collection-unique-id' } : null,
-		},
+		contentType,
+		documentType: contentType,
 		createDate: '2024-01-01T00:00:00Z',
 		variants: [],
 		flags: [],

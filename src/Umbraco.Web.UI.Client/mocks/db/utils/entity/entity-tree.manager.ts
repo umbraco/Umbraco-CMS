@@ -40,8 +40,8 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 		return this.#pagedTreeResult({ items, skip, take });
 	}
 
-	getAncestorsOf({ descendantId }: { descendantId: string }): Array<T> {
-		const items = [];
+	getAncestorsOf({ descendantId }: { descendantId: string }) {
+		const items: Array<T> = [];
 		let currentId: string | undefined = descendantId;
 		while (currentId) {
 			const item = this.#db.read(currentId);
@@ -49,7 +49,25 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 			items.push(item);
 			currentId = item.parent?.id;
 		}
-		return items.reverse();
+		return items.reverse().map((item) => this.#treeItemMapper(item));
+	}
+
+	getAncestorsOfBatch({ ids }: { ids: Array<string> }) {
+		const items = ids
+			.filter((id) => this.#db.read(id) !== undefined)
+			.map((id) => ({ id, ancestors: this.getAncestorsOf({ descendantId: id }).slice(0, -1) }));
+		return { items, total: items.length };
+	}
+
+	/** Returns the requested items that exist, in the order requested and without duplicates. Unknown ids are omitted. */
+	getItems({ ids }: { ids: Array<string> }) {
+		const items = [...new Set(ids)].map((id) => this.#db.read(id)).filter((item): item is T => item !== undefined);
+		const treeItems = items.map((item) => this.#treeItemMapper(item));
+		const treeItemsHasChildren = treeItems.map((item) => {
+			const children = this._getVisibleItems().filter((child) => child.parent?.id === item.id);
+			return { ...item, hasChildren: children.length > 0 };
+		});
+		return { items: treeItemsHasChildren, total: treeItemsHasChildren.length };
 	}
 
 	#pagedTreeResult({ items, skip, take }: { items: Array<T>; skip: number; take: number }) {
@@ -103,11 +121,12 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 		return { items: treeItemsHasChildren, totalBefore, totalAfter };
 	}
 
-	move(ids: Array<string>, destinationId: string) {
+	/** A `null`/`undefined` `destinationId` moves the items to the tree root. */
+	move(ids: Array<string>, destinationId: string | null | undefined) {
 		if (!this.#db.update) throw new Error('move() requires a DB with update() method');
 
-		const destinationItem = this.#db.read(destinationId);
-		if (!destinationItem) throw new Error(`Destination item with id ${destinationId} not found`);
+		const destinationItem = destinationId ? this.#db.read(destinationId) : undefined;
+		if (destinationId && !destinationItem) throw new Error(`Destination item with id ${destinationId} not found`);
 
 		const items: Array<any> = [];
 
@@ -125,16 +144,20 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 		});
 
 		movedItems.forEach((movedItem: any) => this.#db.update!(movedItem.id, movedItem));
-		destinationItem.hasChildren = true;
-		this.#db.update(destinationItem.id, destinationItem);
+
+		if (destinationItem) {
+			destinationItem.hasChildren = true;
+			this.#db.update(destinationItem.id, destinationItem);
+		}
 	}
 
-	copy(ids: Array<string>, destinationId: string) {
+	/** A `null`/`undefined` `destinationId` copies the items to the tree root. */
+	copy(ids: Array<string>, destinationId: string | null | undefined) {
 		if (!this.#db.update || !this.#db.create)
 			throw new Error('copy() requires a DB with update() and create() methods');
 
-		const destinationItem = this.#db.read(destinationId);
-		if (!destinationItem) throw new Error(`Destination item with id ${destinationId} not found`);
+		const destinationItem = destinationId ? this.#db.read(destinationId) : undefined;
+		if (destinationId && !destinationItem) throw new Error(`Destination item with id ${destinationId} not found`);
 
 		// Notice we don't add numbers to the 'copy' name.
 		const items: Array<any> = [];
@@ -150,15 +173,17 @@ export class UmbMockEntityTreeManager<T extends { id: string; parent?: { id: str
 				...item,
 				name: item.name + ' Copy',
 				id: UmbId.new(),
-				parentId: destinationId,
+				parent: destinationId ? { id: destinationId } : null,
 			};
 		});
 
 		copyItems.forEach((copyItem) => this.#db.create!(copyItem));
 		const newIds = copyItems.map((item) => item.id);
 
-		destinationItem.hasChildren = true;
-		this.#db.update(destinationItem.id, destinationItem);
+		if (destinationItem) {
+			destinationItem.hasChildren = true;
+			this.#db.update(destinationItem.id, destinationItem);
+		}
 
 		return newIds;
 	}

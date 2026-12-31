@@ -1,5 +1,5 @@
 import { UMB_MEDIA_GRID_COLLECTION_VIEW_ALIAS, UMB_MEDIA_TABLE_COLLECTION_VIEW_ALIAS } from './constants.js';
-import { UMB_COLLECTION_ALIAS_CONDITION } from '@umbraco-cms/backoffice/collection';
+import { UMB_COLLECTION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/collection';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -9,13 +9,13 @@ export const manifests: Array<UmbExtensionManifest> = [
 		element: () => import('./grid/media-grid-collection-view.element.js'),
 		weight: 300,
 		meta: {
-			label: 'Grid',
+			label: '#collection_gridViewLabel',
 			icon: 'icon-grid',
 			pathName: 'grid',
 		},
 		conditions: [
 			{
-				alias: UMB_COLLECTION_ALIAS_CONDITION,
+				alias: UMB_COLLECTION_CONDITION_ALIAS,
 				match: 'Umb.Collection.Media',
 			},
 		],
@@ -27,13 +27,13 @@ export const manifests: Array<UmbExtensionManifest> = [
 		element: () => import('./table/media-table-collection-view.element.js'),
 		weight: 200,
 		meta: {
-			label: 'Table',
+			label: '#collection_tableViewLabel',
 			icon: 'icon-table',
 			pathName: 'table',
 		},
 		conditions: [
 			{
-				alias: UMB_COLLECTION_ALIAS_CONDITION,
+				alias: UMB_COLLECTION_CONDITION_ALIAS,
 				match: 'Umb.Collection.Media',
 			},
 		],

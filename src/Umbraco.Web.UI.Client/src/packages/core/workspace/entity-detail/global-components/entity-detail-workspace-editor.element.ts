@@ -3,11 +3,45 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { css, customElement, html, ifDefined, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { UmbEntityDeletedEvent } from '@umbraco-cms/backoffice/entity-action';
+import { UmbDeprecation, type UmbState } from '@umbraco-cms/backoffice/utils';
+
+let umbBackPathDeprecation: UmbDeprecation | undefined;
 
 @customElement('umb-entity-detail-workspace-editor')
 export class UmbEntityDetailWorkspaceEditorElement extends UmbLitElement {
+	#backPath?: string;
+
+	/**
+	 * A fallback "back to parent" path, used only when the workspace context has no `navigationParentItemPath` of
+	 * its own. Always shows its own back button when set, independent of `showBackToParentButton`, which only
+	 * governs the button for `navigationParentItemPath`.
+	 * @deprecated Implement `navigationParentItemPath` on the workspace context instead. Will be removed in Umbraco 20.
+	 * @returns {string | undefined} The fallback back-to-parent path.
+	 */
 	@property({ attribute: 'back-path' })
-	public backPath?: string;
+	public get backPath(): string | undefined {
+		return this.#backPath;
+	}
+	public set backPath(value: string | undefined) {
+		if (value === this.#backPath) return;
+		if (value !== undefined) {
+			umbBackPathDeprecation ??= new UmbDeprecation({
+				deprecated: 'The `backPath` property on `<umb-entity-detail-workspace-editor>`.',
+				removeInVersion: '20',
+				solution: 'Implement `navigationParentItemPath` on the workspace context instead.',
+			});
+			umbBackPathDeprecation.warn();
+		}
+		this.#backPath = value;
+	}
+
+	/**
+	 * Shows a "back to parent" button linking to the workspace context's own `navigationParentItemPath`. Left as an
+	 * explicit opt-in since not every entity should surface this button (e.g. tree-based entities rely on the tree
+	 * itself for navigation). Does not affect the deprecated `backPath`, which always shows its own button when set.
+	 */
+	@property({ type: Boolean, attribute: 'show-back-to-parent-button' })
+	public showBackToParentButton = false;
 
 	@state()
 	private _entityType?: string;
@@ -16,13 +50,16 @@ export class UmbEntityDetailWorkspaceEditorElement extends UmbLitElement {
 	private _isLoading = false;
 
 	@state()
-	private _isForbidden = false;
+	private _forbiddenState?: UmbState;
 
 	@state()
 	private _exists = false;
 
 	@state()
 	private _isNew? = false;
+
+	@state()
+	private _navigationParentItemPath?: string;
 
 	#context?: typeof UMB_ENTITY_DETAIL_WORKSPACE_CONTEXT.TYPE;
 	#eventContext?: typeof UMB_ACTION_EVENT_CONTEXT.TYPE;
@@ -35,10 +72,18 @@ export class UmbEntityDetailWorkspaceEditorElement extends UmbLitElement {
 			this.#context = context;
 			this.observe(this.#context?.entityType, (entityType) => (this._entityType = entityType));
 			this.observe(this.#context?.loading.isOn, (isLoading) => (this._isLoading = isLoading ?? false));
-			this.observe(this.#context?.forbidden.isOn, (isForbidden) => (this._isForbidden = isForbidden ?? false));
+			this.observe(
+				this.#context?.forbidden.states,
+				(states) => (this._forbiddenState = states?.find((state) => state.reason) ?? states?.[0]),
+			);
 			this.observe(this.#context?.data, (data) => (this._exists = !!data));
 			this.observe(this.#context?.isNew, (isNew) => (this._isNew = isNew));
 			this.observe(this.#context?.unique, (unique) => (this.#unique = unique));
+			this.observe(
+				this.#context?.navigationParentItemPath,
+				(path) => (this._navigationParentItemPath = path),
+				'umbObserveNavigationParentItemPath',
+			);
 		});
 
 		this.consumeContext(UMB_ACTION_EVENT_CONTEXT, (context) => {
@@ -61,16 +106,22 @@ export class UmbEntityDetailWorkspaceEditorElement extends UmbLitElement {
 		if (event.getEntityType() !== this._entityType) return;
 		if (event.getUnique() !== this.#unique) return;
 
-		// Navigate to the back path when the entity is deleted
-		if (this.backPath) {
-			history.pushState({}, '', this.backPath);
+		// A dedicated UmbDeleteEntityWorkspaceRedirectController (wired into every UmbEntityDetailWorkspaceContextBase)
+		// already redirects using this same path — only fall back to the deprecated backPath when the workspace
+		// context doesn't expose one.
+		if (this._navigationParentItemPath) return;
+
+		if (this.#backPath) {
+			// The deleted entity's own URL is gone for good — replace it rather than push, so "back" doesn't land on a 404.
+			window.history.replaceState(null, '', this.#backPath);
 		}
 	};
 
 	#renderForbidden() {
-		if (!this._isLoading && this._isForbidden) {
+		if (!this._isLoading && this._forbiddenState) {
 			return html`<umb-entity-detail-forbidden
-				entity-type=${ifDefined(this._entityType)}></umb-entity-detail-forbidden>`;
+				entity-type=${ifDefined(this._entityType)}
+				.reason=${this._forbiddenState.reason}></umb-entity-detail-forbidden>`;
 		}
 		return nothing;
 	}
@@ -92,8 +143,8 @@ export class UmbEntityDetailWorkspaceEditorElement extends UmbLitElement {
 		 -->
 			<umb-workspace-editor
 				?loading=${this._isLoading}
-				.backPath=${this.backPath}
-				class="${this._exists === false ? 'hide' : ''}">
+				.backPath=${(this.showBackToParentButton ? this._navigationParentItemPath : undefined) ?? this.#backPath}
+				class="${this._exists === false || this._forbiddenState ? 'hide' : ''}">
 				<slot name="header" slot="header"></slot>
 				${this.#renderEntityActions()}
 				<slot></slot>

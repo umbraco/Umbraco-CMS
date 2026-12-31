@@ -1,7 +1,8 @@
 import { UmbGuardManagerBase, type UmbGuardIncomingRuleBase } from './guard.manager.base.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -72,16 +73,17 @@ describe('UmbPermissionGuardManager', () => {
 			expect(manager.getRules()).to.deep.equal([rule1, rule2]);
 		});
 
-		it('updates the observable', (done) => {
-			manager.addRule(rule1);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.addRule(rule1);
 
-			manager.rules
-				.subscribe((value) => {
-					expect(value[0]).to.deep.equal(rule1);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.rules
+					.subscribe((value) => {
+						expect(value[0]).to.deep.equal(rule1);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Remove State', () => {
@@ -99,16 +101,17 @@ describe('UmbPermissionGuardManager', () => {
 			expect(manager.getRules()).to.deep.equal([]);
 		});
 
-		it('updates the observable', (done) => {
-			manager.removeRule('1');
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.removeRule('1');
 
-			manager.rules
-				.subscribe((value) => {
-					expect(value).to.deep.equal([rule2]);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.rules
+					.subscribe((value) => {
+						expect(value).to.deep.equal([rule2]);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Get States', () => {
@@ -128,16 +131,17 @@ describe('UmbPermissionGuardManager', () => {
 			expect(manager.getRules()).to.deep.equal([]);
 		});
 
-		it('updates the observable', (done) => {
-			manager.clearRules();
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.clearRules();
 
-			manager.rules
-				.subscribe((value) => {
-					expect(value).to.deep.equal([]);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.rules
+					.subscribe((value) => {
+						expect(value).to.deep.equal([]);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Fallback', () => {
