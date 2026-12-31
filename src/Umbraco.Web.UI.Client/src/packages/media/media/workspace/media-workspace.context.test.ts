@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { manifests as mediaDetailRepositoryManifests } from '../repository/detail/manifests.js';
 import { UmbMediaDetailStore } from '../repository/detail/media-detail.store.js';
 import { UmbMediaTypeDetailStore } from '../../media-types/repository/detail/media-type-detail.store.js';
@@ -95,11 +95,11 @@ describe('UmbMediaWorkspaceContext validation feedback', () => {
 	let context: UmbMediaWorkspaceContext;
 	let validation: UmbValidationController;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

@@ -1,5 +1,6 @@
 import { UmbImageCropperPreviewElement } from './image-cropper-preview.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 function getTextLeft(root: Node, text: string) {
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

@@ -16,11 +16,6 @@ import {
 	UMB_MEMBER_DETAIL_MODEL_VARIANT_SCAFFOLD,
 } from './constants.js';
 import {
-	UMB_MEMBER_TYPE_ENTITY_TYPE,
-	UmbMemberTypeDetailRepository,
-	type UmbMemberTypeDetailModel,
-} from '@umbraco-cms/backoffice/member-type';
-import {
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
@@ -31,6 +26,11 @@ import { ensurePathEndsWithSlash } from '@umbraco-cms/backoffice/utils';
 import { UmbValueValidator } from '@umbraco-cms/backoffice/validation';
 import type { UmbValueValidatorArgs } from '@umbraco-cms/backoffice/validation';
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
+import {
+	UMB_MEMBER_TYPE_ENTITY_TYPE,
+	UmbMemberTypeDetailRepository,
+	type UmbMemberTypeDetailModel,
+} from '@umbraco-cms/backoffice/member-type';
 
 type ContentModel = UmbMemberDetailModel;
 type ContentTypeModel = UmbMemberTypeDetailModel;

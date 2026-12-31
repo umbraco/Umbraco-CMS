@@ -8,7 +8,8 @@ import { UmbDataTypeItemStore } from '../../../../data-type/repository/item/data
 import { manifests as dataTypeItemManifests } from '../../../../data-type/repository/item/manifests.js';
 import { UmbMemberWorkspaceContext } from './member-workspace.context.js';
 import { UMB_MEMBER_WORKSPACE_VIEW_CONTENT_ALIAS, UMB_MEMBER_WORKSPACE_VIEW_MEMBER_ALIAS } from './constants.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbParentEntityContext } from '@umbraco-cms/backoffice/entity';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
@@ -111,11 +112,11 @@ describe('UmbMemberWorkspaceContext validation feedback', () => {
 	let host: UmbTestMemberWorkspaceValidationHostElement;
 	let context: UmbMemberWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

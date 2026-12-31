@@ -4,6 +4,7 @@ import {
 	UMB_MEDIA_TYPE_FOLDER_ENTITY_TYPE,
 } from '../entity.js';
 import { UMB_MEDIA_TYPE_ROOT_WORKSPACE_ALIAS } from '../media-type-root/constants.js';
+import { UMB_MEDIA_TYPE_PERMISSION_CREATE } from '../permissions/constants.js';
 import {
 	UMB_MEDIA_TYPE_TREE_ALIAS,
 	UMB_MEDIA_TYPE_TREE_REPOSITORY_ALIAS,
@@ -17,6 +18,7 @@ import { UMB_MEDIA_TYPE_FOLDER_WORKSPACE_ALIAS } from './folder/workspace/consta
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_TREE_ALIAS_CONDITION } from '@umbraco-cms/backoffice/tree';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> = [
 	{
@@ -53,6 +55,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 		name: 'Media Type Tree Create Action',
 		alias: 'Umb.TreeAction.MediaType.Create',
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_MEDIA_TYPE_PERMISSION_CREATE] },
 			{
 				alias: UMB_TREE_ALIAS_CONDITION,
 				match: UMB_MEDIA_TYPE_TREE_ALIAS,

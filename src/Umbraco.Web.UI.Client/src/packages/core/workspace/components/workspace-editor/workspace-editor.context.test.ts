@@ -1,6 +1,6 @@
 import type { ManifestWorkspaceView } from '../../types.js';
 import { UmbWorkspaceEditorContext } from './workspace-editor.context.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
@@ -84,11 +84,11 @@ describe('UmbWorkspaceEditorContext', () => {
 	let hostElement: UmbTestControllerHostElement;
 	let context: UmbWorkspaceEditorContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(manifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(manifests.map((m) => m.alias));
 	});
 

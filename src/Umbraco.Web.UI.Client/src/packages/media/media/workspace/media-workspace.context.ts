@@ -7,22 +7,22 @@ import { UMB_CREATE_MEDIA_WORKSPACE_PATH_PATTERN, UMB_EDIT_MEDIA_WORKSPACE_PATH_
 import { UmbMediaValidationRepository } from '../repository/validation/media-validation.repository.js';
 import { UMB_MEDIA_COLLECTION_ALIAS } from '../collection/constants.js';
 import type { UmbMediaDetailRepository } from '../repository/index.js';
+import { UMB_MEDIA_SECTION_PATH } from '../../media-section/paths.js';
 import {
 	UMB_MEDIA_WORKSPACE_ALIAS,
 	UMB_MEDIA_WORKSPACE_VIEW_EDIT_ALIAS,
 	UMB_MEMBER_DETAIL_MODEL_VARIANT_SCAFFOLD,
 } from './constants.js';
-import { UMB_MEDIA_SECTION_PATH } from '../../media-section/paths.js';
 import { UmbContentDetailWorkspaceContextBase, type UmbContentWorkspaceContext } from '@umbraco-cms/backoffice/content';
 import {
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import { UMB_MEDIA_TYPE_ENTITY_TYPE, type UmbMediaTypeDetailModel } from '@umbraco-cms/backoffice/media-type';
 import type { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
+import { UMB_MEDIA_TYPE_ENTITY_TYPE, type UmbMediaTypeDetailModel } from '@umbraco-cms/backoffice/media-type';
 
 type ContentModel = UmbMediaDetailModel;
 type ContentTypeModel = UmbMediaTypeDetailModel;
