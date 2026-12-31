@@ -1293,8 +1293,9 @@ namespace Umbraco.Cms.Core.Services
                 return;
             }
 
+            var deletingNotification = new MemberDeletingNotification(members, evtMsgs);
 #pragma warning disable CS0618 // Type or member is obsolete
-            if (scope.Notifications.PublishCancelable(new MemberDeletingNotification(members, evtMsgs)))
+            if (scope.Notifications.PublishCancelable(deletingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
@@ -1305,7 +1306,7 @@ namespace Umbraco.Cms.Core.Services
             {
                 // delete media
                 // triggers the deleted event (and handles the files)
-                DeleteLocked(scope, member, evtMsgs);
+                DeleteLocked(scope, member, evtMsgs, deletingNotification.State);
             }
 
             scope.Complete();

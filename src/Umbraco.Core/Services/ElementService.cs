@@ -87,8 +87,9 @@ public class ElementService : PublishableContentServiceBase<IElement>, IElementS
             return;
         }
 
+        var deletingNotification = new ElementDeletingNotification(elements, eventMessages);
 #pragma warning disable CS0618 // Type or member is obsolete
-        if (scope.Notifications.PublishCancelable(new ElementDeletingNotification(elements, eventMessages)))
+        if (scope.Notifications.PublishCancelable(deletingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
@@ -110,7 +111,7 @@ public class ElementService : PublishableContentServiceBase<IElement>, IElementS
 
             // delete content
             // triggers the deleted event
-            DeleteLocked(scope, element, eventMessages);
+            DeleteLocked(scope, element, eventMessages, deletingNotification.State);
             changes.Add(new TreeChange<IElement>(element, TreeChangeTypes.Remove));
         }
 
@@ -136,9 +137,13 @@ public class ElementService : PublishableContentServiceBase<IElement>, IElementS
     protected override ILogger<ElementService> Logger => _logger;
 
     protected override void DeleteLocked(ICoreScope scope, IElement content, EventMessages evtMsgs)
+        => DeleteLocked(scope, content, evtMsgs, null);
+
+    /// <inheritdoc />
+    protected override void DeleteLocked(ICoreScope scope, IElement content, EventMessages evtMsgs, IDictionary<string, object?>? notificationState)
     {
         _elementRepository.Delete(content);
-        scope.Notifications.Publish(new ElementDeletedNotification(content, evtMsgs));
+        scope.Notifications.Publish(new ElementDeletedNotification(content, evtMsgs).WithState(notificationState));
     }
 
     protected override SavingNotification<IElement> SavingNotification(IElement content, EventMessages eventMessages)
