@@ -35,7 +35,28 @@ export class UmbDefaultTreeContext<
 	#entityContext = new UmbEntityContext(this);
 
 	public selectableFilter?: (item: TreeItemType) => boolean = () => true;
-	public filter?: (item: TreeItemType) => boolean = () => true;
+
+	#hasWarnedFilterDeprecation = false;
+
+	/**
+	 * @deprecated Deprecated since v17. The built-in tree does not apply this option. Use `selectableFilter` to prevent items from being selected instead. Scheduled for removal in Umbraco 21.
+	 */
+	public set filter(value: ((item: TreeItemType) => boolean) | undefined) {
+		if (value && !this.#hasWarnedFilterDeprecation) {
+			this.#hasWarnedFilterDeprecation = true;
+			new UmbDeprecation({
+				deprecated: 'The `filter` property of UmbDefaultTreeContext is not applied by the built-in tree.',
+				removeInVersion: '21.0.0',
+				solution: 'Use `selectableFilter` to prevent items from being selected instead.',
+			}).warn();
+		}
+		this.#filter = value;
+	}
+	public get filter(): ((item: TreeItemType) => boolean) | undefined {
+		return this.#filter ?? (() => true);
+	}
+	#filter?: (item: TreeItemType) => boolean;
+
 	public readonly selection = new UmbSelectionManager(this);
 	public readonly expansion = new UmbTreeExpansionManager(this);
 	public readonly interactionMemory = new UmbInteractionMemoryManager(this);
@@ -55,6 +76,16 @@ export class UmbDefaultTreeContext<
 	#isMenu = new UmbBooleanState(undefined);
 	public readonly isMenu = this.#isMenu.asObservable();
 
+	#drillable = new UmbBooleanState(false);
+	/**
+	 * Whether opening an item takes the user into it. A property of the host, so it is the same for every item in the
+	 * tree.
+	 *
+	 * Off unless the host declares otherwise: a tree that can do no more than expand and collapse is the common case,
+	 * and the one where offering to drill into an item would strand everything below it.
+	 */
+	public readonly drillable = this.#drillable.asObservable();
+
 	#expandTreeRoot = new UmbBooleanState(undefined);
 	public readonly expandTreeRoot = this.#expandTreeRoot.asObservable();
 
@@ -65,9 +96,11 @@ export class UmbDefaultTreeContext<
 	public readonly pagination = this.#treeItemChildrenManager.offsetPagination;
 	public readonly targetPagination = this.#treeItemChildrenManager.targetPagination;
 	public readonly startNode = this.#treeItemChildrenManager.startNode;
+	public readonly startNodes = this.#treeItemChildrenManager.startNodes;
 	public readonly foldersOnly = this.#treeItemChildrenManager.foldersOnly;
 	public readonly additionalRequestArgs = this.#treeItemChildrenManager.additionalRequestArgs;
 	public readonly isLoading = this.#treeItemChildrenManager.isLoading;
+	public readonly error = this.#treeItemChildrenManager.error;
 	public readonly isLoadingPrevChildren = this.#treeItemChildrenManager.isLoadingPrevChildren;
 	public readonly isLoadingNextChildren = this.#treeItemChildrenManager.isLoadingNextChildren;
 
@@ -94,14 +127,18 @@ export class UmbDefaultTreeContext<
 
 	constructor(host: UmbControllerHost) {
 		super(host, UMB_TREE_CONTEXT);
-		this.#treeItemChildrenManager.setTakeSize(50);
+		this.#treeItemChildrenManager.setTakeSize(100);
 
 		// Auto-enable selectOnly when a selection exists and it was not explicitly set.
-		this.observe(this.selection.selection, (selection) => {
-			if (this.#selectOnlyConfig === undefined) {
-				this.#selectOnly.setValue((selection?.length ?? 0) > 0);
-			}
-		});
+		this.observe(
+			this.selection.selection,
+			(selection) => {
+				if (this.#selectOnlyConfig === undefined) {
+					this.#selectOnly.setValue((selection?.length ?? 0) > 0);
+				}
+			},
+			null,
+		);
 	}
 
 	// TODO: find a generic way to do this
@@ -114,7 +151,7 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Sets the manifest
-	 * @param {ManifestTree} manifest
+	 * @param {ManifestTree} manifest - The tree manifest
 	 * @memberof UmbDefaultTreeContext
 	 */
 	public set manifest(manifest: ManifestTree | undefined) {
@@ -131,7 +168,7 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Returns the manifest.
-	 * @returns {ManifestTree}
+	 * @returns {ManifestTree} The tree manifest
 	 * @memberof UmbDefaultTreeContext
 	 * @deprecated Use the `.manifest` property instead.
 	 */
@@ -173,7 +210,7 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Reloads the tree
-	 * @param pageNumber
+	 * @param {number} pageNumber - The page number to load
 	 * @memberof UmbDefaultTreeContext
 	 * @returns {Promise<void>}
 	 */
@@ -183,14 +220,14 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Load previous items of the tree item
-	 * @memberof UmbTreeItemContextBase
+	 * @memberof UmbDefaultTreeContext
 	 * @returns {Promise<void>}
 	 */
 	public loadPrevItems = (): Promise<void> => this.#treeItemChildrenManager.loadPrevChildren();
 
 	/**
 	 * Load next items of the tree item
-	 * @memberof UmbTreeItemContextBase
+	 * @memberof UmbDefaultTreeContext
 	 * @returns {Promise<void>}
 	 */
 	public loadNextItems = (): Promise<void> => this.#treeItemChildrenManager.loadNextChildren();
@@ -198,7 +235,7 @@ export class UmbDefaultTreeContext<
 	async #debouncedLoadTree(reload = false) {
 		await this.#init;
 
-		const hasStartNode = this.getStartNode();
+		const hasStartNode = this.getStartNode() !== undefined || this.getStartNodes().length > 0;
 		const hideTreeRoot = this.getHideTreeRoot();
 
 		// Always load the tree root entity, even when the root node is hidden or we are drilled
@@ -268,11 +305,30 @@ export class UmbDefaultTreeContext<
 	}
 
 	/**
+	 * Sets whether opening an item takes the user into it.
+	 * @param {boolean} value - True when the host acts on `UmbTreeItemOpenEvent`.
+	 * @memberof UmbDefaultTreeContext
+	 */
+	setDrillable(value: boolean) {
+		this.#drillable.setValue(value);
+	}
+
+	/**
+	 * Returns whether opening an item takes the user into it.
+	 * @returns {boolean} True when the host acts on `UmbTreeItemOpenEvent`.
+	 * @memberof UmbDefaultTreeContext
+	 */
+	getDrillable(): boolean {
+		return this.#drillable.getValue();
+	}
+
+	/**
 	 * Sets the hideTreeRoot config
 	 * @param {boolean} hideTreeRoot - Whether to hide the tree root
 	 * @memberof UmbDefaultTreeContext
 	 */
 	setHideTreeRoot(hideTreeRoot: boolean) {
+		if (this.getHideTreeRoot() === hideTreeRoot) return;
 		this.#hideTreeRoot.setValue(hideTreeRoot);
 		// we need to reset the tree if this config changes
 		this.#clearTree();
@@ -281,7 +337,7 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Gets the hideTreeRoot config
-	 * @returns {boolean}
+	 * @returns {boolean} - Whether the tree root is hidden
 	 * @memberof UmbDefaultTreeContext
 	 */
 	getHideTreeRoot(): boolean {
@@ -290,10 +346,13 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Sets the startNode config
-	 * @param {UmbTreeStartNode} startNode
+	 * @param {UmbTreeStartNode} startNode - The start node
 	 * @memberof UmbDefaultTreeContext
 	 */
 	setStartNode(startNode: UmbTreeStartNode | undefined) {
+		const current = this.getStartNode();
+		if (current?.unique === startNode?.unique && current?.entityType === startNode?.entityType) return;
+
 		this.#treeItemChildrenManager.setStartNode(startNode);
 		if (startNode) {
 			this.#entityContext.setEntityType(startNode.entityType);
@@ -314,11 +373,43 @@ export class UmbDefaultTreeContext<
 	}
 
 	/**
+	 * Sets the startNodes config. Only two or more nodes make the tree present the nodes themselves as its top
+	 * level. The single start node is configured separately, through `setStartNode`.
+	 * @param {Array<UmbTreeStartNode> | undefined} startNodes - The start nodes
+	 * @memberof UmbDefaultTreeContext
+	 */
+	setStartNodes(startNodes: Array<UmbTreeStartNode> | undefined) {
+		const current = this.getStartNodes();
+		const next = startNodes ?? [];
+		const isUnchanged =
+			current.length === next.length &&
+			current.every(
+				(startNode, index) =>
+					startNode.unique === next[index].unique && startNode.entityType === next[index].entityType,
+			);
+		if (isUnchanged) return;
+
+		this.#treeItemChildrenManager.setStartNodes(next);
+		this.#clearTree();
+		this.loadTree();
+	}
+
+	/**
+	 * Gets the startNodes config
+	 * @returns {Array<UmbTreeStartNode>} - The start nodes
+	 * @memberof UmbDefaultTreeContext
+	 */
+	getStartNodes(): Array<UmbTreeStartNode> {
+		return this.#treeItemChildrenManager.getStartNodes();
+	}
+
+	/**
 	 * Sets the foldersOnly config
 	 * @param {boolean} foldersOnly - Whether to show only folders
 	 * @memberof UmbDefaultTreeContext
 	 */
 	setFoldersOnly(foldersOnly: boolean) {
+		if (this.getFoldersOnly() === foldersOnly) return;
 		this.#treeItemChildrenManager.setFoldersOnly(foldersOnly);
 		// we need to reset the tree if this config changes
 		this.#clearTree();
@@ -336,7 +427,7 @@ export class UmbDefaultTreeContext<
 
 	/**
 	 * Updates the requestArgs config and reloads the tree.
-	 * @param args
+	 * @param {Partial<RequestArgsType>} args - The request args to merge in
 	 */
 	public updateAdditionalRequestArgs(args: Partial<RequestArgsType>) {
 		this.#treeItemChildrenManager.setAdditionalRequestArgs(args);

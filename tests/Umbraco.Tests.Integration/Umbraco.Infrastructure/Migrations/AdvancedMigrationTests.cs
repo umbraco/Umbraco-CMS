@@ -1,9 +1,7 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Cache;
@@ -19,7 +17,6 @@ using Umbraco.Cms.Infrastructure.Migrations.Install;
 using Umbraco.Cms.Infrastructure.Migrations.Upgrade;
 using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
-using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 
@@ -32,8 +29,6 @@ internal sealed class AdvancedMigrationTests : UmbracoIntegrationTest
     private IUmbracoVersion UmbracoVersion => GetRequiredService<IUmbracoVersion>();
     private IEventAggregator EventAggregator => GetRequiredService<IEventAggregator>();
     private ICoreScopeProvider CoreScopeProvider => GetRequiredService<ICoreScopeProvider>();
-    private IScopeAccessor ScopeAccessor => GetRequiredService<IScopeAccessor>();
-    private ILoggerFactory LoggerFactory => GetRequiredService<ILoggerFactory>();
     private IMigrationBuilder MigrationBuilder => GetRequiredService<IMigrationBuilder>();
     private IUmbracoDatabaseFactory UmbracoDatabaseFactory => GetRequiredService<IUmbracoDatabaseFactory>();
     private IServiceScopeFactory ServiceScopeFactory => GetRequiredService<IServiceScopeFactory>();
@@ -69,7 +64,7 @@ internal sealed class AdvancedMigrationTests : UmbracoIntegrationTest
                 return new CreateTableOfTDtoMigration(c);
             });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             var upgrader = new Upgrader(
                 new MigrationPlan("test")
@@ -104,7 +99,7 @@ internal sealed class AdvancedMigrationTests : UmbracoIntegrationTest
                 }
             });
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var upgrader = new Upgrader(
                 new MigrationPlan("test")
@@ -145,7 +140,7 @@ internal sealed class AdvancedMigrationTests : UmbracoIntegrationTest
                 }
             });
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var upgrader = new Upgrader(
                 new MigrationPlan("test")
@@ -187,7 +182,7 @@ internal sealed class AdvancedMigrationTests : UmbracoIntegrationTest
                 }
             });
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             var upgrader = new Upgrader(
                 new MigrationPlan("test")
@@ -220,7 +215,7 @@ internal sealed class AdvancedMigrationTests : UmbracoIntegrationTest
                 }
             });
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             var upgrader = new Upgrader(
                 new MigrationPlan("test")

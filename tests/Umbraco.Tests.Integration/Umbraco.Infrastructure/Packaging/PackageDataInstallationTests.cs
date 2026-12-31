@@ -1,8 +1,6 @@
 // Copyright (c) Umbraco.
 // See LICENSE for more details.
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
@@ -11,7 +9,6 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Packaging;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Infrastructure.Packaging;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Attributes;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -151,7 +148,7 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
 
         // Assert
         var mRBasePage = contentTypes.First(x => x.Alias == "MRBasePage");
-        using var scope = ScopeProvider.CreateScope();
+        await using var scope = ScopeProvider.CreateScope();
         foreach (var propertyType in mRBasePage.PropertyTypes)
         {
             var propertyTypeDto =
@@ -814,6 +811,38 @@ internal sealed class PackageDataInstallationTests : UmbracoIntegrationTestWithC
             Assert.AreEqual(1, contentTypes.Single().HistoryCleanup.KeepAllVersionsNewerThanDays);
             Assert.AreEqual(2, contentTypes.Single().HistoryCleanup.KeepLatestVersionPerDayForDays);
         });
+    }
+
+    [Test]
+    public async Task Can_Import_Content_With_Non_Default_Template_Via_TemplateAlias()
+    {
+        // Arrange
+        var xml = XElement.Parse(ImportResources.ContentWithNonDefaultTemplate_Package);
+        var templateElement = xml.Descendants("Templates").First();
+        var docTypesElement = xml.Descendants("DocumentTypes").First();
+        var documentSetElement = xml.Descendants("DocumentSet").First();
+        var packageDocument = CompiledPackageContentBase.Create(documentSetElement);
+
+        var importedTemplates = await PackageDataInstallation.ImportTemplatesAsync(templateElement.Elements("Template").ToList(), -1);
+        Assert.AreEqual(2, importedTemplates.Count);
+        var importedContentTypes = PackageDataInstallation.ImportDocumentTypes(docTypesElement.Elements("DocumentType"), -1)
+            .ToDictionary(x => x.Alias, x => x);
+        Assert.AreEqual(1, importedContentTypes.Count);
+
+        // Act
+        var contents = PackageDataInstallation.ImportContentBase(
+            packageDocument.Yield(),
+            importedContentTypes,
+            -1,
+            ContentTypeService,
+            ContentService);
+
+        // Assert - content should have nonDefaultTemplate assigned (resolved by templateAlias, not bogus int 99999)
+        var templateService = GetRequiredService<ITemplateService>();
+        var expectedTemplate = await templateService.GetAsync("nonDefaultTemplate");
+        Assert.IsNotNull(expectedTemplate);
+        Assert.AreEqual(1, contents.Count);
+        Assert.AreEqual(expectedTemplate.Id, contents.Single().TemplateId);
     }
 
     private async Task AddLanguages()

@@ -9,6 +9,7 @@ import { UmbId } from '@umbraco-cms/backoffice/id';
 import type {
 	CalculatedUserStartNodesResponseModel,
 	CreateUserRequestModel,
+	CurrentUserConfigurationResponseModel,
 	CurrentUserResponseModel,
 	InviteUserRequestModel,
 	PagedUserResponseModel,
@@ -70,19 +71,30 @@ class UmbUserMockDB extends UmbEntityMockDbBase<UmbMockUserModel> {
 		return [];
 	}
 
+	#passwordConfiguration = {
+		minimumPasswordLength: 8,
+		requireDigit: true,
+		requireLowercase: true,
+		requireUppercase: true,
+		requireNonLetterOrDigit: true,
+	};
+
 	getConfiguration(): UserConfigurationResponseModel {
 		return {
 			allowChangePassword: true,
 			allowTwoFactor: true,
 			canInviteUsers: true,
-			passwordConfiguration: {
-				minimumPasswordLength: 8,
-				requireDigit: true,
-				requireLowercase: true,
-				requireUppercase: true,
-				requireNonLetterOrDigit: true,
-			},
+			passwordConfiguration: this.#passwordConfiguration,
 			usernameIsEmail: true,
+		};
+	}
+
+	getCurrentConfiguration(): CurrentUserConfigurationResponseModel {
+		return {
+			allowChangePassword: true,
+			allowTwoFactor: true,
+			keepUserLoggedIn: true,
+			passwordConfiguration: this.#passwordConfiguration,
 		};
 	}
 
@@ -105,40 +117,42 @@ class UmbUserMockDB extends UmbEntityMockDbBase<UmbMockUserModel> {
 	 * @memberof UmbUserData
 	 */
 	getCurrentUser(): CurrentUserResponseModel {
-		const firstUser = this.data[0];
-		const permissions = firstUser.userGroupIds?.length ? umbUserGroupMockDb.getPermissions(firstUser.userGroupIds) : [];
-		const fallbackPermissions = firstUser.userGroupIds?.length
-			? umbUserGroupMockDb.getFallbackPermissions(firstUser.userGroupIds)
+		const currentUser = this.data.find((user) => user.id === umbMockManager.currentUserId) ?? this.data[0];
+		const permissions = currentUser.userGroupIds?.length
+			? umbUserGroupMockDb.getPermissions(currentUser.userGroupIds)
 			: [];
-		const allowedSections = firstUser.userGroupIds?.length
-			? umbUserGroupMockDb.getAllowedSections(firstUser.userGroupIds)
+		const fallbackPermissions = currentUser.userGroupIds?.length
+			? umbUserGroupMockDb.getFallbackPermissions(currentUser.userGroupIds)
 			: [];
-		const hasAccessToAllLanguages = firstUser.userGroupIds?.length
-			? umbUserGroupMockDb.getHasAccessToAllLanguages(firstUser.userGroupIds)
+		const allowedSections = currentUser.userGroupIds?.length
+			? umbUserGroupMockDb.getAllowedSections(currentUser.userGroupIds)
+			: [];
+		const hasAccessToAllLanguages = currentUser.userGroupIds?.length
+			? umbUserGroupMockDb.getHasAccessToAllLanguages(currentUser.userGroupIds)
 			: false;
-		const languages = firstUser.userGroupIds?.length
-			? umbUserGroupMockDb.getAllowedLanguages(firstUser.userGroupIds)
+		const languages = currentUser.userGroupIds?.length
+			? umbUserGroupMockDb.getAllowedLanguages(currentUser.userGroupIds)
 			: [];
 
 		return {
-			id: firstUser.id,
-			name: firstUser.name,
-			email: firstUser.email,
-			userName: firstUser.email,
+			id: currentUser.id,
+			name: currentUser.name,
+			email: currentUser.email,
+			userName: currentUser.email,
 			hasAccessToSensitiveData: true,
 			avatarUrls: [],
 			hasAccessToAllLanguages,
-			languageIsoCode: firstUser.languageIsoCode || null,
+			languageIsoCode: currentUser.languageIsoCode || null,
 			languages,
-			documentStartNodeIds: firstUser.documentStartNodeIds,
-			mediaStartNodeIds: firstUser.mediaStartNodeIds,
-			hasDocumentRootAccess: firstUser.hasDocumentRootAccess,
-			hasMediaRootAccess: firstUser.hasMediaRootAccess,
+			documentStartNodeIds: currentUser.documentStartNodeIds,
+			mediaStartNodeIds: currentUser.mediaStartNodeIds,
+			hasDocumentRootAccess: currentUser.hasDocumentRootAccess,
+			hasMediaRootAccess: currentUser.hasMediaRootAccess,
 			fallbackPermissions,
 			permissions,
 			allowedSections,
-			isAdmin: firstUser.isAdmin,
-			userGroupIds: firstUser.userGroupIds,
+			isAdmin: currentUser.isAdmin,
+			userGroupIds: currentUser.userGroupIds,
 		};
 	}
 

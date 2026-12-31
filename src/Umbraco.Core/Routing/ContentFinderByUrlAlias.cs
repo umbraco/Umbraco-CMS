@@ -98,11 +98,11 @@ public class ContentFinderByUrlAlias : IContentFinder
     /// </summary>
     /// <param name="frequest">The <c>PublishedRequest</c>.</param>
     /// <returns>A value indicating whether an Umbraco document was found and assigned.</returns>
-    public Task<bool> TryFindContent(IPublishedRequestBuilder frequest)
+    public async Task<bool> TryFindContent(IPublishedRequestBuilder frequest)
     {
         if (!_umbracoContextAccessor.TryGetUmbracoContext(out IUmbracoContext? umbracoContext))
         {
-            return Task.FromResult(false);
+            return false;
         }
 
         IPublishedContent? node = null;
@@ -110,7 +110,7 @@ public class ContentFinderByUrlAlias : IContentFinder
         // no alias if "/"
         if (frequest.Uri.AbsolutePath != "/")
         {
-            node = FindContentByAlias(
+            node = await FindContentByAliasAsync(
                 umbracoContext.Content,
                 frequest.Domain?.ContentId ?? 0,
                 frequest.Culture,
@@ -122,17 +122,18 @@ public class ContentFinderByUrlAlias : IContentFinder
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
                     _logger.LogDebug(
-                        "Path '{UriAbsolutePath}' is an alias for id={PublishedContentId}",
+                        "Path '{UriAbsolutePath}' is an alias for id={PublishedContentId}, key={PublishedContentKey}",
                         frequest.Uri.AbsolutePath,
-                        node.Id);
+                        node.Id,
+                        node.Key);
                 }
             }
         }
 
-        return Task.FromResult(node != null);
+        return node != null;
     }
 
-    private IPublishedContent? FindContentByAlias(
+    private async Task<IPublishedContent?> FindContentByAliasAsync(
         IPublishedContentCache? cache,
         int rootNodeId,
         string? culture,
@@ -151,9 +152,9 @@ public class ContentFinderByUrlAlias : IContentFinder
         }
 
         // Get all matching document keys for the alias
-        IEnumerable<Guid> documentKeys = _documentUrlAliasService.GetDocumentKeysByAliasAsync(
+        IEnumerable<Guid> documentKeys = await _documentUrlAliasService.GetDocumentKeysByAliasAsync(
             normalizedAlias,
-            culture).GetAwaiter().GetResult();
+            culture);
 
         Guid? matchingKey = null;
 

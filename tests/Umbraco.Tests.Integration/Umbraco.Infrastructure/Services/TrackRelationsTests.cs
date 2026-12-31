@@ -4,8 +4,9 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.Persistence.Relations;
-using Umbraco.Cms.Tests.Common.Attributes;
+using Umbraco.Cms.Infrastructure.Scoping;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -39,6 +40,7 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
             .AddNotificationHandler<ContentSavedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<ContentPublishedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<ContentUnpublishedNotification, ContentRelationsUpdate>()
+            .AddNotificationHandler<MemberSavedNotification, ContentRelationsUpdate>()
             .AddNotificationHandler<RelationSavedNotification, RelationSavedTracker>()
             .AddNotificationHandler<RelationDeletedNotification, RelationDeletedTracker>();
     }
@@ -52,7 +54,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatically_Track_Relations()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -107,7 +108,41 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
+    public async Task Automatically_Track_Relations_For_Every_Item_In_A_Batch_Persisted_Over_Several_Transactions()
+    {
+        var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
+        await MediaTypeService.CreateAsync(mt, Constants.Security.SuperUserKey);
+        var media = MediaBuilder.CreateSimpleMedia(mt, "media", -1);
+        MediaService.Save(media);
+
+        var template = TemplateBuilder.CreateTextPageTemplate();
+        await TemplateService.CreateAsync(template, Constants.Security.SuperUserKey);
+        var ct = ContentTypeBuilder.CreateTextPageContentType("richTextTest", defaultTemplateId: template.Id);
+        ct.AllowedTemplates = Enumerable.Empty<ITemplate>();
+        await ContentTypeService.CreateAsync(ct, Constants.Security.SuperUserKey);
+
+        // Relations for a batch are persisted in chunks of 200 items, each in its own transaction, so the batch must
+        // span more than one chunk with a partial final chunk.
+        var contents = Enumerable.Range(1, 401)
+            .Select(i =>
+            {
+                var content = ContentBuilder.CreateTextpageContent(ct, $"content {i}", -1);
+                content.Properties["bodyText"]!.SetValue(
+                    "<p><img src='/media/1.jpg' data-udi='umb://media/" + media.Key.ToString("N") + "' /></p>");
+                return content;
+            })
+            .ToArray();
+
+        ContentService.Save(contents);
+
+        var contentIdsWithRelation = RelationService.GetByChildId(media.Id)
+            .Where(r => r.RelationType.Alias == Constants.Conventions.RelationTypes.RelatedMediaAlias)
+            .Select(r => r.ParentId)
+            .ToArray();
+        Assert.That(contentIdsWithRelation, Is.EquivalentTo(contents.Select(c => c.Id)));
+    }
+
+    [Test]
     public async Task Automatic_Relations_Publish_Saved_Notification()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -140,7 +175,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Publish_Deleted_Notification_When_References_Removed()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -177,7 +211,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_Publish_Deleted_Notification_When_All_References_Removed()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -210,7 +243,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Automatic_Relations_No_Notification_When_Unchanged()
     {
         var mt = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
@@ -242,7 +274,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Can_Remove_Stale_Published_Relation_When_Saving_Draft_After_Unpublish()
     {
         (IContent source, IContent targetA, IContent targetB) = await CreatePublishedContentPickerScenario();
@@ -263,7 +294,6 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
     }
 
     [Test]
-    [LongRunning]
     public async Task Can_Remove_Stale_Published_Relation_When_Unpublishing()
     {
         (IContent source, IContent targetA, IContent targetB) = await CreatePublishedContentPickerScenario();
@@ -280,6 +310,129 @@ internal sealed class TrackRelationsTests : UmbracoIntegrationTestWithContent
         Assert.IsTrue(ContentService.Unpublish(draft).Success);
 
         Assert.That(RelationService.GetByParentId(source.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { targetB.Id }));
+    }
+
+    [Test]
+    public async Task Can_Delete_Content_Type_Of_Published_Content_With_Relation()
+    {
+        // The relation target uses a different, unrelated content type so that it survives the deletion below -
+        // this is what allows ContentRelationsUpdate to still resolve the (now-deleted) target's node ID when
+        // it re-runs for the source's ContentUnpublishedNotification, and therefore attempt the FK-violating INSERT.
+        var targetType = new ContentTypeBuilder().WithAlias("target").WithName("Target Type").Build();
+        await ContentTypeService.CreateAsync(targetType, Constants.Security.SuperUserKey);
+
+        var sourceType = new ContentTypeBuilder()
+            .WithAlias("source")
+            .WithName("Source Type")
+            .AddPropertyType()
+                .WithAlias("contentPicker")
+                .WithName("Content Picker")
+                .WithDataTypeId(1046)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.ContentPicker)
+                .Done()
+            .Build();
+        await ContentTypeService.CreateAsync(sourceType, Constants.Security.SuperUserKey);
+
+        var target = new ContentBuilder().WithContentType(targetType).WithName("Target").Build();
+        ContentService.Save(target);
+
+        var source = new ContentBuilder().WithContentType(sourceType).WithName("Source").Build();
+        source.Properties["contentPicker"]!.SetValue(Udi.Create(Constants.UdiEntityType.Document, target.Key).ToString());
+        ContentService.Save(source);
+        PublishResult publishResult = ContentService.Publish(source, ["*"]);
+        Assert.IsTrue(publishResult.Success, publishResult.Result.ToString());
+
+        // The automatic relation exists for the published content before its content type (and the content
+        // itself) is deleted.
+        Assert.That(RelationService.GetByParentId(source.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { target.Id }));
+
+        // Deleting the content type cascades to permanently deleting the published content within the same scope
+        // that later raises ContentUnpublishedNotification for it. Before the fix, ContentRelationsUpdate would
+        // try to re-persist the relation for the now-deleted node and throw a foreign key violation.
+        ContentTypeOperationStatus status = await ContentTypeService.DeleteAsync(sourceType.Key, Constants.Security.SuperUserKey);
+        Assert.AreEqual(ContentTypeOperationStatus.Success, status);
+
+        Assert.IsNull(ContentService.GetById(source.Id));
+        Assert.IsEmpty(RelationService.GetByChildId(target.Id));
+    }
+
+    [Test]
+    public async Task Automatic_Relations_Are_Not_Rebuilt_For_Member_Login_Only_Save()
+    {
+        (IMemberType memberType, IMedia media) = await CreateMemberTypeAndMedia();
+        IMember member = CreateMemberWithAutomaticRelationNotBackedByProperties(memberType, media, "member");
+
+        RelationSavedTracker.Reset();
+        RelationDeletedTracker.Reset();
+        member.LastLoginDate = DateTime.UtcNow;
+        await MemberService.UpdateLoginPropertiesAsync(member);
+
+        Assert.That(RelationService.GetByParentId(member.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { media.Id }));
+        Assert.IsEmpty(RelationSavedTracker.SavedRelations);
+        Assert.IsEmpty(RelationDeletedTracker.DeletedRelations);
+    }
+
+    [Test]
+    public async Task Automatic_Relations_Are_Rebuilt_For_Full_Member_Save()
+    {
+        (IMemberType memberType, IMedia media) = await CreateMemberTypeAndMedia();
+        IMember member = CreateMemberWithAutomaticRelationNotBackedByProperties(memberType, media, "member");
+
+        RelationDeletedTracker.Reset();
+        MemberService.Save(member);
+
+        Assert.IsEmpty(RelationService.GetByParentId(member.Id));
+        Assert.AreEqual(1, RelationDeletedTracker.DeletedRelations.Count);
+        Assert.AreEqual(media.Id, RelationDeletedTracker.DeletedRelations[0].ChildId);
+    }
+
+    [Test]
+    public async Task Automatic_Relations_Are_Rebuilt_Only_For_Full_Member_Saves_In_A_Batch_With_Login_Only_Saves()
+    {
+        (IMemberType memberType, IMedia media) = await CreateMemberTypeAndMedia();
+        IMember loggedInMember = CreateMemberWithAutomaticRelationNotBackedByProperties(memberType, media, "loggedInMember");
+        IMember savedMember = CreateMemberWithAutomaticRelationNotBackedByProperties(memberType, media, "savedMember");
+
+        RelationDeletedTracker.Reset();
+
+        // Both saves publish their notifications as a single batch when the outer scope completes.
+        await using (IScope scope = ScopeProvider.CreateScope())
+        {
+            loggedInMember.LastLoginDate = DateTime.UtcNow;
+            await MemberService.UpdateLoginPropertiesAsync(loggedInMember);
+            MemberService.Save(savedMember);
+            scope.Complete();
+        }
+
+        Assert.That(RelationService.GetByParentId(loggedInMember.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { media.Id }));
+        Assert.IsEmpty(RelationService.GetByParentId(savedMember.Id));
+        Assert.AreEqual(1, RelationDeletedTracker.DeletedRelations.Count);
+        Assert.AreEqual(savedMember.Id, RelationDeletedTracker.DeletedRelations[0].ParentId);
+    }
+
+    private async Task<(IMemberType MemberType, IMedia Media)> CreateMemberTypeAndMedia()
+    {
+        var mediaType = MediaTypeBuilder.CreateSimpleMediaType("testMediaType", "Test Media Type");
+        await MediaTypeService.CreateAsync(mediaType, Constants.Security.SuperUserKey);
+        var media = MediaBuilder.CreateSimpleMedia(mediaType, "media", -1);
+        MediaService.Save(media);
+
+        var memberType = MemberTypeBuilder.CreateSimpleMemberType("testMemberType", "Test Member Type");
+        await MemberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+
+        return (memberType, media);
+    }
+
+    // The member's properties reference nothing, so any rebuild of its automatic relations removes the relation.
+    private IMember CreateMemberWithAutomaticRelationNotBackedByProperties(IMemberType memberType, IMedia media, string username)
+    {
+        var member = MemberBuilder.CreateSimpleMember(memberType, username, $"{username}@test.com", "xxxxxxxx", username);
+        MemberService.Save(member);
+
+        RelationService.Relate(member, media, Constants.Conventions.RelationTypes.RelatedMediaAlias);
+        Assert.That(RelationService.GetByParentId(member.Id).Select(x => x.ChildId), Is.EquivalentTo(new[] { media.Id }));
+
+        return member;
     }
 
     private async Task<(IContent Source, IContent TargetA, IContent TargetB)> CreatePublishedContentPickerScenario()

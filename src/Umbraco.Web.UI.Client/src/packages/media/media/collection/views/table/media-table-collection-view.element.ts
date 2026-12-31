@@ -1,10 +1,14 @@
 import { UMB_EDIT_MEDIA_WORKSPACE_PATH_PATTERN } from '../../../paths.js';
-import type { UmbMediaCollectionItemModel } from '../../types.js';
+import type { UmbMediaCollectionFilterModel, UmbMediaCollectionItemModel } from '../../types.js';
 import { UMB_MEDIA_COLLECTION_CONTEXT } from '../../media-collection.context-token.js';
 import { css, customElement, html, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import type { UmbCollectionColumnConfiguration } from '@umbraco-cms/backoffice/collection';
+import { UmbElementControllerHost } from '@umbraco-cms/backoffice/controller-api';
+import { UmbEntityContext } from '@umbraco-cms/backoffice/entity';
+import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
+import { UMB_MEDIA_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/media-type';
 import type {
 	UmbTableColumn,
 	UmbTableConfig,
@@ -48,7 +52,60 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 	@state()
 	private _selection: Array<string> = [];
 
+	@state()
+	private _orderingColumn = '';
+
+	@state()
+	private _orderingDesc = false;
+
 	#collectionContext?: typeof UMB_MEDIA_COLLECTION_CONTEXT.TYPE;
+
+	#rowContextsMap = new Map<
+		string,
+		{
+			host: UmbElementControllerHost;
+			entityContext: UmbEntityContext;
+			entityContentTypeContext: UmbEntityContentTypeEntityContext;
+		}
+	>();
+
+	#onRowRendered = (element: HTMLElement | undefined, row: UmbTableItem) => {
+		let rowContexts = this.#rowContextsMap.get(row.id);
+
+		if (!element) {
+			if (rowContexts) {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(row.id);
+			}
+			return;
+		}
+
+		if (!rowContexts) {
+			const host = new UmbElementControllerHost(element);
+			host.hostConnected();
+			rowContexts = {
+				host,
+				entityContext: new UmbEntityContext(host),
+				entityContentTypeContext: new UmbEntityContentTypeEntityContext(host),
+			};
+			this.#rowContextsMap.set(row.id, rowContexts);
+		}
+
+		this.#syncRowContexts(row.id);
+	};
+
+	#syncRowContexts(unique: string) {
+		const rowContexts = this.#rowContextsMap.get(unique);
+		if (!rowContexts) return;
+
+		const item = this._items?.find((x) => x.unique === unique);
+		const mediaTypeUnique = item?.contentType?.unique;
+
+		rowContexts.entityContext.setEntityType(item?.entityType);
+		rowContexts.entityContext.setUnique(unique);
+		rowContexts.entityContentTypeContext.setEntityType(mediaTypeUnique ? UMB_MEDIA_TYPE_ENTITY_TYPE : undefined);
+		rowContexts.entityContentTypeContext.setUnique(mediaTypeUnique);
+	}
 
 	constructor() {
 		super();
@@ -87,7 +144,24 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 			},
 			'_observeSelection',
 		);
+
+		this.observe(
+			this.#collectionContext.filter,
+			(filter) => {
+				const { orderBy, orderDirection } = filter as UmbMediaCollectionFilterModel;
+				this._orderingColumn = orderBy ?? '';
+				this._orderingDesc = orderDirection === 'desc';
+			},
+			'_observeOrdering',
+		);
 	}
+
+	#entityActionsColumn: UmbTableColumn = {
+		name: '',
+		alias: 'entityActions',
+		align: 'right',
+		elementName: 'umb-entity-actions-table-column-view',
+	};
 
 	#createTableHeadings() {
 		if (this._userDefinedProperties && this._userDefinedProperties.length > 0) {
@@ -101,13 +175,9 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 				};
 			});
 
-			this._tableColumns = [
-				...this.#systemColumns,
-				...userColumns,
-				{ name: '', alias: 'entityActions', align: 'right' },
-			];
+			this._tableColumns = [...this.#systemColumns, ...userColumns, this.#entityActionsColumn];
 		} else {
-			this._tableColumns = [...this.#systemColumns, { name: '', alias: 'entityActions', align: 'right' }];
+			this._tableColumns = [...this.#systemColumns, this.#entityActionsColumn];
 		}
 	}
 
@@ -128,12 +198,7 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 					if (column.alias === 'entityActions') {
 						return {
 							columnAlias: 'entityActions',
-							value: html`<umb-entity-actions-table-column-view
-								.value=${{
-									entityType: item.entityType,
-									unique: item.unique,
-									name: item.name,
-								}}></umb-entity-actions-table-column-view>`,
+							value: { name: item.name },
 						};
 					}
 
@@ -150,10 +215,21 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 			return {
 				id: item.unique,
 				icon: item.icon,
-				entityType: 'media',
+				entityType: item.entityType,
 				data: data,
 			};
 		});
+
+		const currentIds = new Set(this._tableItems.map((row) => row.id));
+		for (const [id, rowContexts] of this.#rowContextsMap) {
+			if (currentIds.has(id)) {
+				// Retained rows are not re-rendered by the table, so their contexts are refreshed here.
+				this.#syncRowContexts(id);
+			} else {
+				rowContexts.host.destroy();
+				this.#rowContextsMap.delete(id);
+			}
+		}
 	}
 
 	#getPropertyValueByAlias(item: UmbMediaCollectionItemModel, alias: string) {
@@ -202,6 +278,14 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 		});
 	}
 
+	override disconnectedCallback() {
+		super.disconnectedCallback();
+		for (const [, rowContexts] of this.#rowContextsMap) {
+			rowContexts.host.destroy();
+		}
+		this.#rowContextsMap.clear();
+	}
+
 	override render() {
 		return html`
 			<umb-table
@@ -209,6 +293,9 @@ export class UmbMediaTableCollectionViewElement extends UmbLitElement {
 				.columns=${this._tableColumns}
 				.items=${this._tableItems}
 				.selection=${this._selection}
+				.orderingColumn=${this._orderingColumn}
+				.orderingDesc=${this._orderingDesc}
+				.onRowRendered=${this.#onRowRendered}
 				@selected=${this.#handleSelect}
 				@deselected=${this.#handleDeselect}
 				@ordered=${this.#handleOrdering}></umb-table>

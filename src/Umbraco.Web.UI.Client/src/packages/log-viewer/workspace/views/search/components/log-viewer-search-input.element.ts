@@ -56,6 +56,7 @@ export class UmbLogViewerSearchInputElement extends UmbLitElement {
 				this._logViewerContext?.setFilterExpression(query);
 				this.#persist(query);
 			},
+			null,
 		);
 	}
 
@@ -237,7 +238,7 @@ export class UmbLogViewerSearchInputElement extends UmbLitElement {
 				display: flex;
 				font-weight: 400;
 				line-height: 20px;
-				text-align: left;
+				text-align: start;
 				align-items: center;
 				white-space: nowrap;
 				color: var(--uui-color-interactive);
@@ -256,7 +257,7 @@ export class UmbLogViewerSearchInputElement extends UmbLitElement {
 			#polling-symbol-expand,
 			#saved-search-expand-symbol,
 			uui-symbol-sort {
-				margin-left: var(--uui-size-space-3);
+				margin-inline-start: var(--uui-size-space-3);
 			}
 		`,
 	];

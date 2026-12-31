@@ -65,6 +65,12 @@ export class UmbSysinfoElement extends UmbModalBaseElement {
 		if (clientInformation) {
 			this.#serverKeyValues.push({ name: 'Umbraco client version', data: clientInformation.version });
 		}
+		const uuiVersions = globalThis.__uuiVersions;
+		const formattedUuiVersions = uuiVersions ? uuiVersions.join(', ') : 'Unknown';
+		this.#serverKeyValues.push({
+			name: `UI Library version${uuiVersions && uuiVersions.length > 1 ? 's' : ''}`,
+			data: formattedUuiVersions,
+		});
 
 		// User information
 		this.#serverKeyValues.push({});
@@ -79,7 +85,7 @@ export class UmbSysinfoElement extends UmbModalBaseElement {
 			});
 			this.#serverKeyValues.push({
 				name: 'User document start nodes',
-				data: currentUser.documentStartNodeUniques.join(', '),
+				data: currentUser.documentStartNodeUniques.map((startNode) => startNode.unique).join(', '),
 			});
 		}
 
@@ -199,5 +205,8 @@ export default UmbSysinfoElement;
 declare global {
 	interface HTMLElementTagNameMap {
 		'umb-sysinfo': UmbSysinfoElement;
+	}
+	interface Window {
+		__uuiVersions?: string[];
 	}
 }

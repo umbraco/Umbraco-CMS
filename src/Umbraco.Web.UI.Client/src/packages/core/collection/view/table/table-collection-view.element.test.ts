@@ -4,7 +4,8 @@ import type { ManifestCollectionViewTableKind } from './types.js';
 import { UmbDefaultCollectionContext } from '../../default/collection-default.context.js';
 import type { UmbCollectionItemModel } from '../../types.js';
 import type { UmbTableElement } from '@umbraco-cms/backoffice/components';
-import { expect, fixture, html, aTimeout } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UMB_ENTITY_CONTEXT, type UmbEntityContext } from '@umbraco-cms/backoffice/entity';
@@ -55,7 +56,9 @@ function makeItem(unique: string, overrides: Partial<TestCollectionItemModel> = 
 	};
 }
 
-function makeManifest(columns: ManifestCollectionViewTableKind['meta']['columns'] = []): ManifestCollectionViewTableKind {
+function makeManifest(
+	columns: ManifestCollectionViewTableKind['meta']['columns'] = [],
+): ManifestCollectionViewTableKind {
 	return {
 		type: 'collectionView',
 		kind: 'table',
@@ -108,10 +111,19 @@ describe('UmbTableCollectionViewElement', () => {
 			expect(aliases).to.include('entityActions');
 		});
 
+		it('omits the entity actions column when the collection hides item actions', async () => {
+			hostElement.collectionContext.setConfig({ hideItemActions: true });
+			element.manifest = makeManifest();
+			setCollectionItems([makeItem('1')]);
+			await aTimeout(0);
+
+			const aliases = getTable().columns.map((c) => c.alias);
+			expect(aliases).to.include('name');
+			expect(aliases).to.not.include('entityActions');
+		});
+
 		it('includes manifest-defined columns', async () => {
-			element.manifest = makeManifest([
-				{ label: 'Status', field: 'status' },
-			]);
+			element.manifest = makeManifest([{ label: 'Status', field: 'status' }]);
 			setCollectionItems([makeItem('1', { status: 'Published' })]);
 			await aTimeout(0);
 
@@ -120,15 +132,34 @@ describe('UmbTableCollectionViewElement', () => {
 		});
 
 		it('maps manifest column values to table row data', async () => {
-			element.manifest = makeManifest([
-				{ label: 'Status', field: 'status' },
-			]);
+			element.manifest = makeManifest([{ label: 'Status', field: 'status' }]);
 			setCollectionItems([makeItem('1', { status: 'Draft' })]);
 			await aTimeout(0);
 
 			const items = getTable().items;
 			const statusCell = items[0].data.find((d) => d.columnAlias === 'status');
 			expect(statusCell?.value).to.equal('Draft');
+		});
+
+		it('resolves nested field values using dot-notation', async () => {
+			element.manifest = makeManifest([{ label: 'Status', field: 'meta.status' }]);
+			const item = { ...makeItem('1'), meta: { status: 'Published' } } as unknown as TestCollectionItemModel;
+			setCollectionItems([item]);
+			await aTimeout(0);
+
+			const items = getTable().items;
+			const cell = items[0].data.find((d) => d.columnAlias === 'meta.status');
+			expect(cell?.value).to.equal('Published');
+		});
+
+		it('returns undefined silently for a missing nested path', async () => {
+			element.manifest = makeManifest([{ label: 'Missing', field: 'meta.nonExistent' }]);
+			setCollectionItems([makeItem('1')]);
+			await aTimeout(0);
+
+			const items = getTable().items;
+			const cell = items[0].data.find((d) => d.columnAlias === 'meta.nonExistent');
+			expect(cell?.value).to.be.undefined;
 		});
 	});
 
@@ -144,10 +175,7 @@ describe('UmbTableCollectionViewElement', () => {
 
 		it('includes description column when at least one item has a description', async () => {
 			element.manifest = makeManifest();
-			const items = [
-				makeItem('1'),
-				{ ...makeItem('2'), description: 'Has a description' },
-			];
+			const items = [makeItem('1'), { ...makeItem('2'), description: 'Has a description' }];
 			setCollectionItems(items as any);
 			await aTimeout(0);
 
