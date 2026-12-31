@@ -353,6 +353,10 @@ public interface IMediaService : IContentServiceBase<IMedia>
     /// <returns>
     ///     <see cref="IMedia" />
     /// </returns>
+    /// <remarks>
+    ///     Culture variant media is also found by the file of a culture other than the one its stored path refers to. That
+    ///     lookup searches the property values, so it's slower than a lookup by the stored path.
+    /// </remarks>
     IMedia? GetMediaByPath(string mediaPath);
 
     /// <summary>

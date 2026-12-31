@@ -68,6 +68,6 @@ public class MediaUrlController : MediaControllerBase
             dataTypeId);
         IEnumerable<IMedia> items = _mediaService.GetByIds(authorizedIds);
 
-        return Ok(_mediaUrlFactory.CreateUrlSets(items));
+        return Ok(await _mediaUrlFactory.CreateUrlSetsAsync(items));
     }
 }
