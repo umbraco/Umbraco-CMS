@@ -41,8 +41,7 @@ export interface UmbMockServiceWorkerOptions extends StartOptions {
 
 	/**
 	 * Whether to use the custom service worker that bypasses static assets.
-	 * Set to true for Vite development (faster startup).
-	 * Tests should use false since they serve files from a different location.
+	 * Set to true when Vite serves the files (the dev server and the unit tests) for a faster startup.
 	 * @default false
 	 */
 	useCustomServiceWorker?: boolean;
@@ -62,7 +61,7 @@ export const startMockServiceWorker = async (config?: UmbMockServiceWorkerOption
 		onUnhandledRequest,
 		// Use custom service worker wrapper that bypasses static assets at the
 		// service worker level, avoiding expensive round-trips to main thread.
-		// This significantly improves startup performance in Vite development.
+		// This significantly improves startup performance in Vite development and the unit tests.
 		...(useCustomServiceWorker && {
 			serviceWorker: {
 				url: '/umbServiceWorker.js',

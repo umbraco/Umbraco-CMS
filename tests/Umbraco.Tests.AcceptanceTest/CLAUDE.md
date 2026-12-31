@@ -12,7 +12,7 @@ Playwright end-to-end tests for Umbraco CMS. This file covers **how the suite is
 npx tsc -p tsconfig.json --noEmit   # type-checks lib/ AND tests/
 ```
 
-There is no lint step: the dropped-promise discipline in §3 is a convention you must apply by hand, not something a tool enforces.
+There is no lint step: the dropped-promise discipline in [Flakiness-avoidance conventions](#3-flakiness-avoidance-conventions) is a convention you must apply by hand, not something a tool enforces.
 
 ---
 
@@ -100,3 +100,18 @@ This is why `UserGroupUiHelper`/`UserUiHelper` filter with `getByText(name, {exa
 
 - `console-errors.json` is generated at install/run time and is **git-ignored** — do not commit it. Console errors captured during a run are appended here for inspection; they are not (yet) a failing gate.
 - `.env`, `playwright/.auth/`, and `results/` are also ignored.
+
+## 7. Sharding in CI
+
+The SQL Server acceptance jobs in `build/azure-pipelines.yml` and in the nightly `build/nightly-E2E-test-pipelines.yml` split the tests with `shard.js`, not with Playwright's `--shard`:
+
+```bash
+node shard.js <shard>/<total> <path filter> [Playwright options]
+node shard.js 1/2 DefaultConfig --grep "@smoke"
+```
+
+- **Why:** `--shard` gives each shard a consecutive run of spec files, so the slow areas end up in the same shard and the stage waits for it. `shard.js` lists the tests, spreads the spec files over the shards, largest first, and then runs Playwright on the files of one shard. Every shard gets about the same number of tests.
+- **A new spec file needs no change.** The split is worked out on every run from the tests Playwright lists.
+- **Add `--list`** to see what a shard would run without running it. All shards together run each test once.
+- **Don't combine it with `--shard`, `--last-failed` or `--only-changed`.** They pick a subset of the tests themselves, so the script exits with an error. It takes one path filter.
+- **The test selections for CI** are variables in the pipelines, not the npm scripts: `smokeTestArguments` in `build/azure-pipelines.yml`, and `testArguments` and `windowsTestArguments` in the nightly pipeline. Change the variable and the matching npm script (`smokeTest`, `test`, `testWindows`) together when a selection changes.

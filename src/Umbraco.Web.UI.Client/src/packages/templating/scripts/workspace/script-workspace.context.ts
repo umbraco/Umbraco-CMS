@@ -4,6 +4,7 @@ import type { UmbScriptDetailRepository } from '../repository/index.js';
 import { UMB_SCRIPT_DETAIL_REPOSITORY_ALIAS } from '../constants.js';
 import { UMB_EDIT_SCRIPT_WORKSPACE_PATH_PATTERN } from '../paths.js';
 import { UMB_EDIT_SCRIPT_FOLDER_WORKSPACE_PATH_PATTERN } from '../tree/folder/workspace/paths.js';
+import { UMB_SCRIPT_PERMISSION_CREATE, UMB_SCRIPT_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UMB_SCRIPT_WORKSPACE_ALIAS } from './manifests.js';
 import { UmbScriptWorkspaceEditorElement } from './script-workspace-editor.element.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -12,6 +13,7 @@ import {
 	type UmbRoutableWorkspaceContext,
 	type UmbSubmittableWorkspaceContext,
 	UmbWorkspaceIsNewRedirectController,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import type { IRoutingInfo, PageComponent } from '@umbraco-cms/backoffice/router';
 import { UmbServerFileRenameWorkspaceRedirectController } from '@umbraco-cms/backoffice/server-file-system';
@@ -29,6 +31,11 @@ export class UmbScriptWorkspaceContext
 			workspaceAlias: UMB_SCRIPT_WORKSPACE_ALIAS,
 			entityType: UMB_SCRIPT_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_SCRIPT_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_SCRIPT_PERMISSION_CREATE,
+			update: UMB_SCRIPT_PERMISSION_UPDATE,
 		});
 
 		this.routes.setRoutes([

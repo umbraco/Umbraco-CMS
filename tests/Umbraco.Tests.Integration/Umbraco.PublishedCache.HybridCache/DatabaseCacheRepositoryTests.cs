@@ -86,7 +86,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         var requestedKeys = new[] { Textpage.Key, Subpage.Key, Subpage2.Key };
 
         // Act — preview = true so draft-only subpages are also returned.
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var sources = (await DatabaseCacheRepository.GetContentSourcesAsync(requestedKeys, preview: true)).ToList();
 
         // Assert — only the three requested nodes come back, ignoring Subpage3 and the trashed node.
@@ -99,7 +99,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         // The batched loop iterates zero groups when the input is empty — no rows should be
         // returned, and the database must not be hit with a malformed `WHERE id IN ()`.
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var sources = await DatabaseCacheRepository.GetContentSourcesAsync(Array.Empty<Guid>(), preview: true);
 
         Assert.That(sources, Is.Empty);
@@ -110,7 +110,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         var requestedKeys = new[] { MediaItem1.Key, MediaItem2.Key };
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var sources = (await DatabaseCacheRepository.GetMediaSourcesAsync(requestedKeys)).ToList();
 
         var returnedKeys = sources.Select(s => s.Key).ToHashSet();
@@ -120,7 +120,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     [Test]
     public async Task GetMediaSourcesAsync_With_Empty_Keys_Returns_Nothing()
     {
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var sources = await DatabaseCacheRepository.GetMediaSourcesAsync(Array.Empty<Guid>());
 
         Assert.That(sources, Is.Empty);
@@ -134,7 +134,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         await ContentPublishingService.PublishAsync(Textpage.Key, [new()], Constants.Security.SuperUserKey);
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         foreach (Guid key in new[] { Textpage.Key, Subpage.Key })
         {
             ContentCacheNode? expected = await DatabaseCacheRepository.GetContentSourceAsync(key, preview);
@@ -153,7 +153,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         await ContentPublishingService.PublishAsync(Textpage.Key, [new()], Constants.Security.SuperUserKey);
         var requestedKeys = new[] { Textpage.Key, Subpage.Key, Subpage2.Key };
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var expected = (await DatabaseCacheRepository.GetContentSourcesAsync(requestedKeys, preview)).Select(Describe).ToList();
         var actual = DatabaseCacheRepository.GetContentSources(requestedKeys, preview).Select(Describe).ToList();
 
@@ -164,7 +164,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     [Test]
     public async Task GetMediaSource_Returns_The_Same_Source_As_GetMediaSourceAsync()
     {
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         ContentCacheNode? expected = await DatabaseCacheRepository.GetMediaSourceAsync(MediaItem1.Key);
         ContentCacheNode? actual = DatabaseCacheRepository.GetMediaSource(MediaItem1.Key);
 
@@ -177,7 +177,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         var requestedKeys = new[] { MediaItem1.Key, MediaItem2.Key };
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var expected = (await DatabaseCacheRepository.GetMediaSourcesAsync(requestedKeys)).Select(Describe).ToList();
         var actual = DatabaseCacheRepository.GetMediaSources(requestedKeys).Select(Describe).ToList();
 
@@ -332,7 +332,7 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
     {
         await ContentPublishingService.PublishAsync(Textpage.Key, [new()], Constants.Security.SuperUserKey);
 
-        using (var scope = ScopeProvider.CreateScope())
+        await using (var scope = ScopeProvider.CreateScope())
         {
             scope.Database.Execute(SqlContext.Sql()
                 .Delete<ContentNuDto>()
@@ -343,6 +343,27 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
 
         // The scope was not completed, so the published source is back.
         Assert.IsNotNull(await DatabaseCacheRepository.GetContentSourceAsync(Textpage.Key));
+    }
+
+    [Test]
+    public void GetKeysOfEntityTypes_Returns_Only_The_Keys_Of_The_Given_Entity_Types()
+    {
+        Guid[] keys = [Textpage.Key, MediaItem1.Key, Textpage.ContentType.Key, Guid.NewGuid()];
+
+        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        ISet<Guid> result = DatabaseCacheRepository.GetKeysOfEntityTypes(keys, ContentCacheDataSerializerEntityType.Media);
+
+        Assert.That(result, Is.EquivalentTo(new[] { MediaItem1.Key }));
+    }
+
+    [Test]
+    public void GetKeysOfEntityTypes_Without_An_Ambient_Scope_Returns_Matching_Keys()
+    {
+        ISet<Guid> result = DatabaseCacheRepository.GetKeysOfEntityTypes(
+            [MediaItem1.Key, MediaItem2.Key],
+            ContentCacheDataSerializerEntityType.Media);
+
+        Assert.That(result, Is.EquivalentTo(new[] { MediaItem1.Key, MediaItem2.Key }));
     }
 
     [Test]
@@ -428,21 +449,40 @@ internal sealed class DatabaseCacheRepositoryTests : UmbracoIntegrationTestWithC
         => AssertRebuildDoesNotOverwriteRowSavedDuringRebuild();
 
     [Test]
-    public void GetContentByContentTypeKey_With_Keys_Returns_Matching_Nodes()
+    public async Task GetContentByContentTypeKey_With_Keys_Returns_Matching_Nodes()
     {
         // Exercises the batched ForNodes helpers (GetContentMetadataForNodes,
         // GetPropertyDataForNodes, etc.) used by the rebuild/document-type lookup pipeline.
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var nodes = DatabaseCacheRepository
             .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
             .ToList();
 
-        // The 4 non-trashed documents created by the fixture must all surface.
+        // The 4 non-trashed documents created by the fixture must all surface once published.
         var returnedKeys = nodes.Select(n => n.Key).ToHashSet();
         Assert.That(returnedKeys, Does.Contain(Textpage.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage2.Key));
         Assert.That(returnedKeys, Does.Contain(Subpage3.Key));
+    }
+
+    [Test]
+    public async Task GetContentByContentTypeKey_Excludes_Trashed_Content()
+    {
+        var publishResult = await ContentPublishingService.PublishBranchAsync(Textpage.Key, Array.Empty<string>(), PublishBranchFilter.All, Constants.Security.SuperUserKey, false);
+        Assert.That(publishResult.Success, Is.True);
+        Assert.That(ContentService.MoveToRecycleBin(ContentService.GetById(Subpage3.Key)!).Success, Is.True);
+
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        var returnedKeys = DatabaseCacheRepository
+            .GetContentByContentTypeKey([ContentType.Key], ContentCacheDataSerializerEntityType.Document)
+            .Select(n => n.Key)
+            .ToList();
+
+        Assert.That(returnedKeys, Is.EquivalentTo(new[] { Textpage.Key, Subpage.Key, Subpage2.Key }));
     }
 
     private void AssertRebuildDoesNotOverwriteRowSavedDuringRebuild()

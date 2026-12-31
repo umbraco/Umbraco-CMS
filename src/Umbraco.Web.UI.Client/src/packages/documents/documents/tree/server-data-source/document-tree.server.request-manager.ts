@@ -1,19 +1,27 @@
 /* eslint-disable local-rules/no-direct-api-import */
 
-import type { UmbDocumentTreeChildrenOfRequestArgs, UmbDocumentTreeRootItemsRequestArgs } from '../types.js';
+import type {
+	UmbDocumentTreeChildrenOfRequestArgs,
+	UmbDocumentTreeItemsRequestArgs,
+	UmbDocumentTreeRootItemsRequestArgs,
+} from '../types.js';
 import { DocumentService } from '@umbraco-cms/backoffice/external/backend-api';
 import {
 	UmbManagementApiInFlightRequestCache,
 	UmbManagementApiTreeDataRequestManager,
 } from '@umbraco-cms/backoffice/management-api';
 import type {
+	BatchResponseModelDocumentTreeAncestorsResponseModel,
+	BatchResponseModelDocumentTreeItemResponseModel,
 	DocumentTreeItemResponseModel,
 	PagedDocumentTreeItemResponseModel,
 	SubsetDocumentTreeItemResponseModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type {
+	UmbManagementApiTreeAncestorsOfBatchRequestArgs,
 	UmbManagementApiTreeAncestorsOfRequestArgs,
+	UmbManagementApiTreeBatchRequestArgs,
 	UmbManagementApiTreeChildrenOfRequestArgs,
 	UmbManagementApiTreeRootItemsRequestArgs,
 	UmbManagementApiTreeSiblingsFromRequestArgs,
@@ -31,6 +39,12 @@ interface UmbManagementApiDocumentTreeSiblingsFromRequestArgs extends UmbManagem
 	};
 }
 
+interface UmbManagementApiDocumentTreeBatchRequestArgs
+	extends UmbManagementApiTreeBatchRequestArgs, Pick<UmbDocumentTreeItemsRequestArgs, 'dataType'> {}
+
+interface UmbManagementApiDocumentTreeAncestorsOfBatchRequestArgs
+	extends UmbManagementApiTreeAncestorsOfBatchRequestArgs, Pick<UmbDocumentTreeItemsRequestArgs, 'dataType'> {}
+
 export class UmbManagementApiDocumentTreeDataRequestManager extends UmbManagementApiTreeDataRequestManager<
 	DocumentTreeItemResponseModel,
 	UmbManagementApiDocumentTreeRootItemsRequestArgs,
@@ -40,7 +54,11 @@ export class UmbManagementApiDocumentTreeDataRequestManager extends UmbManagemen
 	UmbManagementApiTreeAncestorsOfRequestArgs,
 	Array<DocumentTreeItemResponseModel>,
 	UmbManagementApiDocumentTreeSiblingsFromRequestArgs,
-	SubsetDocumentTreeItemResponseModel
+	SubsetDocumentTreeItemResponseModel,
+	UmbManagementApiDocumentTreeBatchRequestArgs,
+	BatchResponseModelDocumentTreeItemResponseModel,
+	UmbManagementApiDocumentTreeAncestorsOfBatchRequestArgs,
+	BatchResponseModelDocumentTreeAncestorsResponseModel
 > {
 	static #inflightRequestCache = new UmbManagementApiInFlightRequestCache<unknown>();
 
@@ -79,6 +97,22 @@ export class UmbManagementApiDocumentTreeDataRequestManager extends UmbManagemen
 						target: args.paging.target.unique,
 						before: args.paging.takeBefore,
 						after: args.paging.takeAfter,
+					},
+				}),
+
+			getBatch: (args) =>
+				DocumentService.getTreeDocumentBatch({
+					query: {
+						id: args.uniques,
+						dataTypeId: args.dataType?.unique,
+					},
+				}),
+
+			getAncestorsOfBatch: (args) =>
+				DocumentService.getTreeDocumentAncestorsBatch({
+					query: {
+						id: args.uniques,
+						dataTypeId: args.dataType?.unique,
 					},
 				}),
 

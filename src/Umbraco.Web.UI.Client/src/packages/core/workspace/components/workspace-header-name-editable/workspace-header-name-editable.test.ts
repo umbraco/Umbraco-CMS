@@ -1,6 +1,7 @@
 import { UmbWorkspaceHeaderNameEditableElement } from './workspace-header-name-editable.element.js';
 import { UMB_NAMABLE_WORKSPACE_CONTEXT } from '../../namable/index.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbReadOnlyGuardManager, type UmbGuardRule } from '@umbraco-cms/backoffice/utils';

@@ -1,9 +1,11 @@
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { firstValueFrom, Observable, of } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbStringState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbTreeItemActiveManager } from './tree-active-manager';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -105,15 +107,16 @@ describe('UmbTreeItemActiveManager', () => {
 	});
 
 	describe('isActive', () => {
-		it('checks if an item is active', (done) => {
-			manager.setActiveTrail([item]);
-			const isActive = manager.isActive(item);
-			expect(isActive).to.be.an.instanceOf(Observable);
-			manager.isActive(item).subscribe((value) => {
-				expect(value).to.be.true;
-				done();
-			});
-		});
+		it('checks if an item is active', () =>
+			withDone((done) => {
+				manager.setActiveTrail([item]);
+				const isActive = manager.isActive(item);
+				expect(isActive).to.be.an.instanceOf(Observable);
+				manager.isActive(item).subscribe((value) => {
+					expect(value).to.be.true;
+					done();
+				});
+			}));
 	});
 
 	describe('setActiveTrail & getActiveTrail', () => {
@@ -156,12 +159,13 @@ describe('UmbTreeItemActiveManager', () => {
 			expect(manager.getActiveTrail()).to.deep.equal([]);
 		});
 
-		it('active emits the same values as activeTrail', (done) => {
-			manager.setActiveTrail([item]);
-			manager.active.subscribe((value) => {
-				expect(value).to.deep.equal([item]);
-				done();
-			});
-		});
+		it('active emits the same values as activeTrail', () =>
+			withDone((done) => {
+				manager.setActiveTrail([item]);
+				manager.active.subscribe((value) => {
+					expect(value).to.deep.equal([item]);
+					done();
+				});
+			}));
 	});
 });

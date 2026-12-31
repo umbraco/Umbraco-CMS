@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { ReplaceStartOfPath } from './replace-start-of-path.function.js';
 
 describe('ReplaceStartOfPath', () => {

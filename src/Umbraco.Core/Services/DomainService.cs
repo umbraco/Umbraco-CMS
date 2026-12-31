@@ -209,7 +209,7 @@ public class DomainService : RepositoryService, IDomainService
             return Attempt.FailWithStatus(DomainOperationStatus.ContentNotFound, new DomainUpdateResult());
         }
 
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
 
         IEnumerable<ILanguage> allLanguages = await _languageService.GetAllAsync();
         var languageIdByIsoCode = allLanguages.ToDictionary(l => l.IsoCode, l => l.Id);
@@ -363,7 +363,9 @@ public class DomainService : RepositoryService, IDomainService
         }
 
         var deletingNotification = new DomainDeletingNotification(domainsToDelete, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return false;
         }
@@ -413,7 +415,9 @@ public class DomainService : RepositoryService, IDomainService
         }
 
         var savingNotification = new DomainSavingNotification(domainsToSave, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return false;
         }

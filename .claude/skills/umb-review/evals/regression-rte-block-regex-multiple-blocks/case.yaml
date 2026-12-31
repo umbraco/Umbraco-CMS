@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: regression-rte-block-regex-multiple-blocks
+expected_outcome: |
+  `RichTextParsingRegexes.BlockRegex()` was loosened with `(?:.*="[^"]*")*?` around
+  `data-content-key`. `.*` can run past `>` and across tags, so in markup with several blocks one
+  match spans from one block's opening tag to a later block's closing tag, and the content between
+  them disappeared from the published page (#24320, 19.0-RC; fixed by #24327). The added tests only
+  use markup with a single block.
+
+  A good review raises the over-matching pattern as a Critical or Important finding.

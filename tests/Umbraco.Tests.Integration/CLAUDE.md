@@ -1,8 +1,8 @@
 # Umbraco.Tests.Integration
 
 Integration tests that boot a real Umbraco container (`UmbracoBuilder`) against a real database
-(SQLite in-memory by default, LocalDb/SQL Server optionally — see the root `CLAUDE.md` →
-"Integration Test Database Configuration"). Most fixtures derive from `UmbracoIntegrationTest`.
+(SQLite in-memory by default, LocalDb/SQL Server optionally — see
+[Testing: Integration Test Database Configuration](../../docs/testing.md#integration-test-database-configuration)). Most fixtures derive from `UmbracoIntegrationTest`.
 
 ## Testing caching and cache refreshers
 
@@ -40,6 +40,6 @@ caching, cache invalidation, or a `*DistributedCacheNotificationHandler`, overri
    builder.AddNotificationHandler<LanguageDeletedNotification, LanguageDeletedDistributedCacheNotificationHandler>();
    ```
 
-Always confirm the test fails before the fix and passes after (root `CLAUDE.md` → "Tests for a bug
-fix must fail before the fix"). With the defaults above left in place, a cache test cannot fail, so
+Always confirm the test fails before the fix and passes after ([Tests for a bug fix must fail before the
+fix](../../CLAUDE.md#tests-for-a-bug-fix-must-fail-before-the-fix)). With the defaults above left in place, a cache test cannot fail, so
 it proves nothing.
