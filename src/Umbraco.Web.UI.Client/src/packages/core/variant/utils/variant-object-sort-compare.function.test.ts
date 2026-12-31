@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbVariantObjectSortCompare } from './variant-object-sort-compare.function.js';
 
 const v = (culture: string | null, segment: string | null = null) => ({ culture, segment });

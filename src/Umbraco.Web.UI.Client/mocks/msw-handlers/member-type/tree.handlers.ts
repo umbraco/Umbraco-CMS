@@ -22,6 +22,13 @@ export const treeHandlers = [
 		return HttpResponse.json(response);
 	}),
 
+	http.get(umbracoPath(`/tree${UMB_SLUG}/ancestors`), ({ request }) => {
+		const descendantId = new URL(request.url).searchParams.get('descendantId');
+		if (!descendantId) return;
+		const response = umbMemberTypeMockDb.tree.getAncestorsOf({ descendantId });
+		return HttpResponse.json(response);
+	}),
+
 	http.get(umbracoPath(`/tree${UMB_SLUG}/siblings`), ({ request }) => {
 		const url = new URL(request.url);
 		const targetId = url.searchParams.get('target');

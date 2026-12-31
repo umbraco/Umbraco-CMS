@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { computeAncestorPublishCoverage, type UmbAncestorForCoverage } from './utils.js';
 import { UmbDocumentVariantState } from '../variant-state.js';
 

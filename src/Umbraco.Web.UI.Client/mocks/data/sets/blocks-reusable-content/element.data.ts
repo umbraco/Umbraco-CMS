@@ -4,15 +4,10 @@ import { UmbElementVariantState } from '@umbraco-cms/backoffice/element';
 import { data as elementStates } from './element-states.data.js';
 
 const elementOneLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-element-one-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'b818bb55-31e1-4537-9c42-17471a176089',
-		icon: 'icon-attachment color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'b818bb55-31e1-4537-9c42-17471a176089' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Element One (Library)',
@@ -42,15 +37,10 @@ const elementOneLibraryElement: UmbMockElementModel = {
 };
 
 const elementTwoLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-element-two-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'f7f156a0-a3f3-42ec-8b9c-e788157bd84e',
-		icon: 'icon-blueprint color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'f7f156a0-a3f3-42ec-8b9c-e788157bd84e' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Element Two (Library)',
@@ -80,15 +70,10 @@ const elementTwoLibraryElement: UmbMockElementModel = {
 };
 
 const elementThreeLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-element-three-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'b818bb55-31e1-4537-9c42-17471a176089',
-		icon: 'icon-attachment color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'b818bb55-31e1-4537-9c42-17471a176089' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Element Three (Library)',
@@ -118,15 +103,10 @@ const elementThreeLibraryElement: UmbMockElementModel = {
 };
 
 const elementFourLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-element-four-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'b818bb55-31e1-4537-9c42-17471a176089',
-		icon: 'icon-attachment color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'b818bb55-31e1-4537-9c42-17471a176089' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Element Four (Library)',
@@ -156,15 +136,10 @@ const elementFourLibraryElement: UmbMockElementModel = {
 };
 
 const variantLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-variant-element-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65',
-		icon: 'icon-science color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Variant Element (Library)',
@@ -204,15 +179,10 @@ const variantLibraryElement: UmbMockElementModel = {
 };
 
 const draftLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-variant-element-draft-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65',
-		icon: 'icon-science color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Draft Variant Element (Library)',
@@ -252,15 +222,10 @@ const draftLibraryElement: UmbMockElementModel = {
 };
 
 const pendingChangesLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-variant-element-pending-changes-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65',
-		icon: 'icon-science color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Pending Changes Variant Element (Library)',
@@ -307,15 +272,10 @@ const pendingChangesLibraryElement: UmbMockElementModel = {
 };
 
 const publishedBothLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-variant-element-published-both-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65',
-		icon: 'icon-science color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Published Variant Element (Library)',
@@ -362,15 +322,10 @@ const publishedBothLibraryElement: UmbMockElementModel = {
 };
 
 const missingDaLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-variant-element-missing-da-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65',
-		icon: 'icon-science color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'Missing Danish Variant Element (Library)',
@@ -400,15 +355,10 @@ const missingDaLibraryElement: UmbMockElementModel = {
 };
 
 const emptyVariantsLibraryElement: UmbMockElementModel = {
-	ancestors: [],
 	id: 'library-variant-element-empty-variants-id',
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
-	documentType: {
-		id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65',
-		icon: 'icon-science color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'a9c5e3f7-6b12-4d84-9e0f-2b7a4d1c8e65' },
 	isTrashed: false,
 	isFolder: false,
 	name: 'No Variants Element (Library)',
@@ -427,12 +377,10 @@ const emptyVariantsLibraryElement: UmbMockElementModel = {
 };
 
 const createFolder = (id: string, name: string): UmbMockElementModel => ({
-	ancestors: [],
 	id,
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: null,
 	documentType: null,
-	hasChildren: true,
 	isTrashed: false,
 	isFolder: true,
 	name,
@@ -443,15 +391,10 @@ const createFolder = (id: string, name: string): UmbMockElementModel => ({
 });
 
 const createElementInFolder = (id: string, name: string, folderId: string): UmbMockElementModel => ({
-	ancestors: [{ id: folderId }],
 	id,
 	createDate: '2024-01-15T10:00:00.000Z',
 	parent: { id: folderId },
-	documentType: {
-		id: 'b818bb55-31e1-4537-9c42-17471a176089',
-		icon: 'icon-attachment color-deep-purple',
-	},
-	hasChildren: false,
+	documentType: { id: 'b818bb55-31e1-4537-9c42-17471a176089' },
 	isTrashed: false,
 	isFolder: false,
 	name,

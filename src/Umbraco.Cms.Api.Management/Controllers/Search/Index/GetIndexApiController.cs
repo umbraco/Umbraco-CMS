@@ -25,13 +25,14 @@ public class GetIndexApiController : SearchControllerBase
     /// <summary>
     /// Gets the specified index.
     /// </summary>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <param name="indexAlias">The alias of the index.</param>
     /// <returns>The index view model, or an error if the index alias is missing or could not be resolved.</returns>
     [HttpGet("indexes/{indexAlias}")]
     [ProducesResponseType<IndexResponseModel>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Index(string indexAlias)
+    public async Task<IActionResult> Index(CancellationToken cancellationToken, string indexAlias)
     {
         if (string.IsNullOrWhiteSpace(indexAlias))
         {
@@ -44,7 +45,7 @@ public class GetIndexApiController : SearchControllerBase
             return NotFound("Could not resolve the indexer for the specified index.");
         }
 
-        IndexMetadata indexMetadata = await indexer.GetMetadataAsync(indexAlias);
+        IndexMetadata indexMetadata = await indexer.GetMetadataAsync(indexAlias, cancellationToken);
 
         return Ok(new IndexResponseModel
         {

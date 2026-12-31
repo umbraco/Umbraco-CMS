@@ -1,6 +1,6 @@
 import { UmbMediaPickerToMediaClipboardCopyPropertyValueTranslator } from './media-picker-to-media-copy-translator.js';
 import type { UmbMediaPickerValueModel } from '../../../../types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 

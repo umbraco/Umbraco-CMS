@@ -5,10 +5,11 @@ import type {
 	UmbMemberGroupPickerModalData,
 } from './member-group-picker-modal.token.js';
 import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
-import { css, customElement, html, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, nothing, repeat, state, when } from '@umbraco-cms/backoffice/external/lit';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
 import { UmbDeprecation, UmbPaginationManager, UmbSelectionManager } from '@umbraco-cms/backoffice/utils';
 import type { UUIPaginationEvent } from '@umbraco-cms/backoffice/external/uui';
+import { UmbApiError, UmbCancelError } from '@umbraco-cms/backoffice/resources';
 
 const PAGE_SIZE = 50;
 
@@ -25,6 +26,9 @@ export class UmbMemberGroupPickerModalElement extends UmbModalBaseElement<
 
 	@state()
 	private _totalPages: number = 1;
+
+	@state()
+	private _loadError?: Error;
 
 	#collectionRepository = new UmbMemberGroupCollectionRepository(this);
 	#selectionManager = new UmbSelectionManager(this);
@@ -57,8 +61,9 @@ export class UmbMemberGroupPickerModalElement extends UmbModalBaseElement<
 
 	async #loadMemberGroups() {
 		const skip = this.#pagination.getSkip();
-		const { data } = await this.#collectionRepository.requestCollection({ skip, take: PAGE_SIZE });
+		const { data, error } = await this.#collectionRepository.requestCollection({ skip, take: PAGE_SIZE });
 		this._memberGroups = data?.items ?? [];
+		this._loadError = UmbCancelError.isUmbCancelError(error) ? undefined : error;
 		this.#pagination.setTotalItems(data?.total ?? 0);
 		this._currentPage = this.#pagination.getCurrentPageNumber();
 		this._totalPages = this.#pagination.getTotalPages();
@@ -93,10 +98,17 @@ export class UmbMemberGroupPickerModalElement extends UmbModalBaseElement<
 		this.modalContext?.reject();
 	}
 
+	#renderLoadError() {
+		if (!this._loadError) return nothing;
+		const forbidden = UmbApiError.isUmbApiError(this._loadError) && this._loadError.status === 403;
+		return html`<p>${this.localize.term(forbidden ? 'picker_loadForbiddenMessage' : 'picker_loadErrorMessage')}</p>`;
+	}
+
 	override render() {
 		return html`
 			<umb-body-layout headline=${this.localize.term('defaultdialogs_chooseMemberGroup')}>
 				<uui-box>
+					${this.#renderLoadError()}
 					${repeat(
 						this.#filteredMemberGroups,
 						(item) => item.unique,

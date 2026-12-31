@@ -1,6 +1,7 @@
 import { UmbImagingThumbnailElement } from './imaging-thumbnail.element.js';
 import { UmbMediaThumbnailElement } from './media-thumbnail.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 // Behaviour (the "img" part, checkerboard default, --umb-media-thumbnail-background) is covered by
 // media-thumbnail.element.test.ts and inherited from UmbMediaThumbnailElement. This suite only guards

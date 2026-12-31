@@ -48,6 +48,8 @@ internal sealed class KeyValueRepository : EntityRepositoryBase<string, IKeyValu
     /// <param name="entity">The key-value entity to save.</param>
     public override void Save(IKeyValue entity)
     {
+        MarkCacheWritten();
+
         if (Get(entity.Identifier) == null)
         {
             PersistNewItem(entity);

@@ -1,5 +1,5 @@
 import { extractFirstJsonQueryContaining } from './extract-first-json-query-containing.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('extractFirstJsonQueryContaining', () => {
 	describe('no brackets in path', () => {

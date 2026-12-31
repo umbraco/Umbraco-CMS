@@ -124,7 +124,7 @@ export class UmbPropertyEditorUIDatePickerElement
 	#formatValue(value: string) {
 		this._inputValue = undefined;
 
-		if (isNaN(new Date(value).getTime())) {
+		if (isNaN(new Date(value.replace(' ', 'T')).getTime())) {
 			console.warn(`[UmbDatePicker] Invalid date: ${value}`);
 			return;
 		}

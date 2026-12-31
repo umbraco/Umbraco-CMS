@@ -477,7 +477,7 @@ export class UmbBlockRteEntryElement extends UmbLitElement implements UmbPropert
 			#actions {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 				opacity: var(--umb-block-entry-actions-opacity, 0);
 				transition: opacity 120ms;
 				z-index: 1;

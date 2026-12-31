@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbVariantIdsToCultures } from './variant-ids-to-cultures.function.js';
 import { UmbVariantId } from '../variant-id.class.js';
 
