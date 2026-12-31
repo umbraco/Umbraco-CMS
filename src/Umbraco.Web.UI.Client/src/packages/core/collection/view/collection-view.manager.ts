@@ -125,9 +125,15 @@ export class UmbCollectionViewManager extends UmbControllerBase {
 
 				// Reorder and filter to match the `viewsOverride` array order
 				if (this.#viewsOverride?.length) {
-					manifests = this.#viewsOverride
+					const configuredManifests = this.#viewsOverride
 						.map((override) => manifests.find((m) => m.alias === override.collectionView))
 						.filter((m) => m !== undefined);
+
+					// The configuration can hold only views of another collection, ex. document views on a media type.
+					// Without any view the collection would never render, so the available views are used instead.
+					if (configuredManifests.length) {
+						manifests = configuredManifests;
+					}
 				}
 
 				this.#views.setValue(manifests);

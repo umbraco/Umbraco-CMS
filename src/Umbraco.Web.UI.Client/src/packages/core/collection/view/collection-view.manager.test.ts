@@ -175,6 +175,36 @@ describe('UmbCollectionViewManager', () => {
 		});
 	});
 
+	describe('Configured layouts', () => {
+		const getViewAliases = async (layoutAliases: Array<string>) => {
+			manager.setConfig({
+				...config,
+				viewsOverride: layoutAliases.map((collectionView) => ({ name: collectionView, icon: '', collectionView })),
+			});
+			await aTimeout(100);
+			let aliases: Array<string> = [];
+			manager.views.subscribe((value) => (aliases = value.map((view) => view.alias))).unsubscribe();
+			return aliases;
+		};
+
+		it('only offers the configured views, in the configured order', async () => {
+			expect(await getViewAliases([VIEW_2_ALIAS, VIEW_1_ALIAS])).to.deep.equal([VIEW_2_ALIAS, VIEW_1_ALIAS]);
+			expect(await getViewAliases([VIEW_1_ALIAS])).to.deep.equal([VIEW_1_ALIAS]);
+		});
+
+		it('leaves out configured views that are not available', async () => {
+			expect(await getViewAliases(['UmbTest.CollectionView.Unavailable', VIEW_1_ALIAS])).to.deep.equal([VIEW_1_ALIAS]);
+		});
+
+		it('falls back to the available views when none of the configured views are available', async () => {
+			expect(await getViewAliases(['UmbTest.CollectionView.Unavailable'])).to.have.members([
+				VIEW_1_ALIAS,
+				VIEW_2_ALIAS,
+			]);
+			expect(manager.getCurrentView()?.alias).to.equal(VIEW_2_ALIAS);
+		});
+	});
+
 	/* TODO: look into why these test dosn't wait for the observable to update
 	describe('Views', () => {
 		it('updates the observable', (done) => {
