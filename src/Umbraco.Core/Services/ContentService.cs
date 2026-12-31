@@ -2704,8 +2704,9 @@ public class ContentService : RepositoryService, IContentService
         {
             scope.WriteLock(Constants.Locks.ContentTree);
 
+            var deletingNotification = new ContentDeletingNotification(content, eventMessages);
 #pragma warning disable CS0618 // Type or member is obsolete
-            if (scope.Notifications.PublishCancelable(new ContentDeletingNotification(content, eventMessages)))
+            if (scope.Notifications.PublishCancelable(deletingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
@@ -2723,7 +2724,7 @@ public class ContentService : RepositoryService, IContentService
                     BuildCultureMap(content, content.ContentType.VariesByCulture() ? content.PublishedCultures : ["*"])));
             }
 
-            DeleteLocked(scope, content, eventMessages);
+            DeleteLocked(scope, content, eventMessages, deletingNotification.State);
 
             scope.Notifications.Publish(
                 new ContentTreeChangeNotification(content, TreeChangeTypes.Remove, eventMessages));
@@ -2735,12 +2736,12 @@ public class ContentService : RepositoryService, IContentService
         return OperationResult.Succeed(eventMessages);
     }
 
-    private void DeleteLocked(ICoreScope scope, IContent content, EventMessages evtMsgs)
+    private void DeleteLocked(ICoreScope scope, IContent content, EventMessages evtMsgs, IDictionary<string, object?> notificationState)
     {
         void DoDelete(IContent c)
         {
             _documentRepository.Delete(c);
-            scope.Notifications.Publish(new ContentDeletedNotification(c, evtMsgs));
+            scope.Notifications.Publish(new ContentDeletedNotification(c, evtMsgs).WithState(notificationState));
 
             // media files deleted by QueuingEventDispatcher
         }
@@ -3213,7 +3214,7 @@ public class ContentService : RepositoryService, IContentService
                         continue;
                     }
 
-                    DeleteLocked(scope, content, eventMessages);
+                    DeleteLocked(scope, content, eventMessages, deletingContentNotification.State);
                     deleted.Add(content);
                 }
             }
@@ -4185,8 +4186,9 @@ public class ContentService : RepositoryService, IContentService
                 return;
             }
 
+            var deletingNotification = new ContentDeletingNotification(contents, eventMessages);
 #pragma warning disable CS0618 // Type or member is obsolete
-            if (scope.Notifications.PublishCancelable(new ContentDeletingNotification(contents, eventMessages)))
+            if (scope.Notifications.PublishCancelable(deletingNotification))
 #pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
@@ -4221,7 +4223,7 @@ public class ContentService : RepositoryService, IContentService
 
                 // delete content
                 // triggers the deleted event (and handles the files)
-                DeleteLocked(scope, content, eventMessages);
+                DeleteLocked(scope, content, eventMessages, deletingNotification.State);
                 changes.Add(new TreeChange<IContent>(content, TreeChangeTypes.Remove));
             }
 
