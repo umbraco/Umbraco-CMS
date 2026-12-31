@@ -1,7 +1,8 @@
 import { UmbAuthContext } from '../auth.context.js';
 import type { UmbModalAuthTimeoutConfig } from '../modals/umb-auth-timeout-modal.token.js';
 import { UmbAuthSessionTimeoutController } from './auth-session-timeout.controller.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
@@ -85,7 +86,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 	it('opens the timeout modal when the session enters the warning zone', async () => {
 		await injectSession(5, 10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		expect(openedModals[0].remainingTimeInSeconds).to.be.greaterThan(0);
 		expect(openedModals[0].remainingTimeInSeconds).to.be.at.most(10);
 		expect(timeOutCalls).to.equal(0);
@@ -95,7 +96,7 @@ describe('UmbAuthSessionTimeoutController', () => {
 		context.validateToken = async () => true;
 		await injectSession(5, 10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		openedModals[0].onContinue();
 		await aTimeout(10);
 
@@ -106,30 +107,31 @@ describe('UmbAuthSessionTimeoutController', () => {
 		context.validateToken = async () => false;
 		await injectSession(5, 10);
 
-		expect(openedModals).to.have.lengthOf(1);
+		await vi.waitFor(() => expect(openedModals).to.have.lengthOf(1));
 		openedModals[0].onContinue();
-		await aTimeout(10);
 
-		expect(timeOutCalls).to.equal(1);
+		await vi.waitFor(() => expect(timeOutCalls).to.equal(1));
 	});
 
-	it('times out instead of opening the modal when the warning timer fires after the session expired (e.g. after system sleep)', async function () {
-		this.timeout(5000);
+	it(
+		'times out instead of opening the modal when the warning timer fires after the session expired (e.g. after system sleep)',
+		{ timeout: 5000 },
+		async function () {
+			// Session expires in 17s, warning buffer is 15s, so the warning timer is scheduled 2s out.
+			await injectSession(5, 17);
+			expect(openedModals).to.have.lengthOf(0);
 
-		// Session expires in 17s, warning buffer is 15s, so the warning timer is scheduled 2s out.
-		await injectSession(5, 17);
-		expect(openedModals).to.have.lengthOf(0);
+			// Simulate system sleep / background-tab throttling: the wall clock jumps past the
+			// session expiry while the scheduled timer has not fired yet.
+			Date.now = () => realDateNow() + 60_000;
 
-		// Simulate system sleep / background-tab throttling: the wall clock jumps past the
-		// session expiry while the scheduled timer has not fired yet.
-		Date.now = () => realDateNow() + 60_000;
+			// Wait for the real 2s timer to fire (with slack for slow CI agents).
+			await aTimeout(2500);
 
-		// Wait for the real 2s timer to fire (with slack for slow CI agents).
-		await aTimeout(2500);
-
-		expect(openedModals).to.have.lengthOf(0);
-		expect(timeOutCalls).to.equal(1);
-	});
+			expect(openedModals).to.have.lengthOf(0);
+			expect(timeOutCalls).to.equal(1);
+		},
+	);
 });
 
 describe('UmbAuthSessionTimeoutController with keepUserLoggedIn', () => {
@@ -215,33 +217,38 @@ describe('UmbAuthSessionTimeoutController with keepUserLoggedIn', () => {
 		await aTimeout(50);
 	}
 
-	it('keeps the session after a transient refresh failure and retries until the refresh succeeds', async function () {
-		this.timeout(8000);
-		tokenOutcomes = ['network-error', 'ok'];
-		await injectSession(9);
+	it(
+		'keeps the session after a transient refresh failure and retries until the refresh succeeds',
+		{ timeout: 8000 },
+		async function () {
+			tokenOutcomes = ['network-error', 'ok'];
+			await injectSession(9);
 
-		await waitUntil(() => tokenCalls === 1, 'the keep-alive refresh did not run', { timeout: 3000 });
-		await aTimeout(50);
-		expect(timeOutCalls).to.equal(0);
-		expect(context.getIsAuthorized()).to.be.true;
+			await waitUntil(() => tokenCalls === 1, 'the keep-alive refresh did not run', { timeout: 3000 });
+			await aTimeout(50);
+			expect(timeOutCalls).to.equal(0);
+			expect(context.getIsAuthorized()).to.be.true;
 
-		await waitUntil(() => tokenCalls === 2, 'the refresh was not retried', { timeout: 4000 });
-		await aTimeout(50);
-		expect(timeOutCalls).to.equal(0);
-		expect(context.getIsAuthorized()).to.be.true;
-	});
+			await waitUntil(() => tokenCalls === 2, 'the refresh was not retried', { timeout: 4000 });
+			await aTimeout(50);
+			expect(timeOutCalls).to.equal(0);
+			expect(context.getIsAuthorized()).to.be.true;
+		},
+	);
 
-	it('times out once the session has expired while the refresh keeps failing transiently', async function () {
-		this.timeout(8000);
-		tokenOutcomes = ['network-error'];
-		await injectSession(8);
+	it(
+		'times out once the session has expired while the refresh keeps failing transiently',
+		{ timeout: 8000 },
+		async function () {
+			tokenOutcomes = ['network-error'];
+			await injectSession(8);
 
-		await waitUntil(() => timeOutCalls === 1, 'the session did not time out', { timeout: 5000 });
-		expect(context.getIsAuthorized()).to.be.false;
-	});
+			await waitUntil(() => timeOutCalls === 1, 'the session did not time out', { timeout: 5000 });
+			expect(context.getIsAuthorized()).to.be.false;
+		},
+	);
 
-	it('does not retry after the refresh was definitively rejected', async function () {
-		this.timeout(8000);
+	it('does not retry after the refresh was definitively rejected', { timeout: 8000 }, async function () {
 		tokenOutcomes = ['invalid-grant', 'ok'];
 		await injectSession(9);
 

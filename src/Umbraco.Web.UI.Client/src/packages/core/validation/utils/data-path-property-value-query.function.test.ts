@@ -1,5 +1,5 @@
 import { UmbDataPathPropertyValueQuery } from './data-path-property-value-query.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbDataPathPropertyValueQuery', () => {
 	describe('alias-only (config / non-variant scenarios)', () => {

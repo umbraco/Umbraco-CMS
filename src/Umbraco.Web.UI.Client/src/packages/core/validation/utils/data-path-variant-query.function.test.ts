@@ -1,5 +1,5 @@
 import { UmbDataPathVariantQuery } from './data-path-variant-query.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbDataPathVariantQuery', () => {
 	describe('culture-only inputs', () => {
