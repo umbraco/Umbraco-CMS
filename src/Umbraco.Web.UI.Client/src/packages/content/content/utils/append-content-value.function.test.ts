@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbAppendContentValue } from './append-content-value.function.js';
 import type { UmbPotentialContentValueModel } from '../types.js';
 

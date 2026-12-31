@@ -1,5 +1,7 @@
 # Umbraco.Web.Common
 
+[← Repository root](../../CLAUDE.md)
+
 Shared ASP.NET Core web functionality for Umbraco CMS. Provides controllers, middleware, application builder extensions, security/identity, localization, and the UmbracoContext request pipeline.
 
 **Project Type**: Class Library (NuGet package)
@@ -7,12 +9,6 @@ Shared ASP.NET Core web functionality for Umbraco CMS. Provides controllers, mid
 **Package ID**: Umbraco.Cms.Web.Common
 **Namespace**: Umbraco.Cms.Web.Common
 **Dependencies**: Umbraco.Examine.Lucene, Umbraco.PublishedCache.HybridCache, MiniProfiler, Serilog, Asp.Versioning
-
----
-
-## 1. Architecture
-
-### Project Purpose
 
 This project provides the web layer foundation for Umbraco CMS:
 
@@ -23,287 +19,36 @@ This project provides the web layer foundation for Umbraco CMS:
 5. **Security** - Member sign-in, identity management, authentication middleware
 6. **Middleware** - Boot failure handling, preview authentication, request routing
 
-### Folder Structure
+---
 
-```
-Umbraco.Web.Common/
-├── ApplicationBuilder/
-│   ├── IUmbracoApplicationBuilder.cs          # Builder interface
-│   ├── IUmbracoPipelineFilter.cs              # Pipeline customization hooks
-│   └── UmbracoApplicationBuilder.cs           # Middleware orchestration (170 lines)
-├── AspNetCore/
-│   ├── AspNetCoreIpResolver.cs                # IP address resolution
-│   ├── AspNetCorePasswordHasher.cs            # Identity password hashing
-│   ├── AspNetCoreRequestAccessor.cs           # Request access abstraction
-│   └── OptionsMonitorAdapter.cs               # Config monitoring wrapper
-├── Controllers/
-│   ├── IRenderController.cs                   # Frontend controller marker
-│   ├── IVirtualPageController.cs              # Virtual page support
-│   ├── PluginController.cs                    # Plugin controller base (104 lines)
-│   ├── UmbracoApiController.cs                # Legacy API controller (obsolete)
-│   ├── UmbracoAuthorizedController.cs         # Backoffice authorized base
-│   └── UmbracoController.cs                   # Base MVC controller (13 lines)
-├── DependencyInjection/
-│   └── UmbracoBuilderExtensions.cs            # AddUmbraco(), AddUmbracoCore() (338 lines)
-├── Extensions/
-│   ├── BlockGridTemplateExtensions.cs         # Block grid Razor helpers
-│   ├── BlockListTemplateExtensions.cs         # Block list Razor helpers
-│   ├── HttpRequestExtensions.cs               # Request utility methods
-│   ├── ImageCropperTemplateExtensions.cs      # Image crop Razor helpers
-│   ├── LinkGeneratorExtensions.cs             # URL generation helpers
-│   ├── WebApplicationExtensions.cs            # BootUmbracoAsync() (32 lines)
-│   └── [30+ extension classes]
-├── Filters/
-│   ├── BackOfficeCultureFilter.cs             # Culture detection
-│   ├── DisableBrowserCacheAttribute.cs        # Cache control headers
-│   ├── UmbracoMemberAuthorizeAttribute.cs     # Member authorization
-│   └── ValidateUmbracoFormRouteStringAttribute.cs
-├── Localization/
-│   ├── UmbracoBackOfficeIdentityCultureProvider.cs
-│   └── UmbracoPublishedContentCultureProvider.cs
-├── Middleware/
-│   ├── BootFailedMiddleware.cs                # Startup failure handling (81 lines)
-│   ├── PreviewAuthenticationMiddleware.cs     # Preview mode auth (84 lines)
-│   └── UmbracoBackOfficeCacheHeadersMiddleware.cs  # Cache-Control on cache-busted backoffice asset path
-├── Routing/
-│   ├── IAreaRoutes.cs                         # Area routing interface
-│   ├── IRoutableDocumentFilter.cs             # Content routing filter
-│   ├── UmbracoRouteValues.cs                  # Route data container (60 lines)
-│   └── UmbracoVirtualPageRoute.cs             # Virtual page routing
-├── Security/
-│   ├── MemberSignInManager.cs                 # Member sign-in (350 lines)
-│   ├── UmbracoSignInManager.cs                # Base sign-in manager
-│   ├── IMemberSignInManager.cs                # Sign-in interface
-│   └── EncryptionHelper.cs                    # Surface controller encryption
-├── Templates/
-│   └── TemplateRenderer.cs                    # Razor template rendering
-├── UmbracoContext/
-│   ├── UmbracoContext.cs                      # Request context (173 lines)
-│   └── UmbracoContextFactory.cs               # Context creation (75 lines)
-├── UmbracoHelper.cs                           # Template helper (427 lines)
-└── Umbraco.Web.Common.csproj                  # Project configuration (48 lines)
-```
+## Docs
 
-### Request Pipeline Flow
+| Doc | Covers |
+|---|---|
+| [docs/startup-and-pipeline.md](docs/startup-and-pipeline.md) | Folder structure, request pipeline flow, startup flow, DI entry point, application builder and pipeline filter hooks, built-in middleware, session configuration |
+| [docs/request-context-and-routing.md](docs/request-context-and-routing.md) | UmbracoContext, UmbracoHelper, controller base classes, member sign-in, route values, route hijacking, virtual pages, extension method namespaces |
 
-```
-WebApplication.BootUmbracoAsync()
-        ↓
-UseUmbraco().WithMiddleware()
-        ↓
-┌──────────────────────────────┐
-│ UmbracoApplicationBuilder    │
-│  ├─ RunPrePipeline()         │
-│  ├─ BootFailedMiddleware     │
-│  ├─ UseUmbracoCore()         │
-│  ├─ UseStaticFiles()         │
-│  ├─ UseRouting()             │
-│  ├─ UseAuthentication()      │
-│  ├─ UseAuthorization()       │
-│  ├─ UseRequestLocalization() │
-│  └─ RunPostPipeline()        │
-└──────────────────────────────┘
-        ↓
-WithEndpoints() → Content routing
-```
+## Read Before Acting
+
+| Before you... | Read |
+|---|---|
+| Add or change middleware, or change pipeline order | [Middleware convention](#middleware-convention) below + [docs/startup-and-pipeline.md](docs/startup-and-pipeline.md#application-builder-applicationbuilderumbracoapplicationbuildercs) |
+| Change DI registration in `AddUmbraco()` / `AddWebComponents()` | [docs/startup-and-pipeline.md](docs/startup-and-pipeline.md#di-entry-point-dependencyinjectionumbracobuilderextensionscs) |
+| Add a controller base class or change routing | [docs/request-context-and-routing.md](docs/request-context-and-routing.md) |
+| Change member sign-in or external login auto-linking | [docs/request-context-and-routing.md](docs/request-context-and-routing.md#member-sign-in-securitymembersigninmanagercs) |
+| Add or obsolete public API | [Avoiding Breaking Changes](../../docs/breaking-changes.md) |
 
 ---
 
-## 2. Commands
+## Middleware Convention
 
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
+Middleware lives in `Middleware/` as a class implementing `IMiddleware`, registered as a singleton next to its dependencies' registration (generic middleware in `AddWebComponents`; feature-specific middleware where the feature's services are added, e.g. backoffice middleware in `AddBackOfficeCore`), and wired into the pipeline via `app.UseMiddleware<TMiddleware>()`. Companion `IApplicationBuilder` extension methods are thin one-line `UseMiddleware<T>()` wrappers — inline `builder.Use(async …)` lambdas bypass DI and are harder to test; `CspNonceExtensions` and `Web.UI/WebApplicationExtensions` are tiny pre-existing exceptions, not a precedent for new work.
 
----
-
-## 3. Key Components
-
-### DI Entry Point (DependencyInjection/UmbracoBuilderExtensions.cs)
-
-**AddUmbraco()** (lines 77-123) - Creates `IUmbracoBuilder` and registers core services:
-```csharp
-public static IUmbracoBuilder AddUmbraco(
-    this IServiceCollection services,
-    IWebHostEnvironment webHostEnvironment,
-    IConfiguration config)
-```
-
-Key registrations:
-- Sets `DataDirectory` for database paths (line 97-99)
-- Creates `HttpContextAccessor` singleton (line 104-105)
-- Initializes `AppCaches` with request-scoped cache
-- Creates `TypeLoader` for assembly scanning
-- Returns `UmbracoBuilder` for fluent configuration
-
-**AddUmbracoCore()** (lines 131-173) - Registers ASP.NET Core-specific services:
-- `IHostingEnvironment` → `AspNetCoreHostingEnvironment`
-- `IBackOfficeInfo` → `AspNetCoreBackOfficeInfo`
-- `IDbProviderFactoryCreator` with SQL syntax providers
-- Telemetry providers and application lifetime
-
-**AddWebComponents()** (lines 222-288) - Registers web-specific services:
-- Session with `UMB_SESSION` cookie (line 229)
-- API versioning configuration
-- Password hasher, cookie manager, IP resolver
-- `UmbracoHelper`, `UmbracoContextFactory`
-- All middleware as singletons
-
-### Application Builder (ApplicationBuilder/UmbracoApplicationBuilder.cs)
-
-Orchestrates middleware registration in correct order.
-
-**WithMiddleware()** (lines 49-65):
-1. `RunPrePipeline()` - Custom filters before Umbraco middleware
-2. `RegisterDefaultRequiredMiddleware()` - Core middleware stack
-3. `RunPostPipeline()` - Custom filters after
-4. User-provided middleware callback
-
-**RegisterDefaultRequiredMiddleware()** (lines 70-104):
-```csharp
-UseUmbracoCoreMiddleware();
-AppBuilder.UseUmbracoMediaFileProvider();
-AppBuilder.UseUmbracoBackOfficeRewrites();
-AppBuilder.UseStaticFiles();
-AppBuilder.UseUmbracoPluginsStaticFiles();
-AppBuilder.UseRouting();
-AppBuilder.UseAuthentication();
-AppBuilder.UseAuthorization();
-AppBuilder.UseAntiforgery();
-AppBuilder.UseRequestLocalization();
-AppBuilder.UseSession();
-```
-
-**Pipeline Filter Hooks** (IUmbracoPipelineFilter):
-- `OnPrePipeline()` - Before any Umbraco middleware
-- `OnPreRouting()` - Before UseRouting()
-- `OnPostRouting()` - After UseRouting()
-- `OnPostPipeline()` - After all Umbraco middleware
-- `OnEndpoints()` - Before endpoint mapping
-
-### UmbracoContext (UmbracoContext/UmbracoContext.cs)
-
-Request-scoped container for Umbraco request state.
-
-**Key Properties**:
-- `Content` → `IPublishedContentCache` (line 102)
-- `Media` → `IPublishedMediaCache` (line 105)
-- `Domains` → `IDomainCache` (line 108)
-- `PublishedRequest` → Routed content for request (line 111)
-- `InPreviewMode` → Preview cookie detected (lines 140-152)
-- `OriginalRequestUrl` / `CleanedUmbracoUrl` - Request URLs
-
-**Preview Detection** (lines 154-166):
-```csharp
-private void DetectPreviewMode()
-{
-    // Check preview cookie, verify not backoffice request
-    var previewToken = _cookieManager.GetCookieValue(Constants.Web.PreviewCookieName);
-    _previewing = _previewToken.IsNullOrWhiteSpace() == false;
-}
-```
-
-### UmbracoHelper (UmbracoHelper.cs)
-
-Template helper for Razor views (scoped lifetime).
-
-**Content Retrieval** (lines 192-317):
-- `Content(id)` - Get by int, Guid, string, or Udi
-- `Content(ids)` - Batch retrieval
-- `ContentAtRoot()` - Root content items
-
-**Media Retrieval** (lines 320-424):
-- Same pattern as content
-
-**Dictionary** (lines 102-189):
-- `GetDictionaryValue(key)` - Localized string lookup
-- `GetDictionaryValueOrDefault(key, defaultValue)`
-- `CultureDictionary` - Current culture dictionary
-
-### Controller Base Classes
-
-| Controller | Purpose | Features |
-|------------|---------|----------|
-| `UmbracoController` | Base MVC controller | Simple base, debug InstanceId |
-| `UmbracoAuthorizedController` | Backoffice controllers | `[Authorize(BackOfficeAccess)]`, `[DisableBrowserCache]` |
-| `PluginController` | Plugin/package controllers | UmbracoContext, Services, AppCaches, ProfilingLogger |
-| `UmbracoApiController` | Legacy API controller | **Obsolete** - Use ASP.NET Core ApiController |
-| `IRenderController` | Frontend rendering marker | Route hijacking support |
-
-**PluginController** (lines 18-104):
-- Provides `UmbracoContext`, `DatabaseFactory`, `Services`, `AppCaches`
-- Static metadata caching with `ConcurrentDictionary<Type, PluginControllerMetadata>`
-- Auto-discovers `[PluginController]` and `[IsBackOffice]` attributes
-
-### Member Sign-In (Security/MemberSignInManager.cs)
-
-ASP.NET Core Identity sign-in manager for members.
-
-**Key Features**:
-- External login with auto-linking (lines 112-142)
-- Two-factor authentication support (lines 162-172)
-- Auto-link and create member accounts (lines 180-267)
-
-**Auto-Link Flow** (lines 180-267):
-1. Check if auto-link enabled and email available
-2. Find or create member by email
-3. Call `OnAutoLinking` callback for customization
-4. Add external login link
-5. Sign in or request 2FA
-
-**Result Types** (lines 320-348):
-- `ExternalLoginSignInResult.NotAllowed` - Login refused by callback
-- `AutoLinkSignInResult.FailedNoEmail` - No email from provider
-- `AutoLinkSignInResult.FailedNoName` - No name from provider when creating a new account
-- `AutoLinkSignInResult.FailedCreatingUser` - User creation failed
-- `AutoLinkSignInResult.FailedLinkingUser` - Link creation failed
-
-### Middleware
-
-**Convention**: middleware lives in `Middleware/` as a class implementing `IMiddleware`, registered as a singleton next to its dependencies' registration (generic middleware in `AddWebComponents`; feature-specific middleware where the feature's services are added, e.g. backoffice middleware in `AddBackOfficeCore`), and wired into the pipeline via `app.UseMiddleware<TMiddleware>()`. Companion `IApplicationBuilder` extension methods are thin one-line `UseMiddleware<T>()` wrappers — inline `builder.Use(async …)` lambdas bypass DI and are harder to test; `CspNonceExtensions` and `Web.UI/WebApplicationExtensions` are tiny pre-existing exceptions, not a precedent for new work.
-
-**BootFailedMiddleware** (lines 17-81):
-- Intercepts requests when `RuntimeLevel == BootFailed`
-- Debug mode: Rethrows exception for stack trace
-- Production: Shows `BootFailed.html` error page
-
-**PreviewAuthenticationMiddleware** (lines 22-84):
-- Adds backoffice identity to principal for preview requests
-- Skips client-side requests and backoffice paths
-- Uses `IPreviewService.TryGetPreviewClaimsIdentityAsync()`
-
-**UmbracoBackOfficeCacheHeadersMiddleware**:
-- Sets `Cache-Control: public, max-age=31536000, immutable` on responses under the cache-busted backoffice asset prefix (`/umbraco/backoffice/<hash>/…`); `no-cache` in debug mode
-- Runs before `UseUmbracoBackOfficeRewrites` so the original (hash-bearing) path can be matched
-- Non-destructive: uses `Response.OnStarting` + `ContainsKey` guard so any consumer override wins
+The built-in middleware is described in [docs/startup-and-pipeline.md](docs/startup-and-pipeline.md#middleware).
 
 ---
 
-## 4. Routing
-
-### UmbracoRouteValues (Routing/UmbracoRouteValues.cs)
-
-Container for routed request data:
-- `PublishedRequest` - The resolved content request
-- `ControllerActionDescriptor` - MVC routing info
-- `TemplateName` - Resolved template name
-- `DefaultActionName` = "Index"
-
-### Route Hijacking
-
-Implement `IRenderController` to handle specific content types:
-```csharp
-public class ProductController : Controller, IRenderController
-{
-    public IActionResult Index() => View();
-}
-```
-
-### Virtual Pages
-
-Implement `IVirtualPageController` for URL-to-content mapping without physical content nodes.
-
----
-
-## 5. Project-Specific Notes
+## Project-Specific Notes
 
 ### Warning Suppressions (csproj lines 10-22)
 
@@ -328,36 +73,9 @@ Multiple analyzer warnings suppressed:
 4. **Pipeline Default Implementations** (IUmbracoPipelineFilter.cs:36,45): Default methods to remove in Umbraco 13
 5. **SignIn Manager Sharing** (MemberSignInManager.cs:319,325): Could share code with backoffice sign-in
 
-### Session Configuration
-
-Default session cookie (lines 227-231):
-```csharp
-options.Cookie.Name = "UMB_SESSION";
-options.Cookie.HttpOnly = true;
-```
-
-Can be overridden by calling `AddSession` after `AddWebComponents`.
-
 ---
 
 ## Quick Reference
-
-### Startup Flow
-
-```csharp
-// Program.cs
-builder.Services.AddUmbraco(webHostEnvironment, config)
-    .AddUmbracoCore()
-    .AddMvcAndRazor()
-    .AddWebComponents()
-    .AddUmbracoProfiler()
-    .Build();
-
-await app.BootUmbracoAsync();
-app.UseUmbraco()
-    .WithMiddleware(u => u.UseBackOffice())
-    .WithEndpoints(u => u.UseBackOfficeEndpoints());
-```
 
 ### Key Interfaces
 
@@ -369,21 +87,13 @@ app.UseUmbraco()
 | `IMemberSignInManager` | MemberSignInManager | Member auth |
 | `IUmbracoApplicationBuilder` | UmbracoApplicationBuilder | Pipeline config |
 
-### Extension Method Namespaces
-
-Most extensions are in `Umbraco.Extensions` namespace:
-- `HttpRequestExtensions` - Request helpers
-- `LinkGeneratorExtensions` - URL generation
-- `BlockGridTemplateExtensions` - Block grid rendering
-- `ImageCropperTemplateExtensions` - Image cropping
-
 ### Related Projects
 
 | Project | Relationship |
 |---------|--------------|
-| `Umbraco.Core` | Interface contracts |
-| `Umbraco.Infrastructure` | Service implementations |
-| `Umbraco.Examine.Lucene` | Search dependency |
-| `Umbraco.PublishedCache.HybridCache` | Caching dependency |
-| `Umbraco.Web.UI` | Main web application (references this) |
-| `Umbraco.Cms.Api.Common` | API layer (references this) |
+| [Umbraco.Core](../Umbraco.Core/CLAUDE.md) | Interface contracts |
+| [Umbraco.Infrastructure](../Umbraco.Infrastructure/CLAUDE.md) | Service implementations |
+| [Umbraco.Examine.Lucene](../Umbraco.Examine.Lucene/CLAUDE.md) | Search dependency |
+| [Umbraco.PublishedCache.HybridCache](../Umbraco.PublishedCache.HybridCache/CLAUDE.md) | Caching dependency |
+| [Umbraco.Web.UI](../Umbraco.Web.UI/CLAUDE.md) | Main web application (references this) |
+| [Umbraco.Cms.Api.Common](../Umbraco.Cms.Api.Common/CLAUDE.md) | API layer (references this) |

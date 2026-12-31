@@ -8,7 +8,6 @@ using Umbraco.Cms.Infrastructure.Persistence;
 using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
-using Umbraco.Extensions;
 using ICoreScope = Umbraco.Cms.Core.Scoping.ICoreScope;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence;
@@ -97,7 +96,7 @@ internal sealed class DatabaseSavepointExtensionsTests : UmbracoIntegrationTest
     [Test]
     public async Task A_Failed_Asynchronous_Operation_Is_Undone_And_The_Transaction_Carries_On()
     {
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             IUmbracoDatabase database = ScopeAccessor.AmbientScope!.Database;
             AssumeSavepointsAreSupported(database);

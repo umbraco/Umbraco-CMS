@@ -1,5 +1,5 @@
 import { getFileExtension } from './get-file-extension.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('getFileExtension', () => {
 	it('should return the extension for a standard filename', () => {

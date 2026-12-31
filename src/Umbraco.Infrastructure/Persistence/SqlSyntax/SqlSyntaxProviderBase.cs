@@ -411,7 +411,7 @@ public abstract class SqlSyntaxProviderBase<TSyntax> : ISqlSyntaxProvider
     /// Retrieves the names of all tables in the current database schema using the specified <paramref name="db"/> instance.
     /// </summary>
     /// <param name="db">The <see cref="IDatabase"/> instance to query for table names.</param>
-    /// <returns>An <see cref="IEnumerable{string}"/> containing the names of tables in the schema.</returns>
+    /// <returns>An <see cref="IEnumerable{T}"/> of <see cref="string"/> containing the names of tables in the schema.</returns>
     public virtual IEnumerable<string> GetTablesInSchema(IDatabase db) => new List<string>();
 
     /// <summary>
