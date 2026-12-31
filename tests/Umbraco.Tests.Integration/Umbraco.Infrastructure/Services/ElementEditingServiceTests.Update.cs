@@ -83,6 +83,38 @@ public partial class ElementEditingServiceTests
     }
 
     [Test]
+    public async Task Values_In_A_Culture_Without_Access_Are_Not_Validated()
+    {
+        var element = await CreateCultureVariantElement();
+        var editor = await CreateEnglishLanguageOnlyEditor();
+
+        // The mandatory Danish title is cleared, but the editor can't edit Danish, so the stored title is kept.
+        var updateModel = new ElementUpdateModel
+        {
+            Properties =
+            [
+                new PropertyValueModel { Alias = "variantTitle", Value = "The updated English title", Culture = "en-US" },
+                new PropertyValueModel { Alias = "variantTitle", Value = string.Empty, Culture = "da-DK" },
+            ],
+            Variants =
+            [
+                new VariantModel { Culture = "en-US", Name = "Updated English Name" },
+                new VariantModel { Culture = "da-DK", Name = "Initial Danish Name" },
+            ],
+        };
+        var result = await ElementEditingService.UpdateAsync(element.Key, updateModel, editor.Key);
+
+        Assert.IsTrue(result.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.Success, result.Status);
+        var updatedElement = await ElementEditingService.GetAsync(element.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("The updated English title", updatedElement!.GetValue<string>("variantTitle", "en-US"));
+            Assert.AreEqual("The initial Danish title", updatedElement.GetValue<string>("variantTitle", "da-DK"));
+        });
+    }
+
+    [Test]
     public async Task Can_Update_Segment_Variant()
     {
         var element = await CreateSegmentVariantElement();

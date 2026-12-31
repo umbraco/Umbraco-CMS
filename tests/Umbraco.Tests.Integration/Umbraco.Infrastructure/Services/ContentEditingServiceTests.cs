@@ -23,6 +23,9 @@ public partial class ContentEditingServiceTests : ContentEditingServiceTestsBase
     [TearDown]
     public void TearDownNotificationHandler() => ContentEditingNotificationHandler.Reset();
 
+    [TearDown]
+    public void CleanUpMediaFiles() => DeleteAllMediaFiles();
+
     public void Relate(IContent parent, IContent child, string relationTypeAlias = Constants.Conventions.RelationTypes.RelatedDocumentAlias)
     {
         var relatedContentRelType = RelationService.GetRelationTypeByAlias(relationTypeAlias);

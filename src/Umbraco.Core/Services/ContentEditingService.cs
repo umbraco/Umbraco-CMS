@@ -147,7 +147,15 @@ internal sealed class ContentEditingService
             return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.InvalidCulture), new ContentCreateResult());
         }
 
-        Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel);
+        IContentType? contentType = await ContentTypeService.GetAsync(createModel.ContentTypeKey);
+        if (contentType is null)
+        {
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.ContentTypeNotFound), new ContentCreateResult());
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(contentType, null, userKey);
+
+        Attempt<ContentCreateResult, ContentEditingOperationStatus> result = await MapCreate<ContentCreateResult>(createModel, editScope);
         if (result.Success == false)
         {
             return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
@@ -209,7 +217,15 @@ internal sealed class ContentEditingService
             return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.InvalidCulture), new ContentUpdateResult { Content = content });
         }
 
-        Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel);
+        IContentType? contentType = await ContentTypeService.GetAsync(content.ContentType.Key);
+        if (contentType is null)
+        {
+            return Attempt.FailWithStatus(EditingStatus(ContentEditingOperationStatus.ContentTypeNotFound), new ContentUpdateResult { Content = content });
+        }
+
+        PropertyValueEditScope editScope = await GetPropertyValueEditScopeAsync(contentType, null, userKey);
+
+        Attempt<ContentUpdateResult, ContentEditingOperationStatus> result = await MapUpdate<ContentUpdateResult>(content, updateModel, editScope);
         if (result.Success == false)
         {
             return Attempt.FailWithStatus(EditingStatus(result.Status), result.Result);
