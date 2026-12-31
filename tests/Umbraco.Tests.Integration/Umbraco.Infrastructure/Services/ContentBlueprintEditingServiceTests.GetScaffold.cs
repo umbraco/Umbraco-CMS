@@ -20,7 +20,8 @@ public partial class ContentBlueprintEditingServiceTests
             .AddNotificationHandler<ContentScaffoldedNotification, ContentScaffoldedNotificationHandler>()
             .AddNotificationHandler<ContentScaffoldedNotification, BlockListPropertyNotificationHandler>()
             .AddNotificationHandler<ContentScaffoldedNotification, BlockGridPropertyNotificationHandler>()
-            .AddNotificationHandler<ContentScaffoldedNotification, RichTextPropertyNotificationHandler>();
+            .AddNotificationHandler<ContentScaffoldedNotification, RichTextPropertyNotificationHandler>()
+            .AddNotificationHandler<ContentScaffoldedNotification, SingleBlockPropertyNotificationHandler>();
 
     [TestCase(true)]
     [TestCase(false)]
@@ -74,9 +75,11 @@ public partial class ContentBlueprintEditingServiceTests
     [TestCase(false, Constants.PropertyEditors.Aliases.BlockList)]
     [TestCase(false, Constants.PropertyEditors.Aliases.BlockGrid)]
     [TestCase(false, Constants.PropertyEditors.Aliases.RichText)]
+    [TestCase(false, Constants.PropertyEditors.Aliases.SingleBlock)]
     [TestCase(true, Constants.PropertyEditors.Aliases.BlockList)]
     [TestCase(true, Constants.PropertyEditors.Aliases.BlockGrid)]
     [TestCase(true, Constants.PropertyEditors.Aliases.RichText)]
+    [TestCase(true, Constants.PropertyEditors.Aliases.SingleBlock)]
     [ConfigureBuilder(ActionName = nameof(AddScaffoldedNotificationHandler))]
     public async Task Get_Scaffold_With_Blocks_Generates_New_Block_Ids(bool variant, string editorAlias)
     {
@@ -118,6 +121,7 @@ public partial class ContentBlueprintEditingServiceTests
                 Constants.PropertyEditors.Aliases.BlockList => JsonSerializer.Deserialize<BlockListValue>(result.GetValue<string>(propertyAlias, culture)),
                 Constants.PropertyEditors.Aliases.BlockGrid => JsonSerializer.Deserialize<BlockGridValue>(result.GetValue<string>(propertyAlias, culture)),
                 Constants.PropertyEditors.Aliases.RichText => JsonSerializer.Deserialize<RichTextEditorValue>(result.GetValue<string>(propertyAlias, culture)).Blocks!,
+                Constants.PropertyEditors.Aliases.SingleBlock => JsonSerializer.Deserialize<SingleBlockValue>(result.GetValue<string>(propertyAlias, culture)),
                 _ => throw new NotSupportedException($"Editor alias '{editorAlias}' is not supported for block blueprints."),
             };
         }
@@ -230,6 +234,8 @@ public partial class ContentBlueprintEditingServiceTests
                     Markup = string.Join(string.Empty, res.BlockKeys.Chunk(2).Select(c => $"<umb-rte-block data-content-key=\"{c.First()}\"></umb-rte-block>")),
                     Blocks = res.BlockValue,
                 }, res.BlockKeys);
+            case Constants.PropertyEditors.Aliases.SingleBlock:
+                return CreateBlockValueOfType<SingleBlockValue, SingleBlockLayoutItem>(editorAlias, elementContentType, settingsContentType, numberOfBlocks: 1);
             default:
                 throw new NotSupportedException($"Editor alias '{editorAlias}' is not supported for block blueprints.");
         }
@@ -238,12 +244,12 @@ public partial class ContentBlueprintEditingServiceTests
     private static (T BlockValue, IEnumerable<Guid> BlockKeys) CreateBlockValueOfType<T, TLayout>(
         string editorAlias,
         IContentType elementContentType,
-        IContentType settingsContentType)
+        IContentType settingsContentType,
+        int numberOfBlocks = 2)
         where T : BlockValue, new()
         where TLayout : IBlockLayoutItem, new()
     {
         // Generate two pairs of Guids as a list of tuples
-        const int numberOfBlocks = 2;
         var blockKeys = Enumerable.Range(0, numberOfBlocks)
             .Select(_ => Enumerable.Range(0, 2).Select(_ => Guid.NewGuid()).ToList())
             .ToList();
