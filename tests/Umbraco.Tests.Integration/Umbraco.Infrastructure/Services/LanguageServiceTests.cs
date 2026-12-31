@@ -1,9 +1,12 @@
+using NPoco;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
+using Umbraco.Cms.Infrastructure.Persistence;
+using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
@@ -20,6 +23,8 @@ internal sealed class LanguageServiceTests : UmbracoIntegrationTest
     private IContentTypeService ContentTypeService => GetRequiredService<IContentTypeService>();
 
     private IContentService ContentService => GetRequiredService<IContentService>();
+
+    private IElementService ElementService => GetRequiredService<IElementService>();
 
     [SetUp]
     public async Task SetUp() => await CreateTestData();
@@ -147,6 +152,43 @@ internal sealed class LanguageServiceTests : UmbracoIntegrationTest
         var schedules = ContentService.GetContentScheduleByContentId(content.Id);
         Assert.IsEmpty(schedules.GetSchedule("da-DK"));
         Assert.AreEqual(1, schedules.GetSchedule("en-US").Count());
+    }
+
+    [Test]
+    public async Task Can_Delete_Language_With_Culture_Variant_Element()
+    {
+        var elementType = new ContentTypeBuilder()
+            .WithIsElement(true)
+            .WithAllowedInLibrary(true)
+            .WithContentVariation(ContentVariation.Culture)
+            .Build();
+        await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey);
+
+        var element = new ElementBuilder()
+            .WithContentType(elementType)
+            .WithCultureName("en-US", "English Name")
+            .WithCultureName("da-DK", "Danish Name")
+            .Build();
+        Assert.IsTrue(ElementService.Save(element).Success);
+
+        var languageDaDk = await LanguageService.GetAsync("da-DK");
+        Assert.NotNull(languageDaDk);
+
+        var result = await LanguageService.DeleteAsync("da-DK", Constants.Security.SuperUserKey);
+        Assert.IsTrue(result.Success);
+
+        var reloaded = ElementService.GetById(element.Key);
+        Assert.NotNull(reloaded);
+        CollectionAssert.AreEquivalent(new[] { "en-US" }, reloaded!.AvailableCultures);
+
+        using (ScopeProvider.CreateScope(autoComplete: true))
+        {
+            Sql<ISqlContext> sql = ScopeAccessor.AmbientScope!.SqlContext.Sql()
+                .SelectCount()
+                .From<ElementCultureVariationDto>()
+                .Where<ElementCultureVariationDto>(x => x.LanguageId == languageDaDk!.Id);
+            Assert.AreEqual(0, ScopeAccessor.AmbientScope.Database.ExecuteScalar<int>(sql));
+        }
     }
 
     [Test]
