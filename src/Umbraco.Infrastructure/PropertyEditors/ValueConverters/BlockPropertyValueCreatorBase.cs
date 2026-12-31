@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Infrastructure.Extensions;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Core.PropertyEditors.ValueConverters;
@@ -143,13 +144,8 @@ internal abstract class BlockPropertyValueCreatorBase<TBlockModel, TBlockItemMod
         // Convert the content data
         var contentPublishedElements = new Dictionary<Guid, IPublishedElement>();
 
-        // Get all layouts.
-        // NOTE: While the Grid areas are modeled to contain areas within areas, in reality it cannot be configured as
-        //       such, so this "top-level aggregation" of layouts works in effect.
-        IBlockLayoutItem[] allLayouts = converted
-            .Layout
-            .SelectMany(layout => new[] { layout }.Union(layout.GetContainedLayouts()))
-            .ToArray();
+        // Get all layouts recursively, including blocks inside nested areas.
+        IBlockLayoutItem[] allLayouts = converted.Layout.FlattenLayoutItems().ToArray();
         foreach (var layout in allLayouts)
         {
             IPublishedElement? element = null;

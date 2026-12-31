@@ -40,7 +40,7 @@ const tsConfigBase = {
 		strict: true,
 		noFallthroughCasesInSwitch: true,
 		noImplicitReturns: true,
-		types: ['mocha', 'chai'],
+		types: ['vitest/globals', 'chai'],
 	},
 	include: [
 		'src/**/*.ts',
@@ -50,6 +50,7 @@ const tsConfigBase = {
 		'index.ts',
 		'storybook/stories/**/*.ts',
 		'examples/**/*.ts',
+		'utils/vitest/*.d.ts',
 	],
 	exclude: ['node_modules', 'dist', 'dist-cms', 'mocks/tools'],
 	references: [

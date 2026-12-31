@@ -2,7 +2,8 @@ import { UmbBlockActionDefaultElement } from './block-action.element.js';
 import type { ManifestBlockAction } from '../block-action.extension.js';
 import type { MetaBlockActionDefaultKind } from './types.js';
 import type { UmbBlockAction } from '../block-action.interface.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { UmbBasicState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbValidationContext } from '@umbraco-cms/backoffice/validation';
 

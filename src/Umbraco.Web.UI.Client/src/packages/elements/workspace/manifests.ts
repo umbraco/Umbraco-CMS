@@ -1,11 +1,8 @@
 import { UMB_ELEMENT_MENU_ITEM_ALIAS } from '../menu/constants.js';
 import { UMB_ELEMENT_ENTITY_TYPE } from '../entity.js';
-import {
-	UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_UPDATE,
-} from '../user-permissions/constants.js';
 import { UMB_ELEMENT_WORKSPACE_ALIAS } from './constants.js';
 import { manifests as elementRoot } from './element-root/manifests.js';
+import { UMB_ELEMENT_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UmbSaveWorkspaceAction, UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS } from '@umbraco-cms/backoffice/recycle-bin';
 import type { ManifestWorkspaceContextMenuStructureKind } from '@umbraco-cms/backoffice/menu';
@@ -15,6 +12,7 @@ import type {
 	ManifestWorkspaceRoutableKind,
 	ManifestWorkspaceView,
 } from '@umbraco-cms/backoffice/workspace';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 const workspace: ManifestWorkspaceRoutableKind = {
 	type: 'workspace',
@@ -65,8 +63,8 @@ const workspaceActions: Array<ManifestWorkspaceAction> = [
 				match: UMB_ELEMENT_WORKSPACE_ALIAS,
 			},
 			{
-				alias: UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-				allOf: [UMB_USER_PERMISSION_ELEMENT_UPDATE],
+				alias: UMB_PERMISSION_CONDITION_ALIAS,
+				allOf: [UMB_ELEMENT_PERMISSION_UPDATE],
 			},
 			{
 				alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,

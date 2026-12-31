@@ -40,7 +40,7 @@ internal sealed class AddIncludeInvariantForVariantColumnToContentScheduleTests 
 
         await ExecutePlanAsync(new UmbracoPremigrationPlan(), PremigrationStateBeforeColumn);
 
-        using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
         var table = scope.SqlContext.SqlSyntax.GetQuotedTableName(Constants.DatabaseSchema.Tables.ContentSchedule);
         var column = scope.SqlContext.SqlSyntax.GetQuotedColumnName(ColumnName);
         Assert.DoesNotThrow(() => scope.Database.ExecuteScalar<int>($"SELECT COUNT({column}) FROM {table}"));

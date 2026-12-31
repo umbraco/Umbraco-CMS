@@ -254,7 +254,7 @@ namespace Umbraco.Cms.Tests.Integration.TestServerTest
                         context.HostingEnvironment = TestHelper.GetWebHostEnvironment();
                         ConfigureServices(services);
                         ConfigureTestServices(services);
-                        services.AddUnique(CreateLoggerFactory());
+                        services.AddUnique(_ => CreateLoggerFactory());
 
                         if (!TestOptions.Boot)
                         {

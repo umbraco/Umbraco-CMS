@@ -1,5 +1,4 @@
 import { getSelectedExampleNames, UMB_EXAMPLES_STORAGE_KEY } from '../examples.js';
-import { umbMockManager } from '../mock-manager.js';
 import { css, customElement, html, state, when } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
@@ -22,7 +21,7 @@ export class MockExamplesHeaderAppElement extends UmbLitElement {
 	private _selection: Array<string> = [...this.#bootSelection];
 
 	get #lockedExamples(): Set<string> {
-		return new Set([...(LOCKED_EXAMPLE ? [LOCKED_EXAMPLE] : []), ...umbMockManager.currentSetExamples]);
+		return new Set(LOCKED_EXAMPLE ? [LOCKED_EXAMPLE] : []);
 	}
 
 	get #loadedCount() {

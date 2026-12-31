@@ -1,7 +1,8 @@
 import { UmbDefaultTreeItemCardElement } from './default-tree-item-card.element.js';
 import type { UmbTreeItemCardApi } from '../types.js';
 import type { UmbTreeItemModel } from '../../types.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { UmbBooleanState, UmbStringState } from '@umbraco-cms/backoffice/observable-api';
 
 class UmbTestTreeItemCardApi {

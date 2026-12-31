@@ -1,4 +1,5 @@
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContextBoundary } from '@umbraco-cms/backoffice/context-api';
@@ -7,6 +8,7 @@ import { UMB_IS_ROUTABLE_CONTEXT_CONDITION_ALIAS } from './constants.js';
 import { UMB_ROUTE_CONTEXT } from '../../route/route.context.js';
 
 import '@umbraco-cms/backoffice/router';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-routable-condition-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -31,7 +33,7 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should permit the condition when route context is available', (done) => {
+			it('should permit the condition when route context is available', () => withDone((done) => {
 				let callbackCount = 0;
 
 				condition = new UmbIsRoutableContextCondition(hostElement, {
@@ -47,7 +49,7 @@ describe('UmbIsRoutableContextCondition', () => {
 						}
 					},
 				});
-			});
+			}));
 		});
 
 		describe('with context boundary blocking route context', () => {
@@ -161,7 +163,7 @@ describe('UmbIsRoutableContextCondition', () => {
 				condition?.hostDisconnected();
 			});
 
-			it('should not permit the condition when route context is available', (done) => {
+			it('should not permit the condition when route context is available', () => withDone((done) => {
 				let callbackCount = 0;
 
 				condition = new UmbIsRoutableContextCondition(hostElement, {
@@ -179,7 +181,7 @@ describe('UmbIsRoutableContextCondition', () => {
 						}
 					},
 				});
-			});
+			}));
 		});
 
 		describe('with context boundary blocking route context', () => {

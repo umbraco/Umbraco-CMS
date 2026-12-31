@@ -26,9 +26,9 @@ public class DeleteCulturesTests : TestBase
     {
         await CreateVariantContent(publish);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? doc = await IndexDocumentRepository.GetAsync(RootKey, publish);
+            IndexDocument? doc = await IndexDocumentRepository.GetAsync(RootKey, publish, CancellationToken.None);
             Assert.That(doc, Is.Not.Null);
             Assert.That(doc!.Fields.Any(f => f.Culture == "da-DK"), Is.True);
         }
@@ -36,11 +36,11 @@ public class DeleteCulturesTests : TestBase
         await LanguageService.DeleteAsync("da-DK", Constants.Security.SuperUserKey);
         await WaitForUpdatesAsync();
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // The variant document should be re-created by the rebuild (without the deleted culture's fields,
             // since the language no longer exists in the system)
-            IndexDocument? docAfter = await IndexDocumentRepository.GetAsync(RootKey, publish);
+            IndexDocument? docAfter = await IndexDocumentRepository.GetAsync(RootKey, publish, CancellationToken.None);
             Assert.That(docAfter, Is.Not.Null, "Document should be re-created by rebuild");
             Assert.That(docAfter!.Fields.Any(f => f.Culture == "da-DK"), Is.False, "Deleted culture fields should not be present after rebuild");
         }
@@ -53,9 +53,9 @@ public class DeleteCulturesTests : TestBase
         await CreateInvariantAndVariantContent(publish);
 
         IndexField[] invariantFieldsBefore;
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? invariantDoc = await IndexDocumentRepository.GetAsync(ChildKey, publish);
+            IndexDocument? invariantDoc = await IndexDocumentRepository.GetAsync(ChildKey, publish, CancellationToken.None);
             Assert.That(invariantDoc, Is.Not.Null);
             invariantFieldsBefore = invariantDoc!.Fields;
         }
@@ -63,12 +63,12 @@ public class DeleteCulturesTests : TestBase
         await LanguageService.DeleteAsync("da-DK", Constants.Security.SuperUserKey);
         await WaitForUpdatesAsync();
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             // The invariant document should still be in cache with the same fields (not wiped by the
             // language deletion). This is the key assertion - previously, ClearDocumentIndexCache()
             // would have wiped it too, forcing an expensive re-collection from content services.
-            IndexDocument? invariantDocAfter = await IndexDocumentRepository.GetAsync(ChildKey, publish);
+            IndexDocument? invariantDocAfter = await IndexDocumentRepository.GetAsync(ChildKey, publish, CancellationToken.None);
             Assert.That(invariantDocAfter, Is.Not.Null, "Invariant document cache should be preserved after language deletion");
             Assert.That(invariantDocAfter!.Fields.Length, Is.EqualTo(invariantFieldsBefore.Length), "Invariant document fields should be unchanged");
         }
@@ -80,9 +80,9 @@ public class DeleteCulturesTests : TestBase
     {
         await CreateVariantContentWithThreeCultures(publish);
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? doc = await IndexDocumentRepository.GetAsync(RootKey, publish);
+            IndexDocument? doc = await IndexDocumentRepository.GetAsync(RootKey, publish, CancellationToken.None);
             Assert.That(doc, Is.Not.Null);
             Assert.That(doc!.Fields.Any(f => f.Culture == "fr-FR"), Is.True);
         }
@@ -91,9 +91,9 @@ public class DeleteCulturesTests : TestBase
         await LanguageService.DeleteAsync("ja-JP", Constants.Security.SuperUserKey);
         await WaitForUpdatesAsync();
 
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? docAfter = await IndexDocumentRepository.GetAsync(RootKey, publish);
+            IndexDocument? docAfter = await IndexDocumentRepository.GetAsync(RootKey, publish, CancellationToken.None);
             Assert.That(docAfter, Is.Not.Null, "Document should be re-created by rebuild");
             Assert.That(docAfter!.Fields.Any(f => f.Culture == "ja-JP"), Is.False, "Deleted culture fields should not be present after rebuild");
             Assert.That(docAfter.Fields.Any(f => f.Culture == "fr-FR"), Is.True, "Non-deleted culture fields should still be present");
@@ -106,7 +106,7 @@ public class DeleteCulturesTests : TestBase
         var documentKey = Guid.NewGuid();
 
         // Insert a document that only has culture-specific fields (no invariant)
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             var document = new IndexDocument
             {
@@ -117,13 +117,13 @@ public class DeleteCulturesTests : TestBase
                     new IndexField("title", new IndexValue { Texts = ["Danish Title"] }, "da-DK", null),
                 ],
             };
-            await IndexDocumentRepository.AddAsync(document);
+            await IndexDocumentRepository.AddAsync(document, CancellationToken.None);
         }
 
         // Verify the index document
-        using (IScope scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (IScope scope = ScopeProvider.CreateScope(autoComplete: true))
         {
-            IndexDocument? doc = await IndexDocumentRepository.GetAsync(documentKey, false);
+            IndexDocument? doc = await IndexDocumentRepository.GetAsync(documentKey, false, CancellationToken.None);
             Assert.That(doc, Is.Not.Null, "Document should exist after adding");
 
             Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
@@ -135,10 +135,10 @@ public class DeleteCulturesTests : TestBase
         }
 
         // Remove the only culture, which should also clean up document
-        await IndexDocumentService.DeleteCulturesAsync(["da-DK"]);
+        await IndexDocumentService.DeleteCulturesAsync(["da-DK"], CancellationToken.None);
 
         // Verify the document is gone (not just that GetAsync returns null)
-        using (IScope scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (IScope scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
                 .Select<IndexDocumentDto>()
@@ -155,7 +155,7 @@ public class DeleteCulturesTests : TestBase
         var documentKeys = new List<Guid>();
 
         // Insert a document that only has culture-specific fields (no invariant)
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             for (var i = 0; i < 1100; i++)
             {
@@ -173,20 +173,20 @@ public class DeleteCulturesTests : TestBase
                         new IndexField("title", new IndexValue { Texts = ["English Title"] }, "en-US", null),
                     ],
                 };
-                await IndexDocumentRepository.AddAsync(document);
+                await IndexDocumentRepository.AddAsync(document, CancellationToken.None);
             }
         }
 
         // Remove the culture
-        await IndexDocumentService.DeleteCulturesAsync(["da-DK"]);
+        await IndexDocumentService.DeleteCulturesAsync(["da-DK"], CancellationToken.None);
 
         // Verify that all items have been cleaned up
-        using (ScopeProvider.CreateScope(autoComplete: true))
+        await using (ScopeProvider.CreateScope(autoComplete: true))
         {
             foreach (Guid documentKey in documentKeys)
             {
                 var published = documentKeys.IndexOf(documentKey) % 2 == 0;
-                IndexDocument? docAfter = await IndexDocumentRepository.GetAsync(documentKey, published);
+                IndexDocument? docAfter = await IndexDocumentRepository.GetAsync(documentKey, published, CancellationToken.None);
                 Assert.That(docAfter, Is.Not.Null, "Document should still exist after removing the language");
                 Assert.Multiple(() =>
                 {

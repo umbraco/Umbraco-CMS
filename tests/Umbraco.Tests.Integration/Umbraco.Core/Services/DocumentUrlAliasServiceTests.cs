@@ -539,7 +539,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - the alias should be stored in the database
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == content.Key)
@@ -581,7 +581,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - the alias should be stored in the database
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == content.Key)
@@ -604,7 +604,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify original alias exists in database
         List<PublishedDocumentUrlAlias> aliasesBefore;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesBefore = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == documentKey)
@@ -626,7 +626,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Alias should be removed from database
         List<PublishedDocumentUrlAlias> aliasesAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesAfter = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == documentKey)
@@ -812,7 +812,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify in database
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -850,7 +850,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Simulate a stale row persisted by an older (buggy) version: an alias row exists in the table for a
         // published document whose published version has no umbracoUrlAlias value. The rebuild must clear it.
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             DocumentUrlAliasRepository.Save(new[]
             {
@@ -870,7 +870,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         Assert.That(await DocumentUrlAliasService.GetDocumentKeysByAliasAsync("orphaned-alias", isoCode), Is.Empty);
 
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll().Where(a => a.DocumentKey == documentKey).ToList();
         }
@@ -973,7 +973,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         // Note: The content type created in setup is invariant (no culture variance),
         // so aliases should be stored with NULL LanguageId
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll().ToList();
         }
@@ -1062,7 +1062,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
     {
         // Verify invariant content was created in setup
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1094,7 +1094,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Act - check stored alias
         List<PublishedDocumentUrlAlias> storedAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == content.Key)
@@ -1118,7 +1118,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify aliases are stored with NULL languageId (invariant)
         List<PublishedDocumentUrlAlias> aliasesBefore;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesBefore = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1148,7 +1148,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - aliases should now be stored with specific languageId (handler triggered by ContentType save)
         List<PublishedDocumentUrlAlias> aliasesAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesAfter = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1171,7 +1171,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify invariant aliases exist
         List<PublishedDocumentUrlAlias> invariantAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             invariantAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1201,7 +1201,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Verify aliases are stored with specific languageId (variant) - handler triggered by ContentType save
         List<PublishedDocumentUrlAlias> variantAliases;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             variantAliases = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1227,7 +1227,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
 
         // Assert - aliases should now be stored with NULL languageId (handler triggered by ContentType save)
         List<PublishedDocumentUrlAlias> aliasesAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             aliasesAfter = DocumentUrlAliasRepository.GetAll()
                 .Where(a => a.DocumentKey == new Guid(PageWithSingleAliasKey))
@@ -1461,7 +1461,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         ContentService.Unpublish(ContentService.GetById(pageAKey)!);
 
         // An unpublished document's alias is a row the current rebuild rules would not produce.
-        using (ICoreScope scope = CoreScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = CoreScopeProvider.CreateCoreScope())
         {
             DocumentUrlAliasRepository.Save([new PublishedDocumentUrlAlias { DocumentKey = pageAKey, LanguageId = null, Alias = "my-single-alias" }]);
             KeyValueService.SetValue(global::Umbraco.Cms.Core.Services.DocumentUrlAliasService.RebuildKey, "outdated");
@@ -1471,7 +1471,7 @@ internal sealed class DocumentUrlAliasServiceTests : UmbracoIntegrationTest
         await DocumentUrlAliasService.InitAsync(false, CancellationToken.None);
 
         List<PublishedDocumentUrlAlias> stored;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             stored = DocumentUrlAliasRepository.GetAll().Where(a => a.DocumentKey == pageAKey).ToList();
         }

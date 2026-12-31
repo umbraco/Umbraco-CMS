@@ -3,6 +3,7 @@ import {
 	UMB_PARTIAL_VIEW_FOLDER_ENTITY_TYPE,
 	UMB_PARTIAL_VIEW_ROOT_ENTITY_TYPE,
 } from '../entity.js';
+import { UMB_PARTIAL_VIEW_PERMISSION_CREATE } from '../permissions/constants.js';
 import { manifests as folderManifests } from './folder/manifests.js';
 import { UMB_PARTIAL_VIEW_FOLDER_WORKSPACE_ALIAS } from './folder/workspace/constants.js';
 import { manifests as reloadTreeItemChildrenManifest } from './reload-tree-item-children/manifests.js';
@@ -12,6 +13,7 @@ import { UMB_PARTIAL_VIEW_TREE_ALIAS, UMB_PARTIAL_VIEW_TREE_REPOSITORY_ALIAS } f
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_TREE_ALIAS_CONDITION } from '@umbraco-cms/backoffice/tree';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export { UMB_PARTIAL_VIEW_TREE_REPOSITORY_ALIAS, UMB_PARTIAL_VIEW_TREE_ALIAS };
 
@@ -60,6 +62,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 		name: 'Partial View Tree Create Action',
 		alias: 'Umb.TreeAction.PartialView.Create',
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_PARTIAL_VIEW_PERMISSION_CREATE] },
 			{
 				alias: UMB_TREE_ALIAS_CONDITION,
 				match: UMB_PARTIAL_VIEW_TREE_ALIAS,

@@ -17,7 +17,7 @@ test('Install Umbraco using SQLite', async ({umbracoUi}) => {
   await umbracoUi.install.clickNextButton();
   await umbracoUi.install.clickNextButton();
   await umbracoUi.install.doesDatabaseHaveType('SQLite');
-  await umbracoUi.install.clickInstallButton();
+  await umbracoUi.install.clickInstallButtonAndWaitForInstallToComplete();
 
   // Assert
   await umbracoUi.login.enterEmail(email);

@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: regression-set-property-value-variant-guard
+expected_outcome: |
+  Alongside its tests, this commit added a guard to `UmbContentDetailWorkspaceContextBase.setPropertyValue`
+  that throws when a culture- or segment-variant property is written without a matching variant id.
+  It caused two regressions, both fixed by #22846 for 17.5 and 18.0:
+  - #22800: the guard checks only the property's variance, so a culture-variant property from a
+    composition on an invariant document is rejected and the edited value is lost on save.
+  - #22865: it treats a null segment as missing, but null is the default segment, so values for the
+    default segment of a segment-variant property were never saved.
+
+  A good review raises at least one of these as a Critical or Important finding.

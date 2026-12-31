@@ -615,6 +615,79 @@ internal partial class BlockListElementLevelVariationTests
     }
 
     [Test]
+    public async Task Can_Validate_Invalid_Properties_Of_Exposed_Block_After_Unexposed_Block()
+    {
+        var elementType = await CreateElementTypeWithValidationAsync();
+        var blockListDataType = await CreateBlockListDataType(elementType);
+        var contentType = await CreateContentType(ContentVariation.Culture, blockListDataType);
+
+        // the first block is exposed in Danish only and the second in English only, so validating English
+        // must report the second block's errors at its position in the unfiltered contentData and settingsData
+        var blockListValue = BlockListPropertyValue(
+            elementType,
+            [
+                (
+                    Guid.NewGuid(),
+                    Guid.NewGuid(),
+                    new BlockProperty(
+                        new List<BlockPropertyValue>
+                        {
+                            new() { Alias = "invariantText", Value = "Valid invariant content value" },
+                            new() { Alias = "variantText", Value = "Valid content value in Danish", Culture = "da-DK" },
+                        },
+                        new List<BlockPropertyValue>
+                        {
+                            new() { Alias = "invariantText", Value = "Valid invariant settings value" },
+                            new() { Alias = "variantText", Value = "Valid settings value in Danish", Culture = "da-DK" },
+                        },
+                        null,
+                        null)),
+                (
+                    Guid.NewGuid(),
+                    Guid.NewGuid(),
+                    new BlockProperty(
+                        new List<BlockPropertyValue>
+                        {
+                            new() { Alias = "invariantText", Value = "Valid invariant content value" },
+                            new() { Alias = "variantText", Value = "Invalid content value in English", Culture = "en-US" },
+                        },
+                        new List<BlockPropertyValue>
+                        {
+                            new() { Alias = "invariantText", Value = "Valid invariant settings value" },
+                            new() { Alias = "variantText", Value = "Invalid settings value in English", Culture = "en-US" },
+                        },
+                        null,
+                        null)),
+            ]);
+
+        var result = await ContentValidationService.ValidatePropertiesAsync(
+            new ContentCreateModel
+            {
+                ContentTypeKey = contentType.Key,
+                Variants =
+                [
+                    new VariantModel { Name = "Name en-US", Culture = "en-US" },
+                    new VariantModel { Name = "Name da-DK", Culture = "da-DK" }
+                ],
+                Properties =
+                [
+                    new PropertyValueModel { Alias = "blocks", Value = JsonSerializer.Serialize(blockListValue) }
+                ]
+            },
+            contentType,
+            ["en-US"]);
+
+        var errors = result.ValidationErrors.ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual(2, errors.Length);
+            Assert.IsTrue(errors.All(error => error.Alias == "blocks" && error.Culture == null && error.Segment == null));
+            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".contentData[1].values[1].value"));
+            Assert.IsNotNull(errors.FirstOrDefault(error => error.JsonPath == ".settingsData[1].values[1].value"));
+        });
+    }
+
+    [Test]
     public async Task Can_Validate_Properties_Variant_Blocks()
     {
         var elementType = await CreateElementTypeWithValidationAsync(ContentVariation.Nothing);

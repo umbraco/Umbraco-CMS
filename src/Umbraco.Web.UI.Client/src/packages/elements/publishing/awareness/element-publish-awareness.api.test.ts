@@ -1,7 +1,7 @@
 import type { UmbElementItemModel } from '../../item/repository/types.js';
 import { UmbElementVariantState } from '../../variant-state.js';
 import { UmbElementPublishAwarenessApi } from './element-publish-awareness.api.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 function createItem(...states: Array<UmbElementVariantState | null | undefined>): UmbElementItemModel {
 	return {

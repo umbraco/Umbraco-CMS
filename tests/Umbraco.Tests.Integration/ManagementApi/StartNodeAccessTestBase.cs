@@ -28,6 +28,10 @@ public abstract class StartNodeAccessTestBase<T> : ManagementApiTest<T>
     protected static string WithIds(string url, IEnumerable<Guid> ids)
         => $"{url}{(url.Contains('?') ? '&' : '?')}{string.Join('&', ids.Select(id => $"id={id}"))}";
 
+    [Obsolete("Use the overload taking granular permissions instead. Scheduled for removal in Umbraco 21.")]
+    protected Task AuthenticateRestrictedUserAsync(string[] sections, int? startContentId, int? startMediaId, int? startElementId)
+        => AuthenticateRestrictedUserAsync(sections, startContentId, startMediaId, startElementId, granularPermissions: null);
+
     protected async Task AuthenticateRestrictedUserAsync(
         string[] sections,
         int? startContentId = null,
