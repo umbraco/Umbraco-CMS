@@ -325,7 +325,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<ExternalMemberOperationStatus> ValidateConvertToContentMemberAsync(Guid memberKey, string memberTypeAlias)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         (ExternalMemberOperationStatus status, _) = await ValidateConvertToContentMemberInternalAsync(memberKey, memberTypeAlias);
         return status;
     }
@@ -395,7 +395,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
     /// <inheritdoc />
     public async Task<ExternalMemberOperationStatus> ValidateConvertToExternalMemberAsync(Guid memberKey, bool requireExternalLogin = true)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         (ExternalMemberOperationStatus status, _) = await ValidateConvertToExternalMemberInternalAsync(memberKey, requireExternalLogin);
         return status;
     }
@@ -414,7 +414,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
         IReadOnlyCollection<IExternalLoginToken> capturedTokens;
 
         // Scope A — validate, capture state, delete the content member and persist the external identity.
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             (ExternalMemberOperationStatus status, IMember? member) = await ValidateConvertToExternalMemberInternalAsync(memberKey, requireExternalLogin);
             if (status != ExternalMemberOperationStatus.Success)
@@ -432,7 +432,7 @@ internal sealed class ExternalMemberService : RepositoryService, IExternalMember
 
             EventMessages evtMsgs = EventMessagesFactory.Get();
             var savingNotification = new ExternalMemberSavingNotification(identity, evtMsgs);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (await scope.Notifications.PublishCancelableAsync(savingNotification))
             {
                 scope.Complete();
                 return Fail(ExternalMemberOperationStatus.CancelledByNotification);
