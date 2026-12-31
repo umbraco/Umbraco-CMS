@@ -1,5 +1,6 @@
 import { UmbSorterController } from './sorter.controller.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
@@ -236,23 +237,13 @@ describe('UmbSorterController', () => {
 			await aTimeout(0);
 		}
 
-		it('reverts an item that was moved above its original position', async () => {
-			await dragAndCancel(0);
-			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
-		});
-
-		it('reverts an item that was moved below its original position', async () => {
-			await dragAndCancel(4);
-			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
-		});
-
-		it('reverts an item that was moved with the end-of-list index', async () => {
-			await dragAndCancel(-1);
-			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
-		});
-
-		it('keeps the position of an item that was not moved', async () => {
-			await dragAndCancel(1);
+		it.each([
+			{ name: 'reverts an item that was moved above its original position', liveIndex: 0 },
+			{ name: 'reverts an item that was moved below its original position', liveIndex: 4 },
+			{ name: 'reverts an item that was moved with the end-of-list index', liveIndex: -1 },
+			{ name: 'keeps the position of an item that was not moved', liveIndex: 1 },
+		])('$name', async ({ liveIndex }) => {
+			await dragAndCancel(liveIndex);
 			expect(element.sorter.getModel()).to.deep.equal(['1', '2', '3', '4']);
 		});
 

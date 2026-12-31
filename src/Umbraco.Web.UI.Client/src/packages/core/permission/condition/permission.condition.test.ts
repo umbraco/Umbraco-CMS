@@ -4,7 +4,7 @@ import { createTestEvaluatorClass, UmbTestPermissionHostElement, waitFor } from 
 import type { UmbPermissionConfig } from '../types.js';
 import { UMB_PERMISSION_CONDITION_ALIAS } from './constants.js';
 import { UmbPermissionCondition } from './permission.condition.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 
 const READ = 'Test.Read';

@@ -4,7 +4,8 @@ import { UmbTreeItemActiveManager } from '../active-manager/tree-active-manager.
 import { UmbTreeExpansionManager } from '../expansion-manager/index.js';
 import type { ManifestTreeItem } from '../extensions/types.js';
 import { UmbTreeItemElement } from './tree-item.element.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';

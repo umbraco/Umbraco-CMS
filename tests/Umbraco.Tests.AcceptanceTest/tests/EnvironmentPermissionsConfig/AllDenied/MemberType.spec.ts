@@ -5,57 +5,148 @@ import {expect} from '@playwright/test';
 const memberTypeName = 'LockedMemberType';
 const memberTypeFolderName = 'LockedMemberTypeFolder';
 
-test('blocks every change to a member type in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.memberType.goToSection(ConstantHelper.sections.settings);
-  const settingsSectionUrl = umbracoUi.page.url();
-
-  await test.step('Tree', async () => {
-    await umbracoUi.memberType.isInlineEntityActionVisibleForName('Member Types', 'ReloadChildrenOf');
-    await umbracoUi.memberType.isSidebarActionsMenuVisibleForName('Member Types', false);
-    await umbracoUi.memberType.clickRootFolderCaretButton();
-    await umbracoUi.memberType.isInlineEntityActionVisibleForName(memberTypeFolderName, 'ReloadChildrenOf');
-    await umbracoUi.memberType.isSidebarActionsMenuVisibleForName(memberTypeFolderName, false);
-    await umbracoUi.memberType.clickActionsMenuForMemberType(memberTypeName);
-    await umbracoUi.memberType.isEntityActionWithNameVisible('Export');
-    await umbracoUi.memberType.isEntityActionWithNameVisible('Create', false);
-    await umbracoUi.memberType.isEntityActionWithNameVisible('DuplicateTo', false);
-    await umbracoUi.memberType.isEntityActionWithNameVisible('MoveTo', false);
-    await umbracoUi.memberType.isEntityActionWithNameVisible('Delete', false);
-    await umbracoUi.page.keyboard.press('Escape');
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.memberType.goToMemberType(memberTypeName);
-    await umbracoUi.memberType.isReadOnlyTagVisible();
-    await umbracoUi.memberType.isSaveButtonEnabled(false);
-    await umbracoUi.memberType.isWorkspaceNameEditable(false);
-    await umbracoUi.memberType.isPropertyTypeEditable('LockedProperty', false);
-    await umbracoUi.memberType.isAddPropertyButtonVisible(false);
-  });
-
-  await test.step('Create route', async () => {
-    await umbracoUi.page.goto(`${settingsSectionUrl}/workspace/member-type/create/parent/member-type-root/null`);
-    await umbracoUi.memberType.isEntityDetailForbiddenVisible();
-    await umbracoUi.memberType.doesEntityDetailForbiddenHaveText('Not available in this environment');
-  });
 });
 
-test('blocks every change to a member type through the Management API', async ({umbracoApi}) => {
+test('cannot open the actions menu of the member types root', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.memberType.isInlineEntityActionVisibleForName('Member Types', 'ReloadChildrenOf');
+
+  // Assert
+  await umbracoUi.memberType.isSidebarActionsMenuVisibleForName('Member Types', false);
+});
+
+test('cannot open the actions menu of a member type folder', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.memberType.clickRootFolderCaretButton();
+  await umbracoUi.memberType.isInlineEntityActionVisibleForName(memberTypeFolderName, 'ReloadChildrenOf');
+
+  // Assert
+  await umbracoUi.memberType.isSidebarActionsMenuVisibleForName(memberTypeFolderName, false);
+});
+
+test('can only export a member type from its actions menu', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.memberType.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.memberType.clickActionsMenuForMemberType(memberTypeName);
+
+  // Assert
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Export');
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Create', false);
+  await umbracoUi.memberType.isEntityActionWithNameVisible('DuplicateTo', false);
+  await umbracoUi.memberType.isEntityActionWithNameVisible('MoveTo', false);
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Delete', false);
+});
+
+test('cannot edit a member type in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.memberType.goToMemberType(memberTypeName);
+
+  // Assert
+  await umbracoUi.memberType.isReadOnlyTagVisible();
+  await umbracoUi.memberType.isSaveButtonEnabled(false);
+  await umbracoUi.memberType.isWorkspaceNameEditable(false);
+  await umbracoUi.memberType.isPropertyTypeEditable('LockedProperty', false);
+  await umbracoUi.memberType.isAddPropertyButtonVisible(false);
+});
+
+test('cannot open the create member type workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.memberType.goToWorkspaceRoute('member-type/create/parent/member-type-root/null');
+
+  // Assert
+  await umbracoUi.memberType.isEntityDetailForbiddenVisible();
+  await umbracoUi.memberType.doesEntityDetailForbiddenHaveText('Not available in this environment');
+});
+
+test('cannot create a member type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
+
+  // Act
+  const createResponse = await umbracoApi.post(url, {});
+  const copyResponse = await umbracoApi.post(`${url}/${memberType.id}/copy`, {target: null});
+  const createFolderResponse = await umbracoApi.post(folderUrl, {});
+
+  // Assert
+  expect(createResponse.status()).toBe(403);
+  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
+  expect(copyResponse.status()).toBe(403);
+  expect(copyResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
+  expect(createFolderResponse.status()).toBe(403);
+  expect(createFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
+});
+
+test('cannot update a member type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
+
+  // Act
+  const updateResponse = await umbracoApi.put(`${url}/${memberType.id}`, memberType);
+  const moveResponse = await umbracoApi.put(`${url}/${memberType.id}/move`, {target: null});
+  const renameFolderResponse = await umbracoApi.put(`${folderUrl}/${memberTypeFolder.id}`, {name: 'Renamed'});
+
+  // Assert
+  expect(updateResponse.status()).toBe(403);
+  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Update');
+  expect(moveResponse.status()).toBe(403);
+  expect(moveResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Update');
+  expect(renameFolderResponse.status()).toBe(403);
+  expect(renameFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Update');
+});
+
+test('cannot delete a member type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${memberType.id}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${memberTypeFolder.id}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(403);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
+  expect(deleteFolderResponse.status()).toBe(403);
+  expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
+});
+
+test('cannot import a member type through the Management API', async ({umbracoApi}) => {
   // Arrange
   const memberType = await umbracoApi.memberType.getByName(memberTypeName);
   const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
 
   // Act
-  const createResponse = await umbracoApi.post(url, {});
-  const updateResponse = await umbracoApi.put(`${url}/${memberType.id}`, memberType);
-  const deleteResponse = await umbracoApi.delete(`${url}/${memberType.id}`);
+  const importResponse = await umbracoApi.post(`${url}/import`, {});
+  const importExistingResponse = await umbracoApi.put(`${url}/${memberType.id}/import`, {});
 
   // Assert
-  expect(createResponse.status()).toBe(403);
-  expect(createResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
-  expect(updateResponse.status()).toBe(403);
-  expect(updateResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Update');
-  expect(deleteResponse.status()).toBe(403);
-  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
+  expect(importResponse.status()).toBe(403);
+  expect(importResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
+  expect(importExistingResponse.status()).toBe(403);
+  expect(importExistingResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Create');
+});
+
+// Listing the available compositions only reads, even though it is a POST.
+test('can list the available compositions of a member type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
+  const noCompositions = {id: null, currentPropertyAliases: [], currentCompositeIds: []};
+
+  // Act
+  const response = await umbracoApi.post(`${url}/available-compositions`, noCompositions);
+
+  // Assert
+  expect(response.status()).toBe(200);
 });

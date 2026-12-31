@@ -53,7 +53,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         // Arrange
         var languageService = GetRequiredService<ILanguageService>();
         var provider = ScopeProvider;
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var repository = CreateRepository();
             var dictionaryItem = (IDictionaryItem)new DictionaryItem("Testing1235")
@@ -84,7 +84,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         // Arrange
         var languageService = GetRequiredService<ILanguageService>();
         var provider = ScopeProvider;
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var repository = CreateRepository();
             var dictionaryItem = (IDictionaryItem)new DictionaryItem("Testing1235")
@@ -115,7 +115,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         // Arrange
         var languageService = GetRequiredService<ILanguageService>();
         var provider = ScopeProvider;
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var repository = CreateRepository();
             var dictionaryItem = (IDictionaryItem)new DictionaryItem("Testing1235")
@@ -340,7 +340,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         // Arrange
         var languageService = GetRequiredService<ILanguageService>();
         var provider = ScopeProvider;
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var repository = CreateRepository();
 
@@ -592,7 +592,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
                 Constants.Security.SuperUserKey);
         }
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var repository = CreateRepository();
 
@@ -660,7 +660,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         await CreateItemWithFilterTermInsideKey();
         var repository = CreateRepositoryWithCache(AppCaches.Create(Mock.Of<IRequestCache>()), enableValueSearch, DictionaryKeySearchMode.Contains);
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             // Act
             var results = repository.GetDictionaryItemDescendants(null, "Bravo").ToArray();
@@ -678,7 +678,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         await CreateItemWithFilterTermInsideKey();
         var repository = CreateRepositoryWithCache(AppCaches.Create(Mock.Of<IRequestCache>()), enableValueSearch, DictionaryKeySearchMode.StartsWith);
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             // Act
             var matchedInsideKey = repository.GetDictionaryItemDescendants(null, "Bravo").ToArray();
@@ -701,7 +701,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         var parentKey = await CreateChildItemWithFilterTermInsideKey();
         var repository = CreateRepositoryWithCache(AppCaches.Create(Mock.Of<IRequestCache>()), enableValueSearch, DictionaryKeySearchMode.Contains);
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             // Act
             var results = repository.GetDictionaryItemDescendants(parentKey, "Bravo").ToArray();
@@ -719,7 +719,7 @@ internal sealed class DictionaryRepositoryTest : UmbracoIntegrationTest
         var parentKey = await CreateChildItemWithFilterTermInsideKey();
         var repository = CreateRepositoryWithCache(AppCaches.Create(Mock.Of<IRequestCache>()), enableValueSearch, DictionaryKeySearchMode.StartsWith);
 
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             // Act
             var matchedInsideKey = repository.GetDictionaryItemDescendants(parentKey, "Bravo").ToArray();

@@ -1,7 +1,8 @@
 import { UMB_DATA_TYPE_PERMISSION_CREATE } from '../../permissions/constants.js';
 import { UmbDataTypePickerFlowDataTypePickerModalElement } from './data-type-picker-flow-data-type-picker-modal.element.js';
 import { UmbDataTypeItemStore } from '../../repository/item/data-type-item.store.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UMB_GLOBAL_PERMISSION_TYPE, umbPermissionRegistry } from '@umbraco-cms/backoffice/permission';

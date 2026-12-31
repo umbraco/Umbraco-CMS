@@ -1,6 +1,7 @@
 import { UMB_ENTITY_WORKSPACE_CONTEXT } from '../../contexts/index.js';
 import { UmbWorkspaceEntityActionMenuElement } from './workspace-entity-action-menu.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

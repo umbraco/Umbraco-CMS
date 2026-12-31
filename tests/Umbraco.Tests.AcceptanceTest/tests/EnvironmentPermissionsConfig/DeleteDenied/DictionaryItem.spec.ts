@@ -4,38 +4,45 @@ import {expect} from '@playwright/test';
 // Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
 const dictionaryName = 'LockedDictionaryItem';
 
-test('blocks deleting a dictionary item in the backoffice', async ({umbracoUi}) => {
+test.beforeEach(async ({umbracoUi}) => {
   await umbracoUi.goToBackOffice();
   await umbracoUi.dictionary.goToSection(ConstantHelper.sections.dictionary);
-
-  await test.step('Collection', async () => {
-    await umbracoUi.dictionary.isCollectionActionWithNameVisible('Create');
-  });
-
-  await test.step('Item actions', async () => {
-    await umbracoUi.dictionary.clickActionsMenuForDictionary(dictionaryName);
-    await umbracoUi.dictionary.isEntityActionWithNameVisible('MoveTo');
-    await umbracoUi.dictionary.isEntityActionWithNameVisible('Delete', false);
-    await umbracoUi.page.keyboard.press('Escape');
-  });
-
-  await test.step('Workspace', async () => {
-    await umbracoUi.dictionary.goToDictionaryItem(dictionaryName);
-    await umbracoUi.dictionary.isSaveButtonEnabled();
-    await umbracoUi.dictionary.isReadOnlyTagVisible(false);
-    await umbracoUi.dictionary.isWorkspaceNameEditable();
-    await umbracoUi.dictionary.isTranslationEditableForLanguage('da-DK');
-  });
 });
 
-test('blocks deleting a dictionary item through the Management API', async ({umbracoApi}) => {
-  // Arrange
-  const dictionaryItem = await umbracoApi.dictionary.getByName(dictionaryName);
+test('can create a dictionary item from the dictionary collection', async ({umbracoUi}) => {
+  // Assert
+  await umbracoUi.dictionary.isCollectionActionWithNameVisible('Create');
+});
 
+test('cannot delete a dictionary item from its actions menu', async ({umbracoUi}) => {
   // Act
-  const response = await umbracoApi.delete(`${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dictionary}/${dictionaryItem.id}`);
+  await umbracoUi.dictionary.clickActionsMenuForDictionary(dictionaryName);
 
   // Assert
-  expect(response.status()).toBe(403);
-  expect(response.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Delete');
+  await umbracoUi.dictionary.isEntityActionWithNameVisible('MoveTo');
+  await umbracoUi.dictionary.isEntityActionWithNameVisible('Delete', false);
+});
+
+test('can edit a dictionary item in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.dictionary.goToDictionaryItem(dictionaryName);
+
+  // Assert
+  await umbracoUi.dictionary.isSaveButtonEnabled();
+  await umbracoUi.dictionary.isReadOnlyTagVisible(false);
+  await umbracoUi.dictionary.isWorkspaceNameEditable();
+  await umbracoUi.dictionary.isTranslationEditableForLanguage('da-DK');
+});
+
+test('cannot delete a dictionary item through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const dictionaryItem = await umbracoApi.dictionary.getByName(dictionaryName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.dictionary}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${dictionaryItem.id}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(403);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.DictionaryItem.Delete');
 });

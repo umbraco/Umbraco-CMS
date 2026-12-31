@@ -1,6 +1,7 @@
 import { UMB_MEMBER_GROUP_PERMISSION_CREATE, UMB_MEMBER_GROUP_PERMISSION_UPDATE } from '../../permissions/constants.js';
 import { UmbMemberGroupWorkspaceContext } from './member-group-workspace.context.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import {

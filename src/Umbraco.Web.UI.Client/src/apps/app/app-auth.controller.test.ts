@@ -1,5 +1,6 @@
 import { UmbAppAuthController } from './app-auth.controller.js';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { UMB_AUTH_CONTEXT } from '@umbraco-cms/backoffice/auth';
 import type { UmbUserLoginState } from '@umbraco-cms/backoffice/auth';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
