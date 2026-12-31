@@ -1,5 +1,6 @@
 import { UmbSequentialHookController } from './sequential-hook.controller.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 

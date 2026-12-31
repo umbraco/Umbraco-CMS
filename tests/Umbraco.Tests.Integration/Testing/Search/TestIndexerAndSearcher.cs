@@ -15,13 +15,13 @@ public class TestIndexerAndSearcher : IIndexer, ISearcher
 {
     private readonly Dictionary<string, Dictionary<Guid, TestIndexDocument>> _indexes = new();
 
-    public Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection)
+    public Task AddOrUpdateAsync(string indexAlias, Guid id, UmbracoObjectTypes objectType, IEnumerable<Variation> variations, IEnumerable<IndexField> fields, ContentProtection? protection, CancellationToken cancellationToken)
     {
         GetIndex(indexAlias)[id] = new(id, objectType, variations, fields, protection);
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids)
+    public Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
         // index is responsible for deleting descendants
         foreach (Guid key in ids)
@@ -38,13 +38,13 @@ public class TestIndexerAndSearcher : IIndexer, ISearcher
         return Task.CompletedTask;
     }
 
-    public Task ResetAsync(string indexAlias)
+    public Task ResetAsync(string indexAlias, CancellationToken cancellationToken)
     {
         _indexes.Remove(indexAlias);
         return Task.CompletedTask;
     }
 
-    public Task<IndexMetadata> GetMetadataAsync(string indexAlias) => Task.FromResult(new IndexMetadata(GetIndex(indexAlias).Count, HealthStatus.Healthy, "Test"));
+    public Task<IndexMetadata> GetMetadataAsync(string indexAlias, CancellationToken cancellationToken) => Task.FromResult(new IndexMetadata(GetIndex(indexAlias).Count, HealthStatus.Healthy, "Test"));
 
     public IReadOnlyList<TestIndexDocument> Dump(string indexAlias) => GetIndex(indexAlias).Values.ToList();
 
@@ -72,7 +72,8 @@ public class TestIndexerAndSearcher : IIndexer, ISearcher
         AccessContext? accessContext = null,
         int skip = 0,
         int take = 10,
-        int maxSuggestions = 0)
+        int maxSuggestions = 0,
+        CancellationToken cancellationToken = default)
     {
         bool IsVarianceMatch(IndexField field)
             => (field.Culture is null || field.Culture == culture)

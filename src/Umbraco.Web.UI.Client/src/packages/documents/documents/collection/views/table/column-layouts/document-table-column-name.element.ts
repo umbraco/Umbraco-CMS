@@ -62,7 +62,7 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 			}
 
 			uui-button {
-				text-align: left;
+				text-align: start;
 			}
 		`,
 	];

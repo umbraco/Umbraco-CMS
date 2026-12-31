@@ -236,7 +236,7 @@ internal sealed class PartialViewServiceTests : UmbracoIntegrationTest
         // unrelated writes made alongside it.
         const string canaryKey = "Tests.PartialViewFolderService.OuterScopeCanary";
 
-        using (ICoreScope outer = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope outer = ScopeProvider.CreateCoreScope())
         {
             // GetAsync against a path that does not exist takes the read-miss code path.
             var result = await PartialViewFolderService.GetAsync("does-not-exist");
@@ -260,7 +260,7 @@ internal sealed class PartialViewServiceTests : UmbracoIntegrationTest
         // scope, the un-completed child rolled the parent transaction back.
         const string canaryKey = "Tests.PartialViewService.OuterScopeCanary";
 
-        using (ICoreScope outer = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope outer = ScopeProvider.CreateCoreScope())
         {
             var result = await PartialViewService.UpdateAsync(
                 "does-not-exist.cshtml",

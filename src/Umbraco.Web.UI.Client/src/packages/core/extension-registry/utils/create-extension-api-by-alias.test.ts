@@ -1,9 +1,11 @@
 import { createExtensionApiByAlias } from './create-extension-api-by-alias.function.js';
 import type { ManifestApi, UmbApi } from '@umbraco-cms/backoffice/extension-api';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('umb-test-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -45,25 +47,26 @@ describe('Create Extension Api By Alias Method', () => {
 		hostElement = await fixture(html`<umb-test-controller-host></umb-test-controller-host>`);
 	});
 
-	it('Returns `undefined` when manifest does not have any correct properties', (done) => {
-		const manifest: ManifestApi = {
-			type: 'my-test-type',
-			alias: 'Umb.Test.createManifestApi',
-			name: 'pretty name',
-		};
-		umbExtensionsRegistry.register(manifest);
+	it('Returns `undefined` when manifest does not have any correct properties', () =>
+		withDone((done) => {
+			const manifest: ManifestApi = {
+				type: 'my-test-type',
+				alias: 'Umb.Test.createManifestApi',
+				name: 'pretty name',
+			};
+			umbExtensionsRegistry.register(manifest);
 
-		createExtensionApiByAlias<UmbExtensionApiBoolTestClass>(hostElement, manifest.alias, []).then(
-			() => {
-				umbExtensionsRegistry.unregister(manifest.alias);
-				done(new Error('Should not resolve'));
-			},
-			() => {
-				umbExtensionsRegistry.unregister(manifest.alias);
-				done();
-			},
-		);
-	});
+			createExtensionApiByAlias<UmbExtensionApiBoolTestClass>(hostElement, manifest.alias, []).then(
+				() => {
+					umbExtensionsRegistry.unregister(manifest.alias);
+					done(new Error('Should not resolve'));
+				},
+				() => {
+					umbExtensionsRegistry.unregister(manifest.alias);
+					done();
+				},
+			);
+		}));
 
 	it('Handles when `api` property contains a class constructor', async () => {
 		const manifest: ManifestApi<UmbExtensionApiTrueTestClass> = {

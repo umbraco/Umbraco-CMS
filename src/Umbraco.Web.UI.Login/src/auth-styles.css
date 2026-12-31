@@ -16,9 +16,11 @@ uui-form-layout-item {
 input {
 	font-family: inherit;
 	font-size: inherit;
+	color: var(--uui-color-text);
 }
 input:-webkit-autofill {
 	-webkit-box-shadow: 0 0 0 1000px var(--uui-color-surface) inset;
+	-webkit-text-fill-color: var(--uui-color-text);
 }
 
 #username-input {
@@ -86,6 +88,7 @@ input:-webkit-autofill {
 	border-style: none;
 	padding: 0;
 	outline-style: none;
+	background-color: transparent;
 }
 
 #password-input-span:focus-within {

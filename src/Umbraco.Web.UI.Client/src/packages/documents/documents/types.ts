@@ -12,6 +12,7 @@ export type * from './audit-log/types.js';
 export type * from './collection/types.js';
 export type * from './entity.js';
 export type * from './item/types.js';
+export type * from './permissions/types.js';
 export type * from './modals/types.js';
 export type * from './preview/types.js';
 export type * from './publishing/types.js';

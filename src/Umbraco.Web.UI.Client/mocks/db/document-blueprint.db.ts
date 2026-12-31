@@ -26,28 +26,30 @@ export class UmbDocumentBlueprintMockDB extends UmbEntityMockDbBase<UmbMockDocum
 		createMockDocumentBlueprintMapper,
 		detailResponseMapper,
 	);
-	folder = new UmbMockEntityFolderManager<UmbMockDocumentBlueprintModel>(
-		this,
-		createMockDocumentBlueprintFolderMapper,
-	);
+	folder = new UmbMockEntityFolderManager<UmbMockDocumentBlueprintModel>(this, createMockDocumentBlueprintFolderMapper);
 
 	constructor(data: Array<UmbMockDocumentBlueprintModel>) {
 		super('documentBlueprint', data);
 	}
 }
 
+const documentTypeReference = (id: string) => {
+	const documentType = umbDocumentTypeMockDb.read(id);
+	if (!documentType) throw new Error(`Document type with id ${id} not found`);
+
+	return {
+		collection: documentType.collection,
+		icon: documentType.icon,
+		id: documentType.id,
+	};
+};
+
 const treeItemMapper = (
 	model: UmbMockDocumentBlueprintModel,
 	db: UmbDocumentBlueprintMockDB,
-): DocumentBlueprintTreeItemResponseModel => {
-	const documentType = model.documentType ? umbDocumentTypeMockDb.read(model.documentType.id) : undefined;
-	if (model.documentType && !documentType) {
-		throw new Error(`Document type with id ${model.documentType.id} not found`);
-	}
-
+): Omit<DocumentBlueprintTreeItemResponseModel, 'hasChildren'> => {
 	return {
-		documentType: documentType ? { icon: documentType.icon, id: documentType.id } : null,
-		hasChildren: model.hasChildren,
+		documentType: model.documentType ? documentTypeReference(model.documentType.id) : null,
 		id: model.id,
 		isFolder: model.isFolder,
 		name: model.name,
@@ -59,11 +61,8 @@ const treeItemMapper = (
 	};
 };
 
-const createMockDocumentBlueprintFolderMapper = (
-	request: CreateFolderRequestModel,
-): UmbMockDocumentBlueprintModel => ({
+const createMockDocumentBlueprintFolderMapper = (request: CreateFolderRequestModel): UmbMockDocumentBlueprintModel => ({
 	documentType: null,
-	hasChildren: false,
 	id: request.id ? request.id : UmbId.new(),
 	isFolder: true,
 	name: request.name,
@@ -83,12 +82,7 @@ const createMockDocumentBlueprintMapper = (
 	const now = new Date().toString();
 
 	return {
-		documentType: {
-			id: documentType.id,
-			icon: documentType.icon,
-			collection: undefined, // TODO: get list from doc type when ready
-		},
-		hasChildren: false,
+		documentType: { id: documentType.id },
 		id: request.id ? request.id : UmbId.new(),
 		isFolder: false,
 		name: request.variants[0].name,
@@ -116,7 +110,7 @@ const detailResponseMapper = (model: UmbMockDocumentBlueprintModel): DocumentBlu
 	if (!model.documentType) throw new Error(`Document blueprint with id ${model.id} has no document type`);
 
 	return {
-		documentType: model.documentType,
+		documentType: documentTypeReference(model.documentType.id),
 		id: model.id,
 		values: model.values,
 		variants: model.variants,
@@ -129,11 +123,7 @@ const itemMapper = (model: UmbMockDocumentBlueprintModel): DocumentBlueprintItem
 	if (!model.documentType) throw new Error(`Document blueprint with id ${model.id} has no document type`);
 
 	return {
-		documentType: {
-			collection: model.documentType.collection,
-			icon: model.documentType.icon,
-			id: model.documentType.id,
-		},
+		documentType: documentTypeReference(model.documentType.id),
 		id: model.id,
 		name: model.name,
 		flags: model.flags,

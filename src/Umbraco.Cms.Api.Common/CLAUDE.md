@@ -1,30 +1,41 @@
 # Umbraco.Cms.Api.Common
 
-Shared infrastructure for Umbraco CMS REST APIs (Management and Delivery).
+[← Repository root](../../CLAUDE.md)
 
----
-
-## 1. Architecture
+Shared infrastructure for Umbraco CMS REST APIs ([Management](../Umbraco.Cms.Api.Management/CLAUDE.md) and [Delivery](../Umbraco.Cms.Api.Delivery/CLAUDE.md)).
 
 **Type**: Class Library (NuGet Package)
 **Target Framework**: .NET 11.0
 **Purpose**: Common API infrastructure - OpenAPI/Swagger, JSON serialization, OpenIddict authentication, problem details
 
-### Key Technologies
+**This library is the foundation for all Umbraco CMS REST APIs. Focus on OpenAPI customization, authentication configuration, and polymorphic serialization when working here.**
 
-- **ASP.NET Core** - Web framework
-- **Microsoft.AspNetCore.OpenApi** - OpenAPI document generation
-- **Swashbuckle.AspNetCore.SwaggerUI** - Swagger UI for browsing API documentation
-- **OpenIddict** - OAuth 2.0/OpenID Connect authentication
-- **Asp.Versioning** - API versioning
-- **System.Text.Json** - Polymorphic JSON serialization
+---
 
-### Dependencies
+## Read Before Acting
 
-- `Umbraco.Core` - Domain models and service contracts
-- `Umbraco.Web.Common` - Web functionality
+| Before you... | Read or use |
+|---|---|
+| Change schema ID or operation ID generation, or add a custom OpenAPI transformer | [docs/openapi-and-serialization.md](docs/openapi-and-serialization.md) |
+| Change polymorphic JSON serialization or deserialization | [docs/openapi-and-serialization.md: Polymorphic Deserialization](docs/openapi-and-serialization.md#polymorphic-deserialization) |
+| Build an error response | [docs/openapi-and-serialization.md: Customizing Problem Details](docs/openapi-and-serialization.md#customizing-problem-details) |
+| Work on authentication, tokens, cookies, or multi-server auth | [docs/openiddict-authentication.md](docs/openiddict-authentication.md) |
+| Change what the generated Management API document contains | [Management API: Updating `OpenApi.json`](../Umbraco.Cms.Api.Management/CLAUDE.md#updating-openapijson) |
 
-### Project Structure (46 files)
+---
+
+## Rules
+
+- **Transformers are per document.** A transformer applies only to the OpenAPI documents it is registered with; each API configures its own in a `ConfigureUmbracoOpenApiOptionsBase` subclass. See [Per-Document Transformer Scoping](docs/openapi-and-serialization.md#per-document-transformer-scoping).
+- **HTTPS**: `DisableTransportSecurityRequirement` for local dev only (ConfigureOpenIddict.cs:14). **Warning**: Never disable in production.
+
+### Usage Pattern
+
+Consuming APIs call `builder.AddUmbracoOpenApi().AddUmbracoOpenIddict()`
+
+---
+
+## Project Structure (46 files)
 
 ```
 Umbraco.Cms.Api.Common/
@@ -50,56 +61,46 @@ Umbraco.Cms.Api.Common/
 └── Security/                   # Auth paths and handlers
 ```
 
+### Key Technologies
+
+- **ASP.NET Core** - Web framework
+- **Microsoft.AspNetCore.OpenApi** - OpenAPI document generation
+- **Swashbuckle.AspNetCore.SwaggerUI** - Swagger UI for browsing API documentation
+- **OpenIddict** - OAuth 2.0/OpenID Connect authentication
+- **Asp.Versioning** - API versioning
+- **System.Text.Json** - Polymorphic JSON serialization
+
+### Dependencies
+
+- `Umbraco.Core` - Domain models and service contracts
+- `Umbraco.Web.Common` - Web functionality
+
 ### Design Patterns
 
 1. **Builder Pattern** - `ProblemDetailsBuilder` for fluent error responses
 2. **Options Pattern** - All configuration via `IConfigureOptions<T>`
 
----
+### Key Classes
 
-## 2. Commands
+| Class | Purpose | File |
+|-------|---------|------|
+| `ProblemDetailsBuilder` | Build RFC 7807 error responses | Builders/ProblemDetailsBuilder.cs |
+| `UmbracoSchemaIdGenerator` | Generate OpenAPI schema IDs | OpenApi/UmbracoSchemaIdGenerator.cs |
+| `UmbracoOperationIdTransformer` | Generate operation IDs | OpenApi/UmbracoOperationIdTransformer.cs |
+| `UmbracoJsonTypeInfoResolver` | Polymorphic JSON serialization | Serialization/UmbracoJsonTypeInfoResolver.cs |
+| `UmbracoBuilderAuthExtensions` | Configure OpenIddict | DependencyInjection/UmbracoBuilderAuthExtensions.cs |
+| `PagedViewModel<T>` | Generic pagination model | ViewModels/Pagination/PagedViewModel.cs |
 
-See "Quick Reference" section at bottom for common commands.
+### Important Files
 
----
-
-## 3. Key Patterns
-
-### Schema ID Generation (OpenApi/UmbracoSchemaIdGenerator.cs)
-
-Static utility class that generates OpenAPI schema IDs following Umbraco's naming conventions:
-
-```csharp
-// Add "Model" suffix to avoid TypeScript name clashes
-if (name.EndsWith("Model") == false)
-{
-    // because some models names clash with common classes in TypeScript (i.e. Document),
-    // we need to add a "Model" postfix to all models
-    name = $"{name}Model";
-}
-
-// Remove invalid characters to prevent OpenAPI generation errors
-return Regex.Replace(name, @"[^\w]", string.Empty);
-```
-
-**Generic Type Handling**: `PagedViewModel<RelationItemViewModel>` becomes `PagedRelationItemModel`
-
-### Polymorphic Deserialization (Serialization/UmbracoJsonTypeInfoResolver.cs:29-35)
-
-```csharp
-// IMPORTANT: do NOT return an empty enumerable here. it will cause nullability to fail on reference
-// properties, because "$ref" does not mix and match well with "nullable" in OpenAPI.
-if (type.IsInterface is false)
-{
-    return new[] { type };
-}
-```
-
-**Why**: Interfaces must return concrete types to avoid OpenAPI schema conflicts.
+- `Umbraco.Cms.Api.Common.csproj` - Project dependencies
+- `DependencyInjection/UmbracoBuilderApiExtensions.cs` - OpenAPI registration (line 12-31)
+- `DependencyInjection/UmbracoBuilderAuthExtensions.cs` - OpenIddict setup (line 20-183)
+- `Security/Paths.cs` - API endpoint path constants
 
 ---
 
-## 4. Testing
+## Testing
 
 **Location**: No direct tests - tested via integration tests in consuming APIs
 
@@ -125,204 +126,15 @@ dotnet test tests/Umbraco.Tests.Integration/
 
 ---
 
-## 5. OpenIddict Authentication
+## Docs
 
-### Key Configuration (DependencyInjection/UmbracoBuilderAuthExtensions.cs)
+| Doc | Covers |
+|---|---|
+| [docs/openapi-and-serialization.md](docs/openapi-and-serialization.md) | Per-document transformers, schema ID generation, generic type naming, polymorphic `$type` deserialization, custom transformers, problem details, Microsoft.AspNetCore.OpenApi, Swagger UI and Asp.Versioning |
+| [docs/openiddict-authentication.md](docs/openiddict-authentication.md) | Reference tokens, token lifetime, PKCE, back-office cookie authentication, multi-server requirements |
 
-**Reference Tokens over JWT** (line 76-80):
-```csharp
-// Enable reference tokens
-// - see https://documentation.openiddict.com/configuration/token-storage.html
-options
-    .UseReferenceAccessTokens()
-    .UseReferenceRefreshTokens();
-```
+## Getting Help
 
-**Why**: More secure (revocable), better for load balancing, uses ASP.NET Core Data Protection.
-
-**Token Lifetime** (line 88-91):
-```csharp
-// Make the access token lifetime 25% of the refresh token lifetime
-options.SetAccessTokenLifetime(new TimeSpan(timeOut.Ticks / 4));
-options.SetRefreshTokenLifetime(timeOut);
-```
-
-**PKCE Required** (line 59-63):
-```csharp
-// Enable authorization code flow with PKCE
-options
-    .AllowAuthorizationCodeFlow()
-    .RequireProofKeyForCodeExchange()
-    .AllowRefreshTokenFlow();
-```
-
-**Endpoints**: Backoffice `/umbraco/management/api/v1/security/*`, Member `/umbraco/member/api/v1/security/*`
-
-### Back-Office Authentication (v19+)
-
-Back-office sessions are a single httpOnly cookie (no client-side tokens); the old `HideBackOfficeTokensHandler` token-hiding layer was removed. OpenIddict remains for API users only. See the client `docs/security.md` for the full model.
-
----
-
-## 6. Common Issues & Edge Cases
-
-### Polymorphic Deserialization Requires `$type`
-
-**Issue**: Deserializing to an interface without `$type` discriminator fails.
-
-**Handled in** (Json/NamedSystemTextJsonInputFormatter.cs:24-29):
-```csharp
-catch (NotSupportedException exception)
-{
-    // This happens when trying to deserialize to an interface, without sending the $type as part of the request
-    context.ModelState.TryAddModelException(string.Empty, new InputFormatterException(exception.Message, exception));
-    return await InputFormatterResult.FailureAsync();
-}
-```
-
-**Solution**: Clients must include `$type` property for interface types, or use concrete types.
-
-### Schema ID Collisions with TypeScript
-
-**Issue**: Type names like `Document` clash with TypeScript built-ins.
-
-**Solution**: `UmbracoSchemaIdGenerator` adds "Model" suffix to all schema names.
-
-### Generic Type Handling
-
-**Issue**: `PagedViewModel<T>` needs flattened schema name.
-
-**Solution**: `UmbracoSchemaIdGenerator.Generate()` flattens generic types:
-- `PagedViewModel<RelationItemViewModel>` becomes `PagedRelationItemModel`
-
----
-
-## 7. Extending This Library
-
-### Adding Custom OpenAPI Transformers
-
-OpenAPI transformers are scoped per-document. To customize a document, implement `IOpenApiDocumentTransformer`, `IOpenApiOperationTransformer`, or `IOpenApiSchemaTransformer` and register with your OpenAPI options.
-
-For schema ID generation, use the static `UmbracoSchemaIdGenerator.Generate(Type)` method.
-
-### Customizing Problem Details
-
-```csharp
-var problemDetails = new ProblemDetailsBuilder()
-    .WithTitle("Validation Failed")
-    .WithDetail("The request contains errors")
-    .WithType("ValidationError")
-    .WithOperationStatus(MyOperationStatus.ValidationFailed)
-    .WithRequestModelErrors(errors)
-    .Build();
-
-return BadRequest(problemDetails);
-```
-
----
-
-## 8. Project-Specific Notes
-
-### Per-Document Transformer Scoping
-
-With Microsoft.AspNetCore.OpenApi, transformers are configured per OpenAPI document. This means custom transformers only apply to the documents they're registered with, not globally. Each API (Management, Delivery) configures its own transformers via `ConfigureUmbracoOpenApiOptionsBase` subclasses.
-
-### Performance: Subtype Caching
-
-**Why**: Cache discovered subtypes (UmbracoJsonTypeInfoResolver.cs:14) to avoid expensive reflection calls
-
-### Known Limitations
-
-1. **Polymorphic Deserialization**:
-   - Requires `$type` discriminator in JSON for interfaces
-   - Only discovers types in Umbraco namespaces
-   - Not all .NET types are discoverable
-
-2. **OpenAPI Schema Generation**:
-   - Generic types are flattened (e.g., `PagedViewModel<T>` → `PagedTModel`)
-   - Type names may need "Model" suffix to avoid clashes
-
-3. **OpenIddict Multi-Server**:
-   - Requires shared Data Protection key ring
-   - All servers must have synchronized clocks (NTP)
-   - Reference tokens require database storage
-   - Signing/encryption credentials come from `ISecurityTokenCredentialsProvider` (default: ephemeral per server).
-     Identity tokens are JWTs signed with them even with Data Protection enabled, so load balanced sites whose
-     external clients validate identity tokens must register a provider returning shared credentials (e.g. certificates)
-
-### External Dependencies
-
-**OpenIddict**:
-- OAuth 2.0 / OpenID Connect provider
-- Version: See `Directory.Packages.props`
-- Uses ASP.NET Core Data Protection for token encryption
-
-**Microsoft.AspNetCore.OpenApi**:
-- OpenAPI 3.1.1 document generation
-- Custom transformers: `SchemaIdTransformer`, `OperationIdTransformer`, `MimeTypeDocumentTransformer`, `ServerTransformer`
-
-**Swashbuckle.AspNetCore.SwaggerUI**:
-- Swagger UI for browsing and testing API endpoints
-- Accessed at `/umbraco/openapi/`
-
-**Asp.Versioning**:
-- API versioning via `ApiVersion` attribute
-- API explorer integration for multi-version Swagger docs
-
-### Configuration
-
-**HTTPS**: `DisableTransportSecurityRequirement` for local dev only (ConfigureOpenIddict.cs:14). **Warning**: Never disable in production.
-
-### Usage Pattern
-
-Consuming APIs call `builder.AddUmbracoOpenApi().AddUmbracoOpenIddict()`
-
----
-
-## Quick Reference
-
-### Essential Commands
-
-```bash
-# Build project
-dotnet build src/Umbraco.Cms.Api.Common/Umbraco.Cms.Api.Common.csproj
-
-# Pack for NuGet
-dotnet pack src/Umbraco.Cms.Api.Common/Umbraco.Cms.Api.Common.csproj -c Release
-
-# Test via integration tests
-dotnet test tests/Umbraco.Tests.Integration/
-
-# Check packages
-dotnet list src/Umbraco.Cms.Api.Common/Umbraco.Cms.Api.Common.csproj package --outdated
-dotnet list src/Umbraco.Cms.Api.Common/Umbraco.Cms.Api.Common.csproj package --vulnerable
-```
-
-### Key Classes
-
-| Class | Purpose | File |
-|-------|---------|------|
-| `ProblemDetailsBuilder` | Build RFC 7807 error responses | Builders/ProblemDetailsBuilder.cs |
-| `UmbracoSchemaIdGenerator` | Generate OpenAPI schema IDs | OpenApi/UmbracoSchemaIdGenerator.cs |
-| `UmbracoOperationIdTransformer` | Generate operation IDs | OpenApi/UmbracoOperationIdTransformer.cs |
-| `UmbracoJsonTypeInfoResolver` | Polymorphic JSON serialization | Serialization/UmbracoJsonTypeInfoResolver.cs |
-| `UmbracoBuilderAuthExtensions` | Configure OpenIddict | DependencyInjection/UmbracoBuilderAuthExtensions.cs |
-| `PagedViewModel<T>` | Generic pagination model | ViewModels/Pagination/PagedViewModel.cs |
-
-### Important Files
-
-- `Umbraco.Cms.Api.Common.csproj` - Project dependencies
-- `DependencyInjection/UmbracoBuilderApiExtensions.cs` - OpenAPI registration (line 12-31)
-- `DependencyInjection/UmbracoBuilderAuthExtensions.cs` - OpenIddict setup (line 20-183)
-- `Security/Paths.cs` - API endpoint path constants
-
-### Getting Help
-
-- **Root documentation**: `/CLAUDE.md` - Repository overview
-- **Core patterns**: `/src/Umbraco.Core/CLAUDE.md` - Core contracts and patterns
+- **Core patterns**: [Umbraco.Core](../Umbraco.Core/CLAUDE.md) - Core contracts and patterns
 - **Official docs**: https://docs.umbraco.com/
 - **OpenIddict docs**: https://documentation.openiddict.com/
-
----
-
-**This library is the foundation for all Umbraco CMS REST APIs. Focus on OpenAPI customization, authentication configuration, and polymorphic serialization when working here.**

@@ -1,17 +1,17 @@
 import { UMB_ELEMENT_FOLDER_ENTITY_TYPE, UMB_ELEMENT_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UMB_ELEMENT_FOLDER_REPOSITORY_ALIAS } from '../repository/constants.js';
-import {
-	UMB_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_FOLDER_CREATE,
-	UMB_USER_PERMISSION_ELEMENT_FOLDER_DELETE,
-	UMB_USER_PERMISSION_ELEMENT_FOLDER_UPDATE,
-} from '../user-permissions/constants.js';
 import { manifests as moveManifests } from './move/manifests.js';
+import {
+	UMB_ELEMENT_FOLDER_PERMISSION_CREATE,
+	UMB_ELEMENT_FOLDER_PERMISSION_DELETE,
+	UMB_ELEMENT_FOLDER_PERMISSION_UPDATE,
+} from '../../permissions/constants.js';
 import {
 	UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS,
 	UMB_ENTITY_IS_TRASHED_CONDITION_ALIAS,
 } from '@umbraco-cms/backoffice/recycle-bin';
 import type { ManifestEntityCreateOptionActionFolderKind } from '@umbraco-cms/backoffice/tree';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 const folderCreateOption: ManifestEntityCreateOptionActionFolderKind = {
 	type: 'entityCreateOptionAction',
@@ -27,8 +27,8 @@ const folderCreateOption: ManifestEntityCreateOptionActionFolderKind = {
 	},
 	conditions: [
 		{
-			alias: UMB_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS,
-			allOf: [UMB_USER_PERMISSION_ELEMENT_FOLDER_CREATE],
+			alias: UMB_PERMISSION_CONDITION_ALIAS,
+			allOf: [UMB_ELEMENT_FOLDER_PERMISSION_CREATE],
 		},
 	],
 };
@@ -45,8 +45,8 @@ const folderDelete: UmbExtensionManifest = {
 	},
 	conditions: [
 		{
-			alias: UMB_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS,
-			allOf: [UMB_USER_PERMISSION_ELEMENT_FOLDER_DELETE],
+			alias: UMB_PERMISSION_CONDITION_ALIAS,
+			allOf: [UMB_ELEMENT_FOLDER_PERMISSION_DELETE],
 		},
 		{ alias: UMB_ENTITY_IS_TRASHED_CONDITION_ALIAS },
 	],
@@ -63,8 +63,8 @@ const folderUpdate: UmbExtensionManifest = {
 	},
 	conditions: [
 		{
-			alias: UMB_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS,
-			allOf: [UMB_USER_PERMISSION_ELEMENT_FOLDER_UPDATE],
+			alias: UMB_PERMISSION_CONDITION_ALIAS,
+			allOf: [UMB_ELEMENT_FOLDER_PERMISSION_UPDATE],
 		},
 		{ alias: UMB_ENTITY_IS_NOT_TRASHED_CONDITION_ALIAS },
 	],
