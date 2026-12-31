@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { buildBlockLabelValueObject } from './block-workspace-label-value.function.js';
 import type { UmbBlockDataValueModel } from '../types.js';
 

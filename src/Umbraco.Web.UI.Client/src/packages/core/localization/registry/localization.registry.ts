@@ -3,8 +3,8 @@ import {
 	catchError,
 	distinctUntilChanged,
 	filter,
-	from,
 	map,
+	Observable,
 	of,
 	switchMap,
 	tap,
@@ -64,6 +64,26 @@ function baseLocaleOf(locale: string): string {
 	return new Intl.Locale(locale).baseName.toLowerCase();
 }
 
+/**
+ * Locale-sensitive formatting is delegated to `Intl`, which resolves a language-only tag to the
+ * conventions of that language's default region. Where the dictionary we ship under that tag is
+ * written for a different region, the default is wrong for our users and is corrected here.
+ * Keyed on the full base name, so an explicitly requested region is never overridden.
+ */
+const FORMATTING_LOCALE_OVERRIDES: Record<string, string> = {
+	// The `en` dictionary is UK English, but `Intl` resolves a bare `en` to US conventions.
+	en: 'en-gb',
+};
+
+/**
+ * Returns the locale to use for locale-sensitive formatting of the given base name.
+ * @param {string} baseName - the lowercase base name of the requested locale.
+ * @returns {string} the formatting locale, which is the base name itself unless overridden.
+ */
+function toFormattingLocale(baseName: string): string {
+	return FORMATTING_LOCALE_OVERRIDES[baseName] ?? baseName;
+}
+
 export class UmbLocalizationRegistry {
 	// The active language is driven by the consuming host element (<umb-app>, <umb-auth>) via
 	// `loadLanguage()` — Razor sets `lang="@DefaultUILanguage"` on those, the element passes
@@ -97,7 +117,7 @@ export class UmbLocalizationRegistry {
 				// language on its first render. Direction and the actual consumer notification
 				// happen below, once the dictionaries are in place.
 				tap((currentLanguage) => {
-					umbLocalizationManager.documentLanguage = baseLocaleOf(currentLanguage);
+					umbLocalizationManager.documentLanguage = toFormattingLocale(baseLocaleOf(currentLanguage));
 				}),
 				// Switch to the extensions registry to get the current language and the extensions for that language
 				// Note: This also cancels the previous subscription if the language changes
@@ -125,17 +145,20 @@ export class UmbLocalizationRegistry {
 					const currAliases = curr.map((ext) => ext.alias).sort();
 					return this.#arraysEqual(prevAliases, currAliases);
 				}),
-				// With switchMap, if a new language is selected before the previous translations finish loading,
-				// the previous promise is canceled (unsubscribed), and only the latest one is processed.
-				// This prevents race conditions and stale state.
+				// With switchMap, selecting a new language before the previous translations finish loading
+				// unsubscribes from the previous load. Unsubscribing cannot stop a promise that is already
+				// running, so the teardown marks the load as superseded and its result is dropped. This also
+				// applies when the registry is destroyed, so a late load never overwrites newer state.
 				switchMap((extensions) =>
-					from(
+					new Observable<void>((subscriber) => {
+						let superseded = false;
+
 						(async () => {
 							// Load all localizations
 							const translations = await Promise.all(extensions.map(this.#loadExtension));
 
-							// If there are no translations, return early
-							if (!translations.length) return;
+							// If a newer language was selected, or there are no translations, return early
+							if (superseded || !translations.length) return;
 
 							// Sort translations by their original extension weight (highest-to-lowest)
 							// This ensures that the translations with the lowest weight override the others
@@ -144,17 +167,25 @@ export class UmbLocalizationRegistry {
 							// Load the translations into the localization manager
 							umbLocalizationManager.registerManyLocalizations(translations);
 
-							// Set the browser language and direction based on the translations
-							this.#setBrowserLanguage(locale!, translations);
-						})(),
+							// Set the browser language and direction based on the extensions
+							this.#setBrowserLanguage(locale!, extensions);
+						})().then(
+							() => subscriber.complete(),
+							(error) => subscriber.error(error),
+						);
+
+						return () => {
+							superseded = true;
+						};
+					}).pipe(
+						// Caught on the inner observable so that an error only drops this load; caught on
+						// the outer pipe it would complete the subscription and stop all later language loads.
+						catchError((error) => {
+							console.error('Error loading translations:', error);
+							return of(undefined);
+						}),
 					),
 				),
-				// Catch any errors that occur while loading the translations
-				// This is important to ensure that the observable does not error out and stop the subscription
-				catchError((error) => {
-					console.error('Error loading translations:', error);
-					return of([]);
-				}),
 			)
 			// Subscribe to the observable to trigger the loading of translations
 			.subscribe();
@@ -171,13 +202,18 @@ export class UmbLocalizationRegistry {
 		}
 
 		// If extension contains a js file, load it and add the default dictionary to the inner dictionary.
+		// A failing file (e.g. a 404 on a stale chunk after a deploy) must not take down the other dictionaries.
 		if (extension.js) {
-			const loadedExtension = await loadManifestPlainJs(extension.js);
+			try {
+				const loadedExtension = await loadManifestPlainJs(extension.js);
 
-			if (loadedExtension && hasDefaultExport<UmbLocalizationDictionary>(loadedExtension)) {
-				for (const [dictionaryName, dictionary] of Object.entries(loadedExtension.default)) {
-					addOrUpdateDictionary(innerDictionary, dictionaryName, dictionary);
+				if (loadedExtension && hasDefaultExport<UmbLocalizationDictionary>(loadedExtension)) {
+					for (const [dictionaryName, dictionary] of Object.entries(loadedExtension.default)) {
+						addOrUpdateDictionary(innerDictionary, dictionaryName, dictionary);
+					}
 				}
+			} catch (error) {
+				console.error(`Localization extension "${extension.alias}" failed to load and was skipped:`, error);
 			}
 		}
 
@@ -190,15 +226,19 @@ export class UmbLocalizationRegistry {
 		} satisfies UmbLocalizationSetBase & { $weight: number };
 	};
 
-	#setBrowserLanguage(locale: Intl.Locale, translations: UmbLocalizationSetBase[]) {
+	#setBrowserLanguage(locale: Intl.Locale, extensions: Array<ManifestLocalization>) {
 		const newLang = locale.baseName.toLowerCase();
 
+		// Same precedence as the translations (lowest weight wins), among the extensions that declare a direction.
+		const declaringDirection = extensions
+			.filter((extension) => extension.meta.direction)
+			.sort((a, b) => (b.weight ?? 100) - (a.weight ?? 100))
+			.reverse();
 		// Regional match wins, then language-only match, then default to LTR.
-		const reverseTranslations = translations.slice().reverse();
 		const bestMatch =
-			reverseTranslations.find((t) => t.$code.toLowerCase() === newLang) ??
-			reverseTranslations.find((t) => t.$code.toLowerCase() === locale.language.toLowerCase());
-		const direction: 'ltr' | 'rtl' = bestMatch?.$dir ?? 'ltr';
+			declaringDirection.find((extension) => extension.meta.culture.toLowerCase() === newLang) ??
+			declaringDirection.find((extension) => extension.meta.culture.toLowerCase() === locale.language.toLowerCase());
+		const direction: 'ltr' | 'rtl' = bestMatch?.meta.direction ?? 'ltr';
 
 		if (document.documentElement.dir !== direction) {
 			document.documentElement.dir = direction;
@@ -207,7 +247,7 @@ export class UmbLocalizationRegistry {
 		// controller to re-render against the freshly loaded dictionaries. Inlined here because
 		// it's the only place this happens — no need for another public method on the manager
 		// that we'd just have to retire when the manager and registry get merged.
-		umbLocalizationManager.documentLanguage = newLang;
+		umbLocalizationManager.documentLanguage = toFormattingLocale(newLang);
 		umbLocalizationManager.documentDirection = direction;
 		umbLocalizationManager.connectedControllers.forEach((ctrl) => ctrl.documentUpdate());
 	}

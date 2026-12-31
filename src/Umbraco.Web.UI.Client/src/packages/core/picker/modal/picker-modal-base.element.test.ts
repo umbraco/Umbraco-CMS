@@ -2,7 +2,7 @@ import { UmbPickerModalBaseElement } from './picker-modal-base.element.js';
 import { UmbPickerContext } from '../picker.context.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import {
 	UmbInteractionMemoryManager,
@@ -10,6 +10,7 @@ import {
 } from '@umbraco-cms/backoffice/interaction-memory';
 import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
 import type { ManifestModal } from '@umbraco-cms/backoffice/modal';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-picker-modal-scope-host')
 class UmbTestScopeHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -56,37 +57,39 @@ describe('UmbPickerModalBaseElement', () => {
 		scopeHost.remove();
 	});
 
-	it('bridges its picker memories to the scope context, keyed by the modal manifest alias', (done) => {
-		const element = new UmbTestPickerModalElement();
-		element.manifest = testManifest;
-		scopeHost.appendChild(element);
+	it('bridges its picker memories to the scope context, keyed by the modal manifest alias', () =>
+		withDone((done) => {
+			const element = new UmbTestPickerModalElement();
+			element.manifest = testManifest;
+			scopeHost.appendChild(element);
 
-		scopeHost.scope.memory('UmbPickerModal:Test.Modal.Alias').subscribe((memory) => {
-			if (!memory) return;
-			expect(memory.memories).to.deep.equal([{ unique: 'location', value: { unique: 'folder-1' } }]);
-			done();
-		});
+			scopeHost.scope.memory('UmbPickerModal:Test.Modal.Alias').subscribe((memory) => {
+				if (!memory) return;
+				expect(memory.memories).to.deep.equal([{ unique: 'location', value: { unique: 'folder-1' } }]);
+				done();
+			});
 
-		element.pickerContext.interactionMemory.setMemory({ unique: 'location', value: { unique: 'folder-1' } });
-	});
+			element.pickerContext.interactionMemory.setMemory({ unique: 'location', value: { unique: 'folder-1' } });
+		}));
 
-	it('restores memories from the scope context once connected', (done) => {
-		scopeHost.scope.setMemory({
-			unique: 'UmbPickerModal:Test.Modal.Alias',
-			memories: [{ unique: 'location', value: { unique: 'folder-2' } }],
-		});
+	it('restores memories from the scope context once connected', () =>
+		withDone((done) => {
+			scopeHost.scope.setMemory({
+				unique: 'UmbPickerModal:Test.Modal.Alias',
+				memories: [{ unique: 'location', value: { unique: 'folder-2' } }],
+			});
 
-		const element = new UmbTestPickerModalElement();
-		element.manifest = testManifest;
+			const element = new UmbTestPickerModalElement();
+			element.manifest = testManifest;
 
-		element.pickerContext.interactionMemory.memory('location').subscribe((memory) => {
-			if (!memory) return;
-			expect(memory.value).to.deep.equal({ unique: 'folder-2' });
-			done();
-		});
+			element.pickerContext.interactionMemory.memory('location').subscribe((memory) => {
+				if (!memory) return;
+				expect(memory.value).to.deep.equal({ unique: 'folder-2' });
+				done();
+			});
 
-		scopeHost.appendChild(element);
-	});
+			scopeHost.appendChild(element);
+		}));
 
 	it('keeps its picker memories when its entry disappears from the scope', async () => {
 		const element = new UmbTestPickerModalElement();
@@ -131,25 +134,26 @@ describe('UmbPickerModalBaseElement', () => {
 		element.remove();
 	});
 
-	it('keys memories separately per modal alias, leaving other aliases untouched', (done) => {
-		scopeHost.scope.setMemory({
-			unique: 'UmbPickerModal:Other.Modal.Alias',
-			memories: [{ unique: 'location', value: { unique: 'other-folder' } }],
-		});
+	it('keys memories separately per modal alias, leaving other aliases untouched', () =>
+		withDone((done) => {
+			scopeHost.scope.setMemory({
+				unique: 'UmbPickerModal:Other.Modal.Alias',
+				memories: [{ unique: 'location', value: { unique: 'other-folder' } }],
+			});
 
-		const element = new UmbTestPickerModalElement();
-		element.manifest = testManifest;
-		scopeHost.appendChild(element);
+			const element = new UmbTestPickerModalElement();
+			element.manifest = testManifest;
+			scopeHost.appendChild(element);
 
-		scopeHost.scope.memory('UmbPickerModal:Test.Modal.Alias').subscribe((memory) => {
-			if (!memory) return;
-			expect(memory.memories).to.deep.equal([{ unique: 'location', value: { unique: 'folder-4' } }]);
-			expect(scopeHost.scope.getMemory('UmbPickerModal:Other.Modal.Alias')?.memories).to.deep.equal([
-				{ unique: 'location', value: { unique: 'other-folder' } },
-			]);
-			done();
-		});
+			scopeHost.scope.memory('UmbPickerModal:Test.Modal.Alias').subscribe((memory) => {
+				if (!memory) return;
+				expect(memory.memories).to.deep.equal([{ unique: 'location', value: { unique: 'folder-4' } }]);
+				expect(scopeHost.scope.getMemory('UmbPickerModal:Other.Modal.Alias')?.memories).to.deep.equal([
+					{ unique: 'location', value: { unique: 'other-folder' } },
+				]);
+				done();
+			});
 
-		element.pickerContext.interactionMemory.setMemory({ unique: 'location', value: { unique: 'folder-4' } });
-	});
+			element.pickerContext.interactionMemory.setMemory({ unique: 'location', value: { unique: 'folder-4' } });
+		}));
 });

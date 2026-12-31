@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Infrastructure.HybridCache.Serialization;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.HybridCache.NotificationHandlers;
@@ -18,6 +19,8 @@ namespace Umbraco.Cms.Infrastructure.HybridCache.NotificationHandlers;
 /// </remarks>
 #pragma warning disable CS0618 // Type or member is obsolete
 internal sealed class CacheRefreshingNotificationHandler :
+    INotificationHandler<ContentRefreshNotification>,
+    INotificationHandler<MediaRefreshNotification>,
     INotificationAsyncHandler<ContentRefreshNotification>,
     INotificationAsyncHandler<ContentDeletedNotification>,
     INotificationAsyncHandler<MediaRefreshNotification>,
@@ -31,6 +34,7 @@ internal sealed class CacheRefreshingNotificationHandler :
     private readonly IDocumentCacheService _documentCacheService;
     private readonly IMediaCacheService _mediaCacheService;
     private readonly IPublishedContentTypeCache _publishedContentTypeCache;
+    private readonly IContentCacheDataSerializerFactory _serializerFactory;
     private readonly CacheSettings _cacheSettings;
     private readonly ILogger<CacheRefreshingNotificationHandler> _logger;
 
@@ -40,21 +44,44 @@ internal sealed class CacheRefreshingNotificationHandler :
     /// <param name="documentCacheService">The document cache service.</param>
     /// <param name="mediaCacheService">The media cache service.</param>
     /// <param name="publishedContentTypeCache">The published content type cache.</param>
+    /// <param name="serializerFactory">The content cache data serializer factory.</param>
     /// <param name="cacheSettings">The cache settings.</param>
     /// <param name="logger">The logger.</param>
     public CacheRefreshingNotificationHandler(
         IDocumentCacheService documentCacheService,
         IMediaCacheService mediaCacheService,
         IPublishedContentTypeCache publishedContentTypeCache,
+        IContentCacheDataSerializerFactory serializerFactory,
         IOptions<CacheSettings> cacheSettings,
         ILogger<CacheRefreshingNotificationHandler> logger)
     {
         _documentCacheService = documentCacheService;
         _mediaCacheService = mediaCacheService;
         _publishedContentTypeCache = publishedContentTypeCache;
+        _serializerFactory = serializerFactory;
         _cacheSettings = cacheSettings.Value;
         _logger = logger;
     }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Published from inside the content transaction, under the content tree lock. The registered handler is this
+    /// synchronous one: the asynchronous overload would be awaited through <c>Task.WaitAll</c> on the saving thread,
+    /// so each of its awaits would need a second thread-pool thread while the lock is held.
+    /// </remarks>
+    // TODO (V20): register HandleAsync instead once locks and notification publishing are asynchronous.
+#pragma warning disable CS0618 // Type or member is obsolete
+    public void Handle(ContentRefreshNotification notification)
+#pragma warning restore CS0618 // Type or member is obsolete
+        => _documentCacheService.RefreshContent(notification.Entity);
+
+    /// <inheritdoc />
+    /// <remarks>Same reasoning as <see cref="Handle(ContentRefreshNotification)"/>, under the media tree lock.</remarks>
+    // TODO (V20): register HandleAsync instead once locks and notification publishing are asynchronous.
+#pragma warning disable CS0618 // Type or member is obsolete
+    public void Handle(MediaRefreshNotification notification)
+#pragma warning restore CS0618 // Type or member is obsolete
+        => _mediaCacheService.RefreshMedia(notification.Entity);
 
     /// <inheritdoc />
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -91,6 +118,8 @@ internal sealed class CacheRefreshingNotificationHandler :
     public Task HandleAsync(ContentTypeRefreshedNotification notification, CancellationToken cancellationToken)
 #pragma warning restore CS0618 // Type or member is obsolete
     {
+        _serializerFactory.ClearTypeCache();
+
         // These two sets identify every refreshed content type (structural + non-structural) purely so their
         // content type cache is cleared below. The rebuild-vs-clear-converted decision is made separately
         // further down via RequiresRawDataRebuild()/RequiresConvertedCacheClearOnly(), because a structural
@@ -115,10 +144,11 @@ internal sealed class CacheRefreshingNotificationHandler :
         // In deferred mode, the rebuild is queued from the ContentTypeChangedNotification handler instead,
         // which fires after the scope is disposed — avoiding database lock contention between the
         // deferred rebuild's transaction and the original save transaction.
-        var rebuildIds = notification.Changes
+        IContentType[] rebuildTypes = notification.Changes
             .Where(x => x.ChangeTypes.RequiresRawDataRebuild())
-            .Select(x => x.Item.Id)
+            .Select(x => x.Item)
             .ToArray();
+        var rebuildIds = rebuildTypes.Select(x => x.Id).ToArray();
 
         if (rebuildIds.Length > 0)
         {
@@ -126,7 +156,7 @@ internal sealed class CacheRefreshingNotificationHandler :
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    _logger.LogDebug("Content type change: rebuilding the document database cache for content type(s) {ContentTypeIds}.", rebuildIds);
+                    _logger.LogDebug("Content type change: rebuilding the document database cache for content type(s) {ContentTypeIds} (keys {ContentTypeKeys}).", rebuildIds, rebuildTypes.Select(x => x.Key).ToArray());
                 }
 
                 _documentCacheService.Rebuild(rebuildIds);
@@ -135,7 +165,7 @@ internal sealed class CacheRefreshingNotificationHandler :
             {
                 // In deferred mode this handler does nothing here; DeferredCacheRebuildNotificationHandler
                 // performs the rebuild in response to ContentTypeChangedNotification after the scope commits.
-                _logger.LogDebug("Content type change: document database cache rebuild for content type(s) {ContentTypeIds} left to the deferred rebuild (ContentTypeRebuildMode.Deferred).", rebuildIds);
+                _logger.LogDebug("Content type change: document database cache rebuild for content type(s) {ContentTypeIds} (keys {ContentTypeKeys}) left to the deferred rebuild (ContentTypeRebuildMode.Deferred).", rebuildIds, rebuildTypes.Select(x => x.Key).ToArray());
             }
         }
 
@@ -143,16 +173,17 @@ internal sealed class CacheRefreshingNotificationHandler :
         // raw data is unaffected (a property removal): the stored cmsContentNu blob stays valid, so only the
         // converted content cache needs clearing. Selective clearing is safe here because no model factory
         // reset occurs in this handler.
-        var clearConvertedCacheIds = notification.Changes
+        IContentType[] clearConvertedCacheTypes = notification.Changes
             .Where(x => x.ChangeTypes.RequiresConvertedCacheClearOnly())
-            .Select(x => x.Item.Id)
+            .Select(x => x.Item)
             .ToArray();
+        var clearConvertedCacheIds = clearConvertedCacheTypes.Select(x => x.Id).ToArray();
 
         if (clearConvertedCacheIds.Length > 0)
         {
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogDebug("Content type change: clearing the converted document cache only (no database rebuild) for content type(s) {ContentTypeIds}.", clearConvertedCacheIds);
+                _logger.LogDebug("Content type change: clearing the converted document cache only (no database rebuild) for content type(s) {ContentTypeIds} (keys {ContentTypeKeys}).", clearConvertedCacheIds, clearConvertedCacheTypes.Select(x => x.Key).ToArray());
             }
 
             _documentCacheService.ClearConvertedContentCache(clearConvertedCacheIds);
@@ -164,6 +195,8 @@ internal sealed class CacheRefreshingNotificationHandler :
     /// <inheritdoc />
     public Task HandleAsync(ContentTypeDeletedNotification notification, CancellationToken cancellationToken)
     {
+        _serializerFactory.ClearTypeCache();
+
         foreach (IContentType deleted in notification.DeletedEntities)
         {
             _publishedContentTypeCache.ClearContentType(deleted.Id);
@@ -177,6 +210,8 @@ internal sealed class CacheRefreshingNotificationHandler :
     public Task HandleAsync(MediaTypeRefreshedNotification notification, CancellationToken cancellationToken)
 #pragma warning restore CS0618 // Type or member is obsolete
     {
+        _serializerFactory.ClearTypeCache();
+
         // These two sets identify every refreshed media type (structural + non-structural) purely so their
         // content type cache is cleared below. The rebuild-vs-clear-converted decision is made separately
         // further down via RequiresRawDataRebuild()/RequiresConvertedCacheClearOnly(), because a structural
@@ -201,10 +236,11 @@ internal sealed class CacheRefreshingNotificationHandler :
         // In deferred mode, the rebuild is queued from the MediaTypeChangedNotification handler instead,
         // which fires after the scope is disposed — avoiding database lock contention between the
         // deferred rebuild's transaction and the original save transaction.
-        var rebuildIds = notification.Changes
+        IMediaType[] rebuildTypes = notification.Changes
             .Where(x => x.ChangeTypes.RequiresRawDataRebuild())
-            .Select(x => x.Item.Id)
+            .Select(x => x.Item)
             .ToArray();
+        var rebuildIds = rebuildTypes.Select(x => x.Id).ToArray();
 
         if (rebuildIds.Length > 0)
         {
@@ -212,7 +248,7 @@ internal sealed class CacheRefreshingNotificationHandler :
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    _logger.LogDebug("Media type change: rebuilding the media database cache for media type(s) {MediaTypeIds}.", rebuildIds);
+                    _logger.LogDebug("Media type change: rebuilding the media database cache for media type(s) {MediaTypeIds} (keys {MediaTypeKeys}).", rebuildIds, rebuildTypes.Select(x => x.Key).ToArray());
                 }
 
                 _mediaCacheService.Rebuild(rebuildIds);
@@ -221,7 +257,7 @@ internal sealed class CacheRefreshingNotificationHandler :
             {
                 // In deferred mode this handler does nothing here; DeferredCacheRebuildNotificationHandler
                 // performs the rebuild in response to MediaTypeChangedNotification after the scope commits.
-                _logger.LogDebug("Media type change: media database cache rebuild for media type(s) {MediaTypeIds} left to the deferred rebuild (ContentTypeRebuildMode.Deferred).", rebuildIds);
+                _logger.LogDebug("Media type change: media database cache rebuild for media type(s) {MediaTypeIds} (keys {MediaTypeKeys}) left to the deferred rebuild (ContentTypeRebuildMode.Deferred).", rebuildIds, rebuildTypes.Select(x => x.Key).ToArray());
             }
         }
 
@@ -229,16 +265,17 @@ internal sealed class CacheRefreshingNotificationHandler :
         // raw data is unaffected (a property removal): the stored cmsContentNu blob stays valid, so only the
         // converted content cache needs clearing. Selective clearing is safe here because no model factory
         // reset occurs in this handler.
-        var clearConvertedCacheIds = notification.Changes
+        IMediaType[] clearConvertedCacheTypes = notification.Changes
             .Where(x => x.ChangeTypes.RequiresConvertedCacheClearOnly())
-            .Select(x => x.Item.Id)
+            .Select(x => x.Item)
             .ToArray();
+        var clearConvertedCacheIds = clearConvertedCacheTypes.Select(x => x.Id).ToArray();
 
         if (clearConvertedCacheIds.Length > 0)
         {
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogDebug("Media type change: clearing the converted media cache only (no database rebuild) for media type(s) {MediaTypeIds}.", clearConvertedCacheIds);
+                _logger.LogDebug("Media type change: clearing the converted media cache only (no database rebuild) for media type(s) {MediaTypeIds} (keys {MediaTypeKeys}).", clearConvertedCacheIds, clearConvertedCacheTypes.Select(x => x.Key).ToArray());
             }
 
             _mediaCacheService.ClearConvertedContentCache(clearConvertedCacheIds);
@@ -250,6 +287,8 @@ internal sealed class CacheRefreshingNotificationHandler :
     /// <inheritdoc />
     public Task HandleAsync(MediaTypeDeletedNotification notification, CancellationToken cancellationToken)
     {
+        _serializerFactory.ClearTypeCache();
+
         foreach (IMediaType deleted in notification.DeletedEntities )
         {
             _publishedContentTypeCache.ClearContentType(deleted.Id);

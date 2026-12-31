@@ -12,6 +12,7 @@ using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Runtime;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Persistence;
+using Umbraco.Cms.Infrastructure.Sync;
 using Umbraco.Extensions;
 using ComponentCollection = Umbraco.Cms.Core.Composing.ComponentCollection;
 using IHostingEnvironment = Umbraco.Cms.Core.Hosting.IHostingEnvironment;
@@ -20,7 +21,7 @@ using LogLevel = Umbraco.Cms.Core.Logging.LogLevel;
 namespace Umbraco.Cms.Infrastructure.Runtime;
 
 /// <inheritdoc />
-public class CoreRuntime : IRuntime
+public class CoreRuntime : IRuntime, IDisposable
 {
     private readonly IApplicationShutdownRegistry _applicationShutdownRegistry;
     private readonly ComponentCollection _components;
@@ -101,6 +102,27 @@ public class CoreRuntime : IRuntime
         await _eventAggregator.PublishAsync(new UmbracoApplicationStartedNotification(true), _cancellationToken);
     }
 
+    /// <summary>
+    ///     Stops logging unhandled exceptions, which the runtime does from when it starts until it is disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    ///     Releases the resources used by the runtime.
+    /// </summary>
+    /// <param name="disposing"><c>true</c> when called from <see cref="Dispose()" />; <c>false</c> when called from a finalizer.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+        }
+    }
+
     private async Task StartAsync(CancellationToken cancellationToken, bool isRestarting)
     {
         // Store token, so we can re-use this during restart
@@ -108,10 +130,9 @@ public class CoreRuntime : IRuntime
 
         if (isRestarting == false)
         {
-            AppDomain.CurrentDomain.UnhandledException += (_, args)
-                => _logger.LogError(
-                    args.ExceptionObject as Exception,
-                    $"Unhandled exception in AppDomain{(args.IsTerminating ? " (terminating)" : null)}.");
+            // Subscribes once however often the runtime is started, as disposing removes a single subscription.
+            AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         }
 
         // Acquire the main domain - if this fails then anything that should be registered with MainDom will not operate
@@ -193,13 +214,25 @@ public class CoreRuntime : IRuntime
         // Initialize the components
         await _components.InitializeAsync(isRestarting, cancellationToken);
 
+        if (State.Level == RuntimeLevel.Run)
+        {
+            // Give the elected server role a chance to resolve before any UmbracoApplicationStarting/Started
+            // handler reads it. Without this, IServerRoleAccessor.CurrentServerRole is guaranteed to still be
+            // ServerRole.Unknown here, since the only thing that otherwise advances it - TouchServerJob - doesn't
+            // start its countdown until hosted services run, which is after this notification has already been
+            // awaited to completion.
+            await TryElectServerRoleOnceAsync(cancellationToken);
+        }
+
         await _eventAggregator.PublishAsync(new UmbracoApplicationStartingNotification(State.Level, isRestarting), cancellationToken);
 
         if (isRestarting == false)
         {
             // Add application started and stopped notifications last (to ensure they're always published after starting)
+#pragma warning disable CS0618 // Type or member is obsolete
             _hostApplicationLifetime?.ApplicationStarted.Register(() => _eventAggregator.Publish(new UmbracoApplicationStartedNotification(false)));
             _hostApplicationLifetime?.ApplicationStopped.Register(() => _eventAggregator.Publish(new UmbracoApplicationStoppedNotification(false)));
+#pragma warning restore CS0618 // Type or member is obsolete
         }
 
         // Per-server caches are now seeded (UmbracoApplicationStartingNotification has completed), so the
@@ -209,11 +242,38 @@ public class CoreRuntime : IRuntime
         _serviceProvider?.GetService<IContentRoutingReadiness>()?.MarkReady();
     }
 
+    /// <summary>
+    ///     Makes one bounded, best-effort attempt to elect this server's role before it can be observed as
+    ///     <see cref="Umbraco.Cms.Core.Sync.ServerRole.Unknown" /> by any
+    ///     <see cref="UmbracoApplicationStartingNotification" /> handler.
+    /// </summary>
+    /// <remarks>
+    ///     Delegates to the shared <see cref="IServerRoleElector" />
+    ///     (also used by <see cref="Install.UnattendedUpgradeBackgroundService" />, which publishes
+    ///     <see cref="UmbracoApplicationStartingNotification" /> itself for the unattended-upgrade path rather than
+    ///     going through this method), resolved from the runtime's optional <see cref="IServiceProvider" /> rather
+    ///     than taken as a constructor parameter, since <see cref="CoreRuntime" /> is public API and this is an
+    ///     internal implementation detail.
+    /// </remarks>
+    private async Task TryElectServerRoleOnceAsync(CancellationToken cancellationToken)
+    {
+        IServerRoleElector? serverRoleElector = _serviceProvider?.GetService<IServerRoleElector>();
+        if (serverRoleElector is not null)
+        {
+            await serverRoleElector.TryElectOnceAsync(cancellationToken);
+        }
+    }
+
     private async Task StopAsync(CancellationToken cancellationToken, bool isRestarting)
     {
         await _components.TerminateAsync(isRestarting, cancellationToken);
         await _eventAggregator.PublishAsync(new UmbracoApplicationStoppingNotification(isRestarting), cancellationToken);
     }
+
+    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+        => _logger.LogError(
+            args.ExceptionObject as Exception,
+            $"Unhandled exception in AppDomain{(args.IsTerminating ? " (terminating)" : null)}.");
 
     private void AcquireMainDom()
     {

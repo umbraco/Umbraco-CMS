@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbUfmStripHtmlFilterApi } from './strip-html.filter.js';
 
 describe('UmbUfmStripHtmlFilter', () => {

@@ -11,6 +11,7 @@ import {
 	customElement,
 	html,
 	property,
+	query,
 	repeat,
 	state,
 	unsafeCSS,
@@ -69,13 +70,19 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 
 		// Try to set the value to the editor if it is ready.
 		if (this._editor) {
-			this._editor.commands.setContent(value);
+			this.#isSettingValue = true;
+			try {
+				this._editor.commands.setContent(value);
+			} finally {
+				this.#isSettingValue = false;
+			}
 		}
 	}
 	override get value() {
 		return this.#value;
 	}
 	#value = '';
+	#isSettingValue = false;
 
 	@property({ attribute: false })
 	configuration?: UmbPropertyEditorConfigCollection;
@@ -117,6 +124,21 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 	@state()
 	private _statusbar: UmbTiptapStatusbarValue = [[], []];
 
+	@state()
+	private _scrolling = false;
+
+	@query('umb-tiptap-toolbar')
+	private _toolbarElement?: HTMLElement;
+
+	// Detects the toolbar sticking by watching it drop below full visibility,
+	// regardless of which ancestor is the one actually scrolling.
+	#scrollObserver = new IntersectionObserver(
+		([entry]) => {
+			this._scrolling = entry.intersectionRatio < 1;
+		},
+		{ threshold: 1 },
+	);
+
 	constructor() {
 		super();
 
@@ -132,6 +154,8 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 		this.#observeStylesheetRootPath();
 		await this.#loadExtensions();
 		await this.#loadEditor();
+		await this.updateComplete;
+		if (this._toolbarElement) this.#scrollObserver.observe(this._toolbarElement);
 	}
 
 	protected override updated(changedProperties: Map<string, unknown>) {
@@ -234,6 +258,7 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 		this._editor = new Editor({
 			element: element,
 			editable: !this.readonly,
+			enableCoreExtensions: { textDirection: false }, // Umbraco provides its own `TextDirection` extension. [LK]
 			editorProps: {
 				attributes: {
 					'aria-label': this.label || this.localize.term('rte_label'),
@@ -254,8 +279,11 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 				// Tiptap also fires `update` for no-op transactions (e.g. setEditable),
 				// which would otherwise dirty the workspace with a phantom change.
 				if (!transaction.docChanged) return;
-				this.#value = editor.getHTML();
 				this._runValidators();
+				// A value set from outside is not an edit, and Tiptap may serialize it differently than it was given.
+				// This relies on `setContent` dispatching `update` synchronously, while the flag is still set.
+				if (this.#isSettingValue) return;
+				this.#value = editor.getHTML();
 				this.dispatchEvent(new UmbChangeEvent());
 			},
 		});
@@ -298,7 +326,8 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 				data-mark="tiptap-toolbar"
 				.toolbar=${this._toolbar}
 				.editor=${this._editor}
-				.configuration=${this.configuration}>
+				.configuration=${this.configuration}
+				.scrolling=${this._scrolling}>
 			</umb-tiptap-toolbar>
 		`;
 	}
@@ -319,6 +348,7 @@ export class UmbInputTiptapElement extends UmbFormControlMixin<string, typeof Um
 	override destroy(): void {
 		this._editor?.destroy();
 		this._editor = undefined;
+		this.#scrollObserver.disconnect();
 	}
 
 	static override readonly styles = [

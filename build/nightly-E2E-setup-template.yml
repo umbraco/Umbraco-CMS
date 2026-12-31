@@ -1,8 +1,4 @@
 parameters:
-  - name: nodeVersion
-    type: string
-    default: ''
-
   - name: PlaywrightUserEmail
     type: string
     default: ''
@@ -20,6 +16,12 @@ parameters:
     default: ''
 
 steps:
+  - checkout: self
+    submodules: false
+    lfs: false
+    fetchDepth: 1
+    fetchFilter: tree:0
+
   - task: DownloadPipelineArtifact@2
     displayName: Download NuGet artifacts
     inputs:
@@ -33,7 +35,6 @@ steps:
 
   - template: templates/e2e-install.yml
     parameters:
-      nodeVersion: ${{ parameters.nodeVersion }}
       npm_config_cache: ${{ parameters.npm_config_cache }}
       PlaywrightUserEmail: ${{ parameters.PlaywrightUserEmail }}
       PlaywrightPassword: ${{ parameters.PlaywrightPassword }}
