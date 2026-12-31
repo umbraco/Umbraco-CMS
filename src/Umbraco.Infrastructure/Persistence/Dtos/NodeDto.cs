@@ -37,6 +37,11 @@ public class NodeDto
     public const string CreateDateColumnName = "createDate";
     public const string UniqueIdColumnNameTypo = "uniqueID";
 
+    /// <summary>
+    /// The name of the index on the parent, object type and sort order, used when children of a parent are queried
+    /// or the highest sort order under a parent is found.
+    /// </summary>
+    internal const string ParentIdNodeObjectTypeSortOrderIndexName = "IX_" + TableName + "_parentId_nodeObjectType_sortOrder";
 
     private int? _userId;
 
@@ -61,7 +66,7 @@ public class NodeDto
     /// </summary>
     [Column(ParentIdColumnName)]
     [ForeignKey(typeof(NodeDto))]
-    [Index(IndexTypes.NonClustered, Name = "IX_" + TableName + "_parentId_nodeObjectType", ForColumns = $"{ParentIdColumnName},{NodeObjectTypeColumnName}", IncludeColumns = $"{TrashedColumnName},{UserIdColumnName},{LevelColumnName},{PathColumnName},{SortOrderColumnName},{UniqueIdColumnNameTypo},{TextColumnName},{CreateDateColumnName}")]
+    [Index(IndexTypes.NonClustered, Name = ParentIdNodeObjectTypeSortOrderIndexName, ForColumns = $"{ParentIdColumnName},{NodeObjectTypeColumnName},{SortOrderColumnName}", IncludeColumns = $"{TrashedColumnName},{UserIdColumnName},{LevelColumnName},{PathColumnName},{UniqueIdColumnNameTypo},{TextColumnName},{CreateDateColumnName}")]
     public int ParentId { get; set; }
 
     /// <summary>
