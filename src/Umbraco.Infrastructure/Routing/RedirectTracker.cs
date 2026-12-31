@@ -9,6 +9,7 @@ using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Strings;
+using Umbraco.Cms.Core.Web;
 using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Infrastructure.Routing;
@@ -31,6 +32,7 @@ internal sealed class RedirectTracker : IRedirectTracker
     private readonly IDomainCache _domainCache;
     private readonly UrlSegmentProviderCollection _urlSegmentProviders;
     private readonly IDocumentUrlService _documentUrlService;
+    private readonly IUmbracoContextFactory _umbracoContextFactory;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RedirectTracker"/> class.
@@ -45,7 +47,8 @@ internal sealed class RedirectTracker : IRedirectTracker
         IPublishedContentStatusFilteringService publishedContentStatusFilteringService,
         IDomainCache domainCache,
         UrlSegmentProviderCollection urlSegmentProviders,
-        IDocumentUrlService documentUrlService)
+        IDocumentUrlService documentUrlService,
+        IUmbracoContextFactory umbracoContextFactory)
     {
         _languageService = languageService;
         _redirectUrlService = redirectUrlService;
@@ -57,6 +60,7 @@ internal sealed class RedirectTracker : IRedirectTracker
         _domainCache = domainCache;
         _urlSegmentProviders = urlSegmentProviders;
         _documentUrlService = documentUrlService;
+        _umbracoContextFactory = umbracoContextFactory;
     }
 
     /// <inheritdoc/>
@@ -71,6 +75,11 @@ internal sealed class RedirectTracker : IRedirectTracker
         Dictionary<(int ContentId, string Culture), (Guid ContentKey, string OldRoute)> oldRoutes,
         bool isMove)
     {
+        if (HasPublishedUrlSegment(entity) is false)
+        {
+            return;
+        }
+
         IPublishedContent? entityContent = _contentCache.GetById(entity.Id);
         if (entityContent is null)
         {
@@ -103,6 +112,9 @@ internal sealed class RedirectTracker : IRedirectTracker
 
         // Get all language ISO codes (in case we're dealing with invariant content with variant ancestors)
         var languageIsoCodes = new Lazy<string[]>(() => [.. _languageService.GetAllIsoCodesAsync().GetAwaiter().GetResult()]);
+
+        // Resolving URLs requires an Umbraco context, which doesn't exist when called from a background job.
+        using UmbracoContextReference umbracoContextReference = _umbracoContextFactory.EnsureUmbracoContext();
 
         foreach (IPublishedContent publishedContent in entityContent.DescendantsOrSelf(_navigationQueryService, _publishedContentStatusFilteringService))
         {
@@ -222,9 +234,11 @@ internal sealed class RedirectTracker : IRedirectTracker
         return domainRootId > 0;
     }
 
+    // Only domains with a hostname count: ContentFinderByRedirectUrl prefixes the route with the id of the
+    // request's domain, and the router picks that among domains without wildcards (culture-only domains).
     private int GetNodeIdWithAssignedDomain(IPublishedContent entityContent) =>
         entityContent.Path.GetIdsFromPathReversed()
-            .FirstOrDefault(x => _domainCache.HasAssigned(x, includeWildcards: true));
+            .FirstOrDefault(x => _domainCache.HasAssigned(x, includeWildcards: false));
 
     private string GetUrl(Guid contentKey, string languageIsoCode) =>
         _publishedUrlProvider.GetUrl(contentKey, UrlMode.Relative, languageIsoCode).TrimEnd('/');
@@ -281,6 +295,9 @@ internal sealed class RedirectTracker : IRedirectTracker
             return;
         }
 
+        // Resolving URLs requires an Umbraco context, which doesn't exist when called from a background job.
+        using UmbracoContextReference umbracoContextReference = _umbracoContextFactory.EnsureUmbracoContext();
+
         foreach (((int contentId, string culture), (Guid contentKey, string oldRoute)) in oldRoutes)
         {
             IPublishedContent? entityContent = _contentCache.GetById(contentKey);
@@ -333,6 +350,23 @@ internal sealed class RedirectTracker : IRedirectTracker
     private bool HasPublishedUrlSegment(Guid contentKey, string culture) =>
         _documentUrlService.IsInitialized is false
         || _documentUrlService.GetUrlSegment(contentKey, culture, isDraft: false) is not null;
+
+    // Content without a published URL segment in any culture has no published route to preserve. The document URL
+    // service answers from memory, so deciding this first keeps such content out of the published content cache,
+    // where the lookup could only miss every tier and read through to the database. Invariant content may store a
+    // segment per language, so it is checked per language; that lookup also finds a segment stored once for all.
+    private bool HasPublishedUrlSegment(IContent entity)
+    {
+        if (_documentUrlService.IsInitialized is false)
+        {
+            return true;
+        }
+
+        IEnumerable<string> cultures = entity.AvailableCultures.Any()
+            ? entity.AvailableCultures
+            : _languageService.GetAllIsoCodesAsync().GetAwaiter().GetResult();
+        return cultures.Any(culture => HasPublishedUrlSegment(entity.Key, culture));
+    }
 
     private void RemoveSelfReferencingRedirect(Guid contentKey, string route)
     {
