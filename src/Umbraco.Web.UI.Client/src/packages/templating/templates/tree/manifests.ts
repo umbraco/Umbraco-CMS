@@ -1,4 +1,5 @@
 import { UMB_TEMPLATE_ENTITY_TYPE, UMB_TEMPLATE_ROOT_ENTITY_TYPE } from '../entity.js';
+import { UMB_TEMPLATE_PERMISSION_CREATE } from '../permissions/constants.js';
 import { manifests as reloadTreeItemChildrenManifest } from './reload-tree-item-children/manifests.js';
 import { manifests as treeItemChildrenManifests } from './tree-item-children/manifests.js';
 import { manifests as viewManifests } from './views/manifests.js';
@@ -11,6 +12,7 @@ import {
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import { UMB_TREE_ALIAS_CONDITION } from '@umbraco-cms/backoffice/tree';
 import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension-registry';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 export { UMB_TEMPLATE_TREE_REPOSITORY_ALIAS, UMB_TEMPLATE_TREE_STORE_ALIAS, UMB_TEMPLATE_TREE_ALIAS };
 
@@ -61,6 +63,7 @@ export const manifests: Array<UmbExtensionManifest | UmbExtensionManifestKind> =
 		name: 'Template Tree Create Action',
 		alias: 'Umb.TreeAction.Template.Create',
 		conditions: [
+			{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_TEMPLATE_PERMISSION_CREATE] },
 			{
 				alias: UMB_TREE_ALIAS_CONDITION,
 				match: UMB_TEMPLATE_TREE_ALIAS,

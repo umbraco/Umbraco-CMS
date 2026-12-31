@@ -126,7 +126,7 @@ internal sealed class CreateMissingTabsTest : UmbracoTestServerTestBase
 
     private async Task AssertValidDbGroupsAndProperties(int baseContentTypeId, int composedContentTypeId)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         Sql<ISqlContext> groupsSql = scope.Database.SqlContext.Sql()
             .Select<PropertyTypeGroupDto>()
             .From<PropertyTypeGroupDto>()
@@ -172,7 +172,7 @@ internal sealed class CreateMissingTabsTest : UmbracoTestServerTestBase
     private async Task PreparePropertyGroupPersistedStateForUmbraco13(IContentType composedContentType)
     {
         // Delete one of the tab records so we get to the 13 state.
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         Sql<ISqlContext> deleteTabSql = scope.Database.SqlContext.Sql()
             .Delete<PropertyTypeGroupDto>()
             .Where<PropertyTypeGroupDto>(x => x.Type == (int)PropertyGroupType.Tab && x.ContentTypeNodeId == composedContentType.Id);
@@ -201,7 +201,7 @@ internal sealed class CreateMissingTabsTest : UmbracoTestServerTestBase
 
     private async Task ExecuteMigration()
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         await CreateMissingTabs.ExecuteMigration(scope.Database, new NullLogger<CreateMissingTabs>());
         scope.Complete();
     }

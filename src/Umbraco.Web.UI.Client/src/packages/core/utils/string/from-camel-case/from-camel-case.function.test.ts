@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { fromCamelCase, fromCamelCaseIfCamelCase } from './from-camel-case.function.js';
 
 describe('fromCamelCase', () => {

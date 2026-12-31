@@ -43,6 +43,10 @@ public interface IDocumentUrlAliasService
     /// Creates or updates the aliases for a single document.
     /// </summary>
     /// <param name="documentKey">The document key.</param>
+    /// <remarks>
+    /// Writes the aliases to the database and updates the in-memory cache of this server. Use this to write aliases
+    /// from code outside the transaction that persists the document.
+    /// </remarks>
     Task CreateOrUpdateAliasesAsync(Guid documentKey);
 
     /// <summary>
@@ -56,6 +60,10 @@ public interface IDocumentUrlAliasService
     /// saves and against <see cref="RebuildAllAliasesAsync"/>.
     /// </summary>
     /// <param name="document">The document whose aliases to persist.</param>
+    /// <remarks>
+    /// Does not update the in-memory cache. To write aliases from code outside the transaction that persists the
+    /// document, call <see cref="CreateOrUpdateAliasesAsync(Guid)"/>.
+    /// </remarks>
     /// <returns>A task that completes when the aliases are persisted.</returns>
     // TODO (V19): Remove the default implementation.
     Task PersistAliasesAsync(IContent document)
@@ -71,6 +79,8 @@ public interface IDocumentUrlAliasService
     /// and the implementation takes the content tree read lock and the alias write lock itself.
     /// </param>
     /// <remarks>
+    /// To write aliases from other code, call <see cref="CreateOrUpdateAliasesAsync(Guid)"/>, which also updates the
+    /// in-memory cache.
     /// The CMS calls this from the document repository's refresh notification, inside the transaction that persists
     /// <paramref name="document"/>. Only a change to the document's published state or trashed state can change its
     /// aliases, so any other save is a no-op. Implementations must work from <paramref name="document"/> itself:

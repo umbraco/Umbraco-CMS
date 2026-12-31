@@ -1,5 +1,5 @@
 import { UmbApiError, UmbCancelError, UmbError } from './umb-error.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const guards = {
 	isUmbError: UmbError.isUmbError,
