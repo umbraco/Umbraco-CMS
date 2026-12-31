@@ -26,6 +26,8 @@ export default {
 		passwordIsBlank: 'Din nye adgangskode kan ikke være tom.',
 		userFailedLogin: 'Ups! Vi kunne ikke logge dig ind. Tjek at dit brugernavn og adgangskode er korrekt og prøv igen.',
 		userLockedOut: 'Din konto er blevet låst. Prøv igen senere.',
+		userInvitePending: 'Din konto er endnu ikke aktiveret. Bed din administrator om at sende dig en ny invitation.',
+		userDisabled: 'Din konto er deaktiveret. Kontakt din administrator.',
 		receivedErrorFromServer: 'Der skete en fejl på serveren',
 		passwordResetUnavailable: 'Beklager, nulstilling af adgangskode er ikke tilgængelig i øjeblikket. Prøv igen senere, eller kontakt din administrator.',
 		resetCodeExpired: 'Det link, du har klikket på, er ugyldigt eller udløbet',

@@ -10,12 +10,10 @@ using Umbraco.Cms.Api.Management.Controllers.Security;
 using Umbraco.Cms.Api.Management.ViewModels.Security;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Tests.Integration.ManagementApi.Security;
 
@@ -106,6 +104,47 @@ public class ResetPasswordControllerTests : ManagementApiUserGroupTestBase<Reset
         Assert.AreEqual(HttpStatusCode.OK, registeredResponse.StatusCode, await registeredResponse.Content.ReadAsStringAsync());
         Assert.AreEqual(HttpStatusCode.OK, unknownResponse.StatusCode, await unknownResponse.Content.ReadAsStringAsync());
         _senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Once);
+    }
+
+    [TestCase("invited@umbraco.com", true)]
+    [TestCase("disabled@umbraco.com", false)]
+    public async Task Inactive_User_Returns_Same_Ok_Response_As_Unknown_Email(string email, bool invited)
+    {
+        _senderMock.Invocations.Clear();
+        _senderMock.Setup(x => x.IsPasswordResetConfigured()).Returns(true);
+        _senderMock.Setup(x => x.IsPasswordResetAvailableAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        await CreateInactiveUser(email, invited);
+
+        HttpResponseMessage inactiveResponse = await RequestPasswordReset(email);
+        HttpResponseMessage unknownResponse = await RequestPasswordReset(UnknownEmail);
+
+        Assert.AreEqual(HttpStatusCode.OK, inactiveResponse.StatusCode, await inactiveResponse.Content.ReadAsStringAsync());
+        Assert.AreEqual(HttpStatusCode.OK, unknownResponse.StatusCode, await unknownResponse.Content.ReadAsStringAsync());
+        Assert.AreEqual(await unknownResponse.Content.ReadAsStringAsync(), await inactiveResponse.Content.ReadAsStringAsync());
+        _senderMock.Verify(x => x.SendForgotPassword(It.IsAny<UserForgotPasswordMessage>()), Times.Never);
+        _senderMock.Verify(x => x.SendAccountNotActive(It.IsAny<UserAccountNotActiveMessage>()), Times.Once);
+    }
+
+    private async Task CreateInactiveUser(string email, bool invited)
+    {
+        IUserService userService = GetRequiredService<IUserService>();
+        var userGroup = await GetRequiredService<IUserGroupService>().GetAsync(Constants.Security.AdminGroupAlias);
+        var result = await userService.CreateAsync(
+            Constants.Security.SuperUserKey,
+            new UserCreateModel
+            {
+                UserName = email,
+                Email = email,
+                Name = email,
+                UserGroupKeys = new HashSet<Guid> { userGroup!.Key },
+            },
+            true);
+        Assert.IsTrue(result.Success);
+
+        var user = result.Result.CreatedUser!;
+        user.IsApproved = false;
+        user.InvitedDate = invited ? DateTime.Now : null;
+        userService.Save(user);
     }
 
     private async Task<HttpResponseMessage> RequestPasswordReset(string email)

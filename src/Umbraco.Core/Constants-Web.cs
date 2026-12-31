@@ -175,6 +175,11 @@ public static partial class Constants
         public static class EmailTypes
         {
             /// <summary>
+            ///     The email type for telling a user who requested a password reset that their account can't sign in.
+            /// </summary>
+            public const string AccountNotActive = "AccountNotActive";
+
+            /// <summary>
             ///     The email type for health check notifications.
             /// </summary>
             public const string HealthCheck = "HealthCheck";

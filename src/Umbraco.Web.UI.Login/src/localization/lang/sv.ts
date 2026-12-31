@@ -24,6 +24,8 @@ export default {
     passwordIsBlank: 'Ditt nya lösenord kan inte vara tomt!',
     userFailedLogin: 'Hoppsan! Vi kunde inte logga in dig. Vänligen kontrollera dina uppgifter och försök igen.',
     userLockedOut: 'Ditt konto har låsts. Vänligen försök igen senare.',
+    userInvitePending: 'Ditt konto har inte aktiverats ännu. Be din administratör att skicka en ny inbjudan.',
+    userDisabled: 'Ditt konto har inaktiverats. Kontakta din administratör.',
     receivedErrorFromServer: 'Ett fel uppstod på servern',
     passwordResetUnavailable: 'Tyvärr är återställning av lösenord inte tillgänglig just nu. Försök igen senare eller kontakta din administratör.',
     resetCodeExpired: 'Länken du har klickat på är ogiltig eller har gått ut',

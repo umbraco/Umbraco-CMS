@@ -206,4 +206,19 @@ public enum UserOperationStatus
     ///     The operation failed because password reset is enabled, but the configured sender cannot currently deliver messages.
     /// </summary>
     PasswordResetUnavailable,
+
+    /// <summary>
+    ///     The operation failed because the user has been invited but has not yet accepted the invitation.
+    /// </summary>
+    UserInvitePending,
+
+    /// <summary>
+    ///     The operation failed because the user is disabled.
+    /// </summary>
+    UserDisabled,
+
+    /// <summary>
+    ///     The operation failed because the user is locked out.
+    /// </summary>
+    UserLockedOut,
 }

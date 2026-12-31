@@ -17,6 +17,8 @@ namespace Umbraco.Cms.Infrastructure.Security;
 /// </summary>
 public class EmailUserForgotPasswordSender : IUserForgotPasswordSender
 {
+    private const string LoginArea = "login";
+
     private readonly IEmailSender _emailSender;
     private readonly ILocalizedTextService _localizedTextService;
     private readonly GlobalSettings _globalSettings;
@@ -56,7 +58,7 @@ public class EmailUserForgotPasswordSender : IUserForgotPasswordSender
         string? senderEmail = _globalSettings.Smtp?.From;
 
         var emailSubject = _localizedTextService.Localize(
-            "login",
+            LoginArea,
             "resetPasswordEmailCopySubject",
             recipientCulture);
 
@@ -68,7 +70,7 @@ public class EmailUserForgotPasswordSender : IUserForgotPasswordSender
         };
 
         string emailBody = _localizedTextService.Localize(
-            "login",
+            LoginArea,
             "resetPasswordEmailCopyFormat",
             recipientCulture,
             bodyTokes);
@@ -81,6 +83,40 @@ public class EmailUserForgotPasswordSender : IUserForgotPasswordSender
         var message = new EmailMessage(senderEmail, address.ToString(), emailSubject, emailBody, true);
 
         await _emailSender.SendAsync(message, Constants.Web.EmailTypes.PasswordReset, true, _securitySettings.PasswordResetEmailExpiry);
+    }
+
+    /// <inheritdoc />
+    public async Task SendAccountNotActive(UserAccountNotActiveMessage message)
+    {
+        CultureInfo recipientCulture = UmbracoUserExtensions.GetUserCulture(
+            message.Recipient.Language,
+            _localizedTextService,
+            _globalSettings);
+
+        string? senderEmail = _globalSettings.Smtp?.From;
+
+        var emailSubject = _localizedTextService.Localize(
+            LoginArea,
+            "accountNotActiveEmailCopySubject",
+            recipientCulture);
+
+        var bodyKey = message.Reason switch
+        {
+            UserAccountNotActiveReason.InvitationPending => "invitePendingEmailCopyFormat",
+            _ => "accountDisabledEmailCopyFormat",
+        };
+
+        string emailBody = _localizedTextService.Localize(
+            LoginArea,
+            bodyKey,
+            recipientCulture,
+            [message.Recipient.Username]);
+
+        var address = new MailboxAddress(message.Recipient.Name, message.Recipient.Email);
+
+        var email = new EmailMessage(senderEmail, address.ToString(), emailSubject, emailBody, true);
+
+        await _emailSender.SendAsync(email, Constants.Web.EmailTypes.AccountNotActive, true, _securitySettings.PasswordResetEmailExpiry);
     }
 
     /// <summary>

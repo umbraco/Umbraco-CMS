@@ -433,13 +433,19 @@ public interface IUserService : IMembershipUserService
     /// <param name="userKey">The unique key of the user.</param>
     /// <param name="token">The reset password token.</param>
     /// <returns>An attempt indicating if the verification was successful as well as a more detailed <see cref="UserOperationStatus"/>.</returns>
+    /// <remarks>
+    ///     A valid token for a user who is not approved fails with <see cref="UserOperationStatus.UserInvitePending"/> or
+    ///     <see cref="UserOperationStatus.UserDisabled"/>. The token is checked first, so the user's state is only revealed
+    ///     to someone holding a valid token.
+    /// </remarks>
     Task<Attempt<UserOperationStatus>> VerifyPasswordResetAsync(Guid userKey, string token);
 
     /// <summary>
     ///     Changes the user's password.
     /// </summary>
     /// <remarks>
-    ///     A successful reset also unlocks a user who is locked out.
+    ///     A successful reset also unlocks a user who is locked out. A user who is not approved can't reset their password,
+    ///     and the attempt fails as described for <see cref="VerifyPasswordResetAsync"/>.
     /// </remarks>
     /// <param name="userKey">The unique key of the user.</param>
     /// <param name="token">The reset password token.</param>
@@ -465,6 +471,10 @@ public interface IUserService : IMembershipUserService
     ///     <see cref="UserOperationStatus.PasswordResetUnavailable"/> is determined before the user is looked up, so it does not
     ///     reveal whether the email belongs to a user. A failure to send the message is logged and returned as
     ///     <see cref="UserOperationStatus.UnknownFailure"/> rather than thrown.
+    ///     A user who is not approved is sent a message explaining why the account can't be used instead of a reset link,
+    ///     and the attempt fails with <see cref="UserOperationStatus.UserInvitePending"/> or
+    ///     <see cref="UserOperationStatus.UserDisabled"/>. Callers that respond to anonymous requests should not reveal these
+    ///     statuses.
     /// </remarks>
     // TODO (V19): Remove the default implementation when the obsolete overload is removed.
     Task<Attempt<UserOperationStatus>> SendResetPasswordEmailAsync(string userEmail, CancellationToken cancellationToken)
