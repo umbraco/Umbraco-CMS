@@ -1,7 +1,8 @@
 import { useMockHandlers, resetMockHandlers } from '../../../../../../mocks/index.js';
 import { UmbUserGroupDetailStore } from '../../repository/detail/user-group-detail.store.js';
 import type { UmbUserGroupPickerModalElement } from './user-group-picker-modal.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';

@@ -1,5 +1,5 @@
 import { UmbServerFilePathUniqueSerializer } from './server-path-unique-serializer.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbServerFilePathUniqueSerializer', () => {
 	let serializer: UmbServerFilePathUniqueSerializer;

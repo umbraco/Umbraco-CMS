@@ -24,7 +24,6 @@ using Umbraco.Cms.Infrastructure.Serialization;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
-using Umbraco.Cms.Tests.Integration.Implementations;
 using Umbraco.Cms.Tests.Integration.Testing;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Persistence.Repositories;
@@ -36,8 +35,6 @@ internal sealed class TemplateRepositoryTest : UmbracoIntegrationTest
     [TearDown]
     public new void TearDown()
     {
-        var testHelper = new TestHelper();
-
         // Delete all files
         var fsViews = new PhysicalFileSystem(
             IOHelper,

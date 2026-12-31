@@ -2,7 +2,8 @@ import { useMockHandlers, resetMockHandlers } from '../../../../../../mocks/inde
 import { UmbMemberDetailStore } from '../../repository/detail/member-detail.store.js';
 import { UmbMemberItemStore } from '../../item/repository/member-item.store.js';
 import type { UmbMemberPickerModalElement } from './member-picker-modal.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';

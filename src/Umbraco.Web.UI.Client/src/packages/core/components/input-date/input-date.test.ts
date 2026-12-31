@@ -1,5 +1,6 @@
 import { UmbInputDateElement } from './input-date.element.js';
-import { expect, fixture, html, oneEvent } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, oneEvent } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 describe('UmbInputDateElement', () => {
 	let element: UmbInputDateElement;

@@ -115,7 +115,7 @@ public class CoreConfigurationHttpTests : UmbracoIntegrationTestBase
                 {
                     context.HostingEnvironment = TestHelper.GetWebHostEnvironment();
                     ConfigureServices(services, configureUmbraco);
-                    services.AddUnique(CreateLoggerFactory());
+                    services.AddUnique(_ => CreateLoggerFactory());
                 });
 
                 builder.Configure(app => configureApp(app));

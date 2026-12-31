@@ -1,6 +1,7 @@
 import { UmbEntryPointExtensionInitializer } from './entry-point-extension-initializer.js';
 import type { ManifestEntryPoint } from '../extensions/entry-point.extension.js';
-import { aTimeout, expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin, type UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { UmbExtensionRegistry } from '@umbraco-cms/backoffice/extension-api';

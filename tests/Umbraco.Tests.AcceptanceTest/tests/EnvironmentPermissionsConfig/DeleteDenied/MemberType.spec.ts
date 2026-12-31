@@ -1,0 +1,72 @@
+import {ConstantHelper, test} from '@umbraco/acceptance-test-helpers';
+import {expect} from '@playwright/test';
+
+// Seeded by AdditionalSetup/EnvironmentPermissionsComposer.cs
+const memberTypeName = 'LockedMemberType';
+const memberTypeFolderName = 'LockedMemberTypeFolder';
+
+test.beforeEach(async ({umbracoUi}) => {
+  await umbracoUi.goToBackOffice();
+  await umbracoUi.memberType.goToSection(ConstantHelper.sections.settings);
+});
+
+test('can create a member type from the member types root', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.memberType.clickActionsMenuAtRoot();
+
+  // Assert
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Create');
+});
+
+test('cannot delete a member type folder from its actions menu', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.memberType.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.memberType.clickActionsMenuForMemberType(memberTypeFolderName);
+
+  // Assert
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Folder.Update');
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Delete', false);
+});
+
+test('cannot delete a member type from its actions menu', async ({umbracoUi}) => {
+  // Arrange
+  await umbracoUi.memberType.clickRootFolderCaretButton();
+
+  // Act
+  await umbracoUi.memberType.clickActionsMenuForMemberType(memberTypeName);
+
+  // Assert
+  await umbracoUi.memberType.isEntityActionWithNameVisible('MoveTo');
+  await umbracoUi.memberType.isEntityActionWithNameVisible('Delete', false);
+});
+
+test('can edit a member type in the workspace', async ({umbracoUi}) => {
+  // Act
+  await umbracoUi.memberType.goToMemberType(memberTypeName);
+
+  // Assert
+  await umbracoUi.memberType.isSaveButtonEnabled();
+  await umbracoUi.memberType.isReadOnlyTagVisible(false);
+  await umbracoUi.memberType.isWorkspaceNameEditable();
+  await umbracoUi.memberType.isPropertyTypeEditable('LockedProperty');
+});
+
+test('cannot delete a member type through the Management API', async ({umbracoApi}) => {
+  // Arrange
+  const memberType = await umbracoApi.memberType.getByName(memberTypeName);
+  const memberTypeFolder = await umbracoApi.memberType.getByName(memberTypeFolderName);
+  const url = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberType}`;
+  const folderUrl = `${umbracoApi.baseUrl}${ConstantHelper.apiEndpoints.memberTypeFolder}`;
+
+  // Act
+  const deleteResponse = await umbracoApi.delete(`${url}/${memberType.id}`);
+  const deleteFolderResponse = await umbracoApi.delete(`${folderUrl}/${memberTypeFolder.id}`);
+
+  // Assert
+  expect(deleteResponse.status()).toBe(403);
+  expect(deleteResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
+  expect(deleteFolderResponse.status()).toBe(403);
+  expect(deleteFolderResponse.headers()['umb-denied-permission']).toBe('Umb.MemberType.Delete');
+});

@@ -17,6 +17,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 - **[Repositories](./docs/repositories.md)** - Repository categories (detail, item, tree, collection, action-specific), file structure, naming, extension registration, data source delegation
 - **[Package Development](./docs/package-development.md)** - Package & module structure, folder structure conventions, localization, organizational rules
 - **[Value Type](./docs/value-type.md)** - Compile-time type map (`UmbValueTypeMap`); declaring typed value type constants via declaration merging
+- **[Permissions](./docs/permissions.md)** - Permission registry: verbs, sources, types, evaluators, decision rules, `Umb.Condition.Permission`, workspace bridge
 - **[Value Summary](./docs/value-summary.md)** - `valueSummary` extension type; rendering compact values in collection views, batch resolver pattern, coordinator
 
 ### Development
@@ -49,7 +50,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 
 ## Required Reading Before Acting
 
-**Before performing any of these actions, you MUST read the linked doc first:**
+Before any of these actions, read the linked doc. Each holds a convention that review checks for and that the surrounding code does not reliably show:
 
 | Before you...                                 | Read                                                                                                                          |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -59,6 +60,7 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Build, style, or write copy for any UI        | [docs/design-choices.md](./docs/design-choices.md) — default to no icon, no colour, terse contextual copy                     |
 | Create a repository or data source            | [docs/repositories.md](./docs/repositories.md) + [docs/data-flow.md](./docs/data-flow.md)                                     |
 | Add error handling or debugging               | [docs/error-handling.md](./docs/error-handling.md)                                                                            |
+| Gate UI with permission verbs, or add a user permission, permission source or evaluator | [docs/permissions.md](./docs/permissions.md) |
 | Write or modify tests                         | [docs/testing.md](./docs/testing.md)                                                                                          |
 | Work with auth or security                    | [docs/security.md](./docs/security.md) + [docs/edge-cases.md](./docs/edge-cases.md#auth--cross-tab-coordination)             |
 | Scaffold a new package or module              | [docs/package-development.md](./docs/package-development.md)                                                                  |
@@ -66,18 +68,11 @@ TypeScript/Lit web components library for the Umbraco CMS backoffice. Published 
 | Write or change observers / `Umb*State` usage | [docs/state-system.md](./docs/state-system.md#state-types) — pick the most specific state; it deduplicates, so add no re-emit guards |
 | Open a PR                                     | [docs/commands.md](./docs/commands.md#pre-pr-quality-checks) — run the pre-PR checks in order                                |
 
-This is not optional. Skipping these leads to convention violations that are caught in review.
-
 ---
 
-## Skills & Documentation — Mandatory Usage
+## Skills
 
-**When a skill or documentation file exists for the task you are performing, you MUST use it. Do NOT improvise, skip steps, or manually create files that a skill is designed to scaffold.**
-
-- Skills define prerequisites. If a prerequisite is not met, you MUST resolve it first using the appropriate skill.
-- Documentation files (`docs/*.md`) describe conventions and patterns. When they cover the area you are working in, read and follow them. Skills link to the docs for concepts and hold the procedure.
-- If a skill includes verification steps, run them before proceeding to the next step.
-- If you are unsure whether a skill applies, check — the cost of checking is low, the cost of skipping is high.
+When a skill below covers your task, use it rather than writing the files by hand. The things these skills create (manifests, aliases, context tokens, package registrations) have to agree with each other, and hand-written versions tend to miss one. A skill names its own prerequisites and the skill that sets each one up. Docs in `docs/` hold the concepts; skills link to them and hold the procedure.
 
 | To...                                                         | Use the skill                                                                                   |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -90,6 +85,9 @@ This is not optional. Skipping these leads to convention violations that are cau
 | Create a new extension type                                   | [`general-create-extension-type`](./.claude/skills/general-create-extension-type/SKILL.md)       |
 | Create a kind (reusable defaults for an extension type)       | [`general-create-kind`](./.claude/skills/general-create-kind/SKILL.md)                           |
 | Create an extension condition                                 | [`general-create-condition`](./.claude/skills/general-create-condition/SKILL.md)                 |
+| Gate UI with permission verbs (`Umb.Condition.Permission`, `globalPermission`, workspace bridge) | [`general-add-permission`](./.claude/skills/general-add-permission/SKILL.md) |
+| Add user permissions admins assign in user groups, per entity included (`entityUserPermission`, granular permissions) | [`general-add-user-permission`](./.claude/skills/general-add-user-permission/SKILL.md) |
+| Push permissions from runtime state, or add a permission type and evaluator | [`general-create-permission-source`](./.claude/skills/general-create-permission-source/SKILL.md) |
 | Add user-facing, translatable text                            | [`general-add-localization`](./.claude/skills/general-add-localization/SKILL.md)                 |
 | Declare a value type                                          | [`general-add-value-type`](./.claude/skills/general-add-value-type/SKILL.md)                     |
 | Render a value compactly in collection views                  | [`general-add-value-summary`](./.claude/skills/general-add-value-summary/SKILL.md)               |
