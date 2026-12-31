@@ -1,6 +1,6 @@
 import { UmbResourceController } from './resource.controller.js';
 import { UmbApiError, UmbCancelError } from './umb-error.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 
@@ -60,6 +60,14 @@ describe('UmbResourceController', () => {
 			const abortError = new DOMException('signal is aborted without reason', 'AbortError');
 
 			const result = controller.mapToUmbError(abortError);
+
+			expect(UmbCancelError.isUmbCancelError(result)).to.equal(true);
+		});
+
+		it('maps a TimeoutError from a fetch aborted by a timeout signal to an UmbCancelError', () => {
+			const timeoutError = new DOMException('signal timed out', 'TimeoutError');
+
+			const result = controller.mapToUmbError(timeoutError);
 
 			expect(UmbCancelError.isUmbCancelError(result)).to.equal(true);
 		});

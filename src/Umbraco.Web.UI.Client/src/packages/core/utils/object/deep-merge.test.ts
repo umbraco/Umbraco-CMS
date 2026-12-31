@@ -1,5 +1,5 @@
 import { umbDeepMerge } from './deep-merge.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbDeepMerge', () => {
 	beforeEach(() => {});

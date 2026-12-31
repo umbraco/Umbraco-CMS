@@ -121,8 +121,16 @@ internal sealed class MediaTypeRepository : ContentTypeRepositoryBase<IMediaType
         entity.ResetDirtyProperties();
     }
 
+    /// <inheritdoc />
+    protected override void PersistDeletedItem(IMediaType entity)
+    {
+        MarkCacheWritten<IMedia>();
+        base.PersistDeletedItem(entity);
+    }
+
     protected override void PersistUpdatedItem(IMediaType entity)
     {
+        MarkCacheWritten<IMedia>();
         ValidateAlias(entity);
 
         // Updates Modified date
