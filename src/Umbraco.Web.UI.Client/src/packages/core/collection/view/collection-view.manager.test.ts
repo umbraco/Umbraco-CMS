@@ -203,6 +203,27 @@ describe('UmbCollectionViewManager', () => {
 			]);
 			expect(manager.getCurrentView()?.alias).to.equal(VIEW_2_ALIAS);
 		});
+
+		it('keeps the remembered view when the configured views become available after the fallback', async () => {
+			const lateViews = ['UmbTest.CollectionView.Late1', 'UmbTest.CollectionView.Late2'].map((alias) => ({
+				...views[0],
+				alias,
+			}));
+			const memoryManager = new UmbInteractionMemoryManager(new UmbTestControllerHostElement());
+			memoryManager.setMemory({ unique: CURRENT_VIEW_MEMORY_UNIQUE, value: { alias: lateViews[1].alias } });
+			manager = new UmbCollectionViewManager(new UmbTestControllerHostElement(), {
+				interactionMemoryManager: memoryManager,
+			});
+
+			expect(await getViewAliases(lateViews.map((view) => view.alias))).to.have.members([VIEW_1_ALIAS, VIEW_2_ALIAS]);
+
+			umbExtensionsRegistry.registerMany(lateViews);
+			await aTimeout(100);
+			const currentViewAlias = manager.getCurrentView()?.alias;
+			umbExtensionsRegistry.unregisterMany(lateViews.map((view) => view.alias));
+
+			expect(currentViewAlias).to.equal(lateViews[1].alias);
+		});
 	});
 
 	/* TODO: look into why these test dosn't wait for the observable to update

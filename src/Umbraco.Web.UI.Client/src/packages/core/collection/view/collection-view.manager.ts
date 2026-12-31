@@ -122,6 +122,7 @@ export class UmbCollectionViewManager extends UmbControllerBase {
 			filter ?? null,
 			(manifestInitializer) => {
 				let manifests = manifestInitializer.map((view) => view.manifest);
+				let isFallback = false;
 
 				// Reorder and filter to match the `viewsOverride` array order
 				if (this.#viewsOverride?.length) {
@@ -133,11 +134,13 @@ export class UmbCollectionViewManager extends UmbControllerBase {
 					// Without any view the collection would never render, so the available views are used instead.
 					if (configuredManifests.length) {
 						manifests = configuredManifests;
+					} else {
+						isFallback = true;
 					}
 				}
 
 				this.#views.setValue(manifests);
-				this.#setLandingView(manifests);
+				this.#setLandingView(manifests, isFallback);
 			},
 		);
 	}
@@ -147,8 +150,9 @@ export class UmbCollectionViewManager extends UmbControllerBase {
 	 * available view. The view currently shown is kept when it is still available, so views appearing or disappearing
 	 * does not move the user.
 	 * @param {Array<ManifestCollectionView>} views - The available views.
+	 * @param {boolean} isFallback - Whether the views are shown because none of the configured views are available.
 	 */
-	#setLandingView(views: Array<ManifestCollectionView>) {
+	#setLandingView(views: Array<ManifestCollectionView>, isFallback: boolean) {
 		if (!views.length) return;
 
 		const currentViewAlias = this.getCurrentView()?.alias;
@@ -162,7 +166,14 @@ export class UmbCollectionViewManager extends UmbControllerBase {
 		// The remembered view wins over the configured default, as it is the view the user left the collection in.
 		const rememberedView = views.find((view) => view.alias === this.#getMemorizedViewAlias());
 
-		this.setCurrentView(rememberedView ?? defaultView ?? views[0]);
+		const landingView = rememberedView ?? defaultView ?? views[0];
+
+		// The configured views can still become available, so a fallback must not replace the remembered view.
+		if (isFallback) {
+			this.#currentView.setValue(landingView);
+		} else {
+			this.setCurrentView(landingView);
+		}
 	}
 
 	#getMemorizedViewAlias(): string | undefined {
