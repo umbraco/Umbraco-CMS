@@ -130,19 +130,14 @@ export class UmbAppElement extends UmbLitElement {
 					return;
 				}
 
-				// Check that we are not already authorized
-				if (this.#authContext.getIsAuthorized()) {
-					redirectToStoredPath(this.backofficePath, true);
-					return;
-				}
-
 				// Complete the authorization request (exchanges code, saves session, broadcasts to other tabs)
 				try {
 					const result = await this.#authContext.completeAuthorizationRequest();
 
-					if (result === null) {
-						// No authorization was pending — redirect the user
-						redirectToStoredPath(this.backofficePath, true);
+					// Back can revisit a consumed code. Validate the session before redirecting:
+					// restoring a stale peer session here would start another login popup.
+					if (result === null && !(await this.#authContext.validateToken())) {
+						(component as UmbAppOauthElement).failure = true;
 						return;
 					}
 
@@ -294,7 +289,7 @@ export class UmbAppElement extends UmbLitElement {
 			await this.observe(entryPointInitializer.loaded).asPromise();
 
 			// Initialise the router
-			this.#redirect();
+			await this.#redirect();
 		} catch (error) {
 			// If the auth flow fails, there is most likely something wrong with the connection to the backend server
 			// and we should redirect to the error page
@@ -324,13 +319,10 @@ export class UmbAppElement extends UmbLitElement {
 			throw new Error('[Fatal] AuthContext requested before it was initialized');
 		}
 
-		// The oauth_complete popup must not call setInitialState(): a successful silent
-		// refresh would set isAuthorized=true and cause the oauth_complete handler to
-		// redirect the popup to the backoffice instead of completing the code exchange.
-		// Other windows opened via window.open() (e.g. the preview window) DO need
-		// setInitialState() so they can restore the session from a peer tab.
+		// A provider can sever window.opener. Let the callback exchange its code before
+		// restoring any session, including one advertised by a stale backoffice tab.
 		const pathname = pathWithoutBasePath({ start: true, end: false });
-		if (window.opener && pathname === '/oauth_complete') return;
+		if (pathname === '/oauth_complete') return;
 
 		// Auth context configures umbHttpClient in its constructor, so we only need to set initial state
 		await this.#authContext.setInitialState();
@@ -360,10 +352,22 @@ export class UmbAppElement extends UmbLitElement {
 
 	#loadCurrentUser() {
 		if (!this.#currentUser || !this.#packageModules) return;
-		this.#currentUser.load();
+		const currentUser = this.#currentUser;
+		currentUser.load().catch((error) => {
+			// Once a user has loaded, the backoffice may hold unsaved work, so only replace a shell without a user.
+			if (currentUser.getUnique()) {
+				console.error('[UmbAppElement] Failed to reload the current user', error);
+				return;
+			}
+			this.#errorPage(
+				'The current user could not be loaded. This might be due to a network issue or a server error.',
+				error,
+				{ headline: 'Failed to load the current user' },
+			);
+		});
 	}
 
-	#redirect() {
+	async #redirect() {
 		const pathname = pathWithoutBasePath({ start: true, end: false });
 
 		// If we are on the oauth_complete or error page, we should not redirect
@@ -400,6 +404,8 @@ export class UmbAppElement extends UmbLitElement {
 					history.replaceState(null, '', '/');
 					break;
 				}
+
+				if (await this.#authController.redirectToReturnUrl()) break;
 
 				// Keep the current path but replace state anyway to initialize the router
 				// because the router will not initialize a wildcard route by itself
@@ -442,6 +448,8 @@ export class UmbAppElement extends UmbLitElement {
 		this._routes = [
 			{
 				path: '**',
+				// A unique of its own, so the router also replaces a backoffice that has already rendered.
+				unique: 'umbAppError',
 				component: () => import('./app-error.element.js'),
 				setup: (component) => {
 					(component as UmbAppErrorElement).errorMessage = errorMsg;

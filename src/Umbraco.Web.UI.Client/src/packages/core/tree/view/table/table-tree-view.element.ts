@@ -465,6 +465,7 @@ export class UmbTableTreeViewElement extends UmbTreeViewElementBase<UmbTreeItemM
 
 		return html`
 			<umb-table
+				data-mark="tree:view:table"
 				.config=${this.#tableConfig}
 				.columns=${this.#buildTableColumns()}
 				.items=${this._tableRows}

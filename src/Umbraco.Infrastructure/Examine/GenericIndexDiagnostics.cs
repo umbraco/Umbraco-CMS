@@ -66,7 +66,7 @@ public class GenericIndexDiagnostics : IIndexDiagnostics
     /// Determines whether the index is healthy by checking for its existence and verifying that a basic search query can be executed successfully.
     /// </summary>
     /// <returns>
-    /// An <see cref="Attempt{string?}"/> that succeeds if the index is healthy, or fails with an error message if not.
+    /// An <see cref="Attempt{TResult}"/> with a nullable <see cref="string"/> that succeeds if the index is healthy, or fails with an error message if not.
     /// </returns>
     public Attempt<string?> IsHealthy()
     {

@@ -1,20 +1,20 @@
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../entity.js';
 import {
-	UMB_USER_PERMISSION_DOCUMENT_READ,
-	UMB_USER_PERMISSION_DOCUMENT_CREATE_BLUEPRINT,
-	UMB_USER_PERMISSION_DOCUMENT_DELETE,
-	UMB_USER_PERMISSION_DOCUMENT_CREATE,
-	UMB_USER_PERMISSION_DOCUMENT_NOTIFICATIONS,
-	UMB_USER_PERMISSION_DOCUMENT_PUBLISH,
-	UMB_USER_PERMISSION_DOCUMENT_UNPUBLISH,
-	UMB_USER_PERMISSION_DOCUMENT_UPDATE,
-	UMB_USER_PERMISSION_DOCUMENT_DUPLICATE,
-	UMB_USER_PERMISSION_DOCUMENT_MOVE,
-	UMB_USER_PERMISSION_DOCUMENT_SORT,
-	UMB_USER_PERMISSION_DOCUMENT_CULTURE_AND_HOSTNAMES,
-	UMB_USER_PERMISSION_DOCUMENT_PUBLIC_ACCESS,
-	UMB_USER_PERMISSION_DOCUMENT_ROLLBACK,
-} from './constants.js';
+	UMB_DOCUMENT_PERMISSION_READ,
+	UMB_DOCUMENT_PERMISSION_CREATE_BLUEPRINT,
+	UMB_DOCUMENT_PERMISSION_DELETE,
+	UMB_DOCUMENT_PERMISSION_CREATE,
+	UMB_DOCUMENT_PERMISSION_NOTIFICATIONS,
+	UMB_DOCUMENT_PERMISSION_PUBLISH,
+	UMB_DOCUMENT_PERMISSION_UNPUBLISH,
+	UMB_DOCUMENT_PERMISSION_UPDATE,
+	UMB_DOCUMENT_PERMISSION_DUPLICATE,
+	UMB_DOCUMENT_PERMISSION_MOVE,
+	UMB_DOCUMENT_PERMISSION_SORT,
+	UMB_DOCUMENT_PERMISSION_CULTURE_AND_HOSTNAMES,
+	UMB_DOCUMENT_PERMISSION_PUBLIC_ACCESS,
+	UMB_DOCUMENT_PERMISSION_ROLLBACK,
+} from '../../permissions/constants.js';
 import { manifests as repositoryManifests } from './repository/manifests.js';
 import { manifests as conditionManifests } from './conditions/manifests.js';
 import type {
@@ -26,7 +26,7 @@ import type { UmbExtensionManifestKind } from '@umbraco-cms/backoffice/extension
 const permissions: Array<ManifestEntityUserPermission> = [
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_READ,
+		alias: UMB_DOCUMENT_PERMISSION_READ,
 		name: 'Read Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -37,7 +37,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_CREATE_BLUEPRINT,
+		alias: UMB_DOCUMENT_PERMISSION_CREATE_BLUEPRINT,
 		name: 'Create Document Blueprint User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -48,7 +48,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_DELETE,
+		alias: UMB_DOCUMENT_PERMISSION_DELETE,
 		name: 'Delete Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -59,7 +59,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_CREATE,
+		alias: UMB_DOCUMENT_PERMISSION_CREATE,
 		name: 'Create Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -70,7 +70,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_NOTIFICATIONS,
+		alias: UMB_DOCUMENT_PERMISSION_NOTIFICATIONS,
 		name: 'Document Notifications User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -81,7 +81,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_PUBLISH,
+		alias: UMB_DOCUMENT_PERMISSION_PUBLISH,
 		name: 'Publish Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -92,7 +92,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	/*{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_PERMISSIONS,
+		alias: UMB_DOCUMENT_PERMISSION_PERMISSIONS,
 		name: 'Document Permissions User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -103,7 +103,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},*/
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_UNPUBLISH,
+		alias: UMB_DOCUMENT_PERMISSION_UNPUBLISH,
 		name: 'Unpublish Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -114,7 +114,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_UPDATE,
+		alias: UMB_DOCUMENT_PERMISSION_UPDATE,
 		name: 'Update Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -125,7 +125,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_DUPLICATE,
+		alias: UMB_DOCUMENT_PERMISSION_DUPLICATE,
 		name: 'Duplicate Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -137,7 +137,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_MOVE,
+		alias: UMB_DOCUMENT_PERMISSION_MOVE,
 		name: 'Move Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -149,7 +149,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_SORT,
+		alias: UMB_DOCUMENT_PERMISSION_SORT,
 		name: 'Sort Document User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -161,7 +161,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_CULTURE_AND_HOSTNAMES,
+		alias: UMB_DOCUMENT_PERMISSION_CULTURE_AND_HOSTNAMES,
 		name: 'Document Culture And Hostnames User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -173,7 +173,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_PUBLIC_ACCESS,
+		alias: UMB_DOCUMENT_PERMISSION_PUBLIC_ACCESS,
 		name: 'Document Public Access User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {
@@ -185,7 +185,7 @@ const permissions: Array<ManifestEntityUserPermission> = [
 	},
 	{
 		type: 'entityUserPermission',
-		alias: UMB_USER_PERMISSION_DOCUMENT_ROLLBACK,
+		alias: UMB_DOCUMENT_PERMISSION_ROLLBACK,
 		name: 'Document Rollback User Permission',
 		forEntityTypes: [UMB_DOCUMENT_ENTITY_TYPE],
 		meta: {

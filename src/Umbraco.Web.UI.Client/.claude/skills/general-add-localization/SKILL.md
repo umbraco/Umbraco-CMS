@@ -38,7 +38,7 @@ export default {
 - **Term**: camelCase descriptive name (e.g., `assignDomain`, `auditTrail`, `browse`)
 - **Full key** used in code: `group_termName` (underscore separator)
 
-#### Choosing a group
+### Choosing a group
 
 A group covers a **shared UX area**, not just the one component you're editing. Don't pick a group unilaterally — confirm it with the user:
 
@@ -54,7 +54,7 @@ Examples already in this codebase:
 
 Only create a new group once the user confirms no existing one fits.
 
-#### Choosing a term
+### Choosing a term
 
 A term names the **situation**, not the wording — two situations with identical English text today should still get separate terms, since the copy can diverge later.
 

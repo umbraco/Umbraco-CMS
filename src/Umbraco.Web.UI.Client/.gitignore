@@ -58,3 +58,6 @@ vite.config.ts.timestamp-*.mjs
 
 # AI tools
 .claude/settings.local.json
+
+# Vitest browser mode
+.vitest/

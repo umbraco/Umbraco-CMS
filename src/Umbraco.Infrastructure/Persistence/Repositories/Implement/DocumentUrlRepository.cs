@@ -87,7 +87,7 @@ public class DocumentUrlRepository : IDocumentUrlRepository
             }
         }
 
-        Database.InsertBulk(toInsert.Values);
+        Database.InsertRows(toInsert.Values);
     }
 
     /// <summary>
