@@ -1,5 +1,6 @@
 import { UmbCodeBlockElement } from './code-block.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbCodeBlockElement', () => {
 	it('lays out code left to right in a right-to-left document', async () => {

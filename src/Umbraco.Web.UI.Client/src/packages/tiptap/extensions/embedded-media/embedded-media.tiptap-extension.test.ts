@@ -1,6 +1,6 @@
 import { Document, Editor, Paragraph, Text } from '../../externals.js';
 import { umbEmbeddedMedia } from './embedded-media.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('embedded-media.tiptap-extension', () => {
 	let editor: Editor;

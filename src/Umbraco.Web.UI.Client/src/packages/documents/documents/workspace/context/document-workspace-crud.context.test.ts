@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
@@ -19,11 +19,11 @@ describe('UmbDocumentWorkspaceContext (CRUD)', () => {
 	let hostElement: UmbTestDocumentWorkspaceHostElement;
 	let context: UmbDocumentWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((m) => m.alias));
 	});
 

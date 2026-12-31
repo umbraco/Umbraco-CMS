@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { api as UmbUfmFallbackFilterApi } from './fallback.filter.js';
 
 describe('UmbUfmFallbackFilter', () => {

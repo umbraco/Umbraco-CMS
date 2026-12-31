@@ -1,6 +1,7 @@
 import { UmbElementControllerHost } from './element-controller-host.js';
 import { UmbControllerHostElementMixin } from './controller-host-element.mixin.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbContextConsumerController, UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import type { UmbControllerAlias } from './controller-alias.type.js';

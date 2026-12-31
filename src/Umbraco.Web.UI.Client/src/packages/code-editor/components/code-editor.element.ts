@@ -166,14 +166,30 @@ export class UmbCodeEditorElement extends UmbLitElement implements UmbCodeEditor
 		});
 	}
 
+	#controllerClass?: typeof UmbCodeEditorController;
+
+	override connectedCallback() {
+		super.connectedCallback();
+		if (this.#controllerClass && !this.#editor) {
+			this.#createEditor();
+		}
+	}
+
 	override async firstUpdated() {
 		const { styles } = await import('@umbraco-cms/backoffice/external/monaco-editor');
 		this._styles = styles;
 
 		const { UmbCodeEditorController } = await import('../code-editor.controller.js');
+		this.#controllerClass = UmbCodeEditorController;
 
-		// Options
-		this.#editor = new UmbCodeEditorController(this, this.#constructorOptions());
+		// Removed while loading: the container is gone, so connectedCallback creates the editor instead.
+		if (this.isConnected) {
+			this.#createEditor();
+		}
+	}
+
+	#createEditor() {
+		this.#editor = new this.#controllerClass!(this, this.#constructorOptions());
 
 		if (this.autoHeight) {
 			this.#setupAutoHeight();

@@ -1,5 +1,6 @@
 import { UmbFooterLayoutElement } from './footer-layout.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbFooterLayoutElement', () => {
 	it('is defined with its own instance', async () => {

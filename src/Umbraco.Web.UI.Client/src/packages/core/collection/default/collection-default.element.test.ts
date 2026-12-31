@@ -1,7 +1,8 @@
 import { UMB_COLLECTION_CONTEXT } from './collection-default.context-token.js';
 import type { UmbCollectionDefaultElement } from './collection-default.element.js';
 import type { ManifestCollectionView } from '../view/types.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import { UmbBasicState, UmbBooleanState, UmbNumberState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';

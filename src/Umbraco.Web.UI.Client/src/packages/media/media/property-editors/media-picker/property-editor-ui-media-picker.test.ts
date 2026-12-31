@@ -1,7 +1,8 @@
 import { UmbPropertyEditorUIMediaPickerElement } from './property-editor-ui-media-picker.element.js';
 import { manifests } from './manifests.js';
 import type { UmbInputRichMediaElement } from '../../components/input-rich-media/input-rich-media.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbPropertyEditorUIMediaPickerElement', () => {

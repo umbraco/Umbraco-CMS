@@ -1885,7 +1885,7 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
         }
     }
 
-    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IContent>() + id;
+    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IContent, int>(id);
 
     // reading repository purely for looking up by GUID
     // TODO: ugly and to fix we need to decouple the IRepositoryQueryable -> IRepository -> IReadRepository which should all be separate things!

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbValidationController } from './validation.controller.js';
 import { UmbValidationCleanUpByUniqueManager } from './validation-clean-up-by-unique.manager.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

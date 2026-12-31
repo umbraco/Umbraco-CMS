@@ -1,8 +1,9 @@
 import { UmbSelectionManager } from './selection.manager.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { Observable } from '@umbraco-cms/backoffice/external/rxjs';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -89,16 +90,17 @@ describe('UmbSelectionManager', () => {
 			expect(manager.getSelectable()).to.equal(false);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setSelectable(false);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setSelectable(false);
 
-			manager.selectable
-				.subscribe((value) => {
-					expect(value).to.equal(false);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.selectable
+					.subscribe((value) => {
+						expect(value).to.equal(false);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Selection', () => {
@@ -107,16 +109,17 @@ describe('UmbSelectionManager', () => {
 			expect(manager.getSelection()).to.deep.equal(['1', '2']);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setSelection(['1', '2']);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setSelection(['1', '2']);
 
-			manager.selection
-				.subscribe((value) => {
-					expect(value).to.deep.equal(['1', '2']);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.selection
+					.subscribe((value) => {
+						expect(value).to.deep.equal(['1', '2']);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Multiple', () => {
@@ -125,16 +128,17 @@ describe('UmbSelectionManager', () => {
 			expect(manager.getMultiple()).to.equal(true);
 		});
 
-		it('updates the observable', (done) => {
-			manager.setMultiple(true);
+		it('updates the observable', () =>
+			withDone((done) => {
+				manager.setMultiple(true);
 
-			manager.multiple
-				.subscribe((value) => {
-					expect(value).to.equal(true);
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.multiple
+					.subscribe((value) => {
+						expect(value).to.equal(true);
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Select', () => {

@@ -14,20 +14,11 @@ Deprecate a public API following Umbraco's breaking changes policy.
 2. **The replacement** — What consumers should use instead
 3. **Current major version** — Read from `version.json` at the repository root
 
-## The 2-Major-Version Rule
+## The rules
 
-> Deprecated in **vN** -> earliest removal in **vN+2**.
->
-> Example: deprecated in v17 -> scheduled for removal in v19.
+The policy — the 2-major-version rule, why **both** `@deprecated` JSDoc and an `UmbDeprecation` runtime warning are required, and what counts as a breaking change — is defined in [docs/deprecation.md](../../../docs/deprecation.md). Read it first.
 
-Read `version.json` to determine the current major version and calculate the removal version.
-
-## Both mechanisms are required
-
-Every deprecation **must** use both:
-
-1. **JSDoc `@deprecated` tag** — for IDE warnings and documentation
-2. **`UmbDeprecation` runtime warning** — for console output at runtime
+Read `version.json` to determine the current major version and calculate the removal version (current + 2).
 
 ## Step 1: Add the replacement API
 
@@ -134,18 +125,7 @@ getContentTypeId(): string | undefined {
 
 All internal code must use the new API. No code within the repository should call the deprecated member.
 
-## What counts as a breaking change
-
-Any of the following to a **publicly exported** symbol:
-
-- Removing/renaming an exported class, function, type, constant, or context token
-- Removing/renaming a public method or property
-- Changing a public method signature (required params, return type)
-- Removing/renaming a subpath export from `package.json`
-- Changing an extension type alias or manifest schema
-- Removing/renaming a global component's tag name
-
-**Not breaking**: Internal code (unexported classes, private methods) can be changed freely without deprecation.
+If you are unsure whether a change needs deprecation at all, check [What Counts as a Breaking Change](../../../docs/deprecation.md#what-counts-as-a-breaking-change).
 
 ## Checklist
 
