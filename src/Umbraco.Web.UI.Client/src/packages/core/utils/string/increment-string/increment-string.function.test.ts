@@ -1,5 +1,5 @@
 import { incrementString } from './increment-string.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('incrementString', () => {
 	it('increments a string with a number at the end', () => {

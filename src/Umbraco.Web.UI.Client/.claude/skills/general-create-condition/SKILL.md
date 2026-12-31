@@ -8,6 +8,8 @@ allowed-tools: Read, Write, Edit, Grep, Glob
 
 Create a new extension condition that controls when extensions are active.
 
+**Not for permission verbs.** To show an extension only while verbs such as `Umb.Document.Update` are permitted, use `Umb.Condition.Permission` (the `general-add-permission` skill). A new reason to deny verbs is a permission source or evaluator (the `general-create-permission-source` skill), not a condition.
+
 ## What you need from the user
 
 1. **What it checks** — What context or state determines the condition (e.g., current section, user role, entity state)
