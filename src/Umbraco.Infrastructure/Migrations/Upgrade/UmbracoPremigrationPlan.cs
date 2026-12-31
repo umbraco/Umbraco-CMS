@@ -86,5 +86,10 @@ public class UmbracoPremigrationPlan : MigrationPlan
         // The lock is required to persist relations after content is saved or trashed, and migrations in the main
         // plan do so, so it has to exist before that plan runs.
         To<V_17_10_0.AddRelationsLock>("{D7B2148A-85F4-415C-8574-4A5D8CC10DE1}");
+
+        // To 17.11.0
+        // The lock is required to save users, which happens on every back office login, including the login needed
+        // to run the main plan from the back office, so it has to exist before that plan runs.
+        To<V_17_11_0.AddUsersLock>("{556A0C03-B3F6-4D56-8570-1263D346B561}");
     }
 }

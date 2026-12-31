@@ -110,5 +110,10 @@ public static partial class Constants
         ///     All relations and relation types.
         /// </summary>
         public const int Relations = -351;
+
+        /// <summary>
+        ///     All users and user groups.
+        /// </summary>
+        public const int Users = -353;
     }
 }

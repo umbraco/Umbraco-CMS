@@ -440,6 +440,7 @@ public class BackOfficeUserStore :
 
         using (ICoreScope scope = _scopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             IUser? found = GetAsync(asInt).GetAwaiter().GetResult();
             if (found != null)
             {

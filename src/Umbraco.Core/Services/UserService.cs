@@ -204,10 +204,10 @@ internal partial class UserService : RepositoryService, IUserService
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
-        // TODO: PUT lock here!!
         User user;
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             var loginExists = _userRepository.ExistsByLogin(username);
             if (loginExists)
             {
@@ -311,6 +311,7 @@ internal partial class UserService : RepositoryService, IUserService
 
             using (ICoreScope scope = ScopeProvider.CreateCoreScope())
             {
+                scope.WriteLock(Constants.Locks.Users);
                 var deletingNotification = new UserDeletingNotification(user, evtMsgs);
 #pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(deletingNotification))
@@ -360,6 +361,7 @@ internal partial class UserService : RepositoryService, IUserService
 
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             var savingNotification = new UserSavingNotification(entitiesA, evtMsgs);
 #pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
@@ -538,6 +540,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<Attempt<UserCreationResult, UserOperationStatus>> CreateAsync(Guid performingUserKey, UserCreateModel model, bool approveUser = false)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
 
         IUser? performingUser = await GetAsync(performingUserKey);
@@ -885,6 +888,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<Attempt<IUser?, UserOperationStatus>> UpdateAsync(Guid performingUserKey, UserUpdateModel model)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
         IBackOfficeUserStore userStore = serviceScope.ServiceProvider.GetRequiredService<IBackOfficeUserStore>();
 
@@ -1008,6 +1012,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<Attempt<IUser?, UserOperationStatus>> UpdateProfileAsync(Guid userKey, UserUpdateProfileModel model)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
         IBackOfficeUserStore userStore = serviceScope.ServiceProvider.GetRequiredService<IBackOfficeUserStore>();
 
@@ -1041,6 +1046,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<UserOperationStatus> SetAvatarAsync(Guid userKey, Guid temporaryFileKey)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
 
         IUser? user = await GetAsync(userKey);
         if (user is null)
@@ -1234,6 +1240,7 @@ internal partial class UserService : RepositoryService, IUserService
     {
         IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         IBackOfficeUserStore userStore = serviceScope.ServiceProvider.GetRequiredService<IBackOfficeUserStore>();
 
         IUser? user = await userStore.GetAsync(model.UserKey);
@@ -1528,6 +1535,7 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
@@ -1577,6 +1585,7 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
@@ -1624,6 +1633,7 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
@@ -1696,6 +1706,7 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         IUser? performingUser = await GetAsync(performingUserKey);
 
         if (performingUser is null)
@@ -1895,6 +1906,7 @@ internal partial class UserService : RepositoryService, IUserService
 
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             _userGroupRepository.ReplaceGroupPermissions(groupId, permissions, entityIds);
             scope.Complete();
 
@@ -1919,6 +1931,7 @@ internal partial class UserService : RepositoryService, IUserService
 
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             _userGroupRepository.AssignGroupPermission(groupId, permission, entityIds);
             scope.Complete();
 
@@ -1987,6 +2000,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<Attempt<PasswordChangedModel, UserOperationStatus>> CreateInitialPasswordAsync(Guid userKey, string token, string password)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
 
         Attempt<UserOperationStatus> verifyInviteAttempt = await VerifyInviteAsync(userKey, token);
         if (verifyInviteAttempt.Result != UserOperationStatus.Success)
@@ -2011,6 +2025,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<Attempt<PasswordChangedModel, UserOperationStatus>> ResetPasswordAsync(Guid userKey, string token, string password)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
 
         EventMessages evtMsgs = EventMessagesFactory.Get();
@@ -2050,6 +2065,7 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
         using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
 
         ICoreBackOfficeUserManager backOfficeUserManager = serviceScope.ServiceProvider.GetRequiredService<ICoreBackOfficeUserManager>();
@@ -2083,6 +2099,7 @@ internal partial class UserService : RepositoryService, IUserService
     {
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
+            scope.WriteLock(Constants.Locks.Users);
             IEnumerable<IUserGroup> assignedGroups = _userGroupRepository.GetGroupsAssignedToSection(sectionAlias);
             foreach (IUserGroup group in assignedGroups)
             {
@@ -2359,6 +2376,7 @@ internal partial class UserService : RepositoryService, IUserService
         }
 
         await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        scope.WriteLock(Constants.Locks.Users);
 
         IEnumerable<string> currentClientIds = _userRepository.GetAllClientIds();
         if (currentClientIds.InvariantContains(clientId))
@@ -2381,6 +2399,7 @@ internal partial class UserService : RepositoryService, IUserService
     public async Task<bool> RemoveClientIdAsync(Guid userKey, string clientId)
     {
         await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        scope.WriteLock(Constants.Locks.Users);
 
         var userId = await _userIdKeyResolver.GetAsync(userKey);
         return _userRepository.RemoveClientId(userId, clientId);
