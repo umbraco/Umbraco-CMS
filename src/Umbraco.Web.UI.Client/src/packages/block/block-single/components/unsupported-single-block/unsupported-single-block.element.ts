@@ -80,7 +80,7 @@ export class UmbUnsupportedSingleBlockElement extends UmbLitElement {
 				border: 0;
 				padding: 0;
 				background-color: transparent;
-				text-align: left;
+				text-align: start;
 				color: var(--uui-color-text);
 			}
 
@@ -97,7 +97,7 @@ export class UmbUnsupportedSingleBlockElement extends UmbLitElement {
 				text-decoration: none;
 
 				display: flex;
-				text-align: left;
+				text-align: start;
 				align-items: center;
 				justify-content: flex-start;
 				width: 100%;
@@ -110,8 +110,8 @@ export class UmbUnsupportedSingleBlockElement extends UmbLitElement {
 
 			#icon {
 				font-size: 1.2em;
-				margin-left: var(--uui-size-2);
-				margin-right: var(--uui-size-1);
+				margin-inline-start: var(--uui-size-2);
+				margin-inline-end: var(--uui-size-1);
 			}
 
 			#info {
@@ -120,7 +120,7 @@ export class UmbUnsupportedSingleBlockElement extends UmbLitElement {
 				align-items: start;
 				justify-content: center;
 				height: 100%;
-				padding-left: var(--uui-size-2, 6px);
+				padding-inline-start: var(--uui-size-2, 6px);
 			}
 
 			#name {
@@ -128,7 +128,7 @@ export class UmbUnsupportedSingleBlockElement extends UmbLitElement {
 			}
 
 			uui-tag {
-				margin-left: 0.5em;
+				margin-inline-start: 0.5em;
 				margin-bottom: -0.3em;
 				margin-top: -0.3em;
 				vertical-align: text-top;

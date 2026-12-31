@@ -104,6 +104,9 @@ export class DataTypeApiHelper {
 
     for (const dataType of this.api.itemsOf(jsonDataTypes)) {
       if (dataType.name === name) {
+        if (dataType.isFolder) {
+          return this.getFolder(dataType.id);
+        }
         return this.get(dataType.id);
       } else if (dataType.isContainer || dataType.hasChildren) {
         const result = await this.recurseChildren(name, dataType.id, false);
@@ -1819,6 +1822,12 @@ export class DataTypeApiHelper {
     return valueData?.value === value;
   }
 
+  async doesApprovedColorHaveColorWithLabel(dataTypeName: string, color: string, label: string) {
+    const dataTypeData = await this.getByName(dataTypeName);
+    const valueData = dataTypeData.values.find(item => item.alias === 'items');
+    return valueData?.value.some(item => item.value === color && item.label === label) ?? false;
+  }
+
   async doesApprovedColorHaveColor(dataTypeName: string, color: string) {
     const dataTypeData = await this.getByName(dataTypeName);
     const valueData = dataTypeData.values.find(item => item.alias === 'items');
@@ -2252,6 +2261,24 @@ export class DataTypeApiHelper {
       .addStartNode()
         .withType('content')
         .withOriginAlias(originAlias)
+        .done()
+      .build();
+
+    return await this.save(dataType);
+  }
+
+  async createContentPickerSourceDataTypeWithDynamicRootAndQueryStep(name: string, originAlias: string, queryStepAlias: string, docTypeKeys: string[]) {
+    await this.ensureNameNotExists(name);
+
+    const dataType = new MultiNodeTreePickerDataTypeBuilder()
+      .withName(name)
+      .addStartNode()
+        .withType('content')
+        .withOriginAlias(originAlias)
+        .addQueryStep()
+          .withAlias(queryStepAlias)
+          .withDocTypeKeys(docTypeKeys)
+          .done()
         .done()
       .build();
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Events;
@@ -5,192 +6,105 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Changes;
+using Umbraco.Cms.Core.Strings;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.Services;
 
 [TestFixture]
 public class DocumentUrlServiceContentTreeChangeNotificationHandlerTests
 {
-    private static (DocumentUrlServiceContentTreeChangeNotificationHandler Handler,
-        Mock<IDocumentUrlService> UrlService,
-        Mock<IDocumentUrlAliasService> AliasService) CreateHandler(bool isInitialized = true)
+    private static (DocumentUrlServiceContentTreeChangeNotificationHandler Handler, Mock<IDocumentUrlService> UrlService)
+        CreateHandler(bool isInitialized = true, bool mayAffectDescendantSegments = true)
     {
         var urlServiceMock = new Mock<IDocumentUrlService>();
         urlServiceMock.Setup(x => x.IsInitialized).Returns(isInitialized);
-        urlServiceMock.Setup(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()))
-            .Returns(Task.CompletedTask);
         urlServiceMock.Setup(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()))
             .Returns(Task.CompletedTask);
 
-        var aliasServiceMock = new Mock<IDocumentUrlAliasService>();
-        aliasServiceMock.Setup(x => x.CreateOrUpdateAliasesAsync(It.IsAny<Guid>()))
-            .Returns(Task.CompletedTask);
-        aliasServiceMock.Setup(x => x.CreateOrUpdateAliasesWithDescendantsAsync(It.IsAny<Guid>()))
-            .Returns(Task.CompletedTask);
+        var defaultProvider = new Mock<IUrlSegmentProvider>();
+        defaultProvider.Setup(x => x.MayAffectDescendantSegments(It.IsAny<IContentBase>())).Returns(false);
+        var descendantProvider = new Mock<IUrlSegmentProvider>();
+        descendantProvider.Setup(x => x.MayAffectDescendantSegments(It.IsAny<IContentBase>())).Returns(mayAffectDescendantSegments);
 
         var handler = new DocumentUrlServiceContentTreeChangeNotificationHandler(
-            urlServiceMock.Object, aliasServiceMock.Object);
+            urlServiceMock.Object,
+            Mock.Of<IDocumentUrlAliasService>(),
+            new UrlSegmentProviderCollection(() => [defaultProvider.Object, descendantProvider.Object]),
+            NullLogger<DocumentUrlServiceContentTreeChangeNotificationHandler>.Instance);
 
-        return (handler, urlServiceMock, aliasServiceMock);
+        return (handler, urlServiceMock);
     }
 
-    private static Mock<IContent> MakeContent()
+    private static IContent MakeContent()
     {
         var mock = new Mock<IContent>();
         mock.Setup(x => x.Key).Returns(Guid.NewGuid());
-        return mock;
+        return mock.Object;
     }
 
     private static ContentTreeChangeNotification SingleChange(IContent content, TreeChangeTypes changeType)
-        => new(
-            [new TreeChange<IContent>(content, changeType)],
-            new EventMessages());
+        => new([new TreeChange<IContent>(content, changeType)], new EventMessages());
 
-    // Aliases are persisted inside the content transaction by DocumentUrlAliasContentRefreshNotificationHandler;
-    // this handler must not write them a second time after the commit.
-    private static void VerifyAliasServiceNotCalled(Mock<IDocumentUrlAliasService> aliasService)
+    [Test]
+    public async Task HandleAsync_WithRefreshBranch_WhenAProviderMayAffectDescendantSegments_RecomputesTheDescendants()
     {
-        aliasService.Verify(x => x.CreateOrUpdateAliasesAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.PersistAliasesAsync(It.IsAny<IContent>(), It.IsAny<bool>()), Times.Never);
+        var (handler, urlService) = CreateHandler();
+        IContent content = MakeContent();
+
+        await handler.HandleAsync(SingleChange(content, TreeChangeTypes.RefreshBranch), CancellationToken.None);
+
+        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(content.Key), Times.Once);
     }
 
     [Test]
-    public async Task HandleAsync_WhenNotInitialized_DoesNotCallAnyServiceMethods()
+    public async Task HandleAsync_WithRefreshBranch_WhenNoProviderMayAffectDescendantSegments_DoesNothing()
     {
-        var (handler, urlService, aliasService) = CreateHandler(isInitialized: false);
-        var content = MakeContent();
-        var notification = SingleChange(content.Object, TreeChangeTypes.RefreshNode);
+        var (handler, urlService) = CreateHandler(mayAffectDescendantSegments: false);
 
-        await handler.HandleAsync(notification, CancellationToken.None);
+        await handler.HandleAsync(SingleChange(MakeContent(), TreeChangeTypes.RefreshBranch), CancellationToken.None);
 
+        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [TestCase(TreeChangeTypes.RefreshNode)]
+    [TestCase(TreeChangeTypes.Remove)]
+    [TestCase(TreeChangeTypes.RefreshAll)]
+    public async Task HandleAsync_WithoutRefreshBranch_DoesNothing(TreeChangeTypes changeType)
+    {
+        var (handler, urlService) = CreateHandler();
+
+        await handler.HandleAsync(SingleChange(MakeContent(), changeType), CancellationToken.None);
+
+        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
         urlService.Verify(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()), Times.Never);
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
     }
 
     [Test]
-    public async Task HandleAsync_WithSingleRefreshNode_CallsUrlSegmentsWithItem_AndNotTheAliasService()
+    public async Task HandleAsync_WhenNotInitialized_DoesNothing()
     {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var content = MakeContent();
-        var key = content.Object.Key;
-        var notification = SingleChange(content.Object, TreeChangeTypes.RefreshNode);
+        var (handler, urlService) = CreateHandler(isInitialized: false);
 
-        await handler.HandleAsync(notification, CancellationToken.None);
+        await handler.HandleAsync(SingleChange(MakeContent(), TreeChangeTypes.RefreshBranch), CancellationToken.None);
 
-        urlService.Verify(
-            x => x.CreateOrUpdateUrlSegmentsAsync(It.Is<IEnumerable<IContent>>(items => items.Any(i => i.Key == key))),
-            Times.Once);
         urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-        VerifyAliasServiceNotCalled(aliasService);
     }
 
     [Test]
-    public async Task HandleAsync_WithMultipleRefreshNodes_BatchesUrlSegments_AndNotTheAliasService()
+    public async Task HandleAsync_WhenRecomputingABranchFails_ContinuesWithTheOtherBranches()
     {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var content1 = MakeContent();
-        var content2 = MakeContent();
+        var (handler, urlService) = CreateHandler();
+        IContent failing = MakeContent();
+        IContent other = MakeContent();
+        urlService.Setup(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(failing.Key))
+            .ThrowsAsync(new InvalidOperationException("Simulated failure."));
         var notification = new ContentTreeChangeNotification(
-            new[]
-            {
-                new TreeChange<IContent>(content1.Object, TreeChangeTypes.RefreshNode),
-                new TreeChange<IContent>(content2.Object, TreeChangeTypes.RefreshNode),
-            },
+            [
+                new TreeChange<IContent>(failing, TreeChangeTypes.RefreshBranch),
+                new TreeChange<IContent>(other, TreeChangeTypes.RefreshBranch),
+            ],
             new EventMessages());
 
-        await handler.HandleAsync(notification, CancellationToken.None);
-
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()), Times.Once);
-        VerifyAliasServiceNotCalled(aliasService);
-    }
-
-    [Test]
-    public async Task HandleAsync_WithRefreshBranch_CallsUrlSegmentsWithDescendants_AndNotTheAliasService()
-    {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var content = MakeContent();
-        var key = content.Object.Key;
-        var notification = SingleChange(content.Object, TreeChangeTypes.RefreshBranch);
-
-        await handler.HandleAsync(notification, CancellationToken.None);
-
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(key), Times.Once);
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()), Times.Never);
-        VerifyAliasServiceNotCalled(aliasService);
-    }
-
-    [Test]
-    public async Task HandleAsync_WithRemoveChange_DoesNotCallAnyCreateOrUpdateMethods()
-    {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var content = MakeContent();
-        var notification = SingleChange(content.Object, TreeChangeTypes.Remove);
-
-        await handler.HandleAsync(notification, CancellationToken.None);
-
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()), Times.Never);
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Test]
-    public async Task HandleAsync_WithRefreshAll_DoesNotCallCreateOrUpdateMethods()
-    {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var content = MakeContent();
-        var notification = SingleChange(content.Object, TreeChangeTypes.RefreshAll);
-
-        await handler.HandleAsync(notification, CancellationToken.None);
-
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()), Times.Never);
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Test]
-    public async Task HandleAsync_WithEmptyChanges_DoesNotCallAnyMethods()
-    {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var notification = new ContentTreeChangeNotification(
-            Array.Empty<TreeChange<IContent>>(),
-            new EventMessages());
-
-        await handler.HandleAsync(notification, CancellationToken.None);
-
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsAsync(It.IsAny<IEnumerable<IContent>>()), Times.Never);
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesAsync(It.IsAny<Guid>()), Times.Never);
-        aliasService.Verify(x => x.CreateOrUpdateAliasesWithDescendantsAsync(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Test]
-    public async Task HandleAsync_WithBothRefreshNodeAndBranch_CallsTheUrlSegmentMethodForEach_AndNotTheAliasService()
-    {
-        var (handler, urlService, aliasService) = CreateHandler();
-        var nodeContent = MakeContent();
-        var branchContent = MakeContent();
-        var nodeKey = nodeContent.Object.Key;
-        var branchKey = branchContent.Object.Key;
-
-        var notification = new ContentTreeChangeNotification(
-            new[]
-            {
-                new TreeChange<IContent>(nodeContent.Object, TreeChangeTypes.RefreshNode),
-                new TreeChange<IContent>(branchContent.Object, TreeChangeTypes.RefreshBranch),
-            },
-            new EventMessages());
-
-        await handler.HandleAsync(notification, CancellationToken.None);
-
-        urlService.Verify(
-            x => x.CreateOrUpdateUrlSegmentsAsync(It.Is<IEnumerable<IContent>>(items => items.Any(i => i.Key == nodeKey))),
-            Times.Once);
-        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(branchKey), Times.Once);
-        VerifyAliasServiceNotCalled(aliasService);
+        Assert.DoesNotThrowAsync(() => handler.HandleAsync(notification, CancellationToken.None));
+        urlService.Verify(x => x.CreateOrUpdateUrlSegmentsWithDescendantsAsync(other.Key), Times.Once);
     }
 }

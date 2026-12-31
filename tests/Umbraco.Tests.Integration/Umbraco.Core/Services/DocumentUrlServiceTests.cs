@@ -453,6 +453,28 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
         return DocumentUrlService.GetLegacyRouteFormat(Guid.Parse(documentKey), culture, false);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GetLegacyRouteFormat_Hides_Only_The_First_Root_From_The_Path(bool isDraft)
+    {
+        var secondRoot = ContentBuilder.CreateSimpleContent(ContentType, "Second Root", null);
+        var contentSchedule = ContentScheduleCollection.CreateWithEntry(DateTime.UtcNow.AddMinutes(-5), null);
+        ContentService.Save(secondRoot, -1, contentSchedule);
+
+        var childOfSecondRoot = ContentBuilder.CreateSimpleContent(ContentType, "Child of Second Root", secondRoot);
+        ContentService.Save(childOfSecondRoot, -1, contentSchedule);
+
+        ContentService.PublishBranch(Textpage, PublishBranchFilter.IncludeUnpublished, ["*"]);
+        ContentService.PublishBranch(secondRoot, PublishBranchFilter.IncludeUnpublished, ["*"]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.AreEqual("/", DocumentUrlService.GetLegacyRouteFormat(Textpage.Key, "en-US", isDraft));
+            Assert.AreEqual("/second-root", DocumentUrlService.GetLegacyRouteFormat(secondRoot.Key, "en-US", isDraft));
+            Assert.AreEqual("/child-of-second-root", DocumentUrlService.GetLegacyRouteFormat(childOfSecondRoot.Key, "en-US", isDraft));
+        });
+    }
+
     [TestCase(TextpageKey, "en-US", "/")]
     [TestCase(SubPageKey, "en-US", "/text-page-1-custom")]  // Has non-terminating custom URL segment provider.
     [TestCase(SubPage2Key, "en-US", "/text-page-2-custom")] // Has terminating custom URL segment provider.
@@ -699,7 +721,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Act - check stored URL segments in database
         List<PublishedDocumentUrlSegment> storedSegments;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedSegments = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key)
@@ -729,7 +751,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Verify URLs are stored with NULL languageId (invariant)
         List<PublishedDocumentUrlSegment> segmentsBefore;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             segmentsBefore = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -753,7 +775,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Assert - URLs should now be stored with specific languageId
         List<PublishedDocumentUrlSegment> segmentsAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             segmentsAfter = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -779,7 +801,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Verify invariant URLs are stored with NULL languageId
         List<PublishedDocumentUrlSegment> invariantSegments;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             invariantSegments = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -803,7 +825,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Verify URLs are stored with specific languageId (variant)
         List<PublishedDocumentUrlSegment> variantSegments;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             variantSegments = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -819,7 +841,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Assert - URLs should now be stored with NULL languageId
         List<PublishedDocumentUrlSegment> segmentsAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             segmentsAfter = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -878,7 +900,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
             documentKeys.Add(content.Key);
         }
 
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.DocumentUrls);
 
         var database = ScopeAccessor.AmbientScope!.Database;
@@ -965,7 +987,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
     {
         ContentService.PublishBranch(Textpage, PublishBranchFilter.IncludeUnpublished, ["*"]);
 
-        using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var updateSql = ScopeAccessor.AmbientScope.SqlContext.Sql()

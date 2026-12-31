@@ -6,16 +6,19 @@ import type {
 	UmbTreeStartNode,
 } from '../types.js';
 import type { UmbTreeExpansionModel } from '../expansion-manager/types.js';
+import { resolveTreeStartNodes } from '../utils/index.js';
 import type { UmbDefaultTreeContext } from './default-tree.context.js';
 
 import { css, customElement, html, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
+import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { createExtensionElement } from '@umbraco-cms/backoffice/extension-api';
 import type { PropertyValueMap } from '@umbraco-cms/backoffice/external/lit';
 import { UmbInteractionMemoriesChangeEvent } from '@umbraco-cms/backoffice/interaction-memory';
 import type { UmbInteractionMemoryModel } from '@umbraco-cms/backoffice/interaction-memory';
 import { jsonStringComparison } from '@umbraco-cms/backoffice/observable-api';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 import '../components/tree-toolbar.element.js';
 
@@ -52,6 +55,7 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 				},
 				'umbTreeIsLoadingObserver',
 			);
+			this.observe(value.error, (error) => (this._error = error), 'umbTreeErrorObserver');
 		}
 		if (value?.view) {
 			this.observe(
@@ -108,6 +112,9 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 	@property({ type: Object, attribute: false })
 	startNode?: UmbTreeStartNode;
 
+	@property({ type: Array, attribute: false })
+	startNodes?: Array<UmbTreeStartNode>;
+
 	@property({ type: Boolean, attribute: false })
 	foldersOnly?: boolean = false;
 
@@ -126,8 +133,27 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 	@property({ attribute: false })
 	selectableFilter: (item: UmbTreeItemModelBase) => boolean = () => true;
 
+	#hasWarnedFilterDeprecation = false;
+
+	/**
+	 * @deprecated Deprecated since v17. The built-in tree does not apply this option. Use `selectableFilter` to prevent items from being selected instead. Scheduled for removal in Umbraco 21.
+	 */
 	@property({ attribute: false })
-	filter: (item: UmbTreeItemModelBase) => boolean = () => true;
+	public set filter(value: ((item: UmbTreeItemModelBase) => boolean) | undefined) {
+		if (value && !this.#hasWarnedFilterDeprecation) {
+			this.#hasWarnedFilterDeprecation = true;
+			new UmbDeprecation({
+				deprecated: 'The `filter` property of umb-tree is not applied by the built-in tree.',
+				removeInVersion: '21.0.0',
+				solution: 'Use `selectableFilter` to prevent items from being selected instead.',
+			}).warn();
+		}
+		this.#filter = value;
+	}
+	public get filter(): (item: UmbTreeItemModelBase) => boolean {
+		return this.#filter ?? (() => true);
+	}
+	#filter?: (item: UmbTreeItemModelBase) => boolean;
 
 	@property({ attribute: false })
 	expansion: UmbTreeExpansionModel = [];
@@ -155,6 +181,9 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 	@state()
 	private _initialLoadDone = false;
 
+	@state()
+	private _error?: Error;
+
 	#hasBeenLoading = false;
 
 	protected override async updated(
@@ -175,8 +204,10 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 			this._api!.setSelectOnly(this._selectionConfiguration.selectOnly);
 		}
 
-		if (_changedProperties.has('startNode')) {
-			this._api!.setStartNode(this.startNode);
+		if (_changedProperties.has('startNode') || _changedProperties.has('startNodes')) {
+			const { startNode, startNodes } = resolveTreeStartNodes(this.startNode, this.startNodes);
+			this._api!.setStartNodes?.(startNodes);
+			this._api!.setStartNode(startNode);
 		}
 
 		if (_changedProperties.has('hideTreeRoot')) {
@@ -196,7 +227,8 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 		}
 
 		if (_changedProperties.has('filter')) {
-			this._api!.filter = this.filter;
+			// eslint-disable-next-line @typescript-eslint/no-deprecated
+			this._api!.filter = this.#filter;
 		}
 
 		if (_changedProperties.has('expansion')) {
@@ -242,12 +274,18 @@ export class UmbDefaultTreeElement extends UmbLitElement {
 		// The empty state belongs to the children list, not a single view, so it is presented once here — mirroring
 		// the collection pattern. It is only relevant when the children are shown on their own (root hidden or drilled
 		// into a start node) and never in the sidebar menu.
-		if (this.isMenu || !(this.hideTreeRoot || this.startNode)) return nothing;
+		if (this.isMenu || !(this.hideTreeRoot || this.startNode || this.startNodes?.length)) return nothing;
 		if (!this._initialLoadDone) {
 			return html`<umb-view-loader></umb-view-loader>`;
 		}
 		if (this._isLoading || this._hasItems) return nothing;
-		return html`<div id="empty-state" class="uui-text"><h4>${this.localize.term('tree_noItems')}</h4></div>`;
+		return html`<div id="empty-state" class="uui-text"><h4>${this.#getEmptyStateText()}</h4></div>`;
+	}
+
+	#getEmptyStateText() {
+		if (!this._error) return this.localize.term('tree_noItems');
+		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
+		return this.localize.term(forbidden ? 'tree_loadForbiddenMessage' : 'tree_loadErrorMessage');
 	}
 
 	static override styles = [

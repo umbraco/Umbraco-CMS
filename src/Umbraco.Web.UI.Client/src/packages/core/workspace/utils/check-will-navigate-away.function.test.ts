@@ -1,7 +1,7 @@
 import { umbWorkspaceWillNavigateAway } from './check-will-navigate-away.function.js';
 import type { UmbWorkspaceRouteManager } from '../controllers/workspace-route-manager.controller.js';
 import type { UmbRoute } from '@umbraco-cms/backoffice/router';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const BASE = '/umbraco/section/content/workspace/document';
 

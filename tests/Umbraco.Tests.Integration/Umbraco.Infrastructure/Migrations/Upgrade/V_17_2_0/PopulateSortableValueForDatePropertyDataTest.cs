@@ -156,7 +156,7 @@ internal sealed class PopulateSortableValueForDatePropertyDataTest : UmbracoInte
 
     private async Task<List<PropertyDataDto>> GetPropertyDataWithSortableValues(int contentTypeId)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
             .Select<PropertyDataDto>()
             .From<PropertyDataDto>()
@@ -202,7 +202,7 @@ internal sealed class PopulateSortableValueForDatePropertyDataTest : UmbracoInte
 
     private async Task ClearSortableValues(int contentTypeId)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         var sql = $@"
 UPDATE umbracoPropertyData
 SET sortableValue = NULL
