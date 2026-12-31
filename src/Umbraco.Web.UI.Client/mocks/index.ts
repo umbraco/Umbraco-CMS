@@ -7,6 +7,8 @@ import type {
 	HttpResponse as HttpResponseType,
 	delay as delayType,
 	isCommonAssetRequest as isCommonAssetRequestType,
+	ws as wsType,
+	HttpHandler,
 } from 'msw';
 import { umbracoPath } from '@umbraco-cms/backoffice/utils';
 
@@ -39,8 +41,7 @@ export interface UmbMockServiceWorkerOptions extends StartOptions {
 
 	/**
 	 * Whether to use the custom service worker that bypasses static assets.
-	 * Set to true for Vite development (faster startup).
-	 * Tests should use false since they serve files from a different location.
+	 * Set to true when Vite serves the files (the dev server and the unit tests) for a faster startup.
 	 * @default false
 	 */
 	useCustomServiceWorker?: boolean;
@@ -60,7 +61,7 @@ export const startMockServiceWorker = async (config?: UmbMockServiceWorkerOption
 		onUnhandledRequest,
 		// Use custom service worker wrapper that bypasses static assets at the
 		// service worker level, avoiding expensive round-trips to main thread.
-		// This significantly improves startup performance in Vite development.
+		// This significantly improves startup performance in Vite development and the unit tests.
 		...(useCustomServiceWorker && {
 			serviceWorker: {
 				url: '/umbServiceWorker.js',
@@ -73,6 +74,21 @@ export const startMockServiceWorker = async (config?: UmbMockServiceWorkerOption
 // Re-export convenience functions for tests
 export { useMockSet, clearMockData } from './mock-manager.js';
 
+/**
+ * Overrides handlers for the duration of a test. Reset with `resetMockHandlers()`.
+ * @param {...HttpHandler} handlers - The handlers to use in addition to (or in place of) the default ones.
+ */
+export const useMockHandlers = (...handlers: Array<HttpHandler>) => {
+	worker.use(...handlers);
+};
+
+/**
+ * Removes any handlers added via `useMockHandlers()`, restoring the default handlers.
+ */
+export const resetMockHandlers = () => {
+	worker.resetHandlers();
+};
+
 declare global {
 	interface Window {
 		MockServiceWorker: {
@@ -81,6 +97,7 @@ declare global {
 			HttpResponse: typeof HttpResponseType;
 			delay: typeof delayType;
 			isCommonAssetRequest: typeof isCommonAssetRequestType;
+			ws: typeof wsType;
 		};
 	}
 }

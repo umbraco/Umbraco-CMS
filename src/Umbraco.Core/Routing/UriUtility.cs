@@ -138,12 +138,12 @@ public sealed class UriUtility
         // so it will be re-encoded anyway
         var path = uri.GetSafeAbsolutePath();
 
-        path = path.ToLower();
+        path = path.ToLowerInvariant();
         path = ToAppRelative(path); // strip vdir if any
 
         if (path != "/")
         {
-            path = path.TrimEnd(Constants.CharArrays.ForwardSlash);
+            path = path.TrimEnd('/');
 
             // perform fallback to root if the path was all slashes (i.e. https://some.where//////)
             if (path == string.Empty)

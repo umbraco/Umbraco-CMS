@@ -69,7 +69,8 @@ namespace Umbraco.Cms.Tests.Integration.TestServerTest
         {
             // Add a test auth scheme with a test auth handler to authn and assign the user
             services.AddAuthentication(TestAuthHandler.TestAuthenticationScheme)
-                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.TestAuthenticationScheme,
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
+                    TestAuthHandler.TestAuthenticationScheme,
                     options => { });
         }
 
@@ -239,7 +240,7 @@ namespace Umbraco.Cms.Tests.Integration.TestServerTest
                         context.HostingEnvironment = TestHelper.GetWebHostEnvironment();
                         ConfigureServices(services);
                         ConfigureTestServices(services);
-                        services.AddUnique(CreateLoggerFactory());
+                        services.AddUnique(_ => CreateLoggerFactory());
 
                         if (!TestOptions.Boot)
                         {

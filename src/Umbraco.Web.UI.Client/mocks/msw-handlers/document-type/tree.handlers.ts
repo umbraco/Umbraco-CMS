@@ -37,6 +37,13 @@ export const treeHandlers = [
 		const before = Number(url.searchParams.get('before'));
 		const after = Number(url.searchParams.get('after'));
 		const response = umbDocumentTypeMockDb.tree.getSiblingsOf({ targetId, before, after });
+		if (!response) return new HttpResponse(null, { status: 404, statusText: 'target not found' });
+		return HttpResponse.json(response);
+	}),
+
+	http.get(umbracoPath(`/tree${UMB_SLUG}/batch`), ({ request }) => {
+		const ids = new URL(request.url).searchParams.getAll('id');
+		const response = umbDocumentTypeMockDb.tree.getItems({ ids });
 		return HttpResponse.json(response);
 	}),
 ];

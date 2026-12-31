@@ -47,8 +47,11 @@ test('can insert preset value into textstring property that vary by culture and 
   await umbracoUi.content.clickSaveModalButtonAndWaitForContentToBeCreated();
 
   // Assert
-  const contentData = await umbracoApi.document.getByName(contentName);
-  expect(contentData.values[0].value).toBe(presetValue);
+  const [defaultValue] = await umbracoApi.document.getValuesByCultureAndSegmentForDocument(contentName, [
+    {culture: 'en-US', segment: null},
+  ]);
+  expect(defaultValue).toBeTruthy();
+  expect(defaultValue.value).toBe(presetValue);
 });
 
 test('can insert preset value into textstring property that vary by culture and segment in segment of default language', async ({umbracoApi, umbracoUi}) => {
@@ -62,7 +65,6 @@ test('can insert preset value into textstring property that vary by culture and 
   await umbracoUi.content.enterContentName(contentName);
   await umbracoUi.content.clickSaveButtonForContent();
   await umbracoUi.content.clickSaveModalButtonAndWaitForContentToBeCreated();
-  await umbracoUi.waitForTimeout(ConstantHelper.wait.short);
   await umbracoUi.content.clickSelectVariantButton();
   await umbracoUi.content.clickExpandSegmentButton(contentName);
   await umbracoUi.content.clickVariantAddModeButtonForLanguageName(vipMemberSegment);
@@ -88,7 +90,6 @@ test('can insert preset value into textstring property that vary by culture and 
   await umbracoUi.content.enterContentName(contentName);
   await umbracoUi.content.clickSaveButtonForContent();
   await umbracoUi.content.clickSaveModalButtonAndWaitForContentToBeCreated();
-  await umbracoUi.waitForTimeout(ConstantHelper.wait.short);
   await umbracoUi.content.clickSelectVariantButton();
   await umbracoUi.content.clickExpandSegmentButton(contentName);
   await umbracoUi.content.clickVariantAddModeButtonForLanguageName(vipMemberSegment);

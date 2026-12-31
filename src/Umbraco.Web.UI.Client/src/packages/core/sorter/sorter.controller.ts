@@ -9,7 +9,7 @@ const autoScrollSpeed = 16;
  *
  * @param {Element} el - The element to check for ability to scroll
  * @param {boolean} includeSelf - If true, the element itself will be included in the check
- * @returns {Element | null}
+ * @returns {Element | null} The closest scrollable parent element, or null if none is found
  */
 function getParentScrollElement(el: Element, includeSelf: boolean) {
 	if (!el || !el.getBoundingClientRect) return null;
@@ -239,7 +239,7 @@ export type UmbSorterConfig<T, ElementType extends HTMLElement = HTMLElement> = 
 
 /**
  * @class UmbSorterController
- * @implements {UmbControllerInterface}
+ * @augments {UmbControllerBase}
  * @description This controller can make user able to sort items.
  * @example
  *
@@ -338,7 +338,7 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 
 	/**
 	 * Enables the sorter, this will allow sorting to happen.
-	 * @returns {*}  {void}
+	 * @returns {void}
 	 * @memberof UmbSorterController
 	 */
 	enable(): void {
@@ -351,7 +351,7 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 
 	/**
 	 * Disables the sorter, this will prevent any sorting to happen.
-	 * @returns {*}  {void}
+	 * @returns {void}
 	 * @memberof UmbSorterController
 	 */
 	disable(): void {
@@ -399,7 +399,7 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 	}
 
 	#initialize = () => {
-		if (this.#isConnected === false) return;
+		if (this.#isConnected === false || this.#enabled === false) return;
 		if (this.#containerElement) {
 			// This can happen, so no need to show an error as it seems to be happening in some cases. We will just reject. [NL]
 			//console.error('Container element already initialized', this.#containerElement);
@@ -831,10 +831,20 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 		// But notice, this also count when releasing the mouse outside the sorters element, this i'm not sure if I agree on, would be ideal only to revert if ESC was pressed. [NL]
 		if (UmbSorterController.originalSorter && event?.dataTransfer != null && event.dataTransfer.dropEffect === 'none') {
 			// Revert move, to start position.
-			UmbSorterController.originalSorter.moveItemInModel(
-				UmbSorterController.originalIndex ?? 0,
-				UmbSorterController.activeSorter,
-			);
+			const originalSorter = UmbSorterController.originalSorter;
+			let revertIndex = UmbSorterController.originalIndex ?? 0;
+			// A local move counts the target index with the item still in place, so compensate when the item currently sits at or above the start position.
+			if (originalSorter === UmbSorterController.activeSorter) {
+				// Read the position from the model, as activeIndex is -1 after a move to the end.
+				const activeUnique = originalSorter.#config.getUniqueOfModel(UmbSorterController.activeItem);
+				const currentIndex = originalSorter.#model.findIndex(
+					(x) => originalSorter.#config.getUniqueOfModel(x) === activeUnique,
+				);
+				if (currentIndex <= revertIndex) {
+					revertIndex++;
+				}
+			}
+			originalSorter.moveItemInModel(revertIndex, UmbSorterController.activeSorter);
 		} else if (UmbSorterController.originalSorter === undefined) {
 			// The external dropped item, should be reverted back to where it came from.
 			// TODO: Revert back to original position.
@@ -890,7 +900,6 @@ export class UmbSorterController<T, ElementType extends HTMLElement = HTMLElemen
 		if (UmbSorterController.activeDragElement) {
 			UmbSorterController.activeDragElement.style.transform = '';
 			UmbSorterController.activeDragElement.draggable = false;
-			UmbSorterController.activeDragElement.removeEventListener('dragend', this.#handleDragEnd);
 		}
 
 		this.#removePlaceholderStyle();

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -22,6 +24,7 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
     private readonly IDocumentCacheService _documentCacheService;
     private readonly IPublishedContentTypeCache _publishedContentTypeCache;
     private readonly IMediaCacheService _mediaCacheService;
+    private readonly ICacheManager _cacheManager;
     private readonly IIdKeyMap _idKeyMap;
 
     /// <summary>
@@ -38,6 +41,7 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
     /// <param name="documentCacheService">The document cache service.</param>
     /// <param name="publishedContentTypeCache">The published content type cache.</param>
     /// <param name="mediaCacheService">The media cache service.</param>
+    [Obsolete("Please use the constructor with all parameters. Scheduled for removal in Umbraco 21.")]
     public ContentTypeCacheRefresher(
         AppCaches appCaches,
         IJsonSerializer serializer,
@@ -50,6 +54,50 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
         IDocumentCacheService documentCacheService,
         IPublishedContentTypeCache publishedContentTypeCache,
         IMediaCacheService mediaCacheService)
+        : this(
+            appCaches,
+            serializer,
+            idKeyMap,
+            contentTypeCommonRepository,
+            eventAggregator,
+            factory,
+            publishedModelFactory,
+            publishedContentTypeFactory,
+            documentCacheService,
+            publishedContentTypeCache,
+            mediaCacheService,
+            StaticServiceProvider.Instance.GetRequiredService<ICacheManager>())
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ContentTypeCacheRefresher" /> class.
+    /// </summary>
+    /// <param name="appCaches">The application caches.</param>
+    /// <param name="serializer">The JSON serializer.</param>
+    /// <param name="idKeyMap">The ID-key mapping service.</param>
+    /// <param name="contentTypeCommonRepository">The content type common repository.</param>
+    /// <param name="eventAggregator">The event aggregator.</param>
+    /// <param name="factory">The cache refresher notification factory.</param>
+    /// <param name="publishedModelFactory">The published model factory.</param>
+    /// <param name="publishedContentTypeFactory">The published content type factory.</param>
+    /// <param name="documentCacheService">The document cache service.</param>
+    /// <param name="publishedContentTypeCache">The published content type cache.</param>
+    /// <param name="mediaCacheService">The media cache service.</param>
+    /// <param name="cacheManager">The cache manager, providing the elements-level property value cache.</param>
+    public ContentTypeCacheRefresher(
+        AppCaches appCaches,
+        IJsonSerializer serializer,
+        IIdKeyMap idKeyMap,
+        IContentTypeCommonRepository contentTypeCommonRepository,
+        IEventAggregator eventAggregator,
+        ICacheRefresherNotificationFactory factory,
+        IPublishedModelFactory publishedModelFactory,
+        IPublishedContentTypeFactory publishedContentTypeFactory,
+        IDocumentCacheService documentCacheService,
+        IPublishedContentTypeCache publishedContentTypeCache,
+        IMediaCacheService mediaCacheService,
+        ICacheManager cacheManager)
         : base(appCaches, serializer, eventAggregator, factory)
     {
         _idKeyMap = idKeyMap;
@@ -59,6 +107,7 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
         _documentCacheService = documentCacheService;
         _publishedContentTypeCache = publishedContentTypeCache;
         _mediaCacheService = mediaCacheService;
+        _cacheManager = cacheManager;
     }
 
     #region Json
@@ -175,41 +224,42 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
         _publishedContentTypeFactory.NotifyDataTypeChanges();
         _publishedModelFactory.WithSafeLiveFactoryReset(() =>
         {
-            // Separate structural changes (RefreshMain) from non-structural changes (RefreshOther).
-            // Structural changes require a full memory cache rebuild, while non-structural changes
-            // only need the converted content cache cleared since ContentCacheNode only stores ContentTypeId.
-            var structuralDocumentTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.IsStructuralChange())
+            // Split changes into those that need the in-memory cache rebuilding (evicting the HybridCache
+            // entries by content type tag) and those that only need the converted content cache cleared.
+            // A structural change flagged RawDataUnaffected (a property removal) keeps its stored blob valid,
+            // so it belongs with the non-structural changes here — clearing the converted cache is enough.
+            var rebuildDocumentTypeIds = payloads
+                .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.RequiresRawDataRebuild())
                 .Select(x => x.Id)
                 .ToArray();
 
-            var nonStructuralDocumentTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.IsNonStructuralChange())
+            var convertedOnlyDocumentTypeIds = payloads
+                .Where(x => x.ItemType == nameof(IContentType) && x.ChangeTypes.RequiresConvertedCacheClearOnly())
                 .Select(x => x.Id)
                 .ToArray();
 
-            var structuralMediaTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.IsStructuralChange())
+            var rebuildMediaTypeIds = payloads
+                .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.RequiresRawDataRebuild())
                 .Select(x => x.Id)
                 .ToArray();
 
-            var nonStructuralMediaTypeIds = payloads
-                .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.IsNonStructuralChange())
+            var convertedOnlyMediaTypeIds = payloads
+                .Where(x => x.ItemType == nameof(IMediaType) && x.ChangeTypes.RequiresConvertedCacheClearOnly())
                 .Select(x => x.Id)
                 .ToArray();
 
-            // Full memory cache rebuild only for structural changes
-            if (structuralDocumentTypeIds.Length > 0)
+            // Full memory cache rebuild only for changes that affect the stored data
+            if (rebuildDocumentTypeIds.Length > 0)
             {
-                _documentCacheService.RebuildMemoryCacheByContentTypeAsync(structuralDocumentTypeIds).GetAwaiter().GetResult();
+                _documentCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildDocumentTypeIds).GetAwaiter().GetResult();
             }
 
-            if (structuralMediaTypeIds.Length > 0)
+            if (rebuildMediaTypeIds.Length > 0)
             {
-                _mediaCacheService.RebuildMemoryCacheByContentTypeAsync(structuralMediaTypeIds).GetAwaiter().GetResult();
+                _mediaCacheService.RebuildMemoryCacheByContentTypeAsync(rebuildMediaTypeIds).GetAwaiter().GetResult();
             }
 
-            // Clear the converted content cache for non-structural changes (HybridCache entries remain valid).
+            // Clear the converted content cache for the remaining changes (HybridCache entries remain valid).
             // In auto models builder mode (InMemoryAuto), the factory reset above invalidates ALL compiled
             // model types, so we must clear all entries to prevent stale instances of other types
             // (e.g. Model.Parent<T>()) from being returned. In non-auto modes, only affected types need clearing.
@@ -217,28 +267,33 @@ public sealed class ContentTypeCacheRefresher : PayloadCacheRefresherBase<Conten
 
             if (isAutoFactory)
             {
-                if (structuralDocumentTypeIds.Length > 0 || nonStructuralDocumentTypeIds.Length > 0)
+                if (rebuildDocumentTypeIds.Length > 0 || convertedOnlyDocumentTypeIds.Length > 0)
                 {
                     _documentCacheService.ClearConvertedContentCache();
                 }
 
-                if (structuralMediaTypeIds.Length > 0 || nonStructuralMediaTypeIds.Length > 0)
+                if (rebuildMediaTypeIds.Length > 0 || convertedOnlyMediaTypeIds.Length > 0)
                 {
                     _mediaCacheService.ClearConvertedContentCache();
                 }
             }
             else
             {
-                if (nonStructuralDocumentTypeIds.Length > 0)
+                if (convertedOnlyDocumentTypeIds.Length > 0)
                 {
-                    _documentCacheService.ClearConvertedContentCache(nonStructuralDocumentTypeIds);
+                    _documentCacheService.ClearConvertedContentCache(convertedOnlyDocumentTypeIds);
                 }
 
-                if (nonStructuralMediaTypeIds.Length > 0)
+                if (convertedOnlyMediaTypeIds.Length > 0)
                 {
-                    _mediaCacheService.ClearConvertedContentCache(nonStructuralMediaTypeIds);
+                    _mediaCacheService.ClearConvertedContentCache(convertedOnlyMediaTypeIds);
                 }
             }
+
+            // Elements-level property values are cached by content key and property alias, outside the converted
+            // content caches, so they can hold values converted for the previous type (or, in auto mode, built
+            // from discarded models). There's no way to find the affected entries, so the whole cache is cleared.
+            _cacheManager.ElementsCache.Clear();
         });
 
         // now we can trigger the event

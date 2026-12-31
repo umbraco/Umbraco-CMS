@@ -32,7 +32,10 @@ export class UmbUfmContentNameElement extends UmbUfmElementBase {
 							? (value as Record<string, unknown>)[this.alias]
 							: (value as unknown);
 
-					if (!temp) return;
+					if (!temp) {
+						this.value = '';
+						return;
+					}
 
 					const entityType = this.#getEntityType(temp);
 					const uniques = this.#getUniques(temp);

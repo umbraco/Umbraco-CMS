@@ -7,9 +7,12 @@ import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import { UmbDataPathVariantQuery, umbBindToValidation } from '@umbraco-cms/backoffice/validation';
 import { UMB_PROPERTY_DATASET_CONTEXT, isNameablePropertyDatasetContext } from '@umbraco-cms/backoffice/property';
 import { UUIInputEvent } from '@umbraco-cms/backoffice/external/uui';
-import type { UmbEntityVariantModel, UmbEntityVariantOptionModel } from '@umbraco-cms/backoffice/variant';
+import type {
+	UmbEntityVariantModel,
+	UmbEntityVariantOptionModel,
+	UmbPublishableVariantState,
+} from '@umbraco-cms/backoffice/variant';
 import type { UUIInputElement, UUIPopoverContainerElement } from '@umbraco-cms/backoffice/external/uui';
-import type { DocumentVariantStateModel as UmbPublishableVariantState } from '@umbraco-cms/backoffice/external/backend-api';
 import { UMB_HINT_CONTEXT } from '@umbraco-cms/backoffice/hint';
 import type { UmbHint, UmbVariantHint } from '@umbraco-cms/backoffice/hint';
 import { createObservablePart, observeMultiple } from '@umbraco-cms/backoffice/observable-api';
@@ -222,10 +225,12 @@ export class UmbWorkspaceSplitViewVariantSelectorElement<
 	}
 
 	#switchVariant(variant: VariantOptionModelType) {
+		this._popoverElement?.hidePopover();
 		this.#splitViewContext?.switchVariant(UmbVariantId.Create(variant));
 	}
 
 	#openSplitView(variant: VariantOptionModelType) {
+		this._popoverElement?.hidePopover();
 		this.#splitViewContext?.openSplitView(UmbVariantId.Create(variant));
 	}
 
@@ -686,10 +691,11 @@ export class UmbWorkspaceSplitViewVariantSelectorElement<
 
 			.variant.selected:before {
 				background-color: var(--uui-color-current);
-				border-radius: 0 4px 4px 0;
+				border-start-end-radius: 4px;
+				border-end-end-radius: 4px;
 				bottom: 8px;
 				content: '';
-				left: 0;
+				inset-inline-start: 0;
 				pointer-events: none;
 				position: absolute;
 				top: 8px;
@@ -706,13 +712,13 @@ export class UmbWorkspaceSplitViewVariantSelectorElement<
 				padding: var(--uui-size-space-2) var(--uui-size-space-6);
 				font-weight: bold;
 				width: 100%;
-				text-align: left;
+				text-align: start;
 				font-size: 14px;
 				cursor: pointer;
 			}
 
 			.expand-area + .switch-button {
-				padding-left: var(--uui-size-space-1);
+				padding-inline-start: var(--uui-size-space-1);
 			}
 
 			.switch-button:hover {
@@ -753,14 +759,14 @@ export class UmbWorkspaceSplitViewVariantSelectorElement<
 			.switch-button.add-mode {
 				position: relative;
 				color: var(--uui-palette-dusty-grey-dark);
-				padding-left: var(--uui-size-space-4);
+				padding-inline-start: var(--uui-size-space-4);
 			}
 
 			.segment-variant > .switch-button {
-				padding-left: var(--uui-size-space-6);
+				padding-inline-start: var(--uui-size-space-6);
 			}
 			.segment-variant > .switch-button:not(.add-mode) {
-				padding-left: var(--uui-size-16);
+				padding-inline-start: var(--uui-size-16);
 			}
 
 			.switch-button.add-mode:after {
@@ -786,13 +792,13 @@ export class UmbWorkspaceSplitViewVariantSelectorElement<
 
 			.add-icon {
 				font-size: var(--uui-type-small-size);
-				margin-right: var(--uui-size-space-4);
+				margin-inline-end: var(--uui-size-space-4);
 			}
 
 			.split-view {
 				position: absolute;
 				top: 0;
-				right: 0;
+				inset-inline-end: 0;
 				bottom: 1px;
 				display: none;
 				background-color: var(--uui-color-surface);
