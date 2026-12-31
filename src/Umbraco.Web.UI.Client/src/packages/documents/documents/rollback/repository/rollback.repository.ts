@@ -73,8 +73,8 @@ export class UmbDocumentRollbackRepository extends UmbControllerBase implements 
 		return await this.#dataSource.setPreventCleanup(versionId, preventCleanup);
 	}
 
-	async rollback(versionId: string, culture?: string) {
-		return await this.#dataSource.rollback(versionId, culture);
+	async rollback(versionId: string, culture?: string, entityUnique?: string) {
+		return await this.#dataSource.rollback(versionId, culture, entityUnique);
 	}
 
 	/**
