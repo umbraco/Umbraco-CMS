@@ -100,7 +100,6 @@ export class UmbPreviewSegmentElement extends UmbLitElement {
 		css`
 			:host {
 				display: flex;
-				border-left: 1px solid var(--uui-color-header-contrast);
 				--uui-button-font-weight: 400;
 				--uui-button-padding-left-factor: 3;
 				--uui-button-padding-right-factor: 3;

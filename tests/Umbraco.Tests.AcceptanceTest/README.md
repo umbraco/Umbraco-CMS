@@ -229,6 +229,10 @@ The test suite is organized into multiple Playwright projects (see `playwright.c
 | `externalLoginAzureADB2C` | Azure AD B2C authentication tests |
 | `unattendedInstallConfig` | Installation tests (no auth required) |
 | `smtp` | Email/SMTP tests |
+| `environmentPermissionsCreateDenied` | Environment permission tests with Create denied |
+| `environmentPermissionsUpdateDenied` | Environment permission tests with Update denied |
+| `environmentPermissionsDeleteDenied` | Environment permission tests with Delete denied |
+| `environmentPermissionsAllDenied` | Environment permission tests with Create, Update and Delete denied |
 
 ---
 

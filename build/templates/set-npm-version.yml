@@ -4,10 +4,15 @@ parameters:
 
 steps:
   - bash: |
+      set -euo pipefail
       echo "##[command]Install nbgv"
       dotnet tool install --tool-path . nbgv
       echo "##[command]Running nbgv get-version"
       PACKAGE_VERSION=$(nbgv get-version -v NpmPackageVersion)
+      if [ -z "$PACKAGE_VERSION" ]; then
+        echo "##[error]nbgv returned no version"
+        exit 1
+      fi
       echo "##[command]Running npm pkg set version"
       echo "##[debug]Version: $PACKAGE_VERSION"
       cd ${{ parameters.workingDirectory }}

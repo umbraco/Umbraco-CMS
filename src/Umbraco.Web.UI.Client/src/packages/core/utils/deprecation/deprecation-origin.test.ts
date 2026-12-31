@@ -1,5 +1,5 @@
 import { umbParseDeprecationOrigin, umbShouldLogDeprecation } from './deprecation-origin.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 // A production-style core URL for the deprecation util itself (so core is recognisable).
 const SELF_URL = 'https://example.com/umbraco/backoffice/packages/core/utils/index.js';

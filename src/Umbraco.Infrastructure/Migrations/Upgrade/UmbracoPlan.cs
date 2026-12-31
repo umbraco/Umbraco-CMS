@@ -109,6 +109,7 @@ public partial class UmbracoPlan : MigrationPlan
 
         // To 17.10.0
         To<V_17_10_0.RepairDocumentUrlSegmentsAndAliases>("{5B8E2C47-91D3-4A6F-B2E8-7C1D0F3A9E54}");
+        To<V_17_10_0.AddEnvironmentIdentifier>("{88FC7160-9CF3-42B6-B1F4-3329950546CD}");
 
         // To 18.0.0
         To<V_18_0_0.AddElementContainerPermissions>("{D00BB11A-DDF8-47C4-B58E-150C123BB3BB}");
@@ -122,6 +123,7 @@ public partial class UmbracoPlan : MigrationPlan
 
         // To 18.5.0
         To<V_18_5_0.RepairDocumentUrlSegmentsAndAliases>("{2156143B-68FA-4A60-96DF-044BEE4C9A3A}");
+        To<V_18_5_0.AddEnvironmentIdentifier>("{8057432A-4905-4192-8E14-42E407AD30D3}");
     }
 
     /// <summary>

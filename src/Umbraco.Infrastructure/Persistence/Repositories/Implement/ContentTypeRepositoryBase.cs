@@ -105,7 +105,7 @@ internal abstract class ContentTypeRepositoryBase<TEntity> : EntityRepositoryBas
     /// <param name="moving">The content type entity to move.</param>
     /// <param name="container">The target <see cref="EntityContainer"/> to move the entity into, or <c>null</c> to move to the root.</param>
     /// <returns>
-    /// An <see cref="IEnumerable{MoveEventInfo{TEntity}}"/> containing information about the moved entity and all its descendants that were updated as part of the move operation.
+    /// An <see cref="IEnumerable{T}"/> of <see cref="MoveEventInfo{TEntity}"/> containing information about the moved entity and all its descendants that were updated as part of the move operation.
     /// </returns>
     public IEnumerable<MoveEventInfo<TEntity>> Move(TEntity moving, EntityContainer? container)
     {

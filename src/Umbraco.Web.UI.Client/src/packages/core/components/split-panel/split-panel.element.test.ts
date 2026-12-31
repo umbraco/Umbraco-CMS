@@ -1,5 +1,6 @@
 import { UmbSplitPanelElement } from './split-panel.element.js';
-import { expect, fixture, html, oneEvent } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, oneEvent } from '@open-wc/testing-helpers';
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 

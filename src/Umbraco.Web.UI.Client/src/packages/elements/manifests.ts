@@ -18,6 +18,8 @@ import { manifests as searchManifests } from './search/manifests.js';
 import { manifests as treeManifests } from './tree/manifests.js';
 import { manifests as workspaceManifests } from './workspace/manifests.js';
 import { manifests as userPermissionsManifests } from './user-permissions/manifests.js';
+import { manifests as permissionManifests } from './permissions/manifests.js';
+import * as entryPointModule from './entry-point.js';
 
 // Ensure global components are registered (if needed, this could be moved to a `backofficeEntryPoint` [LK])
 import './global-components/index.js';
@@ -43,4 +45,11 @@ export const manifests: Array<UmbExtensionManifest> = [
 	...treeManifests,
 	...workspaceManifests,
 	...userPermissionsManifests,
+	...permissionManifests,
+	{
+		name: 'Element Backoffice Entry Point',
+		alias: 'Umb.BackofficeEntryPoint.Element',
+		type: 'backofficeEntryPoint',
+		js: entryPointModule,
+	},
 ];

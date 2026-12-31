@@ -105,6 +105,9 @@ export class DataTypeApiHelper {
 
     for (const dataType of this.api.itemsOf(jsonDataTypes)) {
       if (dataType.name === name) {
+        if (dataType.isFolder) {
+          return this.getFolder(dataType.id);
+        }
         return this.get(dataType.id);
       } else if (dataType.isContainer || dataType.hasChildren) {
         const result = await this.recurseChildren(name, dataType.id, false);

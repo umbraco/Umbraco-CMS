@@ -1,6 +1,7 @@
 import type { UmbLogViewerSavedSearchesOverviewElement } from './log-viewer-saved-searches-overview.element.js';
 import { expectLastCharacterAfterTheRest } from '../../../../log-viewer-text-direction.test-utils.js';
-import { aTimeout, expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html } from '@open-wc/testing-helpers';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 
 import '../../../../../../libs/context-api/provide/context-provider.element.js';

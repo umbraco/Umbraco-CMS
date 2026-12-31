@@ -95,7 +95,7 @@ const handlers = [
 	...manifestsHandlers.manifestEmptyHandlers,
 ];
 
-/* TODO: find solution to run with different handlers across vite mocks and web-test-runner mocks
+/* TODO: find solution to run with different handlers across vite mocks and unit test mocks
 switch (import.meta.env.VITE_UMBRACO_INSTALL_STATUS) {
 	case 'must-install':
 		handlers.push(serverHandlers.serverMustInstallHandler);

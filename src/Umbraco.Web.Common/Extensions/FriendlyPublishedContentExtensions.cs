@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
@@ -889,6 +890,17 @@ public static class FriendlyPublishedContentExtensions
         string term,
         string? indexName = null)
         => content.SearchChildren(ExamineManager, UmbracoContextAccessor, term, indexName);
+
+    /// <summary>
+    ///     Gets the published content or media item an internal link points to.
+    /// </summary>
+    /// <param name="link">The link.</param>
+    /// <returns>
+    ///     The published item, or <c>null</c> for external links, when the item cannot be found, or when there is no
+    ///     current Umbraco context.
+    /// </returns>
+    public static IPublishedContent? Content(this Link link)
+        => link.Content(UmbracoContextAccessor);
 
     // There is a lot of overlap between published content and published element extensions. To avoid duplicate code,
     // we delegate to the published element extensions with this.

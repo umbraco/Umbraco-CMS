@@ -519,7 +519,7 @@ internal sealed class DocumentUrlPersistenceTests : UmbracoIntegrationTest
         // Leave only rows without a language, as a variant document has after the rewrite that follows changing its
         // content type from invariant to variant never happened. Each kind of row is still present, so only the
         // language tells that the document's rows are missing.
-        using (ICoreScope scope = CoreScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = CoreScopeProvider.CreateCoreScope())
         {
             DocumentUrlRepository.DeleteByDocumentKey([variantPage.Key]);
             DocumentUrlRepository.Save(

@@ -1,5 +1,5 @@
 import { ensureLocalPath } from './ensure-local-path.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('ensureLocalPath', () => {
 	it('should return the same URL if it is a local URL', () => {

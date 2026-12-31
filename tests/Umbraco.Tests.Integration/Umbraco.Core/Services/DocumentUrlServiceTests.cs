@@ -722,7 +722,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Act - check stored URL segments in database
         List<PublishedDocumentUrlSegment> storedSegments;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             storedSegments = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key)
@@ -752,7 +752,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Verify URLs are stored with NULL languageId (invariant)
         List<PublishedDocumentUrlSegment> segmentsBefore;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             segmentsBefore = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -776,7 +776,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Assert - URLs should now be stored with specific languageId
         List<PublishedDocumentUrlSegment> segmentsAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             segmentsAfter = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -802,7 +802,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Verify invariant URLs are stored with NULL languageId
         List<PublishedDocumentUrlSegment> invariantSegments;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             invariantSegments = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -826,7 +826,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Verify URLs are stored with specific languageId (variant)
         List<PublishedDocumentUrlSegment> variantSegments;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             variantSegments = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -842,7 +842,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
 
         // Assert - URLs should now be stored with NULL languageId
         List<PublishedDocumentUrlSegment> segmentsAfter;
-        using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             segmentsAfter = DocumentUrlRepository.GetAll()
                 .Where(s => s.DocumentKey == Subpage.Key && s.IsDraft == false)
@@ -901,7 +901,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
             documentKeys.Add(content.Key);
         }
 
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.DocumentUrls);
 
         var database = ScopeAccessor.AmbientScope!.Database;
@@ -988,7 +988,7 @@ internal sealed class DocumentUrlServiceTests : UmbracoIntegrationTestWithConten
     {
         ContentService.PublishBranch(Textpage, PublishBranchFilter.IncludeUnpublished, ["*"]);
 
-        using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (var scope = CoreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var updateSql = ScopeAccessor.AmbientScope.SqlContext.Sql()
