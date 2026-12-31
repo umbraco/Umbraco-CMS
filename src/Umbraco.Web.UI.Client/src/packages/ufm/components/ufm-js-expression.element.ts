@@ -1,7 +1,8 @@
 import { UMB_UFM_CONTEXT } from '../contexts/ufm.context.js';
 import { UMB_UFM_RENDER_CONTEXT } from './ufm-render/ufm-render.context.js';
+import { UmbUfmJsExpressionParser } from './ufm-js-expression.parser.js';
 import { customElement, state } from '@umbraco-cms/backoffice/external/lit';
-import { EvalAstFactory, Parser } from '@umbraco-cms/backoffice/external/heximal-expressions';
+import { EvalAstFactory } from '@umbraco-cms/backoffice/external/heximal-expressions';
 import { UmbLruCache } from '@umbraco-cms/backoffice/cache';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import type { Expression, Scope } from '@umbraco-cms/backoffice/external/heximal-expressions';
@@ -43,7 +44,7 @@ export class UmbUfmJsExpressionElement extends UmbLitElement {
 
 		if (ast === undefined && !expressionCache.has(expression)) {
 			try {
-				ast = new Parser(expression, astFactory).parse();
+				ast = new UmbUfmJsExpressionParser(expression, astFactory).parse();
 			} catch {
 				console.error(`Error parsing expression: \`${expression}\``);
 			}
