@@ -7,4 +7,21 @@
   <area alias="validation">
     <key alias="invalidColor">The selected color '%0%' is not one of the available options.</key>
   </area>
+  <area alias="analytics">
+    <key alias="minimalLevelDescription">We will only send an anonymized site ID and environment ID to let us know that the site exists.</key>
+    <key alias="basicLevelDescription">We will send an anonymized site ID and environment ID, Umbraco version, and packages installed</key>
+    <key alias="detailedLevelDescription">
+      <![CDATA[
+          We will send:
+          <ul>
+            <li>Anonymized site ID and environment ID, Umbraco version, and packages installed.</li>
+            <li>Number of: Root nodes, Content nodes, Macros, Media, Document Types, Property Types, Compositions, Templates, Languages, Domains, User Group, Users, Members, Backoffice external login providers, Webhooks, rich text datatypes, blocks used in rich text datatypes, and Property Editors in use.</li>
+            <li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li>
+            <li>Configuration settings: Modelsbuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li>
+          </ul>
+          <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.
+          <br>By choosing "Detailed" you agree to current and future anonymized information being collected.</em>
+       ]]>
+    </key>
+  </area>
 </language>

@@ -183,8 +183,16 @@ internal sealed class MemberTypeRepository : ContentTypeRepositoryBase<IMemberTy
         entity.ResetDirtyProperties();
     }
 
+    /// <inheritdoc />
+    protected override void PersistDeletedItem(IMemberType entity)
+    {
+        MarkCacheWritten<IMember>();
+        base.PersistDeletedItem(entity);
+    }
+
     protected override void PersistUpdatedItem(IMemberType entity)
     {
+        MarkCacheWritten<IMember>();
         ValidateAlias(entity);
 
         // Updates Modified date

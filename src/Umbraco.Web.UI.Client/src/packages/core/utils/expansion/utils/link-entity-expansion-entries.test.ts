@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { linkEntityExpansionEntries } from './link-entity-expansion-entries';
 
 describe('LinkEntityExpansionEntries', () => {

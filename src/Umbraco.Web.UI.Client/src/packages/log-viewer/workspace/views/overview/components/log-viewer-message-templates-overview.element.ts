@@ -61,7 +61,7 @@ export class UmbLogViewerMessageTemplatesOverviewElement extends UmbLitElement {
 												href=${`section/settings/workspace/logviewer/view/search/?lq=${encodeURIComponent(
 													`@MessageTemplate='${template.messageTemplate}'`,
 												)}`}>
-												<span>${template.messageTemplate}</span> <span>${template.count}</span>
+												<bdi>${template.messageTemplate}</bdi> <span>${template.count}</span>
 											</a>
 										</uui-table-cell>
 									</uui-table-row>`,
