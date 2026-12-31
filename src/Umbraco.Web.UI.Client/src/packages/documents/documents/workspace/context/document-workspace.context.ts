@@ -17,10 +17,13 @@ import {
 import { UmbDocumentValidationRepository } from '../../repository/validation/index.js';
 import { UMB_DOCUMENT_CONFIGURATION_CONTEXT } from '../../index.js';
 import { UMB_DOCUMENTS_SECTION_PATH } from '../../../section/paths.js';
-import { UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD, UMB_DOCUMENT_WORKSPACE_ALIAS } from '../constants.js';
+import {
+	UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
+	UMB_DOCUMENT_WORKSPACE_ALIAS,
+	UMB_DOCUMENT_WORKSPACE_VIEW_EDIT_ALIAS,
+} from '../constants.js';
 import { UmbContentDetailWorkspaceContextBase } from '@umbraco-cms/backoffice/content';
 import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
-import { UmbDocumentBlueprintDetailRepository } from '@umbraco-cms/backoffice/document-blueprint';
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
 import { UmbPreviewController } from '@umbraco-cms/backoffice/preview';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
@@ -29,12 +32,13 @@ import {
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
-import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
 import type { UmbWorkspaceActionExecutionOptions } from '@umbraco-cms/backoffice/workspace';
 import type { UmbContentWorkspaceContext } from '@umbraco-cms/backoffice/content';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
-import type { UmbDocumentTypeDetailModel } from '@umbraco-cms/backoffice/document-type';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
+import type { UmbDocumentTypeDetailModel } from '@umbraco-cms/backoffice/document-type';
+import { UMB_DOCUMENT_TYPE_ENTITY_TYPE } from '@umbraco-cms/backoffice/document-type';
+import { UmbDocumentBlueprintDetailRepository } from '@umbraco-cms/backoffice/document-blueprint';
 
 type ContentModel = UmbDocumentDetailModel;
 type ContentTypeModel = UmbDocumentTypeDetailModel;
@@ -76,6 +80,7 @@ export class UmbDocumentWorkspaceContext
 			contentValidationRepository: UmbDocumentValidationRepository,
 			skipValidationOnSubmit: false,
 			ignoreValidationResultOnSubmit: true,
+			contentEditorViewAlias: UMB_DOCUMENT_WORKSPACE_VIEW_EDIT_ALIAS,
 			contentVariantScaffold: UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
 			contentTypePropertyName: 'documentType',
 			saveModalToken: UMB_DOCUMENT_SAVE_MODAL,

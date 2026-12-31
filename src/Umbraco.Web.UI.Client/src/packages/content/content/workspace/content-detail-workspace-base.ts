@@ -15,7 +15,6 @@ import { UmbContentTypeVarianceChangeRedirectController } from './content-type-v
 import { mergeObservables, observeMultiple, UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 import { firstValueFrom, map } from '@umbraco-cms/backoffice/external/rxjs';
 import { umbOpenModal } from '@umbraco-cms/backoffice/modal';
-import { UmbContentTypeStructureManager } from '@umbraco-cms/backoffice/content-type';
 import { UmbDataTypeItemRepositoryManager } from '@umbraco-cms/backoffice/data-type';
 import { UmbDeprecation, UmbReadOnlyVariantGuardManager } from '@umbraco-cms/backoffice/utils';
 import {
@@ -43,6 +42,8 @@ import {
 } from '@umbraco-cms/backoffice/property';
 import { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
+import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
+import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import {
 	UMB_VALIDATION_EMPTY_LOCALIZATION_KEY,
 	UmbDataPathVariantQuery,
@@ -52,7 +53,6 @@ import {
 } from '@umbraco-cms/backoffice/validation';
 import type { ClassConstructor } from '@umbraco-cms/backoffice/extension-api';
 import type { Observable } from '@umbraco-cms/backoffice/external/rxjs';
-import type { UmbContentTypeDetailModel, UmbPropertyTypeModel } from '@umbraco-cms/backoffice/content-type';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import type { UmbDetailRepository, UmbDetailRepositoryConstructor } from '@umbraco-cms/backoffice/repository';
@@ -61,6 +61,8 @@ import type { UmbLanguageDetailModel } from '@umbraco-cms/backoffice/language';
 import type { UmbPropertyTypePresetModel, UmbPropertyTypePresetModelTypeModel } from '@umbraco-cms/backoffice/property';
 import type { UmbModalToken } from '@umbraco-cms/backoffice/modal';
 import type { UmbSegmentModel } from '@umbraco-cms/backoffice/segment';
+import type { UmbContentTypeDetailModel, UmbPropertyTypeModel } from '@umbraco-cms/backoffice/content-type';
+import { UmbContentTypeStructureManager } from '@umbraco-cms/backoffice/content-type';
 
 export interface UmbContentDetailWorkspaceContextArgs<
 	DetailModelType extends UmbContentDetailModel<VariantModelType>,
@@ -74,6 +76,12 @@ export interface UmbContentDetailWorkspaceContextArgs<
 	contentValidationRepository?: ClassConstructor<UmbContentValidationRepository<DetailModelType>>;
 	skipValidationOnSubmit?: boolean;
 	ignoreValidationResultOnSubmit?: boolean;
+	/**
+	 * The alias of the workspace view that edits the content's properties. Validation hints for properties are
+	 * routed to this view, so it can indicate which of its tabs hold invalid properties.
+	 * When omitted, the default of `UmbContentValidationToHintsManager` applies.
+	 */
+	contentEditorViewAlias?: string;
 	contentVariantScaffold: VariantModelType;
 	contentTypePropertyName: string;
 	collectionAlias?: string;
@@ -208,6 +216,8 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 	#saveModalToken?: UmbModalToken<UmbContentVariantPickerData<VariantOptionModelType>, UmbContentVariantPickerValue>;
 	#contentTypePropertyName: string;
 
+	#localize = new UmbLocalizationController(this);
+
 	constructor(
 		host: UmbControllerHost,
 		args: UmbContentDetailWorkspaceContextArgs<
@@ -232,6 +242,7 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 		this.#validationRepositoryClass = args.contentValidationRepository;
 		this.#validateOnSubmit = args.skipValidationOnSubmit ? !args.skipValidationOnSubmit : true;
 		this.#ignoreValidationResultOnSubmit = args.ignoreValidationResultOnSubmit ?? false;
+
 		this.structure = new UmbContentTypeStructureManager<ContentTypeDetailModelType>(this, contentTypeDetailRepository);
 		this.variesByCulture = this.structure.ownerContentTypeObservablePart((x) => x?.variesByCulture);
 		this.variesBySegment = this.structure.ownerContentTypeObservablePart((x) => x?.variesBySegment);
@@ -258,6 +269,7 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 			this.structure,
 			this.validationContext,
 			this.view.hints,
+			args.contentEditorViewAlias ? [args.contentEditorViewAlias] : undefined,
 		);
 
 		new UmbContentDetailWorkspaceTypeTransformController(this as any, this._data);
@@ -1055,11 +1067,22 @@ export abstract class UmbContentDetailWorkspaceContextBase<
 				await this.performCreateOrUpdate(variantIds, saveData);
 				this.evaluateValidationMode();
 			} else {
+				await this.#notifyValidationPreventedSave();
 				return Promise.reject('Validation issues prevent saving');
 			}
 		} else {
 			await this.performCreateOrUpdate(variantIds, saveData);
 		}
+	}
+
+	async #notifyValidationPreventedSave() {
+		const notificationContext = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+		notificationContext?.peek('danger', {
+			data: {
+				headline: this.#localize.term('speechBubbles_validationFailedHeader'),
+				message: this.#localize.term('speechBubbles_validationFailedMessage'),
+			},
+		});
 	}
 
 	public validateVariantsAndSubmit(

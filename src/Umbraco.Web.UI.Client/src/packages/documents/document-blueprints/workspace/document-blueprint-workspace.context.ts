@@ -7,26 +7,29 @@ import {
 	UMB_CREATE_DOCUMENT_BLUEPRINT_WORKSPACE_PATH_PATTERN,
 	UMB_DOCUMENT_BLUEPRINT_ROOT_WORKSPACE_PATH,
 } from '../paths.js';
-import { UMB_DOCUMENT_BLUEPRINT_WORKSPACE_ALIAS } from './constants.js';
+import {
+	UMB_DOCUMENT_BLUEPRINT_WORKSPACE_ALIAS,
+	UMB_DOCUMENT_BLUEPRINT_WORKSPACE_VIEW_EDIT_ALIAS,
+} from './constants.js';
 import { UMB_SETTINGS_SECTION_PATHNAME } from '@umbraco-cms/backoffice/settings';
 import {
 	UMB_WORKSPACE_EDIT_PATH_PATTERN,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
-import {
-	type UmbDocumentTypeDetailModel,
-	UmbDocumentTypeDetailRepository,
-} from '@umbraco-cms/backoffice/document-type';
 import type { UmbVariantId } from '@umbraco-cms/backoffice/variant';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbContentDetailWorkspaceContextBase, type UmbContentWorkspaceContext } from '@umbraco-cms/backoffice/content';
+import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
 import {
 	UMB_DOCUMENT_COLLECTION_ALIAS,
 	UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
 	UMB_EDIT_DOCUMENT_WORKSPACE_PATH_PATTERN,
 } from '@umbraco-cms/backoffice/document';
-import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
+import {
+	type UmbDocumentTypeDetailModel,
+	UmbDocumentTypeDetailRepository,
+} from '@umbraco-cms/backoffice/document-type';
 
 type ContentModel = UmbDocumentBlueprintDetailModel;
 type ContentTypeModel = UmbDocumentTypeDetailModel;
@@ -51,6 +54,7 @@ export class UmbDocumentBlueprintWorkspaceContext
 			contentVariantScaffold: UMB_DOCUMENT_DETAIL_MODEL_VARIANT_SCAFFOLD,
 			contentTypePropertyName: 'documentType',
 			ignoreValidationResultOnSubmit: true,
+			contentEditorViewAlias: UMB_DOCUMENT_BLUEPRINT_WORKSPACE_VIEW_EDIT_ALIAS,
 		});
 
 		this.observe(

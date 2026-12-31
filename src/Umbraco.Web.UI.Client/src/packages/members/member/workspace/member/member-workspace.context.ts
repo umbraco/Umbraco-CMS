@@ -11,14 +11,10 @@ import {
 } from '../../paths.js';
 import {
 	UMB_MEMBER_WORKSPACE_ALIAS,
+	UMB_MEMBER_WORKSPACE_VIEW_CONTENT_ALIAS,
 	UMB_MEMBER_WORKSPACE_VIEW_MEMBER_ALIAS,
 	UMB_MEMBER_DETAIL_MODEL_VARIANT_SCAFFOLD,
 } from './constants.js';
-import {
-	UMB_MEMBER_TYPE_ENTITY_TYPE,
-	UmbMemberTypeDetailRepository,
-	type UmbMemberTypeDetailModel,
-} from '@umbraco-cms/backoffice/member-type';
 import {
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
@@ -30,6 +26,11 @@ import { ensurePathEndsWithSlash } from '@umbraco-cms/backoffice/utils';
 import { UmbValueValidator } from '@umbraco-cms/backoffice/validation';
 import type { UmbValueValidatorArgs } from '@umbraco-cms/backoffice/validation';
 import { UmbEntityContentTypeEntityContext } from '@umbraco-cms/backoffice/content-type';
+import {
+	UMB_MEMBER_TYPE_ENTITY_TYPE,
+	UmbMemberTypeDetailRepository,
+	type UmbMemberTypeDetailModel,
+} from '@umbraco-cms/backoffice/member-type';
 
 type ContentModel = UmbMemberDetailModel;
 type ContentTypeModel = UmbMemberTypeDetailModel;
@@ -59,6 +60,7 @@ export class UmbMemberWorkspaceContext
 			detailRepositoryAlias: UMB_MEMBER_DETAIL_REPOSITORY_ALIAS,
 			contentTypeDetailRepository: UmbMemberTypeDetailRepository,
 			contentValidationRepository: UmbMemberValidationRepository,
+			contentEditorViewAlias: UMB_MEMBER_WORKSPACE_VIEW_CONTENT_ALIAS,
 			contentVariantScaffold: UMB_MEMBER_DETAIL_MODEL_VARIANT_SCAFFOLD,
 			contentTypePropertyName: 'memberType',
 		});
