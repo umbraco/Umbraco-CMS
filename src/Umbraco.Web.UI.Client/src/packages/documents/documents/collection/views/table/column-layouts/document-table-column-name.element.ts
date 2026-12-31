@@ -32,15 +32,35 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 		this.#resolver.observe(this.#resolver.name, (name) => (this._name = name || ''));
 	}
 
+	#onOpenClick(e: Event) {
+		e.stopPropagation();
+		this.value.onOpen?.();
+	}
+
 	override render() {
 		if (!this.value) return nothing;
-		if (!this.value.editPath) return nothing;
 		if (!this._name) return nothing;
-		return html`<uui-button compact href=${this.value.editPath} label=${this._name}></uui-button>`;
+
+		if (this.value.href) {
+			return html`<uui-button compact href=${this.value.href} label=${this._name}></uui-button>`;
+		}
+
+		if (this.value.onOpen) {
+			return html`<uui-button compact label=${this._name} @click=${this.#onOpenClick}>${this._name}</uui-button>`;
+		}
+
+		return html`<span>${this._name}</span>`;
 	}
 
 	static override styles = [
 		css`
+			/* The cap keeps long names from taking the other columns' width; the minimum, which column sizing ignores, fills the column. */
+			:host {
+				display: block;
+				max-inline-size: 300px;
+				min-inline-size: 100%;
+			}
+
 			uui-button {
 				text-align: left;
 			}

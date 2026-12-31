@@ -50,7 +50,7 @@ export class UmbCodeBlockElement extends UmbLitElement {
 	override render() {
 		return html`
 			${this.#renderHeader()}
-			<pre><uui-scroll-container><code><slot></slot></code></uui-scroll-container></pre>
+			<pre dir="ltr"><uui-scroll-container><code><slot></slot></code></uui-scroll-container></pre>
 		`; // Avoid breaks between elements of <pre></pre>
 	}
 
@@ -58,11 +58,16 @@ export class UmbCodeBlockElement extends UmbLitElement {
 		if (!this.language && !this.copy) return;
 		return html`
 			<div id="header">
-				<span id="lang">${this.language}</span>
+				<span id="lang" dir="auto">${this.language}</span>
 				${when(
 					this.copy,
 					() => html`
-						<uui-button color=${this._copyState === 'idle' ? 'default' : 'positive'} .label=${this._copyState === 'idle' ? this.localize.term('general_copy') : this.localize.term('general_copied')} @click=${this.copyCode}>
+						<uui-button
+							color=${this._copyState === 'idle' ? 'default' : 'positive'}
+							.label=${this._copyState === 'idle'
+								? this.localize.term('general_copy')
+								: this.localize.term('general_copied')}
+							@click=${this.copyCode}>
 							${when(
 								this._copyState === 'idle',
 								() => html`<uui-icon name="copy"></uui-icon> <umb-localize key="general_copy">Copy</umb-localize>`,
@@ -116,7 +121,7 @@ export class UmbCodeBlockElement extends UmbLitElement {
 			}
 
 			#lang {
-				margin-left: 16px;
+				margin-inline-start: 16px;
 				font-weight: bold;
 			}
 

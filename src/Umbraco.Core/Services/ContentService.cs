@@ -272,7 +272,9 @@ public class ContentService : RepositoryService, IContentService
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var rollingBackNotification = new ContentRollingBackNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(rollingBackNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(evtMsgs);
@@ -289,7 +291,7 @@ public class ContentService : RepositoryService, IContentService
             {
                 // Log the error/warning
                 _logger.LogError(
-                    "User '{UserId}' was unable to rollback content '{ContentId}' to version '{VersionId}'", userId, id, versionId);
+                    "User '{UserId}' was unable to rollback content '{ContentId}' (key '{ContentKey}') to version '{VersionId}'", userId, id, content.Key, versionId);
             }
             else
             {
@@ -297,7 +299,7 @@ public class ContentService : RepositoryService, IContentService
                     new ContentRolledBackNotification(content, evtMsgs).WithStateFrom(rollingBackNotification));
 
                 // Logging & Audit message
-                _logger.LogInformation("User '{UserId}' rolled back content '{ContentId}' to version '{VersionId}'", userId, id, versionId);
+                _logger.LogInformation("User '{UserId}' rolled back content '{ContentId}' (key '{ContentKey}') to version '{VersionId}'", userId, id, content.Key, versionId);
                 Audit(AuditType.RollBack, userId, id, $"Content '{content.Name}' was rolled back to version '{versionId}'");
             }
 
@@ -963,7 +965,12 @@ public class ContentService : RepositoryService, IContentService
     }
 
     /// <inheritdoc />
+    [Obsolete("Please use the method overload with all parameters. Scheduled for removal in Umbraco 19.")]
     public IEnumerable<IContent> GetPagedDescendants(int id, long pageIndex, int pageSize, out long totalChildren, IQuery<IContent>? filter = null, Ordering? ordering = null)
+        => GetPagedDescendants(id, pageIndex, pageSize, out totalChildren, propertyAliases: null, filter: filter, ordering: ordering);
+
+    /// <inheritdoc />
+    public IEnumerable<IContent> GetPagedDescendants(int id, long pageIndex, int pageSize, out long totalRecords, string[]? propertyAliases, IQuery<IContent>? filter, Ordering? ordering)
     {
         ordering ??= Ordering.By("Path");
 
@@ -978,14 +985,14 @@ public class ContentService : RepositoryService, IContentService
                     _entityRepository.GetAllPaths(Constants.ObjectTypes.Document, id).ToArray();
                 if (contentPath.Length == 0)
                 {
-                    totalChildren = 0;
+                    totalRecords = 0;
                     return Enumerable.Empty<IContent>();
                 }
 
-                return GetPagedLocked(GetPagedDescendantQuery(contentPath[0].Path), pageIndex, pageSize, out totalChildren, filter, ordering);
+                return GetPagedLocked(GetPagedDescendantQuery(contentPath[0].Path), pageIndex, pageSize, out totalRecords, filter, ordering, propertyAliases);
             }
 
-            return GetPagedLocked(null, pageIndex, pageSize, out totalChildren, filter, ordering);
+            return GetPagedLocked(null, pageIndex, pageSize, out totalRecords, filter, ordering, propertyAliases);
         }
     }
 
@@ -1000,7 +1007,7 @@ public class ContentService : RepositoryService, IContentService
         return query;
     }
 
-    private IEnumerable<IContent> GetPagedLocked(IQuery<IContent>? query, long pageIndex, int pageSize, out long totalChildren, IQuery<IContent>? filter, Ordering? ordering)
+    private IEnumerable<IContent> GetPagedLocked(IQuery<IContent>? query, long pageIndex, int pageSize, out long totalChildren, IQuery<IContent>? filter, Ordering? ordering, string[]? propertyAliases = null)
     {
         if (pageIndex < 0)
         {
@@ -1017,7 +1024,7 @@ public class ContentService : RepositoryService, IContentService
             throw new ArgumentNullException(nameof(ordering));
         }
 
-        return _documentRepository.GetPage(query, pageIndex, pageSize, out totalChildren, propertyAliases: null, filter, ordering);
+        return _documentRepository.GetPage(query, pageIndex, pageSize, out totalChildren, propertyAliases, filter, ordering);
     }
 
     /// <summary>
@@ -1242,7 +1249,9 @@ public class ContentService : RepositoryService, IContentService
             scope.WriteLock(Constants.Locks.ContentTree);
 
             var savingNotification = new ContentSavingNotification(content, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -1320,7 +1329,9 @@ public class ContentService : RepositoryService, IContentService
             scope.WriteLock(Constants.Locks.ContentTree);
 
             var savingNotification = new ContentSavingNotification(contentsA, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -1497,7 +1508,9 @@ public class ContentService : RepositoryService, IContentService
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
         var savingNotification = new ContentSavingNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
@@ -1512,7 +1525,7 @@ public class ContentService : RepositoryService, IContentService
             content.PublishCulture(impact, DateTime.UtcNow, _propertyEditorCollection);
         }
 
-        PublishResult result = CommitDocumentChangesInternal(scope, content, evtMsgs, allLangs, savingNotification.State, userId);
+        PublishResult result = CommitDocumentChangesInternal(scope, content, evtMsgs, allLangs, savingNotification.State, userId, raiseSavedNotification: true);
         scope.Complete();
         return result;
     }
@@ -1551,7 +1564,9 @@ public class ContentService : RepositoryService, IContentService
         // Change state to publishing
         content.PublishedState = PublishedState.Publishing;
         var savingNotification = new ContentSavingNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
@@ -1566,7 +1581,7 @@ public class ContentService : RepositoryService, IContentService
         // we don't care about the response here, this response will be rechecked below but we need to set the culture info values now.
         content.PublishCulture(impact, DateTime.UtcNow, _propertyEditorCollection);
 
-        PublishResult result = CommitDocumentChangesInternal(scope, content, evtMsgs, allLangs, savingNotification.State, userId);
+        PublishResult result = CommitDocumentChangesInternal(scope, content, evtMsgs, allLangs, savingNotification.State, userId, raiseSavedNotification: true);
         scope.Complete();
         return result;
     }
@@ -1621,7 +1636,9 @@ public class ContentService : RepositoryService, IContentService
             var allLangs = _languageRepository.GetMany().ToList();
 
             var savingNotification = new ContentSavingNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
@@ -1699,7 +1716,9 @@ public class ContentService : RepositoryService, IContentService
             scope.WriteLock(Constants.Locks.ContentTree);
 
             var savingNotification = new ContentSavingNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
@@ -1722,6 +1741,10 @@ public class ContentService : RepositoryService, IContentService
     /// <param name="userId"></param>
     /// <param name="branchOne"></param>
     /// <param name="branchRoot"></param>
+    /// <param name="raiseSavedNotification">
+    ///     Whether to raise a <see cref="ContentSavedNotification" /> once the document is persisted. Enabled by the
+    ///     save-and-publish entry points, which combine a save and a publish, so the paired Saved notification still fires.
+    /// </param>
     /// <param name="eventMessages"></param>
     /// <returns></returns>
     /// <remarks>
@@ -1740,7 +1763,8 @@ public class ContentService : RepositoryService, IContentService
         IDictionary<string, object?>? notificationState,
         int userId,
         bool branchOne = false,
-        bool branchRoot = false)
+        bool branchRoot = false,
+        bool raiseSavedNotification = false)
     {
         if (scope == null)
         {
@@ -1781,6 +1805,22 @@ public class ContentService : RepositoryService, IContentService
             ? content.CultureInfos?.Values.Where(x => x.IsDirty()).Select(x => x.Culture).ToList()
             : null;
 
+        // For a save-and-publish, capture the saved cultures the same way (and at the same point) as the standalone
+        // Save path - before persistence resets change tracking - so the Saved notification honours the same
+        // SavedCultures contract: the changed cultures for variant content, or the "*" marker for changed invariant content.
+        IReadOnlyCollection<string>? savedCultures = null;
+        if (raiseSavedNotification)
+        {
+            if (variesByCulture)
+            {
+                savedCultures = culturesChanging;
+            }
+            else
+            {
+                savedCultures = content.IsDirty() ? ["*"] : [];
+            }
+        }
+
         var isNew = !content.HasIdentity;
         TreeChangeTypes changeType = isNew ? TreeChangeTypes.RefreshNode : TreeChangeTypes.RefreshBranch;
         var previouslyPublished = content.HasIdentity && content.Published;
@@ -1820,10 +1860,12 @@ public class ContentService : RepositoryService, IContentService
             if (publishResult.Success)
             {
                 // raise Publishing notification
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(
                         new ContentPublishingNotification(content, eventMessages).WithState(notificationState)))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
-                    _logger.LogInformation("Document {ContentName} (id={ContentId}) cannot be published: {Reason}", content.Name, content.Id, "publishing was cancelled");
+                    _logger.LogInformation("Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}", content.Name, content.Id, content.Key, "publishing was cancelled");
                     return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, eventMessages, content);
                 }
 
@@ -1920,6 +1962,19 @@ public class ContentService : RepositoryService, IContentService
 
         // Persist the document
         SaveDocument(content);
+
+        // A save-and-publish is also a save, so raise the paired Saved notification (https://github.com/umbraco/Umbraco-CMS/issues/23523).
+        // Positioned here, after the document is actually persisted, so it does not fire on the cancelled-publishing or
+        // concurrency-violation paths above, which return before reaching this point.
+        if (raiseSavedNotification)
+        {
+            scope.Notifications.Publish(
+                new ContentSavedNotification(
+                    content,
+                    eventMessages,
+                    BuildCultureMap(content, savedCultures))
+                .WithState(notificationState));
+        }
 
         // we have tried to unpublish - won't happen in a branch
         if (unpublishing)
@@ -2114,7 +2169,9 @@ public class ContentService : RepositoryService, IContentService
                     }
 
                     var savingNotification = new ContentSavingNotification(d, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
                     if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                     {
                         results.Add(new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, d));
                         continue;
@@ -2133,7 +2190,7 @@ public class ContentService : RepositoryService, IContentService
                     PublishResult result = CommitDocumentChangesInternal(scope, d, evtMsgs, allLangs.Value, savingNotification.State, d.WriterId);
                     if (result.Success == false)
                     {
-                        _logger.LogError(null, "Failed to publish document id={DocumentId}, reason={Reason}.", d.Id, result.Result);
+                        _logger.LogError(null, "Failed to publish document id={DocumentId}, key={DocumentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
                     }
 
                     results.Add(result);
@@ -2146,7 +2203,7 @@ public class ContentService : RepositoryService, IContentService
                     PublishResult result = Unpublish(d, userId: d.WriterId);
                     if (result.Success == false)
                     {
-                        _logger.LogError(null, "Failed to unpublish document id={DocumentId}, reason={Reason}.", d.Id, result.Result);
+                        _logger.LogError(null, "Failed to unpublish document id={DocumentId}, key={DocumentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
                     }
 
                     results.Add(result);
@@ -2185,7 +2242,9 @@ public class ContentService : RepositoryService, IContentService
                         continue; // shouldn't happen but no point in processing this document if there's nothing there
                     }
                     var savingNotification = new ContentSavingNotification(d, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
                     if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
                     {
                         results.Add(new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, d));
                         continue;
@@ -2211,8 +2270,9 @@ public class ContentService : RepositoryService, IContentService
                         if (invalidProperties != null && invalidProperties.Length > 0)
                         {
                             _logger.LogWarning(
-                                "Scheduled publishing will fail for document {DocumentId} and culture {Culture} because of invalid properties {InvalidProperties}",
+                                "Scheduled publishing will fail for document {DocumentId} (key {DocumentKey}) and culture {Culture} because of invalid properties {InvalidProperties}",
                                 d.Id,
+                                d.Key,
                                 culture,
                                 string.Join(",", invalidProperties.Select(x => x.Alias)));
                         }
@@ -2241,7 +2301,7 @@ public class ContentService : RepositoryService, IContentService
 
                     if (result.Success == false)
                     {
-                        _logger.LogError(null, "Failed to publish document id={DocumentId}, reason={Reason}.", d.Id, result.Result);
+                        _logger.LogError(null, "Failed to publish document id={DocumentId}, key={DocumentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
                     }
 
                     results.Add(result);
@@ -2265,7 +2325,7 @@ public class ContentService : RepositoryService, IContentService
 
                     if (result.Success == false)
                     {
-                        _logger.LogError(null, "Failed to publish document id={DocumentId}, reason={Reason}.", d.Id, result.Result);
+                        _logger.LogError(null, "Failed to publish document id={DocumentId}, key={DocumentKey}, reason={Reason}.", d.Id, d.Key, result.Result);
                     }
 
                     results.Add(result);
@@ -2392,7 +2452,9 @@ public class ContentService : RepositoryService, IContentService
         return cultures.Select(x => x.EnsureCultureCode()!).ToArray();
     }
 
-    private static bool ProvidedCulturesIndicatePublishAll(string[] cultures) => cultures.Length == 0 || (cultures.Length == 1 && cultures[0] == "invariant");
+    // An empty array means "publish all". "invariant" may also appear more than once, for example when a caller
+    // sends it once per segment. Duplicates are tolerated here as they are for actual culture codes.
+    private static bool ProvidedCulturesIndicatePublishAll(string[] cultures) => cultures.All(culture => culture == "invariant");
 
     /// <summary>
     /// Publishes a branch of content items starting from the specified document.
@@ -2485,7 +2547,7 @@ public class ContentService : RepositoryService, IContentService
 
                 // important to order by Path ASC so make it explicit in case defaults change
                 // ReSharper disable once RedundantArgumentDefaultValue
-                foreach (IContent d in GetPagedDescendants(document.Id, page, pageSize, out _, ordering: Ordering.By("Path", Direction.Ascending)))
+                foreach (IContent d in GetPagedDescendants(document.Id, page, pageSize, out _, propertyAliases: null, filter: null, ordering: Ordering.By("Path", Direction.Ascending)))
                 {
                     count++;
 
@@ -2581,7 +2643,9 @@ public class ContentService : RepositoryService, IContentService
         }
 
         var savingNotification = new ContentSavingNotification(document, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, document);
         }
@@ -2640,7 +2704,9 @@ public class ContentService : RepositoryService, IContentService
         {
             scope.WriteLock(Constants.Locks.ContentTree);
 
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(new ContentDeletingNotification(content, eventMessages)))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -2684,7 +2750,7 @@ public class ContentService : RepositoryService, IContentService
         while (total > 0)
         {
             // get descendants - ordered from deepest to shallowest
-            IEnumerable<IContent> descendants = GetPagedDescendants(content.Id, 0, pageSize, out total, ordering: Ordering.By("Path", Direction.Descending));
+            IEnumerable<IContent> descendants = GetPagedDescendants(content.Id, 0, pageSize, out total, propertyAliases: null, filter: null, ordering: Ordering.By("Path", Direction.Descending));
             foreach (IContent c in descendants)
             {
                 DoDelete(c);
@@ -2716,7 +2782,9 @@ public class ContentService : RepositoryService, IContentService
 
             var deletingVersionsNotification =
                 new ContentDeletingVersionsNotification(id, evtMsgs, dateToRetain: versionDate);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -2750,7 +2818,9 @@ public class ContentService : RepositoryService, IContentService
             scope.WriteLock(Constants.Locks.ContentTree);
 
             var deletingVersionsNotification = new ContentDeletingVersionsNotification(id, evtMsgs, versionId);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;
@@ -2800,7 +2870,9 @@ public class ContentService : RepositoryService, IContentService
 
             var movingToRecycleBinNotification =
                 new ContentMovingToRecycleBinNotification(moveEventInfo, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(movingToRecycleBinNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages); // causes rollback
@@ -2896,7 +2968,9 @@ public class ContentService : RepositoryService, IContentService
             var moveEventInfo = new MoveEventInfo<IContent>(content, content.Path, parentId, parentKey);
 
             var movingNotification = new ContentMovingNotification(moveEventInfo, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(movingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages); // causes rollback
@@ -2911,15 +2985,7 @@ public class ContentService : RepositoryService, IContentService
             // trashed and are re-homed under the recycle bin root - see PerformMoveLocked
             var leaveDescendantsInRecycleBin = includeDescendants is false && content.Trashed && parentId != Constants.System.RecycleBinContent;
 
-            // if the content was trashed under another content, and so has a published version,
-            // it cannot move back as published but has to be unpublished first - that's for the
-            // root content, everything underneath will retain its published status
-            if (content.Trashed && content.Published)
-            {
-                // however, it had been masked when being trashed, so there's no need for
-                // any special event here - just change its state
-                content.PublishedState = PublishedState.Unpublishing;
-            }
+            string[]? culturesUnpublishedByRestore = UnpublishRestoredRoot(content);
 
             PerformMoveLocked(content, parentId, parent, userId, moves, trashed, includeDescendants);
 
@@ -2933,12 +2999,16 @@ public class ContentService : RepositoryService, IContentService
                     .Where(x => x.ParentId == Constants.System.RecycleBinContent)
                     .ToArray();
                 scope.Notifications.Publish(
-                    new ContentTreeChangeNotification(content.Yield().Concat(rehomedChildren), TreeChangeTypes.RefreshBranch, eventMessages));
+                    new ContentTreeChangeNotification(
+                        rehomedChildren
+                            .Select(child => new TreeChange<IContent>(child, TreeChangeTypes.RefreshBranch))
+                            .Prepend(new TreeChange<IContent>(content, TreeChangeTypes.RefreshBranch, null, culturesUnpublishedByRestore)),
+                        eventMessages));
             }
             else
             {
                 scope.Notifications.Publish(
-                    new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshBranch, eventMessages));
+                    new ContentTreeChangeNotification(content, TreeChangeTypes.RefreshBranch, null, culturesUnpublishedByRestore, eventMessages));
             }
 
             // changes
@@ -2958,6 +3028,30 @@ public class ContentService : RepositoryService, IContentService
             scope.Complete();
             return OperationResult.Succeed(eventMessages);
         }
+    }
+
+    // A root restored from the recycle bin can't come back published; its descendants keep their status.
+    // Report the cultures unpublished here so publish status and caches update. A root that was already
+    // unpublished reports an empty set rather than null: saving it rewrites its culture flags, so its
+    // publish status still has to be read again.
+    private static string[]? UnpublishRestoredRoot(IContent content)
+    {
+        if (content.Trashed is false)
+        {
+            return null;
+        }
+
+        if (content.Published is false)
+        {
+            return [];
+        }
+
+        string[] unpublishedCultures = content.ContentType.VariesByCulture()
+            ? content.PublishedCultures.ToArray()
+            : ["*"];
+        content.UnpublishCulture("*");
+        content.PublishedState = PublishedState.Unpublishing;
+        return unpublishedCultures;
     }
 
     // MUST be called from within WriteLock
@@ -3089,7 +3183,9 @@ public class ContentService : RepositoryService, IContentService
 
             var emptyingRecycleBinNotification = new ContentEmptyingRecycleBinNotification(contents, eventMessages);
             var deletingContentNotification = new ContentDeletingNotification(contents, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(emptyingRecycleBinNotification) || scope.Notifications.PublishCancelable(deletingContentNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -3190,7 +3286,9 @@ public class ContentService : RepositoryService, IContentService
             scope.WriteLock(Constants.Locks.ContentTree);
 
             TryGetParentKey(parentId, out Guid? parentKey);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(new ContentCopyingNotification(content, copy, parentId, parentKey, eventMessages)))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return null;
@@ -3245,7 +3343,7 @@ public class ContentService : RepositoryService, IContentService
                 while (page * pageSize < total)
                 {
                     IEnumerable<IContent> descendants =
-                        GetPagedDescendants(content.Id, page++, pageSize, out total);
+                        GetPagedDescendants(content.Id, page++, pageSize, out total, propertyAliases: null, filter: null, ordering: null);
                     foreach (IContent descendant in descendants)
                     {
                         // when copying a branch into itself, the copy of a root would be seen as a descendant
@@ -3264,7 +3362,9 @@ public class ContentService : RepositoryService, IContentService
                         IContent descendantCopy = descendant.DeepCloneWithResetIdentities();
                         descendantCopy.ParentId = parentId;
 
+#pragma warning disable CS0618 // Type or member is obsolete
                         if (scope.Notifications.PublishCancelable(new ContentCopyingNotification(descendant, descendantCopy, parentId, parentKey, eventMessages)))
+#pragma warning restore CS0618 // Type or member is obsolete
                         {
                             continue;
                         }
@@ -3342,7 +3442,9 @@ public class ContentService : RepositoryService, IContentService
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var sendingToPublishNotification = new ContentSendingToPublishNotification(content, evtMsgs);
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(sendingToPublishNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return false;
@@ -3497,13 +3599,17 @@ public class ContentService : RepositoryService, IContentService
         var savingNotification = new ContentSavingNotification(itemsA, eventMessages);
 
         // raise cancelable sorting event
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(sortingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return OperationResult.Cancel(eventMessages);
         }
 
         // raise cancelable saving event
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             return OperationResult.Cancel(eventMessages);
         }
@@ -3558,13 +3664,11 @@ public class ContentService : RepositoryService, IContentService
 
     private static bool HasUnsavedChanges(IContent content) => content.HasIdentity is false || content.IsDirty();
 
-    private const int MaxContentNameLength = 255;
-
     private static void EnsureNameLengthIsValid(IContent content)
     {
-        if (content.Name?.Length > MaxContentNameLength)
+        if (content.Name?.Length > Constants.Validation.MaxNameLength)
         {
-            throw new InvalidOperationException($"Name cannot be more than {MaxContentNameLength} characters in length.");
+            throw new InvalidOperationException($"Name cannot be more than {Constants.Validation.MaxNameLength} characters in length.");
         }
     }
 
@@ -3794,9 +3898,10 @@ public class ContentService : RepositoryService, IContentService
         if (content.PublishedState != PublishedState.Publishing && content.PublishedVersionId == 0)
         {
             _logger.LogInformation(
-                "Document {ContentName} (id={ContentId}) cannot be published: {Reason}",
+                "Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}",
                 content.Name,
                 content.Id,
+                content.Key,
                 "document does not have published values");
             return new PublishResult(PublishResultType.FailedPublishNothingToPublish, evtMsgs, content);
         }
@@ -3814,12 +3919,12 @@ public class ContentService : RepositoryService, IContentService
                     if (!variesByCulture)
                     {
                         _logger.LogInformation(
-                            "Document {ContentName} (id={ContentId}) cannot be published: {Reason}", content.Name, content.Id, "document has expired");
+                            "Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}", content.Name, content.Id, content.Key, "document has expired");
                     }
                     else
                     {
                         _logger.LogInformation(
-                            "Document {ContentName} (id={ContentId}) culture {Culture} cannot be published: {Reason}", content.Name, content.Id, culture, "document culture has expired");
+                            "Document {ContentName} (id={ContentId}, key={ContentKey}) culture {Culture} cannot be published: {Reason}", content.Name, content.Id, content.Key, culture, "document culture has expired");
                     }
 
                     return new PublishResult(
@@ -3832,17 +3937,19 @@ public class ContentService : RepositoryService, IContentService
                     if (!variesByCulture)
                     {
                         _logger.LogInformation(
-                            "Document {ContentName} (id={ContentId}) cannot be published: {Reason}",
+                            "Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}",
                             content.Name,
                             content.Id,
+                            content.Key,
                             "document is awaiting release");
                     }
                     else
                     {
                         _logger.LogInformation(
-                            "Document {ContentName} (id={ContentId}) culture {Culture} cannot be published: {Reason}",
+                            "Document {ContentName} (id={ContentId}, key={ContentKey}) culture {Culture} cannot be published: {Reason}",
                             content.Name,
                             content.Id,
+                            content.Key,
                             culture,
                             "document has culture awaiting release");
                     }
@@ -3856,9 +3963,10 @@ public class ContentService : RepositoryService, IContentService
 
                 case ContentStatus.Trashed:
                     _logger.LogInformation(
-                        "Document {ContentName} (id={ContentId}) cannot be published: {Reason}",
+                        "Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}",
                         content.Name,
                         content.Id,
+                        content.Key,
                         "document is trashed");
                     return new PublishResult(PublishResultType.FailedPublishIsTrashed, evtMsgs, content);
             }
@@ -3873,9 +3981,10 @@ public class ContentService : RepositoryService, IContentService
             if (!pathIsOk)
             {
                 _logger.LogInformation(
-                    "Document {ContentName} (id={ContentId}) cannot be published: {Reason}",
+                    "Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}",
                     content.Name,
                     content.Id,
+                    content.Key,
                     "parent is not published");
                 return new PublishResult(PublishResultType.FailedPublishPathNotPublished, evtMsgs, content);
             }
@@ -3922,18 +4031,20 @@ public class ContentService : RepositoryService, IContentService
             if (culturesUnpublishing?.Count > 0)
             {
                 _logger.LogInformation(
-                    "Document {ContentName} (id={ContentId}) cultures: {Cultures} have been unpublished.",
+                    "Document {ContentName} (id={ContentId}, key={ContentKey}) cultures: {Cultures} have been unpublished.",
                     content.Name,
                     content.Id,
+                    content.Key,
                     string.Join(",", culturesUnpublishing));
             }
 
             if (culturesPublishing?.Count > 0)
             {
                 _logger.LogInformation(
-                    "Document {ContentName} (id={ContentId}) cultures: {Cultures} have been published.",
+                    "Document {ContentName} (id={ContentId}, key={ContentKey}) cultures: {Cultures} have been published.",
                     content.Name,
                     content.Id,
+                    content.Key,
                     string.Join(",", culturesPublishing));
             }
 
@@ -3950,7 +4061,7 @@ public class ContentService : RepositoryService, IContentService
             return new PublishResult(PublishResultType.SuccessPublishCulture, evtMsgs, content);
         }
 
-        _logger.LogInformation("Document {ContentName} (id={ContentId}) has been published.", content.Name, content.Id);
+        _logger.LogInformation("Document {ContentName} (id={ContentId}, key={ContentKey}) has been published.", content.Name, content.Id, content.Key);
         return new PublishResult(evtMsgs, content);
     }
 
@@ -3970,12 +4081,14 @@ public class ContentService : RepositoryService, IContentService
     {
         // raise Unpublishing notification
         ContentUnpublishingNotification notification = new ContentUnpublishingNotification(content, evtMsgs).WithState(notificationState);
+#pragma warning disable CS0618 // Type or member is obsolete
         var notificationResult = scope.Notifications.PublishCancelable(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         if (notificationResult)
         {
             _logger.LogInformation(
-                "Document {ContentName} (id={ContentId}) cannot be unpublished: unpublishing was cancelled.", content.Name, content.Id);
+                "Document {ContentName} (id={ContentId}, key={ContentKey}) cannot be unpublished: unpublishing was cancelled.", content.Name, content.Id, content.Key);
             return new PublishResult(PublishResultType.FailedUnpublishCancelledByEvent, evtMsgs, content);
         }
 
@@ -4016,7 +4129,7 @@ public class ContentService : RepositoryService, IContentService
         if (pastReleases.Count > 0)
         {
             _logger.LogInformation(
-                "Document {ContentName} (id={ContentId}) had its release date removed, because it was unpublished.", content.Name, content.Id);
+                "Document {ContentName} (id={ContentId}, key={ContentKey}) had its release date removed, because it was unpublished.", content.Name, content.Id, content.Key);
         }
 
         _documentRepository.PersistContentSchedule(content, contentSchedule);
@@ -4024,7 +4137,7 @@ public class ContentService : RepositoryService, IContentService
         // change state to unpublishing
         content.PublishedState = PublishedState.Unpublishing;
 
-        _logger.LogInformation("Document {ContentName} (id={ContentId}) has been unpublished.", content.Name, content.Id);
+        _logger.LogInformation("Document {ContentName} (id={ContentId}, key={ContentKey}) has been unpublished.", content.Name, content.Id, content.Key);
         return attempt;
     }
 
@@ -4072,7 +4185,9 @@ public class ContentService : RepositoryService, IContentService
                 return;
             }
 
+#pragma warning disable CS0618 // Type or member is obsolete
             if (scope.Notifications.PublishCancelable(new ContentDeletingNotification(contents, eventMessages)))
+#pragma warning restore CS0618 // Type or member is obsolete
             {
                 scope.Complete();
                 return;

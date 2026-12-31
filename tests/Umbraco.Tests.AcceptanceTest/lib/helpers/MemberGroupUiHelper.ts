@@ -46,16 +46,22 @@ export class MemberGroupUiHelper extends UiBaseLocators {
     const memberGroupLink = this.page.getByRole('link', {name: memberGroupName});
     await expect(async () => {
       if (!(await memberGroupLink.isVisible())) {
-        await this.clickMemberGroupsSidebarButton();
+        await this.reopenMemberGroupsSidebar();
       }
       await expect(memberGroupLink).toBeVisible({timeout: ConstantHelper.timeout.short});
     }).toPass({timeout: ConstantHelper.timeout.veryLong});
     await this.click(memberGroupLink);
   }
 
+  private async reopenMemberGroupsSidebar() {
+    await this.goToSection(ConstantHelper.sections.content, true, true);
+    await this.goToSection(ConstantHelper.sections.members, true, true);
+    await this.clickMemberGroupsSidebarButton();
+  }
+
   async isMemberGroupNameVisible(memberGroupName: string, isVisible: boolean = true) {
     const memberGroupNameLocator = this.memberGroupView.filter({hasText: memberGroupName});
-    return await this.isVisible(memberGroupNameLocator, isVisible, ConstantHelper.wait.short);
+    return await this.isVisible(memberGroupNameLocator, isVisible);
   }
 
   async clickMemberGroupsMenu() {

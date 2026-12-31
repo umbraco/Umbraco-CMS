@@ -16,7 +16,7 @@ export class PartialViewUiHelper extends UiBaseLocators {
     this.newEmptyPartialViewBtn = this.partialViewCreateModal.locator('umb-ref-item', {hasText: 'Empty partial view'});
     this.newPartialViewFromSnippetBtn = this.partialViewCreateModal.locator('umb-ref-item', {hasText: 'Partial view from snippet'});
     this.partialViewTree = page.locator('umb-tree[alias="Umb.Tree.PartialView"]');
-    this.partialViewUiLoader = page.getByTestId('workspace:partial-view').locator('uui-loader');
+    this.partialViewUiLoader = page.getByTestId('workspace:partial-view').locator('umb-code-editor uui-loader');
     this.newFolderThreeDots = this.partialViewCreateModal.locator('umb-ref-item', {hasText: 'Folder'});
   }
 
@@ -55,7 +55,7 @@ export class PartialViewUiHelper extends UiBaseLocators {
 
   async enterPartialViewContent(partialViewContent: string) {
     // The waits in this method is currently needed as the test will fail with expects
-    await this.waitUntilPartialViewLoaderIsNoLongerVisible();
+    await this.waitForCodeEditorToLoad();
     await this.enterMonacoEditorValue(partialViewContent);
     // We need this wait, to be sure that the partial view content is loaded.
     await this.page.waitForTimeout(ConstantHelper.wait.short);

@@ -19,9 +19,14 @@ public class ReportSiteJob : RecurringBackgroundJobBase
     public override TimeSpan Delay => TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Gets an array containing all possible values of the <see cref="ServerRole"/> enumeration.
+    /// Gets the server roles the <see cref="ReportSiteJob"/> runs on.
     /// </summary>
-    public override ServerRole[] ServerRoles => Enum.GetValues<ServerRole>();
+    /// <remarks>
+    /// The report describes the environment's shared database, so <see cref="ServerRole.Subscriber"/> servers don't send it
+    /// and a load-balanced environment with one scheduling publisher sends one report.
+    /// <see cref="ServerRole.Unknown"/> is included so a server whose role can't be determined still reports.
+    /// </remarks>
+    public override ServerRole[] ServerRoles => [ServerRole.Single, ServerRole.SchedulingPublisher, ServerRole.Unknown];
 
     private readonly ILogger<ReportSiteJob> _logger;
     private readonly ITelemetryService _telemetryService;

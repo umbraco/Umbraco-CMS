@@ -1,11 +1,11 @@
 import { manifests as coreManifests } from './manifests.js';
+import { UmbGlobalPermissionManifestSource } from './permission/global-permission/global-permission-manifest.source.js';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import {
 	UmbBackofficeNotificationContainerElement,
 	UmbBackofficeModalContainerElement,
 } from '@umbraco-cms/backoffice/components';
 import { UmbInteractionMemoryContext } from '@umbraco-cms/backoffice/interaction-memory';
-import { UMB_AUTH_CONTEXT } from '@umbraco-cms/backoffice/auth';
 import { UmbExtensionsApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { UmbModalManagerContext } from '@umbraco-cms/backoffice/modal';
 import { UmbNotificationContext } from '@umbraco-cms/backoffice/notification';
@@ -43,9 +43,5 @@ export const onInit: UmbEntryPointOnInit = (host, extensionRegistry) => {
 	new UmbModalManagerContext(host);
 	new UmbActionEventContext(host);
 	new UmbInteractionMemoryContext(host);
-
-	host.consumeContext(UMB_AUTH_CONTEXT, (authContext) => {
-		// Initialize the auth context to let the app context know that the core module is ready
-		authContext?.setInitialized();
-	});
+	new UmbGlobalPermissionManifestSource(host);
 };

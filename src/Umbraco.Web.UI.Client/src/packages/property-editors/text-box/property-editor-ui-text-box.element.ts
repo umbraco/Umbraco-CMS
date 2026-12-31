@@ -1,3 +1,4 @@
+import { getCharacterCountState, isCharacterLimitExceeded } from '../utils/character-count.js';
 import { css, customElement, html, ifDefined, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
@@ -11,7 +12,6 @@ import type {
 	UmbPropertyEditorUiElement,
 	UmbPropertyEditorConfigCollection,
 } from '@umbraco-cms/backoffice/property-editor';
-import { getCharacterCountState, isCharacterLimitExceeded } from '../utils/character-count.js';
 
 @customElement('umb-property-editor-ui-text-box')
 export class UmbPropertyEditorUITextBoxElement
@@ -75,7 +75,7 @@ export class UmbPropertyEditorUITextBoxElement
 		this._type = config.getValueByAlias<UUIInputType>('inputType') ?? this.#defaultType;
 		this._inputMode = config.getValueByAlias<UUIInputMode>('inputMode') || this.#defaultInputMode;
 		this._maxChars = this.#parseNumber(config.getValueByAlias('maxChars'));
-		this._placeholder = this.localize.string(config.getValueByAlias<string>('placeholder'));
+		this._placeholder = this.localize.string(String(config.getValueByAlias('placeholder') ?? ''));
 		const autocomplete = config.getValueByAlias<string | Array<string>>('autocomplete');
 		this._autocomplete = Array.isArray(autocomplete) ? autocomplete[0] : autocomplete;
 	}

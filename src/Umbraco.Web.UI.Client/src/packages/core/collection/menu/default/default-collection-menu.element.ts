@@ -12,6 +12,8 @@ import {
 	css,
 } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
+import { UmbApiError } from '@umbraco-cms/backoffice/resources';
 
 import '../menu-item/collection-menu-item.element.js';
 
@@ -43,8 +45,28 @@ export class UmbDefaultCollectionMenuElement extends UmbLitElement {
 	@property({ attribute: false })
 	selectableFilter: (item: UmbCollectionItemModel) => boolean = () => true;
 
+	#hasWarnedFilterDeprecation = false;
+
+	/**
+	 * @deprecated Deprecated since v17. The built-in collection menu does not apply this option. Use `selectableFilter` to prevent items from being selected instead. Scheduled for removal in Umbraco 21.
+	 */
 	@property({ attribute: false })
-	filter: (item: UmbCollectionItemModel) => boolean = () => true;
+	public set filter(value: ((item: UmbCollectionItemModel) => boolean) | undefined) {
+		if (value && !this.#hasWarnedFilterDeprecation) {
+			this.#hasWarnedFilterDeprecation = true;
+			new UmbDeprecation({
+				deprecated:
+					'The `filter` property of umb-default-collection-menu is not applied by the built-in collection menu.',
+				removeInVersion: '21.0.0',
+				solution: 'Use `selectableFilter` to prevent items from being selected instead.',
+			}).warn();
+		}
+		this.#filter = value;
+	}
+	public get filter(): (item: UmbCollectionItemModel) => boolean {
+		return this.#filter ?? (() => true);
+	}
+	#filter?: (item: UmbCollectionItemModel) => boolean;
 
 	public get filterArgs(): Record<string, unknown> | undefined {
 		return this.#filterArgs;
@@ -68,8 +90,12 @@ export class UmbDefaultCollectionMenuElement extends UmbLitElement {
 	@state()
 	private _totalPages = 1;
 
+	@state()
+	private _error?: Error;
+
 	#observeData() {
 		this.observe(this._api?.items, (items) => (this._items = items ?? []));
+		this.observe(this._api?.error, (error) => (this._error = error));
 		this.observe(this._api?.pagination.currentPage, (value) => (this._currentPage = value ?? 1));
 		this.observe(this._api?.pagination.totalPages, (value) => (this._totalPages = value ?? 1));
 	}
@@ -93,7 +119,8 @@ export class UmbDefaultCollectionMenuElement extends UmbLitElement {
 		}
 
 		if (_changedProperties.has('filter')) {
-			this._api!.filter = this.filter;
+			// eslint-disable-next-line @typescript-eslint/no-deprecated
+			this._api!.filter = this.#filter;
 		}
 	}
 
@@ -110,8 +137,16 @@ export class UmbDefaultCollectionMenuElement extends UmbLitElement {
 				(item) => item.unique,
 				(item) => this.#renderItem(item),
 			)}
-			${this.#renderPaging()}
+			${this.#renderError()} ${this.#renderPaging()}
 		`;
+	}
+
+	#renderError() {
+		if (!this._error || this._items.length > 0) return nothing;
+		const forbidden = UmbApiError.isUmbApiError(this._error) && this._error.status === 403;
+		return html`<p id="load-error">
+			${this.localize.term(forbidden ? 'collection_loadForbiddenMessage' : 'collection_loadErrorMessage')}
+		</p>`;
 	}
 
 	#renderItem(item: UmbCollectionItemModel) {

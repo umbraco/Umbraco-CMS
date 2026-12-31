@@ -4,7 +4,7 @@ import { UmbBlockGridEntryContext } from './block-grid-entry.context.js';
 import { css, customElement, html, nothing, property, state, when } from '@umbraco-cms/backoffice/external/lit';
 import { stringOrStringArrayContains } from '@umbraco-cms/backoffice/utils';
 import { UmbDataPathBlockElementDataQuery } from '@umbraco-cms/backoffice/block';
-import { renderHiddenUfm } from '@umbraco-cms/backoffice/ufm';
+import { renderHiddenUfm, renderUfm } from '@umbraco-cms/backoffice/ufm';
 import { umbDestroyOnDisconnect, UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbObserveValidationStateController } from '@umbraco-cms/backoffice/validation';
 import { UUIBlinkAnimationValue, UUIBlinkKeyframes } from '@umbraco-cms/backoffice/external/uui';
@@ -53,11 +53,11 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 			'observeMessagesForContent',
 		);
 	}
-	private _contentKey?: string | undefined;
+	private _contentKey: string | undefined;
 
-	#context = new UmbBlockGridEntryContext(this);
+	readonly #context = new UmbBlockGridEntryContext(this);
 	#renderTimeout: number | undefined;
-	#layoutContainerResizeObserver = new ResizeObserver(() => this.#callUpdateInlineCreateButtons());
+	readonly #layoutContainerResizeObserver = new ResizeObserver(() => this.#callUpdateInlineCreateButtons());
 
 	@state()
 	private _contentTypeAlias?: string;
@@ -361,10 +361,12 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 
 	override disconnectedCallback(): void {
 		super.disconnectedCallback();
+		clearTimeout(this.#renderTimeout);
 		this.#layoutContainerResizeObserver.disconnect();
 	}
 
 	override destroy(): void {
+		clearTimeout(this.#renderTimeout);
 		this.#layoutContainerResizeObserver.disconnect();
 		super.destroy();
 	}
@@ -376,21 +378,32 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		}
 	}
 
-	#expose = () => {
-		this.#context.expose();
+	readonly #expose = () => {
+		if (this._showContentEdit) {
+			this.#context.edit();
+		} else {
+			this.#context.expose();
+		}
 	};
 
-	#onUfmResolved = (event: UmbUfmResolvedEvent) => {
+	readonly #onUfmResolved = (event: UmbUfmResolvedEvent) => {
 		this.#context.setName(event.detail.text);
 	};
 
-	#renderHiddenUfm() {
-		const blockValue = {
+	get #blockValue() {
+		return {
 			...this._blockViewProps.content,
 			$settings: this._blockViewProps.settings,
 			$index: this.index,
 		};
-		return renderHiddenUfm(this._label, blockValue, this.#onUfmResolved);
+	}
+
+	#renderUfm() {
+		return renderUfm(this._label, this.#blockValue, this.#onUfmResolved, 'name');
+	}
+
+	#renderHiddenUfm() {
+		return renderHiddenUfm(this._label, this.#blockValue, this.#onUfmResolved);
 	}
 
 	#callUpdateInlineCreateButtons() {
@@ -398,7 +411,9 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		this.#renderTimeout = setTimeout(this.#updateInlineCreateButtons, 100) as unknown as number;
 	}
 
-	#updateInlineCreateButtons = () => {
+	readonly #updateInlineCreateButtons = () => {
+		// A detached subtree keeps its parent element, which always measures zero width.
+		if (!this.isConnected) return;
 		// TODO: Could we optimize this, so it wont break?, cause currently we trust blindly that parentElement is '.umb-block-grid__layout-container' [NL]
 		const layoutContainer = this.parentElement;
 		if (!layoutContainer) return;
@@ -428,7 +443,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		}
 	};
 
-	#extensionSlotFilterMethod = (manifest: ManifestBlockEditorCustomView) => {
+	readonly #extensionSlotFilterMethod = (manifest: ManifestBlockEditorCustomView) => {
 		if (!this._contentTypeAlias) {
 			// accept no extensions if we don't have a content type alias
 			return false;
@@ -449,7 +464,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		return true;
 	};
 
-	#extensionSlotRenderMethod = (ext: UmbExtensionElementInitializer<ManifestBlockEditorCustomView>) => {
+	readonly #extensionSlotRenderMethod = (ext: UmbExtensionElementInitializer<ManifestBlockEditorCustomView>) => {
 		if (ext.component) {
 			ext.component.classList.add('umb-block-grid__block--view');
 			ext.component.setAttribute('part', 'component');
@@ -496,7 +511,11 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 						this._invalidLocation,
 						() => html`
 							<uui-tag id="invalidLocation" color="danger">
-								<umb-localize key="blockEditor_invalidDropPosition" .args=${[this._label]}></umb-localize>
+								<umb-localize
+									key="blockEditor_invalidDropPosition"
+									.args=${[
+										this._contentTypeName ?? this.localize.term('blockEditor_unsupportedBlockName'),
+									]}></umb-localize>
 							</uui-tag>
 						`,
 					)}
@@ -514,7 +533,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		);
 	}
 
-	#renderBuiltinBlockView = () => {
+	readonly #renderBuiltinBlockView = () => {
 		if (this._unsupported) {
 			return this.#renderUnsupportedBlock();
 		}
@@ -543,7 +562,6 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		return html`
 			<umb-block-grid-block-inline
 				class="umb-block-grid__block--view"
-				.label=${this._label}
 				.icon=${this._icon}
 				.index=${this._blockViewProps.index}
 				.unpublished=${!this._exposed}
@@ -551,6 +569,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				.content=${this._blockViewProps.content}
 				.settings=${this._blockViewProps.settings}
 				${umbDestroyOnDisconnect()}>
+				${this.#renderUfm()}
 			</umb-block-grid-block-inline>
 		`;
 	}
@@ -559,7 +578,6 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		return html`
 			<umb-block-grid-block
 				class="umb-block-grid__block--view ${this._isSortMode ? 'sortable' : ''}"
-				.label=${this._label}
 				.icon=${this._icon}
 				.index=${this._blockViewProps.index}
 				.unpublished=${!this._exposed}
@@ -567,6 +585,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 				.content=${this._blockViewProps.content}
 				.settings=${this._blockViewProps.settings}
 				${umbDestroyOnDisconnect()}>
+				${this.#renderUfm()}
 			</umb-block-grid-block>
 		`;
 	}
@@ -604,7 +623,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 		return html`<umb-block-action-list id="actions" block-editor=${UMB_BLOCK_GRID}></umb-block-action-list>`;
 	}
 
-	static override styles = [
+	static override readonly styles = [
 		UUIBlinkKeyframes,
 		css`
 			:host {
@@ -646,7 +665,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 			#invalidLocation {
 				position: absolute;
 				top: -1em;
-				left: var(--uui-size-space-2);
+				inset-inline-start: var(--uui-size-space-2);
 				z-index: 2;
 			}
 
@@ -670,7 +689,7 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 			#actions {
 				position: absolute;
 				top: var(--uui-size-2);
-				right: var(--uui-size-2);
+				inset-inline-end: var(--uui-size-2);
 				opacity: var(--umb-block-grid-entry-actions-opacity, 0);
 				transition: opacity 120ms;
 				z-index: 1;
@@ -716,6 +735,15 @@ export class UmbBlockGridEntryElement extends UmbLitElement implements UmbProper
 
 			uui-badge {
 				z-index: 2;
+			}
+
+			.umb-block-grid__block {
+				--umb-block-scale-handler-opacity: 0;
+
+				&:hover,
+				&:focus-within {
+					--umb-block-scale-handler-opacity: 1;
+				}
 			}
 		`,
 	];

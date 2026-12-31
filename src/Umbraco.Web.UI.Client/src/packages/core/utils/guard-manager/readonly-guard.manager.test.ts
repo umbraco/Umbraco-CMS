@@ -1,8 +1,9 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbReadOnlyGuardManager } from './readonly-guard.manager.js';
 import type { UmbGuardRule } from './guard.manager.base.js';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -18,36 +19,39 @@ describe('UmbReadOnlyGuardManager', () => {
 	});
 
 	describe('Rule based outcomes', () => {
-		it('is not permitted when there are no rules and fallback defaults to not permitted', (done) => {
-			manager.permitted
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+		it('is not permitted when there are no rules and fallback defaults to not permitted', () =>
+			withDone((done) => {
+				manager.permitted
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is permitted by a single positive rule', (done) => {
-			manager.addRule(rulePositive);
+		it('is permitted by a single positive rule', () =>
+			withDone((done) => {
+				manager.addRule(rulePositive);
 
-			manager.permitted
-				.subscribe((value) => {
-					expect(value).to.be.true;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.permitted
+					.subscribe((value) => {
+						expect(value).to.be.true;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a negative rule wins over a positive rule', (done) => {
-			manager.addRules([rulePositive, ruleNegative]);
+		it('a negative rule wins over a positive rule', () =>
+			withDone((done) => {
+				manager.addRules([rulePositive, ruleNegative]);
 
-			manager.permitted
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager.permitted
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Fallback', () => {

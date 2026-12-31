@@ -1,5 +1,7 @@
 # Package Development
 
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
+
 ---
 
 How to structure, organize, and build packages within the Umbraco Backoffice frontend. For architecture concepts (extension registry, context API, repository pattern), see [Architecture](./architecture.md). For import boundary rules, see [Developer Roles](./architecture.md#developer-roles--import-boundaries).
@@ -76,7 +78,7 @@ Only export what constitutes the public contract — context tokens, types, cons
 
 ## Registering Package Module Export
 
-To make a module importable by other packages:
+To make a module importable by other packages (the `general-create-package` and `core-add-module` skills already do this for the modules they create):
 
 1. Add the subpath to `package.json` exports:
 ```json
@@ -96,7 +98,7 @@ This ensures TypeScript, the browser import map, and test configs all resolve th
 
 No hardcoded UI-facing strings. All user-visible text must go through the localization system. Keys live in `src/assets/lang/en.ts`, grouped by feature area, referenced as `group_keyName` (e.g., `this.localize.term('actions_create')`).
 
-For step-by-step instructions on adding localization keys and using them in elements or controllers, use the `general-add-localization` skill.
+To add localization keys — including how to name the group and term — and use them in elements or controllers, use the `general-add-localization` skill.
 
 ### Active language
 
@@ -105,6 +107,7 @@ The active language is driven by the shell elements `<umb-app>` and `<umb-auth>`
 - Razor sets `lang` on the shell element from `GlobalSettings.DefaultUILanguage`. The shell reads its own `lang` on connect and calls `umbLocalizationRegistry.loadLanguage(this.lang)`.
 - After login, `current-user.context` calls `loadLanguage(user.languageIsoCode)` and the shell mirrors the new value back onto its own `lang` attribute via `umbLocalizationRegistry.currentLanguage`.
 - `<html lang>` is the static `"en"` for the noscript fallback text. Don't conflate it with the dynamic UI language.
+- Locale-sensitive formatting can use a different locale from the requested one. `Intl` resolves a language-only tag to that language's default region, which is wrong where the dictionary we ship is written for another region — `en` is UK English but resolves to US conventions — so the registry corrects those cases. `umbLocalizationManager.documentLanguage` holds the corrected locale; `this.localize.date()` and `.number()` already use it.
 
 If you're adding a new shell-like element (rare — most code lives inside `<umb-app>`), give it a `lang` attribute and the same subscribe-and-mirror pattern. For everything else, just use `this.localize` and the inherited context resolves the rest.
 

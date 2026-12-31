@@ -1,8 +1,4 @@
 parameters:
-  - name: nodeVersion
-    type: string
-    default: ''
-
   - name: npm_config_cache
     type: string
     default: ''
@@ -20,10 +16,12 @@ parameters:
     default: ''
 
 steps:
-  - task: NodeTool@0
-    displayName: Use Node.js $(nodeVersion)
+  - task: UseNode@1
+    displayName: Use Node.js
+    retryCountOnTaskFailure: 3
     inputs:
-      versionSpec: $(nodeVersion)
+      versionSource: 'fromFile'
+      versionFilePath: $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest/.nvmrc
 
   - pwsh: |
       "UMBRACO_USER_LOGIN=${{ parameters.PlaywrightUserEmail }}
@@ -34,14 +32,13 @@ steps:
     displayName: Generate .env
     workingDirectory: $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest
 
-  # Cache and restore NPM packages
+  # Restored only on an exact lockfile match: falling back to an older cache and saving it
+  # again after npm ci would keep every package version ever installed in the archive.
+  # Bump the version segment to discard all existing caches.
   - task: Cache@2
     displayName: Cache NPM packages
     inputs:
-      key: 'npm_e2e | "$(Agent.OS)" | $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest/package-lock.json'
-      restoreKeys: |
-        npm_e2e | "$(Agent.OS)"
-        npm_e2e
+      key: 'npm_e2e | "v2" | "$(Agent.OS)" | $(Build.SourcesDirectory)/tests/Umbraco.Tests.AcceptanceTest/package-lock.json'
       path: ${{ parameters.npm_config_cache }}
 
   - script: npm ci --no-fund --no-audit --prefer-offline
