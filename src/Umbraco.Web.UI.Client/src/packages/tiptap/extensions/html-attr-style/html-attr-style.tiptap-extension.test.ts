@@ -1,6 +1,6 @@
 import { Bold, Document, Editor, Extension, Paragraph, Text } from '../../externals.js';
 import { HtmlStyleAttribute } from './html-attr-style.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { Extensions } from '../../externals.js';
 
 const createColorOwner = (type: string) =>

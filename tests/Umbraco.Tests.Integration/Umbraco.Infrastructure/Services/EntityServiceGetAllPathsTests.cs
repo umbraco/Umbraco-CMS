@@ -57,7 +57,7 @@ internal sealed class EntityServiceGetAllPathsTests : UmbracoIntegrationTest
 
         // Use a manually-managed scope so the SQL error surfaces directly
         // rather than being masked by autoComplete scope disposal.
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
 
         var objectTypeGuid = Constants.ObjectTypes.Document;
         TreeEntityPath[]? paths = null;
@@ -97,7 +97,7 @@ internal sealed class EntityServiceGetAllPathsTests : UmbracoIntegrationTest
             keys.Add(child.Key);
         }
 
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
 
         var objectTypeGuid = Constants.ObjectTypes.Document;
         TreeEntityPath[]? paths = null;

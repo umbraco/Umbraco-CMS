@@ -1,7 +1,7 @@
 import { UmbDropzoneManager } from './dropzone-manager.class.js';
 import { UmbFileDropzoneItemStatus } from './constants.js';
 import type { UmbUploadableItem } from './types.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UUIFileFolder } from '@umbraco-cms/backoffice/external/uui';
 
 // Option B: plain mock host — avoids needing a registered custom element.

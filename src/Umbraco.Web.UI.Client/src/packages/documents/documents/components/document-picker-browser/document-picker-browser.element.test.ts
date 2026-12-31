@@ -1,6 +1,7 @@
 import { UMB_DOCUMENT_TREE_ALIAS } from '../../tree/constants.js';
 import { UmbDocumentPickerBrowserElement } from './document-picker-browser.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { ignoreResizeObserverLoopErrors } from '@umbraco-cms/internal/test-utils';
 import { umbMockManager, useMockSet } from '@umbraco-cms/internal/mock-manager';
@@ -102,7 +103,7 @@ describe('UmbDocumentPickerBrowserElement', () => {
 	let host: UmbTestHostElement;
 	let restoreErrorHandler: () => void;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('kitchenSink');
 
 		const dataType = umbMockManager.getDataSet().dataType!.find((candidate) => !candidate.isFolder)!;

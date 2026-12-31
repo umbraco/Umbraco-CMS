@@ -233,7 +233,7 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
         int permissionsBefore;
         int granularPermissionsBefore;
 
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             var quotedNodeTable = scope.SqlContext.SqlSyntax.GetQuotedTableName(NodeDto.TableName);
             var supportsIdentityInsert = scope.SqlContext.SqlSyntax.SupportsIdentityInsert();
@@ -282,7 +282,7 @@ internal sealed class MemberGroupServiceTests : UmbracoIntegrationTest
 
         int permissionsAfter;
         int granularPermissionsAfter;
-        using (IScope scope = ScopeProvider.CreateScope())
+        await using (IScope scope = ScopeProvider.CreateScope())
         {
             permissionsAfter = CountPermissions(scope, UserGroup2PermissionDto.TableName, userGroup.Key);
             granularPermissionsAfter = CountPermissions(scope, UserGroup2GranularPermissionDto.TableName, userGroup.Key);

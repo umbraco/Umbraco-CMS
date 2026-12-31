@@ -1,5 +1,6 @@
 import { UmbExtensionsManifestCache } from './extensions-manifest-cache.controller.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import type { ManifestBase } from '@umbraco-cms/backoffice/extension-api';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

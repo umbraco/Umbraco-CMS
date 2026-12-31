@@ -1,6 +1,6 @@
 import { apiErrorWasNotified } from './api-error-was-notified.function.js';
 import { UmbApiError, UmbCancelError, UmbError } from '../umb-error.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbProblemDetails } from '../types.js';
 
 function apiError(problemDetails: Partial<UmbProblemDetails>): UmbApiError {

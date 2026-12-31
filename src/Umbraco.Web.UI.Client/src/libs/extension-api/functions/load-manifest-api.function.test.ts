@@ -1,6 +1,6 @@
 import type { UmbApi } from '../models/api.interface.js';
 import { loadManifestApi } from './load-manifest-api.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 class UmbTestApiTrue implements UmbApi {
 	isValidClassInstance() {

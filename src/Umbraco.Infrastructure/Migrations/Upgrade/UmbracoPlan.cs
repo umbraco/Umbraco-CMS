@@ -191,6 +191,7 @@ public partial class UmbracoPlan : MigrationPlan
 
         // To 17.10.0
         To<V_17_10_0.RepairDocumentUrlSegmentsAndAliases>("{5B8E2C47-91D3-4A6F-B2E8-7C1D0F3A9E54}");
+        To<V_17_10_0.AddEnvironmentIdentifier>("{88FC7160-9CF3-42B6-B1F4-3329950546CD}");
 
         // To 18.0.0
         // TODO (V18): Enable on 18 branch

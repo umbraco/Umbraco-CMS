@@ -567,7 +567,7 @@ internal sealed class DataTypeRepository : EntityRepositoryBase<int, IDataType>,
         }
     }
 
-    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IDataType>() + id;
+    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IDataType, int>(id);
 
     // Content types and items are built with the configuration and value storage of their data types
     private void MarkContentTypesWritten()
