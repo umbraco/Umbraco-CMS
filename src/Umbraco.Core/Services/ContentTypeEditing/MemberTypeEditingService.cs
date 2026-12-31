@@ -101,6 +101,9 @@ internal sealed class MemberTypeEditingService : ContentTypeEditingServiceBase<I
     protected override bool SupportsPublishing => false;
 
     /// <inheritdoc />
+    protected override bool SupportsVariation => false;
+
+    /// <inheritdoc />
     protected override UmbracoObjectTypes ContentTypeObjectType => UmbracoObjectTypes.MemberType;
 
     /// <inheritdoc />

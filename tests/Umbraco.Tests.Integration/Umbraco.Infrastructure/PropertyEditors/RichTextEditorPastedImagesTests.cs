@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Models.TemporaryFile;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -20,9 +21,15 @@ namespace Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.PropertyEditors;
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
 internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
 {
+    private ILanguageService LanguageService => GetRequiredService<ILanguageService>();
+
+    private IMediaTypeService MediaTypeService => GetRequiredService<IMediaTypeService>();
+
     private static readonly Guid GifFileKey = Guid.Parse("E625C7FA-6CA7-4A01-92CD-FB5C6F89973D");
 
     private static readonly Guid SvgFileKey = Guid.Parse("0E3A7DFE-DF09-4C3B-881C-E1B815A4502F");
+
+    private static readonly Guid OtherGifFileKey = Guid.Parse("5B0F4E36-0C45-4B4B-9E35-5D2C0F7E5D51");
 
     protected override void ConfigureTestServices(IServiceCollection services)
     {
@@ -45,6 +52,16 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
                 FileName = "the-vector.svg",
                 Key = SvgFileKey,
                 OpenReadStream = () => new MemoryStream(Encoding.UTF8.GetBytes(@"<svg viewBox=""0 0 70 74"" fill=""none"" xmlns=""http://www.w3.org/2000/svg""><rect width=""100%"" height=""100%"" fill=""black""/></svg>"))
+            }));
+
+        temporaryFileServiceMock
+            .Setup(t => t.GetAsync(OtherGifFileKey))
+            .Returns(Task.FromResult(new TemporaryFileModel
+            {
+                AvailableUntil = DateTime.UtcNow.AddDays(1),
+                FileName = "the-other-pixel.gif",
+                Key = OtherGifFileKey,
+                OpenReadStream = () => new MemoryStream(Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"))
             }));
 
         services.AddUnique<ITemporaryFileService>(temporaryFileServiceMock.Object);
@@ -72,6 +89,9 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         publishedUrlProviderMock
             .Setup(pu => pu.GetMediaUrl(It.IsAny<IPublishedContent>(), It.IsAny<UrlMode>(), It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<Uri?>()))
             .Returns("the-media-url");
+        publishedUrlProviderMock
+            .Setup(pu => pu.GetMediaUrl(It.IsAny<IPublishedContent>(), It.IsAny<UrlMode>(), "da-DK", It.IsAny<string>(), It.IsAny<Uri?>()))
+            .Returns("the-da-DK-media-url");
 
         services.AddUnique<IPublishedUrlProvider>(publishedUrlProviderMock.Object);
     }
@@ -82,7 +102,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
         AssertContainsMedia(result, Constants.Conventions.MediaTypes.Image);
     }
 
@@ -92,7 +112,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{SvgFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
         AssertContainsMedia(result, Constants.Conventions.MediaTypes.VectorGraphicsAlias);
     }
 
@@ -103,8 +123,21 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{key:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
         Assert.AreEqual(html, result);
+    }
+
+    [Test]
+    public async Task Uses_The_Culture_For_The_Media_Url()
+    {
+        var html = $"<p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
+        var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
+
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: "da-DK");
+
+        var htmlDoc = new HtmlDocument();
+        htmlDoc.LoadHtml(result);
+        Assert.AreEqual("the-da-DK-media-url", htmlDoc.DocumentNode.SelectSingleNode("//img").Attributes["src"].Value);
     }
 
     [Test]
@@ -113,7 +146,7 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
         var html = $"<p><img data-tmpimg=\"{SvgFileKey:D}\"></p><p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
 
         var htmlDoc = new HtmlDocument();
         htmlDoc.LoadHtml(result);
@@ -133,12 +166,46 @@ internal sealed class RichTextEditorPastedImagesTests : UmbracoIntegrationTest
     }
 
     [Test]
+    public async Task Can_Handle_Multiple_Temp_Images_As_Culture_Variant_Media()
+    {
+        await LanguageService.CreateAsync(new Language("da-DK", "Danish") { IsMandatory = true }, Constants.Security.SuperUserKey);
+        IMediaType imageMediaType = MediaTypeService.Get(Constants.Conventions.MediaTypes.Image)!;
+        imageMediaType.Variations = ContentVariation.Culture;
+        imageMediaType.PropertyTypes.Single(x => x.Alias == Constants.Conventions.Media.File).Variations = ContentVariation.Culture;
+        await MediaTypeService.UpdateAsync(imageMediaType, Constants.Security.SuperUserKey);
+
+        var html = $"<p><img data-tmpimg=\"{GifFileKey:D}\"></p><p><img data-tmpimg=\"{OtherGifFileKey:D}\"></p>";
+        var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
+
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: "da-DK");
+
+        var htmlDoc = new HtmlDocument();
+        htmlDoc.LoadHtml(result);
+        var udis = htmlDoc.DocumentNode.SelectNodes("//img")
+            .Select(imageNode => UdiParser.Parse(imageNode.Attributes["data-udi"].Value))
+            .OfType<GuidUdi>()
+            .ToArray();
+        Assert.AreEqual(2, udis.Select(udi => udi.Guid).Distinct().Count());
+
+        var mediaService = Services.GetRequiredService<IMediaService>();
+        Assert.Multiple(() =>
+        {
+            foreach (GuidUdi udi in udis)
+            {
+                IMedia? media = mediaService.GetById(udi.Guid);
+                Assert.IsNotNull(media);
+                Assert.That(media!.AvailableCultures, Is.EquivalentTo(new[] { "da-DK" }));
+            }
+        });
+    }
+
+    [Test]
     public async Task Does_Not_Create_Duplicates_Of_The_Same_Temp_Image()
     {
         var html = $"<p><img data-tmpimg=\"{GifFileKey:D}\"></p><p><img data-tmpimg=\"{GifFileKey:D}\"></p>";
         var subject = Services.GetRequiredService<RichTextEditorPastedImages>();
 
-        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey);
+        var result = await subject.FindAndPersistPastedTempImagesAsync(html, Guid.Empty, Constants.Security.SuperUserKey, culture: null);
 
         var htmlDoc = new HtmlDocument();
         htmlDoc.LoadHtml(result);

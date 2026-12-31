@@ -91,6 +91,7 @@ public class SortChildrenMediaController : MediaControllerBase
             id,
             requestModel.Field,
             requestModel.Direction,
+            requestModel.Culture,
             CurrentUserKey(_backOfficeSecurityAccessor));
 
         return result == ContentEditingOperationStatus.Success

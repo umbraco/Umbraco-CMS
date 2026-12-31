@@ -23,6 +23,34 @@ internal sealed class MemberTypeEditingServiceTests : ContentTypeEditingServiceT
 
     private IUserService UserService => GetRequiredService<IUserService>();
 
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task Cannot_Create_Variant_Member_Type(bool variesByCulture, bool variesBySegment)
+    {
+        var createModel = MemberTypeCreateModel();
+        createModel.VariesByCulture = variesByCulture;
+        createModel.VariesBySegment = variesBySegment;
+
+        var result = await MemberTypeEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(ContentTypeOperationStatus.VariationNotSupported, result.Status);
+    }
+
+    [Test]
+    public async Task Cannot_Update_Member_Type_To_Vary_By_Culture()
+    {
+        var createResult = await MemberTypeEditingService.CreateAsync(MemberTypeCreateModel(), Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success);
+
+        var updateModel = MemberTypeUpdateModel();
+        updateModel.VariesByCulture = true;
+        var result = await MemberTypeEditingService.UpdateAsync(createResult.Result!, updateModel, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(ContentTypeOperationStatus.VariationNotSupported, result.Status);
+    }
+
     [Test]
     public async Task Can_Create_Sensitive_Properties_With_Sensitive_Data_Access()
     {

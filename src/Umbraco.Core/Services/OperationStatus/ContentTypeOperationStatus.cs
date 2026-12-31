@@ -146,4 +146,9 @@ public enum ContentTypeOperationStatus
     ///     A property type varies in a way the content type itself does not.
     /// </summary>
     InvalidPropertyTypeVariation,
+
+    /// <summary>
+    ///     The content type varies by culture or segment, but this kind of content type does not support variation.
+    /// </summary>
+    VariationNotSupported,
 }

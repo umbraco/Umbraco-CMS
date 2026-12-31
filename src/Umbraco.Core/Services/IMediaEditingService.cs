@@ -123,10 +123,10 @@ public interface IMediaEditingService
     /// <param name="parentKey">The unique identifier of the parent, or <c>null</c> for root-level sorting.</param>
     /// <param name="field">The system field to sort the children by.</param>
     /// <param name="direction">The direction to sort in.</param>
+    /// <param name="culture">The culture whose variant name to sort by, or <c>null</c> to sort by the invariant name. Only applies when sorting by <see cref="ContentSortField.Name"/>. The culture is not validated: a child that does not vary by the given culture - or an unrecognised culture - falls back to the invariant name.</param>
     /// <param name="userKey">The unique identifier of the user performing the operation.</param>
     /// <returns>The operation status indicating the operation outcome.</returns>
-    /// <remarks>Media items never vary by culture, so children are always ordered by the invariant name.</remarks>
-    Task<ContentEditingOperationStatus> SortByFieldAsync(Guid? parentKey, ContentSortField field, Direction direction, Guid userKey);
+    Task<ContentEditingOperationStatus> SortByFieldAsync(Guid? parentKey, ContentSortField field, Direction direction, string? culture, Guid userKey);
 
     /// <summary>
     ///     Permanently deletes a media item from the recycle bin.

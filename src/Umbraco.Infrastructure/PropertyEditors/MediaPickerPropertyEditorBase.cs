@@ -312,7 +312,7 @@ public abstract class MediaPickerPropertyEditorBase : DataEditor, IValueSchemaPr
             if (editorValue.DataTypeConfiguration is MediaPickerConfigurationBase configuration)
             {
                 // handle temporary media uploads
-                mediaWithCropsDtos = HandleTemporaryMediaUploads(mediaWithCropsDtos, configuration);
+                mediaWithCropsDtos = HandleTemporaryMediaUploads(mediaWithCropsDtos, configuration, editorValue.Culture);
             }
 
             foreach (MediaWithCropsDto mediaWithCropsDto in mediaWithCropsDtos)
@@ -382,7 +382,7 @@ public abstract class MediaPickerPropertyEditorBase : DataEditor, IValueSchemaPr
             return mediaWithCropsDtos.Where(m => m.MediaTypeAlias != unknownMediaType).ToList();
         }
 
-        private List<MediaWithCropsDto> HandleTemporaryMediaUploads(List<MediaWithCropsDto> mediaWithCropsDtos, MediaPickerConfigurationBase configuration)
+        private List<MediaWithCropsDto> HandleTemporaryMediaUploads(List<MediaWithCropsDto> mediaWithCropsDtos, MediaPickerConfigurationBase configuration, string? culture)
         {
             var invalidDtos = new List<MediaWithCropsDto>();
 
@@ -413,7 +413,7 @@ public abstract class MediaPickerPropertyEditorBase : DataEditor, IValueSchemaPr
                 // there are multiple allowed media types matching the file extension
                 using Stream fileStream = temporaryFile.OpenReadStream();
                 IMedia mediaFile = _mediaImportService
-                    .ImportAsync(temporaryFile.FileName, fileStream, startNodeGuid, mediaWithCropsDto.MediaTypeAlias, CurrentUserKey())
+                    .ImportAsync(temporaryFile.FileName, fileStream, startNodeGuid, mediaWithCropsDto.MediaTypeAlias, CurrentUserKey(), culture)
                     .GetAwaiter()
                     .GetResult();
 

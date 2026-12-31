@@ -1706,6 +1706,7 @@ export type MediaTypeCompositionResponseModel = {
 };
 
 export type MediaTypeConfigurationResponseModel = {
+    useSegments: boolean;
     reservedFieldNames: Array<string>;
 };
 
@@ -2799,6 +2800,7 @@ export type SortingRequestModel = {
 };
 
 export type SortMediaChildrenByFieldRequestModel = {
+    culture?: null | string;
     field: ContentSortFieldModel;
     direction: DirectionModel;
 };

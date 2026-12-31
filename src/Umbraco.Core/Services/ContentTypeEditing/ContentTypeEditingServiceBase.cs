@@ -67,6 +67,11 @@ internal abstract partial class ContentTypeEditingServiceBase<TContentType, TCon
     protected abstract bool SupportsPublishing { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether this kind of content type can vary by culture and segment.
+    /// </summary>
+    protected virtual bool SupportsVariation => true;
+
+    /// <summary>
     ///     Gets the Umbraco object type for this content type.
     /// </summary>
     protected abstract UmbracoObjectTypes ContentTypeObjectType { get; }
@@ -270,6 +275,12 @@ internal abstract partial class ContentTypeEditingServiceBase<TContentType, TCon
         if (operationStatus is not ContentTypeOperationStatus.Success)
         {
             return operationStatus;
+        }
+
+        // verify that the content type only varies if this kind of content type supports it
+        if (SupportsVariation is false && (model.VariesByCulture || model.VariesBySegment))
+        {
+            return ContentTypeOperationStatus.VariationNotSupported;
         }
 
         // verify that no property varies in a way the content type itself does not

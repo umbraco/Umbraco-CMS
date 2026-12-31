@@ -79,8 +79,23 @@ public sealed partial class HtmlImageSourceParser
     /// </returns>
     /// <remarks>Umbraco image tags are identified by their <c>data-udi</c> attributes.</remarks>
     public string EnsureImageSources(string text)
+        => EnsureImageSources(text, culture: null);
+
+    /// <summary>
+    ///     Re-resolves the <c>src</c> attribute of every Umbraco-managed <c>&lt;img&gt;</c> tag from its
+    ///     <c>data-udi</c> reference, using the URL of the media file for the given culture.
+    /// </summary>
+    /// <param name="text">The HTML text to process.</param>
+    /// <param name="culture">
+    ///     The culture to resolve media URLs for, such as the culture of the edited value; <c>null</c> for the current
+    ///     culture. Ignored when the parser was created with a function that resolves media URLs.
+    /// </param>
+    /// <returns>The HTML with the source of each Umbraco image tag rewritten; see <see cref="EnsureImageSources(string)"/>.</returns>
+    public string EnsureImageSources(string text, string? culture)
     {
-        _getMediaUrl ??= guid => _publishedUrlProvider?.GetMediaUrl(guid);
+        Func<Guid, string?> getMediaUrl = culture is null || _publishedUrlProvider is null
+            ? _getMediaUrl ??= guid => _publishedUrlProvider?.GetMediaUrl(guid)
+            : guid => _publishedUrlProvider.GetMediaUrl(guid, culture: culture);
 
         return _resolveImgRegex.Replace(text, match =>
         {
@@ -105,7 +120,7 @@ public sealed partial class HtmlImageSourceParser
                 return match.Value;
             }
 
-            var mediaUrl = _getMediaUrl(guidUdi.Guid);
+            var mediaUrl = getMediaUrl(guidUdi.Guid);
             if (mediaUrl == null)
             {
                 // image does not exist - we could choose to remove the image entirely here (return empty string),
