@@ -13421,6 +13421,65 @@
         ]
       }
     },
+    "/umbraco/management/api/v1/tree/document/ancestors/batch": {
+      "get": {
+        "tags": [
+          "Document"
+        ],
+        "summary": "Gets the ancestors of multiple document tree items.",
+        "description": "Gets the ancestors of each document tree item identified by the provided Ids, ordered from the root down and excluding the item itself. Items outside the start nodes of the current user are omitted, and ancestors above a start node are flagged as no access.",
+        "operationId": "GetTreeDocumentAncestorsBatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "dataTypeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BatchResponseModelDocumentTreeAncestorsResponseModel"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The resource is protected and requires an authentication token"
+          },
+          "403": {
+            "description": "The authenticated user does not have access to this resource"
+          }
+        },
+        "security": [
+          {
+            "Backoffice-User": [ ]
+          }
+        ]
+      }
+    },
     "/umbraco/management/api/v1/tree/document/batch": {
       "get": {
         "tags": [
@@ -41643,6 +41702,30 @@
         },
         "additionalProperties": false
       },
+      "BatchResponseModelDocumentTreeAncestorsResponseModel": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DocumentTreeAncestorsResponseModel"
+                }
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "BatchResponseModelDocumentTreeItemResponseModel": {
         "required": [
           "items",
@@ -45113,6 +45196,30 @@
         },
         "additionalProperties": false
       },
+      "DocumentTreeAncestorsResponseModel": {
+        "required": [
+          "ancestors",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ancestors": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DocumentTreeItemResponseModel"
+                }
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "DocumentTreeItemResponseModel": {
         "required": [
           "ancestors",
@@ -46395,6 +46502,21 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentPermissionsResponseModel": {
+        "required": [
+          "denied"
+        ],
+        "type": "object",
+        "properties": {
+          "denied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -52341,6 +52463,7 @@
         "required": [
           "assemblyVersion",
           "baseUtcOffset",
+          "environmentPermissions",
           "isDebugMode",
           "runtimeMode",
           "version"
@@ -52361,6 +52484,13 @@
           },
           "isDebugMode": {
             "type": "boolean"
+          },
+          "environmentPermissions": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentPermissionsResponseModel"
+              }
+            ]
           }
         },
         "additionalProperties": false

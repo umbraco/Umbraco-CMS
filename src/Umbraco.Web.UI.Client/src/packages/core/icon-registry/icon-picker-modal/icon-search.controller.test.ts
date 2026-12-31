@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbIconSearchController } from './icon-search.controller.js';
 import type { UmbIconDefinition } from '../types.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';

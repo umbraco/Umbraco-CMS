@@ -1,6 +1,7 @@
 import { UMB_RELATION_TYPE_ENTITY_TYPE } from '../entity.js';
 import { UmbRelationTypeMenuStructureWorkspaceContext } from './relation-type-menu-structure.context.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

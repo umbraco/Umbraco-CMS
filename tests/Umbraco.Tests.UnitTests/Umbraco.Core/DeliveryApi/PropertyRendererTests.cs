@@ -1,8 +1,11 @@
 ﻿using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Tests.Common;
 
 namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.DeliveryApi;
 
@@ -48,6 +51,53 @@ public class PropertyRendererTests : DeliveryApiTests
         var renderer = new ApiPropertyRenderer(customPublishedValueFallback.Object);
 
         Assert.AreEqual("Default value", renderer.GetPropertyValue(property, false));
+    }
+
+    // The property has no value for the segment it resolves, whether or not the variation context segment is set.
+    [TestCase("")]
+    [TestCase("s1")]
+    public void DefaultSegmentFallback_YieldsDeliveryApiValueOfDefaultSegmentWhenValueIsNotSetForActiveSegment(string variationContextSegment)
+    {
+        var property = SetupPropertyWithDefaultSegmentValue();
+        var publishedValueFallback = new PublishedValueFallback(
+            ServiceContext.CreatePartial(),
+            new TestVariationContextAccessor { VariationContext = new VariationContext(segment: variationContextSegment) },
+            Mock.Of<IPropertyRenderingContextAccessor>());
+        var renderer = new ApiPropertyRenderer(publishedValueFallback);
+
+        Assert.AreEqual("Default segment Delivery API value", renderer.GetPropertyValue(property, false));
+    }
+
+    [Test]
+    public void DefaultSegmentFallback_TakesPrecedenceOverCustomFallback()
+    {
+        var property = SetupPropertyWithDefaultSegmentValue();
+        var customPublishedValueFallback = new Mock<IPublishedValueFallback>();
+        var renderer = new ApiPropertyRenderer(customPublishedValueFallback.Object);
+
+        Assert.AreEqual("Default segment Delivery API value", renderer.GetPropertyValue(property, false));
+        object? value;
+        customPublishedValueFallback.Verify(
+            p => p.TryGetValue(It.IsAny<IPublishedProperty>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<Fallback>(), It.IsAny<object?>(), out value),
+            Times.Never);
+    }
+
+    private IPublishedProperty SetupPropertyWithDefaultSegmentValue()
+    {
+        var propertyTypeMock = new Mock<IPublishedPropertyType>();
+        propertyTypeMock.SetupGet(p => p.Variations).Returns(ContentVariation.Segment);
+
+        var propertyMock = new Mock<IPublishedProperty>();
+        propertyMock.Setup(p => p.PropertyType).Returns(propertyTypeMock.Object);
+        propertyMock.SetupGet(p => p.Alias).Returns("test");
+        propertyMock.Setup(p => p.HasValue(It.IsAny<string?>(), It.IsAny<string?>())).Returns(false);
+        propertyMock.Setup(p => p.HasValue(It.IsAny<string?>(), string.Empty)).Returns(true);
+        propertyMock.Setup(p => p.GetValue(It.IsAny<string?>(), string.Empty)).Returns("Default segment rendering value");
+        propertyMock
+            .Setup(p => p.GetDeliveryApiValue(It.IsAny<bool>(), It.IsAny<string?>(), string.Empty))
+            .Returns("Default segment Delivery API value");
+
+        return propertyMock.Object;
     }
 
     private IPublishedProperty SetupProperty(object? value, bool isValue)
