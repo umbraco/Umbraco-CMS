@@ -1,5 +1,5 @@
 import { UmbManagementApiDetailDataCache } from './cache.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbManagementApiDetailDataCache', () => {
 	let cache: UmbManagementApiDetailDataCache<{ id: string }>;
@@ -9,8 +9,6 @@ describe('UmbManagementApiDetailDataCache', () => {
 	});
 
 	describe('Public API', () => {
-		describe('properties', () => {});
-
 		describe('methods', () => {
 			it('has a has method', () => {
 				expect(cache).to.have.property('has').that.is.a('function');

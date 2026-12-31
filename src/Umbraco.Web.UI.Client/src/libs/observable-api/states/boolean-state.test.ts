@@ -1,14 +1,16 @@
 import { UmbBooleanState } from './boolean-state.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 describe('UmbBooleanState', () => {
-	it('initial value is reflected on subscription', (done) => {
-		const state = new UmbBooleanState(false);
-		state.asObservable().subscribe((value) => {
-			expect(value).to.be.false;
-			done();
-		});
-	});
+	it('initial value is reflected on subscription', () =>
+		withDone((done) => {
+			const state = new UmbBooleanState(false);
+			state.asObservable().subscribe((value) => {
+				expect(value).to.be.false;
+				done();
+			});
+		}));
 
 	it('getValue returns the current value', () => {
 		const state = new UmbBooleanState(true);
@@ -51,41 +53,43 @@ describe('UmbBooleanState', () => {
 		expect(amountOfCallbacks).to.equal(1);
 	});
 
-	it('fires a change when going from false to true', (done) => {
-		const state = new UmbBooleanState(false);
-		let amountOfCallbacks = 0;
+	it('fires a change when going from false to true', () =>
+		withDone((done) => {
+			const state = new UmbBooleanState(false);
+			let amountOfCallbacks = 0;
 
-		state.asObservable().subscribe((value) => {
-			amountOfCallbacks++;
-			if (amountOfCallbacks === 1) {
-				expect(value).to.be.false;
-			}
-			if (amountOfCallbacks === 2) {
-				expect(value).to.be.true;
-				done();
-			}
-		});
+			state.asObservable().subscribe((value) => {
+				amountOfCallbacks++;
+				if (amountOfCallbacks === 1) {
+					expect(value).to.be.false;
+				}
+				if (amountOfCallbacks === 2) {
+					expect(value).to.be.true;
+					done();
+				}
+			});
 
-		state.setValue(true);
-	});
+			state.setValue(true);
+		}));
 
-	it('fires a change when going from true to false', (done) => {
-		const state = new UmbBooleanState(true);
-		let amountOfCallbacks = 0;
+	it('fires a change when going from true to false', () =>
+		withDone((done) => {
+			const state = new UmbBooleanState(true);
+			let amountOfCallbacks = 0;
 
-		state.asObservable().subscribe((value) => {
-			amountOfCallbacks++;
-			if (amountOfCallbacks === 1) {
-				expect(value).to.be.true;
-			}
-			if (amountOfCallbacks === 2) {
-				expect(value).to.be.false;
-				done();
-			}
-		});
+			state.asObservable().subscribe((value) => {
+				amountOfCallbacks++;
+				if (amountOfCallbacks === 1) {
+					expect(value).to.be.true;
+				}
+				if (amountOfCallbacks === 2) {
+					expect(value).to.be.false;
+					done();
+				}
+			});
 
-		state.setValue(false);
-	});
+			state.setValue(false);
+		}));
 
 	it('only fires once when toggled then set back to the same value in a row', () => {
 		const state = new UmbBooleanState(false);
@@ -103,15 +107,16 @@ describe('UmbBooleanState', () => {
 		expect(emitted).to.deep.equal([false, true, false]);
 	});
 
-	it('replays the latest value to late subscribers', (done) => {
-		const state = new UmbBooleanState(false);
-		state.setValue(true);
+	it('replays the latest value to late subscribers', () =>
+		withDone((done) => {
+			const state = new UmbBooleanState(false);
+			state.setValue(true);
 
-		state.asObservable().subscribe((value) => {
-			expect(value).to.be.true;
-			done();
-		});
-	});
+			state.asObservable().subscribe((value) => {
+				expect(value).to.be.true;
+				done();
+			});
+		}));
 
 	it('throws when setValue is called after destroy', () => {
 		const state = new UmbBooleanState(false);

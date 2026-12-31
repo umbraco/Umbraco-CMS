@@ -319,7 +319,7 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
 
                 // when invariant, ie 'variations' does not have the culture flag (value 1), it should be safe to simply use the published flag on umbracoDocument,
                 // otherwise check if there's a version culture variation for the lang, via ccv.id
-                $", (CASE WHEN (ctype.variations & 1) = 0 THEN ({SqlSyntax.GetFieldName<DocumentDto>(x => x.Published)}) ELSE (CASE WHEN ccvp.id IS NULL THEN 0 ELSE 1 END) END) AS ordering "); // trailing space is important!
+                $", (CASE WHEN (ctype.variations & 1) = 0 THEN ({SqlSyntax.GetFieldName<DocumentDto>(x => x.Published)}) ELSE (CASE WHEN ccvp.id IS NULL THEN {SqlSyntax.ConvertIntegerToBoolean(0)} ELSE {SqlSyntax.ConvertIntegerToBoolean(1)} END) END) AS ordering "); // trailing space is important!
 
             sql = Sql(sqlText, sql.Arguments);
 
@@ -828,7 +828,7 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
     private void AddGetByQueryOrderBy(Sql<ISqlContext> sql) =>
         sql
             .OrderBy<NodeDto>(x => x.Level)
-            .OrderBy<NodeDto>(x => x.SortOrder);
+            .OrderBy<NodeDto>(x => x.SortOrder, x => x.NodeId);
 
     protected override Sql<ISqlContext> GetBaseQuery(QueryType queryType) => GetBaseQuery(queryType, true);
 
@@ -1623,6 +1623,12 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
 
     protected override void PersistDeletedItem(IContent entity)
     {
+        // The delete clauses also remove the document's domains, start nodes and permissions
+        MarkCacheWritten<IDomain>();
+        MarkCacheWritten<PublicAccessEntry>();
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+
         // Raise event first else potential FK issues
         OnUowRemovingEntity(entity);
 
@@ -1827,7 +1833,7 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
     /// <returns><c>true</c> if the content recycle bin contains one or more items; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _appCaches.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<IContent>(AmbientScope, _appCaches.RuntimeCache);
         var cacheKey = CacheKeys.ContentRecycleBinCacheKey;
 
         // always cache either true or false
@@ -1880,7 +1886,7 @@ public class DocumentRepository : ContentRepositoryBase<int, IContent, DocumentR
         }
     }
 
-    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IContent>() + id;
+    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IContent, int>(id);
 
     // reading repository purely for looking up by GUID
     // TODO: ugly and to fix we need to decouple the IRepositoryQueryable -> IRepository -> IReadRepository which should all be separate things!

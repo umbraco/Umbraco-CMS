@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { escapeHTML } from './escape-html.function.js';
 
 describe('escapeHtml', () => {

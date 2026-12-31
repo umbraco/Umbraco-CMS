@@ -238,23 +238,6 @@ internal sealed class ContentVersionService : IContentVersionService
 
         Configuration.Models.ContentVersionCleanupPolicySettings versionCleanupPolicy = _contentSettings.CurrentValue.ContentVersionCleanupPolicy;
 
-        // Use the smallest KeepAllVersionsNewerThanDays across global + per-content-type overrides as the SQL date cutoff.
-        // This may load some rows the C# policy will then keep, but ensures we never miss rows that should be deleted.
-        int effectiveKeepAllDays = versionCleanupPolicy.KeepAllVersionsNewerThanDays;
-        using (_scopeProvider.CreateCoreScope(autoComplete: true))
-        {
-            IReadOnlyCollection<Models.ContentVersionCleanupPolicySettings> overrides =
-                _documentVersionRepository.GetCleanupPolicies();
-            foreach (Models.ContentVersionCleanupPolicySettings policyOverride in overrides)
-            {
-                if (policyOverride.KeepAllVersionsNewerThanDays.HasValue)
-                {
-                    effectiveKeepAllDays = Math.Min(effectiveKeepAllDays, policyOverride.KeepAllVersionsNewerThanDays.Value);
-                }
-            }
-        }
-
-        DateTime olderThan = asAtDate.AddDays(-effectiveKeepAllDays);
         int? fetchLimit = versionCleanupPolicy.MaxVersionsToDeletePerRun > 0
             ? versionCleanupPolicy.MaxVersionsToDeletePerRun
             : null;
@@ -265,7 +248,7 @@ internal sealed class ContentVersionService : IContentVersionService
         using (ICoreScope scope = _scopeProvider.CreateCoreScope())
         {
             IReadOnlyCollection<ContentVersionMeta> allHistoricVersions =
-                _documentVersionRepository.GetDocumentVersionsEligibleForCleanup(olderThan, fetchLimit);
+                _documentVersionRepository.GetDocumentVersionsEligibleForCleanup(asAtDate, versionCleanupPolicy.KeepAllVersionsNewerThanDays, fetchLimit);
 
             if (allHistoricVersions.Count == 0)
             {
@@ -288,8 +271,10 @@ internal sealed class ContentVersionService : IContentVersionService
             {
                 EventMessages messages = _eventMessagesFactory.Get();
 
+#pragma warning disable CS0618 // Type or member is obsolete
                 if (scope.Notifications.PublishCancelable(
                         new ContentDeletingVersionsNotification(version.ContentId, messages, version.VersionId)))
+#pragma warning restore CS0618 // Type or member is obsolete
                 {
                     if (_logger.IsEnabled(LogLevel.Debug))
                     {
