@@ -1,6 +1,6 @@
 # Major version landmarks
 
-Structural changes between maintained Umbraco CMS major versions that change **where code lives or how it works**. Use this list when moving changes between major lines: retargeting a PR to an older branch, cherry-picking, or merging up (17 → 18 → 19 → main).
+Structural changes between maintained Umbraco CMS major versions that change **where code lives or how it works**. Use this list when moving changes between major lines: retargeting a PR to an older branch, cherry-picking, or merging up (`v17/dev` → `v18/dev` → `main` → `v20/dev`).
 
 A landmark tells you where to look, not what to do. Confirm against the branches themselves (`git log origin/{older}..origin/{newer} -- <path>`, `git ls-tree origin/{branch} -- <path>`) before acting on an entry.
 
@@ -12,9 +12,10 @@ A landmark tells you where to look, not what to do. Confirm against the branches
 |---|---|---|---|---|
 | 17 | `v17/dev` | net10.0 | 5.9 | 9.4.0 |
 | 18 | `v18/dev` | net10.0 | 6.0 | 16.4.0 |
-| 19 | `release/19.0`, `main` | net11.0 | 6.0 | 16.4.0 |
+| 19 | `main` (there is no `v19/dev`) | net11.0 | 6.0 | 16.4.0 |
+| 20 | `v20/dev` | net11.0 | 6.0 | 16.4.0 |
 
-`version.json` on each branch is the source of truth for the version. Obsolete messages and `TODO (V{N})` comments added on a line use that line's major + 2 (root `CLAUDE.md` §6).
+`version.json` on each branch is the source of truth for the version. Obsolete messages and `TODO (V{N})` comments added on a line use that line's major + 2 ([Breaking changes: general rules](../../../docs/breaking-changes.md#general-rules)).
 
 ## Moving from a newer line to an older one (retarget, backport)
 
@@ -82,4 +83,4 @@ When merging, always resolve these to the destination's version, or regenerate t
 
 ## In flight (not yet on any maintained line)
 
-- **EF Core repositories.** The migration of repositories from NPoco to EF Core is happening on feature branches (`v18/feature/ef-core-*`, `v20/feature/ef-core-element-repository-*`). Nothing has landed on 17, 18 or 19 yet. When it lands, add an entry above.
+- **EF Core repositories.** The migration of repositories from NPoco to EF Core is happening on feature branches (`v18/feature/ef-core-repositories`, `v20/feature/ef-core-*`). Nothing has landed on 17, 18, 19 or 20 yet. When it lands, add an entry above.

@@ -122,7 +122,7 @@ A clean replay is necessary but not sufficient — the PR was written against `{
 
 **Branch differences that apply cleanly but are wrong** — check each against the diff:
 
-- `[Obsolete("... Scheduled for removal in Umbraco {N}.")]` and `// TODO (V{N})` comments: `N` must follow `{dest}`'s `version.json` (current major + 2), per root `CLAUDE.md` §6.
+- `[Obsolete("... Scheduled for removal in Umbraco {N}.")]` and `// TODO (V{N})` comments: `N` must follow `{dest}`'s `version.json` (current major + 2), per [Breaking changes: general rules](../../../docs/breaking-changes.md#general-rules).
 - Migrations: the plan, state names and folder/version (e.g. `Upgrade/V_17_x_0`) belong to `{dest}`'s version. Moving a migration between majors changes the upgrade path — usually "substantive" unless it's trivially re-homed.
 - `OpenApi.json` / generated `*.gen.ts`: never hand-merge. They must be regenerated from `{dest}` (see the `umb-update-openapi` skill); include that in the plan.
 - Target framework and language: APIs or C# features only available in a newer .NET than `{dest}` targets.

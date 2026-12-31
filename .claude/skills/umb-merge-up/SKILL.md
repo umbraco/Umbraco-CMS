@@ -40,7 +40,7 @@ If the user asks, or their checkout is busy, do the merge in a worktree: `git wo
 ## Required reading
 
 - [`../_shared/major-version-landmarks.md`](../_shared/major-version-landmarks.md): structural changes between majors, known renames, and files each line keeps its own copy of. Read it before resolving anything in a cross-major merge. It tells you where the source's changes now live on the destination.
-- Root `CLAUDE.md` §6 (obsoletion rules) and §11 (verification discipline).
+- [Breaking changes: general rules](../../../docs/breaking-changes.md#general-rules) (obsoletion rules) and [Verification Discipline](../../../CLAUDE.md#verification-discipline).
 - The `umb-update-openapi` skill, if the merge touches the Management API.
 
 ## Phase 1: Prepare
@@ -108,7 +108,7 @@ Resolve by **applying the source's intent to the destination's code**, never by 
 
 Recurring patterns:
 
-- **Obsolete constructor or method pairs** (§6.1/§6.2): keep the destination's signatures and parameter types, and add the source's new parameter to both. Re-check the usings the remaining obsolete constructor needs: the destination may have dropped them along with its own obsolete members.
+- **Obsolete constructor or method pairs** ([obsolete constructor](../../../docs/breaking-changes.md#obsolete-constructor--staticserviceprovider), [obsolete method](../../../docs/breaking-changes.md#obsolete-method--new-overload)): keep the destination's signatures and parameter types, and add the source's new parameter to both. Re-check the usings the remaining obsolete constructor needs: the destination may have dropped them along with its own obsolete members.
 - **Obsolete members scheduled for a version the destination has already shipped** (e.g. a v17 change "scheduled for removal in Umbraco 19" merging into 19.1): check the member on the destination before deciding.
   - The destination already removed it: drop it, along with any stray `: this(...)` arguments left over from a deleted constructor.
   - The destination still has it, typically as the existing public constructor the source just obsoleted: keep it, and change the removal to the next major ("Scheduled for removal in Umbraco 20"). Removing it now would be a binary breaking change within the destination's major. Apply the same version on every line the change merges through, so the message agrees across lines.
@@ -144,8 +144,8 @@ Do all of these, even when there were no conflicts:
 
 - **Build** the solution, or at least every project touched, plus the test projects. Do a fresh build, and don't pipe the output in a way that hides the exit code. A running local site's file locks (MSB3021) can mask real compile errors, so look for non-lock errors.
 - **Run tests** for the areas the merged PRs touched: the unit and integration tests they added or changed, plus any tests around your reconciliations. A test you added for a reconciliation must fail without it.
-- **Client** (if client files were merged): `npx tsc --noEmit` from `src/Umbraco.Web.UI.Client`. New mock data files from an older line often lack properties the newer line's models require. Compare the errors against the destination's baseline: some errors may already exist there, and only new ones are yours. Run eslint on the changed `src` files (CI lints `src` only). Run client unit tests for the touched areas. The browser runner usually times out on a cold start locally ("Browser tests did not start after 20000ms"), which is a timeout, not a failure. Run it with a temporary config next to the default one, `web-test-runner.tmp.config.mjs`, containing `import devConfig from './web-test-runner.dev.config.mjs'; export default { ...devConfig, testsStartTimeout: 180000, browserStartTimeout: 180000, testsFinishTimeout: 180000, concurrency: 1 };`, via `npx web-test-runner --config ./web-test-runner.tmp.config.mjs --files "<globs>"`. Delete the config afterwards.
-- Remove unused usings from the C# files you modified (root `CLAUDE.md` §11).
+- **Client** (if client files were merged): `npx tsc --noEmit` from `src/Umbraco.Web.UI.Client`. New mock data files from an older line often lack properties the newer line's models require. Compare the errors against the destination's baseline: some errors may already exist there, and only new ones are yours. Run eslint on the changed `src` files (CI lints `src` only). Run client unit tests for the touched areas with `npx vitest run <paths>`. Tests merged in from a line that still used Web Test Runner (`@open-wc/testing`, Mocha `before`/`after`, `done`, `this.timeout()`) must be converted to Vitest.
+- Remove unused usings from the C# files you modified ([Verification Discipline](../../../CLAUDE.md#verification-discipline)).
 
 ### 7. Commit, push, open the PR
 
