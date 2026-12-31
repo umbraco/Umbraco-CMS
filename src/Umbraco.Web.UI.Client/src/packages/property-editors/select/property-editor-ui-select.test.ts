@@ -1,5 +1,5 @@
 import { UmbPropertyEditorUISelectElement } from './property-editor-ui-select.element.js';
-import { fixture, html } from '@open-wc/testing';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import {
 	expect,
@@ -16,7 +16,7 @@ describe('UmbPropertyEditorUISelectElement', () => {
 	let element: UmbPropertyEditorUISelectElement;
 
 	beforeEach(async () => {
-		element = await fixture(html`<umb-property-editor-ui-select></umb-property-editor-ui-select>`);
+		element = await fixture(html`<umb-property-editor-ui-select name="Colour"></umb-property-editor-ui-select>`);
 	});
 
 	it('is defined with its own instance', () => {

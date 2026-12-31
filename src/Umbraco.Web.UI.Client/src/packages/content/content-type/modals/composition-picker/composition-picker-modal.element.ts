@@ -291,7 +291,7 @@ export class UmbCompositionPickerModalElement extends UmbModalBaseElement<
 			}
 
 			#search uui-icon {
-				padding-left: var(--uui-size-3);
+				padding-inline-start: var(--uui-size-3);
 			}
 
 			.reference-list {

@@ -1,7 +1,7 @@
 import type { JsLoaderProperty } from '../types/index.js';
 import type { UmbEntryPointModule } from './entry-point.interface.js';
 import { hasInitExport, hasOnUnloadExport, loadManifestPlainJs } from '../functions/index.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('UmbEntryPointModule', () => {
 	it('accepts a module that only exports onInit', () => {

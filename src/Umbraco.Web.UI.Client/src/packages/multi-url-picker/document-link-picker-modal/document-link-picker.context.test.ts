@@ -1,5 +1,6 @@
 import { UmbDocumentLinkPickerContext } from './document-link-picker.context.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -42,11 +43,11 @@ describe('UmbDocumentLinkPickerContext', () => {
 		meta: { label: 'Documents' },
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(searchProviderManifest as never);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(searchProviderManifest.alias);
 	});
 

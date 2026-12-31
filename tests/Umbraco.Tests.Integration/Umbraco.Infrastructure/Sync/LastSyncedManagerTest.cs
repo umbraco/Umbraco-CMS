@@ -71,11 +71,17 @@ public class LastSyncedManagerTest : UmbracoIntegrationTest
 
         manager.ClearLocalCache();
 
+        int? lastSyncedInternalId = await manager.GetLastSyncedInternalAsync();
+        int? storedInternalId;
+        await using (ScopeProvider.CreateScope(autoComplete: true))
+        {
+            storedInternalId = await GetRequiredService<ILastSyncedRepository>().GetInternalIdAsync();
+        }
+
         Assert.Multiple(() =>
         {
-            Assert.That(manager.GetLastSyncedInternalAsync().GetAwaiter().GetResult(), Is.Null, "The internal id was persisted.");
-            using IScope scope = ScopeProvider.CreateScope(autoComplete: true);
-            Assert.That(GetRequiredService<ILastSyncedRepository>().GetInternalIdAsync().GetAwaiter().GetResult(), Is.Null, "The internal id was written to the database.");
+            Assert.That(lastSyncedInternalId, Is.Null, "The internal id was persisted.");
+            Assert.That(storedInternalId, Is.Null, "The internal id was written to the database.");
         });
     }
 
@@ -133,7 +139,7 @@ public class LastSyncedManagerTest : UmbracoIntegrationTest
     [Test]
     public async Task Delete_Out_Of_Sync_Id()
     {
-        using (ScopeProvider.CreateScope())
+        await using (ScopeProvider.CreateScope())
         {
             var repo = new CacheInstructionRepository((IScopeAccessor)ScopeProvider);
             repo.Add(new CacheInstruction(0, DateTime.Now, "{}", "Test", 1));
