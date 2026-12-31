@@ -1,10 +1,14 @@
+import type { UmbStateReason } from '../type/index.js';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
 
 export interface UmbState {
 	unique: string;
+	/** Free-text description, kept for backwards compatibility. Use `reason` to explain the state to the user. */
 	message?: string;
+	/** Explains the state to the user. */
+	reason?: UmbStateReason;
 }
 
 export class UmbStateManager<StateType extends UmbState = UmbState> extends UmbControllerBase {

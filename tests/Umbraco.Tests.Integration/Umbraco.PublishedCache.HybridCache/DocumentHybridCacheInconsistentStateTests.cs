@@ -105,7 +105,7 @@ internal sealed class DocumentHybridCacheInconsistentStateTests : UmbracoIntegra
         // CreateContentNodeKit. A corrupt node should not crash the entire enumeration.
         var databaseCacheRepository = GetRequiredService<IDatabaseCacheRepository>();
 
-        using var scope = ScopeProvider.CreateScope(autoComplete: true);
+        await using var scope = ScopeProvider.CreateScope(autoComplete: true);
         var nodes = databaseCacheRepository.GetContentByContentTypeKey(
             [ContentType.Key],
             ContentCacheDataSerializerEntityType.Document)
@@ -131,7 +131,7 @@ internal sealed class DocumentHybridCacheInconsistentStateTests : UmbracoIntegra
 
         // Corrupt: set published = 0 on all DocumentVersion rows for this node,
         // leaving umbracoDocument.published = 1 (orphaned published flag).
-        using (var scope = ScopeProvider.CreateScope(autoComplete: true))
+        await using (var scope = ScopeProvider.CreateScope(autoComplete: true))
         {
             var db = ScopeAccessor.AmbientScope!.Database;
             var sql = ScopeAccessor.AmbientScope.SqlContext.Sql();

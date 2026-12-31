@@ -186,7 +186,7 @@ internal sealed class ContentIndexRebuildPerformanceTests : ContentIndexRebuildT
         IndexingSchema schema = await CreateSchemaAsync();
 
         // The rebuild reads from the database only, so the caches and URLs that notification handlers maintain aren't needed.
-        using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = CoreScopeProvider.CreateCoreScope();
         using IDisposable suppressNotifications = scope.Notifications.Suppress();
         for (var i = 0; i < documentCount; i++)
         {

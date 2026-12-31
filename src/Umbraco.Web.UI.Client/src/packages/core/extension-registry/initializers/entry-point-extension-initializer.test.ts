@@ -1,6 +1,7 @@
 import { UmbEntryPointExtensionInitializer } from './entry-point-extension-initializer.js';
 import type { ManifestEntryPoint } from '../extensions/entry-point.extension.js';
-import { aTimeout, expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin, type UmbElement } from '@umbraco-cms/backoffice/element-api';
 import { UmbExtensionRegistry } from '@umbraco-cms/backoffice/extension-api';
@@ -141,6 +142,26 @@ describe('UmbEntryPointExtensionInitializer', () => {
 
 		await aTimeout(20);
 		expect(called).to.be.false;
+		initializer.destroy();
+	});
+
+	it('does not run onInit for an extension that is unregistered while its module is still loading', async () => {
+		const initializer = new UmbEntryPointExtensionInitializer(host, registry);
+
+		let initCount = 0;
+		const moduleInstance = { onInit: () => initCount++, onUnload: () => {} };
+		registry.register({
+			type: 'entryPoint',
+			alias: 'Umb.Test.SlowEntryPoint',
+			name: 'slow-entry-point',
+			js: () => new Promise((resolve) => setTimeout(() => resolve(moduleInstance), 100)),
+		} as never);
+
+		await aTimeout(20);
+		registry.unregister('Umb.Test.SlowEntryPoint');
+		await aTimeout(200);
+		expect(initCount).to.equal(0);
+
 		initializer.destroy();
 	});
 });

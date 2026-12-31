@@ -1,5 +1,5 @@
 import { transformServerPathToClientPath } from './transform-server-path-to-client-path.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('transformServerPathToClientPath', () => {
 	it('strips a leading ~ so ~/foo becomes /foo', () => {

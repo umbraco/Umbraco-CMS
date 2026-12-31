@@ -1,14 +1,14 @@
 import { imageSize } from './image-size.function';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('imageSize', () => {
 	let OriginalImage: typeof Image;
 
-	before(() => {
+	beforeAll(() => {
 		OriginalImage = window.Image;
 	});
 
-	after(() => {
+	afterAll(() => {
 		window.Image = OriginalImage;
 	});
 

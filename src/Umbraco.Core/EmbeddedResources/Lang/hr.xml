@@ -458,12 +458,12 @@
     <key alias="MediaFolderCreation">Kreiranje medijskog foldera</key>
   </area>
   <area alias="analytics">
-    <key alias="minimalLevelDescription">Poslat ćemo samo anonimni ID web-mjesta kako bismo znali da web-mjesto postoji.</key>
-    <key alias="basicLevelDescription">Poslat ćemo anonimni ID web-mjesta, verziju Umbraco-a i instalirane pakete.</key>
+    <key alias="minimalLevelDescription">Poslat ćemo samo anonimni ID web-mjesta i ID okruženja kako bismo znali da web-mjesto postoji.</key>
+    <key alias="basicLevelDescription">Poslat ćemo anonimni ID web-mjesta i ID okruženja, verziju Umbraco-a i instalirane pakete.</key>
     <key alias="detailedLevelDescription"><![CDATA[
           Poslat ćemo:
           <ul>
-            <li>Anonimni ID web-mjesta, verziju Umbraco-a i instalirane pakete.</li>
+            <li>Anonimni ID web-mjesta i ID okruženja, verziju Umbraco-a i instalirane pakete.</li>
             <li>Broj: korijenskih čvorova, čvorova sadržaja, makroa, medija, vrsta dokumenata, predložaka, jezika, domena, korisničkih grupa, korisnika, članova, vanjskih pružatelja prijave u Backoffice-u i uređivača svojstava u upotrebi.</li>
             <li>Informacije o sustavu: web poslužitelj, operativni sustav poslužitelja, okvir poslužitelja, jezik operativnog sustava poslužitelja i pružatelj baze podataka.</li>
             <li>Postavke konfiguracije: način Modelsbuilder-a, postoji li prilagođena putanja Umbraco-a, ASP okolina, je li omogućen dostavni API, dopušta li javni pristup i je li u načinu rada za otklanjanje pogrešaka.</li>
