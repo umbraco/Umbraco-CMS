@@ -44,6 +44,50 @@ public class PartialViewTreeServiceTests : FileSystemTreeServiceTestsBase
     }
 
     [Test]
+    public void Can_Get_Ancestors_Of_Rooted_Path_Starting_At_Top_Level_Item()
+    {
+        using var stream = CreateStream();
+        TestFileSystem.AddFile(Path.Join("blockgrid", $"area{FileExtension}"), stream);
+        var service = new PartialViewTreeService(FileSystems);
+
+        var path = $"{Path.DirectorySeparatorChar}{Path.Join("blockgrid", $"area{FileExtension}")}";
+        FileSystemTreeItemPresentationModel[] treeModels = service.GetAncestorModels(path, true);
+
+        Assert.AreEqual(2, treeModels.Length);
+        Assert.AreEqual("blockgrid", treeModels[0].Name);
+        Assert.AreEqual("/blockgrid", treeModels[0].Path);
+        Assert.IsNull(treeModels[0].Parent);
+        Assert.AreEqual($"area{FileExtension}", treeModels[1].Name);
+        Assert.AreEqual("/blockgrid", treeModels[1].Parent?.Path);
+    }
+
+    [Test]
+    public void Can_Get_Ancestors_Of_Rooted_Top_Level_File_Without_Parent()
+    {
+        using var stream = CreateStream();
+        TestFileSystem.AddFile($"top-level{FileExtension}", stream);
+        var service = new PartialViewTreeService(FileSystems);
+
+        var path = $"{Path.DirectorySeparatorChar}top-level{FileExtension}";
+        FileSystemTreeItemPresentationModel[] treeModels = service.GetAncestorModels(path, true);
+
+        Assert.AreEqual(1, treeModels.Length);
+        Assert.AreEqual($"top-level{FileExtension}", treeModels[0].Name);
+        Assert.IsFalse(treeModels[0].IsFolder);
+        Assert.IsNull(treeModels[0].Parent);
+    }
+
+    [Test]
+    public void Can_Get_Ancestors_Of_Root_Path_As_Empty()
+    {
+        var service = new PartialViewTreeService(FileSystems);
+
+        FileSystemTreeItemPresentationModel[] treeModels = service.GetAncestorModels(Path.DirectorySeparatorChar.ToString(), false);
+
+        Assert.IsEmpty(treeModels);
+    }
+
+    [Test]
     public void Can_Get_PathViewModels()
     {
         var service = new PartialViewTreeService(FileSystems);
