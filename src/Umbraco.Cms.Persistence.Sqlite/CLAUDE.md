@@ -1,18 +1,10 @@
 # Umbraco.Cms.Persistence.Sqlite
 
-SQLite database provider for Umbraco CMS using NPoco ORM. Provides SQLite-specific SQL syntax, type mappers, distributed locking, and connection interceptors.
+[← Repository root](../../CLAUDE.md)
 
-**Project Type**: Class Library (NuGet package)
-**Target Framework**: net10.0
-**Dependencies**: Umbraco.Infrastructure, Microsoft.Data.Sqlite
+SQLite database provider for Umbraco CMS using NPoco ORM. Provides SQLite-specific SQL syntax, type mappers, distributed locking, and connection interceptors. It is a class library (NuGet package) that depends on Umbraco.Infrastructure and Microsoft.Data.Sqlite.
 
-**Note**: This is the **legacy NPoco-based** SQLite provider. For EF Core SQLite support, see `Umbraco.Cms.Persistence.EFCore.Sqlite`.
-
----
-
-## 1. Architecture
-
-### Project Purpose
+**Note**: This is the **legacy NPoco-based** SQLite provider. For EF Core SQLite support, see [Umbraco.Cms.Persistence.EFCore.Sqlite](../Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md).
 
 This project provides complete SQLite support for Umbraco's NPoco-based persistence layer:
 
@@ -22,7 +14,16 @@ This project provides complete SQLite support for Umbraco's NPoco-based persiste
 4. **Connection Interceptors** - Deferred transactions, MiniProfiler, retry policies
 5. **Bulk Insert** - SQLite-optimized record insertion
 
-### Folder Structure
+## Related Guides
+
+| Project | Guide |
+|---------|-------|
+| Sibling: SQL Server NPoco provider | [Umbraco.Cms.Persistence.SqlServer](../Umbraco.Cms.Persistence.SqlServer/CLAUDE.md) |
+| EF Core SQLite provider | [Umbraco.Cms.Persistence.EFCore.Sqlite](../Umbraco.Cms.Persistence.EFCore.Sqlite/CLAUDE.md) |
+| EF Core base: scopes nested in NPoco scopes, EF Core locking | [Umbraco.Cms.Persistence.EFCore](../Umbraco.Cms.Persistence.EFCore/CLAUDE.md#scoping) |
+| NPoco persistence layer (repositories, scopes) | [Umbraco.Infrastructure](../Umbraco.Infrastructure/CLAUDE.md) |
+
+## Folder Structure
 
 ```
 Umbraco.Cms.Persistence.Sqlite/
@@ -51,19 +52,36 @@ Umbraco.Cms.Persistence.Sqlite/
 └── UmbracoBuilderExtensions.cs                 # AddUmbracoSqliteSupport()
 ```
 
-### Auto-Registration
+## Registration
 
 When this assembly is referenced, `SqliteComposer` automatically registers all SQLite services via the `AddUmbracoSqliteSupport()` extension method.
 
----
+Provider name: `Constants.ProviderName` = `"Microsoft.Data.Sqlite"`
 
-## 2. Commands
+All registered via `TryAddEnumerable` (allowing multiple providers):
+- `ISqlSyntaxProvider` → `SqliteSyntaxProvider`
+- `IBulkSqlInsertProvider` → `SqliteBulkSqlInsertProvider`
+- `IDatabaseCreator` → `SqliteDatabaseCreator`
+- `IProviderSpecificMapperFactory` → `SqliteSpecificMapperFactory`
+- `IDatabaseProviderMetadata` → `SqliteDatabaseProviderMetadata`
+- `IDistributedLockingMechanism` → `SqliteDistributedLockingMechanism`
+- `IProviderSpecificInterceptor` → Three interceptors
 
-**For Git workflow and build commands**, see [repository root](../../CLAUDE.md).
+### Database Creation Prevention
 
----
+`UmbracoBuilderExtensions.cs` (line 49-64) prevents accidental database file creation:
 
-## 3. Key Components
+```csharp
+// Changes ReadWriteCreate mode to ReadWrite only
+if (connectionStringBuilder.Mode == SqliteOpenMode.ReadWriteCreate)
+{
+    connectionStringBuilder.Mode = SqliteOpenMode.ReadWrite;
+}
+```
+
+This ensures the database must exist before Umbraco connects.
+
+## SQL Syntax and Type Mapping
 
 ### SqliteSyntaxProvider (Services/SqliteSyntaxProvider.cs)
 
@@ -78,14 +96,21 @@ The core SQL syntax provider implementing `ISqlSyntaxProvider`. Key characterist
 - **LIMIT instead of TOP** for pagination (line 273-278)
 - **AUTOINCREMENT required** to prevent magic ID issues with negative IDs (line 224-228)
 
-### SqliteDistributedLockingMechanism (Services/SqliteDistributedLockingMechanism.cs)
+### SQLite Type Mapping
 
-Database-level locking using SQLite WAL mode:
+SQLite has limited types. Umbraco maps .NET types as follows:
 
-- **Read locks**: Snapshot isolation via WAL (mostly no-op, just validates transaction exists)
-- **Write locks**: Only one writer at a time (entire database locked)
-- **Timeout handling**: Uses `CommandTimeout` for busy-wait (line 163)
-- **Error handling**: Catches `SQLITE_BUSY` and `SQLITE_LOCKED` errors
+| .NET Type | SQLite Type | Notes |
+|-----------|-------------|-------|
+| `int`, `long`, `bool` | INTEGER | Native support |
+| `string` | TEXT COLLATE NOCASE | Case-insensitive |
+| `Guid` | TEXT | Stored as string representation |
+| `DateTime`, `DateTimeOffset` | TEXT | ISO format string |
+| `decimal` | TEXT | Prevents REAL precision loss |
+| `double`, `float` | REAL | Native support |
+| `byte[]` | BLOB | Native support |
+
+## Transactions and Interceptors
 
 ### SqlitePreferDeferredTransactionsConnection (Services/SqlitePreferDeferredTransactionsConnection.cs)
 
@@ -105,39 +130,16 @@ This prevents immediate write locks when beginning transactions, allowing multip
 - **SqliteAddMiniProfilerInterceptor** - Adds profiling for development
 - **SqliteAddRetryPolicyInterceptor** - Retries on transient SQLite errors
 
----
+## Distributed Locking
 
-## 4. SQLite Type Mapping
+### SqliteDistributedLockingMechanism (Services/SqliteDistributedLockingMechanism.cs)
 
-SQLite has limited types. Umbraco maps .NET types as follows:
+Database-level locking using SQLite WAL mode:
 
-| .NET Type | SQLite Type | Notes |
-|-----------|-------------|-------|
-| `int`, `long`, `bool` | INTEGER | Native support |
-| `string` | TEXT COLLATE NOCASE | Case-insensitive |
-| `Guid` | TEXT | Stored as string representation |
-| `DateTime`, `DateTimeOffset` | TEXT | ISO format string |
-| `decimal` | TEXT | Prevents REAL precision loss |
-| `double`, `float` | REAL | Native support |
-| `byte[]` | BLOB | Native support |
-
----
-
-## 5. Project-Specific Notes
-
-### Database Creation Prevention
-
-`UmbracoBuilderExtensions.cs` (line 49-64) prevents accidental database file creation:
-
-```csharp
-// Changes ReadWriteCreate mode to ReadWrite only
-if (connectionStringBuilder.Mode == SqliteOpenMode.ReadWriteCreate)
-{
-    connectionStringBuilder.Mode = SqliteOpenMode.ReadWrite;
-}
-```
-
-This ensures the database must exist before Umbraco connects.
+- **Read locks**: Snapshot isolation via WAL (mostly no-op, just validates transaction exists)
+- **Write locks**: Only one writer at a time (entire database locked)
+- **Timeout handling**: Uses `CommandTimeout` for busy-wait (line 163)
+- **Error handling**: Catches `SQLITE_BUSY` and `SQLITE_LOCKED` errors
 
 ### WAL Mode Locking
 
@@ -146,7 +148,9 @@ SQLite with WAL (Write-Ahead Logging) journal mode:
 - Only one writer at a time (database-level lock)
 - Write lock uses `umbracoLock` table with UPDATE to acquire
 
-### Bulk Insert Implementation
+The EF Core equivalent is in [Distributed Locking](../Umbraco.Cms.Persistence.EFCore/CLAUDE.md#distributed-locking) in the EF Core guide.
+
+## Bulk Insert
 
 `SqliteBulkSqlInsertProvider` (line 38-60) doesn't use true bulk copy (SQLite doesn't support it). Instead:
 1. Wraps inserts in a transaction if not already in one
@@ -155,12 +159,7 @@ SQLite with WAL (Write-Ahead Logging) journal mode:
 
 This is slower than SQL Server's `SqlBulkCopy` but safe for SQLite.
 
-### Known Technical Debt
-
-1. **Warning Suppression** (`.csproj:8-12`): `CS0114` - hiding inherited members needs fixing
-2. **TODO in SqliteSyntaxProvider** (line 178): `TryGetDefaultConstraint` not implemented for SQLite
-
-### Differences from SQL Server Provider
+## Differences from SQL Server Provider
 
 | Feature | SQLite | SQL Server |
 |---------|--------|------------|
@@ -172,33 +171,7 @@ This is slower than SQL Server's `SqlBulkCopy` but safe for SQLite.
 | Decimal | TEXT (lossless) | DECIMAL |
 | GUID | TEXT | UNIQUEIDENTIFIER |
 
----
+## Known Technical Debt
 
-## Quick Reference
-
-### Essential Files
-
-| File | Purpose |
-|------|---------|
-| `SqliteSyntaxProvider.cs` | Core SQL syntax provider |
-| `SqliteDistributedLockingMechanism.cs` | Database locking |
-| `UmbracoBuilderExtensions.cs` | DI registration |
-| `SqlitePreferDeferredTransactionsConnection.cs` | Deferred tx support |
-
-### Provider Name
-`Constants.ProviderName` = `"Microsoft.Data.Sqlite"`
-
-### Registered Services
-
-All registered via `TryAddEnumerable` (allowing multiple providers):
-- `ISqlSyntaxProvider` → `SqliteSyntaxProvider`
-- `IBulkSqlInsertProvider` → `SqliteBulkSqlInsertProvider`
-- `IDatabaseCreator` → `SqliteDatabaseCreator`
-- `IProviderSpecificMapperFactory` → `SqliteSpecificMapperFactory`
-- `IDatabaseProviderMetadata` → `SqliteDatabaseProviderMetadata`
-- `IDistributedLockingMechanism` → `SqliteDistributedLockingMechanism`
-- `IProviderSpecificInterceptor` → Three interceptors
-
-### Related Projects
-- **Sibling**: `Umbraco.Cms.Persistence.SqlServer` - SQL Server NPoco provider
-- **EF Core**: `Umbraco.Cms.Persistence.EFCore.Sqlite` - EF Core SQLite provider
+1. **Warning Suppression** (`.csproj:8-12`): `CS0114` - hiding inherited members needs fixing
+2. **TODO in SqliteSyntaxProvider** (line 178): `TryGetDefaultConstraint` not implemented for SQLite

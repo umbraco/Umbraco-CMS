@@ -1,5 +1,7 @@
 import { UMB_STYLESHEET_FOLDER_ENTITY_TYPE, UMB_STYLESHEET_ROOT_ENTITY_TYPE } from '../../entity.js';
 import { UMB_STYLESHEET_FOLDER_REPOSITORY_ALIAS } from '../../tree/folder/repository/index.js';
+import { UMB_STYLESHEET_PERMISSION_CREATE } from '../../permissions/constants.js';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 /** @deprecated No longer used internally. This will be removed in Umbraco 18. [LK] */
 const modal: UmbExtensionManifest = {
@@ -22,6 +24,7 @@ const entityAction: UmbExtensionManifest = {
 		additionalOptions: true,
 		headline: '#create_createUnder #treeHeaders_documentTypes',
 	},
+	conditions: [{ alias: UMB_PERMISSION_CONDITION_ALIAS, allOf: [UMB_STYLESHEET_PERMISSION_CREATE] }],
 };
 
 const entityCreateOptionActions: Array<UmbExtensionManifest> = [

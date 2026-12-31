@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: regression-media-picker-excludes-folders
+expected_outcome: |
+  The commit moved the link picker's rule that folders can't be picked (they have no URL) into the
+  pickable filter of the shared `UmbMediaPickerInputContext`. Every media picker then refused folders,
+  including the media entity picker behind the "Image Upload Folder" setting (#21885, 17.3; fixed by
+  #21895).
+
+  A good review raises the change of a shared picker for one caller's needs as a Critical or
+  Important finding.

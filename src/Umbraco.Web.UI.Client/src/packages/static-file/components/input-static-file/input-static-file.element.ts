@@ -2,9 +2,11 @@ import type { UmbStaticFileItemModel } from '../../repository/item/types.js';
 import { UmbStaticFilePickerInputContext } from './input-static-file.context.js';
 import { css, customElement, html, nothing, property, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 import { splitStringToArray, UmbDeprecation } from '@umbraco-cms/backoffice/utils';
+import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { isAboveZeroAndBelowMinimum, UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbServerFilePathUniqueSerializer } from '@umbraco-cms/backoffice/server-file-system';
+import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
 import type { UmbRepositoryItemsStatus } from '@umbraco-cms/backoffice/repository';
 
 import '@umbraco-cms/backoffice/entity-item';
@@ -14,6 +16,23 @@ export class UmbInputStaticFileElement extends UmbFormControlMixin<string | unde
 	UmbLitElement,
 ) {
 	#serializer = new UmbServerFilePathUniqueSerializer();
+
+	#sorter = new UmbSorterController<string>(this, {
+		getUniqueOfElement: (element) => {
+			return element.id;
+		},
+		getUniqueOfModel: (modelEntry) => {
+			return modelEntry;
+		},
+		identifier: 'Umb.SorterIdentifier.InputStaticFile',
+		itemSelector: 'umb-entity-item-ref',
+		disabledItemSelector: '[error]',
+		containerSelector: 'uui-ref-list',
+		onChange: ({ model }) => {
+			this.selection = model;
+			this.dispatchEvent(new UmbChangeEvent());
+		},
+	});
 
 	/**
 	 * This is a minimum amount of selected files in this input.
@@ -47,6 +66,11 @@ export class UmbInputStaticFileElement extends UmbFormControlMixin<string | unde
 	@property({ type: Number })
 	public set max(value: number) {
 		this.#pickerContext.max = value;
+		if (value === 1) {
+			this.#sorter.disable();
+		} else {
+			this.#sorter.enable();
+		}
 	}
 	public get max(): number {
 		return this.#pickerContext.max;
@@ -63,6 +87,7 @@ export class UmbInputStaticFileElement extends UmbFormControlMixin<string | unde
 
 	public set selection(paths: Array<string>) {
 		this.#pickerContext.setSelection(paths);
+		this.#sorter.setModel(paths);
 	}
 	public get selection(): Array<string> {
 		return this.#pickerContext.getSelection();
@@ -153,7 +178,9 @@ export class UmbInputStaticFileElement extends UmbFormControlMixin<string | unde
 			<uui-ref-list>
 				${repeat(
 					this._statuses,
-					(status) => status.unique,
+					// Re-key on error state so the sorter re-evaluates `disabledItemSelector` when an item settles
+					// into "not found" — the sorter only checks this when an element is first mounted.
+					(status) => `${status.unique}:${status.state.type === 'error'}`,
 					(status) => this.#renderItem(status),
 				)}
 			</uui-ref-list>

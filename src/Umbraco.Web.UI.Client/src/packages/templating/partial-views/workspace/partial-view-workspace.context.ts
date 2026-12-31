@@ -4,6 +4,7 @@ import type { UmbPartialViewDetailRepository } from '../repository/index.js';
 import { UMB_PARTIAL_VIEW_DETAIL_REPOSITORY_ALIAS } from '../constants.js';
 import { UMB_EDIT_PARTIAL_VIEW_WORKSPACE_PATH_PATTERN } from '../paths.js';
 import { UMB_EDIT_PARTIAL_VIEW_FOLDER_WORKSPACE_PATH_PATTERN } from '../tree/folder/workspace/paths.js';
+import { UMB_PARTIAL_VIEW_PERMISSION_CREATE, UMB_PARTIAL_VIEW_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UmbPartialViewWorkspaceEditorElement } from './partial-view-workspace-editor.element.js';
 import { UMB_PARTIAL_VIEW_WORKSPACE_ALIAS } from './manifests.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
@@ -15,6 +16,7 @@ import type {
 import {
 	UmbEntityNamedDetailWorkspaceContextBase,
 	UmbWorkspaceIsNewRedirectController,
+	UmbEntityDetailWorkspacePermissionBridgeController,
 } from '@umbraco-cms/backoffice/workspace';
 import { tryExecute } from '@umbraco-cms/backoffice/resources';
 import { PartialViewService } from '@umbraco-cms/backoffice/external/backend-api';
@@ -47,6 +49,11 @@ export class UmbPartialViewWorkspaceContext
 			workspaceAlias: UMB_PARTIAL_VIEW_WORKSPACE_ALIAS,
 			entityType: UMB_PARTIAL_VIEW_ENTITY_TYPE,
 			detailRepositoryAlias: UMB_PARTIAL_VIEW_DETAIL_REPOSITORY_ALIAS,
+		});
+
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_PARTIAL_VIEW_PERMISSION_CREATE,
+			update: UMB_PARTIAL_VIEW_PERMISSION_UPDATE,
 		});
 
 		this.consumeContext(UMB_SERVER_CONTEXT, (context) => {

@@ -150,11 +150,29 @@ export class UmbCodeEditorElement extends UmbLitElement implements UmbCodeEditor
 			this.observe(
 				instance?.theme,
 				(themeAlias) => {
-					this.theme = themeAlias ? this.#translateTheme(themeAlias) : CodeEditorTheme.Light;
+					this.#themeAlias = themeAlias;
+					this.#updateTheme();
 				},
 				'_observeTheme',
 			);
+			this.observe(
+				instance?.colorScheme,
+				(colorScheme) => {
+					this.#colorScheme = colorScheme;
+					this.#updateTheme();
+				},
+				'_observeColorScheme',
+			);
 		});
+	}
+
+	#controllerClass?: typeof UmbCodeEditorController;
+
+	override connectedCallback() {
+		super.connectedCallback();
+		if (this.#controllerClass && !this.#editor) {
+			this.#createEditor();
+		}
 	}
 
 	override async firstUpdated() {
@@ -162,9 +180,16 @@ export class UmbCodeEditorElement extends UmbLitElement implements UmbCodeEditor
 		this._styles = styles;
 
 		const { UmbCodeEditorController } = await import('../code-editor.controller.js');
+		this.#controllerClass = UmbCodeEditorController;
 
-		// Options
-		this.#editor = new UmbCodeEditorController(this, this.#constructorOptions());
+		// Removed while loading: the container is gone, so connectedCallback creates the editor instead.
+		if (this.isConnected) {
+			this.#createEditor();
+		}
+	}
+
+	#createEditor() {
+		this.#editor = new this.#controllerClass!(this, this.#constructorOptions());
 
 		if (this.autoHeight) {
 			this.#setupAutoHeight();
@@ -224,17 +249,16 @@ export class UmbCodeEditorElement extends UmbLitElement implements UmbCodeEditor
 		};
 	}
 
-	#translateTheme(theme: string) {
-		switch (theme) {
-			case 'umb-light-theme':
-				return CodeEditorTheme.Light;
-			case 'umb-dark-theme':
-				return CodeEditorTheme.Dark;
-			case 'umb-high-contrast-theme':
-				return CodeEditorTheme.HighContrastLight;
-			default:
-				return CodeEditorTheme.Light;
+	#themeAlias?: string;
+	#colorScheme?: string;
+
+	#updateTheme() {
+		// A bit hacky, but it works for now: [NL]
+		if (this.#themeAlias === 'umb-high-contrast-theme') {
+			this.theme = CodeEditorTheme.HighContrastLight;
+			return;
 		}
+		this.theme = this.#colorScheme === 'dark' ? CodeEditorTheme.Dark : CodeEditorTheme.Light;
 	}
 
 	/**

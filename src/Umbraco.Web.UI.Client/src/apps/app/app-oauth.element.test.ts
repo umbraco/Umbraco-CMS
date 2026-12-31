@@ -1,5 +1,6 @@
 import { UmbAppOauthElement } from './app-oauth.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbAppOauthElement', () => {
 	it('is defined with its own instance', async () => {

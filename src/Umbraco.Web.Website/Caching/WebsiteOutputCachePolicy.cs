@@ -7,6 +7,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Web.Common.Routing;
 
@@ -55,6 +56,14 @@ internal sealed class WebsiteOutputCachePolicy : IOutputCachePolicy
         {
             context.EnableOutputCaching = false;
             logger.LogDebug("No published content on request — skipping output cache.");
+            return ValueTask.CompletedTask;
+        }
+
+        // Basic Auth runs after the output cache has answered, and the cache key doesn't reflect its decision.
+        if (services.GetRequiredService<IBasicAuthService>().IsBasicAuthEnabled())
+        {
+            context.EnableOutputCaching = false;
+            logger.LogDebug("Basic authentication is enabled — skipping output cache.");
             return ValueTask.CompletedTask;
         }
 
@@ -145,6 +154,13 @@ internal sealed class WebsiteOutputCachePolicy : IOutputCachePolicy
     {
         ILogger<WebsiteOutputCachePolicy> logger = context.HttpContext.RequestServices
             .GetRequiredService<ILogger<WebsiteOutputCachePolicy>>();
+
+        if (context.HttpContext.Response.StatusCode != StatusCodes.Status200OK)
+        {
+            context.AllowCacheStorage = false;
+            logger.LogDebug("Response is not successful — preventing cache storage.");
+            return ValueTask.CompletedTask;
+        }
 
         // Don't cache responses that set cookies (e.g. antiforgery tokens on first request).
         if (StringValues.IsNullOrEmpty(context.HttpContext.Response.Headers.SetCookie) is false)

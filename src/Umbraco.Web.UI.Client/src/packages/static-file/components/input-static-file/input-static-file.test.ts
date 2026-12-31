@@ -2,7 +2,8 @@ import { manifests as itemRepositoryManifests } from '../../repository/item/mani
 import type { UmbStaticFileItemModel } from '../../repository/item/types.js';
 import type { UmbStaticFilePickerModalData } from '../../modals/index.js';
 import { UmbInputStaticFileElement } from './input-static-file.element.js';
-import { expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 import { UmbContextProvider } from '@umbraco-cms/backoffice/context-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
@@ -20,11 +21,11 @@ describe('UmbInputStaticFileElement', () => {
 		return openedWith[0];
 	};
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.registerMany(itemRepositoryManifests);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregisterMany(itemRepositoryManifests.map((manifest) => manifest.alias));
 	});
 

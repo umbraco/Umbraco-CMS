@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { UmbValidationController } from './validation.controller';
 import type { UmbValidator } from '../interfaces/validator.interface.js';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
