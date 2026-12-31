@@ -3,6 +3,7 @@ import { createProblemDetails } from '../../utils.js';
 import { umbElementMockDb } from '../../db/element.db.js';
 import { UMB_SLUG } from './slug.js';
 import type {
+	PublishedElementResponseModel,
 	PublishElementRequestModel,
 	UnpublishElementRequestModel,
 } from '@umbraco-cms/backoffice/external/backend-api';
@@ -24,6 +25,23 @@ export const publishingHandlers = [
 			}
 			throw new Error('An error occurred while publishing the element');
 		}
+	}),
+
+	http.get(umbracoPath(`${UMB_SLUG}/:id/published`), ({ params }) => {
+		const id = params.id as string;
+		if (!id) return new HttpResponse(null, { status: 400 });
+
+		const element = umbElementMockDb.detail.read(id);
+		if (!element?.documentType) return new HttpResponse(null, { status: 404 });
+
+		return HttpResponse.json<PublishedElementResponseModel>({
+			documentType: element.documentType,
+			id: element.id,
+			isTrashed: element.isTrashed,
+			values: element.values,
+			variants: element.variants,
+			flags: element.flags,
+		});
 	}),
 
 	http.put(umbracoPath(`${UMB_SLUG}/:id/unpublish`), async ({ request, params }) => {

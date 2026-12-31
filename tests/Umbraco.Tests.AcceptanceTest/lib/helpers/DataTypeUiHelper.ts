@@ -76,6 +76,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   private readonly selectAPropertyEditorBtn: Locator;
   private readonly typeToFilterTxt: Locator;
   private readonly chooseStartNodeBtn: Locator;
+  private readonly chooseElementPickerAcceptedTypesBtn: Locator;
   private readonly addBlockBtn: Locator;
   private readonly minAmountTxt: Locator;
   private readonly maxAmountTxt: Locator;
@@ -236,6 +237,8 @@ export class DataTypeUiHelper extends UiBaseLocators {
     this.chooseAllowedMediaTypesBtn = page.getByTestId('property:allowedMediaTypes').locator('#btn-add');
     this.chooseWithPlusBtn = page.getByTestId('property:mediaParentId').locator('#btn-add');
     this.chooseStartNodeBtn = page.getByTestId('property:startNodeId').locator('#btn-add');
+    // Element Picker
+    this.chooseElementPickerAcceptedTypesBtn = page.getByTestId('property:allowedContentTypes').getByLabel('Choose');
 
     // Rich Editor
     this.toolbarCheckboxes = page.getByTestId('property:toolbar').locator('uui-checkbox');
@@ -391,6 +394,11 @@ export class DataTypeUiHelper extends UiBaseLocators {
     await this.click(this.duplicateToBtn);
   }
 
+  async isReplacePropertyEditorButtonVisible(isVisible: boolean = true) {
+    await this.isVisible(this.propertyEditor);
+    await this.isVisible(this.propertyEditor.getByLabel('Replace', {exact: true}), isVisible);
+  }
+
   async isDataTypeTreeItemVisible(name: string, isVisible: boolean = true) {
     await this.expandTreeRoot(this.dataTypeTreeRoot);
     await this.isTreeItemVisible(name, isVisible);
@@ -410,8 +418,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   }
 
   async clickCreateFolderButton() {
-    await this.click(this.createDataTypeFolderBtn);
-    await this.page.waitForTimeout(ConstantHelper.wait.short);
+    await this.submitFolderModal(this.createDataTypeFolderBtn);
   }
 
   async clickUpdateFolderButton() {
@@ -486,6 +493,10 @@ export class DataTypeUiHelper extends UiBaseLocators {
   async addColor(value: string) {
     await this.click(this.addColorBtn);
     await this.enterText(this.colorValueTxt, value);
+  }
+
+  async enterColorLabel(label: string) {
+    await this.enterText(this.page.getByTestId('property:items').getByPlaceholder('Label...').getByRole('textbox').last(), label);
   }
 
   // Label
@@ -726,6 +737,18 @@ export class DataTypeUiHelper extends UiBaseLocators {
 
   async clickChooseStartNodeButton() {
     await this.click(this.chooseStartNodeBtn);
+  }
+
+  async addElementPickerAcceptedType(elementTypeName: string) {
+    await this.click(this.chooseElementPickerAcceptedTypesBtn);
+    await this.clickModalMenuItemWithName(elementTypeName);
+    await this.clickChooseModalButton();
+  }
+
+  async addElementPickerStartNode(folderName: string) {
+    await this.clickChooseStartNodeButton();
+    await this.clickModalMenuItemWithName(folderName);
+    await this.clickChooseModalButton();
   }
 
   // Richtext Editor
@@ -1253,7 +1276,7 @@ export class DataTypeUiHelper extends UiBaseLocators {
   }
 
   async clickSaveButtonAndWaitForDataTypeToBeUpdated() {
-    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.dataType, this.clickSaveButton(), ConstantHelper.statusCodes.ok);
+    return await this.clickSaveButtonAndWaitForWorkspaceToBeSaved(ConstantHelper.apiEndpoints.dataType, ConstantHelper.workspaceActions.dataTypeSave);
   }
 
   async clickConfirmToDeleteButtonAndWaitForDataTypeToBeDeleted() {

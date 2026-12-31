@@ -1,6 +1,7 @@
 import type { UmbElementFolderUserPermissionConditionConfig } from './types.js';
 import { observeMultiple } from '@umbraco-cms/backoffice/observable-api';
 import { UmbConditionBase } from '@umbraco-cms/backoffice/extension-registry';
+import { UmbDeprecation } from '@umbraco-cms/backoffice/utils';
 import { UMB_ANCESTORS_ENTITY_CONTEXT, UMB_ENTITY_CONTEXT, type UmbEntityUnique } from '@umbraco-cms/backoffice/entity';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
 import type { ReferenceByIdModel } from '@umbraco-cms/backoffice/external/backend-api';
@@ -15,6 +16,11 @@ type IPermissionPresentationModelElementContainerPermissionPresentationModel = {
 	verbs: Array<string>;
 };
 
+let hasWarnedDeprecation = false;
+
+/**
+ * @deprecated Deprecated since v18. Use `Umb.Condition.Permission` (`UMB_PERMISSION_CONDITION_ALIAS`) instead. Scheduled for removal in Umbraco 22.
+ */
 export class UmbElementFolderUserPermissionCondition
 	extends UmbConditionBase<UmbElementFolderUserPermissionConditionConfig>
 	implements UmbExtensionCondition
@@ -30,6 +36,15 @@ export class UmbElementFolderUserPermissionCondition
 		args: UmbConditionControllerArguments<UmbElementFolderUserPermissionConditionConfig>,
 	) {
 		super(host, args);
+
+		if (!hasWarnedDeprecation) {
+			hasWarnedDeprecation = true;
+			new UmbDeprecation({
+				deprecated: 'The condition `Umb.Condition.UserPermission.ElementFolder` is deprecated.',
+				removeInVersion: '22.0.0',
+				solution: 'Use `Umb.Condition.Permission` with the same `allOf`/`oneOf` config instead.',
+			}).warn();
+		}
 
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
 			this.observe(

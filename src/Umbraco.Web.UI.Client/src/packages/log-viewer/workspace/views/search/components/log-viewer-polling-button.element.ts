@@ -82,7 +82,7 @@ export class UmbLogViewerPollingButtonElement extends UmbLitElement {
 	static override styles = [
 		css`
 			#polling-enabled-icon {
-				margin-right: var(--uui-size-space-3);
+				margin-inline-end: var(--uui-size-space-3);
 				margin-bottom: 1px;
 				-webkit-animation: rotate-center 0.8s ease-in-out infinite both;
 				animation: rotate-center 0.8s ease-in-out infinite both;

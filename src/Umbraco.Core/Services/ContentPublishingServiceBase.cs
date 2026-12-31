@@ -118,7 +118,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
         CultureAndScheduleModel cultureAndSchedule,
         Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         scope.WriteLock(WriteLockId);
         TContent? content = _contentService.GetById(key);
         if (content is null)
@@ -282,7 +282,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
     /// <inheritdoc/>
     public async Task<Attempt<ContentPublishingOperationStatus>> UnpublishAsync(Guid key, ISet<string>? cultures, Guid userKey)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         TContent? content = _contentService.GetById(key);
         if (content is null)
         {
@@ -365,7 +365,7 @@ internal abstract class ContentPublishingServiceBase<TContent, TContentService>
 
     private async Task<Attempt<ContentPublishingOperationStatus>> UnpublishMultipleCultures(TContent content, ISet<string> cultures, int userId)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
 
         if (content.ContentType.VariesByCulture() is false)
         {

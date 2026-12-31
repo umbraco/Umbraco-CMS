@@ -66,6 +66,17 @@ export default defineConfig({
       }
     },
     {
+      name: 'segments',
+      testMatch: 'Segments/**/*.spec.ts',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        // Use prepared auth state.
+        ignoreHTTPSErrors: true,
+        storageState: STORAGE_STATE
+      }
+    },
+    {
       name: 'entityDataPicker',
       testMatch: 'EntityDataPicker/**/*.spec.ts',
       dependencies: ['setup'],
@@ -148,6 +159,50 @@ export default defineConfig({
     {
       name: 'imagingSettingConfig',
       testMatch: 'ImagingSettingConfig/*.spec.ts',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        // Use prepared auth state.
+        ignoreHTTPSErrors: true,
+        storageState: STORAGE_STATE
+      }
+    },
+    {
+      name: 'environmentPermissionsCreateDenied',
+      testMatch: 'EnvironmentPermissionsConfig/CreateDenied/*.spec.ts',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        // Use prepared auth state.
+        ignoreHTTPSErrors: true,
+        storageState: STORAGE_STATE
+      }
+    },
+    {
+      name: 'environmentPermissionsUpdateDenied',
+      testMatch: 'EnvironmentPermissionsConfig/UpdateDenied/*.spec.ts',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        // Use prepared auth state.
+        ignoreHTTPSErrors: true,
+        storageState: STORAGE_STATE
+      }
+    },
+    {
+      name: 'environmentPermissionsDeleteDenied',
+      testMatch: 'EnvironmentPermissionsConfig/DeleteDenied/*.spec.ts',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        // Use prepared auth state.
+        ignoreHTTPSErrors: true,
+        storageState: STORAGE_STATE
+      }
+    },
+    {
+      name: 'environmentPermissionsAllDenied',
+      testMatch: 'EnvironmentPermissionsConfig/AllDenied/*.spec.ts',
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],

@@ -246,7 +246,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             var rollingBackNotification = RollingBackNotification(content, evtMsgs);
-            if (scope.Notifications.PublishCancelable(rollingBackNotification))
+            if (PublishCancelableSynchronously(scope, rollingBackNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(evtMsgs);
@@ -697,7 +697,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             scope.WriteLock(WriteLockIds);
 
             SavingNotification<TContent> savingNotification = SavingNotification(content, eventMessages);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (PublishCancelableSynchronously(scope, savingNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -774,7 +774,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             scope.WriteLock(WriteLockIds);
 
             SavingNotification<TContent> savingNotification = SavingNotification(contentsA, eventMessages);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (PublishCancelableSynchronously(scope, savingNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -950,7 +950,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         EventMessages evtMsgs = EventMessagesFactory.Get();
 
         SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
-        if (scope.Notifications.PublishCancelable(savingNotification))
+        if (PublishCancelableSynchronously(scope, savingNotification))
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
@@ -1013,7 +1013,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         // Change state to publishing
         content.PublishedState = PublishedState.Publishing;
         SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
-        if (scope.Notifications.PublishCancelable(savingNotification))
+        if (PublishCancelableSynchronously(scope, savingNotification))
         {
             return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
         }
@@ -1112,7 +1112,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             var allLangs = _languageRepository.GetMany().ToList();
 
             SavingNotification<TContent> savingNotification = SavingNotification(content, evtMsgs);
-            if (scope.Notifications.PublishCancelable(savingNotification))
+            if (PublishCancelableSynchronously(scope, savingNotification))
             {
                 return new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, content);
             }
@@ -1196,7 +1196,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                     }
 
                     SavingNotification<TContent> savingNotification = SavingNotification(d, evtMsgs);
-                    if (scope.Notifications.PublishCancelable(savingNotification))
+                    if (PublishCancelableSynchronously(scope, savingNotification))
                     {
                         results.Add(new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, d));
                         continue;
@@ -1267,7 +1267,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
                         continue; // shouldn't happen but no point in processing this content if there's nothing there
                     }
                     SavingNotification<TContent> savingNotification = SavingNotification(d, evtMsgs);
-                    if (scope.Notifications.PublishCancelable(savingNotification))
+                    if (PublishCancelableSynchronously(scope, savingNotification))
                     {
                         results.Add(new PublishResult(PublishResultType.FailedPublishCancelledByEvent, evtMsgs, d));
                         continue;
@@ -1515,7 +1515,8 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             if (publishResult.Success)
             {
                 // raise Publishing notification
-                if (scope.Notifications.PublishCancelable(
+                if (PublishCancelableSynchronously(
+                        scope,
                         PublishingNotification(content, eventMessages).WithState(notificationState)))
                 {
                     Logger.LogInformation("Content {ContentName} (id={ContentId}, key={ContentKey}) cannot be published: {Reason}", content.Name, content.Id, content.Key, "publishing was cancelled");
@@ -1801,7 +1802,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
             scope.WriteLock(WriteLockIds);
 
             DeletingNotification<TContent> deletingNotification = DeletingNotification(content, eventMessages);
-            if (scope.Notifications.PublishCancelable(deletingNotification))
+            if (PublishCancelableSynchronously(scope, deletingNotification))
             {
                 scope.Complete();
                 return OperationResult.Cancel(eventMessages);
@@ -1851,7 +1852,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
 
             var deletingVersionsNotification =
                 new ContentDeletingVersionsNotification(id, evtMsgs, dateToRetain: versionDate);
-            if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+            if (PublishCancelableSynchronously(scope, deletingVersionsNotification))
             {
                 scope.Complete();
                 return;
@@ -1884,7 +1885,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
         {
             scope.WriteLock(WriteLockIds);
             var deletingVersionsNotification = new ContentDeletingVersionsNotification(id, evtMsgs, versionId);
-            if (scope.Notifications.PublishCancelable(deletingVersionsNotification))
+            if (PublishCancelableSynchronously(scope, deletingVersionsNotification))
             {
                 scope.Complete();
                 return;
@@ -1919,6 +1920,18 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     #region Others
 
     protected static bool HasUnsavedChanges(TContent content) => content.HasIdentity is false || content.IsDirty();
+
+    /// <summary>
+    ///     Publishes a cancelable notification synchronously within the scope.
+    /// </summary>
+    /// <param name="scope">The scope to publish the notification in.</param>
+    /// <param name="notification">The notification to publish.</param>
+    /// <returns><c>true</c> if the notification was cancelled by a subscriber; otherwise, <c>false</c>.</returns>
+    // TODO (V21): Publish these notifications asynchronously before the synchronous publish methods are removed.
+    private protected static bool PublishCancelableSynchronously(ICoreScope scope, ICancelableNotification notification)
+#pragma warning disable CS0618 // Type or member is obsolete
+        => scope.Notifications.PublishCancelable(notification);
+#pragma warning restore CS0618 // Type or member is obsolete
 
     protected static bool IsDefaultCulture(IReadOnlyCollection<ILanguage>? langs, string culture) =>
         langs?.Any(x => x.IsDefault && x.IsoCode.InvariantEquals(culture)) ?? false;
@@ -2328,7 +2341,7 @@ public abstract class PublishableContentServiceBase<TContent> : RepositoryServic
     {
         // raise Unpublishing notification
         CancelableEnumerableObjectNotification<TContent> notification = UnpublishingNotification(content, evtMsgs).WithState(notificationState);
-        var notificationResult = scope.Notifications.PublishCancelable(notification);
+        var notificationResult = PublishCancelableSynchronously(scope, notification);
 
         if (notificationResult)
         {

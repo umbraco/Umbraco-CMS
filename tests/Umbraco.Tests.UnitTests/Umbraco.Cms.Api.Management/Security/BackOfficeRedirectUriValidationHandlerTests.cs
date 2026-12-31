@@ -106,14 +106,29 @@ public class BackOfficeRedirectUriValidationHandlerTests
         Assert.IsTrue(context.IsRejected);
     }
 
-    [Test]
-    public async Task End_Session_Request_Rejects_Post_Logout_Redirect_Uri_On_Another_Authority()
+    [TestCase(null)]
+    [TestCase(Constants.OAuthClientIds.BackOffice)]
+    [TestCase(Constants.OAuthClientIds.OpenApiUi)]
+    public async Task End_Session_Request_Rejects_Post_Logout_Redirect_Uri_On_Another_Authority(string? clientId)
     {
-        OpenIddictServerEvents.ValidateEndSessionRequestContext context = CreateEndSessionContext("https://other.test/umbraco/logout");
+        OpenIddictServerEvents.ValidateEndSessionRequestContext context = CreateEndSessionContext("https://other.test/umbraco/logout", clientId);
 
         await CreateHandler(requestPath: Paths.BackOfficeApi.LogoutEndpoint).HandleAsync(context);
 
         Assert.IsTrue(context.IsRejected);
+        Assert.AreEqual(OpenIddictConstants.Errors.InvalidRequest, context.Error);
+    }
+
+    [TestCase("other-client")]
+    [TestCase(Constants.OAuthClientIds.Member)]
+    [TestCase(Constants.OAuthClientIds.Postman)]
+    public async Task End_Session_Request_Ignores_Clients_With_Independently_Registered_Post_Logout_Redirect_Uris(string clientId)
+    {
+        OpenIddictServerEvents.ValidateEndSessionRequestContext context = CreateEndSessionContext("https://other.test/logout-callback", clientId);
+
+        await CreateHandler(requestPath: Paths.BackOfficeApi.LogoutEndpoint).HandleAsync(context);
+
+        Assert.IsFalse(context.IsRejected);
     }
 
     [Test]
@@ -171,9 +186,13 @@ public class BackOfficeRedirectUriValidationHandlerTests
             },
         };
 
-    private static OpenIddictServerEvents.ValidateEndSessionRequestContext CreateEndSessionContext(string postLogoutRedirectUri)
+    private static OpenIddictServerEvents.ValidateEndSessionRequestContext CreateEndSessionContext(string postLogoutRedirectUri, string? clientId = null)
         => new(new OpenIddictServerTransaction())
         {
-            Request = new OpenIddictRequest { PostLogoutRedirectUri = postLogoutRedirectUri },
+            Request = new OpenIddictRequest
+            {
+                ClientId = clientId,
+                PostLogoutRedirectUri = postLogoutRedirectUri,
+            },
         };
 }

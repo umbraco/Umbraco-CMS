@@ -175,6 +175,23 @@ export class UserGroupApiHelper {
     return await this.create(userGroup);
   }
 
+  async createUserGroupWithDocumentStartNodeAndCreatePermission(name: string, startNodeId: string) {
+    await this.ensureNameNotExists(name);
+
+    const userGroup = new UserGroupBuilder()
+      .withName(name)
+      .addSection(ConstantHelper.sectionAliases.content)
+      .withDocumentRootAccess(false)
+      .withDocumentStartNodeId(startNodeId)
+      .addFallbackPermission()
+        .withReadDocumentPermission(true)
+        .withCreateDocumentPermission(true)
+        .done()
+      .build();
+
+    return await this.create(userGroup);
+  }
+
   async createUserGroupWithMediaStartNode(name: string, startNodeId: string) {
     await this.ensureNameNotExists(name);
 
@@ -708,6 +725,33 @@ export class UserGroupApiHelper {
           .addVerbs()
             .withDeleteDocumentPermission(enabled)
             .withReadDocumentPermission(true)
+            .done()
+          .done()
+        .done()
+      .build();
+
+    return await this.create(userGroup);
+  }
+
+  async createUserGroupWithDeletePermissionAndDeletePermissionForSpecificDocument(name: string, documentId: string, deleteEnabled: boolean = true, documentDeleteEnabled: boolean = false) {
+    await this.ensureNameNotExists(name);
+
+    const userGroup = new UserGroupBuilder()
+      .withName(name)
+      .addSection(ConstantHelper.sectionAliases.content)
+      .withDocumentRootAccess(true)
+      .addFallbackPermission()
+        .withReadDocumentPermission(true)
+        .withCreateDocumentPermission(true)
+        .withDeleteDocumentPermission(deleteEnabled)
+        .done()
+      .addPermissions()
+        .addDocumentPermission()
+          .withDocumentId(documentId)
+          .addVerbs()
+            .withReadDocumentPermission(true)
+            .withCreateDocumentPermission(true)
+            .withDeleteDocumentPermission(documentDeleteEnabled)
             .done()
           .done()
         .done()

@@ -64,7 +64,7 @@ export class MemberGroupUiHelper extends UiBaseLocators {
 
   async isMemberGroupNameVisible(memberGroupName: string, isVisible: boolean = true) {
     const memberGroupNameLocator = this.memberGroupView.filter({hasText: memberGroupName});
-    return await this.isVisible(memberGroupNameLocator, isVisible, ConstantHelper.wait.short);
+    return await this.isVisible(memberGroupNameLocator, isVisible);
   }
 
   async clickMemberGroupsMenu() {
@@ -81,7 +81,7 @@ export class MemberGroupUiHelper extends UiBaseLocators {
   }
 
   async clickSaveButtonAndWaitForMemberGroupToBeUpdated() {
-    return await this.waitForResponseAfterExecutingPromise(ConstantHelper.apiEndpoints.memberGroup, this.clickSaveButton(), ConstantHelper.statusCodes.ok);
+    return await this.clickSaveButtonAndWaitForWorkspaceToBeSaved(ConstantHelper.apiEndpoints.memberGroup, ConstantHelper.workspaceActions.memberGroupSave);
   }
 
   async clickConfirmToDeleteButtonAndWaitForMemberGroupToBeDeleted() {

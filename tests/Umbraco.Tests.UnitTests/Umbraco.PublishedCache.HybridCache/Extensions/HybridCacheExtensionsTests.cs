@@ -1,4 +1,9 @@
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Internal;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Infrastructure.HybridCache;
@@ -38,7 +43,7 @@ public class HybridCacheExtensionsTests
             .ReturnsAsync(expectedValue);
 
         // Act
-        var exists = await HybridCacheExtensions.ExistsAsync<ContentCacheNode?>(_cacheMock.Object, key, CancellationToken.None);
+        var exists = await HybridCacheExtensions.ExistsAsync<ContentCacheNode?>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
         Assert.IsTrue(exists);
@@ -70,7 +75,7 @@ public class HybridCacheExtensionsTests
             });
 
         // Act
-        var exists = await HybridCacheExtensions.ExistsAsync<ContentCacheNode?>(_cacheMock.Object, key, CancellationToken.None);
+        var exists = await HybridCacheExtensions.ExistsAsync<ContentCacheNode?>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
         Assert.IsFalse(exists);
@@ -94,7 +99,7 @@ public class HybridCacheExtensionsTests
             .ReturnsAsync(expectedValue);
 
         // Act
-        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<string>(_cacheMock.Object, key, CancellationToken.None);
+        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<string>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
         Assert.IsTrue(exists);
@@ -119,7 +124,7 @@ public class HybridCacheExtensionsTests
             .ReturnsAsync(expectedValue);
 
         // Act
-        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<int>(_cacheMock.Object, key, CancellationToken.None);
+        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<int>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
         Assert.IsTrue(exists);
@@ -143,7 +148,7 @@ public class HybridCacheExtensionsTests
             .ReturnsAsync(null!);
 
         // Act
-        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<int?>(_cacheMock.Object, key, CancellationToken.None);
+        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<int?>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
         Assert.IsTrue(exists);
@@ -175,7 +180,7 @@ public class HybridCacheExtensionsTests
             });
 
         // Act
-        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<object>(_cacheMock.Object, key, CancellationToken.None);
+        var (exists, value) = await HybridCacheExtensions.TryGetValueAsync<object>(_cacheMock.Object, key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // Assert
         Assert.IsFalse(exists);
@@ -201,6 +206,11 @@ public class HybridCacheExtensionsTests
     {
         // Arrange
         string key = "test-key";
+        var entryOptions = new HybridCacheEntryOptions
+        {
+            Expiration = TimeSpan.FromHours(1),
+            LocalCacheExpiration = TimeSpan.FromMinutes(30),
+        };
         HybridCacheEntryOptions? capturedOptions = null;
 
         _cacheMock
@@ -221,11 +231,13 @@ public class HybridCacheExtensionsTests
             .ReturnsAsync((ContentCacheNode?)null);
 
         // Act
-        await HybridCacheExtensions.TryGetValueAsync<ContentCacheNode?>(_cacheMock.Object, key, CancellationToken.None);
+        await HybridCacheExtensions.TryGetValueAsync<ContentCacheNode?>(_cacheMock.Object, key, entryOptions, CancellationToken.None);
 
         // Assert
         Assert.IsNotNull(capturedOptions);
         Assert.IsTrue(capturedOptions!.Flags?.HasFlag(HybridCacheEntryFlags.DisableDistributedCacheWrite));
+        Assert.AreEqual(entryOptions.Expiration, capturedOptions.Expiration);
+        Assert.AreEqual(entryOptions.LocalCacheExpiration, capturedOptions.LocalCacheExpiration);
     }
 
     /// <summary>
@@ -259,15 +271,15 @@ public class HybridCacheExtensionsTests
 
         // Act
         // - A enters the cache while B queues behind it on the key lock.
-        Task<(bool Exists, ContentCacheNode? Value)> probeA = cache.TryGetValueAsync<ContentCacheNode?>(key, CancellationToken.None);
+        Task<(bool Exists, ContentCacheNode? Value)> probeA = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), CancellationToken.None);
         await cache.WaitForEntryAsync();
-        Task<(bool Exists, ContentCacheNode? Value)> probeB = cache.TryGetValueAsync<ContentCacheNode?>(key, CancellationToken.None);
+        Task<(bool Exists, ContentCacheNode? Value)> probeB = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), CancellationToken.None);
 
         // - Once A completes, B takes over the lock. C arrives while B is still in the cache, so must queue behind it.
         cache.ReleaseNext();
         await cache.WaitForEntryAsync();
         await probeA;
-        Task<(bool Exists, ContentCacheNode? Value)> probeC = cache.TryGetValueAsync<ContentCacheNode?>(key, CancellationToken.None);
+        Task<(bool Exists, ContentCacheNode? Value)> probeC = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), CancellationToken.None);
         var maxInFlightWhileBHeldTheLock = cache.MaxInFlight;
 
         cache.ReleaseNext();
@@ -299,9 +311,9 @@ public class HybridCacheExtensionsTests
         var cache = new GatedHybridCache();
         using var cancellationTokenSource = new CancellationTokenSource();
 
-        Task<(bool Exists, ContentCacheNode? Value)> holdingProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, CancellationToken.None);
+        Task<(bool Exists, ContentCacheNode? Value)> holdingProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), CancellationToken.None);
         await cache.WaitForEntryAsync();
-        Task<(bool Exists, ContentCacheNode? Value)> cancelledProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, cancellationTokenSource.Token);
+        Task<(bool Exists, ContentCacheNode? Value)> cancelledProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), cancellationTokenSource.Token);
 
         // Act
         cancellationTokenSource.Cancel();
@@ -313,7 +325,7 @@ public class HybridCacheExtensionsTests
         await holdingProbe;
         Assert.IsFalse(HybridCacheExtensions.HasKeyLock(key));
 
-        Task<(bool Exists, ContentCacheNode? Value)> laterProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, CancellationToken.None);
+        Task<(bool Exists, ContentCacheNode? Value)> laterProbe = cache.TryGetValueAsync<ContentCacheNode?>(key, new HybridCacheEntryOptions(), CancellationToken.None);
         await cache.WaitForEntryAsync();
         cache.ReleaseNext();
         Assert.IsFalse((await laterProbe).Exists);
@@ -391,5 +403,58 @@ public class HybridCacheExtensionsTests
 
         public override ValueTask RemoveByTagAsync(string tag, CancellationToken cancellationToken = default)
             => ValueTask.CompletedTask;
+    }
+
+    [Test]
+    public async Task TryGetValueAsync_WhenValueComesFromDistributedCache_ShouldKeepItInMemoryForTheLocalCacheDuration()
+    {
+        // Arrange: the entry is only in the distributed cache, as after a restart.
+        const string key = "distributed-only-key";
+        var entryOptions = new HybridCacheEntryOptions
+        {
+            Expiration = TimeSpan.FromDays(365),
+            LocalCacheExpiration = TimeSpan.FromDays(1),
+        };
+        var distributedCache = new TestDistributedCache();
+        var clock = new TestClock { UtcNow = DateTimeOffset.UtcNow };
+
+        await using ServiceProvider writer = CreateServiceProvider(distributedCache, clock);
+        await writer.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().SetAsync(key, "value", entryOptions);
+
+        await using ServiceProvider reader = CreateServiceProvider(distributedCache, clock);
+        var cache = reader.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>();
+        await cache.TryGetValueAsync<string>(key, entryOptions, CancellationToken.None);
+
+        // Act: past HybridCache's default lifetime, and with nothing left in the distributed cache to fall back to.
+        await distributedCache.RemoveAsync(key);
+        clock.UtcNow += TimeSpan.FromHours(1);
+        (bool exists, string? value) = await cache.TryGetValueAsync<string>(key, entryOptions, CancellationToken.None);
+
+        // Assert
+        Assert.IsTrue(exists);
+        Assert.AreEqual("value", value);
+    }
+
+    private static ServiceProvider CreateServiceProvider(IDistributedCache distributedCache, ISystemClock clock)
+    {
+        var services = new ServiceCollection();
+        services.AddMemoryCache(options => options.Clock = clock);
+        services.AddSingleton(distributedCache);
+        services.AddHybridCache();
+        return services.BuildServiceProvider();
+    }
+
+    // HybridCache ignores a MemoryDistributedCache used as the distributed cache, but not a type derived from it.
+    private sealed class TestDistributedCache : MemoryDistributedCache
+    {
+        public TestDistributedCache()
+            : base(Options.Create(new MemoryDistributedCacheOptions()))
+        {
+        }
+    }
+
+    private sealed class TestClock : ISystemClock
+    {
+        public DateTimeOffset UtcNow { get; set; }
     }
 }

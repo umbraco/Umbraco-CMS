@@ -88,7 +88,9 @@ public class ElementService : PublishableContentServiceBase<IElement>, IElementS
         }
 
         var deletingNotification = new ElementDeletingNotification(elements, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;

@@ -1,14 +1,11 @@
-import {
-	UMB_ELEMENT_OR_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_READ,
-} from '../../../user-permissions/constants.js';
-import { UMB_USER_PERMISSION_ELEMENT_FOLDER_READ } from '../../../folder/user-permissions/constants.js';
 import { UMB_ELEMENT_RECYCLE_BIN_COLLECTION_ALIAS } from '../../collection/constants.js';
 import { UMB_ELEMENT_RECYCLE_BIN_ROOT_ENTITY_TYPE } from '../entity.js';
 import { UMB_ELEMENT_RECYCLE_BIN_ROOT_WORKSPACE_ALIAS } from './constants.js';
+import { UMB_ELEMENT_FOLDER_PERMISSION_READ, UMB_ELEMENT_PERMISSION_READ } from '../../../permissions/constants.js';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
 import type { ManifestWorkspaceDefaultKind } from '@umbraco-cms/backoffice/workspace';
 import type { ManifestWorkspaceViewCollectionKind } from '@umbraco-cms/backoffice/collection';
+import { UMB_PERMISSION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/permission';
 
 const workspace: ManifestWorkspaceDefaultKind = {
 	type: 'workspace',
@@ -38,9 +35,8 @@ const workspaceView: ManifestWorkspaceViewCollectionKind = {
 			match: UMB_ELEMENT_RECYCLE_BIN_ROOT_WORKSPACE_ALIAS,
 		},
 		{
-			alias: UMB_ELEMENT_OR_ELEMENT_FOLDER_USER_PERMISSION_CONDITION_ALIAS,
-			element: { allOf: [UMB_USER_PERMISSION_ELEMENT_READ] },
-			folder: { allOf: [UMB_USER_PERMISSION_ELEMENT_FOLDER_READ] },
+			alias: UMB_PERMISSION_CONDITION_ALIAS,
+			oneOf: [UMB_ELEMENT_PERMISSION_READ, UMB_ELEMENT_FOLDER_PERMISSION_READ],
 		},
 	],
 };

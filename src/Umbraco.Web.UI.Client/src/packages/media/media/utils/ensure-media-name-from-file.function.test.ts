@@ -1,6 +1,6 @@
 import { UMB_MEDIA_ENTITY_TYPE } from '../entity.js';
 import { ensureMediaNameFromFile } from './ensure-media-name-from-file.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbClassInterface } from '@umbraco-cms/backoffice/class-api';
 
 interface DatasetStub {

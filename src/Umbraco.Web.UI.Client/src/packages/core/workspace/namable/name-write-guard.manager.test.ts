@@ -1,7 +1,8 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbNameWriteGuardManager } from './name-write-guard.manager.js';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 @customElement('test-my-controller-host')
 class UmbTestControllerHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
@@ -17,51 +18,55 @@ describe('UmbNameWriteGuardManager', () => {
 	});
 
 	describe('Rule based outcomes', () => {
-		it('is not permitted when there are no rules and the fallback is not permitted', (done) => {
-			manager
-				.isPermittedForName()
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+		it('is not permitted when there are no rules and the fallback is not permitted', () =>
+			withDone((done) => {
+				manager
+					.isPermittedForName()
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is permitted by a single positive rule', (done) => {
-			manager.addRule(rulePositive);
+		it('is permitted by a single positive rule', () =>
+			withDone((done) => {
+				manager.addRule(rulePositive);
 
-			manager
-				.isPermittedForName()
-				.subscribe((value) => {
-					expect(value).to.be.true;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForName()
+					.subscribe((value) => {
+						expect(value).to.be.true;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('is not permitted by a single negative rule', (done) => {
-			manager.addRule(ruleNegative);
+		it('is not permitted by a single negative rule', () =>
+			withDone((done) => {
+				manager.addRule(ruleNegative);
 
-			manager
-				.isPermittedForName()
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForName()
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 
-		it('a negative rule wins over a positive rule', (done) => {
-			manager.addRules([rulePositive, ruleNegative]);
+		it('a negative rule wins over a positive rule', () =>
+			withDone((done) => {
+				manager.addRules([rulePositive, ruleNegative]);
 
-			manager
-				.isPermittedForName()
-				.subscribe((value) => {
-					expect(value).to.be.false;
-					done();
-				})
-				.unsubscribe();
-		});
+				manager
+					.isPermittedForName()
+					.subscribe((value) => {
+						expect(value).to.be.false;
+						done();
+					})
+					.unsubscribe();
+			}));
 	});
 
 	describe('Fallback', () => {

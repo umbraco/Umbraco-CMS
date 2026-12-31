@@ -232,7 +232,7 @@ internal sealed class MediaServiceTests : UmbracoIntegrationTest
         }
 
         var provider = ScopeProvider;
-        using (provider.CreateScope())
+        await using (provider.CreateScope())
         {
             var filter = provider.CreateQuery<IMedia>()
                 .Where(x => new List<int> { mediaType1.Id, mediaType2.Id }.Contains(x.ContentTypeId));

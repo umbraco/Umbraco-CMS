@@ -70,7 +70,7 @@ public class RelationTypePresentationFactory : IRelationTypePresentationFactory
     {
         IReadOnlyCollection<RelationItemModel> relationItemModelsCollection = relationItemModels.ToArray();
 
-        using IScope scope = _scopeProvider.CreateScope(autoComplete: true);
+        await using IScope scope = _scopeProvider.CreateScope(autoComplete: true);
 
         List<IEntitySlim> documentSlimEntities = GetSlimEntities(
             relationItemModelsCollection,

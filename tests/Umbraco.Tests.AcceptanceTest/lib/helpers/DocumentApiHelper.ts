@@ -16,6 +16,11 @@ export class DocumentApiHelper {
     return await response.json();
   }
 
+  async getPublished(id: string) {
+    const response = await this.api.get(this.api.baseUrl + '/umbraco/management/api/v1/document/' + id + '/published');
+    return await response.json();
+  }
+
   async waitUntilIndexed(query: string, id: string) {
     await this.api.waitUntilItemIsIndexed(ConstantHelper.apiEndpoints.documentSearch, query, id);
   }
@@ -257,6 +262,17 @@ export class DocumentApiHelper {
       .build();
 
     return await this.create(document);
+  }
+
+  async createPublishedDocumentsWithParent(documentNamePrefix: string, amount: number, documentTypeId: string, parentId: string, firstNumber: number = 1) {
+    const documentNames: string[] = [];
+    for (let i = firstNumber; i < firstNumber + amount; i++) {
+      const documentName = documentNamePrefix + i;
+      const documentId = await this.createDefaultDocumentWithParent(documentName, documentTypeId, parentId);
+      await this.publish(documentId);
+      documentNames.push(documentName);
+    }
+    return documentNames;
   }
 
   async createDocumentWithTemplate(documentName: string, documentTypeId: string, templateId: string) {
@@ -512,6 +528,26 @@ export class DocumentApiHelper {
       builder.addVariant()
         .withName(variant.name)
         .withCulture(variant.culture)
+        .done();
+    }
+
+    return await this.create(builder.build());
+  }
+
+  async createDocumentWithCultureNames(documentTypeId: string, cultureVariants: {isoCode: string, name: string}[], parentId?: string) {
+    for (const variant of cultureVariants) {
+      await this.ensureNameNotExists(variant.name);
+    }
+
+    const builder = new DocumentBuilder()
+      .withDocumentTypeId(documentTypeId);
+    if (parentId) {
+      builder.withParentId(parentId);
+    }
+    for (const variant of cultureVariants) {
+      builder.addVariant()
+        .withName(variant.name)
+        .withCulture(variant.isoCode)
         .done();
     }
 
@@ -1926,8 +1962,21 @@ export class DocumentApiHelper {
 
   async getValuesByCultureAndSegmentForDocument(documentName: string, culturesAndSegments: {culture: string | null, segment: string | null}[]) {
     const documentData = await this.getByName(documentName);
+    if (!documentData) {
+      throw new Error(`Document '${documentName}' was not found`);
+    }
     return culturesAndSegments.map(cs =>
       documentData.values.find(v => v.culture === cs.culture && v.segment === cs.segment)
+    );
+  }
+
+  async getPublishedValuesByCultureAndSegmentForDocument(documentId: string, culturesAndSegments: {culture: string | null, segment: string | null}[]) {
+    const publishedData = await this.getPublished(documentId);
+    if (!Array.isArray(publishedData?.values)) {
+      throw new Error(`Published document '${documentId}' was not found`);
+    }
+    return culturesAndSegments.map(cs =>
+      publishedData.values.find(v => v.culture === cs.culture && v.segment === cs.segment)
     );
   }
 
@@ -1942,6 +1991,27 @@ export class DocumentApiHelper {
     documentData.values[0].value = updatedText;
     await this.update(documentId, documentData);
     await this.publish(documentId);
+    return documentId;
+  }
+
+  /**
+   * Creates a document and publishes it once per text, in order, so that each text is held by its own version.
+   * @param documentName - name of the document
+   * @param documentTypeName - name of the document type to create, with a single property of the given data type
+   * @param dataTypeName - name of a text data type
+   * @param texts - the property value of each published version, oldest first
+   */
+  async createDocumentWithPublishedTextVersions(documentName: string, documentTypeName: string, dataTypeName: string, texts: string[]) {
+    const dataTypeData = await this.api.dataType.getByName(dataTypeName);
+    const documentTypeId = await this.api.documentType.createDocumentTypeWithPropertyEditor(documentTypeName, dataTypeName, dataTypeData.id);
+    const documentId = await this.createDocumentWithTextContent(documentName, documentTypeId, texts[0], dataTypeName);
+    await this.publish(documentId);
+    for (const text of texts.slice(1)) {
+      const documentData = await this.get(documentId);
+      documentData.values[0].value = text;
+      await this.update(documentId, documentData);
+      await this.publish(documentId);
+    }
     return documentId;
   }
 

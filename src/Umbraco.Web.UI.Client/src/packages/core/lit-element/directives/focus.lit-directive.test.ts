@@ -1,5 +1,6 @@
 import { umbFocus } from './focus.lit-directive.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { nothing } from '@umbraco-cms/backoffice/external/lit';
 
 /**
@@ -35,7 +36,7 @@ describe('umbFocus directive', () => {
 	});
 
 	it('does not steal focus back once the user has moved it elsewhere', async () => {
-		const other = await fixture(html`<input id="already-here" />`);
+		const other = await fixture<HTMLInputElement>(html`<input id="already-here" />`);
 
 		// The directive attempts to focus while the element cannot take focus yet,
 		// so a retry is scheduled.
