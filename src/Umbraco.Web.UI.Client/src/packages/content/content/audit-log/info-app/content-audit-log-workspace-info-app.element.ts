@@ -9,7 +9,13 @@ import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
 import { UmbUserItemRepository } from '@umbraco-cms/backoffice/user';
 import { UMB_ACTION_EVENT_CONTEXT } from '@umbraco-cms/backoffice/action';
 import { UMB_ENTITY_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/workspace';
-import type { UmbAuditLogModel, UmbAuditLogRepository, ManifestAuditLogType, MetaAuditLogType, ManifestAuditLogTrigger } from '@umbraco-cms/backoffice/audit-log';
+import type {
+	UmbAuditLogModel,
+	UmbAuditLogRepository,
+	ManifestAuditLogType,
+	MetaAuditLogType,
+	ManifestAuditLogTrigger,
+} from '@umbraco-cms/backoffice/audit-log';
 import type { UmbUserItemModel } from '@umbraco-cms/backoffice/user';
 import type { UUIPaginationEvent } from '@umbraco-cms/backoffice/external/uui';
 
@@ -70,6 +76,7 @@ export class UmbContentAuditLogWorkspaceInfoAppElement extends UmbLitElement {
 				}
 				this.requestUpdate('_items');
 			},
+			null,
 		);
 
 		this.observe(
@@ -84,6 +91,7 @@ export class UmbContentAuditLogWorkspaceInfoAppElement extends UmbLitElement {
 				}
 				this.requestUpdate('_items');
 			},
+			null,
 		);
 
 		this.consumeContext(UMB_ACTION_EVENT_CONTEXT, (context) => {
@@ -241,9 +249,9 @@ export class UmbContentAuditLogWorkspaceInfoAppElement extends UmbLitElement {
 		if (!item.triggerSource || !item.triggerOperation) return nothing;
 		// Try exact match (source:operation), then source fallback, then raw display
 		const label =
-			this.#triggerLabelMap.get(`${item.triggerSource}:${item.triggerOperation}`)
-			?? this.#triggerLabelMap.get(item.triggerSource)
-			?? `${item.triggerSource}: ${fromPascalCase(item.triggerOperation)}`;
+			this.#triggerLabelMap.get(`${item.triggerSource}:${item.triggerOperation}`) ??
+			this.#triggerLabelMap.get(item.triggerSource) ??
+			`${item.triggerSource}: ${fromPascalCase(item.triggerOperation)}`;
 		return label;
 	}
 
