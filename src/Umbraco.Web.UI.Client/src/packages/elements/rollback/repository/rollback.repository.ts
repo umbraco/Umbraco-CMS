@@ -31,14 +31,18 @@ export class UmbElementRollbackRepository extends UmbControllerBase implements U
 	 * Request the available versions for an element entity.
 	 * @param {string} id - The unique ID of the element
 	 * @param {string} [culture] - Optional culture to filter versions by
+	 * @param {number} [skip] - The number of versions to skip
+	 * @param {number} [take] - The number of versions to return
 	 * @returns {Promise<{ data?: { items: Array<UmbContentRollbackVersionItemModel>; total: number }; error?: unknown }>} The list of versions, or an error
 	 * @memberof UmbElementRollbackRepository
 	 */
 	async requestVersionsByEntityId(
 		id: string,
 		culture?: string,
+		skip?: number,
+		take?: number,
 	): Promise<{ data?: { items: Array<UmbContentRollbackVersionItemModel>; total: number }; error?: unknown }> {
-		const { data, error } = await this.#dataSource.getVersionsByElementId(id, culture);
+		const { data, error } = await this.#dataSource.getVersionsByElementId(id, culture, skip, take);
 
 		if (data) {
 			return {

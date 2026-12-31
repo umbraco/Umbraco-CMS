@@ -218,7 +218,10 @@ public class PublishStatusRepository : IPublishStatusRepository
         {
             case ContentVariation.Culture:
             case ContentVariation.CultureAndSegment:
-                return publishStatusDto.DocumentVariantPublishStatus;
+                // umbracoDocument.published is false whenever the document as a whole is unpublished, which can
+                // leave per-culture flags set (for example after unpublishing a mandatory culture), so a culture
+                // only counts as published while the document is.
+                return publishStatusDto.DocumentInvariantPublished && publishStatusDto.DocumentVariantPublishStatus;
             case ContentVariation.Nothing:
             case ContentVariation.Segment:
             default:

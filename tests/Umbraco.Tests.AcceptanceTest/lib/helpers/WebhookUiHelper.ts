@@ -92,4 +92,8 @@ export class WebhookUiHelper extends UiBaseLocators {
   async clickSaveButtonAndWaitForWebhookToBeUpdated() {
     return await this.clickSaveButtonAndWaitForWorkspaceToBeSaved(ConstantHelper.apiEndpoints.webhook, ConstantHelper.workspaceActions.webhookSave);
   }
+
+  async isWebhookNameVisible(name: string, isVisible: boolean = true) {
+    await this.isVisible(this.page.locator('umb-webhook-table-collection-view').getByText(name, {exact: true}), isVisible);
+  }
 }

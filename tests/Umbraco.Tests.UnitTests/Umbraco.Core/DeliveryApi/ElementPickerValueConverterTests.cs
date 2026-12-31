@@ -1,6 +1,7 @@
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
@@ -13,11 +14,11 @@ namespace Umbraco.Cms.Tests.UnitTests.Umbraco.Core.DeliveryApi;
 [TestFixture]
 public class ElementPickerValueConverterTests : PropertyValueConverterTests
 {
-    private ElementPickerValueConverter CreateValueConverter() =>
+    private ElementPickerValueConverter CreateValueConverter(IVariationContextAccessor? variationContextAccessor = null) =>
         new(
             new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory()),
             PublishedElementCacheMock.Object,
-            CreateVariationContextAccessor(),
+            variationContextAccessor ?? CreateVariationContextAccessor(),
             new ApiElementBuilder(CreateOutputExpansionStrategyAccessor()));
 
     [Test]
@@ -89,5 +90,88 @@ public class ElementPickerValueConverterTests : PropertyValueConverterTests
         Assert.AreEqual(2, element.Properties.Count);
         Assert.AreEqual("Delivery API value", element.Properties[DeliveryApiPropertyType.Alias]);
         Assert.AreEqual("Default value", element.Properties[DefaultPropertyType.Alias]);
+    }
+
+    [TestCase("nl-NL", new[] { "nl-NL" })]
+    [TestCase("NL-nl", new[] { "nl-NL" })]
+    [TestCase("da-DK", new string[0])]
+    [TestCase("", new string[0])]
+    [TestCase(null, new[] { "nl-NL", "en-US" })]
+    public void Preview_Filters_By_Culture_Only_When_A_Variation_Context_Is_Set(string? requestedCulture, string[] expectedCultures)
+    {
+        var elementsByCulture = new Dictionary<string, IPublishedElement>
+        {
+            ["nl-NL"] = CreateVariant("nl-NL"),
+            ["en-US"] = CreateVariant("en-US"),
+        };
+        Guid[] keys = elementsByCulture.Values.Select(element => element.Key).ToArray();
+        PublishedElementCacheMock
+            .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
+            .Returns([.. elementsByCulture.Values]);
+
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = requestedCulture is null ? null : new VariationContext(requestedCulture);
+        var result = (IEnumerable<IPublishedElement>)CreateValueConverter(variationContextAccessor)
+            .ConvertIntermediateToObject(
+                Mock.Of<IPublishedElement>(),
+                Mock.Of<IPublishedPropertyType>(),
+                PropertyCacheLevel.Element,
+                $"[{string.Join(",", keys.Select(key => $"\"{key}\""))}]",
+                preview: true)!;
+
+        Guid[] expectedKeys = expectedCultures.Select(culture => elementsByCulture[culture].Key).ToArray();
+        Assert.That(result.Select(element => element.Key), Is.EqualTo(expectedKeys));
+        PublishedElementCacheMock.Verify(
+            cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()),
+            Times.Never());
+    }
+
+    [TestCase("nl-NL", new[] { "nl-NL" })]
+    [TestCase("NL-nl", new[] { "nl-NL" })]
+    [TestCase("da-DK", new string[0])]
+    [TestCase("", new string[0])]
+    [TestCase(null, new[] { "nl-NL", "en-US" })]
+    public void Preview_Delivery_Api_Output_Filters_By_Culture_Only_When_A_Variation_Context_Is_Set(string? requestedCulture, string[] expectedCultures)
+    {
+        var elementsByCulture = new Dictionary<string, IPublishedElement>
+        {
+            ["nl-NL"] = CreateVariant("nl-NL"),
+            ["en-US"] = CreateVariant("en-US"),
+        };
+        Guid[] keys = elementsByCulture.Values.Select(element => element.Key).ToArray();
+        PublishedElementCacheMock
+            .Setup(cache => cache.GetByIds(true, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(keys))))
+            .Returns([.. elementsByCulture.Values]);
+
+        IVariationContextAccessor variationContextAccessor = CreateVariationContextAccessor();
+        variationContextAccessor.VariationContext = requestedCulture is null ? null : new VariationContext(requestedCulture);
+        var result = (IEnumerable<IApiElement>)CreateValueConverter(variationContextAccessor)
+            .ConvertIntermediateToDeliveryApiObject(
+                Mock.Of<IPublishedElement>(),
+                Mock.Of<IPublishedPropertyType>(),
+                PropertyCacheLevel.Element,
+                $"[{string.Join(",", keys.Select(key => $"\"{key}\""))}]",
+                preview: true,
+                expanding: false)!;
+
+        Guid[] expectedKeys = expectedCultures.Select(culture => elementsByCulture[culture].Key).ToArray();
+        Assert.That(result.Select(element => element.Id), Is.EqualTo(expectedKeys));
+        PublishedElementCacheMock.Verify(
+            cache => cache.GetByIds(false, It.IsAny<IReadOnlyCollection<Guid>>()),
+            Times.Never());
+    }
+
+    private static IPublishedElement CreateVariant(string isoCode)
+    {
+        var contentType = new Mock<IPublishedContentType>();
+        contentType.SetupGet(type => type.Variations).Returns(ContentVariation.Culture);
+        var element = new Mock<IPublishedElement>();
+        element.SetupGet(item => item.Key).Returns(Guid.NewGuid());
+        element.SetupGet(item => item.ContentType).Returns(contentType.Object);
+        element.SetupGet(item => item.Cultures).Returns(new Dictionary<string, PublishedCultureInfo>(StringComparer.OrdinalIgnoreCase)
+        {
+            [isoCode] = new PublishedCultureInfo(isoCode, isoCode, null, DateTime.MinValue),
+        });
+        return element.Object;
     }
 }

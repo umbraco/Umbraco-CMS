@@ -1,7 +1,7 @@
 import { UmbContentPickerToDocumentPickerSchemaConfigConverter } from './content-picker-to-document-picker-schema-config-converter.js';
 import { UmbContentPickerToMediaPickerSchemaConfigConverter } from './content-picker-to-media-picker-schema-config-converter.js';
 import { UmbContentPickerToMemberPickerSchemaConfigConverter } from './content-picker-to-member-picker-schema-config-converter.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 

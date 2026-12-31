@@ -5,6 +5,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Querying;
@@ -577,6 +578,10 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
 
     protected override void PersistDeletedItem(IMedia entity)
     {
+        // The delete clauses also remove the media's start nodes and permissions
+        MarkCacheWritten<IUser>();
+        MarkCacheWritten<IUserGroup>();
+
         // Raise event first else potential FK issues
         OnUowRemovingEntity(entity);
         base.PersistDeletedItem(entity);
@@ -597,7 +602,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
     /// <returns><c>true</c> if the recycle bin contains any media items; otherwise, <c>false</c>.</returns>
     public bool RecycleBinSmells()
     {
-        IAppPolicyCache cache = _cache.RuntimeCache;
+        IAppPolicyCache cache = RepositoryCacheSelector.Select<IMedia>(AmbientScope, _cache.RuntimeCache);
         var cacheKey = CacheKeys.MediaRecycleBinCacheKey;
 
         // always cache either true or false
@@ -650,7 +655,7 @@ public class MediaRepository : ContentRepositoryBase<int, IMedia, MediaRepositor
         }
     }
 
-    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IMedia>() + id;
+    private static string GetCacheKey(int id) => RepositoryCacheKeys.GetKey<IMedia, int>(id);
 
     // A reading repository purely for looking up by GUID
     // TODO: This is ugly and to fix we need to decouple the IRepositoryQueryable -> IRepository -> IReadRepository which should all be separate things!

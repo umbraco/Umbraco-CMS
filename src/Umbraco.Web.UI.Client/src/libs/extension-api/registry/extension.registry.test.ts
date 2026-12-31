@@ -7,8 +7,10 @@ import type {
 	UmbConditionConfigBase,
 } from '../types/index.js';
 import { UmbExtensionRegistry } from './extension.registry.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { createObservablePart, umbIsStatefulObservable } from '@umbraco-cms/backoffice/observable-api';
 import { UMB_WORKSPACE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/workspace';
+import { withDone } from '@umbraco-cms/internal/test-utils';
 
 interface TestManifestWithMeta extends ManifestBase {
 	meta: unknown;
@@ -102,7 +104,7 @@ describe('UmbExtensionRegistry', () => {
 		expect(extensionRegistry.isRegistered('Umb.Test.Section.1')).to.be.true;
 	});
 
-	it('should get several extensions by type', (done) => {
+	it('should get several extensions by type', () => withDone((done) => {
 		extensionRegistry
 			.byType('section')
 			.subscribe((extensions) => {
@@ -110,9 +112,9 @@ describe('UmbExtensionRegistry', () => {
 				done();
 			})
 			.unsubscribe();
-	});
+	}));
 
-	it('should get an extension by alias', (done) => {
+	it('should get an extension by alias', () => withDone((done) => {
 		const alias = 'Umb.Test.Section.1';
 		extensionRegistry
 			.byAlias(alias)
@@ -121,9 +123,9 @@ describe('UmbExtensionRegistry', () => {
 				done();
 			})
 			.unsubscribe();
-	});
+	}));
 
-	it('should get an extension by type and alias', (done) => {
+	it('should get an extension by type and alias', () => withDone((done) => {
 		const alias = 'Umb.Test.Section.1';
 		extensionRegistry
 			.byTypeAndAlias('section', alias)
@@ -132,9 +134,9 @@ describe('UmbExtensionRegistry', () => {
 				done();
 			})
 			.unsubscribe();
-	});
+	}));
 
-	it('should get an extension by type and filter', (done) => {
+	it('should get an extension by type and filter', () => withDone((done) => {
 		extensionRegistry
 			.byTypeAndFilter('section', (ext) => ext.weight === 25)
 			.subscribe((extensions) => {
@@ -143,9 +145,9 @@ describe('UmbExtensionRegistry', () => {
 				done();
 			})
 			.unsubscribe();
-	});
+	}));
 
-	it('should get an extension by aliases', (done) => {
+	it('should get an extension by aliases', () => withDone((done) => {
 		const aliases = ['Umb.Test.Section.1', 'Umb.Test.Section.2'];
 		extensionRegistry
 			.byTypeAndAliases('section', aliases)
@@ -155,12 +157,12 @@ describe('UmbExtensionRegistry', () => {
 				done();
 			})
 			.unsubscribe();
-	});
+	}));
 
 	describe('byType', () => {
 		const type = 'section';
 
-		it('should get all extensions by type', (done) => {
+		it('should get all extensions by type', () => withDone((done) => {
 			extensionRegistry
 				.byType(type)
 				.subscribe((extensions) => {
@@ -170,9 +172,9 @@ describe('UmbExtensionRegistry', () => {
 					done();
 				})
 				.unsubscribe();
-		});
+		}));
 
-		it('should return extensions ordered by weight', (done) => {
+		it('should return extensions ordered by weight', () => withDone((done) => {
 			extensionRegistry
 				.byType(type)
 				.subscribe((extensions) => {
@@ -182,9 +184,9 @@ describe('UmbExtensionRegistry', () => {
 					done();
 				})
 				.unsubscribe();
-		});
+		}));
 
-		it('should order extensions with equal weights by alias', (done) => {
+		it('should order extensions with equal weights by alias', () => withDone((done) => {
 			extensionRegistry.register({
 				type: 'section',
 				name: 'test-section-4',
@@ -205,9 +207,9 @@ describe('UmbExtensionRegistry', () => {
 					done();
 				})
 				.unsubscribe();
-		});
+		}));
 
-		it('should only trigger observable when changes made to the scope of it', (done) => {
+		it('should only trigger observable when changes made to the scope of it', () => withDone((done) => {
 			let amountOfTimesTriggered = -1;
 			let lastAmount = 0;
 
@@ -258,13 +260,13 @@ describe('UmbExtensionRegistry', () => {
 					}
 				})
 				.unsubscribe();
-		});
+		}));
 	});
 
 	describe('byTypes', () => {
 		const types = ['section', 'workspace'];
 
-		it('should get all extensions of the given types', (done) => {
+		it('should get all extensions of the given types', () => withDone((done) => {
 			extensionRegistry
 				.byTypes(types)
 				.subscribe((extensions) => {
@@ -276,9 +278,9 @@ describe('UmbExtensionRegistry', () => {
 					done();
 				})
 				.unsubscribe();
-		});
+		}));
 
-		it('should return extensions ordered by weight', (done) => {
+		it('should return extensions ordered by weight', () => withDone((done) => {
 			extensionRegistry
 				.byTypes(types)
 				.subscribe((extensions) => {
@@ -289,7 +291,7 @@ describe('UmbExtensionRegistry', () => {
 					done();
 				})
 				.unsubscribe();
-		});
+		}));
 	});
 
 	describe('getByType', () => {
@@ -387,7 +389,7 @@ describe('UmbExtensionRegistry with kinds', () => {
 		expect(extensionRegistry.isRegistered('Umb.Test.Kind')).to.be.true;
 	});
 
-	it('should merge with kinds', (done) => {
+	it('should merge with kinds', () => withDone((done) => {
 		extensionRegistry
 			.byType('section')
 			.subscribe((extensions) => {
@@ -402,9 +404,9 @@ describe('UmbExtensionRegistry with kinds', () => {
 				done();
 			})
 			.unsubscribe();
-	});
+	}));
 
-	it('should update extensions using kinds, when a kind appears', (done) => {
+	it('should update extensions using kinds, when a kind appears', () => withDone((done) => {
 		let amountOfTimesTriggered = -1;
 
 		extensionRegistry.unregister('Umb.Test.Kind');
@@ -426,9 +428,9 @@ describe('UmbExtensionRegistry with kinds', () => {
 				}
 			})
 			.unsubscribe();
-	});
+	}));
 
-	it('should update extensions using kinds, when a kind is removed', (done) => {
+	it('should update extensions using kinds, when a kind is removed', () => withDone((done) => {
 		let amountOfTimesTriggered = -1;
 
 		extensionRegistry
@@ -447,7 +449,7 @@ describe('UmbExtensionRegistry with kinds', () => {
 				}
 			})
 			.unsubscribe();
-	});
+	}));
 });
 
 describe('UmbExtensionRegistry with exclusions', () => {
@@ -759,7 +761,7 @@ describe('Add Conditions', () => {
 		expect(extUpdateSecondTime.conditions?.[0]?.alias).to.equal('Umb.Test.Condition.Valid');
 	});
 
-	it('should only update extensions when adding new conditions to one that matters', (done) => {
+	it('should only update extensions when adding new conditions to one that matters', () => withDone((done) => {
 		let amountOfTimesTriggered = -1;
 
 		let subscription: any = undefined;
@@ -798,8 +800,8 @@ describe('Add Conditions', () => {
 					done();
 				}
 			});
-	});
-	it('should update extensions when adding new conditions', (done) => {
+	}));
+	it('should update extensions when adding new conditions', () => withDone((done) => {
 		let amountOfTimesTriggered = -1;
 
 		extensionRegistry
@@ -828,5 +830,64 @@ describe('Add Conditions', () => {
 				}
 			})
 			.unsubscribe();
+	}));
+});
+
+describe('UmbExtensionRegistry observables', () => {
+	let extensionRegistry: UmbExtensionRegistry<ManifestBase>;
+
+	beforeEach(() => {
+		extensionRegistry = new UmbExtensionRegistry();
+		extensionRegistry.register({ type: 'section', alias: 'Umb.Test.Section', name: 'Test Section' });
+	});
+
+	it('are stateful observables', () => {
+		const observables = [
+			extensionRegistry.byAlias('Umb.Test.Section'),
+			extensionRegistry.byType('section'),
+			extensionRegistry.byTypes(['section']),
+			extensionRegistry.byTypeAndAlias('section', 'Umb.Test.Section'),
+			extensionRegistry.byTypeAndAliases('section', ['Umb.Test.Section']),
+			extensionRegistry.byTypeAndFilter('section', () => true),
+			extensionRegistry.byTypesAndFilter(['section'], () => true),
+		];
+		for (const observable of observables) {
+			expect(umbIsStatefulObservable(observable)).to.be.true;
+		}
+	});
+
+	it('evaluate their filter for parts derived from them while those parts are observed', () => {
+		let filterCalls = 0;
+		const part = createObservablePart(
+			extensionRegistry.byTypeAndFilter('section', () => {
+				filterCalls++;
+				return true;
+			}),
+			(x) => x[0]?.alias,
+		);
+		const subscription = part.subscribe();
+		filterCalls = 0;
+
+		extensionRegistry.register({ type: 'section', alias: 'Umb.Test.Section.Another', name: 'Another Test Section' });
+		subscription.unsubscribe();
+
+		expect(filterCalls).to.be.greaterThan(0);
+	});
+
+	it('stop evaluating their filter once parts derived from them have no subscribers left', () => {
+		let filterCalls = 0;
+		const part = createObservablePart(
+			extensionRegistry.byTypeAndFilter('section', () => {
+				filterCalls++;
+				return true;
+			}),
+			(x) => x[0]?.alias,
+		);
+		part.subscribe().unsubscribe();
+		filterCalls = 0;
+
+		extensionRegistry.register({ type: 'section', alias: 'Umb.Test.Section.Another', name: 'Another Test Section' });
+
+		expect(filterCalls).to.equal(0);
 	});
 });

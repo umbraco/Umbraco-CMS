@@ -60,7 +60,7 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
 
     /// <inheritdoc />
     public void ReindexByContentTypes(Guid[] contentTypeKeys, UmbracoObjectTypes objectType, string origin)
-        => _backgroundTaskQueue.QueueBackgroundWorkItem(async _ =>
+        => _backgroundTaskQueue.QueueBackgroundWorkItem(async cancellationToken =>
         {
             Guid[] contentKeys = GetContentKeysByContentTypes(contentTypeKeys, objectType);
 
@@ -74,7 +74,7 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
                 return;
             }
 
-            await FlushDocumentIndexCacheAsync([.. contentKeys, .. elementKeys]);
+            await FlushDocumentIndexCacheAsync([.. contentKeys, .. elementKeys], cancellationToken);
 
             ContentChange[] changes = [.. CreateContentChanges(contentKeys, objectType), .. CreateContentChanges(elementKeys, UmbracoObjectTypes.Element)];
             _contentIndexingService.Handle(changes, origin);
@@ -234,10 +234,10 @@ internal sealed class ContentTypeIndexingService : IContentTypeIndexingService
         return result.ToArray();
     }
 
-    private async Task FlushDocumentIndexCacheAsync(Guid[] contentKeys)
+    private async Task FlushDocumentIndexCacheAsync(Guid[] contentKeys, CancellationToken cancellationToken)
     {
-        await _indexDocumentService.DeleteAsync(contentKeys, true);
-        await _indexDocumentService.DeleteAsync(contentKeys, false);
+        await _indexDocumentService.DeleteAsync(contentKeys, true, cancellationToken);
+        await _indexDocumentService.DeleteAsync(contentKeys, false, cancellationToken);
     }
 
     private static ContentChange[] CreateContentChanges(Guid[] contentKeys, UmbracoObjectTypes objectType)

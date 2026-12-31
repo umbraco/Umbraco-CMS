@@ -1,6 +1,7 @@
 import { UmbNotificationHandler } from './notification-handler.js';
 import type { UmbNotificationOptions } from './types.js';
-import { aTimeout, assert, expect, fixture, html, oneEvent } from '@open-wc/testing';
+import { assert, expect } from 'vitest';
+import { aTimeout, fixture, html, oneEvent } from '@open-wc/testing-helpers';
 import { UmbId } from '@umbraco-cms/backoffice/id';
 
 const PENDING = Symbol('pending');

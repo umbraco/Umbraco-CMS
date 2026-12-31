@@ -1,18 +1,91 @@
+import { UMB_DATA_TYPE_PERMISSION_CREATE, UMB_DATA_TYPE_PERMISSION_UPDATE } from '../permissions/constants.js';
 import { UmbDataTypeDetailStore } from '../repository/detail/data-type-detail.store.js';
 import { manifests as dataTypeDetailRepositoryManifests } from '../repository/detail/manifests.js';
 import { umbDataTypeMockDb } from '../../../../mocks/db/data-type.db.js';
 import { UmbDataTypeWorkspaceContext } from './data-type-workspace.context.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerBase } from '@umbraco-cms/backoffice/class-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { useMockSet } from '@umbraco-cms/internal/mock-manager';
+import {
+	UMB_GLOBAL_PERMISSION_TYPE,
+	umbPermissionRegistry,
+	type UmbPermission,
+} from '@umbraco-cms/backoffice/permission';
 import type {
 	UmbPropertyEditorConfig,
 	UmbPropertyEditorSchemaConfigConverter,
 } from '@umbraco-cms/backoffice/property-editor';
+
+const SOURCE = 'Test.UmbDataTypeWorkspaceContext.Permissions';
+
+@customElement('umb-test-data-type-workspace-context-permission-host')
+class UmbTestHostElement extends UmbControllerHostElementMixin(HTMLElement) {}
+
+// Switches between a new and an existing entity without loading one; only the permissions are under test.
+type UmbTestContext = UmbDataTypeWorkspaceContext & { setIsNew(isNew: boolean): void };
+
+describe('UmbDataTypeWorkspaceContext permissions', () => {
+	afterEach(() => {
+		umbPermissionRegistry.removeSource(SOURCE);
+		document.body.innerHTML = '';
+	});
+
+	async function createContext(permission: UmbPermission, isNew: boolean) {
+		umbPermissionRegistry.setSource(SOURCE, [permission]);
+		const host = new UmbTestHostElement();
+		document.body.appendChild(host);
+		const context = new UmbDataTypeWorkspaceContext(host) as UmbTestContext;
+		context.setIsNew(isNew);
+		await aTimeout(0);
+		return context;
+	}
+
+	it('is read-only for an existing entity while update is denied', async () => {
+		const context = await createContext(
+			{
+				type: UMB_GLOBAL_PERMISSION_TYPE,
+				allow: [UMB_DATA_TYPE_PERMISSION_CREATE],
+				deny: [UMB_DATA_TYPE_PERMISSION_UPDATE],
+			},
+			false,
+		);
+
+		expect(context.readOnlyGuard.getPermitted()).to.be.true;
+		expect(context.forbidden.getIsOn()).to.be.false;
+	});
+
+	it('is forbidden for a new entity while create is denied', async () => {
+		const context = await createContext(
+			{
+				type: UMB_GLOBAL_PERMISSION_TYPE,
+				allow: [UMB_DATA_TYPE_PERMISSION_UPDATE],
+				deny: [UMB_DATA_TYPE_PERMISSION_CREATE],
+			},
+			true,
+		);
+
+		expect(context.forbidden.getIsOn()).to.be.true;
+	});
+
+	it('is neither read-only nor forbidden while create and update are permitted', async () => {
+		const existing = await createContext(
+			{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [UMB_DATA_TYPE_PERMISSION_CREATE, UMB_DATA_TYPE_PERMISSION_UPDATE] },
+			false,
+		);
+		const created = await createContext(
+			{ type: UMB_GLOBAL_PERMISSION_TYPE, allow: [UMB_DATA_TYPE_PERMISSION_CREATE, UMB_DATA_TYPE_PERMISSION_UPDATE] },
+			true,
+		);
+
+		expect(existing.readOnlyGuard.getPermitted()).to.be.false;
+		expect(created.forbidden.getIsOn()).to.be.false;
+	});
+});
 
 @customElement('umb-test-data-type-workspace-host')
 class UmbTestDataTypeWorkspaceHostElement extends UmbControllerHostElementMixin(HTMLElement) {
@@ -86,11 +159,11 @@ describe('UmbDataTypeWorkspaceContext', () => {
 		let host: UmbTestDataTypeWorkspaceHostElement;
 		let context: UmbDataTypeWorkspaceContext;
 
-		before(() => {
+		beforeAll(() => {
 			umbExtensionsRegistry.registerMany(TEST_MANIFESTS);
 		});
 
-		after(() => {
+		afterAll(() => {
 			umbExtensionsRegistry.unregisterMany(TEST_MANIFESTS.map((x) => x.alias));
 		});
 
@@ -106,7 +179,6 @@ describe('UmbDataTypeWorkspaceContext', () => {
 					{ alias: 'oldName', value: 42 },
 					{ alias: 'shared', value: 'kept' },
 				],
-				hasChildren: false,
 				isFolder: false,
 				isDeletable: true,
 				canIgnoreStartNodes: false,
