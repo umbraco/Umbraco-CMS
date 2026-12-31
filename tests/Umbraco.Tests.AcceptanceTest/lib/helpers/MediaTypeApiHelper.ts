@@ -201,6 +201,31 @@ export class MediaTypeApiHelper {
     return await this.create(mediaType);
   }
 
+  async createMediaTypeWithPropertyEditorThatVariesByCulture(mediaTypeName: string, dataTypeName: string, dataTypeId: string, propertyAlias: string = AliasHelper.toAlias(dataTypeName), propertyVariesByCulture: boolean = true, groupName: string = "GroupTest") {
+    const crypto = require('crypto');
+    const containerId = crypto.randomUUID();
+
+    const mediaType = new MediaTypeBuilder()
+      .withName(mediaTypeName)
+      .withAllowedAsRoot(true)
+      .withAlias(AliasHelper.toAlias(mediaTypeName))
+      .withVariesByCulture(true)
+      .addContainer()
+        .withName(groupName)
+        .withId(containerId)
+        .withType("Group")
+        .done()
+      .addProperty()
+        .withContainerId(containerId)
+        .withAlias(propertyAlias)
+        .withName(dataTypeName)
+        .withDataTypeId(dataTypeId)
+        .withVariesByCulture(propertyVariesByCulture)
+        .done()
+      .build();
+    return await this.create(mediaType);
+  }
+
   async createMediaTypeWithTwoPropertyEditors(mediaTypeName: string, dataTypeNameOne: string, dataTypeIdOne: string, dataTypeNameTwo: string, dataTypeIdTwo: string, groupName: string = "GroupTest") {
     const crypto = require('crypto');
     const containerId = crypto.randomUUID();
