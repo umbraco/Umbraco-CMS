@@ -75,7 +75,7 @@ internal sealed partial class DocumentNavigationServiceTests : DocumentNavigatio
         // Create node at content root
         var createModel = CreateContentCreateModel("Root 2", notCreatedRootKey);
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
         }

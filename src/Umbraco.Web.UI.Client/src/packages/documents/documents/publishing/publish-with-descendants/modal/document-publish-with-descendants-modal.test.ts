@@ -1,7 +1,8 @@
 import { UmbDocumentVariantState } from '../../../variant-state.js';
 import type { UmbDocumentPublishWithDescendantsModalElement } from './document-publish-with-descendants-modal.element.js';
 import type { UmbDocumentVariantOptionModel } from '../../../types.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 import './document-publish-with-descendants-modal.element.js';
 

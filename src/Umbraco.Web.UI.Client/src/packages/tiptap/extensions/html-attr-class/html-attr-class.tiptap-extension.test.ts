@@ -1,6 +1,6 @@
 import { Blockquote, Document, Editor, Paragraph, Text } from '../../externals.js';
 import { HtmlClassAttribute } from './html-attr-class.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('HtmlClassAttribute', () => {
 	let editor: Editor;

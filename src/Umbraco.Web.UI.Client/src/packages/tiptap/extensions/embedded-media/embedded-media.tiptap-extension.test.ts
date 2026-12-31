@@ -1,6 +1,6 @@
 import { Document, Editor, Paragraph, Text } from '../../externals.js';
 import { umbEmbeddedMedia } from './embedded-media.tiptap-extension.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('embedded-media.tiptap-extension', () => {
 	let editor: Editor;
@@ -26,6 +26,28 @@ describe('embedded-media.tiptap-extension', () => {
 
 		expect(() => editor.commands.setContent(markup)).to.not.throw();
 		expect(editor.getHTML()).to.equal(markup);
+	});
+
+	it('parses legacy embeds that only carry the "embeditem" class, preserving the embedded markup', () => {
+		editor.commands.setContent(
+			'<div class="mceNonEditable embeditem" data-embed-url="https://example.com/embed" data-embed-height="240" data-embed-width="360" data-embed-constrain="true"><iframe src="https://example.com/embed"></iframe></div>',
+		);
+
+		const html = editor.getHTML();
+		expect(html).to.include('umb-embed-holder');
+		expect(html).to.include('data-embed-url="https://example.com/embed"');
+		expect(html).to.include('<iframe');
+	});
+
+	it('parses legacy embeds without any "data-embed-*" attributes, keeping the embedded markup', () => {
+		editor.commands.setContent(
+			'<div class="mceNonEditable embeditem"><iframe src="https://example.com/embed"></iframe></div>',
+		);
+
+		const html = editor.getHTML();
+		expect(html).to.include('umb-embed-holder');
+		expect(html).to.include('<iframe');
+		expect(html).to.not.include('null');
 	});
 
 	it('does not render the literal text "null" when the markup attribute is unset', () => {

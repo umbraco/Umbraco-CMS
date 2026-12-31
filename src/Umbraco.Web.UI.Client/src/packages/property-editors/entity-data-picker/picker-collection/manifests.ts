@@ -6,7 +6,7 @@ import {
 	UMB_ENTITY_DATA_PICKER_COLLECTION_TEXT_FILTER_ALIAS,
 } from './constants.js';
 import { manifests as collectionViewManifests } from './views/manifests.js';
-import { UMB_COLLECTION_ALIAS_CONDITION } from '@umbraco-cms/backoffice/collection';
+import { UMB_COLLECTION_CONDITION_ALIAS } from '@umbraco-cms/backoffice/collection';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -40,7 +40,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		name: 'Entity Data Picker Collection Text Filter',
 		conditions: [
 			{
-				alias: UMB_COLLECTION_ALIAS_CONDITION,
+				alias: UMB_COLLECTION_CONDITION_ALIAS,
 				match: UMB_ENTITY_DATA_PICKER_COLLECTION_ALIAS,
 			},
 			{

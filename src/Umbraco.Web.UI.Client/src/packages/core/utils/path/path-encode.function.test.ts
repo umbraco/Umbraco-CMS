@@ -1,6 +1,6 @@
 import { aliasToPath, encodeFilePath } from './path-encode.function.js';
 import { decodeFilePath } from './path-decode.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 describe('encodeFilePath', () => {
 	it('encodes a dot as %2E (encodeURIComponent leaves dots untouched)', () => {

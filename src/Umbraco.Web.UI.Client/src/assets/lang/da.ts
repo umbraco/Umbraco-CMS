@@ -711,6 +711,7 @@ export default {
 		iIndexPopulator: 'IIndexPopulator',
 		contentInIndex: 'Indhold i indeks',
 		noResults: 'Ingen resultater blev fundet',
+		searchNotAllowed: 'Du har ikke adgang til at søge i dette indeks.',
 		searchResultsFound: 'Viser %0% - %1% af %2% resultat(er) - Side %3% af %4%',
 		corruptStatus: 'Mulig korrupt indeks opdaget',
 		corruptErrorDescription: 'Fejl modtaget ved evaluering af indekset:',
@@ -1080,6 +1081,7 @@ export default {
 		text: 'Tekst',
 	},
 	globalSearch: {
+		documentsLabel: 'Dokumenter',
 		navigateSearchProviders: 'Naviger søgeudbydere',
 		navigateSearchResults: 'Naviger søgeresultater',
 	},
@@ -1340,10 +1342,10 @@ export default {
 	},
 	colorPickerConfigurations: {
 		colorsTitle: 'Farver',
-		colorsDescription: 'Tilføj, fjern eller sorter farver (og etiketter).',
-		showLabelTitle: 'Inkluder label?',
-		showLabelDescription:
-			'Viser et farvet felt og en etiket for hver farve i farvevælgeren i stedet for blot et farvet felt.',
+		colorsDescription:
+			'Tilføj, fjern eller sorter farver. Giv hver farve en etiket, så hjælpeteknologi kan identificere den, også når etiketterne ikke vises.',
+		showLabelTitle: 'Vis etiketter?',
+		showLabelDescription: 'Viser etiketten for hver farve i farvevælgeren i stedet for blot farven.',
 	},
 	contentPicker: {
 		allowedItemTypes: 'Du kan kun vælge følgende type(r) dokumenter: %0%',
@@ -2215,8 +2217,8 @@ export default {
 		stateInactive: 'Inaktiv',
 		sortNameAscending: 'Navn (A-Å)',
 		sortNameDescending: 'Navn (Å-A)',
-		sortCreateDateAscending: 'Nyeste',
-		sortCreateDateDescending: 'Ældste',
+		sortCreateDateAscending: 'Ældste',
+		sortCreateDateDescending: 'Nyeste',
 		userKindDefault: 'Bruger',
 		userKindApi: 'API-bruger',
 		sortLastLoginDateDescending: 'Sidst logget ind',
@@ -2864,10 +2866,12 @@ export default {
 		analyticsLevelSavedSuccess: 'Telemetry level saved!',
 		analyticsDescription:
 			'\n      In order to improve Umbraco and add new functionality based on as relevant information as possible,\n          <br>we would like to collect system- and usage information from your installation.\n          <br>Aggregate data will be shared on a regular basis as well as learnings from these metrics.\n          <br>Hopefully, you will help us collect some valuable data.\n          <br>\n          <br>We <strong>WILL NOT</strong> collect any personal data such as content, code, user information, and all data will be fully anonymized.\n       ',
-		minimalLevelDescription: 'We will only send an anonymized site ID to let us know that the site exists.',
-		basicLevelDescription: 'We will send an anonymized site ID, Umbraco version, and packages installed',
+		minimalLevelDescription:
+			'We will only send an anonymized site ID and environment ID to let us know that the site exists.',
+		basicLevelDescription:
+			'We will send an anonymized site ID and environment ID, Umbraco version, and packages installed',
 		detailedLevelDescription:
-			'\n          We will send:\n          <ul>\n            <li>Anonymized site ID, Umbraco version, and packages installed.</li>\n            <li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Domains, User Group, Users, Members, Backoffice external login providers, and Property Editors in use.</li>\n            <li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li>\n            <li>Configuration settings: Modelsbuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li>\n          </ul>\n          <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.\n          <br>By choosing "Detailed" you agree to current and future anonymized information being collected.</em>\n       ',
+			'\n          We will send:\n          <ul>\n            <li>Anonymized site ID and environment ID, Umbraco version, and packages installed.</li>\n            <li>Number of: Root nodes, Content nodes, Media, Document Types, Templates, Languages, Domains, User Group, Users, Members, Backoffice external login providers, and Property Editors in use.</li>\n            <li>System information: Webserver, server OS, server framework, server OS language, and database provider.</li>\n            <li>Configuration settings: Modelsbuilder mode, if custom Umbraco path exists, ASP environment, whether the delivery API is enabled, and allows public access, and if you are in debug mode.</li>\n          </ul>\n          <em>We might change what we send on the Detailed level in the future. If so, it will be listed above.\n          <br>By choosing "Detailed" you agree to current and future anonymized information being collected.</em>\n       ',
 	},
 	routing: {
 		routeNotFoundTitle: 'Ikke fundet',

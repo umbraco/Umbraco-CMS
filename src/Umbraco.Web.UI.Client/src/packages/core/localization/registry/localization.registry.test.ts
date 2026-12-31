@@ -1,5 +1,6 @@
 import { UmbLocalizationRegistry } from './localization.registry.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { umbLocalizationManager } from '@umbraco-cms/backoffice/localization-api';
 import type { ManifestLocalization } from '../extensions/localization.extension.js';
@@ -309,11 +310,24 @@ describe('UmbLocalizationRegistry formatting locale', () => {
 		umbLocalizationManager.localizations.clear();
 	});
 
-	it('corrects a language whose default region does not match the dictionary we ship', async () => {
-		registry.loadLanguage('en');
+	it.each([
+		{
+			name: 'corrects a language whose default region does not match the dictionary we ship',
+			requested: 'en',
+			documentLanguage: 'en-gb',
+		},
+		{ name: 'keeps a region requested by the consumer', requested: 'en-US', documentLanguage: 'en-us' },
+		{
+			name: 'keeps a requested region that has no dictionary of its own',
+			requested: 'en-AU',
+			documentLanguage: 'en-au',
+		},
+		{ name: 'leaves a language with no correction on the requested locale', requested: 'da', documentLanguage: 'da' },
+	])('$name', async ({ requested, documentLanguage }) => {
+		registry.loadLanguage(requested);
 		await aTimeout(0);
 
-		expect(umbLocalizationManager.documentLanguage).to.equal('en-gb');
+		expect(umbLocalizationManager.documentLanguage).to.equal(documentLanguage);
 	});
 
 	it('still resolves terms from the dictionary registered under the requested culture', async () => {
@@ -321,27 +335,6 @@ describe('UmbLocalizationRegistry formatting locale', () => {
 		await aTimeout(0);
 
 		expect(registry.localizations.get('en')).to.have.property('general_color', 'Colour');
-	});
-
-	it('keeps a region requested by the consumer', async () => {
-		registry.loadLanguage('en-US');
-		await aTimeout(0);
-
-		expect(umbLocalizationManager.documentLanguage).to.equal('en-us');
-	});
-
-	it('keeps a requested region that has no dictionary of its own', async () => {
-		registry.loadLanguage('en-AU');
-		await aTimeout(0);
-
-		expect(umbLocalizationManager.documentLanguage).to.equal('en-au');
-	});
-
-	it('leaves a language with no correction on the requested locale', async () => {
-		registry.loadLanguage('da');
-		await aTimeout(0);
-
-		expect(umbLocalizationManager.documentLanguage).to.equal('da');
 	});
 
 	it('corrects a bare en when switching from an explicitly requested region', async () => {
@@ -353,6 +346,76 @@ describe('UmbLocalizationRegistry formatting locale', () => {
 		await aTimeout(0);
 
 		expect(umbLocalizationManager.documentLanguage).to.equal('en-gb');
+	});
+});
+
+describe('UmbLocalizationRegistry superseded loads', () => {
+	const slowAlias = 'Umb.Test.Localization.Slow.Finnish';
+	const rtlAlias = 'Umb.Test.Localization.Hebrew';
+	const registries: Array<UmbLocalizationRegistry> = [];
+	let releaseSlowLoad: () => void;
+
+	beforeEach(() => {
+		const slowLoad = new Promise<void>((resolve) => (releaseSlowLoad = resolve));
+		umbExtensionsRegistry.register({
+			type: 'localization',
+			alias: slowAlias,
+			name: 'Test Finnish (slow to load)',
+			meta: { culture: 'fi' },
+			js: () => slowLoad.then(() => ({ default: { general: { color: 'Väri' } } })),
+		} as ManifestLocalization);
+		umbExtensionsRegistry.register({
+			type: 'localization',
+			alias: rtlAlias,
+			name: 'Test Hebrew',
+			meta: { culture: 'he', direction: 'rtl', localizations: { general: { color: 'צבע' } } },
+		} as ManifestLocalization);
+	});
+
+	afterEach(() => {
+		releaseSlowLoad();
+		registries.forEach((registry) => registry.destroy());
+		registries.length = 0;
+		umbExtensionsRegistry.unregister(slowAlias);
+		umbExtensionsRegistry.unregister(rtlAlias);
+		umbLocalizationManager.localizations.clear();
+		document.documentElement.dir = 'ltr';
+	});
+
+	function createRegistry() {
+		const registry = new UmbLocalizationRegistry(umbExtensionsRegistry);
+		registries.push(registry);
+		return registry;
+	}
+
+	it('does not apply a load that finishes after the registry was destroyed', async () => {
+		const destroyed = createRegistry();
+		destroyed.loadLanguage('fi');
+		await aTimeout(0);
+		destroyed.destroy();
+
+		createRegistry().loadLanguage('en');
+		await aTimeout(0);
+
+		releaseSlowLoad();
+		await aTimeout(0);
+
+		expect(umbLocalizationManager.documentLanguage).to.equal('en-gb');
+	});
+
+	it('does not apply a load that finishes after a newer language was selected', async () => {
+		const registry = createRegistry();
+		registry.loadLanguage('fi');
+		await aTimeout(0);
+		registry.loadLanguage('he');
+		await aTimeout(0);
+		expect(document.documentElement.dir, 'the newer language is applied').to.equal('rtl');
+
+		releaseSlowLoad();
+		await aTimeout(0);
+
+		expect(document.documentElement.dir).to.equal('rtl');
+		expect(umbLocalizationManager.documentLanguage).to.equal('he');
 	});
 });
 
@@ -422,5 +485,68 @@ describe('UmbLocalizationRegistry with a failing extension', () => {
 		await aTimeout(0);
 
 		expect(registry.localizations.get('da')).to.have.property('general_close', 'Luk');
+	});
+});
+
+describe('UmbLocalizationRegistry document direction', () => {
+	const arabic: ManifestLocalization = {
+		type: 'localization',
+		alias: 'Umb.Test.Localization.Arabic',
+		name: 'Test Arabic',
+		meta: { culture: 'ar', direction: 'rtl', localizations: { general: { color: 'لون' } } },
+	};
+	const arabicPackage: ManifestLocalization = {
+		type: 'localization',
+		alias: 'Umb.Test.Localization.Arabic.Package',
+		name: 'Test Arabic (package)',
+		weight: 50,
+		meta: { culture: 'ar', localizations: { myPackage: { title: 'عنوان' } } },
+	};
+	const arabicEgypt: ManifestLocalization = {
+		type: 'localization',
+		alias: 'Umb.Test.Localization.Arabic.Egypt',
+		name: 'Test Arabic (Egypt)',
+		meta: { culture: 'ar-eg', localizations: { general: { color: 'لون' } } },
+	};
+	let registry: UmbLocalizationRegistry;
+
+	beforeEach(() => {
+		umbExtensionsRegistry.register(arabic);
+		registry = new UmbLocalizationRegistry(umbExtensionsRegistry);
+	});
+
+	afterEach(() => {
+		registry.destroy();
+		umbExtensionsRegistry.unregister(arabic.alias);
+		umbExtensionsRegistry.unregister(arabicPackage.alias);
+		umbExtensionsRegistry.unregister(arabicEgypt.alias);
+		umbLocalizationManager.localizations.clear();
+		document.documentElement.dir = 'ltr';
+	});
+
+	it('should keep the direction declared for a language when a lower-weight extension declares none', async () => {
+		umbExtensionsRegistry.register(arabicPackage);
+		registry.loadLanguage('ar');
+		await aTimeout(0);
+
+		expect(registry.localizations.get('ar')).to.have.property('myPackage_title', 'عنوان');
+		expect(document.documentElement.dir).to.equal('rtl');
+	});
+
+	it('should let a lower-weight extension that declares a direction override it', async () => {
+		umbExtensionsRegistry.register({ ...arabicPackage, meta: { ...arabicPackage.meta, direction: 'ltr' } });
+		registry.loadLanguage('ar');
+		await aTimeout(0);
+
+		expect(document.documentElement.dir).to.equal('ltr');
+	});
+
+	it('should keep the direction declared for a language when its regional extension declares none', async () => {
+		umbExtensionsRegistry.register(arabicEgypt);
+		registry.loadLanguage('ar-eg');
+		await aTimeout(0);
+
+		expect(umbLocalizationManager.documentLanguage).to.equal('ar-eg');
+		expect(document.documentElement.dir).to.equal('rtl');
 	});
 });
