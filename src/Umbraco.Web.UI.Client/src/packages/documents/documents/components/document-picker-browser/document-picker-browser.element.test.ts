@@ -13,11 +13,12 @@ import { UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
 import { UmbTreeItemOpenEvent, UmbTreeItemPickerContext } from '@umbraco-cms/backoffice/tree';
 import { UMB_CONTENT_SECTION_ALIAS } from '@umbraco-cms/backoffice/content';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
-import { UmbArrayState } from '@umbraco-cms/backoffice/observable-api';
+import { UmbArrayState, UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import type { UmbTreeSelectionConfiguration } from '@umbraco-cms/backoffice/tree';
 
 const TREE_REPOSITORY_ALIAS = 'Umb.Test.DocumentPicker.TreeRepository';
 const HOST_UNIQUE = 'the-hosting-document';
+const PICKER_DATA_TYPE_UNIQUE = 'the-picker-data-type';
 
 const ROOT = { unique: null, entityType: 'test-root', name: 'Root' };
 
@@ -79,6 +80,20 @@ class UmbTestCurrentUserContext {
 	}
 }
 
+/** Stands in for the property the picker is opened from, exposing only the `dataType` part the element reads. */
+class UmbTestPropertyContext {
+	#host: UmbElement;
+	readonly dataType = new UmbObjectState({ unique: PICKER_DATA_TYPE_UNIQUE }).asObservable();
+
+	constructor(host: UmbElement) {
+		this.#host = host;
+	}
+
+	getHostElement() {
+		return this.#host;
+	}
+}
+
 /**
  * Stands in for the picker modal: it owns the picker context, and has an entity of its own for the element's entity
  * context to shadow.
@@ -94,6 +109,7 @@ class UmbTestHostElement extends UmbElementMixin(HTMLElement) {
 		this.entityContext.setEntityType('test-item');
 		this.entityContext.setUnique(HOST_UNIQUE);
 		this.provideContext(UMB_CURRENT_USER_CONTEXT, this.currentUserContext as never);
+		this.provideContext('UmbPropertyTypeBasedPropertyContext', new UmbTestPropertyContext(this) as never);
 		this.pickerContext.selection.setMultiple(true);
 	}
 }
@@ -214,6 +230,35 @@ describe('UmbDocumentPickerBrowserElement', () => {
 			expect(hasCollection()).to.be.true;
 			// The tree must not be shown in the collection's place, not even while the data type is still loading.
 			expect(getTree()).to.not.exist;
+		});
+	});
+
+	describe('passing the origin data type to the collection', () => {
+		it('tells the collection which data type the picker originates from', async () => {
+			await browseTo('with-collection');
+			// Stands in for the configuration the data type store would resolve.
+			(element as unknown as { _collectionConfig: object })._collectionConfig = {};
+			await element.updateComplete;
+
+			const config = getCollection()?.config as { originDataTypeId?: string } | undefined;
+			expect(config?.originDataTypeId).to.equal(PICKER_DATA_TYPE_UNIQUE);
+		});
+
+		it('re-creates the collection when the origin data type resolves after it was rendered', async () => {
+			const browser = element as unknown as { _collectionConfig: object; _originDataTypeUnique?: string };
+			browser._originDataTypeUnique = undefined;
+			await browseTo('with-collection');
+			browser._collectionConfig = {};
+			await element.updateComplete;
+			const first = getCollection();
+			expect((first?.config as { originDataTypeId?: string }).originDataTypeId).to.be.undefined;
+
+			browser._originDataTypeUnique = PICKER_DATA_TYPE_UNIQUE;
+			await element.updateComplete;
+
+			const second = getCollection();
+			expect(second).to.not.equal(first);
+			expect((second?.config as { originDataTypeId?: string }).originDataTypeId).to.equal(PICKER_DATA_TYPE_UNIQUE);
 		});
 	});
 

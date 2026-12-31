@@ -1,7 +1,12 @@
 import { UMB_DOCUMENT_COLLECTION_ALIAS } from '../../collection/constants.js';
+import type { UmbDocumentCollectionFilterModel } from '../../collection/types.js';
 import { UMB_DOCUMENT_TREE_ALIAS } from '../../tree/constants.js';
 import type { UmbDocumentTreeItemModel } from '../../tree/types.js';
-import { UMB_CONTENT_SECTION_ALIAS, UmbContentCollectionConfigurationContext } from '@umbraco-cms/backoffice/content';
+import {
+	UMB_CONTENT_SECTION_ALIAS,
+	UMB_PROPERTY_TYPE_BASED_PROPERTY_CONTEXT,
+	UmbContentCollectionConfigurationContext,
+} from '@umbraco-cms/backoffice/content';
 import { UMB_CURRENT_USER_CONTEXT } from '@umbraco-cms/backoffice/current-user';
 import { css, customElement, html, keyed, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbDeselectedEvent, UmbSelectedEvent } from '@umbraco-cms/backoffice/event';
@@ -134,6 +139,10 @@ export class UmbDocumentPickerBrowserElement extends UmbLitElement {
 	@state()
 	private _hasContentSectionAccess = false;
 
+	/** The data type of the property this picker is opened from, which the collection passes on to the server. */
+	@state()
+	private _originDataTypeUnique?: string;
+
 	/**
 	 * Answers `UMB_ENTITY_CONTEXT` for the node being browsed. Without it the collection would bind to the entity of
 	 * whatever this element sits in — in a modal, the element that opened it.
@@ -158,6 +167,7 @@ export class UmbDocumentPickerBrowserElement extends UmbLitElement {
 		this.#collectionConfiguration.setCollectionAlias(UMB_DOCUMENT_COLLECTION_ALIAS);
 		this.#observeCollectionConfiguration();
 		this.#observeContentSectionAccess();
+		this.#observeOriginDataType();
 
 		this.consumeContext(UMB_TREE_ITEM_PICKER_CONTEXT, (context) => {
 			this.#pickerContext = context;
@@ -326,6 +336,18 @@ export class UmbDocumentPickerBrowserElement extends UmbLitElement {
 		);
 	}
 
+	#observeOriginDataType() {
+		this.consumeContext(UMB_PROPERTY_TYPE_BASED_PROPERTY_CONTEXT, (context) => {
+			this.observe(
+				context?.dataType,
+				(dataType) => {
+					this._originDataTypeUnique = dataType?.unique;
+				},
+				'umbDocumentPickerOriginDataTypeObserver',
+			);
+		});
+	}
+
 	/** The Collection endpoint requires Content-section access; the Tree endpoint accepts any section. */
 	#observeContentSectionAccess() {
 		this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
@@ -471,8 +493,9 @@ export class UmbDocumentPickerBrowserElement extends UmbLitElement {
 	}
 
 	#renderCollection() {
-		const config: UmbCollectionConfiguration = {
+		const config: UmbCollectionConfiguration & Pick<UmbDocumentCollectionFilterModel, 'originDataTypeId'> = {
 			...this._collectionConfig,
+			originDataTypeId: this._originDataTypeUnique,
 			selectionConfiguration: this._collectionSelectionConfiguration,
 			bulkActionConfiguration: { enabled: false },
 			hideItemActions: true,
@@ -481,8 +504,9 @@ export class UmbDocumentPickerBrowserElement extends UmbLitElement {
 
 		// Re-created per browsed node: a collection cannot be retargeted once configured, and a fresh instance also
 		// resets pagination and the per-view registrations.
+		// The origin data type is part of the key, as it decides which items the server returns.
 		return keyed(
-			this.#getCollectionMemoryKey(),
+			`${this.#getCollectionMemoryKey()}|${this._originDataTypeUnique ?? ''}`,
 			html`<umb-collection
 				alias=${UMB_DOCUMENT_COLLECTION_ALIAS}
 				.config=${config}
