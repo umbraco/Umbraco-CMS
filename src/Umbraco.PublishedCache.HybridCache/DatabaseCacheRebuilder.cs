@@ -92,7 +92,7 @@ internal sealed class DatabaseCacheRebuilder : IDatabaseCacheRebuilder
     {
         NuCacheSerializerType serializer = _nucacheSettings.Value.NuCacheSerializerType;
         string? currentSerializerValue;
-        using (ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (ICoreScope scope = _coreScopeProvider.CreateCoreScope(autoComplete: true))
         {
             currentSerializerValue = _keyValueService.GetValue(NuCacheSerializerKey);
         }
@@ -116,6 +116,9 @@ internal sealed class DatabaseCacheRebuilder : IDatabaseCacheRebuilder
     private Task PerformRebuild()
     {
         using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+
+        // The rebuild replaces every row, so saves must not write rows while it runs.
+        scope.ReadLock(Constants.Locks.ContentTree, Constants.Locks.MediaTree);
         _databaseCacheRepository.Rebuild([], [], executeStep: null);
 
         // If the serializer type has changed, we also need to update it in the key value store.

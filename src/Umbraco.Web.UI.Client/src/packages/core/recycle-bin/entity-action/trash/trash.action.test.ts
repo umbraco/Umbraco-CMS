@@ -2,7 +2,8 @@ import { UmbTrashEntityAction } from './trash.action.js';
 import { UmbEntityTrashedEvent } from './trash.event.js';
 import { UmbTestRecycleBinControllerHostElement } from '../../workspace-context/trashable-entity-workspace-context.test-utils.js';
 import type { MetaEntityActionTrashKind } from './types.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 import { UmbRequestReloadStructureForEntityEvent } from '@umbraco-cms/backoffice/entity-action';
@@ -34,7 +35,7 @@ describe('UmbTrashEntityAction', () => {
 	let host: UmbTestRecycleBinControllerHostElement;
 	let actionEventContext: UmbActionEventContext;
 
-	before(() => {
+	beforeAll(() => {
 		const itemRepositoryManifest: ManifestApi = {
 			type: 'repository',
 			alias: ITEM_REPOSITORY_ALIAS,
@@ -52,7 +53,7 @@ describe('UmbTrashEntityAction', () => {
 		umbExtensionsRegistry.register(recycleBinRepositoryManifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(ITEM_REPOSITORY_ALIAS);
 		umbExtensionsRegistry.unregister(RECYCLE_BIN_REPOSITORY_ALIAS);
 	});

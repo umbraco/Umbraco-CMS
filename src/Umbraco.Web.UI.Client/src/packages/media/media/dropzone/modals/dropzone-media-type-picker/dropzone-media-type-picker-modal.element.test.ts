@@ -4,7 +4,8 @@ import type {
 	UmbDropzoneMediaTypePickerModalValue,
 } from './dropzone-media-type-picker-modal.token.js';
 import './dropzone-media-type-picker-modal.element.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 
 const IMAGE_TYPE = {

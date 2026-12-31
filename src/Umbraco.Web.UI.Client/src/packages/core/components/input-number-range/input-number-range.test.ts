@@ -1,5 +1,6 @@
 import { UmbInputNumberRangeElement } from './input-number-range.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 describe('UmbPropertyEditorUINumberRangeElement', () => {
 	let element: UmbInputNumberRangeElement;

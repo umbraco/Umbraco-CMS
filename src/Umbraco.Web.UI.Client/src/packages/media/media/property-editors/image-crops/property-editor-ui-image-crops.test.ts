@@ -1,5 +1,6 @@
 import { UmbPropertyEditorUIImageCropsElement } from './property-editor-ui-image-crops.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 
 describe('UmbPropertyEditorUIImageCropsElement', () => {
 	let element: UmbPropertyEditorUIImageCropsElement;

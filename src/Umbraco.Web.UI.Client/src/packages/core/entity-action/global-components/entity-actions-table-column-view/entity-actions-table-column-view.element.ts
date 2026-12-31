@@ -19,9 +19,9 @@ export class UmbEntityActionsTableColumnViewElement extends UmbLitElement implem
 
 	@property({ attribute: false })
 	get value(): UmbEntityActionsTableColumnValue {
-		return this.#value;
+		return this.#value ?? {};
 	}
-	set value(newValue: UmbEntityActionsTableColumnValue) {
+	set value(newValue: UmbEntityActionsTableColumnValue | undefined) {
 		const oldValue = this.#value;
 		this.#value = newValue ?? {};
 		if ('entityType' in this.#value || 'unique' in this.#value) {
@@ -29,7 +29,7 @@ export class UmbEntityActionsTableColumnViewElement extends UmbLitElement implem
 		}
 		this.requestUpdate('value', oldValue);
 	}
-	#value: UmbEntityActionsTableColumnValue = {};
+	#value?: UmbEntityActionsTableColumnValue;
 
 	override render() {
 		// TODO (v19): Remove deprecated property forwarding when entityType/unique on value is removed.

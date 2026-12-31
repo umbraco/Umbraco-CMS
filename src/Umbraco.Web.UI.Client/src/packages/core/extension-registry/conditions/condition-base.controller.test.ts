@@ -1,5 +1,6 @@
 import { UmbConditionBase } from './condition-base.controller.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbConditionConfigBase } from '@umbraco-cms/backoffice/extension-api';

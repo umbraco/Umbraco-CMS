@@ -2,7 +2,8 @@ import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from '../../../constants.js';
 import { UMB_DOCUMENT_ENTITY_TYPE } from '../../../entity.js';
 import { UmbTemplateItemStore } from '../../../../../templating/templates/repository/item/template-item.store.js';
 import { UmbDocumentWorkspaceViewInfoElement } from './document-workspace-view-info.element.js';
-import { aTimeout, expect, fixture, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, fixture, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import type { UmbConditionConfigBase } from '@umbraco-cms/backoffice/extension-api';
@@ -88,7 +89,7 @@ describe('UmbDocumentWorkspaceViewInfoElement', () => {
 	let openedModals: Array<{ token: unknown; data: UmbItemPickerModalData }>;
 	let pickedValue: UmbItemPickerModel | undefined;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register({
 			type: 'condition',
 			name: 'Test Section User Permission Condition',
@@ -97,7 +98,7 @@ describe('UmbDocumentWorkspaceViewInfoElement', () => {
 		});
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(UMB_SECTION_USER_PERMISSION_CONDITION_ALIAS);
 	});
 
@@ -195,6 +196,23 @@ describe('UmbDocumentWorkspaceViewInfoElement', () => {
 			await aTimeout(0);
 
 			expect(context.setTemplateCalls).to.be.empty;
+		});
+	});
+
+	describe('document type', () => {
+		it('does not give a read-only document type reference more height than an editable one', async () => {
+			context.setAllowedTemplates([]);
+			await element.updateComplete;
+
+			const ref = element.shadowRoot!.querySelector<HTMLElement & { readonly: boolean }>('uui-ref-node-document-type')!;
+			await waitUntil(() => ref.hasAttribute('readonly'), 'document type reference is not read-only');
+			const readOnlyHeight = ref.getBoundingClientRect().height;
+
+			ref.readonly = false;
+			await waitUntil(() => !ref.hasAttribute('readonly'), 'document type reference is still read-only');
+			const editableHeight = ref.getBoundingClientRect().height;
+
+			expect(readOnlyHeight).to.be.at.most(editableHeight);
 		});
 	});
 });
