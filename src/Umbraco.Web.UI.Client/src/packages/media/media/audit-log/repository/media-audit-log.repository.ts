@@ -48,6 +48,7 @@ export class UmbMediaAuditLogRepository
 	 * @param {string} logType - The audit log type
 	 * @returns {UmbAuditLogTagData} The tag style and localization data
 	 * @memberof UmbMediaAuditLogRepository
+	 * @deprecated Scheduled for removal in Umbraco 19. Register an `auditLogType` extension manifest for the log type instead.
 	 */
 	getTagStyleAndText(logType: string): UmbAuditLogTagData {
 		return getMediaHistoryTagStyleAndText(logType as UmbMediaAuditLogType);

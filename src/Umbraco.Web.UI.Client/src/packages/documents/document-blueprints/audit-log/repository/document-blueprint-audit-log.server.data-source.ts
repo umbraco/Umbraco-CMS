@@ -34,6 +34,9 @@ export class UmbDocumentBlueprintAuditLogServerDataSource implements UmbAuditLog
 					logType: item.logType as UmbDocumentBlueprintAuditLogType,
 					comment: item.comment,
 					parameters: item.parameters,
+					triggerSource: item.triggerSource,
+					triggerOperation: item.triggerOperation,
+					logTypeAlias: item.typeAlias,
 				};
 			});
 

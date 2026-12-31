@@ -283,9 +283,9 @@ export class ContentUiHelper extends UiBaseLocators {
     // Info tab
     this.infoTab = page.getByTestId('workspace:view-link:Umb.WorkspaceView.Document.Info');
     this.linkContent = page.locator('umb-document-links-workspace-info-app');
-    this.historyItems = page.locator('umb-history-item');
-    this.historyItemTag = page.locator("umb-history-item .log-type uui-tag");
-    this.historyItemDescription = page.locator("umb-history-item .log-type span");
+    this.historyItems = page.locator('table.log-table tbody > tr');
+    this.historyItemTag = this.historyItems.locator('.cell-action uui-tag');
+    this.historyItemDescription = this.historyItems.locator('.cell-comment');
     this.generalItem = page.locator('.general-item');
     this.documentState = this.generalItem.locator('uui-tag');
     this.createdDate = this.generalItem.filter({hasText: 'Created'}).locator('umb-localize-date');
@@ -626,6 +626,15 @@ export class ContentUiHelper extends UiBaseLocators {
     await this.containsText(this.historyItemTag.nth(index), tagText);
   }
 
+  async doesHistoryItemHaveEmptyDescription(index: number = 0) {
+    await this.waitForEmpty(this.historyItemDescription.nth(index));
+  }
+
+  async doesHistoryItemWithTagHaveEmptyDescription(tagText: string) {
+    const item = this.historyItems.filter({has: this.page.locator('.cell-action uui-tag', {hasText: tagText})}).first();
+    await this.waitForEmpty(item.locator('.cell-comment'));
+  }
+
   // Position-independent variants: some operations log more than one entry (e.g. a rollback records a
   // save above it), so asserting at a fixed index is brittle.
   async doesAnyHistoryItemHaveTag(tagText: string) {
@@ -642,7 +651,7 @@ export class ContentUiHelper extends UiBaseLocators {
   }
 
   async doesHistoryItemHaveUsername(usernameText: string, index: number = 0) {
-    const username = this.historyItems.nth(index).locator('.user-info .name');
+    const username = this.historyItems.nth(index).locator('.cell-user .user-name');
     await this.containsText(username, usernameText);
   }
 

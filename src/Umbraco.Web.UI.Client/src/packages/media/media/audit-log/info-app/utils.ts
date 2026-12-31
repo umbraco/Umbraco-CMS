@@ -22,7 +22,7 @@ interface HistoryData {
  * @description Helper function to get look and color for uui-tag and localization keys for the label and description.
  * @param {UmbMediaAuditLogType} type AuditTypeModel
  * @returns {HistoryData} The style and localization keys for the given audit log type
- * @deprecated Scheduled for removal in Umbraco 19. Use the audit log repository's getTagStyleAndText() method instead.
+ * @deprecated Scheduled for removal in Umbraco 19. Register an `auditLogType` extension manifest for the log type instead.
  */
 export function getMediaHistoryTagStyleAndText(type: UmbMediaAuditLogType): HistoryData {
 	switch (type) {

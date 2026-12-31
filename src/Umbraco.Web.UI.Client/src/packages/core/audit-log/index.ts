@@ -8,3 +8,5 @@ export type {
 	UmbAuditLogTagStyleMap,
 } from './types.js';
 export type { UmbAuditLogType } from './utils.js';
+export type { ManifestAuditLogType, MetaAuditLogType } from './audit-log-type.extension.js';
+export type { ManifestAuditLogTrigger, MetaAuditLogTrigger } from './audit-log-trigger.extension.js';

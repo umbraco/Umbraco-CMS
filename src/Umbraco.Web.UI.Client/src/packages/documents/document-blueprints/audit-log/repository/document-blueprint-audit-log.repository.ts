@@ -57,6 +57,7 @@ export class UmbDocumentBlueprintAuditLogRepository
 	 * @param {string} logType - The type of audit log entry.
 	 * @returns {UmbAuditLogTagData} The tag style and localization data.
 	 * @memberof UmbDocumentBlueprintAuditLogRepository
+	 * @deprecated Scheduled for removal in Umbraco 19. Register an `auditLogType` extension manifest for the log type instead.
 	 */
 	getTagStyleAndText(logType: string): UmbAuditLogTagData {
 		switch (logType) {

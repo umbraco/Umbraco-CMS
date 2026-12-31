@@ -33,7 +33,7 @@ test('can rollback content to a previous published version', {tag: '@smoke'}, as
   await umbracoUi.content.doesDocumentPropertyHaveValue(dataTypeName, originalText);
   await umbracoUi.content.clickInfoTab();
   await umbracoUi.content.doesAnyHistoryItemHaveTag(ConstantHelper.auditTrailTypes.rollback);
-  await umbracoUi.content.doesAnyHistoryItemHaveDescription(ConstantHelper.auditTrailMessages.contentRolledBack);
+  await umbracoUi.content.doesHistoryItemWithTagHaveEmptyDescription(ConstantHelper.auditTrailTypes.rollback);
   const currentUser = await umbracoApi.user.getCurrentUser();
   await umbracoUi.content.doesHistoryItemHaveUsername(currentUser.name);
 });
@@ -126,7 +126,7 @@ test('cancelling the rollback modal leaves the content unchanged', async ({umbra
   await umbracoApi.document.doesDocumentWithCultureHaveValue(documentId, updatedText, null);
   await umbracoUi.content.clickInfoTab();
   await umbracoUi.content.doesHistoryItemHaveTag(ConstantHelper.auditTrailTypes.publish);
-  await umbracoUi.content.doesHistoryItemHaveDescription(ConstantHelper.auditTrailMessages.contentSavedAndPublished);
+  await umbracoUi.content.doesHistoryItemHaveEmptyDescription();
 });
 
 test('can rollback content to a version on a later page of versions', async ({umbracoApi, umbracoUi}) => {

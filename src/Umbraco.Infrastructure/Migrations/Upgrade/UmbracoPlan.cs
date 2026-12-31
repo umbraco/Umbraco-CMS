@@ -193,6 +193,9 @@ public partial class UmbracoPlan : MigrationPlan
         To<V_17_10_0.RepairDocumentUrlSegmentsAndAliases>("{5B8E2C47-91D3-4A6F-B2E8-7C1D0F3A9E54}");
         To<V_17_10_0.AddEnvironmentIdentifier>("{88FC7160-9CF3-42B6-B1F4-3329950546CD}");
 
+        // To 17.11.0
+        To<V_17_11_0.AddAuditLogTriggerAndTypeAlias>("{A3B7C1D9-E4F5-4A6B-8C2D-9E0F1A2B3C4D}");
+
         // To 18.0.0
         // TODO (V18): Enable on 18 branch
         //// To<V_18_0_0.MigrateSingleBlockList>("{74332C49-B279-4945-8943-F8F00B1F5949}");
