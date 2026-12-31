@@ -98,6 +98,33 @@ internal sealed class MediaCultureVarianceCacheRebuildTests : UmbracoIntegration
         await AssertRebuildMatchesSaveAsync(mediaType, media);
     }
 
+    [Test]
+    public async Task Rebuild_Treats_Media_As_Invariant_When_Its_Media_Type_No_Longer_Varies_By_Culture()
+    {
+        IMediaType mediaType = await CreateMediaTypeAsync(variesByCulture: true);
+        IMedia media = SaveVariantMedia(mediaType);
+
+        // The culture names stay in the database until each media item is saved again.
+        mediaType.Variations = ContentVariation.Nothing;
+        mediaType.PropertyTypes.Single(x => x.Alias == "title").Variations = ContentVariation.Nothing;
+        await MediaTypeService.UpdateAsync(mediaType, Constants.Security.SuperUserKey);
+
+        DeleteCacheRow(media.Id);
+        MediaCacheService.Rebuild([mediaType.Id]);
+        ContentData rebuilt = await GetCacheDataAsync(media.Key);
+
+        // Saving the media again writes it as invariant media.
+        MediaService.Save(MediaService.GetById(media.Id)!);
+        ContentData saved = await GetCacheDataAsync(media.Key);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(CultureNames(rebuilt), Is.Empty);
+            Assert.AreEqual(saved.Name, rebuilt.Name);
+            Assert.AreEqual(saved.UrlSegment, rebuilt.UrlSegment);
+        });
+    }
+
     private async Task AssertRebuildMatchesSaveAsync(IMediaType mediaType, IMedia media)
     {
         ContentData saved = await GetCacheDataAsync(media.Key);

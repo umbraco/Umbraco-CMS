@@ -29,4 +29,17 @@ public interface IContentEntitySlim : IEntitySlim
     ///     Gets the content type thumbnail.
     /// </summary>
     string? ContentTypeThumbnail { get; }
+
+    /// <summary>
+    ///     Gets the content variation of the content type.
+    /// </summary>
+    ContentVariation Variations { get; }
+
+    /// <summary>
+    ///     Gets the variant name for each culture.
+    /// </summary>
+    /// <remarks>
+    ///     Empty when the content type does not vary by culture.
+    /// </remarks>
+    IReadOnlyDictionary<string, string> CultureNames { get; }
 }

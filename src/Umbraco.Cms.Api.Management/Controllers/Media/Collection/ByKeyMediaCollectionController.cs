@@ -51,6 +51,31 @@ public class ByKeyMediaCollectionController : MediaCollectionControllerBase
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <param name="id">The unique key identifying the media collection to retrieve items from.</param>
     /// <param name="dataTypeId">An optional data type identifier to filter the media items.</param>
+    /// <param name="orderBy">The field by which to order the results.</param>
+    /// <param name="orderDirection">The direction in which to order the results.</param>
+    /// <param name="filter">An optional string to filter the media items.</param>
+    /// <param name="skip">The number of items to skip for pagination.</param>
+    /// <param name="take">The maximum number of items to return.</param>
+    /// <returns>A task representing the asynchronous operation. The result contains an <see cref="IActionResult"/> with a paginated collection of <see cref="MediaCollectionResponseModel"/> items, or an error response if the request is invalid or the collection is not found.</returns>
+    [NonAction]
+    [Obsolete("Please use the overload taking an order culture. Scheduled for removal in Umbraco 22.")]
+    public async Task<IActionResult> ByKey(
+        CancellationToken cancellationToken,
+        Guid? id,
+        Guid? dataTypeId,
+        string orderBy,
+        Direction orderDirection,
+        string? filter,
+        int skip,
+        int take)
+        => await ByKey(cancellationToken, id, dataTypeId, orderBy, null, orderDirection, filter, skip, take);
+
+    /// <summary>
+    /// Retrieves a paginated collection of media items for the specified collection key, with optional filtering and sorting.
+    /// </summary>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <param name="id">The unique key identifying the media collection to retrieve items from.</param>
+    /// <param name="dataTypeId">An optional data type identifier to filter the media items.</param>
     /// <param name="orderBy">The field by which to order the results. Defaults to "updateDate".</param>
     /// <param name="orderCulture">An optional culture code to use for ordering.</param>
     /// <param name="orderDirection">The direction in which to order the results. Defaults to ascending.</param>

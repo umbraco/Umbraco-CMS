@@ -2,18 +2,8 @@ namespace Umbraco.Cms.Core.Models.Entities;
 
 public abstract class PublishableContentEntitySlim : ContentEntitySlim
 {
-    private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
-
-    private IReadOnlyDictionary<string, string>? _cultureNames;
     private IEnumerable<string>? _editedCultures;
     private IEnumerable<string>? _publishedCultures;
-
-    /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> CultureNames
-    {
-        get => _cultureNames ?? Empty;
-        set => _cultureNames = value;
-    }
 
     /// <inheritdoc />
     public IEnumerable<string> PublishedCultures
@@ -28,8 +18,6 @@ public abstract class PublishableContentEntitySlim : ContentEntitySlim
         get => _editedCultures ?? Enumerable.Empty<string>();
         set => _editedCultures = value;
     }
-
-    public ContentVariation Variations { get; set; }
 
     /// <inheritdoc />
     public bool Published { get; set; }
