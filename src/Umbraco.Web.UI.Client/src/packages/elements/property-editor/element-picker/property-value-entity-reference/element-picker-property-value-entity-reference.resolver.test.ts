@@ -1,5 +1,5 @@
 import { UmbElementPickerPropertyValueEntityReferenceResolver } from './element-picker-property-value-entity-reference.resolver.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import type { UmbPropertyValueData } from '@umbraco-cms/backoffice/property';
 
 function createValue(value: Array<string> | undefined): UmbPropertyValueData<Array<string> | undefined> {

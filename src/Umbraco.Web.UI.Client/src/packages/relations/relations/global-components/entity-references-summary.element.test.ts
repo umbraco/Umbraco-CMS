@@ -1,7 +1,8 @@
 import type { UmbEntityReferencesSummaryElement } from './entity-references-summary.element.js';
 import './entity-references-summary.element.js';
 import type { UmbEntityReferenceRepository } from '../reference/types.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import type { ManifestApi } from '@umbraco-cms/backoffice/extension-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';
@@ -36,7 +37,7 @@ class UmbTestReferenceRepository implements UmbEntityReferenceRepository {
 describe('UmbEntityReferencesSummaryElement', () => {
 	let element: UmbEntityReferencesSummaryElement;
 
-	before(() => {
+	beforeAll(() => {
 		const manifest: ManifestApi<UmbTestReferenceRepository> = {
 			type: 'my-test-type',
 			alias: TEST_REPOSITORY_ALIAS,
@@ -46,7 +47,7 @@ describe('UmbEntityReferencesSummaryElement', () => {
 		umbExtensionsRegistry.register(manifest);
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_REPOSITORY_ALIAS);
 	});
 

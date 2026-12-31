@@ -1,5 +1,5 @@
 import { resolveTreeStartNodes } from './resolve-tree-start-nodes.function.js';
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 
 const nodeA = { unique: 'a', entityType: 'test-entity-type' };
 const nodeB = { unique: 'b', entityType: 'test-entity-type' };

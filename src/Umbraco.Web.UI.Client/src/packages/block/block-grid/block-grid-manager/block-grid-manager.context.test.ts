@@ -1,6 +1,7 @@
 import type { UmbBlockGridLayoutModel } from '../types.js';
 import { UmbBlockGridManagerContext } from './block-grid-manager.context.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';
 import { filter, firstValueFrom } from '@umbraco-cms/backoffice/external/rxjs';
@@ -35,7 +36,7 @@ describe('UmbBlockGridManagerContext - external content (Library Elements)', () 
 	let host: UmbTestBlockGridManagerHostElement;
 	let manager: UmbTestBlockGridManagerContext;
 
-	before(async () => {
+	beforeAll(async () => {
 		await useMockSet('blocksReusableContent');
 	});
 

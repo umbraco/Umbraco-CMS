@@ -4,12 +4,20 @@ parameters:
 
 steps:
   - bash: |
+      set -euo pipefail
       echo "##[command]Install nbgv"
       dotnet tool install --tool-path . nbgv
       echo "##[command]Running nbgv get-version"
       PACKAGE_VERSION=$(nbgv get-version -v NpmPackageVersion)
-      echo "##[command]Running npm version"
+      if [ -z "$PACKAGE_VERSION" ]; then
+        echo "##[error]nbgv returned no version"
+        exit 1
+      fi
+      echo "##[command]Running npm pkg set version"
       echo "##[debug]Version: $PACKAGE_VERSION"
       cd ${{ parameters.workingDirectory }}
-      npm version $PACKAGE_VERSION --allow-same-version --no-git-tag-version
+      # We don't use 'npm version' here because it also writes the version into package-lock.json,
+      # which the npm cache keys are built from, so the keys would change with every build.
+      # 'npm pkg set' only updates package.json.
+      npm pkg set version=$PACKAGE_VERSION
     displayName: Set NPM Version

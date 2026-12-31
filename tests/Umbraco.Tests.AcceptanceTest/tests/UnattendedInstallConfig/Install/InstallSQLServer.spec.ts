@@ -18,7 +18,7 @@ test('Install Umbraco using SQLServer Express', async ({umbracoUi}) => {
   await umbracoUi.install.clickNextButton();
   await umbracoUi.install.setDatabaseType('SQL Server Express LocalDB');
   await umbracoUi.install.doesDatabaseHaveType('SQL Server Express LocalDB');
-  await umbracoUi.install.clickInstallButton();
+  await umbracoUi.install.clickInstallButtonAndWaitForInstallToComplete();
 
   // Assert
   await umbracoUi.login.enterEmail(email);

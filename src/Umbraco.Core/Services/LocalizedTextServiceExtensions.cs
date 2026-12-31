@@ -63,7 +63,10 @@ public static class LocalizedTextServiceExtensions
     /// <param name="manager">The localized text service.</param>
     /// <param name="cultureDictionary">The culture dictionary.</param>
     /// <param name="text">The text to translate. If it starts with '#', it will be looked up in the dictionary.</param>
-    /// <returns>The translated text, or the original text if no translation is found.</returns>
+    /// <returns>
+    ///     The translated text, or the original text (including any leading '#') if no translation is found, so
+    ///     that a consumer with its own localization source can still resolve the key.
+    /// </returns>
     public static string? UmbracoDictionaryTranslate(
         this ILocalizedTextService manager,
         ICultureDictionary cultureDictionary,
@@ -79,19 +82,19 @@ public static class LocalizedTextServiceExtensions
             return text;
         }
 
-        text = text.Substring(1);
-        var value = cultureDictionary[text];
+        var key = text.Substring(1);
+        var value = cultureDictionary[key];
         if (value.IsNullOrWhiteSpace() == false)
         {
             return value;
         }
 
-        if (!text.Contains('_'))
+        if (!key.Contains('_'))
         {
             return text;
         }
 
-        var areaAndKey = text.Split('_');
+        var areaAndKey = key.Split('_');
 
         if (areaAndKey.Length < 2)
         {

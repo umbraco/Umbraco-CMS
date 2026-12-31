@@ -35,7 +35,7 @@ public class IndexDocumentRepository : IIndexDocumentRepository
     }
 
     /// <inheritdoc />
-    public async Task AddAsync(IndexDocument indexDocument)
+    public async Task AddAsync(IndexDocument indexDocument, CancellationToken cancellationToken)
     {
         if (_scopeAccessor.AmbientScope is null)
         {
@@ -43,11 +43,11 @@ public class IndexDocumentRepository : IIndexDocumentRepository
         }
 
         IndexDocumentDto dto = ToDto(indexDocument);
-        await _scopeAccessor.AmbientScope.Database.InsertAsync(dto);
+        await _scopeAccessor.AmbientScope.Database.InsertAsync(dto, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<IndexDocument?> GetAsync(Guid id, bool published)
+    public async Task<IndexDocument?> GetAsync(Guid id, bool published, CancellationToken cancellationToken)
     {
         if (_scopeAccessor.AmbientScope is null)
         {
@@ -59,13 +59,13 @@ public class IndexDocumentRepository : IIndexDocumentRepository
             .From<IndexDocumentDto>()
             .Where<IndexDocumentDto>(x => x.Key == id && x.Published == published);
 
-        IndexDocumentDto? documentDto = await _scopeAccessor.AmbientScope.Database.FirstOrDefaultAsync<IndexDocumentDto>(sql);
+        IndexDocumentDto? documentDto = await _scopeAccessor.AmbientScope.Database.FirstOrDefaultAsync<IndexDocumentDto>(sql, cancellationToken);
 
         return ToDocument(documentDto);
     }
 
     /// <inheritdoc />
-    public async Task DeleteAsync(Guid[] ids, bool published)
+    public async Task DeleteAsync(Guid[] ids, bool published, CancellationToken cancellationToken)
     {
         if (_scopeAccessor.AmbientScope is null)
         {
@@ -79,12 +79,12 @@ public class IndexDocumentRepository : IIndexDocumentRepository
                 .Delete<IndexDocumentDto>()
                 .Where<IndexDocumentDto>(x => idsAsList.Contains(x.Key) && x.Published == published);
 
-            await _scopeAccessor.AmbientScope.Database.ExecuteAsync(sql);
+            await _scopeAccessor.AmbientScope.Database.ExecuteAsync(sql, cancellationToken);
         }
     }
 
     /// <inheritdoc />
-    public async Task DeleteAllAsync()
+    public async Task DeleteAllAsync(CancellationToken cancellationToken)
     {
         if (_scopeAccessor.AmbientScope is null)
         {
@@ -94,11 +94,11 @@ public class IndexDocumentRepository : IIndexDocumentRepository
         Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql()
             .Delete<IndexDocumentDto>();
 
-        await _scopeAccessor.AmbientScope.Database.ExecuteAsync(sql);
+        await _scopeAccessor.AmbientScope.Database.ExecuteAsync(sql, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<PagedModel<IndexDocument>> GetPagedAsync(long currentPage, int pageSize)
+    public async Task<PagedModel<IndexDocument>> GetPagedAsync(long currentPage, int pageSize, CancellationToken cancellationToken)
     {
         if (_scopeAccessor.AmbientScope is null)
         {
@@ -107,7 +107,7 @@ public class IndexDocumentRepository : IIndexDocumentRepository
 
         Sql<ISqlContext> sql = _scopeAccessor.AmbientScope.Database.SqlContext.Sql().SelectAll().From<IndexDocumentDto>();
         Page<IndexDocumentDto> page =
-            await _scopeAccessor.AmbientScope.Database.PageAsync<IndexDocumentDto>(currentPage, pageSize, sql);
+            await _scopeAccessor.AmbientScope.Database.PageAsync<IndexDocumentDto>(currentPage, pageSize, sql, cancellationToken);
 
         return new PagedModel<IndexDocument>
         {

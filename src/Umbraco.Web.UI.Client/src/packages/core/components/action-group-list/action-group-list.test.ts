@@ -1,6 +1,7 @@
 import { UmbActionGroupListElement } from './action-group-list.element.js';
 import type { UmbActionGroupListItem } from './action-group-list.element.js';
-import { expect, fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing-helpers';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { readActionGroupList } from '@umbraco-cms/internal/test-utils';
 

@@ -68,7 +68,8 @@ export class BackofficeSearchUiHelper extends UiBaseLocators {
   }
 
   async searchForMember(query: string) {
-    await this.searchForQuery(query, ConstantHelper.apiEndpoints.memberSearch);
+    // The member search provider queries the member collection, not the item search endpoint.
+    await this.searchForQuery(query, ConstantHelper.apiEndpoints.memberFilter);
   }
 
   async searchForElement(query: string) {

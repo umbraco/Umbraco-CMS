@@ -23,8 +23,6 @@ const publishDate = '2024-01-15T10:05:00.000Z';
 const documentDefaults = {
 	createDate,
 	parent: null,
-	ancestors: [],
-	hasChildren: false,
 	noAccess: false,
 	isProtected: false,
 	isTrashed: false,
@@ -80,7 +78,7 @@ export const data: Array<UmbMockDocumentModel> = [
 	{
 		...documentDefaults,
 		id: PAGE_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_DOCUMENT_ID,
-		documentType: { id: PAGE_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_DOCUMENT_TYPE_ID, icon: 'icon-document' },
+		documentType: { id: PAGE_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_DOCUMENT_TYPE_ID },
 		variants: languages.map((language) =>
 			createLanguageVariant(
 				PAGE_WITH_TEXT_PER_LANGUAGE_AND_SHARED_TEXT_DOCUMENT_ID,
@@ -103,7 +101,7 @@ export const data: Array<UmbMockDocumentModel> = [
 	{
 		...documentDefaults,
 		id: PAGE_THAT_DOES_NOT_VARY_BY_LANGUAGE_DOCUMENT_ID,
-		documentType: { id: PAGE_THAT_DOES_NOT_VARY_BY_LANGUAGE_DOCUMENT_TYPE_ID, icon: 'icon-document' },
+		documentType: { id: PAGE_THAT_DOES_NOT_VARY_BY_LANGUAGE_DOCUMENT_TYPE_ID },
 		variants: [
 			{
 				state: 'Published' as UmbDocumentVariantState,
@@ -130,7 +128,7 @@ export const data: Array<UmbMockDocumentModel> = [
 	{
 		...documentDefaults,
 		id: PAGE_WITH_A_SHARED_BLOCK_LIST_DOCUMENT_ID,
-		documentType: { id: PAGE_WITH_A_SHARED_BLOCK_LIST_DOCUMENT_TYPE_ID, icon: 'icon-document' },
+		documentType: { id: PAGE_WITH_A_SHARED_BLOCK_LIST_DOCUMENT_TYPE_ID },
 		variants: languages.map((language) =>
 			createLanguageVariant(
 				PAGE_WITH_A_SHARED_BLOCK_LIST_DOCUMENT_ID,
