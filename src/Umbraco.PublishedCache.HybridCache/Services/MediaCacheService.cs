@@ -287,7 +287,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
 
         foreach (Guid key in keys)
         {
-            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key), CancellationToken.None);
+            (bool exists, ContentCacheNode? node) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(GetCacheKey(key), GetEntryOptions(key), CancellationToken.None);
             if (exists is false)
             {
                 pending.Add(key);
@@ -405,7 +405,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
         }
 
         string cacheKey = GetCacheKey(key);
-        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, CancellationToken.None);
+        (bool exists, ContentCacheNode? contentCacheNode) = await _hybridCache.TryGetValueAsync<ContentCacheNode?>(cacheKey, GetEntryOptions(key), CancellationToken.None);
 
         // The entry is another entity type's, so the key identifies no media item.
         if (contentCacheNode?.IsOtherEntityType(ContentCacheDataSerializerEntityType.Media) is true)
@@ -489,7 +489,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
             return false;
         }
 
-        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result), CancellationToken.None);
+        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result), GetEntryOptions(keyAttempt.Result), CancellationToken.None);
     }
 
     /// <inheritdoc />
@@ -518,7 +518,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     /// <inheritdoc />
     public async Task RefreshMediaAsync(IMedia media)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         if (media.Trashed)
         {
@@ -538,7 +538,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     /// <inheritdoc />
     public async Task DeleteItemAsync(IContentBase media)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
         await _databaseCacheRepository.DeleteContentItemAsync(media.Id);
         scope.Complete();
     }
@@ -561,7 +561,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
                     break;
                 }
 
-                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key), CancellationToken.None);
+                var existsInCache = await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key), GetEntryOptions(key), CancellationToken.None);
                 if (existsInCache is false)
                 {
                     uncachedKeys.Add(key);
@@ -575,7 +575,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
                 continue;
             }
 
-            using ICoreScope scope = _scopeProvider.CreateCoreScope();
+            await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
             // Materialized because the repository defers deserialization of each node until it is enumerated,
             // and the sequence is walked more than once below.
@@ -617,7 +617,7 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     /// <inheritdoc />
     public async Task RefreshMemoryCacheAsync(Guid key)
     {
-        using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _scopeProvider.CreateCoreScope();
 
         ContentCacheNode? publishedNode = await _databaseCacheRepository.GetMediaSourceAsync(key);
         if (publishedNode is not null)
@@ -701,11 +701,11 @@ internal sealed class MediaCacheService : IMediaCacheService, IMemoryCacheSizeRe
     public IEnumerable<IPublishedContent> GetByContentType(IPublishedContentType contentType)
     {
         using ICoreScope scope = _scopeProvider.CreateCoreScope();
-        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Media);
+        IEnumerable<ContentCacheNode> nodes = _databaseCacheRepository.GetContentByContentTypeKey([contentType.Key], ContentCacheDataSerializerEntityType.Media).ToList();
         scope.Complete();
 
         return nodes
-            .Select(x => _publishedContentFactory.ToIPublishedContent(x, x.IsDraft).CreateModel(_publishedModelFactory))
+            .Select(x => _publishedContentFactory.ToIPublishedMedia(x).CreateModel(_publishedModelFactory))
             .WhereNotNull();
     }
 

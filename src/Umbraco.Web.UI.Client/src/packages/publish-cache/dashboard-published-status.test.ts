@@ -1,10 +1,9 @@
-/*
-import { expect, fixture, html } from '@open-wc/testing';
-
 import { UmbDashboardPublishedStatusElement } from './dashboard-published-status.element.js';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
-describe('UmbDashboardPublishedStatus', () => {
+describe('UmbDashboardPublishedStatusElement', () => {
 	let element: UmbDashboardPublishedStatusElement;
 
 	beforeEach(async () => {
@@ -21,4 +20,3 @@ describe('UmbDashboardPublishedStatus', () => {
 		});
 	}
 });
-*/

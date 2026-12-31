@@ -1,6 +1,7 @@
 import { UmbPreviewSessionRenewalController } from './preview-session-renewal.controller.js';
 import type { UmbPreviewRepository } from '../repository/preview.repository.js';
-import { expect, fixture } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture } from '@open-wc/testing-helpers';
 import { customElement, html } from '@umbraco-cms/backoffice/external/lit';
 import { UmbObjectState } from '@umbraco-cms/backoffice/observable-api';
 import { UmbControllerHostElementMixin, type UmbControllerHostElement } from '@umbraco-cms/backoffice/controller-api';

@@ -1,5 +1,5 @@
 # Style Guide
-[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../CLAUDE.md)
+[← Umbraco Backoffice](../CLAUDE.md) | [← Monorepo Root](../../../CLAUDE.md)
 
 ---
 
@@ -25,7 +25,7 @@ This guide covers naming and formatting conventions. For visual design choices �
 - Classes: `PascalCase` with `Umb` prefix: `UmbMyComponent`
 - Interfaces: `PascalCase` with `Umb` prefix: `UmbMyInterface`
 - Types: `PascalCase` with `Umb`, `Ufm`, `Manifest`, `Meta`, or `Example` prefix
-- Exported types MUST have approved prefix
+- Exported types must have an approved prefix
 - Example types for docs: `ExampleMyType`
 
 **Variables & Functions**:
@@ -103,56 +103,21 @@ This guide covers naming and formatting conventions. For visual design choices �
 - `@query('#myId')` - Query shadow DOM
 - Experimental decorators enabled
 
-### Modern TypeScript Features to Use
-
-- **Async/await** over callbacks
-- **Optional chaining**: `obj?.property?.method?.()`
-- **Nullish coalescing**: `value ?? defaultValue`
-- **Template literals**: `` `Hello ${name}` ``
-- **Destructuring**: `const { a, b } = obj`
-- **Spread operator**: `{ ...obj, newProp: value }`
-- **Arrow functions**: `const fn = () => {}`
-- **Array methods**: `map`, `filter`, `reduce`, `find`, `some`, `every`
-- **Object methods**: `Object.keys`, `Object.values`, `Object.entries`
-- **Private fields**: `#privateField`
-
 ### Event Handler Guidelines
 
-**Event handlers must be arrow function properties** to prevent memory leaks:
+**Listeners you add with `addEventListener` use an arrow-function field as the handler**, and are removed in `disconnectedCallback()` with that same field. `.bind(this)` makes a new function each call, so the matching `removeEventListener` never removes it.
 
 ```typescript
-// ✅ GOOD: Arrow function property
-export class UmbMyElement extends LitElement {
-	#onStorageEvent = async (evt: StorageEvent) => {
-		// Handler logic
-	};
+#onStorageEvent = (evt: StorageEvent) => { /* ... */ };
 
-	constructor() {
-		super();
-		window.addEventListener('storage', this.#onStorageEvent);
-	}
-
-	disconnectedCallback() {
-		window.removeEventListener('storage', this.#onStorageEvent);
-	}
+override connectedCallback() {
+	super.connectedCallback();
+	window.addEventListener('storage', this.#onStorageEvent);
 }
 
-// ❌ BAD: Using .bind(this) creates new function references
-export class UmbBadElement extends LitElement {
-	constructor() {
-		super();
-		// Each .bind(this) creates a NEW reference!
-		window.addEventListener('storage', this.#onStorageEvent.bind(this));
-	}
-
-	disconnectedCallback() {
-		// This creates ANOTHER reference - doesn't remove the original!
-		window.removeEventListener('storage', this.#onStorageEvent.bind(this));
-	}
-
-	#onStorageEvent(evt: StorageEvent) {
-		// Handler logic
-	}
+override disconnectedCallback() {
+	super.disconnectedCallback();
+	window.removeEventListener('storage', this.#onStorageEvent);
 }
 ```
 
@@ -181,9 +146,9 @@ export class UmbBadElement extends LitElement {
 **Project-Specific Rules**:
 - `prefer-static-styles-last` - Static styles property must be last in class
 - `enforce-umbraco-external-imports` - External dependencies must be imported via `@umbraco-cms/backoffice/external/*`
-- Private members MUST have leading underscore
-- Exported types MUST have approved prefix (Umb, Ufm, Manifest, Meta, Example)
-- Exported string constants MUST have UMB_ prefix
+- Private members must have a leading underscore
+- Exported types must have an approved prefix (Umb, Ufm, Manifest, Meta, Example)
+- Exported string constants must have the UMB_ prefix
 - Semicolons required
 - No `var` keyword
 - No circular dependencies (max depth 6)
@@ -211,11 +176,7 @@ Use the correct capitalization for third-party libraries:
 
 ### Documentation
 
-- **Default to no comment.** Self-descriptive code (good names, small functions) is the primary documentation. See [Code Comment Policy](../../../CLAUDE.md#9-code-comment-policy) and [Clean Code → Comments and Documentation](./clean-code.md#comments-and-documentation) for the full rules and worked examples.
+- **Comments and TODOs** follow the repository-wide [Code Comment Policy](../../../CLAUDE.md#code-comment-policy); [Clean Code → Comments and Documentation](./clean-code.md#comments-and-documentation) has the TypeScript-specific worked examples.
 - **Public APIs**: JSDoc comments with `@description`, `@param`, `@returns`, `@example`
 - **Web Components**: JSDoc with web-component-analyzer tags
-- **Inline comments**: only for the non-obvious WHY (hidden constraints, ordering, workarounds, edge cases). Never restate what the code does.
-- **TODOs**: Format as `// TODO: description [initials]`
 - **Deprecated**: Use `@deprecated` tag with migration instructions
-
-

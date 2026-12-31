@@ -9,7 +9,6 @@ using Umbraco.Cms.Infrastructure.Persistence.Dtos;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
-using Umbraco.Extensions;
 
 namespace Umbraco.Cms.Tests.Integration.Umbraco.PublishedCache.HybridCache;
 
@@ -85,7 +84,7 @@ internal sealed class DatabaseCacheRebuilderTests : UmbracoIntegrationTest
             .Select(x => x.Id)
             .ToArray();
         int[] cached;
-        using (ScopeProvider.CreateCoreScope(autoComplete: true))
+        await using (ScopeProvider.CreateCoreScope(autoComplete: true))
         {
             IUmbracoDatabase database = ScopeAccessor.AmbientScope!.Database;
             cached = database.Fetch<ContentNuDto>(database.SqlContext.Sql()
