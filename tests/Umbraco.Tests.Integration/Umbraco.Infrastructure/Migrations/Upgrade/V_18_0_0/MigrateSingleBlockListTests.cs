@@ -875,7 +875,7 @@ internal sealed class MigrateSingleBlockListTests : UmbracoIntegrationTest
 
     private async Task AssertDataTypeIsSingleBlockAsync(IDataType dataType)
     {
-        using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
+        await using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
 
         Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
             .Select<DataTypeDto>()
@@ -970,7 +970,7 @@ internal sealed class MigrateSingleBlockListTests : UmbracoIntegrationTest
     /// </summary>
     private async Task ClearStoredValueAsync(int contentId, string propertyAlias)
     {
-        using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
+        await using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
 
         // Built rather than hand written, so the reserved word in "umbracoContentVersion.current" is quoted the way
         // the configured provider needs it.
@@ -997,7 +997,7 @@ internal sealed class MigrateSingleBlockListTests : UmbracoIntegrationTest
 
     private async Task<string?> GetStoredValueAsync(int contentId, string propertyAlias)
     {
-        using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
+        await using Cms.Infrastructure.Scoping.IScope scope = ScopeProvider.CreateScope();
 
         Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
             .Select<PropertyDataDto>()

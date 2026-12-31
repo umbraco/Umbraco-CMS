@@ -60,7 +60,7 @@ internal sealed class MigrationColumnHelperTests : UmbracoIntegrationTest
         Assert.That(result.Successful, Is.True, result.Exception?.ToString());
 
         // The table is created by the migration itself, so it only exists afterwards if the migration's transaction committed.
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IUmbracoDatabase database = ScopeAccessor.AmbientScope!.Database;
         Assert.That(database.SqlContext.SqlSyntax.DoesTableExist(database, TableName), Is.True);
         scope.Complete();

@@ -1,6 +1,7 @@
 import { useMockHandlers, resetMockHandlers } from '../../../../../../mocks/index.js';
 import { UmbBlockTransferToElementLibraryModalElement } from './transfer-to-element-library-modal.element.js';
-import { expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

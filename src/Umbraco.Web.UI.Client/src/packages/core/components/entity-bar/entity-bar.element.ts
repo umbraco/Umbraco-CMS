@@ -24,7 +24,7 @@ export class UmbReferenceBarElement extends LitElement {
 				position: absolute;
 				top: 0;
 				bottom: 0;
-				left: -1px;
+				inset-inline-start: -1px;
 				pointer-events: none;
 
 				opacity: var(--umb-entity-bar-opacity, 1);
@@ -43,11 +43,13 @@ export class UmbReferenceBarElement extends LitElement {
 				top: var(--uui-size-6);
 				background-color: var(--umb-color-reference);
 				color: var(--umb-color-reference-contrast);
-				padding: var(--uui-size-2) var(--uui-size-1) var(--uui-size-2) var(--uui-size-2);
-				border-radius: var(--uui-border-radius) 0 0 var(--uui-border-radius);
+				padding-block: var(--uui-size-2);
+				padding-inline: var(--uui-size-2) var(--uui-size-1);
+				border-start-start-radius: var(--uui-border-radius);
+				border-end-start-radius: var(--uui-border-radius);
 				font-size: var(--uui-type-small-size);
 				line-height: 0;
-				right: 0;
+				inset-inline-end: 0;
 			}
 		`,
 	];

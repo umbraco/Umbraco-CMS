@@ -1,6 +1,7 @@
 import { UmbDeleteEntityWorkspaceRedirectController } from './delete-entity-workspace-redirect.controller.js';
 import { UmbEntityDeletedEvent } from '@umbraco-cms/backoffice/entity-action';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';

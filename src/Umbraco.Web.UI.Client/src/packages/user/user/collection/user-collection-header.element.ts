@@ -2,7 +2,8 @@ import { UmbUserKindFilter, UmbUserStateFilter } from './utils/index.js';
 import { UMB_USER_COLLECTION_CONTEXT } from './user-collection.context-token.js';
 import type { UmbUserOrderByOption } from './types.js';
 import type { UmbUserKindFilterType, UmbUserStateFilterType } from './utils/index.js';
-import { css, customElement, html, ifDefined, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, ifDefined, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import { UmbCancelError } from '@umbraco-cms/backoffice/resources';
 import { observeMultiple } from '@umbraco-cms/backoffice/observable-api';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbUserGroupCollectionRepository } from '@umbraco-cms/backoffice/user-group';
@@ -25,6 +26,9 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 
 	@state()
 	private _userGroups: Array<UmbUserGroupDetailModel> = [];
+
+	@state()
+	private _userGroupsUnavailable = false;
 
 	@state()
 	private _userGroupFilterSelection: Array<UmbUserGroupDetailModel> = [];
@@ -71,7 +75,10 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 	}
 
 	async #requestUserGroups() {
-		const { data } = await this.#userGroupCollectionRepository.requestAllItems();
+		const { data, error } = await this.#userGroupCollectionRepository.requestAllItems();
+
+		// Without the user groups there is nothing to filter by, for example for a user without access to them.
+		this._userGroupsUnavailable = !!error && !UmbCancelError.isUmbCancelError(error);
 
 		if (data) {
 			this._userGroups = data.items;
@@ -216,6 +223,7 @@ export class UmbUserCollectionHeaderElement extends UmbLitElement {
 	}
 
 	#renderUserGroupFilter() {
+		if (this._userGroupsUnavailable) return nothing;
 		return html`
 			<uui-button popovertarget="popover-user-group-filter" label=${this.localize.term('general_groups')} compact>
 				<umb-localize key="general_groups"></umb-localize>: <b>${this.#getUserGroupFilterLabel()}</b>

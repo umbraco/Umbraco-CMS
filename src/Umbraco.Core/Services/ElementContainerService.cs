@@ -61,7 +61,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
 
     public async Task<Attempt<EntityContainerOperationStatus>> MoveToRecycleBinAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         if (_contentSettingsOptions.CurrentValue.DisableUnpublishWhenReferenced)
@@ -110,7 +110,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
 
     public async Task<Attempt<EntityContainer?, EntityContainerOperationStatus>> DeleteFromRecycleBinAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         Attempt<EntityContainer?, EntityContainerOperationStatus> deleteResult = await DeleteLockedAsync(
@@ -126,7 +126,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
     /// <inheritdoc />
     public override async Task<Attempt<EntityContainer?, EntityContainerOperationStatus>> DeleteAsync(Guid id, Guid userKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         Attempt<EntityContainer?, EntityContainerOperationStatus> deleteResult = await DeleteLockedAsync(
@@ -146,7 +146,7 @@ internal sealed class ElementContainerService : EntityTypeContainerService<IElem
     // internal so tests can use a smaller page size
     internal async Task<Attempt<EntityContainerOperationStatus>> EmptyRecycleBinAsync(Guid userKey, int pageSize)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         scope.WriteLock(Constants.Locks.ElementTree);
 
         EventMessages eventMessages = EventMessagesFactory.Get();

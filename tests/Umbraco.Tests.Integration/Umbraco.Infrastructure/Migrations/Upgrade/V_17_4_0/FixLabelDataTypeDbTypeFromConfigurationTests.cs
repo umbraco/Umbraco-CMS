@@ -205,7 +205,7 @@ internal sealed class FixLabelDataTypeDbTypeFromConfigurationTests : UmbracoInte
 
     private async Task SetDbTypeInDatabase(int dataTypeId, ValueStorageType dbType)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         await scope.Database.ExecuteAsync(
             "UPDATE umbracoDataType SET dbType = @0 WHERE nodeId = @1",
             dbType.ToString(),
@@ -215,7 +215,7 @@ internal sealed class FixLabelDataTypeDbTypeFromConfigurationTests : UmbracoInte
 
     private async Task InsertPropertyDataVarcharValue(int contentId, int propertyTypeId, string value)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
 
         // Find the current version for the content so the property data row is associated with real state.
         var versionId = await scope.Database.ExecuteScalarAsync<int>(
@@ -237,7 +237,7 @@ internal sealed class FixLabelDataTypeDbTypeFromConfigurationTests : UmbracoInte
 
     private async Task InsertPropertyDataTextValue(int contentId, int propertyTypeId, string value)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
 
         var versionId = await scope.Database.ExecuteScalarAsync<int>(
             "SELECT id FROM umbracoContentVersion WHERE nodeId = @0 AND [current] = 1",
@@ -258,7 +258,7 @@ internal sealed class FixLabelDataTypeDbTypeFromConfigurationTests : UmbracoInte
 
     private async Task AssertDbTypeInDatabase(int dataTypeId, ValueStorageType expected)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         var actual = await scope.Database.ExecuteScalarAsync<string>(
             "SELECT dbType FROM umbracoDataType WHERE nodeId = @0",
             dataTypeId);
@@ -268,7 +268,7 @@ internal sealed class FixLabelDataTypeDbTypeFromConfigurationTests : UmbracoInte
 
     private async Task AssertPropertyDataMoved(int propertyTypeId, string expectedTextValue)
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         Sql<ISqlContext> sql = scope.Database.SqlContext.Sql()
             .Select<PropertyDataDto>()
             .From<PropertyDataDto>()
@@ -286,7 +286,7 @@ internal sealed class FixLabelDataTypeDbTypeFromConfigurationTests : UmbracoInte
 
     private async Task ExecuteMigration()
     {
-        using IScope scope = ScopeProvider.CreateScope();
+        await using IScope scope = ScopeProvider.CreateScope();
         await FixLabelDataTypeDbTypeFromConfiguration.ExecuteMigration(scope.Database, DataTypeService);
         scope.Complete();
     }

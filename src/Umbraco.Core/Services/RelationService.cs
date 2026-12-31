@@ -269,7 +269,7 @@ public class RelationService : RepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<PagedModel<IRelation>> GetPagedByChildKeyAsync(Guid childKey, int skip, int take, string? relationTypeAlias)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope(autoComplete: true);
         return await _relationRepository.GetPagedByChildKeyAsync(childKey, skip, take, relationTypeAlias);
     }
 
@@ -440,7 +440,9 @@ public class RelationService : RepositoryService, IRelationService
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new RelationSavingNotification(relation, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return relation; // TODO: returning sth that does not exist here?!
@@ -551,7 +553,9 @@ public class RelationService : RepositoryService, IRelationService
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new RelationSavingNotification(relation, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;
@@ -571,7 +575,9 @@ public class RelationService : RepositoryService, IRelationService
 
         EventMessages messages = EventMessagesFactory.Get();
         var savingNotification = new RelationSavingNotification(relationsA, messages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;
@@ -589,7 +595,9 @@ public class RelationService : RepositoryService, IRelationService
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var savingNotification = new RelationTypeSavingNotification(relationType, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(savingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;
@@ -635,7 +643,7 @@ public class RelationService : RepositoryService, IRelationService
             return Attempt.FailWithStatus(objectTypeValidationError.Value, relationType);
         }
 
-        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             RelationTypeOperationStatus status = operationValidation();
             if (status != RelationTypeOperationStatus.Success)
@@ -667,7 +675,9 @@ public class RelationService : RepositoryService, IRelationService
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var deletingNotification = new RelationDeletingNotification(relation, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;
@@ -685,7 +695,9 @@ public class RelationService : RepositoryService, IRelationService
         using ICoreScope scope = ScopeProvider.CreateCoreScope();
         EventMessages eventMessages = EventMessagesFactory.Get();
         var deletingNotification = new RelationTypeDeletingNotification(relationType, eventMessages);
+#pragma warning disable CS0618 // Type or member is obsolete
         if (scope.Notifications.PublishCancelable(deletingNotification))
+#pragma warning restore CS0618 // Type or member is obsolete
         {
             scope.Complete();
             return;
@@ -700,7 +712,7 @@ public class RelationService : RepositoryService, IRelationService
     /// <inheritdoc />
     public async Task<Attempt<IRelationType?, RelationTypeOperationStatus>> DeleteAsync(Guid key, Guid userKey)
     {
-        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = ScopeProvider.CreateCoreScope();
         IRelationType? relationType = _relationTypeRepository.Get(key);
         if (relationType is null)
         {

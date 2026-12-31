@@ -3,14 +3,14 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.DependencyInjection;
 using HtmlAgilityPack;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Blocks;
 using Umbraco.Cms.Core.Configuration.Models;
-using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.DeliveryApi;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.DeliveryApi;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -362,14 +362,48 @@ public class RteBlockRenderingValueConverter : SimpleRichTextValueConverter, IDe
             return source;
         }
 
-        var blocksByKey = richTextBlockModel.ToDictionary(block => block.ContentKey);
+        // A content key is not unique within the markup when reusable content is placed more than once, so
+        // blocks are resolved by their layout key first, falling back to the content key for markup without one.
+        var blocksByLayoutKey = new Dictionary<Guid, RichTextBlockItem>();
+        var blocksByContentKey = new Dictionary<Guid, RichTextBlockItem>();
+        foreach (RichTextBlockItem block in richTextBlockModel)
+        {
+            if (block.LayoutKey != Guid.Empty)
+            {
+                blocksByLayoutKey.TryAdd(block.LayoutKey, block);
+            }
 
-        string RenderBlock(Match match) =>
-            Guid.TryParse(match.Groups["key"].ValueSpan, out Guid key) && blocksByKey.TryGetValue(key, out RichTextBlockItem? richTextBlockItem)
+            blocksByContentKey.TryAdd(block.ContentKey, block);
+        }
+
+        string RenderBlock(Match match)
+        {
+            RichTextBlockItem? richTextBlockItem = FindBlock(match, blocksByLayoutKey, blocksByContentKey);
+            return richTextBlockItem is not null
                 ? _partialViewBlockEngine.ExecuteAsync(richTextBlockItem).GetAwaiter().GetResult()
                 : string.Empty;
+        }
 
         return RichTextParsingRegexes.BlockRegex().Replace(source, RenderBlock);
+    }
+
+    private static RichTextBlockItem? FindBlock(Match match, Dictionary<Guid, RichTextBlockItem> blocksByLayoutKey, Dictionary<Guid, RichTextBlockItem> blocksByContentKey)
+    {
+        Match layoutKeyMatch = RichTextParsingRegexes.BlockLayoutKeyRegex().Match(match.Value);
+        if (layoutKeyMatch.Success
+            && Guid.TryParse(layoutKeyMatch.Groups["key"].ValueSpan, out Guid layoutKey)
+            && blocksByLayoutKey.TryGetValue(layoutKey, out RichTextBlockItem? blockByLayoutKey))
+        {
+            return blockByLayoutKey;
+        }
+
+        if (Guid.TryParse(match.Groups["key"].ValueSpan, out Guid contentKey)
+            && blocksByContentKey.TryGetValue(contentKey, out RichTextBlockItem? blockByContentKey))
+        {
+            return blockByContentKey;
+        }
+
+        return null;
     }
 
     private RichTextModel CreateRichTextModel(IRichTextEditorIntermediateValue richTextEditorIntermediateValue)

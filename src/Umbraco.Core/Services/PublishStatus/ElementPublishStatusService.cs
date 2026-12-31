@@ -41,7 +41,7 @@ public class ElementPublishStatusService :
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         IDictionary<Guid, ISet<string>> publishStatus;
-        using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
         {
             publishStatus = await _publishStatusRepository.GetAllElementPublishStatusAsync(cancellationToken);
             scope.Complete();
@@ -62,7 +62,7 @@ public class ElementPublishStatusService :
     /// <inheritdoc/>
     public async Task AddOrUpdateStatusAsync(Guid elementKey, CancellationToken cancellationToken)
     {
-        using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
+        await using ICoreScope scope = _coreScopeProvider.CreateCoreScope();
         ISet<string> publishedCultures = await _publishStatusRepository.GetElementPublishStatusAsync(elementKey, cancellationToken);
         SetStatus(elementKey, publishedCultures);
         scope.Complete();
@@ -79,7 +79,7 @@ public class ElementPublishStatusService :
     public async Task RefreshCultureAsync(string culture, CancellationToken cancellationToken)
     {
         HashSet<Guid> publishedKeys;
-        using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
+        await using (ICoreScope scope = _coreScopeProvider.CreateCoreScope())
         {
             publishedKeys = (await _publishStatusRepository.GetPublishedElementKeysAsync(culture, cancellationToken)).ToHashSet();
             scope.Complete();

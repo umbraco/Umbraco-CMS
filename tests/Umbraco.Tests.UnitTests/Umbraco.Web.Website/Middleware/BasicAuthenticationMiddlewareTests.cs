@@ -328,6 +328,82 @@ public class BasicAuthenticationMiddlewareTests
         Assert.That(location, Does.Contain("returnPath=%2Fpage%3Ffoo%3Dbar%26baz%3D1"));
     }
 
+    /// <summary>
+    /// Verifies that an unauthenticated cross-site top-level navigation gets a page that reloads the same URL, so the
+    /// browser repeats the request as a same-site navigation that carries SameSite=Strict cookies.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task InvokeAsync_NoCredentials_CrossSiteNavigation_RespondsWithReloadPage(bool redirectToLoginPage)
+    {
+        _basicAuthServiceMock.Setup(x => x.IsRedirectToLoginPageEnabled()).Returns(redirectToLoginPage);
+        HttpContext context = CreateHttpContext("/protected-page");
+        context.Request.Method = HttpMethods.Get;
+        context.Response.Body = new MemoryStream();
+        AddFetchMetadataHeaders(context, "cross-site", "navigate", "document");
+
+        await _middleware.InvokeAsync(context, NextDelegate());
+
+        Assert.IsFalse(_nextCalled);
+        Assert.That(context.Response.StatusCode, Is.EqualTo(200));
+        Assert.That(context.Response.Headers.CacheControl.ToString(), Is.EqualTo("no-store"));
+        Assert.That(context.Response.Headers.Location.ToString(), Is.Empty);
+        Assert.That(context.Response.Headers.WWWAuthenticate.ToString(), Is.Empty);
+        Assert.That(ReadResponseBody(context), Does.Contain("<meta http-equiv=\"refresh\" content=\"0\">"));
+    }
+
+    /// <summary>
+    /// Verifies that requests which are not cross-site top-level GET navigations keep the normal unauthorized handling.
+    /// </summary>
+    [TestCase("GET", "same-origin", "navigate", "document")]
+    [TestCase("GET", "same-site", "navigate", "document")]
+    [TestCase("GET", "none", "navigate", "document")]
+    [TestCase("GET", "cross-site", "cors", "empty")]
+    [TestCase("GET", "cross-site", "navigate", "iframe")]
+    [TestCase("POST", "cross-site", "navigate", "document")]
+    [TestCase("GET", null, null, null)]
+    public async Task InvokeAsync_NoCredentials_NotCrossSiteNavigation_RedirectsToStandaloneLogin(
+        string method,
+        string? site,
+        string? mode,
+        string? dest)
+    {
+        _basicAuthServiceMock.Setup(x => x.IsRedirectToLoginPageEnabled()).Returns(true);
+        HttpContext context = CreateHttpContext("/protected-page");
+        context.Request.Method = method;
+        AddFetchMetadataHeaders(context, site, mode, dest);
+
+        await _middleware.InvokeAsync(context, NextDelegate());
+
+        Assert.IsFalse(_nextCalled);
+        Assert.That(context.Response.StatusCode, Is.EqualTo(302));
+        Assert.That(
+            context.Response.Headers.Location.ToString(),
+            Does.Contain("basic-auth/login?returnPath="));
+    }
+
+    /// <summary>
+    /// Verifies that a cross-site navigation carrying Basic credentials is handled by validating those credentials,
+    /// not by reloading the page.
+    /// </summary>
+    [Test]
+    public async Task InvokeAsync_InvalidBasicCredentials_CrossSiteNavigation_HandleUnauthorized()
+    {
+        _signInManagerMock
+            .Setup(x => x.PasswordSignInAsync("admin", "wrong", false, true))
+            .ReturnsAsync(SignInResult.Failed);
+        _basicAuthServiceMock.Setup(x => x.IsRedirectToLoginPageEnabled()).Returns(false);
+
+        HttpContext context = CreateHttpContext("/protected-page", withSignInManager: true);
+        AddBasicAuthHeader(context, "admin", "wrong");
+        AddFetchMetadataHeaders(context, "cross-site", "navigate", "document");
+
+        await _middleware.InvokeAsync(context, NextDelegate());
+
+        Assert.IsFalse(_nextCalled);
+        Assert.That(context.Response.StatusCode, Is.EqualTo(401));
+    }
+
     private HttpContext CreateHttpContext(string path, bool withSignInManager = false)
     {
         var services = new ServiceCollection();
@@ -353,6 +429,31 @@ public class BasicAuthenticationMiddlewareTests
     {
         var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}"));
         context.Request.Headers.Authorization = $"Basic {credentials}";
+    }
+
+    private static void AddFetchMetadataHeaders(HttpContext context, string? site, string? mode, string? dest)
+    {
+        if (site is not null)
+        {
+            context.Request.Headers["Sec-Fetch-Site"] = site;
+        }
+
+        if (mode is not null)
+        {
+            context.Request.Headers["Sec-Fetch-Mode"] = mode;
+        }
+
+        if (dest is not null)
+        {
+            context.Request.Headers["Sec-Fetch-Dest"] = dest;
+        }
+    }
+
+    private static string ReadResponseBody(HttpContext context)
+    {
+        context.Response.Body.Position = 0;
+        using var reader = new StreamReader(context.Response.Body);
+        return reader.ReadToEnd();
     }
 
     private RequestDelegate NextDelegate() =>

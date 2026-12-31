@@ -89,6 +89,37 @@ public class SeparateDbContextConnectionTests : UmbracoIntegrationTest
         scope.Complete();
     }
 
+    [Test]
+    public async Task Disposing_Scope_Asynchronously_Commits_When_Completed_And_Otherwise_Rolls_Back()
+    {
+        await using (IEFCoreScope<SeparateDbContext> scope = EfCoreScopeProvider.CreateScope())
+        {
+            await scope.ExecuteWithContextAsync<Task>(async db =>
+            {
+                await db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS AsyncDisposeItems");
+                await db.Database.ExecuteSqlRawAsync("CREATE TABLE AsyncDisposeItems (Id INTEGER PRIMARY KEY, Name TEXT)");
+                await db.Database.ExecuteSqlRawAsync("INSERT INTO AsyncDisposeItems (Id, Name) VALUES (1, 'completed')");
+            });
+            scope.Complete();
+        }
+
+        await using (IEFCoreScope<SeparateDbContext> scope = EfCoreScopeProvider.CreateScope())
+        {
+            await scope.ExecuteWithContextAsync<Task>(async db =>
+                await db.Database.ExecuteSqlRawAsync("INSERT INTO AsyncDisposeItems (Id, Name) VALUES (2, 'not completed')"));
+        }
+
+        await using (IEFCoreScope<SeparateDbContext> scope = EfCoreScopeProvider.CreateScope())
+        {
+            await scope.ExecuteWithContextAsync<Task>(async db =>
+            {
+                var names = await db.Database.SqlQueryRaw<string>("SELECT Name AS Value FROM AsyncDisposeItems").ToListAsync();
+                Assert.That(names, Has.Count.EqualTo(1).And.Contains("completed"));
+            });
+            scope.Complete();
+        }
+    }
+
     internal class SeparateDbContext : Microsoft.EntityFrameworkCore.DbContext
     {
         public SeparateDbContext(DbContextOptions<SeparateDbContext> options)

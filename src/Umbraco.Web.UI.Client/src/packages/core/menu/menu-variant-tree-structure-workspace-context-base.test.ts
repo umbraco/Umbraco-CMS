@@ -11,7 +11,8 @@ import {
 import { UMB_SECTION_SIDEBAR_MENU_SECTION_CONTEXT } from './section-sidebar-menu/index.js';
 import type { UmbVariantStructureItemModel } from './types.js';
 import { UMB_ANCESTORS_ENTITY_CONTEXT, UMB_PARENT_ENTITY_CONTEXT } from '@umbraco-cms/backoffice/entity';
-import { aTimeout, expect, waitUntil } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout, waitUntil } from '@open-wc/testing-helpers';
 import { firstValueFrom } from '@umbraco-cms/backoffice/external/rxjs';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
@@ -38,11 +39,11 @@ describe('UmbMenuVariantTreeStructureWorkspaceContextBase', () => {
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuVariantTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestVariantTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 
@@ -417,11 +418,11 @@ describe('UmbMenuVariantTreeStructureWorkspaceContextBase (creating a new item)'
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuVariantTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestVariantTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 
@@ -480,11 +481,11 @@ describe('UmbMenuVariantTreeStructureWorkspaceContextBase (isNew resolves after 
 	let workspaceContext: UmbTestSubmittableTreeEntityWorkspaceContext;
 	let context: TestMenuVariantTreeStructureWorkspaceContext;
 
-	before(() => {
+	beforeAll(() => {
 		umbExtensionsRegistry.register(createTestVariantTreeRepositoryManifest(TEST_TREE_REPOSITORY_ALIAS));
 	});
 
-	after(() => {
+	afterAll(() => {
 		umbExtensionsRegistry.unregister(TEST_TREE_REPOSITORY_ALIAS);
 	});
 

@@ -1,4 +1,4 @@
-import { expect } from '@open-wc/testing';
+import { expect } from 'vitest';
 import { umbResolveUfmFilterAlias } from './ufm-filter-alias.function.js';
 
 // Note: the UmbDeprecation.warn() side effect and the "warn once per alias" dedup are not tested

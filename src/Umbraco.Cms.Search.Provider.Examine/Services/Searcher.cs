@@ -30,6 +30,9 @@ namespace Umbraco.Cms.Search.Provider.Examine.Services;
 public class Searcher : IExamineSearcher
 {
     private readonly IActiveIndexManager _activeIndexManager;
+#pragma warning disable CS0618 // Type or member is obsolete
+    private readonly IStopWordDetector _stopWordDetector;
+#pragma warning restore CS0618 // Type or member is obsolete
     private static readonly ConcurrentDictionary<string, bool> InitializedIndexes = new();
 
     /// <summary>
@@ -38,9 +41,13 @@ public class Searcher : IExamineSearcher
     /// <param name="examineManager">The manager used to resolve the physical index to query.</param>
     /// <param name="searcherOptions">The options configuring search-time behavior such as facet limits and text boost factors.</param>
     /// <param name="activeIndexManager">The manager used to resolve the currently active physical index for an index alias.</param>
-    public Searcher(IExamineManager examineManager, IOptions<SearcherOptions> searcherOptions, IActiveIndexManager activeIndexManager)
+    /// <param name="stopWordDetector">The detector used to find the query terms that the index analyzer leaves out of the index.</param>
+#pragma warning disable CS0618 // Type or member is obsolete
+    public Searcher(IExamineManager examineManager, IOptions<SearcherOptions> searcherOptions, IActiveIndexManager activeIndexManager, IStopWordDetector stopWordDetector)
+#pragma warning restore CS0618 // Type or member is obsolete
     {
         _activeIndexManager = activeIndexManager;
+        _stopWordDetector = stopWordDetector;
         ExamineManager = examineManager;
         SearcherOptions = searcherOptions.Value;
     }
@@ -67,7 +74,8 @@ public class Searcher : IExamineSearcher
         AccessContext? accessContext = null,
         int skip = 0,
         int take = 10,
-        int maxSuggestions = 0)
+        int maxSuggestions = 0,
+        CancellationToken cancellationToken = default)
     {
         // Special case if no parameters are provided, return an empty list.
         if (query is null && filters is null && facets is null && sorters is null && culture is null && segment is null && accessContext is null)
@@ -112,7 +120,7 @@ public class Searcher : IExamineSearcher
 
         if (maxSuggestions > 0)
         {
-            IEnumerable<string> suggestions = await GetSuggestionsAsync(indexAlias, query, culture, segment, maxSuggestions);
+            IEnumerable<string> suggestions = await GetSuggestionsAsync(indexAlias, query, culture, segment, maxSuggestions, cancellationToken);
             return searchResult with { Suggestions = suggestions };
         }
 
@@ -132,9 +140,16 @@ public class Searcher : IExamineSearcher
                 //    documents with "whatever" because the wildcard is applied at the end of the query.
                 // to counter for these cases, we split the query into multiple terms and apply wildcard search to each
                 // term with AND grouping.
-                foreach (var term in WithoutLeadingWildcards(query.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+                var terms = WithoutLeadingWildcards(query.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+                // the analyzer leaves stop words out of the index, so requiring them would exclude every document.
+                // they are optional whenever the query has other terms to match on, and still add to the relevance
+                // where an analyzer does index them.
+                var hasSignificantTerms = terms.Any(term => _stopWordDetector.IsStopWord(term) is false);
+                foreach (var term in terms)
                 {
-                    searchQuery.And().Group(nestedQuery => CreateAggregatedTextQuery(nestedQuery, term, segment));
+                    IQuery termQuery = hasSignificantTerms && _stopWordDetector.IsStopWord(term) ? searchQuery.Or() : searchQuery.And();
+                    termQuery.Group(nestedQuery => CreateAggregatedTextQuery(nestedQuery, term, segment));
                 }
             }
 
@@ -820,13 +835,15 @@ public class Searcher : IExamineSearcher
     /// <param name="culture">The culture to search in.</param>
     /// <param name="segment">The segment to search in.</param>
     /// <param name="maxSuggestions">The maximum number of suggestions to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A list of suggestions, empty by default.</returns>
     protected virtual Task<IEnumerable<string>> GetSuggestionsAsync(
         string indexAlias,
         string? query,
         string? culture,
         string? segment,
-        int maxSuggestions)
+        int maxSuggestions,
+        CancellationToken cancellationToken)
     {
         return Task.FromResult<IEnumerable<string>>([]);
     }

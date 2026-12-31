@@ -9,17 +9,16 @@ import {
 	UMB_ELEMENT_COLLECTION_ALIAS,
 	UMB_ELEMENT_DETAIL_REPOSITORY_ALIAS,
 	UMB_ELEMENT_SAVE_MODAL,
-	UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS,
-	UMB_USER_PERMISSION_ELEMENT_CREATE,
-	UMB_USER_PERMISSION_ELEMENT_UPDATE,
+	UMB_ELEMENT_PERMISSION_CREATE,
+	UMB_ELEMENT_PERMISSION_UPDATE,
 } from '../constants.js';
 import { UMB_ELEMENT_WORKSPACE_ALIAS } from './constants.js';
 import { UmbElementWorkspacePropertyDatasetContext } from './property-dataset-context/element-workspace-property-dataset-context.js';
-import { createExtensionApiByAlias } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbContentDetailWorkspaceContextBase } from '@umbraco-cms/backoffice/content';
 import { UmbDocumentTypeDetailRepository } from '@umbraco-cms/backoffice/document-type';
 import { UMB_LIBRARY_SECTION_PATH } from '@umbraco-cms/backoffice/library';
 import {
+	UmbEntityDetailWorkspacePermissionBridgeController,
 	UmbWorkspaceIsNewRedirectController,
 	UmbWorkspaceIsNewRedirectControllerAlias,
 } from '@umbraco-cms/backoffice/workspace';
@@ -74,24 +73,10 @@ export class UmbElementWorkspaceContext
 			null,
 		);
 
-		this.observe(
-			this.isNew,
-			(isNew) => {
-				if (isNew === undefined) return;
-				if (isNew) {
-					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_ELEMENT_CREATE,
-						'You do not have permission to create elements.',
-					);
-				} else {
-					this.#enforceUserPermission(
-						UMB_USER_PERMISSION_ELEMENT_UPDATE,
-						'You do not have permission to update elements.',
-					);
-				}
-			},
-			null,
-		);
+		new UmbEntityDetailWorkspacePermissionBridgeController(this, {
+			create: UMB_ELEMENT_PERMISSION_CREATE,
+			update: UMB_ELEMENT_PERMISSION_UPDATE,
+		});
 
 		this.routes.setRoutes([
 			{
@@ -134,22 +119,6 @@ export class UmbElementWorkspaceContext
 		return UMB_EDIT_ELEMENT_WORKSPACE_PATH_PATTERN.generateAbsolute({ unique: entity.unique });
 	}
 
-	#enforceUserPermission(verb: string, message: string) {
-		// We set the initial permission state to false because the condition is false by default and only execute the callback if it changes.
-		this.#handleUserPermissionChange(verb, false, message);
-
-		createExtensionApiByAlias(this, UMB_ELEMENT_USER_PERMISSION_CONDITION_ALIAS, [
-			{
-				config: {
-					allOf: [verb],
-				},
-				onChange: (permitted: boolean) => {
-					this.#handleUserPermissionChange(verb, permitted, message);
-				},
-			},
-		]);
-	}
-
 	async create(parent: UmbEntityModel, documentTypeUnique: string) {
 		return this.createScaffold({
 			parent,
@@ -185,21 +154,6 @@ export class UmbElementWorkspaceContext
 		elementStyle.setProperty('--uui-color-invalid-standalone', 'var(--uui-color-warning-standalone)');
 		elementStyle.setProperty('--uui-color-invalid-contrast', 'var(--uui-color-warning-contrast)');
 		await super._handleSave(executionOptions);
-	}
-
-	async #handleUserPermissionChange(identifier: string, permitted: boolean, message: string) {
-		if (permitted) {
-			this.readOnlyGuard?.removeRule(identifier);
-			return;
-		}
-
-		this.readOnlyGuard?.addRule({
-			unique: identifier,
-			message,
-			/* This guard is a bit backwards. The rule is permitted to be read-only.
-			If the user does not have permission, we set it to true = permitted to be read-only. */
-			permitted: true,
-		});
 	}
 }
 

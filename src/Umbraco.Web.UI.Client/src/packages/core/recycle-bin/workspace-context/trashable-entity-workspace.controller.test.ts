@@ -7,7 +7,8 @@ import {
 } from './trashable-entity-workspace-context.test-utils.js';
 import { UMB_IS_TRASHED_ENTITY_CONTEXT } from '../contexts/is-trashed/constants.js';
 import { UmbEntityRestoredFromRecycleBinEvent, UmbEntityTrashedEvent } from '../entity-action/index.js';
-import { aTimeout, expect } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { aTimeout } from '@open-wc/testing-helpers';
 import { UmbActionEventContext } from '@umbraco-cms/backoffice/action';
 import { UmbContextProviderController } from '@umbraco-cms/backoffice/context-api';
 import type { UmbEntityModel } from '@umbraco-cms/backoffice/entity';

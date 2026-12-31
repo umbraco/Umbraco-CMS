@@ -1,5 +1,6 @@
 import { UmbInputElementElement } from './input-element.element.js';
-import { expect, fixture, html } from '@open-wc/testing';
+import { expect } from 'vitest';
+import { fixture, html } from '@open-wc/testing-helpers';
 import { type UmbTestRunnerWindow, defaultA11yConfig } from '@umbraco-cms/internal/test-utils';
 
 import '../../../packages/property-editors/entity-data-picker/input/input-entity-data.element.js';

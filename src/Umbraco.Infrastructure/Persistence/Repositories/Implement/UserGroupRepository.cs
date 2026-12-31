@@ -131,8 +131,12 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
     /// </summary>
     /// <param name="userGroup">The user group to add or update.</param>
     /// <param name="userIds">An optional array of user IDs to associate with the group. If <c>null</c>, no user associations are changed.</param>
-    public void AddOrUpdateGroupWithUsers(IUserGroup userGroup, int[]? userIds) =>
+    public void AddOrUpdateGroupWithUsers(IUserGroup userGroup, int[]? userIds)
+    {
+        MarkCacheWritten();
+        MarkCacheWritten<IUser>();
         _userGroupWithUsersRepository.Save(new UserGroupWithUsers(userGroup, userIds));
+    }
 
     /// <summary>
     ///     Gets explicitly defined permissions for the specified user groups and entities.
@@ -206,8 +210,12 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
     ///     are removed.
     /// </param>
     /// <param name="entityIds">Specify the nodes to replace permissions for. </param>
-    public void ReplaceGroupPermissions(int groupId, ISet<string> permissions, params int[] entityIds) =>
+    public void ReplaceGroupPermissions(int groupId, ISet<string> permissions, params int[] entityIds)
+    {
+        MarkCacheWritten();
+        MarkCacheWritten<IUser>();
         _permissionRepository.ReplacePermissions(groupId, permissions, entityIds);
+    }
 
     /// <summary>
     ///     Assigns the same permission set for a single group to any number of entities
@@ -215,8 +223,12 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
     /// <param name="groupId">Id of group</param>
     /// <param name="permission">Permissions as enumerable list of <see cref="char" /></param>
     /// <param name="entityIds">Specify the nodes to replace permissions for</param>
-    public void AssignGroupPermission(int groupId, string permission, params int[] entityIds) =>
+    public void AssignGroupPermission(int groupId, string permission, params int[] entityIds)
+    {
+        MarkCacheWritten();
+        MarkCacheWritten<IUser>();
         _permissionRepository.AssignPermission(groupId, permission, entityIds);
+    }
 
     /// <summary>Gets the cache key for a user group by its alias.</summary>
     /// <param name="alias">The alias of the user group.</param>
@@ -559,8 +571,17 @@ public class UserGroupRepository : EntityRepositoryBase<int, IUserGroup>, IUserG
         entity.ResetDirtyProperties();
     }
 
+    /// <inheritdoc />
+    protected override void PersistDeletedItem(IUserGroup entity)
+    {
+        // Users are built with their groups
+        MarkCacheWritten<IUser>();
+        base.PersistDeletedItem(entity);
+    }
+
     protected override void PersistUpdatedItem(IUserGroup entity)
     {
+        MarkCacheWritten<IUser>();
         entity.UpdatingEntity();
 
         UserGroupDto userGroupDto = UserGroupFactory.BuildDto(entity);

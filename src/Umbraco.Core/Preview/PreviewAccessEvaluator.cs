@@ -99,12 +99,41 @@ internal sealed class PreviewAccessEvaluator : IPreviewAccessEvaluator
             return false;
         }
 
-        return previewUser.PathAccess.GetOrAdd((tree, path), entry => HasBrowseAccess(previewUser.User!, entry.Tree, entry.Path));
+        return previewUser.PathAccess.GetOrAdd((tree, path), entry => HasBrowseAccess(previewUser, entry.Tree, entry.Path));
     }
 
-    private bool HasBrowseAccess(IUser user, PreviewTree tree, string path)
-        => ContentPermissions.HasPathAccess(path, tree.GetStartNodeIds(user, _entityService, _appCaches), tree.RecycleBinId)
-           && _userService.GetPermissionsForPath(user, path).GetAllPermissions().Contains(tree.BrowsePermission);
+    private bool HasBrowseAccess(PreviewUser previewUser, PreviewTree tree, string path)
+        => ContentPermissions.HasPathAccess(path, tree.GetStartNodeIds(previewUser.User!, _entityService, _appCaches), tree.RecycleBinId)
+           && GetPermissionsForPath(previewUser, path).GetAllPermissions().Contains(tree.BrowsePermission);
+
+    /// <summary>
+    /// Calculates the preview user's permissions for a path from the permissions loaded for the request.
+    /// </summary>
+    /// <param name="previewUser">The preview user, with the permissions set on nodes for their groups.</param>
+    /// <param name="path">The path of the node to calculate permissions for.</param>
+    /// <returns>The permissions each of the user's groups has on the node.</returns>
+    /// <remarks>
+    /// Gives the same result as <see cref="IUserService.GetPermissionsForPath(IUser?, string?)"/> without a query per
+    /// path, as a request can check every document in the tree.
+    /// </remarks>
+    private static EntityPermissionSet GetPermissionsForPath(PreviewUser previewUser, string path)
+    {
+        var pathIds = path.GetIdsFromPathReversed();
+        if (pathIds.Length == 0)
+        {
+            return EntityPermissionSet.Empty();
+        }
+
+        var permissions = new EntityPermissionCollection(pathIds.SelectMany(id => previewUser.Permissions[id]));
+
+        // The collection is a set keyed on group and node, so a default does not replace a permission set on the node.
+        foreach (IReadOnlyUserGroup group in previewUser.User!.Groups)
+        {
+            permissions.Add(new EntityPermission(group.Id, pathIds[0], group.Permissions ?? new HashSet<string>(), true));
+        }
+
+        return UserService.CalculatePermissionsForPathForUser([.. permissions], pathIds);
+    }
 
     private PreviewUser GetPreviewUser()
         => (PreviewUser)_appCaches.RequestCache.Get(PreviewUserCacheKey, ResolvePreviewUser)!;
@@ -119,7 +148,20 @@ internal sealed class PreviewAccessEvaluator : IPreviewAccessEvaluator
         // The session rides on the back-office authentication cookie, which disabling or locking out a user does not
         // invalidate, so the user's state is checked here.
         IUser? user = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser;
-        return new PreviewUser(true, user is { IsApproved: true, IsLockedOut: false } ? user : null);
+        if (user is not { IsApproved: true, IsLockedOut: false })
+        {
+            return new PreviewUser(true, null, PreviewUser.NoPermissions);
+        }
+
+        // Without access to the content or library section every draft is refused, so the permissions are never read.
+        ILookup<int, EntityPermission> permissions =
+            user.HasSectionAccess(Constants.Applications.Content) || user.HasSectionAccess(Constants.Applications.Library)
+                ? _userService.GetPermissions(user)
+                    .Where(x => x.IsDefaultPermissions is false)
+                    .ToLookup(x => x.EntityId)
+                : PreviewUser.NoPermissions;
+
+        return new PreviewUser(true, user, permissions);
     }
 
     private sealed record PreviewTree(
@@ -128,16 +170,33 @@ internal sealed class PreviewAccessEvaluator : IPreviewAccessEvaluator
         string BrowsePermission,
         Func<IUser, IEntityService, AppCaches, int[]?> GetStartNodeIds);
 
+    /// <summary>
+    /// The user the current preview session belongs to, with what is needed to decide their access to drafts,
+    /// resolved once per request.
+    /// </summary>
     private sealed class PreviewUser
     {
+        /// <summary>
+        /// An empty set of permissions, for a user whose permissions are never read.
+        /// </summary>
+        public static readonly ILookup<int, EntityPermission> NoPermissions =
+            Array.Empty<EntityPermission>().ToLookup(x => x.EntityId);
+
         // Outside a preview session a draft was requested explicitly by server-side code (for example a webhook or
         // Delivery API preview) rather than by a previewing user, so it is allowed.
-        public static readonly PreviewUser NoSession = new(false, null);
+        public static readonly PreviewUser NoSession = new(false, null, NoPermissions);
 
-        public PreviewUser(bool isInSession, IUser? user)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PreviewUser"/> class.
+        /// </summary>
+        /// <param name="isInSession">Whether the current request is in a preview session.</param>
+        /// <param name="user">The user the preview session belongs to, or <c>null</c> when there is none.</param>
+        /// <param name="permissions">The permissions set on nodes for the user's groups, by node ID.</param>
+        public PreviewUser(bool isInSession, IUser? user, ILookup<int, EntityPermission> permissions)
         {
             IsInSession = isInSession;
             User = user;
+            Permissions = permissions;
         }
 
         public bool IsInSession { get; }
@@ -145,6 +204,17 @@ internal sealed class PreviewAccessEvaluator : IPreviewAccessEvaluator
         // Null in a session whose user can't be resolved, or is disabled or locked out, which is refused every draft.
         public IUser? User { get; }
 
+        /// <summary>
+        /// Gets the permissions set on nodes for the user's groups, by node ID.
+        /// </summary>
+        /// <remarks>
+        /// Group default permissions are not included; they are applied when a path is evaluated.
+        /// </remarks>
+        public ILookup<int, EntityPermission> Permissions { get; }
+
+        /// <summary>
+        /// Gets the outcome of the access check for each tree and path evaluated in this request.
+        /// </summary>
         public ConcurrentDictionary<(PreviewTree Tree, string Path), bool> PathAccess { get; } = new();
 
         public ConcurrentDictionary<Guid, string?> ElementPaths { get; } = new();
