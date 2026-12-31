@@ -276,6 +276,7 @@ public class BackOfficeUserStore :
         EventMessages eventMessages = _eventMessagesFactory.Get();
 
         await using ICoreScope scope = _scopeProvider.CreateCoreScope();
+        scope.WriteLock(Constants.Locks.Users);
 
         var savingNotification = new UserSavingNotification(user, eventMessages);
         if (await scope.Notifications.PublishCancelableAsync(savingNotification))
