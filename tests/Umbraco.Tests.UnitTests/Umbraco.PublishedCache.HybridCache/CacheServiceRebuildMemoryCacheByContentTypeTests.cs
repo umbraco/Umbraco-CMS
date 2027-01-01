@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Preview;
@@ -65,7 +66,8 @@ public class CacheServiceRebuildMemoryCacheByContentTypeTests
             NullLogger<DocumentCacheService>.Instance,
             cacheFactory.Object,
             Mock.Of<IPreviewAccessEvaluator>(),
-            _serializerFactory.Object);
+            _serializerFactory.Object,
+            AppCaches.NoCache);
 
         await service.RebuildMemoryCacheByContentTypeAsync([1]);
 

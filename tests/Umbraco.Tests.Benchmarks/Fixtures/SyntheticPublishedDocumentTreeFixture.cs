@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -185,7 +186,8 @@ internal sealed class SyntheticPublishedDocumentTreeFixture
             NullLogger<DocumentCacheService>.Instance,
             new ConvertedPublishedContentCacheFactory(null, NullLogger<ConvertedPublishedContentCacheFactory>.Instance),
             Mock.Of<IPreviewAccessEvaluator>(evaluator => evaluator.CanPreviewDocument(It.IsAny<IPublishedContent>())),
-            Mock.Of<IContentCacheDataSerializerFactory>());
+            Mock.Of<IContentCacheDataSerializerFactory>(),
+            AppCaches.NoCache);
 
         _hybridCache = hybridCache;
         _cacheService = cacheService;

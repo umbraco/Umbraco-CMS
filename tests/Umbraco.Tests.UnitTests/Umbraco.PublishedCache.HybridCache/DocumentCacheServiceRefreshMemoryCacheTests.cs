@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -357,6 +358,7 @@ public class DocumentCacheServiceRefreshMemoryCacheTests
             NullLogger<DocumentCacheService>.Instance,
             cacheFactory.Object,
             Mock.Of<IPreviewAccessEvaluator>(),
-            Mock.Of<IContentCacheDataSerializerFactory>());
+            Mock.Of<IContentCacheDataSerializerFactory>(),
+            AppCaches.NoCache);
     }
 }
