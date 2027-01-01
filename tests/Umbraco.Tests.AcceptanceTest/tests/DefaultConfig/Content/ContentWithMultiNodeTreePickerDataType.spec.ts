@@ -344,9 +344,9 @@ test('can drill into a nested collection within the picker', async ({umbracoApi,
   await umbracoUi.content.clickChooseButton();
   // The caret drills into the node (its name would select it instead).
   await umbracoUi.content.openCaretButtonForName(collectionContentName, true);
-  // The nested collection item has children, so clicking its card drills into its own collection
-  // view instead of selecting it.
-  await umbracoUi.content.clickCollectionCardInPickerModal(nestedCollectionContentName);
+  // The nested collection item can be picked, so clicking its card selects it. Its open button drills into
+  // its own collection view instead.
+  await umbracoUi.content.clickOpenButtonInCollectionCardInPickerModal(nestedCollectionContentName);
   await umbracoUi.content.clickCollectionCardInPickerModal(nestedCollectionItemName);
   await umbracoUi.content.clickChooseModalButton();
   await umbracoUi.content.clickSaveButtonAndWaitForContentToBeUpdated();
@@ -397,9 +397,9 @@ test('can drill into a nested collection using the table view within the picker'
   await umbracoUi.content.clickChooseButton();
   await umbracoUi.content.openCaretButtonForName(collectionContentName, true);
   await umbracoUi.content.changeToListView();
-  // In table view, an item with children renders its name as an "open" button rather than a plain
-  // label, so clicking the name drills into it instead of picking it.
-  await umbracoUi.content.goToContentInListViewWithName(nestedCollectionContentName);
+  // The nested collection item can be picked, so clicking its name selects it. The row's open button drills
+  // into it instead.
+  await umbracoUi.content.clickOpenButtonInListViewRowWithName(nestedCollectionContentName);
   // Drilling in lands on a fresh collection view, which opens in its own default view mode.
   await umbracoUi.content.changeToListView();
   await umbracoUi.content.selectContentWithNameInListView(nestedCollectionItemName);
@@ -449,8 +449,6 @@ test('can select an item with children from a collection within the picker', asy
   await umbracoUi.content.openCaretButtonForName(collectionContentName, true);
 
   // Assert
-  // The item has children, so clicking its card body would drill into it instead of selecting it -
-  // the checkbox is the only way to pick it directly.
   await umbracoUi.content.isContentCardSelectableForName(itemWithChildContentName);
 
   // Act

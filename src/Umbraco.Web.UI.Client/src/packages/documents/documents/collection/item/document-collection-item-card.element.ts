@@ -75,6 +75,9 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 	private _updateDate?: Date;
 
 	@state()
+	private _isPicker = false;
+
+	@state()
 	private _userDefinedProperties?: Array<UmbCollectionColumnConfiguration>;
 
 	#collectionContext?: UmbDefaultCollectionContext<UmbDocumentCollectionItemModel, UmbDocumentCollectionFilterModel>;
@@ -95,6 +98,9 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 
 	#observeCollectionContext() {
 		if (!this.#collectionContext) return;
+
+		// Select-only can also follow from a selection in progress, where nothing acts on an item being opened.
+		this._isPicker = this.#collectionContext.getConfig()?.selectionConfiguration?.selectOnly === true;
 
 		this.observe(
 			this.#collectionContext.userDefinedProperties,
@@ -155,7 +161,7 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 	}
 
 	get #selectOnly(): boolean {
-		return !this.item?.hasChildren && this.selectOnly;
+		return this.selectOnly && (this.selectable || !this.item?.hasChildren);
 	}
 
 	override render() {
@@ -173,7 +179,7 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 				@selected=${this.#onSelected}
 				@deselected=${this.#onDeselected}
 				@open=${this.#onOpen}>
-				${this.#renderIcon()} ${this.#renderState()}
+				${this.#renderIcon()} ${this.#renderState()} ${this.#renderOpenButton()}
 				<div id="properties">${this.#renderProperties()}</div>
 				<slot name="actions" slot="actions"></slot>
 			</uui-card-content-node>
@@ -189,6 +195,20 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 		if (this._state === undefined) return nothing;
 		const { color, label } = getDocumentVariantStateTagConfig(this._state, this.localize);
 		return html`<uui-tag slot="tag" id="state" color=${color} look="secondary">${label}</uui-tag>`;
+	}
+
+	#renderOpenButton() {
+		if (!this.item?.hasChildren) return nothing;
+		if (!this._isPicker || !this.#selectOnly) return nothing;
+		return html`<uui-button
+			slot="tag"
+			id="open"
+			compact
+			look="secondary"
+			label=${this.localize.term('general_open')}
+			data-mark="card:open"
+			?disabled=${this.disabled}
+			@click=${this.#onOpen}></uui-button>`;
 	}
 
 	#renderProperties() {
@@ -229,6 +249,17 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 				min-width: auto;
 				width: 100%;
 				min-height: 180px;
+			}
+
+			/* A select-only card turns pointer events off for everything inside it. */
+			#open {
+				pointer-events: auto;
+				margin-inline-start: var(--uui-size-space-2);
+				font-size: var(--uui-type-small-size);
+			}
+
+			#state {
+				align-self: center;
 			}
 
 			#properties {

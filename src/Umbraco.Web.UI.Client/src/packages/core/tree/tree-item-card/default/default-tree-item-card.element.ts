@@ -1,7 +1,7 @@
 import type { UmbTreeItemModel } from '../../types.js';
 import type { UmbTreeItemCardApi } from '../types.js';
 import { getItemFallbackIcon } from '@umbraco-cms/backoffice/entity-item';
-import { customElement, html, ifDefined, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, ifDefined, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
 @customElement('umb-default-tree-item-card')
@@ -76,18 +76,22 @@ export class UmbDefaultTreeItemCardElement extends UmbLitElement {
 		}
 	}
 
+	// select-only makes the entire card a select target, so an item with children that cannot be selected is
+	// left out: the card itself is then the way to drill into it.
+	get #isCardSelectOnly(): boolean {
+		const canSelect = this._isSelectable && !this._noAccess;
+		return (this._selectOnly || this._isSelectableContext) && (canSelect || !this._hasChildren);
+	}
+
 	override render() {
 		if (!this.item) return nothing;
 		const href = this._isSelectableContext ? undefined : this._path || undefined;
-		// select-only makes the entire card a select target, so it must never be applied to an item with
-		// children — that would leave no way to drill into it while a selection is in progress.
-		const selectOnly = !this._hasChildren && (this._selectOnly || this._isSelectableContext);
 		return html`
 			<umb-figure-card
 				name=${this.localize.string(this.item?.name ?? '')}
 				href=${ifDefined(href)}
 				?selectable=${this._isSelectable}
-				?select-only=${selectOnly}
+				?select-only=${this.#isCardSelectOnly}
 				?selected=${this._isSelected}
 				?active=${this._isActive}
 				?has-children=${this._hasChildren}
@@ -97,7 +101,7 @@ export class UmbDefaultTreeItemCardElement extends UmbLitElement {
 				@deselected=${this.#onDeselected}
 				@open=${this.#onOpen}
 				@keydown=${this.#onKeyDown}>
-				${this.#renderIcon(this.item)} ${this.#renderActions()}
+				${this.#renderIcon(this.item)} ${this.#renderOpenButton()} ${this.#renderActions()}
 			</umb-figure-card>
 		`;
 	}
@@ -107,11 +111,34 @@ export class UmbDefaultTreeItemCardElement extends UmbLitElement {
 		return html`<umb-icon name=${icon}></umb-icon>`;
 	}
 
+	#renderOpenButton() {
+		if (!this._hasChildren || !this.#isCardSelectOnly) return nothing;
+		return html`<uui-button
+			id="open"
+			compact
+			look="secondary"
+			label=${this.localize.term('general_open')}
+			data-mark="card:open"
+			@click=${this.#onOpen}></uui-button>`;
+	}
+
 	#renderActions() {
 		return html`<umb-entity-actions-bundle
 			slot="actions"
 			.label=${this.localize.string(this.item?.name ?? '')}></umb-entity-actions-bundle>`;
 	}
+
+	static override styles = css`
+		/* A select-only card turns pointer events off for everything inside it. */
+		#open {
+			pointer-events: auto;
+			position: absolute;
+			align-self: end;
+			inset-inline-end: var(--uui-size-space-3);
+			margin-block-end: var(--uui-size-space-2);
+			font-size: var(--uui-type-small-size);
+		}
+	`;
 }
 
 declare global {

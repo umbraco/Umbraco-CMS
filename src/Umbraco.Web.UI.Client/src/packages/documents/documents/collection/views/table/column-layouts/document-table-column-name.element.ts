@@ -45,7 +45,7 @@ export class UmbDocumentTableColumnNameElement extends UmbLitElement implements 
 			return html`<uui-button compact href=${this.value.href} label=${this._name}></uui-button>`;
 		}
 
-		if (this.value.onOpen) {
+		if (this.value.onOpen && !this.item.selectable) {
 			return html`<uui-button compact label=${this._name} @click=${this.#onOpenClick}>${this._name}</uui-button>`;
 		}
 

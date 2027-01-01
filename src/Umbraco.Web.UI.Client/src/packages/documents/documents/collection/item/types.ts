@@ -37,6 +37,6 @@ export interface UmbEditableDocumentCollectionItemModel {
 	item: UmbDocumentCollectionItemModel;
 	/** When set, the name becomes an anchor linking to this href. */
 	href?: string;
-	/** When set (and no `href` is provided), the name becomes a button invoking this callback. */
+	/** When set (and no `href` is provided), the name of an item that cannot be selected becomes a button invoking this callback. */
 	onOpen?: () => void;
 }
