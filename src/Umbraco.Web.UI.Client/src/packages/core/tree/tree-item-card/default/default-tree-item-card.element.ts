@@ -76,19 +76,22 @@ export class UmbDefaultTreeItemCardElement extends UmbLitElement {
 		}
 	}
 
+	// select-only makes the entire card a select target, so an item with children that cannot be selected is
+	// left out: the card itself is then the way to drill into it.
+	get #isCardSelectOnly(): boolean {
+		const canSelect = this._isSelectable && !this._noAccess;
+		return (this._selectOnly || this._isSelectableContext) && (canSelect || !this._hasChildren);
+	}
+
 	override render() {
 		if (!this.item) return nothing;
 		const href = this._isSelectableContext ? undefined : this._path || undefined;
-		// select-only makes the entire card a select target, so an item with children that cannot be selected is
-		// left out: the card itself is then the way to drill into it.
-		const canSelect = this._isSelectable && !this._noAccess;
-		const selectOnly = (this._selectOnly || this._isSelectableContext) && (canSelect || !this._hasChildren);
 		return html`
 			<umb-figure-card
 				name=${this.localize.string(this.item?.name ?? '')}
 				href=${ifDefined(href)}
 				?selectable=${this._isSelectable}
-				?select-only=${selectOnly}
+				?select-only=${this.#isCardSelectOnly}
 				?selected=${this._isSelected}
 				?active=${this._isActive}
 				?has-children=${this._hasChildren}
@@ -98,8 +101,7 @@ export class UmbDefaultTreeItemCardElement extends UmbLitElement {
 				@deselected=${this.#onDeselected}
 				@open=${this.#onOpen}
 				@keydown=${this.#onKeyDown}>
-				${this.#renderIcon(this.item)} ${selectOnly && this._hasChildren ? this.#renderOpenButton() : nothing}
-				${this.#renderActions()}
+				${this.#renderIcon(this.item)} ${this.#renderOpenButton()} ${this.#renderActions()}
 			</umb-figure-card>
 		`;
 	}
@@ -110,6 +112,7 @@ export class UmbDefaultTreeItemCardElement extends UmbLitElement {
 	}
 
 	#renderOpenButton() {
+		if (!this._hasChildren || !this.#isCardSelectOnly) return nothing;
 		return html`<uui-button
 			id="open"
 			compact

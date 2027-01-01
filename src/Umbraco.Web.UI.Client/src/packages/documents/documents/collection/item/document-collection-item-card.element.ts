@@ -198,7 +198,8 @@ export class UmbDocumentCollectionItemCardElement extends UmbLitElement implemen
 	}
 
 	#renderOpenButton() {
-		if (!this._isPicker || !this.#selectOnly || !this.item?.hasChildren) return nothing;
+		if (!this.item?.hasChildren) return nothing;
+		if (!this._isPicker || !this.#selectOnly) return nothing;
 		return html`<uui-button
 			slot="tag"
 			id="open"
