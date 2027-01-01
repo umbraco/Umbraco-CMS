@@ -1187,6 +1187,10 @@ export class ContentUiHelper extends UiBaseLocators {
     await this.click(this.listViewTableRow.filter({hasText: name}));
   }
 
+  async clickOpenButtonInListViewRowWithName(name: string) {
+    await this.click(this.listViewTableRow.filter({hasText: name}).locator('[data-mark="table-row:open"]'));
+  }
+
   async isListViewTableRowSelectableForName(name: string, isSelectable: boolean = true) {
     await this.isVisible(this.listViewTableRow.filter({hasText: name}).locator('uui-checkbox'), isSelectable);
   }
@@ -2260,6 +2264,10 @@ export class ContentUiHelper extends UiBaseLocators {
 
   async clickCollectionCardInPickerModal(name: string) {
     await this.click(this.collectionCardInDocumentPickerModal.filter({hasText: name}));
+  }
+
+  async clickOpenButtonInCollectionCardInPickerModal(name: string) {
+    await this.click(this.collectionCardInDocumentPickerModal.filter({hasText: name}).locator('[data-mark="card:open"]'));
   }
 
   async enterFilterKeywordInLinkPickerCollection(keyword: string) {

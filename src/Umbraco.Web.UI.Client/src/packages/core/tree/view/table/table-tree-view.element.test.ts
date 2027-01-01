@@ -4,7 +4,7 @@ import type { UmbTreeContext } from '../../tree.context.interface.js';
 import { UMB_TREE_CONTEXT } from '../../tree.context.token.js';
 import { UmbTreeItemActiveManager } from '../../active-manager/tree-active-manager.js';
 import { expect } from 'vitest';
-import { html, waitUntil } from '@open-wc/testing-helpers';
+import { aTimeout, html, waitUntil } from '@open-wc/testing-helpers';
 import { customElement } from '@umbraco-cms/backoffice/external/lit';
 import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
@@ -45,6 +45,8 @@ describe('UmbTableTreeViewElement', () => {
 	let host: UmbTestTableTreeViewHostElement;
 	let items: UmbArrayState<UmbTreeItemModel>;
 	let selectOnly: UmbBooleanState<boolean>;
+	let selectable: UmbBooleanState<boolean>;
+	let selected: Array<string | null>;
 	let opened: Array<UmbTreeItemModel>;
 
 	beforeEach(() => {
@@ -53,15 +55,20 @@ describe('UmbTableTreeViewElement', () => {
 
 		items = new UmbArrayState<UmbTreeItemModel>([], (item) => item.unique);
 		selectOnly = new UmbBooleanState(false);
+		selectable = new UmbBooleanState(false);
+		selected = [];
 		opened = [];
 
 		const treeContext = {
 			treeRoot: new UmbObjectState(undefined).asObservable(),
 			selectOnly: selectOnly.asObservable(),
 			selection: {
-				selectable: new UmbBooleanState(false).asObservable(),
-				selection: new UmbArrayState<string | null>([], (selected) => selected).asObservable(),
+				selectable: selectable.asObservable(),
+				selection: new UmbArrayState<string | null>([], (unique) => unique).asObservable(),
+				isSelected: () => false,
+				select: (unique: string | null) => selected.push(unique),
 			},
+			selectableFilter: (item: UmbTreeItemModel) => item.unique !== 'unpickable',
 			currentPageItems: items.asObservable(),
 			hideTreeItemActions: new UmbBooleanState(true).asObservable(),
 			getHostElement: () => host,
@@ -132,6 +139,36 @@ describe('UmbTableTreeViewElement', () => {
 
 			expect(getRow(view, 'parent').hasAttribute('select-only')).to.be.false;
 			expect(getRow(view, 'leaf').hasAttribute('select-only')).to.be.true;
+		});
+	});
+
+	describe('a click on the name while the tree is selectable', () => {
+		async function clickName(unique: string, hasChildren: boolean) {
+			selectable.setValue(true);
+			const view = new UmbTableTreeViewElement();
+			await render(view, [treeItem(unique, { hasChildren })]);
+			const getName = () =>
+				getRow(view, unique)
+					.querySelector('umb-tree-name-table-column-layout')
+					?.shadowRoot?.querySelector<HTMLElement>('uui-button, span');
+			await waitUntil(getName, 'the name did not render');
+			getName()!.click();
+			// `uui-button` forwards `click()` to its inner button asynchronously.
+			await aTimeout(0);
+		}
+
+		for (const hasChildren of [false, true]) {
+			it(`selects a selectable item ${hasChildren ? 'with' : 'without'} children`, async () => {
+				await clickName('item', hasChildren);
+				expect(selected).to.deep.equal(['item']);
+				expect(opened).to.deep.equal([]);
+			});
+		}
+
+		it('opens an item with children that cannot be selected', async () => {
+			await clickName('unpickable', true);
+			expect(selected).to.deep.equal([]);
+			expect(opened.map((item) => item.unique)).to.deep.equal(['unpickable']);
 		});
 	});
 

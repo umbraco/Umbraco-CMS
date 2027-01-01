@@ -16,6 +16,7 @@ import { UmbContextConsumerController } from '@umbraco-cms/backoffice/context-ap
 import { UmbControllerHostElementMixin } from '@umbraco-cms/backoffice/controller-api';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbValueSummaryDefaultApi, UmbValueSummaryElementBase } from '@umbraco-cms/backoffice/value-summary';
+import { UmbTreeItemOpenEvent } from '@umbraco-cms/backoffice/tree';
 import { UmbVariantContext } from '@umbraco-cms/backoffice/variant';
 
 @customElement('umb-test-document-collection-host')
@@ -234,6 +235,71 @@ describe('UmbDocumentTableCollectionViewElement', () => {
 			expect(consumer.ancestors).to.deep.equal(ancestors);
 		});
 	});
+
+	for (const multiple of [false, true]) {
+		describe(`a click in a select-only ${multiple ? 'multiple' : 'single'} selection collection`, () => {
+			let opened: Array<string>;
+
+			beforeEach(async () => {
+				opened = [];
+				element.addEventListener(UmbTreeItemOpenEvent.TYPE, (event) => {
+					opened.push((event as UmbTreeItemOpenEvent).unique as string);
+				});
+				host.collectionContext.setConfig({
+					userDefinedProperties: [{ alias: 'subtitle', header: 'Subtitle', isSystem: 0 }],
+					selectionConfiguration: {
+						selectable: true,
+						selectOnly: true,
+						multiple,
+						selectableFilter: (item) => item.unique !== 'unpickable',
+					},
+				});
+				await render([
+					{ ...makeItem('parent', 'Parent', ''), hasChildren: true },
+					makeItem('leaf', 'Leaf', ''),
+					{ ...makeItem('unpickable', 'Unpickable', ''), hasChildren: true },
+				]);
+			});
+
+			function getRow(unique: string): HTMLElement {
+				return getTable().shadowRoot!.querySelector(`uui-table-row[data-sortable-id="${unique}"]`)!;
+			}
+
+			// `uui-button` forwards `click()` to its inner button asynchronously.
+			async function click(target: HTMLElement) {
+				target.click();
+				await aTimeout(0);
+			}
+
+			async function clickName(unique: string) {
+				const name = getRow(unique).querySelector('umb-document-table-column-name')!;
+				await click(name.shadowRoot!.querySelector<HTMLElement>('uui-button, span')!);
+			}
+
+			it('selects a pickable item by its name, with and without children', async () => {
+				await clickName('parent');
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal(['parent']);
+
+				await element.updateComplete;
+				await getTable().updateComplete;
+				await clickName('leaf');
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal(multiple ? ['parent', 'leaf'] : ['leaf']);
+				expect(opened).to.deep.equal([]);
+			});
+
+			it('opens a pickable item with children by its open button, without selecting it', async () => {
+				await click(getRow('parent').querySelector<HTMLElement>('[data-mark="table-row:open"]')!);
+				expect(opened).to.deep.equal(['parent']);
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal([]);
+			});
+
+			it('opens an item with children that cannot be picked by its name', async () => {
+				await clickName('unpickable');
+				expect(opened).to.deep.equal(['unpickable']);
+				expect(host.collectionContext.selection.getSelection()).to.deep.equal([]);
+			});
+		});
+	}
 
 	describe('entity actions column', () => {
 		it('does not pass the entity type and unique through the column value', async () => {

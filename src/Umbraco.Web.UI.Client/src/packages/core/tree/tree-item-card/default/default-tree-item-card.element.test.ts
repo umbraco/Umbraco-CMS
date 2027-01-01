@@ -38,6 +38,14 @@ class UmbTestTreeItemCardApi {
 		this.#isSelectable.setValue(value);
 	}
 
+	setSelectable(value: boolean) {
+		this.#isSelectable.setValue(value);
+	}
+
+	setNoAccess(value: boolean) {
+		this.#noAccess.setValue(value);
+	}
+
 	setSelectOnly(value: boolean) {
 		this.#selectOnly.setValue(value);
 	}
@@ -46,9 +54,16 @@ class UmbTestTreeItemCardApi {
 		this.#hasChildren.setValue(value);
 	}
 
-	open() {}
-	select() {}
-	deselect() {}
+	calls: Array<string> = [];
+	open() {
+		this.calls.push('open');
+	}
+	select() {
+		this.calls.push('select');
+	}
+	deselect() {
+		this.calls.push('deselect');
+	}
 }
 
 const item: UmbTreeItemModel = {
@@ -76,6 +91,26 @@ describe('UmbDefaultTreeItemCardElement', () => {
 		return element.shadowRoot!.querySelector('umb-figure-card')!.hasAttribute('select-only');
 	}
 
+	function getOpenButton(): HTMLElement | null {
+		return element.shadowRoot!.querySelector('[data-mark="card:open"]');
+	}
+
+	/**
+	 * Clicks the element the browser hit-tests at the centre of the target, as a pointer would.
+	 * @param {Element} target - The element to click the centre of.
+	 */
+	function clickCentreOf(target: Element) {
+		const rect = target.getBoundingClientRect();
+		const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+		let hit = document.elementFromPoint(x, y);
+		while (hit?.shadowRoot) {
+			const inner = hit.shadowRoot.elementFromPoint(x, y);
+			if (!inner || inner === hit) break;
+			hit = inner;
+		}
+		(hit as HTMLElement).click();
+	}
+
 	it('is defined with its own instance', () => {
 		expect(element).to.be.instanceOf(UmbDefaultTreeItemCardElement);
 	});
@@ -92,20 +127,75 @@ describe('UmbDefaultTreeItemCardElement', () => {
 		expect(isSelectOnly()).to.be.true;
 	});
 
-	it('is not select-only for an item with children in a selectable context', async () => {
+	it('is select-only for a selectable item with children in a selectable context', async () => {
 		api.setSelectableContext(true);
 		api.setHasChildren(true);
 		await element.updateComplete;
 
-		expect(isSelectOnly()).to.be.false;
+		expect(isSelectOnly()).to.be.true;
 	});
 
-	it('is not select-only for an item with children while a selection is in progress', async () => {
+	it('is not select-only for an item with children that cannot be selected', async () => {
 		api.setSelectableContext(true);
+		api.setSelectable(false);
 		api.setSelectOnly(true);
 		api.setHasChildren(true);
 		await element.updateComplete;
 
 		expect(isSelectOnly()).to.be.false;
+		expect(getOpenButton()).to.be.null;
+	});
+
+	it('is not select-only for an item with children the user has no access to', async () => {
+		api.setSelectableContext(true);
+		api.setHasChildren(true);
+		api.setNoAccess(true);
+		await element.updateComplete;
+
+		expect(isSelectOnly()).to.be.false;
+		expect(getOpenButton()).to.be.null;
+	});
+
+	describe('a click on a selectable item in a selectable context', () => {
+		for (const hasChildren of [false, true]) {
+			it(`selects the item ${hasChildren ? 'with' : 'without'} children`, async () => {
+				api.setSelectableContext(true);
+				api.setHasChildren(hasChildren);
+				await element.updateComplete;
+
+				const card = element.shadowRoot!.querySelector('umb-figure-card')!;
+				await card.updateComplete;
+				clickCentreOf(card.shadowRoot!.querySelector('#name')!);
+
+				expect(api.calls).to.deep.equal(['select']);
+			});
+		}
+	});
+
+	describe('the open button', () => {
+		it('opens a selectable item with children without selecting it', async () => {
+			api.setSelectableContext(true);
+			api.setHasChildren(true);
+			await element.updateComplete;
+			await element.shadowRoot!.querySelector('umb-figure-card')!.updateComplete;
+
+			clickCentreOf(getOpenButton()!);
+
+			expect(api.calls).to.deep.equal(['open']);
+		});
+
+		it('is not rendered for an item without children', async () => {
+			api.setSelectableContext(true);
+			await element.updateComplete;
+
+			expect(getOpenButton()).to.be.null;
+		});
+
+		it('is not rendered outside a selectable context', async () => {
+			api.setHasChildren(true);
+			await element.updateComplete;
+
+			expect(getOpenButton()).to.be.null;
+		});
 	});
 });

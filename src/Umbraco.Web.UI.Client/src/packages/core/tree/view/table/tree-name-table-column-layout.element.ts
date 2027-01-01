@@ -31,7 +31,7 @@ export class UmbTreeNameTableColumnLayoutElement extends UmbLitElement implement
 			return html`<uui-button compact label=${name} href=${this.value.href}>${name}</uui-button>`;
 		}
 
-		if (this.value.onOpen) {
+		if (this.value.onOpen && !this.item.selectable) {
 			return html`<uui-button compact label=${name} @click=${this.#onOpenClick}>${name}</uui-button>`;
 		}
 
