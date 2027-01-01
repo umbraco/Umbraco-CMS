@@ -164,6 +164,13 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
     protected virtual string? RelateParentOnDeleteAlias => null;
 
     /// <summary>
+    /// Determines whether any descendants of the content are referenced by other items.
+    /// </summary>
+    /// <param name="content">The content to check the descendants of.</param>
+    /// <returns><c>true</c> if at least one descendant is referenced; otherwise, <c>false</c>.</returns>
+    protected virtual Task<bool> HasReferencedDescendantsAsync(TContent content) => Task.FromResult(false);
+
+    /// <summary>
     /// Maps a content creation model to a new content entity.
     /// </summary>
     /// <typeparam name="TContentCreateResult">The type of the creation result.</typeparam>
@@ -399,7 +406,8 @@ internal abstract class ContentEditingServiceBase<TContent, TContentType, TConte
             if (_relationService.IsRelated(
                 content.Id,
                 RelationDirectionFilter.Child,
-                excludeRelationTypeIds: excludeRelationTypeIds))
+                excludeRelationTypeIds: excludeRelationTypeIds)
+                || await HasReferencedDescendantsAsync(content))
             {
                 return Attempt.FailWithStatus<TContent?, ContentEditingOperationStatus>(referenceFailStatus, content);
             }

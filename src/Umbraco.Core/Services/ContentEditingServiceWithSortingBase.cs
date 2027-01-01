@@ -26,6 +26,7 @@ internal abstract class ContentEditingServiceWithSortingBase<TContent, TContentT
 {
     private readonly ILogger<ContentEditingServiceBase<TContent, TContentType, TContentService, TContentTypeService>> _logger;
     private readonly ITreeEntitySortingService _treeEntitySortingService;
+    private readonly ITrackedReferencesService _trackedReferencesService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentEditingServiceWithSortingBase{TContent, TContentType, TContentService, TContentTypeService}"/> class.
@@ -42,6 +43,7 @@ internal abstract class ContentEditingServiceWithSortingBase<TContent, TContentT
     /// <param name="optionsMonitor">The content settings options monitor.</param>
     /// <param name="relationService">The relation service.</param>
     /// <param name="contentTypeFilters">The content type filter collection.</param>
+    /// <param name="trackedReferencesService">The tracked references service.</param>
     protected ContentEditingServiceWithSortingBase(
         TContentService contentService,
         TContentTypeService contentTypeService,
@@ -54,7 +56,8 @@ internal abstract class ContentEditingServiceWithSortingBase<TContent, TContentT
         ITreeEntitySortingService treeEntitySortingService,
         IOptionsMonitor<ContentSettings> optionsMonitor,
         IRelationService relationService,
-        ContentTypeFilterCollection contentTypeFilters)
+        ContentTypeFilterCollection contentTypeFilters,
+        ITrackedReferencesService trackedReferencesService)
         : base(
             contentService,
             contentTypeService,
@@ -70,6 +73,21 @@ internal abstract class ContentEditingServiceWithSortingBase<TContent, TContentT
     {
         _logger = logger;
         _treeEntitySortingService = treeEntitySortingService;
+        _trackedReferencesService = trackedReferencesService;
+    }
+
+    /// <summary>
+    /// Gets the object type of the content entities handled by this service.
+    /// </summary>
+    protected abstract UmbracoObjectTypes ContentObjectType { get; }
+
+    /// <inheritdoc/>
+    protected override async Task<bool> HasReferencedDescendantsAsync(TContent content)
+    {
+        Attempt<PagedModel<RelationItemModel>, GetReferencesOperationStatus> referencedDescendants = await _trackedReferencesService
+            .GetPagedDescendantsInReferencesAsync(content.Key, ContentObjectType, 0, 1, filterMustBeIsDependency: true);
+
+        return referencedDescendants.Result.Total > 0;
     }
 
     /// <summary>

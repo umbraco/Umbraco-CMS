@@ -45,6 +45,7 @@ internal sealed class ContentEditingService
     /// <param name="optionsMonitor">The content settings options monitor.</param>
     /// <param name="relationService">The relation service.</param>
     /// <param name="contentTypeFilters">The content type filter collection.</param>
+    /// <param name="trackedReferencesService">The tracked references service.</param>
     public ContentEditingService(
         IContentService contentService,
         IContentTypeService contentTypeService,
@@ -61,7 +62,8 @@ internal sealed class ContentEditingService
         ILanguageService languageService,
         IOptionsMonitor<ContentSettings> optionsMonitor,
         IRelationService relationService,
-        ContentTypeFilterCollection contentTypeFilters)
+        ContentTypeFilterCollection contentTypeFilters,
+        ITrackedReferencesService trackedReferencesService)
         : base(
             contentService,
             contentTypeService,
@@ -74,7 +76,8 @@ internal sealed class ContentEditingService
             treeEntitySortingService,
             optionsMonitor,
             relationService,
-            contentTypeFilters)
+            contentTypeFilters,
+            trackedReferencesService)
     {
         _propertyEditorCollection = propertyEditorCollection;
         _templateService = templateService;
@@ -86,6 +89,9 @@ internal sealed class ContentEditingService
 
     /// <inheritdoc/>
     protected override string? RelateParentOnDeleteAlias => Constants.Conventions.RelationTypes.RelateParentDocumentOnDeleteAlias;
+
+    /// <inheritdoc/>
+    protected override UmbracoObjectTypes ContentObjectType => UmbracoObjectTypes.Document;
 
     /// <inheritdoc/>
     protected override async Task<(int? ParentId, ContentEditingOperationStatus OperationStatus)> TryGetAndValidateParentIdAsync(Guid? parentKey, IContentType contentType)
