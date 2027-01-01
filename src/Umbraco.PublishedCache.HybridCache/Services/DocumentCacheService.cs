@@ -634,21 +634,18 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// </remarks>
     private bool TryGetKeyForId(int id, out Guid key)
     {
-        // Inside a scope the database can hold uncommitted changes, so what is missing there says nothing about what is
-        // missing once the scope has completed or rolled back, and vice versa.
-        var useMissingIdCache = _scopeProvider.Context is null
-            && _cacheSettings.Entry.Document.LocalCacheDuration > TimeSpan.Zero;
         var cacheKey = $"{MissingIdCacheKeyPrefix}{id}";
         long generation = Interlocked.Read(ref _cacheGeneration);
+        var canRememberMissingIds = CanRememberMissingIds();
 
-        if (useMissingIdCache && _runtimeCache.Get(cacheKey) is long missingInGeneration && missingInGeneration == generation)
+        if (canRememberMissingIds && IsRememberedAsMissing(cacheKey, generation))
         {
             key = Guid.Empty;
             return false;
         }
 
         Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForId(id, UmbracoObjectTypes.Document);
-        if (keyAttempt.Success is false && useMissingIdCache)
+        if (keyAttempt.Success is false && canRememberMissingIds)
         {
             _runtimeCache.Insert(cacheKey, () => generation, _cacheSettings.Entry.Document.LocalCacheDuration);
         }
@@ -656,6 +653,14 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
         key = keyAttempt.Result;
         return keyAttempt.Success;
     }
+
+    // Inside a scope the database can hold uncommitted changes, so what is missing there says nothing about what is
+    // missing once the scope has completed or rolled back, and vice versa.
+    private bool CanRememberMissingIds()
+        => _scopeProvider.Context is null && _cacheSettings.Entry.Document.LocalCacheDuration > TimeSpan.Zero;
+
+    private bool IsRememberedAsMissing(string cacheKey, long generation)
+        => _runtimeCache.Get(cacheKey) is long missingInGeneration && missingInGeneration == generation;
 
     private bool GetPreview() => _previewService.IsInPreview();
 

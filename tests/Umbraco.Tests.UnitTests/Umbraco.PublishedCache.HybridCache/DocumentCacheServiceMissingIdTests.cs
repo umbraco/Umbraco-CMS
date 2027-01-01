@@ -170,7 +170,7 @@ public class DocumentCacheServiceMissingIdTests
             new OptionsWrapper<CacheSettings>(_cacheSettings),
             Mock.Of<IPublishedModelFactory>(),
             Mock.Of<IPreviewService>(),
-            Mock.Of<IDocumentPublishStatusQueryService>(),
+            Mock.Of<IPublishStatusQueryService>(),
             NullLogger<DocumentCacheService>.Instance,
             cacheFactory.Object,
             Mock.Of<IPreviewAccessEvaluator>(),
