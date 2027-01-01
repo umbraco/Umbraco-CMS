@@ -120,13 +120,33 @@ public partial class ContentPublishingServiceTests
 
     [Test]
     [ConfigureBuilder(ActionName = nameof(ConfigureDisableUnpublishWhenReferencedTrue))]
+    public async Task Cannot_Unpublish_When_Descendant_Is_Related_As_A_Child_And_Configured_To_Disable_When_Related()
+    {
+        await ContentPublishingService.PublishAsync(Textpage.Key, _allCultures.Select(culture => new CulturePublishScheduleModel { Culture = culture }).ToArray(), Constants.Security.SuperUserKey);
+        VerifyIsPublished(Textpage.Key);
+
+        IContent referencer = ContentBuilder.CreateSimpleContent(ContentType, "Referencer");
+        ContentService.Save(referencer);
+        RelationService.Relate(referencer, Subpage, Constants.Conventions.RelationTypes.RelatedDocumentAlias);
+
+        var result = await ContentPublishingService.UnpublishAsync(Textpage.Key, null, Constants.Security.SuperUserKey);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(ContentPublishingOperationStatus.CannotUnpublishWhenReferenced, result.Result);
+        VerifyIsPublished(Textpage.Key);
+    }
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureDisableUnpublishWhenReferencedTrue))]
     public async Task Can_Unpublish_When_Content_Is_Related_As_A_Parent_And_Configured_To_Disable_When_Related()
     {
         await ContentPublishingService.PublishAsync(Textpage.Key, _allCultures.Select(culture => new CulturePublishScheduleModel { Culture = culture }).ToArray(), Constants.Security.SuperUserKey);
         VerifyIsPublished(Textpage.Key);
 
         // Setup a relation where the page being unpublished is related to another page as a parent (e.g. this page has a picker and has selected the other page).
-        RelationService.Relate(Textpage, Subpage, Constants.Conventions.RelationTypes.RelatedDocumentAlias);
+        IContent referenced = ContentBuilder.CreateSimpleContent(ContentType, "Referenced");
+        ContentService.Save(referenced);
+        RelationService.Relate(Textpage, referenced, Constants.Conventions.RelationTypes.RelatedDocumentAlias);
 
         var result = await ContentPublishingService.UnpublishAsync(Textpage.Key, null, Constants.Security.SuperUserKey);
 

@@ -86,6 +86,45 @@ public partial class ContentEditingServiceTests
     }
 
     [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureDisableDeleteWhenReferencedTrue))]
+    public async Task Cannot_Move_To_Recycle_Bin_When_Descendant_Is_Related_As_A_Child_And_DisableDeleteWhenReferenced_Is_True()
+    {
+        var referencer = CreateRootContent("Referencer");
+        Relate(referencer, Subpage);
+
+        var moveAttempt = await ContentEditingService.MoveToRecycleBinAsync(Textpage.Key, Constants.Security.SuperUserKey);
+        Assert.IsFalse(moveAttempt.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.CannotMoveToRecycleBinWhenReferenced, moveAttempt.Status);
+
+        // re-get and verify neither the parent nor the referenced descendant was moved
+        Assert.IsFalse((await ContentEditingService.GetAsync(Textpage.Key))!.Trashed);
+        Assert.IsFalse((await ContentEditingService.GetAsync(Subpage.Key))!.Trashed);
+    }
+
+    [Test]
+    public async Task Can_Move_To_Recycle_Bin_When_Descendant_Is_Related_As_A_Child_And_DisableDeleteWhenReferenced_Is_False()
+    {
+        var referencer = CreateRootContent("Referencer");
+        Relate(referencer, Subpage);
+
+        var moveAttempt = await ContentEditingService.MoveToRecycleBinAsync(Textpage.Key, Constants.Security.SuperUserKey);
+        Assert.IsTrue(moveAttempt.Success);
+        Assert.IsTrue((await ContentEditingService.GetAsync(Textpage.Key))!.Trashed);
+    }
+
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureDisableDeleteWhenReferencedTrue))]
+    public async Task Can_Move_To_Recycle_Bin_When_Descendant_Is_Related_As_A_Parent_And_DisableDeleteWhenReferenced_Is_True()
+    {
+        var referenced = CreateRootContent("Referenced");
+        Relate(Subpage, referenced);
+
+        var moveAttempt = await ContentEditingService.MoveToRecycleBinAsync(Textpage.Key, Constants.Security.SuperUserKey);
+        Assert.IsTrue(moveAttempt.Success);
+        Assert.IsTrue((await ContentEditingService.GetAsync(Textpage.Key))!.Trashed);
+    }
+
+    [Test]
     public async Task Cannot_Move_Non_Existing_To_Recycle_Bin()
     {
         var result = await ContentEditingService.MoveToRecycleBinAsync(Guid.NewGuid(), Constants.Security.SuperUserKey);

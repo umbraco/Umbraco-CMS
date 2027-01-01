@@ -33,6 +33,23 @@ internal sealed partial class MediaEditingServiceTests
         Assert.IsFalse(media.Trashed);
     }
 
+    [Test]
+    [ConfigureBuilder(ActionName = nameof(ConfigureDisableDeleteWhenReferencedTrue))]
+    public async Task Cannot_Move_To_Recycle_Bin_When_Descendant_Is_Referenced_And_DisableDeleteWhenReferenced_Is_True()
+    {
+        var referencer = await CreateFolderMediaAsync("Referencer");
+        var folder = await CreateFolderMediaAsync("Folder To Trash");
+        var referenced = await CreateFolderMediaAsync("Referenced", parentKey: folder.Key);
+        Relate(referencer, referenced);
+
+        var moveAttempt = await MediaEditingService.MoveToRecycleBinAsync(folder.Key, Constants.Security.SuperUserKey);
+        Assert.IsFalse(moveAttempt.Success);
+        Assert.AreEqual(ContentEditingOperationStatus.CannotMoveToRecycleBinWhenReferenced, moveAttempt.Status);
+
+        Assert.IsFalse((await MediaEditingService.GetAsync(folder.Key))!.Trashed);
+        Assert.IsFalse((await MediaEditingService.GetAsync(referenced.Key))!.Trashed);
+    }
+
     // Regression test for https://github.com/umbraco/Umbraco-CMS/issues/22661.
     // The "Media deleted" entry in the History panel is written by RelateOnTrashNotificationHandler,
     // which falls back to the entity's WriterId when no back-office user can be resolved. Before the

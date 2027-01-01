@@ -31,6 +31,13 @@ public partial class ContentEditingServiceTests : ContentEditingServiceTestsBase
         RelationService.Save(relation);
     }
 
+    private IContent CreateRootContent(string name)
+    {
+        var content = ContentBuilder.CreateSimpleContent(ContentType, name);
+        ContentService.Save(content);
+        return content;
+    }
+
     protected override void CustomTestSetup(IUmbracoBuilder builder)
         => builder
             .AddNotificationAsyncHandler<ContentCopiedNotification, RelateOnCopyNotificationHandler>()

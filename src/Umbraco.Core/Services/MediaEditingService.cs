@@ -34,6 +34,7 @@ internal sealed class MediaEditingService
     /// <param name="optionsMonitor">The options monitor for <see cref="ContentSettings"/>.</param>
     /// <param name="relationService">The <see cref="IRelationService"/> for relation operations.</param>
     /// <param name="contentTypeFilters">The collection of content type filters.</param>
+    /// <param name="trackedReferencesService">The tracked references service.</param>
     public MediaEditingService(
         IMediaService contentService,
         IMediaTypeService contentTypeService,
@@ -46,7 +47,8 @@ internal sealed class MediaEditingService
         IMediaValidationService mediaValidationService,
         IOptionsMonitor<ContentSettings> optionsMonitor,
         IRelationService relationService,
-        ContentTypeFilterCollection contentTypeFilters)
+        ContentTypeFilterCollection contentTypeFilters,
+        ITrackedReferencesService trackedReferencesService)
         : base(
             contentService,
             contentTypeService,
@@ -59,11 +61,15 @@ internal sealed class MediaEditingService
             treeEntitySortingService,
             optionsMonitor,
             relationService,
-            contentTypeFilters)
+            contentTypeFilters,
+            trackedReferencesService)
         => _logger = logger;
 
     /// <inheritdoc/>
     protected override string? RelateParentOnDeleteAlias => Constants.Conventions.RelationTypes.RelateParentMediaFolderOnDeleteAlias;
+
+    /// <inheritdoc/>
+    protected override UmbracoObjectTypes ContentObjectType => UmbracoObjectTypes.Media;
 
     /// <inheritdoc />
     public Task<IMedia?> GetAsync(Guid key)

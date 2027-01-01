@@ -31,6 +31,7 @@ internal sealed class ContentPublishingService : IContentPublishingService
     private readonly ILogger<ContentPublishingService> _logger;
     private readonly ILongRunningOperationService _longRunningOperationService;
     private readonly IUmbracoContextFactory _umbracoContextFactory;
+    private readonly ITrackedReferencesService _trackedReferencesService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentPublishingService"/> class.
@@ -46,6 +47,7 @@ internal sealed class ContentPublishingService : IContentPublishingService
     /// <param name="logger">The logger.</param>
     /// <param name="longRunningOperationService">The long running operation service.</param>
     /// <param name="umbracoContextFactory">The Umbraco context factory.</param>
+    /// <param name="trackedReferencesService">The tracked references service.</param>
     public ContentPublishingService(
         ICoreScopeProvider coreScopeProvider,
         IContentService contentService,
@@ -57,7 +59,8 @@ internal sealed class ContentPublishingService : IContentPublishingService
         IRelationService relationService,
         ILogger<ContentPublishingService> logger,
         ILongRunningOperationService longRunningOperationService,
-        IUmbracoContextFactory umbracoContextFactory)
+        IUmbracoContextFactory umbracoContextFactory,
+        ITrackedReferencesService trackedReferencesService)
     {
         _coreScopeProvider = coreScopeProvider;
         _contentService = contentService;
@@ -74,6 +77,7 @@ internal sealed class ContentPublishingService : IContentPublishingService
             _contentSettings = contentSettings;
         });
         _umbracoContextFactory = umbracoContextFactory;
+        _trackedReferencesService = trackedReferencesService;
     }
 
     /// <inheritdoc />
@@ -424,7 +428,8 @@ internal sealed class ContentPublishingService : IContentPublishingService
             return Attempt.Fail(ContentPublishingOperationStatus.ContentNotFound);
         }
 
-        if (_contentSettings.DisableUnpublishWhenReferenced && _relationService.IsRelated(content.Id, RelationDirectionFilter.Child))
+        if (_contentSettings.DisableUnpublishWhenReferenced
+            && (_relationService.IsRelated(content.Id, RelationDirectionFilter.Child) || await HasReferencedDescendantsAsync(content)))
         {
             scope.Complete();
             return Attempt<ContentPublishingOperationStatus>.Fail(ContentPublishingOperationStatus.CannotUnpublishWhenReferenced);
@@ -478,6 +483,14 @@ internal sealed class ContentPublishingService : IContentPublishingService
         scope.Complete();
 
         return attempt;
+    }
+
+    private async Task<bool> HasReferencedDescendantsAsync(IContent content)
+    {
+        Attempt<PagedModel<RelationItemModel>, GetReferencesOperationStatus> referencedDescendants = await _trackedReferencesService
+            .GetPagedDescendantsInReferencesAsync(content.Key, UmbracoObjectTypes.Document, 0, 1, filterMustBeIsDependency: true);
+
+        return referencedDescendants.Result.Total > 0;
     }
 
     private Task<Attempt<ContentPublishingOperationStatus>> UnpublishAllCulturesAsync(IContent content, int userId)
