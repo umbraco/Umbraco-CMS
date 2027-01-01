@@ -159,22 +159,10 @@ internal sealed class SyntheticPublishedDocumentTreeFixture
         idKeyMapMock.Setup(x => x.GetKeyForId(It.IsAny<int>(), It.IsAny<UmbracoObjectTypes>()))
             .Returns(Attempt.Fail<Guid>());
 
-        var scopeMock = new Mock<ICoreScope>();
-        var scopeProviderMock = new Mock<ICoreScopeProvider>();
-        scopeProviderMock.Setup(x => x.CreateCoreScope(
-                It.IsAny<IsolationLevel>(),
-                It.IsAny<RepositoryCacheMode>(),
-                It.IsAny<IEventDispatcher>(),
-                It.IsAny<IScopedNotificationPublisher>(),
-                It.IsAny<bool?>(),
-                It.IsAny<bool>(),
-                It.IsAny<bool>()))
-            .Returns(scopeMock.Object);
-
         var cacheService = new DocumentCacheService(
             repoMock.Object,
             idKeyMapMock.Object,
-            scopeProviderMock.Object,
+            BuildScopeProvider(),
             hybridCache,
             publishedContentFactory,
             Mock.Of<ICacheNodeFactory>(),
@@ -242,6 +230,23 @@ internal sealed class SyntheticPublishedDocumentTreeFixture
 
         Interlocked.Exchange(ref _singleFetchCount, 0);
         Interlocked.Exchange(ref _batchFetchCount, 0);
+    }
+
+    private static ICoreScopeProvider BuildScopeProvider()
+    {
+        var scopeMock = new Mock<ICoreScope>();
+        var scopeProviderMock = new Mock<ICoreScopeProvider>();
+        scopeProviderMock.Setup(x => x.CreateCoreScope(
+                It.IsAny<IsolationLevel>(),
+                It.IsAny<RepositoryCacheMode>(),
+                It.IsAny<IEventDispatcher>(),
+                It.IsAny<IScopedNotificationPublisher>(),
+                It.IsAny<bool?>(),
+                It.IsAny<bool>(),
+                It.IsAny<bool>()))
+            .Returns(scopeMock.Object);
+
+        return scopeProviderMock.Object;
     }
 
     private static PublishedContentType BuildTestContentType(
