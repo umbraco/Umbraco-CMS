@@ -1,5 +1,5 @@
 import { umbGenerateRoutePathBuilder } from './generate-route-path-builder.function.js';
-import { expect } from 'vitest';
+import { expect, vi, type MockInstance } from 'vitest';
 
 describe('createRoutePathBuilder', () => {
 	it('should return a function that builds a route path without parameters', () => {
@@ -42,5 +42,37 @@ describe('createRoutePathBuilder', () => {
 			},
 		};
 		expect(buildPath({ param1: obj, param2: 'value2' })).to.eq('/test/value1/path/value2/');
+	});
+
+	describe('missing parameters', () => {
+		let warn: MockInstance<typeof console.warn>;
+
+		beforeEach(() => {
+			warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		});
+
+		afterEach(() => {
+			warn.mockRestore();
+		});
+
+		it('should warn about the parameters that have no value', () => {
+			const buildPath = umbGenerateRoutePathBuilder('products/:categoryId/modal/:productId/:view');
+			expect(buildPath({ productId: '123' })).to.eq('/products/:categoryId/modal/123/:view/');
+			expect(warn).toHaveBeenCalledExactlyOnceWith(
+				'Missing route parameter(s) "categoryId", "view" for the path "products/:categoryId/modal/:productId/:view".',
+			);
+		});
+
+		it('should warn when a path with parameters is built without a params object', () => {
+			umbGenerateRoutePathBuilder('test/:param1')(null);
+			expect(warn).toHaveBeenCalledOnce();
+		});
+
+		it('should not warn when all parameters have a value', () => {
+			umbGenerateRoutePathBuilder('test/:param1/:param2/:param3')({ param1: 0, param2: '', param3: null });
+			umbGenerateRoutePathBuilder('test/path')(null);
+			umbGenerateRoutePathBuilder('test/uc:store/path')({});
+			expect(warn).not.toHaveBeenCalled();
+		});
 	});
 });

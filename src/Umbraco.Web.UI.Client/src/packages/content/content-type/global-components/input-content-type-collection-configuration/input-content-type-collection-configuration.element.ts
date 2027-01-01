@@ -89,7 +89,7 @@ export class UmbInputContentTypeCollectionConfigurationElement extends UmbFormCo
 	}
 
 	#editDataType() {
-		this.#dataTypeModal?.open({}, `edit/${this.value}`);
+		this.#dataTypeModal?.open({ uiAlias: this.#propertyEditorUiAlias }, `edit/${this.value}`);
 	}
 
 	override render() {
