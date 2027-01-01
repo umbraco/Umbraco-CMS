@@ -27,6 +27,8 @@ namespace Umbraco.Cms.Infrastructure.HybridCache.Services;
 /// </summary>
 internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCacheSizeReporter
 {
+    private const string MissingIdCacheKeyPrefix = "DocumentCacheService_MissingId_";
+
     private readonly IDatabaseCacheRepository _databaseCacheRepository;
     private readonly IContentCacheDataSerializerFactory _serializerFactory;
     private readonly IIdKeyMap _idKeyMap;
@@ -43,6 +45,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     private readonly ILogger<DocumentCacheService> _logger;
 
     private readonly IConvertedPublishedContentCache<string> _publishedContentCache;
+    private readonly IAppPolicyCache _runtimeCache;
     private readonly KeyedLock<Guid> _refreshLocks = new();
 
     private readonly ContentSourceReader _readContentSourceAsync;
@@ -106,6 +109,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <param name="cacheFactory">The factory that creates the in-memory converted-content (L0) cache.</param>
     /// <param name="previewAccessEvaluator">The evaluator that decides whether the preview user may see a document's unpublished version.</param>
     /// <param name="serializerFactory">The factory whose content type snapshot is discarded when the memory cache is rebuilt by content type.</param>
+    /// <param name="appCaches">The application caches, whose runtime cache remembers integer identifiers that identify no document.</param>
     public DocumentCacheService(
         IDatabaseCacheRepository databaseCacheRepository,
         IIdKeyMap idKeyMap,
@@ -121,7 +125,8 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
         ILogger<DocumentCacheService> logger,
         IConvertedPublishedContentCacheFactory cacheFactory,
         IPreviewAccessEvaluator previewAccessEvaluator,
-        IContentCacheDataSerializerFactory serializerFactory)
+        IContentCacheDataSerializerFactory serializerFactory,
+        AppCaches appCaches)
     {
         _databaseCacheRepository = databaseCacheRepository;
         _serializerFactory = serializerFactory;
@@ -137,6 +142,7 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
         _publishStatusQueryService = publishStatusQueryService;
         _cacheSettings = cacheSettings.Value;
         _logger = logger;
+        _runtimeCache = appCaches.RuntimeCache;
         _publishedContentCache = cacheFactory.Create<string>(_cacheSettings.Entry.Document.MaximumLocalCacheItems, CacheName);
 
         _readContentSourceAsync = _databaseCacheRepository.GetContentSourceAsync;
@@ -193,25 +199,23 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task<IPublishedContent?> GetByIdAsync(int id, bool? preview = null)
     {
-        Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForId(id, UmbracoObjectTypes.Document);
-        if (keyAttempt.Success is false)
+        if (TryGetKeyForId(id, out Guid key) is false)
         {
             return null;
         }
 
-        return await GetAccessibleNodeAsync(keyAttempt.Result, preview ?? GetPreview(), _readContentSourceAsync);
+        return await GetAccessibleNodeAsync(key, preview ?? GetPreview(), _readContentSourceAsync);
     }
 
     /// <inheritdoc />
     public IPublishedContent? GetById(int id, bool? preview = null)
     {
-        Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForId(id, UmbracoObjectTypes.Document);
-        if (keyAttempt.Success is false)
+        if (TryGetKeyForId(id, out Guid key) is false)
         {
             return null;
         }
 
-        return GetByKey(keyAttempt.Result, preview);
+        return GetByKey(key, preview);
     }
 
     /// <inheritdoc />
@@ -617,6 +621,47 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
             ? new HashSet<Guid>()
             : _databaseCacheRepository.GetKeysOfEntityTypes(keys, ContentCacheDataSerializerEntityType.Media);
 
+    /// <summary>
+    /// Resolves the key of a document, remembering identifiers that identify no document so that looking them up
+    /// again does not query the database.
+    /// </summary>
+    /// <param name="id">The integer identifier of the document.</param>
+    /// <param name="key">The key of the document, when it exists.</param>
+    /// <returns><c>true</c> if the document exists; otherwise <c>false</c>.</returns>
+    /// <remarks>
+    /// A remembered identifier only counts for the cache generation it was looked up in, so any refresh, removal or
+    /// clear of the memory cache invalidates it, as does one that overlaps the lookup itself.
+    /// </remarks>
+    private bool TryGetKeyForId(int id, out Guid key)
+    {
+        var cacheKey = $"{MissingIdCacheKeyPrefix}{id}";
+        long generation = Interlocked.Read(ref _cacheGeneration);
+        var canRememberMissingIds = CanRememberMissingIds();
+
+        if (canRememberMissingIds && IsRememberedAsMissing(cacheKey, generation))
+        {
+            key = Guid.Empty;
+            return false;
+        }
+
+        Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForId(id, UmbracoObjectTypes.Document);
+        if (keyAttempt.Success is false && canRememberMissingIds)
+        {
+            _runtimeCache.Insert(cacheKey, () => generation, _cacheSettings.Entry.Document.LocalCacheDuration);
+        }
+
+        key = keyAttempt.Result;
+        return keyAttempt.Success;
+    }
+
+    // Inside a scope the database can hold uncommitted changes, so what is missing there says nothing about what is
+    // missing once the scope has completed or rolled back, and vice versa.
+    private bool CanRememberMissingIds()
+        => _scopeProvider.Context is null && _cacheSettings.Entry.Document.LocalCacheDuration > TimeSpan.Zero;
+
+    private bool IsRememberedAsMissing(string cacheKey, long generation)
+        => _runtimeCache.Get(cacheKey) is long missingInGeneration && missingInGeneration == generation;
+
     private bool GetPreview() => _previewService.IsInPreview();
 
     // Bumped after every in-memory cache invalidation/refresh so in-flight read-through snapshots
@@ -867,13 +912,12 @@ internal sealed class DocumentCacheService : IDocumentCacheService, IMemoryCache
     /// <inheritdoc />
     public async Task<bool> HasContentByIdAsync(int id, bool preview = false)
     {
-        Attempt<Guid> keyAttempt = _idKeyMap.GetKeyForId(id, UmbracoObjectTypes.Document);
-        if (keyAttempt.Success is false)
+        if (TryGetKeyForId(id, out Guid key) is false)
         {
             return false;
         }
 
-        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(keyAttempt.Result, preview), GetEntryOptions(keyAttempt.Result, preview), CancellationToken.None);
+        return await _hybridCache.ExistsAsync<ContentCacheNode?>(GetCacheKey(key, preview), GetEntryOptions(key, preview), CancellationToken.None);
     }
 
     /// <inheritdoc />

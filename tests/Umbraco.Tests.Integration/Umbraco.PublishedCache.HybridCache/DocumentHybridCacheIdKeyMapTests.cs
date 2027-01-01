@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Persistence.Repositories;
@@ -11,6 +12,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.HybridCache.Services;
 using Umbraco.Cms.Infrastructure.Persistence.Repositories.Implement;
+using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 using Umbraco.Cms.Tests.Integration.Umbraco.Infrastructure.Services;
@@ -30,6 +32,12 @@ internal sealed class DocumentHybridCacheIdKeyMapTests : UmbracoIntegrationTestW
     {
         builder.AddNotificationHandler<ContentTreeChangeNotification, ContentTreeChangeDistributedCacheNotificationHandler>();
         builder.Services.AddUnique<IServerMessenger, ContentEventsTests.LocalServerMessenger>();
+
+        // The harness registers AppCaches.NoCache, which would keep missing ids from being remembered.
+        builder.Services.AddUnique(_ => new AppCaches(
+            new DeepCloneAppCache(new ObjectCacheAppCache()),
+            NoAppCache.Instance,
+            new IsolatedCaches(_ => new DeepCloneAppCache(new ObjectCacheAppCache()))));
 
         // Wrap the real repository so the tests can assert that ID/key lookups never reach the database.
         builder.Services.AddUnique<IIdKeyMapRepository>(factory =>
@@ -100,6 +108,42 @@ internal sealed class DocumentHybridCacheIdKeyMapTests : UmbracoIntegrationTestW
 
         // Assert
         AssertResolvesWithoutQuerying(PublishedTextPageId, key);
+    }
+
+    [Test]
+    public async Task Looking_Up_A_Deleted_Document_By_Id_Queries_The_Database_Once()
+    {
+        Assert.IsNotNull(PublishedContentHybridCache.GetById(PublishedTextPageId));
+        await ContentEditingService.DeleteAsync(PublishedTextPage.Key!.Value, Constants.Security.SuperUserKey);
+        IdKeyMapRepository.Reset();
+
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.IsNull(PublishedContentHybridCache.GetById(PublishedTextPageId));
+            Assert.IsNull(await PublishedContentHybridCache.GetByIdAsync(PublishedTextPageId));
+        }
+
+        Assert.AreEqual(1, IdKeyMapRepository.Count);
+    }
+
+    [Test]
+    public async Task A_Document_Created_With_A_Previously_Missing_Id_Is_Found()
+    {
+        int[] unusedIds = Enumerable.Range(Subpage2Id + 1, 10).ToArray();
+        foreach (var id in unusedIds)
+        {
+            Assert.IsNull(PublishedContentHybridCache.GetById(true, id));
+        }
+
+        ContentCreateModel createModel = ContentEditingBuilder.CreateSimpleContent(ContentType.Key, "Created Later");
+        var createResult = await ContentEditingService.CreateAsync(createModel, Constants.Security.SuperUserKey);
+        Assert.IsTrue(createResult.Success);
+        var createdId = createResult.Result.Content!.Id;
+        Assert.That(unusedIds, Does.Contain(createdId), "The test only proves anything if the id was looked up before it existed.");
+
+        IPublishedContent? content = PublishedContentHybridCache.GetById(true, createdId);
+
+        Assert.AreEqual(createModel.Key, content?.Key);
     }
 
     private void AssertResolvesWithoutQuerying(int expectedId, Guid expectedKey)

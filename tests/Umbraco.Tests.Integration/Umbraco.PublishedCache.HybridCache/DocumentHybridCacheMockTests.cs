@@ -113,26 +113,7 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
 
         _mockDatabaseCacheRepository.Setup(r => r.DeleteContentItemAsync(It.IsAny<int>()));
 
-        var mockedPublishedStatusService = new Mock<IPublishStatusQueryService>();
-        mockedPublishedStatusService.Setup(x => x.IsDocumentPublishedInAnyCulture(It.IsAny<Guid>())).Returns(true);
-        mockedPublishedStatusService.Setup(x => x.HasPublishedAncestorPath(It.IsAny<Guid>())).Returns(true);
-
-        _documentCacheService = new DocumentCacheService(
-            _mockDatabaseCacheRepository.Object,
-            GetRequiredService<IIdKeyMap>(),
-            GetRequiredService<ICoreScopeProvider>(),
-            GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>(),
-            GetRequiredService<IPublishedContentFactory>(),
-            GetRequiredService<ICacheNodeFactory>(),
-            GetSeedProviders(mockedPublishedStatusService.Object),
-            new OptionsWrapper<CacheSettings>(new CacheSettings()),
-            GetRequiredService<IPublishedModelFactory>(),
-            GetRequiredService<IPreviewService>(),
-            mockedPublishedStatusService.Object,
-            new NullLogger<DocumentCacheService>(),
-            new ConvertedPublishedContentCacheFactory(null, new NullLogger<ConvertedPublishedContentCacheFactory>()),
-            Mock.Of<IPreviewAccessEvaluator>(evaluator => evaluator.CanPreviewDocument(It.IsAny<IPublishedContent>())),
-            Mock.Of<IContentCacheDataSerializerFactory>());
+        _documentCacheService = CreateControllableCacheService(() => true);
 
         _mockedCache = new DocumentCache(
             _documentCacheService,
@@ -326,7 +307,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             new NullLogger<DocumentCacheService>(),
             new ConvertedPublishedContentCacheFactory(null, new NullLogger<ConvertedPublishedContentCacheFactory>()),
             Mock.Of<IPreviewAccessEvaluator>(evaluator => evaluator.CanPreviewDocument(It.IsAny<IPublishedContent>()) == false),
-            Mock.Of<IContentCacheDataSerializerFactory>());
+            Mock.Of<IContentCacheDataSerializerFactory>(),
+            AppCaches.NoCache);
     }
 
     [Test]
@@ -616,7 +598,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             new NullLogger<DocumentCacheService>(),
             new ConvertedPublishedContentCacheFactory(null, new NullLogger<ConvertedPublishedContentCacheFactory>()),
             Mock.Of<IPreviewAccessEvaluator>(evaluator => evaluator.CanPreviewDocument(It.IsAny<IPublishedContent>())),
-            Mock.Of<IContentCacheDataSerializerFactory>());
+            Mock.Of<IContentCacheDataSerializerFactory>(),
+            AppCaches.NoCache);
     }
 
     [Test]
@@ -749,7 +732,8 @@ internal sealed class DocumentHybridCacheMockTests : UmbracoIntegrationTestWithC
             new NullLogger<DocumentCacheService>(),
             new ConvertedPublishedContentCacheFactory(null, new NullLogger<ConvertedPublishedContentCacheFactory>()),
             Mock.Of<IPreviewAccessEvaluator>(evaluator => evaluator.CanPreviewDocument(It.IsAny<IPublishedContent>())),
-            Mock.Of<IContentCacheDataSerializerFactory>());
+            Mock.Of<IContentCacheDataSerializerFactory>(),
+            AppCaches.NoCache);
 
         var controlledCache = new DocumentCache(
             controlledCacheService,
